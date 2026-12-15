@@ -100,7 +100,7 @@ export function HomeScreen() {
     <Screen>
       <TopBar coins={me.coins} />
 
-      <PetStage className={s.myStage} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={0.1} onStroke={onStroke}>
+      <PetStage className={s.myStage} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={0.02} onStroke={onStroke}>
         <div className={s.top}>
           <p className={s.bubble}>{t.myPet(p.species)} {t.status[statusKey(p)]}</p>
           <span className={s.stamp} aria-label={t.level(levelOf(p.xp))}>
@@ -129,7 +129,7 @@ export function HomeScreen() {
       <DuelCard />
 
       {op && (
-        <PetStage className={s.theirStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.02}>
+        <PetStage className={s.theirStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.02} toys={false}>
           <div className={s.top}>
             <p className={cx(s.bubble, s.small)}>{t.theirPet(op.species, partner)} {t.status[statusKey(op)]}</p>
           </div>

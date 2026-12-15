@@ -21,7 +21,7 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 
 ## Stack
 - **Vite 8 + React 19 + TypeScript**, `base: '/Capy/'`. Build dans `dist/`, déployé par GitHub Actions (`.github/workflows/deploy.yml`, à chaque push sur `main`, tests compris). Pas de service worker. Les fichiers JS/CSS portent un hash : pas de souci de cache.
-- **Three.js 0.170** (npm). Animaux modélisés en code dans `js/animals.js` (`MODELS.capybara/chat/chien`) : respiration, clignement, tristesse, queue qui remue, saut, caresse ; mandarine du capybara quand il est heureux. La caméra recule selon la largeur du cadre (`FIT_HALF_WIDTH`) ; `shiftUp` décale l'image verticalement (place pour les jauges). Pas de React Three Fiber : `createAnimal` est branché tel quel (choix pour ne rien casser).
+- **Three.js 0.170** (npm). Animaux, lieux de vie et jouets = modèles GLB (`public/models/`, générés avec Higgsfield). Chaque animal est posé sur son diorama, ses 4 jouets autour, vue plongeante de trois quarts. Le modèle est d'une seule pièce : les humeurs passent par la posture (respiration, tête basse et corps tassé si triste, petits sauts et dandinement si heureux, frétillement quand on le caresse, saut quand on le touche). Plus de clignement, de queue qui remue ni de mandarine (les anciens animaux en code ont été retirés). La caméra recule selon la largeur du cadre (`FIT_HALF_WIDTH`) ; `shiftUp` décale l'image verticalement. Pas de React Three Fiber : `createAnimal` est branché dans React par `PetStage`.
 - **Supabase** (`@supabase/supabase-js` v2) : Auth email/mot de passe + RPC Postgres. Projet : `mevnzobjecijiajkbjny`.
 - Style : CSS Modules + variables de thème dans `src/styles/global.css`. Animations : Motion (`motion/react`). Icônes : Lucide. Polices (Fontsource, auto-hébergées) : Young Serif (titres), Atkinson Hyperlegible Next (texte).
 
@@ -45,8 +45,9 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
   - `design/jouets/decoupes/` : chaque jouet découpé de sa planche (un objet par image, pour la conversion 3D).
   - `apercu-3d.png` dans chaque dossier : rendu des GLB sous plusieurs angles.
   - `design/apercu-3d.html` : aperçu des GLB sous trois angles (`npm run dev` → `/Capy/design/apercu-3d.html?m=capybara,chat`).
-- `public/models/` : modèles 3D (GLB, Higgsfield / Meshy v7, une texture JPEG chacun). Animaux : `capybara.glb`, `chat.glb`, `chien.glb` (10 000 triangles, ~2,4 Mo). Lieux de vie : `lieux/<espèce>.glb` (12 000 triangles, 2 à 3 Mo). Jouets : `jouets/<espèce>-<jouet>.glb` (4 000 triangles, 1 à 4 Mo). **Pas encore branchés dans l'app.** Les textures sont lourdes (~40 Mo en tout) : à compresser avant de les charger sur iPhone.
-- `js/animals.js` : les animaux 3D. Ajouter une espèce = un `MODELS.x()` + une entrée dans `SPECIES` + le check SQL `pets.species`.
+- `public/models/` : modèles 3D (GLB, Higgsfield / Meshy v7, une texture JPEG chacun). Animaux : `capybara.glb`, `chat.glb`, `chien.glb` (10 000 triangles). Lieux de vie : `lieux/<espèce>.glb` (12 000 triangles). Jouets : `jouets/<espèce>-<jouet>.glb` (4 000 triangles). Allégés par `tools/optimize_models.mjs` : 5,5 Mo en tout (une scène complète ≈ 1,8 Mo).
+- `js/models3d.js` : chargement des GLB (une fois, puis clonés : ressources partagées marquées `userData.shared`), mise à l'échelle au sol (`placeModel`), hauteur du sol d'un diorama (`groundAt`), liste `TOYS` des jouets par espèce.
+- `js/animals.js` : `createAnimal` (animal + lieu de vie + jouets, option `toys: false` pour la carte de l'autre). Toucher un jouet le fait sauter et l'animal se tourne vers lui (pur spectacle, rien côté serveur). Places des jouets : `TOY_SPOTS`. Ajouter une espèce = `public/models/<espèce>.glb` + `lieux/<espèce>.glb` + ses jouets dans `TOYS` + une entrée dans `SPECIES` + le check SQL `pets.species`, puis `node tools/optimize_models.mjs`.
 - `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, position de la corde).
 - `js/voice.js` : les voix.
   - **Où** : seulement dans l'exercice à étiquettes du quiz (mot au tap, bouton « écouter » de la phrase dès le début, phrase relue après « Vérifier », voix coupée mémorisée). Ni QCM, ni transformations, ni duel.
@@ -54,13 +55,14 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
   - **Fichiers** : les MP3 sont dans `public/audio/<langue>/`, nommés par un hash du texte (`wordKey` / `phraseKey`), sans manifeste.
 - `tools/gen_audio.mjs` : génère les MP3 via l'API ElevenLabs (clé `ELEVENLABS_API_KEY` dans `.env`, ignoré par git). Options : `--dry-run`, `--only`, `--limit`, `--redo "<texte>"`, `--redo-all`, `--prune`.
   - **Après toute modification de `lessons.js` ou une leçon passée en `verified` : `node tools/gen_audio.mjs` puis `node tools/check_lessons.mjs`**, qui signale tout texte sans audio.
-- `js/arena.js` : le terrain 3D du duel, en haut de l'écran : les deux animaux tirent à la corde (`setTug`, `pull`, `finish`, `dispose`). Réutilise `MODELS` de `animals.js`. L'accueil est démonté pendant le duel (ses scènes sont libérées) et le terrain est libéré en sortant (limite de contextes WebGL sur iPhone).
+- `js/arena.js` : le terrain 3D du duel, en haut de l'écran : les deux animaux tirent à la corde (`setTug`, `pull`, `finish`, `dispose`). Charge les animaux GLB ; la corde s'accroche à l'avant du museau (boîte englobante). L'accueil est démonté pendant le duel (ses scènes sont libérées) et le terrain est libéré en sortant (limite de contextes WebGL sur iPhone).
 - `js/lessons.js` : **le contenu des leçons** (clés `lingala` / `espagnol` = valeur de `profiles.learning`). Une leçon = une structure de phrase (principe 80/20) : explication dans la langue de l'apprenant, découpage, 8 à 12 phrases, transformations. Une phrase n'apparaît que dans une leçon ; ne jamais renommer un `id`.
 - **Lingala : une leçon n'est visible (`verified: true`) qu'après relecture de Glady.**
 - `js/course.js` : logique pure des leçons (session, étiquettes, leçon en cours), testée par `node --test tests/*.mjs` (Node 24 n'accepte plus `node --test tests/`).
 - `tools/check_lessons.mjs` : contrôle du contenu, à lancer après toute modification de `lessons.js`.
 - `config.js` : URL + clé publishable (publiques par conception).
 - `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP), progression des leçons comprise.** Sur la base existante, appliquer les fichiers de `supabase/migrations/` (additifs, relançables) : `002_lessons.sql`, `003_duel.sql`.
+- `tools/optimize_models.mjs` : allège les GLB (textures JPEG 1024 px, 512 px pour les jouets) depuis `design/*/glb-originaux/` (hors git) vers `public/models/`. À relancer après toute nouvelle génération 3D.
 - `tools/duel_smoke.mjs` : test de fumée des RPC du duel contre le vrai Supabase (~75 s ; `--setup` crée juste deux comptes reliés avec 10 🪙). Crée des comptes `mbote.test.duel…` à supprimer ensuite.
 
 ## Sécurité

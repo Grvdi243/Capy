@@ -8,7 +8,10 @@
 //  Le spectacle seulement : les points sont comptés par le serveur.
 // ============================================================
 import * as THREE from "three";
-import { MODELS, toon } from "./animals.js";
+import { animalPath, placeModel, disposeScene } from "./models3d.js";
+
+const flat = color => new THREE.MeshLambertMaterial({ color });
+const ANIMAL_HEIGHT = 1.35; // taille sur le terrain (× croissance)
 
 const SPACING = 1.8;   // distance de chaque animal au ruban
 const SHIFT = 1.1;     // glissement maximal de l'ensemble vers un côté
@@ -31,7 +34,7 @@ export function createArena(container, { mine, theirs }) {
   scene.add(sun);
 
   // ---------- Terrain : herbe, ligne du milieu ----------
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(18, 0.3, 18), toon(0x4c9a52));
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(18, 0.3, 18), flat(0x4c9a52));
   ground.position.set(0, -0.15, 4); // s'étend vers la caméra : l'herbe remplit le bas de l'image
   scene.add(ground);
   const midLine = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
@@ -43,19 +46,27 @@ export function createArena(container, { mine, theirs }) {
   scene.add(team);
 
   function player(who, side) { // side : -1 à gauche (moi), +1 à droite (l'autre)
-    const m = (MODELS[who.species] || MODELS.capybara)();
-    m.root.rotation.y = side < 0 ? 0 : Math.PI; // les modèles regardent vers +x : face au ruban
-    m.root.scale.setScalar(0.62 * who.growth);
     const holder = new THREE.Group(); // pivot aux pattes : recul, penché, saut
-    holder.add(m.root);
     team.add(holder);
-    return { m, holder, side, pullAt: -10, stumbleAt: -10, nextBlink: 1 + Math.random() * 2, blinkEnd: 0 };
+    const a = { holder, side, mouth: null, body: null, pullAt: -10, stumbleAt: -10 };
+    // Les modèles regardent vers +z : on les tourne face au ruban. Chargés à part (cache partagé).
+    placeModel(animalPath(who.species), { height: ANIMAL_HEIGHT * who.growth }).then(body => {
+      if (disposed) return;
+      const box = body.userData.box;
+      a.mouth = new THREE.Vector3(0, box.max.y * 0.6, box.max.z * 0.92); // le museau, à l'avant
+      body.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      holder.add(body);
+      a.body = body;
+    });
+    return a;
   }
+  let disposed = false;
   const me = player(mine, -1);
   const them = player(theirs, 1);
 
-  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 8), toon(0xd9b27c));
-  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.12), toon(0xff3355));
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 8), flat(0xd9b27c));
+  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.12), flat(0xd9472f));
+  rope.visible = ribbon.visible = false; // jusqu'à l'arrivée des deux animaux
   team.add(rope, ribbon);
 
   // ---------- Taille ----------
@@ -97,14 +108,11 @@ export function createArena(container, { mine, theirs }) {
     else if (lead < -0.05) y = Math.abs(Math.sin(t * 14)) * 0.04;        // pattes qui glissent
     a.holder.position.set(a.side * (SPACING + 0.35 * yank - 0.3 * stumble), y, 0);
     a.holder.rotation.z = lerp(a.holder.rotation.z, -a.side * lean, 0.25); // se pencher en arrière = vers son camp
-
-    // Yeux (clignements, mi-clos si perdu), queue, mandarine du capybara qui gagne
-    if (t > a.nextBlink) { a.blinkEnd = t + 0.13; a.nextBlink = t + 2.5 + Math.random() * 3; }
-    const open = t < a.blinkEnd ? 0.1 : lost ? 0.4 : 1;
-    for (const e of a.m.eyes) e.scale.y = lerp(e.scale.y, open, 0.35);
-    if (a.m.tail) a.m.tail.rotation.x = won ? Math.sin(t * 14) * 0.5 : Math.sin(t * 3) * 0.15;
-    if (a.m.happyProp) a.m.happyProp.visible = Boolean(won);
-    a.m.head.rotation.z = lerp(a.m.head.rotation.z, lost ? -0.3 : 0, 0.1);
+    // Le gagnant se dandine, le perdant se tasse
+    if (a.body) {
+      a.body.rotation.x = won ? Math.sin(t * 8) * 0.12 : 0;
+      a.body.scale.y = lerp(a.body.scale.y, lost ? 0.85 : 1, 0.1);
+    }
   }
 
   renderer.setAnimationLoop(() => {
@@ -115,9 +123,11 @@ export function createArena(container, { mine, theirs }) {
     animate(me, shown, t);
     animate(them, -shown, t);
 
-    // Corde tendue d'une gueule à l'autre, ruban au milieu
-    me.m.head.localToWorld(mouthA.set(0.75, -0.15, 0));
-    them.m.head.localToWorld(mouthB.set(0.75, -0.15, 0));
+    // Corde tendue d'un museau à l'autre, ruban au milieu (dès que les deux animaux sont là)
+    if (!me.mouth || !them.mouth) { renderer.render(scene, camera); return; }
+    rope.visible = ribbon.visible = true;
+    me.body.localToWorld(mouthA.copy(me.mouth));
+    them.body.localToWorld(mouthB.copy(them.mouth));
     team.worldToLocal(mouthA);
     team.worldToLocal(mouthB);
     dir.subVectors(mouthB, mouthA);
@@ -142,12 +152,10 @@ export function createArena(container, { mine, theirs }) {
     finish(r) { result = r; },
     // Libérer la scène : les téléphones limitent le nombre de contextes WebGL
     dispose() {
+      disposed = true;
       renderer.setAnimationLoop(null);
       ro.disconnect();
-      scene.traverse(o => {
-        o.geometry?.dispose();
-        if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(mat => mat.dispose());
-      });
+      disposeScene(scene); // les animaux viennent du cache partagé : ils ne sont pas libérés ici
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();

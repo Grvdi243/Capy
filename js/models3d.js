@@ -1,0 +1,77 @@
+// ============================================================
+//  Modèles 3D (GLB) : animaux, lieux de vie, jouets (public/models/).
+//  Chaque fichier est chargé une seule fois puis cloné : géométries et
+//  textures sont partagées entre les scènes (accueil, carte de l'autre, duel).
+//  Les clones portent userData.shared : ne jamais les « dispose » un par un.
+// ============================================================
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+const BASE = `${import.meta.env.BASE_URL}models/`;
+
+// Jouets de chaque espèce (public/models/jouets/<espèce>-<jouet>.glb)
+export const TOYS = {
+  capybara: ["bateau", "pasteque", "ballon-pagne", "pierres"],
+  chat: ["balle-grelot", "poisson", "ressort", "tunnel"],
+  chien: ["mandarine", "ballon-pagne", "poulet", "baton"],
+};
+
+export const animalPath = species => `${species}.glb`;
+export const habitatPath = species => `lieux/${species}.glb`;
+export const toyPath = (species, toy) => `jouets/${species}-${toy}.glb`;
+
+const loader = new GLTFLoader();
+const cache = new Map();
+
+function load(path) {
+  if (!cache.has(path)) cache.set(path, loader.loadAsync(BASE + path).then(g => g.scene));
+  return cache.get(path);
+}
+
+/**
+ * Un clone du modèle, posé au sol (y = 0), centré en x/z, face vers +z.
+ * size : { height } ou { width } (plus grande dimension horizontale), en unités 3D.
+ * Renvoie un groupe ; userData.box = boîte englobante après mise à l'échelle.
+ * @param {string} path
+ * @param {{ height?: number, width?: number }} size
+ */
+export async function placeModel(path, size) {
+  const src = await load(path);
+  const model = src.clone(true);
+  model.traverse(o => { o.userData.shared = true; });
+  const box = new THREE.Box3().setFromObject(model);
+  const dims = box.getSize(new THREE.Vector3());
+  const scale = size.height ? size.height / dims.y : size.width / Math.max(dims.x, dims.z);
+  model.scale.setScalar(scale);
+  box.setFromObject(model);
+  const center = box.getCenter(new THREE.Vector3());
+  model.position.set(-center.x, -box.min.y, -center.z);
+  const group = new THREE.Group();
+  group.add(model);
+  group.userData.box = new THREE.Box3().setFromObject(group);
+  return group;
+}
+
+// Précharger (sans cloner) : appelé dès qu'on connaît les espèces, pour un affichage sans attente
+export function preload(species) {
+  return Promise.all([animalPath(species), habitatPath(species), ...TOYS[species].map(t => toyPath(species, t))].map(load));
+}
+
+// Hauteur du sol d'un lieu de vie en (x, z) : on lance un rayon vers le bas
+const ray = new THREE.Raycaster();
+const DOWN = new THREE.Vector3(0, -1, 0);
+export function groundAt(habitat, x, z) {
+  habitat.updateMatrixWorld(true);
+  ray.set(new THREE.Vector3(x, 50, z), DOWN);
+  const hit = ray.intersectObject(habitat, true)[0];
+  return hit ? hit.point.y : 0;
+}
+
+// Libère une scène sans toucher aux ressources partagées du cache
+export function disposeScene(scene) {
+  scene.traverse(o => {
+    if (o.userData.shared) return;
+    o.geometry?.dispose();
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
+  });
+}
