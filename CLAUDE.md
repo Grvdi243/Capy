@@ -41,9 +41,11 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - `public/` : servi tel quel : `audio/`, `icons/`, `manifest.json`.
 - `design/` : sources de création, non publiées. Toute génération liée au projet est enregistrée ici ; l'image choisie sert ensuite à produire le modèle 3D de l'app.
   - `design/animaux/references/` : animaux (variantes A/B). Choisis : capybara A, chat B, chien B.
-  - `design/lieux/references/` et `design/jouets/references/` : lieux de vie (dioramas ronds) et planches de 4 jouets par animal, variantes A/B, chacun avec `planche.jpg`.
+  - `design/lieux/references/` et `design/jouets/references/` : lieux de vie (dioramas ronds) et planches de 4 jouets par animal, variantes A/B, chacun avec `planche.jpg`. Choisis : lieux capybara B (berge), chat A (plancher et tapis pagne), chien B (pique-nique) ; jouets : planches B des trois animaux.
+  - `design/jouets/decoupes/` : chaque jouet découpé de sa planche (un objet par image, pour la conversion 3D).
+  - `apercu-3d.png` dans chaque dossier : rendu des GLB sous plusieurs angles.
   - `design/apercu-3d.html` : aperçu des GLB sous trois angles (`npm run dev` → `/Capy/design/apercu-3d.html?m=capybara,chat`).
-- `public/models/` : modèles 3D (GLB) chargés par l'app. Animaux : `capybara.glb`, `chat.glb`, `chien.glb` (Higgsfield, Meshy v7, 10 000 triangles, texture JPEG, ~2,4 Mo).
+- `public/models/` : modèles 3D (GLB, Higgsfield / Meshy v7, une texture JPEG chacun). Animaux : `capybara.glb`, `chat.glb`, `chien.glb` (10 000 triangles, ~2,4 Mo). Lieux de vie : `lieux/<espèce>.glb` (12 000 triangles, 2 à 3 Mo). Jouets : `jouets/<espèce>-<jouet>.glb` (4 000 triangles, 1 à 4 Mo). **Pas encore branchés dans l'app.** Les textures sont lourdes (~40 Mo en tout) : à compresser avant de les charger sur iPhone.
 - `js/animals.js` : les animaux 3D. Ajouter une espèce = un `MODELS.x()` + une entrée dans `SPECIES` + le check SQL `pets.species`.
 - `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, position de la corde).
 - `js/voice.js` : les voix.

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Aperçu des modèles 3D de public/models/ (outil de dev : npm run dev → /Capy/design/apercu-3d.html) -->
+<!-- Aperçu des modèles 3D de public/models/ (outil de dev : npm run dev → /Capy/design/apercu-3d.html?m=lieux/chat,jouets/chat-poisson&a=1) -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -7,7 +7,7 @@
   <title>Aperçu 3D</title>
   <style>
     body { margin: 0; background: #f4ecdc; font-family: sans-serif; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .grid { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); }
     .cell { position: relative; height: 340px; background: linear-gradient(#ffe2c2, #f7c49b); border: 1px solid #1c2a22; }
     .cell span { position: absolute; left: 8px; top: 6px; font-weight: 700; }
     canvas { width: 100%; height: 100%; display: block; }
@@ -20,7 +20,9 @@
     import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
     const names = new URLSearchParams(location.search).get('m')?.split(',') ?? ['capybara', 'chat', 'chien']
-    const angles = [0, Math.PI / 2, Math.PI] // de face, de profil, de dos : on voit ce qui a été inventé
+    // De face, de profil, de dos : on voit ce qui a été inventé. ?a=1 : un seul angle (beaucoup de modèles)
+    const angles = new URLSearchParams(location.search).get('a') === '1' ? [0.6] : [0, Math.PI / 2, Math.PI]
+    if (angles.length === 1) document.body.style.setProperty('--cols', 4)
     const loader = new GLTFLoader()
     for (const name of names) {
       const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`)
