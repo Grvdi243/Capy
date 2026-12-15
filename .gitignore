@@ -7,3 +7,6 @@ voix-test/
 node_modules/
 dist/
 *.local
+
+# Modèles 3D originaux (Higgsfield), lourds : seules les versions allégées de public/models/ sont versionnées
+design/*/glb-originaux/
