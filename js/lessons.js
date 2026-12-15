@@ -79,7 +79,7 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-preguntas", verified: false,
+        id: "lin-preguntas", verified: true,
         title: "Preguntar: wapi, nini, nani, boni",
         explain: "La palabra de pregunta va al final de la frase: wapi (dónde), nini (qué), nani (quién), boni (cómo / cuánto), ntango nini (cuándo).",
         breakdown: [["O", "tú"], ["kei", "vas"], ["wapi", "dónde"]],
@@ -101,13 +101,13 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-linga", verified: false,
+        id: "lin-linga", verified: true,
         title: "Querer: -linga + ko-verbo",
         explain: "Nalingi = quiero / me gusta / amo. Para «quiero hacer algo», el verbo va en infinitivo con ko-: kolia (comer), komela (beber), kokende (ir), kolala (dormir).",
         breakdown: [["Na", "yo"], ["lingi", "quiero"], ["ko-lia", "comer"]],
         items: [
           { t: "Nalingi kolia", tr: "Quiero comer" },
-          { t: "Nalingi komela mai", tr: "Quiero beber agua" },
+          { t: "Nalingi komela mayi", tr: "Quiero beber agua" },
           { t: "Nalingi kolala", tr: "Quiero dormir" },
           { t: "Nalingi kokende", tr: "Quiero irme" },
           { t: "Nalingi yo", tr: "Te quiero" },
@@ -123,7 +123,7 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-zala-na", verified: false,
+        id: "lin-zala-na", verified: true,
         title: "Tener: -zala na",
         explain: "Para «tener» se dice «estar con»: Nazali na nzala = tengo hambre (literalmente: estoy con hambre).",
         breakdown: [["Na", "yo"], ["zali", "estoy"], ["na", "con"], ["nzala", "hambre"]],
@@ -132,7 +132,7 @@ export const COURSES = {
           { t: "Nazali na posa ya komela", tr: "Tengo sed" },
           { t: "Ozali na nzala ?", tr: "¿Tienes hambre?" },
           { t: "Nazali na mbongo te", tr: "No tengo dinero" },
-          { t: "Nazali na mosala", tr: "Tengo trabajo" },
+          { t: "Nazali na mosala", tr: "Tengo trabajo / Estoy en el trabajo" },
           { t: "Nazali na libonza mpo na yo", tr: "Tengo un regalo para ti" },
           { t: "Ozali na ntango ?", tr: "¿Tienes tiempo?" },
           { t: "Tozali na ntango", tr: "Tenemos tiempo" },
@@ -145,7 +145,7 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-ko", verified: false,
+        id: "lin-ko", verified: true,
         title: "Estar haciendo: -zali ko-",
         explain: "Para decir lo que haces ahora: -zali + ko-verbo. Nazali kolia = estoy comiendo.",
         breakdown: [["Na", "yo"], ["zali", "estoy"], ["ko-lia", "comiendo"]],
@@ -167,7 +167,7 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-na-ngai", verified: false,
+        id: "lin-na-ngai", verified: true,
         title: "Mi, tu: na ngai, na yo",
         explain: "El posesivo va después de la cosa: ndako na ngai = mi casa (casa de mí). na ngai (mi), na yo (tu), na ye (su), na biso (nuestro).",
         breakdown: [["Ndako", "casa"], ["na", "de"], ["ngai", "mí"]],
@@ -189,7 +189,7 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-imperativo", verified: false,
+        id: "lin-imperativo", verified: true,
         title: "Pedir: el imperativo",
         explain: "Para pedir algo a alguien, se usa el verbo solo, sin persona: Yaka! (¡ven!), Zela! (¡espera!). Con to- delante, es «vamos a…»: Tokende! (¡vámonos!).",
         breakdown: [["Benga", "llama"], ["ngai", "me"]],
@@ -198,7 +198,7 @@ export const COURSES = {
           { t: "Zela moke", tr: "Espera un poco" },
           { t: "Benga ngai", tr: "Llámame" },
           { t: "Salisa ngai", tr: "¡Ayúdame!" },
-          { t: "Pesa ngai mai", tr: "Dame agua" },
+          { t: "Pesa ngai mayi", tr: "Dame agua" },
           { t: "Vanda awa", tr: "Siéntate aquí" },
           { t: "Tala oyo", tr: "Mira esto" },
           { t: "Yoka ngai", tr: "Escúchame" },
@@ -211,7 +211,7 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-futuro", verified: false,
+        id: "lin-futuro", verified: true,
         title: "El futuro: nako-",
         explain: "Para el futuro, se pone ko entre la persona y el verbo: Nakobenga yo = te llamaré. nako- (yo), oko- (tú), ako- (él/ella), toko- (nosotros).",
         breakdown: [["Na", "yo"], ["ko", "(futuro)"], ["benga", "llamaré"], ["yo", "te"]],

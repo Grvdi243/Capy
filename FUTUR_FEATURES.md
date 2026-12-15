@@ -54,7 +54,7 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 
 ## 11. 🧠 Apprentissage plus riche
 - ✅ Leçons par structure de phrase, phrases à reconstruire, révisions.
-- ✅ Programme complet écrit : 10 leçons de lingala (4 à 10 en attente de relecture par Glady) et 11 d'espagnol.
+- ✅ Programme complet écrit : 10 leçons de lingala (toutes relues par Glady) et 11 d'espagnol.
 - Message au partenaire quand une leçon est réussie (« Christina a appris à dire non »).
 - Revoir plus souvent les phrases ratées (répétition espacée).
 - Mots « maîtrisés » comptés pour la croissance de l'animal.
@@ -63,5 +63,5 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 
 ## Contenu à compléter (sans code)
 - [x] Glady relit les leçons de lingala 1 à 3
-- [ ] Glady relit les leçons de lingala 4 à 10 (puis `verified: true`)
+- [x] Glady relit les leçons de lingala 4 à 10
 - [ ] Christina relit les leçons d'espagnol
