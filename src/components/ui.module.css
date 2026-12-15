@@ -118,6 +118,7 @@
   padding: 12px 14px; border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);
   font-weight: 800;
 }
+.musicOff { background: var(--tomato-soft); color: var(--tomato); }
 .drawerItem {
   display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px;
   border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);

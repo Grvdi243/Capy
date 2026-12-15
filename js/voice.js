@@ -6,6 +6,7 @@
 //  partie navigateur en bas (rien n'est touché au chargement du module).
 // ============================================================
 import { normalize, tileWords, visibleLessons, canTile } from "./course.js";
+import { duckMusic } from "./music.js";
 
 // Le seul endroit où l'on choisit les voix. Changer ici, puis :
 //   node tools/gen_audio.mjs --only <langue> --redo-all
@@ -62,7 +63,12 @@ export function setMuted(muted) {
 // À appeler directement dans le gestionnaire du tap, sans await avant (iPhone)
 function play(url) {
   if (isMuted()) return;
-  player ??= new Audio();
+  if (!player) {
+    player = new Audio();
+    // La musique d'ambiance baisse pendant qu'une voix parle
+    player.addEventListener("play", () => duckMusic(true));
+    for (const ev of ["ended", "pause", "error"]) player.addEventListener(ev, () => duckMusic(false));
+  }
   player.pause();
   player.src = url;
   player.play().catch(() => {}); // fichier absent ou lecture refusée : silence, l'exercice continue

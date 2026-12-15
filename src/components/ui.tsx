@@ -2,7 +2,8 @@
 import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { LogOut, Menu, X } from 'lucide-react'
+import { LogOut, Menu, Volume2, VolumeX, X } from 'lucide-react'
+import { musicEnabled, setMusicEnabled } from '../../js/music.js'
 import { useApp } from '../app/context'
 import s from './ui.module.css'
 
@@ -108,6 +109,7 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
               <span>{t.language}</span>
               <LangSwitch />
             </div>
+            <MusicRow />
             <div className={s.spacer} />
             <button className={s.drawerItem} onClick={() => { onClose(); logout() }}>
               <LogOut size={20} strokeWidth={2.5} aria-hidden /> {t.logout}
@@ -117,6 +119,21 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
       )}
     </AnimatePresence>,
     document.body,
+  )
+}
+
+// Musique d'ambiance (js/music.js) : haut-parleur = elle joue, barré = coupée (choix mémorisé)
+function MusicRow() {
+  const { t } = useApp()
+  const [on, setOn] = useState(musicEnabled)
+  const toggle = () => { setMusicEnabled(!on); setOn(!on) }
+  return (
+    <div className={s.drawerRow}>
+      <span>{t.music}</span>
+      <IconButton label={on ? t.musicOff : t.musicOn} aria-pressed={!on} className={cx(!on && s.musicOff)} onClick={toggle}>
+        {on ? <Volume2 size={22} strokeWidth={2.5} /> : <VolumeX size={22} strokeWidth={2.5} />}
+      </IconButton>
+    </div>
   )
 }
 
