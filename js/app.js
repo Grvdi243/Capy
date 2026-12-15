@@ -8,6 +8,7 @@ import { configured, init, signUp, signIn, signOut, api, joinPairChannel, PET_CO
 import { allowedStakes, duelPool, createDeck, tugPosition } from "./duel.js";
 import { createArena } from "./arena.js";
 import { createAnimal, SPECIES } from "./animals.js";
+import { sayWord, sayPhrase, warm, wordUrl, phraseUrl, isMuted, setMuted } from "./voice.js";
 
 const $ = id => document.getElementById(id);
 
@@ -424,6 +425,12 @@ function openLesson(courseKey) {
 }
 $("l-quit").onclick = () => { show("home"); if (state) route(state); };
 
+// ---------------- Voix (exercices à étiquettes du quiz seulement) ----------------
+const lang = () => state.me.learning; // la langue apprise = le dossier audio/<langue>
+function renderMute() { setText("q-mute", isMuted() ? "🔇" : "🔈"); }
+$("q-mute").onclick = () => { setMuted(!isMuted()); renderMute(); };
+$("q-say").onclick = () => { const ex = quiz?.questions[quiz.i]; if (ex?.kind === "tiles") sayPhrase(lang(), ex.item.t); };
+
 function startQuiz(course, lesson) {
   quiz = { course, lesson, questions: buildSession(course, lesson, passed), i: 0, good: 0, streak: 0, locked: false };
   show("quiz");
@@ -441,6 +448,9 @@ function nextQuestion() {
   setText("q-label", ex.kind === "tiles" ? L.build : ex.kind === "drill" ? L.transform : ex.reverse ? L.howSay : L.whatMeans);
   setText("q-prompt", ex.prompt);
   setText("q-streak", q.streak >= 2 ? L.streak(q.streak) : "");
+  $("q-say").hidden = ex.kind !== "tiles"; // 🔊 : la phrase entière, dès le début, autant qu'on veut
+  if (ex.kind === "tiles") warm([phraseUrl(lang(), ex.item.t)]);
+  renderMute();
 
   const box = $("q-choices");
   box.replaceChildren();
@@ -461,22 +471,25 @@ function nextQuestion() {
 
 // Étiquettes : toucher = placer, retoucher (dans la phrase) = retirer.
 // Partagé par le quiz et le duel. isLocked() bloque pendant la correction ; onAnswer(ok) après « Vérifier ».
-function mountTiles({ built, pool, solution, check }, item, words, isLocked, onAnswer) {
+function mountTiles({ built, pool, solution, check }, item, words, isLocked, onAnswer, { voice = false } = {}) {
   built.replaceChildren(); pool.replaceChildren();
   built.classList.remove("good", "bad");
   solution.textContent = "";
   check.textContent = t().check;
+  const say = w => { if (voice) sayWord(lang(), w); };
+  if (voice) warm(words.map(w => wordUrl(lang(), w)));
   for (const w of words) {
     const src = document.createElement("button");
     src.className = "tile";
     src.textContent = w;
     src.onclick = () => {
       if (isLocked() || src.classList.contains("used")) return;
+      say(w);
       src.classList.add("used");
       const placed = document.createElement("button");
       placed.className = "tile";
       placed.textContent = w;
-      placed.onclick = () => { if (isLocked()) return; placed.remove(); src.classList.remove("used"); };
+      placed.onclick = () => { if (isLocked()) return; say(w); placed.remove(); src.classList.remove("used"); };
       built.appendChild(placed);
     };
     pool.appendChild(src);
@@ -487,6 +500,7 @@ function mountTiles({ built, pool, solution, check }, item, words, isLocked, onA
     const ok = isCorrectTiles(sentence, item);
     built.classList.add(ok ? "good" : "bad");
     if (!ok) solution.textContent = item.t;
+    if (voice) sayPhrase(lang(), item.t); // la bonne phrase, relue (synchrone : toujours dans le geste)
     onAnswer(ok);
   };
 }
@@ -494,7 +508,7 @@ function mountTiles({ built, pool, solution, check }, item, words, isLocked, onA
 function renderTiles(ex) {
   mountTiles(
     { built: $("q-built"), pool: $("q-pool"), solution: $("q-solution"), check: $("q-check") },
-    ex.item, ex.tiles, () => quiz.locked, ok => answerQuestion(null, ok, ex.item.t),
+    ex.item, ex.tiles, () => quiz.locked, ok => answerQuestion(null, ok, ex.item.t), { voice: true },
   );
 }
 
@@ -512,7 +526,8 @@ function answerQuestion(btn, ok, answer) {
     [...$("q-choices").children].forEach(b => { if (b.textContent === answer) b.classList.add("good"); });
   }
   q.i++;
-  setTimeout(nextQuestion, ok ? 600 : btn ? 1500 : 2500);
+  // Étiquettes (btn absent) : le temps d'entendre la phrase relue
+  setTimeout(nextQuestion, ok ? (btn ? 600 : 1800) : btn ? 1500 : 2500);
 }
 
 async function endQuiz() {

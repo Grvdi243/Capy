@@ -47,6 +47,7 @@
     button:active { transform: scale(.97); }
     button:disabled { opacity: .5; }
     .pill { background: #ffffff14; padding: 8px 12px; font-size: .9rem; border-radius: 99px; }
+    .credit { text-align: center; color: var(--muted); font-size: .75rem; margin-top: 16px; }
     .primary { background: var(--yellow); color: #2a1b00; }
     .secondary { background: var(--card); border: 2px solid #ffffff22; }
     .ghost { background: transparent; color: var(--muted); font-weight: 500; font-size: .95rem; }
@@ -267,10 +268,11 @@
 
   <!-- QUIZ -->
   <section id="quiz" class="screen">
-    <div class="hud"><span id="q-count"></span><button class="pill" id="q-quit">✕</button></div>
+    <div class="hud"><span id="q-count"></span><span><button class="pill" id="q-mute"></button> <button class="pill" id="q-quit">✕</button></span></div>
     <div class="bar"><div id="q-bar"></div></div>
     <p id="q-label"></p>
     <p id="q-prompt"></p>
+    <p class="center"><button class="pill" id="q-say" hidden>🔊</button></p>
     <p id="q-streak"></p>
     <div id="q-choices"></div>
     <div id="q-tiles" hidden>
@@ -278,6 +280,7 @@
       <div id="q-pool"></div>
       <p id="q-solution"></p>
       <button class="primary" id="q-check"></button>
+      <p class="credit">Voix : ElevenLabs</p>
     </div>
   </section>
 
