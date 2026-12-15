@@ -64,6 +64,13 @@ const fr = {
   duelFinishing: 'Le juge compte les points…',
   duelLater: "Résultat bientôt : reviens sur l'accueil.",
   duelResult: { win: 'Victoire !', lose: 'Perdu… la revanche ?', draw: 'Égalité' },
+  gamesTitle: 'Jeux',
+  gamesSub: "Duel, et d'autres à venir",
+  gamesInvite: (p: string) => `${p} te défie !`,
+  gamesSoon: "D'autres jeux arrivent bientôt.",
+  spy: 'Espionner',
+  spyWho: (s: Species, p: string) => `${({ capybara: 'le capybara', chat: 'le chat', chien: 'le chien' })[s]} de ${p}`,
+  spyLive: 'En direct',
 }
 
 export type Texts = typeof fr
@@ -123,6 +130,13 @@ const es: Texts = {
   duelFinishing: 'El juez cuenta los puntos…',
   duelLater: 'Resultado pronto: vuelve al inicio.',
   duelResult: { win: '¡Victoria!', lose: 'Perdiste… ¿revancha?', draw: 'Empate' },
+  gamesTitle: 'Juegos',
+  gamesSub: 'Duelo, y más por venir',
+  gamesInvite: p => `¡${p} te reta!`,
+  gamesSoon: 'Pronto llegarán más juegos.',
+  spy: 'Espiar',
+  spyWho: (s, p) => `${({ capybara: 'el capibara', chat: 'el gato', chien: 'el perro' })[s]} de ${p}`,
+  spyLive: 'En vivo',
 }
 
 export const TEXTS: Record<Lang, Texts> = { fr, es }

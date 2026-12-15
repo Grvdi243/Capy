@@ -6,8 +6,9 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 1. Inscription : prénom + langue à apprendre + email/mot de passe (la confirmation d'email est désactivée dans Supabase).
 2. Liaison : A crée un code (6 caractères, usage unique, 15 min), B le saisit.
 3. Chacun choisit l'animal de l'autre (capybara, chat, chien). Le choix est définitif.
-4. Accueil : son animal (à caresser) sur son lieu de vie, dans un cadre qui contient aussi son statut (bulle), son niveau et ses jauges (une fine barre : icône + barre), ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision ; dans les exercices à étiquettes, on entend chaque mot et la phrase entière), et le cadre de l'animal de l'autre, sur le même modèle (statut « Le chat de Christina a faim » + jauges compactes, sans chiffres).
-5. Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire. Écran coupé en deux : en haut, les deux animaux tirent à la corde (chaque point = un coup de corde), en bas les questions. Le gagnant prend le pot.
+4. Accueil : son animal (à caresser) sur son lieu de vie, dans un cadre qui contient aussi son statut (bulle), son niveau et ses jauges (une fine barre : icône + barre), ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision ; dans les exercices à étiquettes, on entend chaque mot et la phrase entière), puis deux tuiles côte à côte : **Jeux** (devient tomate « Christina te défie ! » quand une invitation arrive, point vert si l'autre est en ligne) et **Espionner** (caméra sur l'animal de l'autre, pastille tomate s'il a besoin d'attention).
+5. Espionner : écran plein du cadre de l'animal de l'autre (statut « Le chat de Christina a faim » + jauges compactes, sans chiffres, pastille « En direct »).
+6. Page Jeux : liste des jeux à deux (pour l'instant le duel, les suivants s'ajoutent ici). Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire. Écran coupé en deux : en haut, les deux animaux tirent à la corde (chaque point = un coup de corde), en bas les questions. Le gagnant prend le pot.
 
 ## Règles du jeu (côté serveur, `supabase/schema.sql`)
 - Ventre −2/h, amour −3/h (baisse linéaire calculée avec `now()` du serveur).
@@ -33,10 +34,10 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 
 ## Structure
 - `index.html` + `src/main.tsx` : point d'entrée (polices, styles, `<App />`).
-- `src/app/context.tsx` : état serveur (`get_state`), langue, toast, leçons réussies, canal temps réel du couple. L'écran se déduit de l'état (pas de routeur) ; par-dessus l'accueil, une « vue » (`lesson`, `quiz`, `end`, `duel`). Un duel `live` ouvre la vue duel automatiquement, sauf s'il a été quitté.
+- `src/app/context.tsx` : état serveur (`get_state`), langue, toast, leçons réussies, canal temps réel du couple. L'écran se déduit de l'état (pas de routeur) ; par-dessus l'accueil, une « vue » (`lesson`, `quiz`, `end`, `duel`, `games`, `spy`). Les vues `games` et `spy` sont « passives » (`isBusy`) : les rafraîchissements continuent et un duel `live` y ouvre la vue duel automatiquement, sauf s'il a été quitté. En sortant d'un duel, on revient sur la page Jeux.
 - `src/App.tsx` : aiguillage des écrans avec transitions (`AnimatePresence`).
 - `src/lib/` : `supabase.ts` (client, wrappers RPC, `joinPairChannel`, constantes alignées avec le SQL), `i18n.ts` (textes fr/es ; qui apprend le lingala → es), `game.ts` (statut, niveau, croissance), `types.ts` (forme des réponses RPC).
-- `src/screens/` : `Auth`, `Setup` (profil, liaison, choix, attente), `Home`, `Lesson` (explication, quiz, fin), `Duel` (carte de l'accueil + écran de jeu).
+- `src/screens/` : `Auth`, `Setup` (profil, liaison, choix, attente), `Home` (accueil + `SpyScreen`, la caméra), `Games` (page Jeux + `PageHead`, en-tête avec retour), `Lesson` (explication, quiz, fin), `Duel` (carte du duel, affichée sur la page Jeux, + écran de jeu).
 - `src/components/` : `ui.tsx` (Screen, TopBar, Button, IconButton, Field, Card, Toast, LangSwitch, Coins), `PetStage` (un animal dans un cadre, `dispose` au démontage), `Tiles` (étiquettes, partagé quiz/duel), `Flag`.
 - `public/` : servi tel quel : `audio/`, `icons/`, `manifest.json`.
 - `design/` : sources de création, non publiées. Toute génération liée au projet est enregistrée ici ; l'image choisie sert ensuite à produire le modèle 3D de l'app.

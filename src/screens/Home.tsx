@@ -1,8 +1,8 @@
 // Accueil : mon animal (à caresser) avec son statut et ses jauges dans le cadre,
-// la leçon en cours, le duel, l'animal de l'autre sur le même modèle.
+// la leçon en cours, puis deux tuiles : les jeux, et la caméra sur l'animal de l'autre.
 import { useCallback, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Hand, Heart, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Gamepad2, Hand, Heart, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, levelOf, statusKey } from '../lib/game'
@@ -12,7 +12,7 @@ import { currentLesson, visibleLessons } from '../../js/course.js'
 import { Button, Screen, TopBar, cx } from '../components/ui'
 import { PetStage } from '../components/PetStage'
 import { Flag } from '../components/Flag'
-import { DuelCard } from './Duel'
+import { PageHead } from './Games'
 import s from './Home.module.css'
 
 function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
@@ -42,10 +42,13 @@ function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
   )
 }
 
+// L'animal de l'autre a besoin d'attention : pastille sur la tuile caméra
+const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'happy'
+
 interface FloatingHeart { id: number; x: number; y: number }
 
 export function HomeScreen() {
-  const { t, state, route, fail, passed, logout, setView } = useApp()
+  const { t, state, route, fail, passed, logout, setView, partnerOnline } = useApp()
   const st = state!
   const me = st.me!
   const p = st.my_pet!
@@ -69,6 +72,7 @@ export function HomeScreen() {
   const lesson = currentLesson(course, passed)
   const vis = visibleLessons(course)
   const lessonNo = lesson ? vis.indexOf(lesson) + 1 : 0
+  const invited = st.duel?.status === 'pending' && !st.duel.challenger
 
   return (
     <Screen>
@@ -100,18 +104,24 @@ export function HomeScreen() {
         {lesson && <span className={s.ticketGo}><ArrowRight size={22} strokeWidth={2.75} aria-hidden /></span>}
       </button>
 
-      <DuelCard />
-
-      {op && (
-        <PetStage className={s.theirStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.17} toys={false}>
-          <div className={s.top}>
-            <p className={cx(s.bubble, s.small)}>{t.theirPet(op.species, partner)} {t.status[statusKey(op)]}</p>
-          </div>
-          <div className={s.bottom}>
-            <Gauges pet={op} compact />
-          </div>
-        </PetStage>
-      )}
+      <div className={s.tiles}>
+        <button className={cx(s.tile, s.gamesTile, invited && s.invited)} onClick={() => setView({ kind: 'games' })}>
+          <span className={s.tileIcon}><Gamepad2 size={26} strokeWidth={2.5} aria-hidden /></span>
+          <span className={s.tileTitle}>{t.gamesTitle}</span>
+          <span className={s.tileSub}>
+            {invited ? t.gamesInvite(partner) : t.gamesSub}
+          </span>
+          {partnerOnline && !invited && <span className={s.onlineDot} aria-hidden />}
+        </button>
+        {op && (
+          <button className={cx(s.tile, s.spyTile)} onClick={() => setView({ kind: 'spy' })}>
+            <span className={s.tileIcon}><Camera size={26} strokeWidth={2.5} aria-hidden /></span>
+            <span className={s.tileTitle}>{t.spy}</span>
+            <span className={s.tileSub}>{t.spyWho(op.species, partner)}</span>
+            {needsCare(op) && <span className={s.alert} aria-hidden />}
+          </button>
+        )}
+      </div>
 
       <Button variant="ghost" onClick={logout}>{t.logout}</Button>
 
@@ -129,6 +139,30 @@ export function HomeScreen() {
           </motion.span>
         ))}
       </AnimatePresence>
+    </Screen>
+  )
+}
+
+// Caméra : on « espionne » l'animal de l'autre, en direct, avec son statut et ses jauges
+export function SpyScreen() {
+  const { t, state } = useApp()
+  const op = state!.partner_pet
+  const partner = state!.partner!.name
+  return (
+    <Screen>
+      <TopBar coins={state!.me!.coins} />
+      <PageHead title={t.spy} />
+      {op && (
+        <PetStage className={s.spyStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={false}>
+          <div className={s.top}>
+            <p className={s.bubble}>{t.theirPet(op.species, partner)} {t.status[statusKey(op)]}</p>
+            <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
+          </div>
+          <div className={s.bottom}>
+            <Gauges pet={op} compact />
+          </div>
+        </PetStage>
+      )}
     </Screen>
   )
 }

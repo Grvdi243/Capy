@@ -216,7 +216,7 @@ export function DuelScreen({ duel }: { duel: Duel }) {
   const quit = () => {
     leaveDuel(duel.id) // les points marqués restent ; le duel se règle tout seul à la fin
     finished.current = true
-    setView(null)
+    setView({ kind: 'games' })
     refresh()
   }
 
@@ -228,7 +228,7 @@ export function DuelScreen({ duel }: { duel: Duel }) {
           <span className={cx(s.sideScore, s.me)}>{scores.me}</span>
         </div>
         {phase === 'end'
-          ? <IconButton label={t.back} onClick={() => { setView(null); refresh() }}><X size={22} strokeWidth={2.75} /></IconButton>
+          ? <IconButton label={t.back} onClick={() => { setView({ kind: 'games' }); refresh() }}><X size={22} strokeWidth={2.75} /></IconButton>
           : phase === 'play'
             ? <span className={cx(s.timer, clock <= 10 && s.timerLow)} role="timer"><Timer size={18} strokeWidth={2.5} aria-hidden /> {t.timeLeft(clock)}</span>
             : <IconButton label={t.quit} onClick={quit}><X size={22} strokeWidth={2.75} /></IconButton>}
@@ -266,7 +266,7 @@ export function DuelScreen({ duel }: { duel: Duel }) {
           {end.final && <p className={s.final}>{end.final}</p>}
           {end.gain && <span className={s.gain}><CoinIcon size={16} /> {end.gain}</span>}
           <Spacer />
-          <Button onClick={() => { setView(null); refresh() }}>{t.back}</Button>
+          <Button onClick={() => { setView({ kind: 'games' }); refresh() }}>{t.back}</Button>
         </motion.div>
       )}
     </Screen>

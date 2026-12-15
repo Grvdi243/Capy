@@ -47,6 +47,7 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 ## 7. 🎮 Mini-jeux avec son animal
 - De temps en temps, à côté du quiz, pour l'affection.
 - L'apprentissage reste le cœur : les mini-jeux sont un plus.
+- Leur place est prête : la page **Jeux** de l'accueil (`src/screens/Games.tsx`), aujourd'hui avec le seul duel.
 
 ## 8. ⚔️ Défis entre vous deux (en partie couvert par le Duel)
 - S'envoyer des défis et des scores à battre, pour la chamaillerie.

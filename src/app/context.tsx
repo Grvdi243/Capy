@@ -15,6 +15,8 @@ export type View =
   | { kind: 'quiz' }
   | { kind: 'end'; good: number; total: number; lessonId: string }
   | { kind: 'duel'; duel: Duel }
+  | { kind: 'games' }
+  | { kind: 'spy' }
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
 
@@ -59,6 +61,9 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
   if (!s.my_pet) return 'waiting'
   return 'home'
 }
+
+// Jeux et caméra sont « passifs » : on y laisse arriver les duels et les rafraîchissements
+const isBusy = (v: View | null) => Boolean(v && v.kind !== 'games' && v.kind !== 'spy')
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null)
@@ -116,7 +121,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
     setState(s)
-    if (viewRef.current || !s.my_pet) return // ne pas interrompre une leçon, un quiz ou un duel
+    if (isBusy(viewRef.current) || !s.my_pet) return // ne pas interrompre une leçon, un quiz ou un duel
     const d = s.duel
     if (d?.status === 'done' && d.result && !localStorage.getItem(`duel_seen_${d.id}`)) {
       localStorage.setItem(`duel_seen_${d.id}`, '1')
@@ -207,7 +212,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onVisible)
     const timer = window.setInterval(() => {
       const sc = screenRef.current
-      if (document.hidden || !stateRef.current || viewRef.current) return
+      if (document.hidden || !stateRef.current || isBusy(viewRef.current)) return
       if (!['pair', 'waiting', 'home'].includes(sc)) return
       const every = sc === 'home' && stateRef.current.duel?.status !== 'pending' ? 60_000 : 5_000
       if (Date.now() - lastRefresh.current < every) return
