@@ -6,7 +6,7 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 1. Inscription : prénom + langue à apprendre + email/mot de passe (la confirmation d'email est désactivée dans Supabase).
 2. Liaison : A crée un code (6 caractères, usage unique, 15 min), B le saisit.
 3. Chacun choisit l'animal de l'autre (capybara, chat, chien). Le choix est définitif.
-4. Accueil : son animal (à caresser), ses jauges, ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision), et une carte avec l'animal de l'autre (« Le chat de Christina a faim »).
+4. Accueil : son animal (à caresser), ses jauges, ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision ; dans les exercices à étiquettes, on entend chaque mot et la phrase entière), et une carte avec l'animal de l'autre (« Le chat de Christina a faim »).
 5. Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire. Écran coupé en deux : en haut, les deux animaux tirent à la corde (chaque point = un coup de corde), en bas les questions. Le gagnant prend le pot.
 
 ## Règles du jeu (côté serveur, `supabase/schema.sql`)
@@ -31,6 +31,12 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - `js/animals.js` : les animaux 3D. Ajouter une espèce = un `MODELS.x()` + une entrée dans `SPECIES` + le check SQL `pets.species`.
 - `js/store.js` : client Supabase, wrappers RPC et `joinPairChannel` (canal temps réel de la paire).
 - `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, position de la corde).
+- `js/voice.js` : les voix.
+  - **Où** : seulement dans l'exercice à étiquettes du quiz (mot au tap, 🔊 de la phrase dès le début, phrase relue après « Vérifier », 🔇 mémorisé). Ni QCM, ni transformations, ni duel.
+  - **Choix des voix** : dans `VOICES`. Formule gratuite : seules les voix « premade » passent par l'API (Alice pour le lingala, Matilda pour l'espagnol, provisoires). Mbayo et Joshua demandent un abonnement.
+  - **Fichiers** : les MP3 sont dans `audio/<langue>/`, nommés par un hash du texte (`wordKey` / `phraseKey`), sans manifeste.
+- `tools/gen_audio.mjs` : génère les MP3 via l'API ElevenLabs (clé `ELEVENLABS_API_KEY` dans `.env`, ignoré par git). Options : `--dry-run`, `--only`, `--limit`, `--redo "<texte>"`, `--redo-all`, `--prune`.
+  - **Après toute modification de `lessons.js` ou une leçon passée en `verified` : `node tools/gen_audio.mjs` puis `node tools/check_lessons.mjs`**, qui signale tout texte sans audio.
 - `js/arena.js` : le terrain 3D du duel, en haut de l'écran : les deux animaux tirent à la corde (`setTug`, `pull`, `finish`, `dispose`). Réutilise `MODELS` de `animals.js`. Pendant le duel, les animaux de l'accueil sont en pause (`setPaused`) et le terrain est libéré en sortant (limite de contextes WebGL sur iPhone).
 - `js/lessons.js` : **le contenu des leçons** (clés `lingala` / `espagnol` = valeur de `profiles.learning`). Une leçon = une structure de phrase (principe 80/20) : explication dans la langue de l'apprenant, découpage, 8 à 12 phrases, transformations. Une phrase n'apparaît que dans une leçon ; ne jamais renommer un `id`.
 - **Lingala : une leçon n'est visible (`verified: true`) qu'après relecture de Glady.**

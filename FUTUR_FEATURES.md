@@ -22,10 +22,13 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 - Des variantes de couleur pour multiplier le catalogue à moindre coût.
 - Un seul accessoire équipé par emplacement.
 
-## 3. 🎙️ Vos voix
-- Chacun enregistre la prononciation des mots de sa langue : Glady en lingala, Christina en espagnol.
-- L'autre l'écoute pendant le quiz, avec un bouton 🔊.
-- Technique : MediaRecorder dans Safari (probablement `audio/mp4`, à vérifier avec `MediaRecorder.isTypeSupported`), stocké dans un bucket Supabase Storage **privé**.
+## 3. 🔊 Voix (livrée en version gratuite)
+- ✅ **Livré** : voix IA ElevenLabs dans l'exercice « remets les mots en ordre ». Chaque mot est prononcé au tap, le 🔊 joue la phrase dès le début, la phrase est relue après « Vérifier », et un 🔇 coupe tout.
+- **Voix actuelles (gratuites, provisoires)** : Alice pour le lingala, Matilda pour l'espagnol.
+- **Pour la version finale** : Mbayo (accent d'Afrique centrale) pour le lingala et Joshua pour l'espagnol. Ces voix demandent la formule Starter : un mois (~6 $) suffit pour tout régénérer.
+  - Marche à suivre : changer `VOICES` dans `js/voice.js`, puis lancer `node tools/gen_audio.mjs --redo-all`.
+- **À rediscuter** : de l'audio dans le duel, aujourd'hui volontairement absent (deux téléphones côte à côte, un point par seconde).
+- **Option** : la voix de Glady sur les mots lingala, enregistrée avec MediaRecorder et stockée dans un bucket Supabase privé.
 
 ## 4. 🤒 État malade visible
 - Déjà calculé côté serveur (ventre ou amour < 20 depuis plus de 6 h).

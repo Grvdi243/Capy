@@ -1,5 +1,14 @@
 # Voix : prononciation des mots et des phrases
 
+> **Décisions prises pendant l'implémentation (15/12), elles priment sur le reste du document :**
+> - **Voix gratuites.** L'API refuse les voix de la bibliothèque (Mbayo, Joshua) en formule gratuite (erreur 402). On a donc **Alice** (`Xb7hH8MSUJpSbSDYk0k2`, eleven_v3, `ln`) pour le lingala, choisie par Glady après le refus de George, et **Matilda** (`XrExE9yKIg1WjnnlVkGX`, eleven_v4, `es`) pour l'espagnol. C'est provisoire.
+> - **Audio seulement dans l'exercice à étiquettes du quiz.**
+>   - Un 🔊 joue la phrase entière dès le début, autant de fois qu'on veut.
+>   - Chaque mot est prononcé quand on le tape, et la phrase est relue après « Vérifier ».
+>   - Pas d'audio en QCM, dans les transformations ni dans le duel.
+> - **On ne génère que les textes joués.** Ce sont les phrases à étiquettes (`canTile`) et les mots de toutes les phrases des leçons visibles, soit 443 fichiers, 3 920 caractères, 3,4 Mo.
+> - Après une bonne réponse dans l'exercice à étiquettes, la question suivante arrive au bout de 1,8 s, le temps d'entendre la phrase.
+
 ## But
 Entendre comment se prononce ce qu'on apprend : chaque mot (étiquette) et chaque phrase, dans le quiz et dans le duel, avec réécoute illimitée. Des voix IA naturelles, pas les nôtres (remplace l'idée « 🎙️ Vos voix » de `FUTUR_FEATURES.md`).
 
