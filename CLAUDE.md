@@ -19,6 +19,15 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - Duel (`migrations/003_duel.sql`) : mise 10/15/20 débitée aux deux à l'acceptation (invitation valable 30 s) ; 3 s de compte à rebours puis 60 s ; 1 point par phrase reconstruite, au plus 1 par seconde ; le gagnant prend 2 × mise, égalité = remboursement. Ne nourrit pas l'animal, hors plafond de pièces. Règlement paresseux dans `get_state` (sans cron). Le serveur ne vérifie pas la justesse des phrases (contenu côté client) : triche possible par script, acceptée entre vous deux.
 - Les constantes d'affichage côté client (`js/store.js`) doivent rester alignées avec le SQL.
 
+## Migration React (branche `react`, en cours)
+- Front réécrit en **Vite 8 + React 19 + TypeScript**, `base: '/Capy/'`. `main` reste l'app vanilla en ligne jusqu'à la parité.
+- Étapes : 1) squelette, connexion, liaison, choix ✅ 2) accueil ✅ 3) leçon, quiz, voix 4) duel 5) déploiement par GitHub Actions et bascule de la source Pages.
+- `src/app/context.tsx` porte l'état serveur et déduit l'écran (pas de routeur). `src/lib/` : client Supabase typé (port de `js/store.js`), textes fr/es, règles d'affichage. `src/screens/` : un fichier par groupe d'écrans. `src/components/` : `ui.tsx` (Button, Field, Screen, TopBar, Toast) et `PetStage` (branche `createAnimal` dans React, `dispose` au démontage).
+- Style : CSS Modules + variables de thème dans `src/styles/global.css` (relief « clay »), police Nunito (Fontsource), icônes Lucide (pas d'emoji-icône), transitions Motion.
+- La logique pure reste dans `js/` (`lessons.js`, `course.js`, `duel.js`, `voice.js`, `animals.js`, `arena.js`) et ses tests ne changent pas. `js/app.js` et `js/store.js` servent de référence jusqu'à la fin du portage, puis seront supprimés.
+- Fichiers servis tels quels dans `public/` : `audio/`, `icons/`, `manifest.json`.
+- Commandes : `npm run dev` (http://127.0.0.1:5173/Capy/), `npm run build`, `npm test`, `npx tsc -b`, `npx oxlint src`.
+
 ## Stack
 - PWA statique en HTML/CSS/JS vanilla, avec des modules ES. Pas de build, pas de service worker (choix volontaire, pour éviter les bugs de cache).
 - **Three.js 0.170** via CDN jsdelivr et `importmap`. Animaux modélisés en code dans `js/animals.js` (`MODELS.capybara/chat/chien`) : respiration, clignement, tristesse, queue qui remue, saut, caresse ; mandarine du capybara quand il est heureux. La caméra recule selon la largeur du cadre (`FIT_HALF_WIDTH`) et l'option `shiftUp` remonte l'image pour laisser la place aux jauges posées dans le cadre.
