@@ -5,6 +5,8 @@
 //        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, setPaused, dispose }
 //  Déco possédée (option decor, ids de js/catalog.js) : posée à sa place (DECOR_SPOTS), l'animal
 //  en fait le tour ; il va dormir dans son panier (use: "bed") et manger à sa gamelle (use: "bowl").
+//  Repas (eat) : à la gamelle s'il en a une, sinon une portion tombe par terre devant lui
+//  (croquettes ; fruits et légumes pour le capybara, js/food.js) ; il mange tête baissée en mâchant.
 //  Option roam : il part parfois hors du cadre (20 à 60 s), puis revient ; onAway(true/false)
 //  prévient l'écran, qui propose alors de l'appeler (call : il revient tout de suite).
 //  Jouets : seulement ceux qu'on possède (achetés à la boutique, js/catalog.js), au plus 4.
@@ -24,6 +26,7 @@ import { FETCH, TOYS, animalPath, decoPath, toyPath, placeModel, groundAt, dispo
 import { CATALOG, DECOR_SPOTS } from "./catalog.js";
 import { BACK_Z, backLimit, createRoom } from "./rooms.js";
 import { stepThrown, throwVelocity } from "./fetch.js";
+import { createFoodPile, disposeFood } from "./food.js";
 import { rigAnimal } from "./rig.js";
 import { buildWalkMap, chooseAction, durationOf, headingTo, pickTarget, shortestAngle, spotNear } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
@@ -45,7 +48,8 @@ const WALK_FRONT = 2.4;
 const ANIMAL_HEIGHT = 1.7;   // taille adulte (× croissance)
 const TOY_HEIGHT = 0.55;
 const FACING = 0.45;         // l'animal regarde la caméra de trois quarts
-const PET_Z = 0.45;          // un peu en avant du centre : l'animal au premier plan
+const PET_Z = 0.45;
+const PILE_SCALE = 1.5;      // portion posée par terre : bien visible          // un peu en avant du centre : l'animal au premier plan
 
 // Place des jouets dans la pièce (x, z, rotation), devant et sur les côtés de l'animal, dans l'ordre d'achat
 const TOY_SPOTS = [
@@ -105,6 +109,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const animal = await placeModel(animalPath(sp), { height: ANIMAL_HEIGHT });
     const animalRig = rigAnimal(animal, sp);
     if (id !== loadId) return; // une autre espèce a été demandée entre-temps
+    pile = null;               // libérée avec le reste de la pièce
     disposeScene(world);       // l'ancienne pièce (géométries, matériaux) ; les textures sont partagées
     world.clear();
     const hab = createRoom(sp);
@@ -173,6 +178,26 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // Hauteur du couchage (panier, coussin, hamac…) : un peu au-dessus du bas de l'objet
   const bedTop = d => d.box.min.y + (d.box.max.y - d.box.min.y) * 0.3;
 
+  // ---------- Repas ----------
+  function removePile() { if (pile) { disposeFood(pile.obj); pile = null; } }
+  // À la gamelle s'il en a une ; sinon la portion tombe par terre juste devant lui
+  function serveMeal(t) {
+    const bowl = decor.find(d => d.use === "bowl");
+    const to = bowl && frontOf(bowl);
+    if (to) { act = { kind: "walk", to, then: null, bowl, hurry: true }; emotes.show("bang", 1, t); return; }
+    removePile();
+    const dx = camera.position.x - pet.position.x, dz = camera.position.z - pet.position.z;
+    const d = Math.hypot(dx, dz) || 1, reach = 1.05 * shownGrowth;
+    const p = { x: pet.position.x + (dx / d) * reach, z: Math.min(WALK_FRONT + 0.4, pet.position.z + (dz / d) * reach) };
+    const obj = createFoodPile(shownSpecies);
+    obj.scale.setScalar(PILE_SCALE);
+    obj.position.set(p.x, floorY + 1.4, p.z);
+    world.add(obj);
+    pile = { obj, t0: t, y0: floorY + 1.4 };
+    act = { kind: "eat", face: p, pile: true, start: t + 0.7, until: t + 4.5, emoted: true };
+    emotes.show("bang", 0.8, t);
+  }
+
   // Jouets possédés (noms de js/models3d.js TOYS), posés dans l'ordre sur TOY_SPOTS
   async function placeToys() {
     const id = ++toyLoadId;
@@ -216,7 +241,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const clock = new THREE.Clock();
   let moodEmoteAt = 4;    // prochaine bulle d'humeur (faim, tristesse, joie)
   let heartAt = 0;        // prochain cœur pendant une caresse
-  let yumAt = 0;          // après un repas : un cœur et un saut de joie
+  let pile = null;        // portion posée par terre : { obj, t0, y0 }
   let away = false;       // hors du cadre (excursion)
   let hungryOnReturn = false; // on l'a nourri pendant son absence : il mange en arrivant
 
@@ -412,7 +437,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const happy = mood.hunger > 75 && mood.love > 75;
       if (act.until !== undefined && t > act.until) {
         // Réveillé dans son panier : il en sort par l'avant avant de faire autre chose
-        act = act.kind === "lie" && act.bed ? { kind: "walk", to: act.exit, then: null } : nextAction(t);
+        if (act.kind === "eat") { // repas fini : la portion a disparu, il est content
+          removePile();
+          emotes.show("heart", 1.4, t);
+          bounceStart = t;
+          moodEmoteAt = t + 6;
+          act = { kind: "idle", until: t + 1.5 };
+        } else act = act.kind === "lie" && act.bed ? { kind: "walk", to: act.exit, then: null } : nextAction(t);
       }
 
       // ----- Expressions : une bulle au début de certaines activités, et selon l'humeur -----
@@ -432,7 +463,6 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         moodEmoteAt = t + (sad ? 5 : 8) + Math.random() * 5;
       }
       if (petting && t > heartAt) { emotes.heart(t); heartAt = t + 0.35; }
-      if (yumAt && t > yumAt) { yumAt = 0; emotes.show("heart", 1.4, t); bounceStart = t; moodEmoteAt = t + 6; }
 
       // ----- Ce que fait l'animal -----
       let want = heading;     // cap visé
@@ -460,16 +490,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           setAway(true);
         } else if (dist < 0.04 && act.trip === "back" && hungryOnReturn) {
           hungryOnReturn = false;
-          act = { kind: "attention", until: t + 3, emoted: true };
-          emotes.show("hungry", 1.3, t);
-          yumAt = t + 1.4;
+          serveMeal(t);
         } else if (dist < 0.04 && act.bed) {     // devant son panier : il s'y installe pour dormir
           act = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + durationOf("lie") * 1.8, start: t };
         } else if (dist < 0.04 && act.bowl) {    // devant sa gamelle : il mange
           const c = act.bowl.box.getCenter(new THREE.Vector3());
-          act = { kind: "attention", until: t + 3, emoted: true, face: c };
-          emotes.show("hungry", 1.3, t);
-          yumAt = t + 1.4;
+          act = { kind: "eat", face: c, start: t + 0.3, until: t + 4, emoted: true };
         } else if (dist < 0.04) {
           act = act.then
             ? { kind: "play", toy: act.then, until: t + 1.6, start: t }
@@ -527,6 +553,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "look") {
         yaw = Math.sin((t - act.start) * 1.4) * 0.6;
         want = act.from + Math.sin((t - act.start) * 1.4) * 0.3;
+      } else if (act.kind === "eat") {   // tête dans la gamelle (ou au sol), il mâche
+        want = headingTo(pet.position.x, pet.position.z, act.face.x, act.face.z);
+        pitch = t > act.start ? 0.6 + Math.sin(t * 12) * 0.09 : 0.25;
+        if (pile && act.pile) {
+          const k = Math.min(1, Math.max(0, (t - act.start) / (act.until - act.start)));
+          pile.obj.scale.setScalar(PILE_SCALE * Math.max(0.05, 1 - k * 0.95)); // la portion diminue bouchée après bouchée
+        }
       } else if (act.kind === "attention") {
         want = act.face ? headingTo(pet.position.x, pet.position.z, act.face.x, act.face.z) : camHeading();
         if (cuddled) lieTarget = 1;
@@ -572,6 +605,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
       shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
       shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
+    }
+    // Portion qui tombe par terre (petit rebond)
+    if (pile) {
+      const e = t - pile.t0;
+      const y = pile.y0 - 4.9 * e * e;
+      pile.obj.position.y = y > floorY ? y : floorY + Math.max(0, Math.sin(Math.min(1, (e - Math.sqrt((pile.y0 - floorY) / 4.9)) * 6) * Math.PI) * 0.08);
     }
     // Jouets : un saut en tournant quand on les touche ou quand l'animal joue
     for (const toy of toys) {
@@ -624,12 +663,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (!pet) return;
       const t = clock.getElapsedTime();
       if (away || act.trip) { hungryOnReturn = true; comeBack(t, true); return; } // il revient manger
-      const bowl = decor.find(d => d.use === "bowl");
-      const to = bowl && frontOf(bowl);
-      if (to) { act = { kind: "walk", to, then: null, bowl, hurry: true }; emotes.show("bang", 1, t); return; } // il court à sa gamelle
-      act = { kind: "attention", until: t + 3, emoted: true };
-      emotes.show("hungry", 1.3, t);
-      yumAt = t + 1.4;
+      serveMeal(t);
     },
     // On l'appelle : hors du cadre ou en train de partir, il revient en trottinant ; sinon il nous regarde
     call() {

@@ -61,6 +61,11 @@ export const CATALOG = Object.fromEntries([
   decor("capybara", "hutte-bambou", "Hutte en bambou", "Choza de bambú", { height: 3.4 }, 3),
 ]);
 
+// La nourriture dépend de l'animal : le capybara ne mange pas de croquettes (même article côté serveur)
+const FOOD_NAMES = { capybara: { fr: "Fruits et légumes", es: "Frutas y verduras" } };
+export const itemName = (id, species, lang) =>
+  (id === FOOD && FOOD_NAMES[species]?.[lang]) || CATALOG[id]?.[lang] || id;
+
 // Image de la boutique (public/shop/, produite par tools/shop_images.mjs) ; null = icône dessinée
 export const itemImage = id => (CATALOG[id] && CATALOG[id].kind !== "food" ? `shop/${id}.webp` : null);
 

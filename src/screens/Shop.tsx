@@ -5,7 +5,7 @@ import { Check, Lock, Sparkles } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api } from '../lib/supabase'
 import type { ShopItem } from '../lib/types'
-import { CATALOG, itemImage, shopStatus } from '../../js/catalog.js'
+import { itemImage, itemName, shopStatus } from '../../js/catalog.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
 import { PageHead } from './Games'
 import s from './Shop.module.css'
@@ -23,6 +23,19 @@ function KibbleIcon() {
         <circle cx="29" cy="35" r="6" fill="#c98a4f" />
         <path d="M8 34h48c-2 14-11 20-24 20S10 48 8 34Z" fill="var(--tomato)" />
       </g>
+    </svg>
+  )
+}
+
+// Pour le capybara : des tranches de pastèque (dessinées)
+function FruitIcon() {
+  return (
+    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden>
+      <g stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round">
+        <path d="M8 26a24 24 0 0 0 48 0Z" fill="var(--forest)" />
+        <path d="M13 26a19 19 0 0 0 38 0Z" fill="var(--tomato)" />
+      </g>
+      {[[22, 32], [32, 37], [42, 32], [27, 40], [37, 40]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2" fill="var(--ink)" />)}
     </svg>
   )
 }
@@ -61,7 +74,8 @@ export function ShopScreen() {
   const [tab, setTab] = useState<Tab>('food')
   const st = state!
   const items = (st.shop ?? []).filter(i => i.kind === tab)
-  const nameOf = (id: string) => CATALOG[id]?.[lang] ?? id
+  const species = st.my_pet?.species ?? 'chat'
+  const nameOf = (id: string) => itemName(id, species, lang)
   const qtyOf = (id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
   const tabs: [Tab, string][] = [['food', t.shopFood], ['toy', t.shopToys], ['decor', t.shopDecor]]
 
@@ -80,7 +94,7 @@ export function ShopScreen() {
 
       {tab === 'food' && items.map(item => (
         <div key={item.id} className={cx(s.card, s.foodCard)}>
-          <span className={s.foodIcon}><KibbleIcon /></span>
+          <span className={s.foodIcon}>{species === 'capybara' ? <FruitIcon /> : <KibbleIcon />}</span>
           <span className={s.body}>
             <span className={s.name}>{nameOf(item.id)}</span>
             <span className={s.sub}>{t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
