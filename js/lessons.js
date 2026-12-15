@@ -36,7 +36,7 @@ export const COURSES = {
       {
         id: "lin-zala", verified: true,
         title: "Estar / ser: -zala",
-        explain: "La persona va pegada al verbo: na- (yo), o- (tú), a- (él/ella), to- (nosotros), bo- (vosotros), ba- (ellos), e- (una cosa). Nazali = estoy / soy.",
+        explain: "La persona va pegada al verbo: na- (yo), o- (tú), a- (él/ella), to- (nosotros), bo- (ustedes), ba- (ellos), e- (una cosa). Nazali = estoy / soy.",
         breakdown: [["Na", "yo"], ["zali", "estoy"], ["malamu", "bien"]],
         items: [
           { t: "Nazali malamu", tr: "Estoy bien", alt: ["Ngai nazali malamu"] },
@@ -237,7 +237,7 @@ export const COURSES = {
 
   // Glady apprend l'espagnol : explications en français
   espagnol: {
-    flag: "🇪🇸",
+    flag: "🇪🇨", // Christina est équatorienne
     lessons: [
       {
         id: "es-saludos", verified: true,

@@ -4,11 +4,17 @@ import type { Learning } from '../lib/types'
 export function Flag({ of, size = 22 }: { of: Learning; size?: number }) {
   const h = Math.round(size * 0.72)
   const common = { width: size, height: h, viewBox: '0 0 30 22', 'aria-hidden': true, style: { borderRadius: 3, border: '1.5px solid var(--ink)', flex: 'none' } } as const
+  // L'espagnol de Christina : drapeau de l'Équateur. Jaune (moitié haute), bleu, rouge,
+  // et l'écusson au centre (simplifié : ovale, condor stylisé), qui le distingue de la Colombie
   if (of === 'espagnol') {
     return (
       <svg {...common}>
-        <rect width="30" height="22" fill="#c60b1e" />
-        <rect y="5.5" width="30" height="11" fill="#ffc400" />
+        <rect width="30" height="22" fill="#ffdd00" />
+        <rect y="11" width="30" height="5.5" fill="#034ea2" />
+        <rect y="16.5" width="30" height="5.5" fill="#ed1c24" />
+        <ellipse cx="15" cy="11.5" rx="3.3" ry="4.1" fill="#7cc2e8" stroke="#8a5a2b" strokeWidth="1" />
+        <path d="M11.4 7.6 15 9.2l3.6-1.6-1.6 2.1h-4z" fill="#5a3b1c" />
+        <path d="M13.3 13.6h3.4l-1.7-2.6z" fill="#3f8f3f" />
       </svg>
     )
   }
