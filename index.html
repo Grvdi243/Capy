@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Mboté Hola</title>
+
+  <!-- Installation sur l'écran d'accueil -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mboté Hola" />
+  <meta name="theme-color" content="#1b1035" />
+
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+
+  <style>
+    :root {
+      --bg: #1b1035; --card: #2a1b52; --text: #fff8ec; --muted: #b9acd9;
+      --yellow: #ffd23f; --green: #3ddc84; --red: #ff5c7a; --orange: #ff9f1c; --pink: #ff7eb6;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      background: radial-gradient(circle at 20% 0%, #3b1f7a 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px);
+      min-height: 100dvh; user-select: none; -webkit-user-select: none;
+    }
+    .screen { display: none; max-width: 480px; margin: 0 auto; flex-direction: column; gap: 14px; min-height: calc(100dvh - 40px); }
+    .screen.active { display: flex; }
+    h1 { font-size: 1.6rem; margin: 0; letter-spacing: -.5px; }
+    h1 span { color: var(--yellow); }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    button {
+      font: inherit; border: none; cursor: pointer; color: var(--text);
+      border-radius: 18px; padding: 16px; font-size: 1.1rem; font-weight: 700; transition: transform .08s;
+    }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .5; }
+    .pill { background: #ffffff14; padding: 8px 12px; font-size: .9rem; border-radius: 99px; }
+    .primary { background: var(--yellow); color: #2a1b00; }
+    .ghost { background: transparent; color: var(--muted); font-weight: 500; font-size: .95rem; }
+    input {
+      font: inherit; font-size: 1.1rem; width: 100%; padding: 14px 16px; border-radius: 14px;
+      border: 2px solid #ffffff22; background: #00000033; color: var(--text); user-select: text; -webkit-user-select: text;
+    }
+    .center { text-align: center; }
+    .muted { color: var(--muted); }
+
+    /* Capybara */
+    #stage {
+      height: 42dvh; min-height: 260px; border-radius: 24px; position: relative;
+      background: linear-gradient(180deg, #2d1d5c 0%, #4a3585 100%);
+      overflow: hidden;
+    }
+    #stage canvas { width: 100%; height: 100%; display: block; }
+    #pet-hint { position: absolute; bottom: 10px; width: 100%; text-align: center; font-size: .85rem; color: #ffffffaa; pointer-events: none; }
+    #status { font-size: 1.3rem; font-weight: 800; text-align: center; margin: 0; }
+    .gauges { display: grid; gap: 8px; }
+    .gauge { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; font-weight: 700; font-size: .95rem; }
+    .track { height: 14px; background: #ffffff1a; border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 99px; transition: width .6s ease; }
+    #belly-bar { background: var(--orange); }
+    #love-bar { background: var(--pink); }
+    .fill.low { animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: .45; } }
+    #level { text-align: center; color: var(--muted); font-size: .9rem; margin: 0; }
+    #events { list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: .85rem; display: grid; gap: 4px; }
+    #feed-title { margin: 6px 0 0; font-size: 1rem; color: var(--yellow); }
+    .deck-btn { background: var(--card); text-align: left; display: flex; align-items: center; gap: 14px; border: 2px solid #ffffff14; }
+    .deck-btn .flag { font-size: 2rem; }
+    .deck-btn small { display: block; font-weight: 500; color: var(--muted); font-size: .85rem; margin-top: 2px; }
+    #decks { display: grid; gap: 10px; }
+    .heart { position: fixed; font-size: 1.8rem; pointer-events: none; transform: translate(-50%, -50%); animation: up 1s ease-out forwards; z-index: 10; }
+    @keyframes up { to { margin-top: -90px; opacity: 0; transform: translate(-50%, -50%) scale(1.4); } }
+
+    /* Quiz */
+    .hud { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-weight: 700; }
+    .bar { height: 8px; background: #ffffff1a; border-radius: 99px; overflow: hidden; }
+    .bar > div { height: 100%; background: var(--green); width: 0; transition: width .3s; }
+    #q-label { text-align: center; color: var(--muted); margin: 24px 0 0; }
+    #q-prompt { text-align: center; font-size: 2.2rem; font-weight: 800; margin: 4px 0; word-break: break-word; }
+    #q-streak { text-align: center; font-weight: 800; color: var(--yellow); min-height: 1.5rem; margin: 0; }
+    #q-choices { display: grid; gap: 12px; }
+    .choice { background: var(--card); border: 2px solid #ffffff14; font-size: 1.15rem; }
+    .choice.good { background: var(--green); color: #00210f; }
+    .choice.bad { background: var(--red); }
+
+    /* Fin */
+    #e-score { font-size: 2.2rem; font-weight: 900; text-align: center; margin: 40px 0 0; }
+    #e-fed { font-size: 1.4rem; text-align: center; color: var(--yellow); font-weight: 800; }
+    .spacer { flex: 1; }
+
+    #toast {
+      position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translate(-50%, 150%);
+      background: #000c; padding: 12px 16px; border-radius: 14px; max-width: 90vw; transition: transform .3s; z-index: 20;
+    }
+    #toast.show { transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+
+  <!-- PRÉNOM (mode local) -->
+  <section id="name" class="screen">
+    <div class="spacer"></div>
+    <h1 class="center">Mboté <span>¡Hola!</span></h1>
+    <p class="center muted" id="name-q"></p>
+    <input id="name-input" maxlength="20" autocomplete="off" />
+    <button class="primary" id="name-ok">OK</button>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- CONNEXION (mode partagé) -->
+  <section id="login" class="screen">
+    <div class="spacer"></div>
+    <h1 class="center">Mboté <span>¡Hola!</span></h1>
+    <p class="center muted" id="login-title"></p>
+    <form id="login-form" style="display:grid;gap:12px">
+      <input id="login-email" type="email" autocomplete="email" required />
+      <input id="login-password" type="password" autocomplete="current-password" required />
+      <button class="primary" id="login-btn" type="submit"></button>
+    </form>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- ACCUEIL : Capy -->
+  <section id="home" class="screen">
+    <div class="top">
+      <h1>Mboté <span>¡Hola!</span></h1>
+      <button class="pill" id="lang"></button>
+    </div>
+    <div id="stage"><div id="pet-hint"></div></div>
+    <p id="status"></p>
+    <div class="gauges">
+      <div class="gauge"><span id="belly-label"></span><div class="track"><div class="fill" id="belly-bar"></div></div></div>
+      <div class="gauge"><span id="love-label"></span><div class="track"><div class="fill" id="love-bar"></div></div></div>
+    </div>
+    <p id="level"></p>
+    <ul id="events"></ul>
+    <p id="feed-title"></p>
+    <div id="decks"></div>
+    <button class="ghost" id="logout" hidden></button>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="screen">
+    <div class="hud"><span id="q-count"></span><button class="pill" id="q-quit">✕</button></div>
+    <div class="bar"><div id="q-bar"></div></div>
+    <p id="q-label"></p>
+    <p id="q-prompt"></p>
+    <p id="q-streak"></p>
+    <div id="q-choices"></div>
+  </section>
+
+  <!-- FIN DU QUIZ -->
+  <section id="end" class="screen">
+    <p id="e-score"></p>
+    <p id="e-fed"></p>
+    <div class="spacer"></div>
+    <button class="primary" id="e-back"></button>
+  </section>
+
+  <div id="toast"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
