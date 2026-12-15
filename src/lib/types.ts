@@ -37,7 +37,7 @@ export interface Duel {
 // Un objet de la boutique (prix et déblocage décidés par le serveur ; noms dans js/catalog.js)
 export interface ShopItem {
   id: string
-  kind: 'food' | 'toy'
+  kind: 'food' | 'toy' | 'decor'
   price: number
   need_lessons: number
   max_qty: number
@@ -60,7 +60,8 @@ export interface GameState {
   duel?: Duel | null
   lessons_passed?: number
   inventory?: InventoryLine[]
-  partner_toys?: string[]
+  partner_toys?: string[] // avant la migration 005
+  partner_items?: string[] // jouets et déco de l'autre (005)
   shop?: ShopItem[]
 }
 

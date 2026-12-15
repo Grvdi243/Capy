@@ -7,7 +7,7 @@
 2. Liaison : A crée un code (6 caractères, usage unique, 15 min), B le saisit.
 3. Chacun choisit l'animal de l'autre (capybara, chat, chien). Le choix est définitif.
 4. Accueil : son animal (à caresser) sur son lieu de vie, dans un cadre qui contient aussi son statut (bulle), un bouton « agrandir » en haut à droite (vue `pet`, le mode « s'occuper » : le cadre remplit l'écran, caméra rapprochée `zoom: 1.35`, bouton « réduire », et à droite les boutons **Nourrir** (portions de croquettes en pastille ; s'il n'y en a plus → boutique) et **Boutique**) et ses jauges (une fine barre : icône + barre), ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision ; dans les exercices à étiquettes, on entend chaque mot et la phrase entière), puis deux tuiles côte à côte : **Jeux** (devient tomate « Christina te défie ! » quand une invitation arrive, point vert si l'autre est en ligne) et **Espionner** (caméra sur l'animal de l'autre, pastille tomate s'il a besoin d'attention).
-5. Boutique (vue `shop`, depuis l'animal agrandi) : croquettes et jouets de son espèce. Un jouet s'ouvre après N leçons réussies (cadenas « Réussis 4 leçons »), puis s'achète en pièces ; le plus cher est marqué « Rare ». Seuls les jouets achetés apparaissent autour de l'animal (et chez l'autre quand il espionne).
+5. Boutique (vue `shop`, depuis l'animal agrandi), en trois onglets (À manger · Jouets · Déco) : croquettes, jouets et 8 objets de déco de son espèce. Un jouet s'ouvre après N leçons réussies (cadenas « Réussis 4 leçons »), puis s'achète en pièces ; le plus cher est marqué « Rare ». Seuls les jouets et la déco achetés apparaissent dans la pièce (et chez l'autre quand il espionne). L'animal dort souvent dans son couchage (panier, coussin, lit, bain, hamac : `use: "bed"`) et court à sa gamelle quand on le nourrit (`use: "bowl"`).
 6. Espionner : écran plein du cadre de l'animal de l'autre (statut « Le chat de Christina a faim » + jauges compactes, sans chiffres, pastille « En direct »).
 7. Page Jeux : liste des jeux à deux (pour l'instant le duel, les suivants s'ajoutent ici). Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire. Écran coupé en deux : en haut, les deux animaux tirent à la corde (chaque point = un coup de corde), en bas les questions. Le gagnant prend le pot.
 
@@ -15,7 +15,7 @@
 - Ventre −2/h, amour −3/h (baisse linéaire calculée avec `now()` du serveur).
 - Bonne réponse : +1 xp, +2 pièces (plafond de 100 pièces/jour), **plus de ventre** (`migrations/004_shop.sql`). Anti-spam : une récompense toutes les 20 s.
 - Nourriture : l'animal ne mange que ce qu'on achète. Croquettes : 10 pièces la portion, +25 ventre (`eat`), refusé à 90 de ventre ou plus, réserve plafonnée à 10 portions ; 3 portions offertes à l'arrivée de l'animal. Une leçon parfaite (20 pièces) nourrit l'animal pour la journée.
-- Boutique (`004_shop.sql`) : catalogue `shop_items` (prix, espèce, `need_lessons` = nombre de leçons réussies pour l'ouvrir, `max_qty`), possessions dans `inventory` ; achat par `buy_item` (débit atomique). Jouets : 30 / 50 / 80 / 300 (rare) pièces, ouverts après 1 / 2 / 4 / 6 leçons.
+- Boutique (`004_shop.sql`) : catalogue `shop_items` (prix, espèce, `need_lessons` = nombre de leçons réussies pour l'ouvrir, `max_qty`), possessions dans `inventory` ; achat par `buy_item` (débit atomique). Jouets : 30 / 50 / 80 / 300 (rare) pièces, ouverts après 1 / 2 / 4 / 6 leçons. Déco (`migrations/005_deco.sql`) : 8 objets par espèce, de 40 à 400 pièces (le rare), ouverts de 0 à 9 leçons ; `get_state` renvoie `partner_items` (jouets + déco de l'autre).
 - Caresse : +4 amour (+2 si ventre < 30, le « fossé émotionnel »), une caresse comptée toutes les 4 s.
 - Malade : ventre ou amour sous 20 depuis plus de 6 h (dérivé, sans cron).
 - Leçons : réussie à 8/10, la suivante s'ouvre (progression dans `lesson_progress`, RPC `get_progress` / `complete_lesson`).
@@ -49,10 +49,11 @@
   - `design/animaux/references/` : animaux (variantes A/B). Choisis : capybara A, chat B, chien B.
   - `design/lieux/references/` et `design/jouets/references/` : anciens lieux de vie (dioramas ronds, remplacés par `js/rooms.js`) et planches de 4 jouets par animal, variantes A/B, chacun avec `planche.jpg`. Jouets choisis : planches B des trois animaux.
   - `design/jouets/decoupes/` : chaque jouet découpé de sa planche (un objet par image, pour la conversion 3D).
+  - `design/deco/references/` : planches de déco A/B par espèce (toutes gardées) ; `design/deco/decoupes/` : un objet par image, découpé par `tools/deco_decoupes.mjs` (repère chaque objet par son contour).
   - `apercu-3d.png` dans chaque dossier : rendu des GLB sous plusieurs angles.
   - `design/apercu-rig.html` : chaque espèce dans chaque pose du squelette.
   - `design/apercu-3d.html` : aperçu des GLB sous trois angles (`npm run dev` → `/Capy/design/apercu-3d.html?m=capybara,chat`).
-- `public/models/` : modèles 3D (GLB, Higgsfield / Meshy v7, une texture JPEG chacun). Animaux : `capybara.glb`, `chat.glb`, `chien.glb` (10 000 triangles). Jouets : `jouets/<espèce>-<jouet>.glb` (4 000 triangles). Allégés par `tools/optimize_models.mjs` : 5,5 Mo en tout (une scène complète ≈ 1,8 Mo).
+- `public/models/` : modèles 3D (GLB, Higgsfield / Meshy v7, une texture JPEG chacun). Animaux : `capybara.glb`, `chat.glb`, `chien.glb` (10 000 triangles). Jouets : `jouets/<espèce>-<jouet>.glb` (4 000 triangles). Déco : `deco/<espèce>-<objet>.glb` (Hyper3D Rodin rapide, 3 crédits l'objet, 8 000 triangles, ~0,45 Mo). Allégés par `tools/optimize_models.mjs` : 5,5 Mo en tout (une scène complète ≈ 1,8 Mo).
 - `js/models3d.js` : chargement des GLB (une fois, puis clonés : ressources partagées marquées `userData.shared`), mise à l'échelle au sol (`placeModel`), hauteur du sol d'une pièce (`groundAt`), liste `TOYS` des jouets par espèce.
 - `js/behavior.js` : la « vie » de l'animal, logique pure testée (`tests/behavior.test.mjs`) : carte des endroits praticables (`buildWalkMap`, à partir des hauteurs du décor et des jouets posés), chemin dégagé, choix de l'activité selon l'humeur (`actionWeights`).
 - `js/fetch.js` : physique du lancer (`throwVelocity`, `stepThrown`), testée par `tests/fetch.test.mjs`.
@@ -60,7 +61,8 @@
 - `js/rooms.js` : les pièces (`createRoom(species)`), fond à `BACK_Z`, sol plat ; textures en cache, jamais libérées.
 - `js/animals.js` : `createAnimal` (animal + lieu de vie + jouets possédés : option `toys`, liste de noms de modèles, mise à jour par `setToys` ; `eat()` = réaction au repas : gamelle, puis cœur et saut). Toucher un jouet le fait sauter et l'animal se tourne vers lui (pur spectacle, rien côté serveur). Places des jouets : `TOY_SPOTS`. Ajouter une espèce = `public/models/<espèce>.glb` + sa pièce dans `BUILD` de `js/rooms.js` + ses jouets dans `TOYS` + une entrée dans `SPECIES` + le check SQL `pets.species`, puis `node tools/optimize_models.mjs`.
 - `js/catalog.js` : catalogue de la boutique côté client (noms fr/es, image, modèle ; `shopStatus`, `ownedToys`). Mêmes id que la table SQL `shop_items` : `tests/shop.test.mjs` vérifie la correspondance, les modèles et les images. Ajouter un objet = une ligne dans `004_shop.sql` (et `schema.sql`) + une entrée ici (+ son image).
-- `tools/shop_images.mjs` : images de la boutique (`public/shop/<id>.webp`, 256 px) à partir de `design/jouets/decoupes/`.
+- `tools/shop_images.mjs` : images de la boutique (`public/shop/<id>.webp`, 256 px) à partir de `design/jouets/decoupes/` et `design/deco/decoupes/`.
+- Déco dans `js/catalog.js` : taille (`size`), place (`spot` dans `DECOR_SPOTS`), usage (`use`). Ajouter un objet = sa ligne SQL + son entrée ici + son modèle `public/models/deco/` + son image.
 - `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, position de la corde).
 - `js/voice.js` : les voix.
   - **Où** : seulement dans l'exercice à étiquettes du quiz (mot au tap, bouton « écouter » de la phrase dès le début, phrase relue après « Vérifier », voix coupée mémorisée). Ni QCM, ni transformations, ni duel.
@@ -74,7 +76,7 @@
 - `js/course.js` : logique pure des leçons (session, étiquettes, leçon en cours), testée par `node --test tests/*.mjs` (Node 24 n'accepte plus `node --test tests/`).
 - `tools/check_lessons.mjs` : contrôle du contenu, à lancer après toute modification de `lessons.js`.
 - `config.js` : URL + clé publishable (publiques par conception).
-- `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP), progression des leçons comprise.** Sur la base existante, appliquer les fichiers de `supabase/migrations/` (additifs, relançables) : `002_lessons.sql`, `003_duel.sql`, `004_shop.sql`. Une migration se teste localement contre un vrai Postgres (PGlite, avec `auth.uid()` simulé) avant d'être collée dans Supabase.
+- `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP), progression des leçons comprise.** Sur la base existante, appliquer les fichiers de `supabase/migrations/` (additifs, relançables) : `002_lessons.sql`, `003_duel.sql`, `004_shop.sql`, `005_deco.sql`. Une migration se teste localement contre un vrai Postgres (PGlite, avec `auth.uid()` simulé) avant d'être collée dans Supabase.
 - `tools/optimize_models.mjs` : allège les GLB (textures JPEG 1024 px, 512 px pour les jouets) depuis `design/*/glb-originaux/` (hors git) vers `public/models/`. À relancer après toute nouvelle génération 3D.
 - `tools/duel_smoke.mjs` : test de fumée des RPC du duel contre le vrai Supabase (~75 s ; `--setup` crée juste deux comptes reliés avec 10 🪙). Crée des comptes `mbote.test.duel…` à supprimer ensuite.
 

@@ -2,7 +2,9 @@
 //  Un animal 3D dans son lieu de vie (construit en code, js/rooms.js : il remplit tout le cadre),
 //  avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
-//        → { setMood, setGrowth, setSpecies, setToys, eat, call, setPaused, dispose }
+//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, setPaused, dispose }
+//  Déco possédée (option decor, ids de js/catalog.js) : posée à sa place (DECOR_SPOTS), l'animal
+//  en fait le tour ; il va dormir dans son panier (use: "bed") et manger à sa gamelle (use: "bowl").
 //  Option roam : il part parfois hors du cadre (20 à 60 s), puis revient ; onAway(true/false)
 //  prévient l'écran, qui propose alors de l'appeler (call : il revient tout de suite).
 //  Jouets : seulement ceux qu'on possède (achetés à la boutique, js/catalog.js), au plus 4.
@@ -18,7 +20,8 @@
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
-import { FETCH, TOYS, animalPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
+import { FETCH, TOYS, animalPath, decoPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
+import { CATALOG, DECOR_SPOTS } from "./catalog.js";
 import { BACK_Z, backLimit, createRoom } from "./rooms.js";
 import { stepThrown, throwVelocity } from "./fetch.js";
 import { rigAnimal } from "./rig.js";
@@ -46,7 +49,7 @@ const PET_Z = 0.45;          // un peu en avant du centre : l'animal au premier 
 
 // Place des jouets dans la pièce (x, z, rotation), devant et sur les côtés de l'animal, dans l'ordre d'achat
 const TOY_SPOTS = [
-  [-2.4, 1.3, 0.6], [2.5, 1.0, -0.5], [-1.6, -1.8, -0.2], [1.7, -2.1, 0.9],
+  [-2.4, 1.3, 0.6], [2.5, 1.0, -0.5], [-0.9, -1.6, -0.2], [1.2, -1.9, 0.9],
 ];
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -54,9 +57,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 /**
  * @param {HTMLElement} container
  * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
- *           roam?: boolean, onAway?: (away: boolean) => void }} [options]
+ *           decor?: string[], roam?: boolean, onAway?: (away: boolean) => void }} [options]
  */
-export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], zoom = 1, roam = false, onAway } = {}) {
+export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorIds = [], zoom = 1, roam = false, onAway } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -93,7 +96,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let habitat = null;    // lieu de vie affiché
   let heightAt = null;   // hauteur du décor en (x, z), mise en cache
   let shownSpecies = null;
-  let loadId = 0, toyLoadId = 0;
+  let decor = [];        // { id, obj, box, use } : la déco posée
+  let loadId = 0, toyLoadId = 0, decorLoadId = 0;
 
   async function setSpecies(name) {
     const id = ++loadId;
@@ -105,6 +109,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     world.clear();
     const hab = createRoom(sp);
     toys = [];
+    decor = [];
     habitat = hab;
     shownSpecies = sp;
     world.add(habitat);
@@ -124,17 +129,49 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     };
     buildMap();
     act = { kind: "idle", until: clock.getElapsedTime() + 1.5 };
-    await placeToys();
+    await Promise.all([placeToys(), placeDecor()]);
   }
 
-  // Carte des endroits plats : les jouets posés sont réservés
+  // Carte des endroits plats : les jouets et la déco posés sont réservés
+  const inDecor = (x, z, margin = 0.35) => decor.some(({ box: b }) =>
+    x > b.min.x - margin && x < b.max.x + margin && z > b.min.z - margin && z < b.max.z + margin);
   function buildMap() {
     walkMap = buildWalkMap(heightAt, {
       floor: floorY, radius: WALK_RADIUS, step: 0.3, clearance: 0.25,
-      blocked: (x, z) => z > WALK_FRONT || z < BACK_Z + 1 ||
+      blocked: (x, z) => z > WALK_FRONT || z < BACK_Z + 1 || inDecor(x, z) ||
         toys.some(t => Math.hypot(t.obj.position.x - x, t.obj.position.z - z) < 0.45),
     });
   }
+
+  // Déco possédée : chaque objet à sa place, à sa taille (js/catalog.js)
+  async function placeDecor() {
+    const id = ++decorLoadId;
+    const sp = shownSpecies;
+    if (!sp) return;
+    const ids = decorIds.filter(d => CATALOG[d]?.kind === "decor" && CATALOG[d].species === sp);
+    const objs = await Promise.all(ids.map(d => placeModel(decoPath(d), CATALOG[d].size)));
+    if (id !== decorLoadId || sp !== shownSpecies) return;
+    for (const d of decor) world.remove(d.obj);
+    decor = objs.map((obj, i) => {
+      const c = CATALOG[ids[i]];
+      const [x, z, ry] = DECOR_SPOTS[c.spot];
+      obj.position.set(x, groundAt(habitat, x, z), z);
+      obj.rotation.y = ry;
+      world.add(obj);
+      obj.updateMatrixWorld(true);
+      return { id: ids[i], obj, box: new THREE.Box3().setFromObject(obj), use: c.use };
+    });
+    buildMap();
+    if (act.bed || act.bowl || (act.kind === "walk" && !act.trip)) act = { kind: "idle", until: clock.getElapsedTime() + 1 };
+  }
+  // Un point praticable juste devant un objet de déco (pour s'y rendre)
+  function frontOf(d) {
+    const c = d.box.getCenter(new THREE.Vector3());
+    const reach = Math.max(d.box.max.x - d.box.min.x, d.box.max.z - d.box.min.z) / 2 + 0.45;
+    return walkMap && spotNear(walkMap, { x: pet.position.x, z: pet.position.z }, { x: c.x, z: c.z }, reach);
+  }
+  // Hauteur du couchage (panier, coussin, hamac…) : un peu au-dessus du bas de l'objet
+  const bedTop = d => d.box.min.y + (d.box.max.y - d.box.min.y) * 0.3;
 
   // Jouets possédés (noms de js/models3d.js TOYS), posés dans l'ordre sur TOY_SPOTS
   async function placeToys() {
@@ -237,6 +274,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const still = ["lie", "sit", "sniff", "look"].includes(kind) ? kind : "idle";
     // Couché, il dort souvent s'il va bien ; triste, il reste couché les yeux ouverts
     const sleep = still === "lie" && mood.hunger >= 35 && mood.love >= 35 && Math.random() < 0.6;
+    // Pour dormir, il va souvent dans son panier (ou son coussin, son hamac…)
+    const bed = sleep && Math.random() < 0.8 && decor.find(d => d.use === "bed");
+    const exit = bed && frontOf(bed);
+    if (exit) return { kind: "walk", to: exit, then: null, bed, exit };
     return { kind: still, until: t + durationOf(still) * (sleep ? 1.6 : 1), from: heading, start: t, sleep };
   }
 
@@ -369,7 +410,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const petting = t < pettingUntil;
       const sad = mood.hunger < 35 || mood.love < 35;
       const happy = mood.hunger > 75 && mood.love > 75;
-      if (act.until !== undefined && t > act.until) act = nextAction(t);
+      if (act.until !== undefined && t > act.until) {
+        // Réveillé dans son panier : il en sort par l'avant avant de faire autre chose
+        act = act.kind === "lie" && act.bed ? { kind: "walk", to: act.exit, then: null } : nextAction(t);
+      }
 
       // ----- Expressions : une bulle au début de certaines activités, et selon l'humeur -----
       if (!act.emoted) {
@@ -419,6 +463,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           act = { kind: "attention", until: t + 3, emoted: true };
           emotes.show("hungry", 1.3, t);
           yumAt = t + 1.4;
+        } else if (dist < 0.04 && act.bed) {     // devant son panier : il s'y installe pour dormir
+          act = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + durationOf("lie") * 1.8, start: t };
+        } else if (dist < 0.04 && act.bowl) {    // devant sa gamelle : il mange
+          const c = act.bowl.box.getCenter(new THREE.Vector3());
+          act = { kind: "attention", until: t + 3, emoted: true, face: c };
+          emotes.show("hungry", 1.3, t);
+          yumAt = t + 1.4;
         } else if (dist < 0.04) {
           act = act.then
             ? { kind: "play", toy: act.then, until: t + 1.6, start: t }
@@ -463,6 +514,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "lie") {
         lieTarget = 1;
         if (act.sleep) sleepTarget = 1;
+        if (act.bed) { // il grimpe au milieu de son panier
+          const c = act.bed.box.getCenter(new THREE.Vector3());
+          pet.position.x = lerp(pet.position.x, c.x, Math.min(1, dt * 2));
+          pet.position.z = lerp(pet.position.z, c.z, Math.min(1, dt * 2));
+        }
       } else if (act.kind === "sit") {
         sitTarget = 1;
         yaw = Math.sin((t - act.start) * 0.9) * 0.5; // assis, il regarde autour de lui
@@ -472,7 +528,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         yaw = Math.sin((t - act.start) * 1.4) * 0.6;
         want = act.from + Math.sin((t - act.start) * 1.4) * 0.3;
       } else if (act.kind === "attention") {
-        want = camHeading();
+        want = act.face ? headingTo(pet.position.x, pet.position.z, act.face.x, act.face.z) : camHeading();
         if (cuddled) lieTarget = 1;
       } else { // idle : se tourne à moitié vers nous, la tête fait le reste
         want = heading + shortestAngle(heading, camHeading()) * 0.4;
@@ -509,7 +565,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving ? 1 : 0.08);
 
       // ----- Hauteur : sol sous les pattes, démarche, sauts -----
-      groundY = lerp(groundY || floorY, walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY, 0.2);
+      const under = act.kind === "lie" && act.bed ? bedTop(act.bed) : walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY;
+      groundY = lerp(groundY || floorY, under, 0.2);
       const y = Math.max(step * 0.07, hop.y);
       pet.position.y = groundY + y;
       emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
@@ -561,11 +618,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     setGrowth(g) { growth = g; },
     setSpecies,
     setToys(list) { toyNames = list; placeToys(); },
+    setDecor(list) { decorIds = list; placeDecor(); },
     // On vient de lui donner à manger : il se tourne vers nous, mange (gamelle), puis saute de joie
     eat() {
       if (!pet) return;
       const t = clock.getElapsedTime();
       if (away || act.trip) { hungryOnReturn = true; comeBack(t, true); return; } // il revient manger
+      const bowl = decor.find(d => d.use === "bowl");
+      const to = bowl && frontOf(bowl);
+      if (to) { act = { kind: "walk", to, then: null, bowl, hurry: true }; emotes.show("bang", 1, t); return; } // il court à sa gamelle
       act = { kind: "attention", until: t + 3, emoted: true };
       emotes.show("hungry", 1.3, t);
       yumAt = t + 1.4;

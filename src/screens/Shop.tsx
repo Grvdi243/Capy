@@ -54,21 +54,31 @@ function BuyButton({ item, name, short }: { item: ShopItem; name: string; short?
   )
 }
 
+type Tab = 'food' | 'toy' | 'decor'
+
 export function ShopScreen() {
   const { t, lang, state, setView } = useApp()
+  const [tab, setTab] = useState<Tab>('food')
   const st = state!
-  const items = st.shop ?? []
-  const food = items.filter(i => i.kind === 'food')
-  const toys = items.filter(i => i.kind === 'toy')
+  const items = (st.shop ?? []).filter(i => i.kind === tab)
   const nameOf = (id: string) => CATALOG[id]?.[lang] ?? id
   const qtyOf = (id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
+  const tabs: [Tab, string][] = [['food', t.shopFood], ['toy', t.shopToys], ['decor', t.shopDecor]]
 
   return (
     <Screen>
       <TopBar coins={st.me!.coins} />
       <PageHead title={t.shop} onBack={() => setView({ kind: 'pet' })} />
-      <h2 className={s.section}>{t.shopFood}</h2>
-      {food.map(item => (
+      <div className={s.tabs} role="tablist">
+        {tabs.map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={cx(s.tab, tab === k && s.tabOn)} onClick={() => setTab(k)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab !== 'food' && <p className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</p>}
+
+      {tab === 'food' && items.map(item => (
         <div key={item.id} className={cx(s.card, s.foodCard)}>
           <span className={s.foodIcon}><KibbleIcon /></span>
           <span className={s.body}>
@@ -79,24 +89,22 @@ export function ShopScreen() {
         </div>
       ))}
 
-      <h2 className={s.section}>
-        {t.shopToys}
-        <span className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</span>
-      </h2>
-      <div className={s.grid}>
-        {toys.map(item => {
-          const img = itemImage(item.id)
-          const locked = (st.lessons_passed ?? 0) < item.need_lessons
-          return (
-            <div key={item.id} className={cx(s.card, s.toyCard, locked && s.isLocked)}>
-              {item.price >= RARE_PRICE && <span className={s.rare}><Sparkles size={13} strokeWidth={2.75} aria-hidden /> {t.rare}</span>}
-              {img && <img className={s.toyImg} src={`${import.meta.env.BASE_URL}${img}`} alt="" width={56} height={56} />}
-              <span className={cx(s.name, s.toyName)}>{nameOf(item.id)}</span>
-              <BuyButton item={item} name={nameOf(item.id)} short />
-            </div>
-          )
-        })}
-      </div>
+      {tab !== 'food' && (
+        <div className={cx(s.grid, tab === 'decor' && s.grid3)}>
+          {items.map(item => {
+            const img = itemImage(item.id)
+            const locked = (st.lessons_passed ?? 0) < item.need_lessons
+            return (
+              <div key={item.id} className={cx(s.card, s.toyCard, locked && s.isLocked)}>
+                {item.price >= RARE_PRICE && <span className={s.rare}><Sparkles size={13} strokeWidth={2.75} aria-hidden /> {t.rare}</span>}
+                {img && <img className={s.toyImg} src={`${import.meta.env.BASE_URL}${img}`} alt="" width={56} height={56} />}
+                <span className={cx(s.name, s.toyName)}>{nameOf(item.id)}</span>
+                <BuyButton item={item} name={nameOf(item.id)} short />
+              </div>
+            )
+          })}
+        </div>
+      )}
     </Screen>
   )
 }

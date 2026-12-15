@@ -1,10 +1,16 @@
 /* ---------- Boutique : des étiquettes de marché, en autocollants ---------- */
-.section {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  font-family: var(--font-display); font-size: 1.2rem; margin: 0 0 -8px 2px;
+/* Ce qui ouvre les objets : le nombre de leçons réussies */
+.lessons { margin: -8px 0 -6px 2px; font-size: .8rem; font-weight: 800; color: var(--ink-soft); }
+
+/* Onglets : À manger · Jouets · Déco (étiquettes collées côte à côte) */
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tab {
+  min-height: 38px; padding: 4px 8px; border: var(--border); border-radius: var(--radius-s);
+  background: var(--card); color: var(--ink); font-weight: 800; font-size: .92rem; box-shadow: var(--shadow);
+  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
-/* Ce qui ouvre les jouets : le nombre de leçons réussies */
-.lessons { font-family: var(--font-body); font-size: .8rem; font-weight: 800; color: var(--ink-soft); }
+.tab:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.tabOn { background: var(--forest); color: var(--paper); }
 
 .card {
   position: relative; background: var(--card); border: var(--border);
@@ -23,6 +29,10 @@
 
 /* Jouets : deux par ligne */
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grid3 .toyName { font-size: .82rem; }
+.grid3 .tag { font-size: .72rem; padding: 4px 6px; }
+.grid3 .toyImg { width: 52px; height: 52px; }
 .toyCard { display: grid; justify-items: center; gap: 4px; padding: 8px; text-align: center; min-width: 0; }
 .toyName { max-width: 100%; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .toyImg { width: 56px; height: 56px; border-radius: var(--radius-s); border: var(--border); object-fit: cover; }

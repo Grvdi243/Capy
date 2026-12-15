@@ -1,5 +1,5 @@
 // ============================================================
-//  Modèles 3D (GLB) : animaux et jouets (public/models/). Les lieux de vie sont construits en code (js/rooms.js).
+//  Modèles 3D (GLB) : animaux, jouets et déco (public/models/). Les lieux de vie sont construits en code (js/rooms.js).
 //  Chaque fichier est chargé une seule fois puis cloné : géométries et
 //  textures sont partagées entre les scènes (accueil, carte de l'autre, duel).
 //  Les clones portent userData.shared : ne jamais les « dispose » un par un.
@@ -25,6 +25,7 @@ export const FETCH = {
 
 export const animalPath = species => `${species}.glb`;
 export const toyPath = (species, toy) => `jouets/${species}-${toy}.glb`;
+export const decoPath = id => `deco/${id}.glb`;
 
 const loader = new GLTFLoader();
 const cache = new Map();

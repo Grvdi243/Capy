@@ -2,10 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CATALOG, FOOD, itemImage, ownedToys, shopStatus } from "../js/catalog.js";
+import { CATALOG, DECOR_SPOTS, FOOD, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
 const SPECIES = ["capybara", "chat", "chien"];
 
-const sql = readFileSync(new URL("../supabase/migrations/004_shop.sql", import.meta.url), "utf8");
+const sql = ["004_shop.sql", "005_deco.sql"]
+  .map(f => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8")).join("\n");
 const rows = [...sql.matchAll(/\('([a-z0-9-]+)',\s+(null|'[a-z]+'),\s+'([a-z]+)',\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+)\)/g)]
   .map(([, id, species, kind, price, need, max]) => ({
     id, species: species === "null" ? null : species.slice(1, -1), kind, price: +price, need: +need, max: +max,
@@ -32,7 +33,7 @@ test("chaque jouet a son modèle 3D et son image", () => {
 
 test("chaque espèce a ses 4 jouets en vente, dont un rare", () => {
   for (const sp of SPECIES) {
-    const toys = rows.filter(r => r.species === sp);
+    const toys = rows.filter(r => r.species === sp && r.kind === "toy");
     assert.equal(toys.length, 4, sp);
     assert.ok(toys.some(r => r.price >= 300), `${sp} : un objet rare`);
   }
@@ -57,4 +58,26 @@ test("statut d'un objet", () => {
 test("jouets possédés : ceux de mon espèce, dans l'ordre d'achat", () => {
   assert.deepEqual(ownedToys(["croquettes", "chat-tunnel", "chien-baton", "chat-poisson", "?"], "chat"), ["tunnel", "poisson"]);
   assert.deepEqual(ownedToys([], "chien"), []);
+});
+
+test("chaque objet de déco a son modèle, son image, une place libre et une taille", () => {
+  for (const sp of SPECIES) {
+    const items = Object.entries(CATALOG).filter(([, c]) => c.kind === "decor" && c.species === sp);
+    assert.equal(items.length, 8, sp);
+    const spots = items.map(([, c]) => c.spot);
+    assert.equal(new Set(spots).size, spots.length, `${sp} : deux objets à la même place`);
+    for (const [id, c] of items) {
+      assert.ok(c.spot >= 0 && c.spot < DECOR_SPOTS.length, id);
+      assert.ok((c.size.height || c.size.width) > 0, id);
+      assert.ok(existsSync(new URL(`../public/models/deco/${id}.glb`, import.meta.url)), `modèle ${id}`);
+      assert.ok(existsSync(new URL(`../public/${itemImage(id)}`, import.meta.url)), `image ${id}`);
+    }
+    assert.ok(items.some(([, c]) => c.use === "bed"), `${sp} : un endroit où dormir`);
+    assert.ok(items.some(([, c]) => c.use === "bowl"), `${sp} : un endroit où manger`);
+    assert.ok(rows.some(r => r.species === sp && r.kind === "decor" && r.price >= 400), `${sp} : une déco rare`);
+  }
+});
+
+test("déco possédée : celle de mon espèce", () => {
+  assert.deepEqual(ownedDecor(["croquettes", "chat-panier-pagne", "chien-niche-bois", "chat-tunnel"], "chat"), ["chat-panier-pagne"]);
 });

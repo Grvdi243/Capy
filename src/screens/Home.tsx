@@ -10,7 +10,7 @@ import { growthOf, statusKey } from '../lib/game'
 import type { GameState, Pet } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, visibleLessons } from '../../js/course.js'
-import { FOOD, ownedToys } from '../../js/catalog.js'
+import { FOOD, ownedDecor, ownedToys } from '../../js/catalog.js'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
@@ -50,7 +50,10 @@ const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'h
 interface FloatingHeart { id: number; x: number; y: number }
 
 const qtyOf = (st: GameState, id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
-const myToys = (st: GameState) => ownedToys((st.inventory ?? []).map(i => i.id), st.my_pet!.species)
+const myItems = (st: GameState) => (st.inventory ?? []).map(i => i.id)
+const myToys = (st: GameState) => ownedToys(myItems(st), st.my_pet!.species)
+const myDecor = (st: GameState) => ownedDecor(myItems(st), st.my_pet!.species)
+const partnerItems = (st: GameState) => st.partner_items ?? st.partner_toys ?? []
 
 // Mode « s'occuper » : la colonne de boutons à droite du cadre agrandi
 function CareActions({ onEat, food }: { onEat: () => void; food: number }) {
@@ -105,7 +108,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} roam onAway={setAway}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} roam onAway={setAway}>
         <div className={s.top}>
           <p className={s.bubble}>{away ? t.awayStatus(p.species) : `${t.myPet(p.species)} ${t.status[statusKey(p)]}`}</p>
           <IconButton
@@ -220,7 +223,7 @@ export function SpyScreen() {
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (
-        <PetStage className={s.spyStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(state!.partner_toys ?? [], op.species)}>
+        <PetStage className={s.spyStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerItems(state!), op.species)} decor={ownedDecor(partnerItems(state!), op.species)}>
           <div className={s.top}>
             <p className={s.bubble}>{t.theirPet(op.species, partner)} {t.status[statusKey(op)]}</p>
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>

@@ -1,15 +1,15 @@
-// Images de la boutique : chaque jouet découpé (design/jouets/decoupes/<id>.png, 1024 px)
+// Images de la boutique : chaque jouet et objet de déco découpé (design/{jouets,deco}/decoupes/<id>.png)
 // → public/shop/<id>.webp (256 px, recadré autour de l'objet). À relancer après un nouveau jouet.
 // Usage : node tools/shop_images.mjs
 import sharp from "sharp";
 import { mkdirSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const SRC = new URL("../design/jouets/decoupes/", import.meta.url);
+const SOURCES = ["../design/jouets/decoupes/", "../design/deco/decoupes/"].map(p => new URL(p, import.meta.url));
 const OUT = new URL("../public/shop/", import.meta.url);
 mkdirSync(OUT, { recursive: true });
 
-for (const f of readdirSync(SRC).filter(f => /^[a-z]+-[a-z-]+\.png$/.test(f))) {
+for (const SRC of SOURCES) for (const f of readdirSync(SRC).filter(f => /^[a-z]+-[a-z-]+\.png$/.test(f))) {
   const id = f.replace(/\.png$/, "");
   const src = fileURLToPath(new URL(f, SRC));
   // Fond crème uni (couleur du coin haut gauche) : trim l'enlève, puis on remet une marge régulière de ce fond

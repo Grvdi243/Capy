@@ -20,6 +20,7 @@ interface Props {
   paused?: boolean
   onStroke?: (x: number, y: number) => void
   toys?: string[] // jouets possédés, posés autour de l'animal (noms de modèles, js/catalog.js ownedToys)
+  decor?: string[] // déco possédée (ids du catalogue, js/catalog.js ownedDecor)
   zoom?: number // > 1 : la caméra s'approche (vue agrandie)
   roam?: boolean // il peut sortir du cadre (son propre animal) ; onAway prévient quand il est parti / revenu
   onAway?: (away: boolean) => void
@@ -28,7 +29,7 @@ interface Props {
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, zoom = 1, roam = false, onAway, className, children, ref }: Props) {
+export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_TOYS, zoom = 1, roam = false, onAway, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -41,6 +42,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
       species,
       shiftUp,
       toys,
+      decor,
       zoom,
       roam,
       onAway: (away: boolean) => awayRef.current?.(away),
@@ -56,6 +58,8 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
   useEffect(() => { animal.current?.setSpecies(species) }, [species])
   const toysKey = toys.join(',')
   useEffect(() => { animal.current?.setToys(toysKey ? toysKey.split(',') : []) }, [toysKey])
+  const decorKey = decor.join(',')
+  useEffect(() => { animal.current?.setDecor(decorKey ? decorKey.split(',') : []) }, [decorKey])
   useEffect(() => { animal.current?.setMood({ hunger: mood.hunger, love: mood.love }) }, [mood.hunger, mood.love])
   useEffect(() => { animal.current?.setGrowth(growth) }, [growth])
   useEffect(() => { animal.current?.setPaused(Boolean(paused)) }, [paused])
