@@ -16,6 +16,13 @@ export const TOYS = {
   chien: ["mandarine", "ballon-pagne", "poulet", "baton"],
 };
 
+// Jouets qu'on peut lancer et que l'animal rapporte (les petits ; les gros restent à leur place)
+export const FETCH = {
+  capybara: ["ballon-pagne", "pasteque"],
+  chat: ["balle-grelot", "poisson"],
+  chien: ["baton", "ballon-pagne", "mandarine", "poulet"],
+};
+
 export const animalPath = species => `${species}.glb`;
 export const toyPath = (species, toy) => `jouets/${species}-${toy}.glb`;
 

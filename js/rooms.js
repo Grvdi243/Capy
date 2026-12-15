@@ -14,7 +14,9 @@ import * as THREE from "three";
 const INK = "#1c2a22", CARD = "#fffaf0", PAPER = "#f4ecdc", PAPER_DEEP = "#eadfc8";
 const FOREST = "#1f5a44", TOMATO = "#d9472f", SUN = "#f2b53c", SKY_TOP = "#ffe2c2", SKY_BOTTOM = "#f7c49b";
 
-export const BACK_Z = -2.6;  // le fond (mur, palissade, rivière)
+export const BACK_Z = -5.5;  // le fond (mur, palissade, rivière) : loin, la pièce est grande
+// Jusqu'où un jouet lancé peut aller vers le fond (devant le mur ; sur la berge, pas dans l'eau)
+export const backLimit = species => BACK_Z + (species === "capybara" ? 0.8 : 0.35);
 const SPAN = 40;             // assez large pour remplir n'importe quel cadre
 const DEPTH = 30;            // le sol s'étend vers la caméra
 
@@ -206,9 +208,12 @@ const BUILD = {
     const base = new THREE.Mesh(new THREE.BoxGeometry(SPAN, 0.16, 0.08), new THREE.MeshLambertMaterial({ color: INK }));
     base.position.set(0, 0.08, BACK_Z + 0.04);
     g.add(base);
-    const win = plane(1.3, 1.5, canvasTexture("window", 256, 290, DRAW.window, false), { flat: true });
-    win.position.set(1.4, 1.75, BACK_Z + 0.02);
-    g.add(win);
+    // Deux grandes fenêtres : la pièce paraît vaste et lumineuse
+    for (const x of [-2.6, 2.6]) {
+      const win = plane(1.9, 2.15, canvasTexture("window", 256, 290, DRAW.window, false), { flat: true });
+      win.position.set(x, 2.3, BACK_Z + 0.02);
+      g.add(win);
+    }
   },
   chien(g) {
     g.add(floor(tex("grass"), 1.4, BACK_Z - 6));
