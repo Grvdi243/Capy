@@ -45,6 +45,17 @@ const T = {
     evt: { feed: "a appris et nourri son animal", pet: "a fait un câlin à son animal", choose: "a offert un animal", join: "a rejoint l'aventure" },
     ago: m => (m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.floor(m / 60)} h` : `il y a ${Math.floor(m / 1440)} j`),
     logout: "Se déconnecter", error: "Oups : ",
+    duelTitle: "⚔️ Duel",
+    duelChoose: p => `Défie ${p} : 60 s de phrases, le gagnant prend le pot. Ta mise :`,
+    duelOffline: p => `${p} n'est pas dans l'app en ce moment.`,
+    duelNoCoins: "Il vous faut au moins 10 🪙 chacun pour un duel.",
+    duelInvite: (p, n) => `${p} te défie ! Mise : ${n} 🪙`,
+    duelWaiting: p => `En attente de la réponse de ${p}…`,
+    accept: "Accepter", decline: "Refuser", cancel: "Annuler",
+    duelCancelled: "Duel annulé.",
+    duelFinishing: "Le juge compte les points…",
+    duelLater: "Résultat bientôt : reviens sur l'accueil.",
+    duelResult: { win: "🏆 Victoire !", lose: "Perdu… la revanche ? 😤", draw: "🤝 Égalité" },
   },
   es: {
     signup: "Crear mi cuenta", login: "Entrar", haveAccount: "Ya tengo cuenta", noAccount: "Crear una cuenta",
@@ -80,6 +91,17 @@ const T = {
     evt: { feed: "aprendió y alimentó a su animal", pet: "abrazó a su animal", choose: "regaló un animal", join: "se unió a la aventura" },
     ago: m => (m < 1 ? "ahora mismo" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h` : `hace ${Math.floor(m / 1440)} d`),
     logout: "Cerrar sesión", error: "Ups: ",
+    duelTitle: "⚔️ Duelo",
+    duelChoose: p => `Reta a ${p}: 60 s de frases, el ganador se lleva el bote. Tu apuesta:`,
+    duelOffline: p => `${p} no está en la app ahora mismo.`,
+    duelNoCoins: "Necesitáis al menos 10 🪙 cada uno para un duelo.",
+    duelInvite: (p, n) => `¡${p} te reta! Apuesta: ${n} 🪙`,
+    duelWaiting: p => `Esperando la respuesta de ${p}…`,
+    accept: "Aceptar", decline: "Rechazar", cancel: "Cancelar",
+    duelCancelled: "Duelo cancelado.",
+    duelFinishing: "El juez cuenta los puntos…",
+    duelLater: "Resultado pronto: vuelve al inicio.",
+    duelResult: { win: "🏆 ¡Victoria!", lose: "Perdiste… ¿revancha? 😤", draw: "🤝 Empate" },
   },
 };
 let lang = localStorage.getItem("lang") || (navigator.language?.startsWith("es") ? "es" : "fr");
@@ -418,36 +440,43 @@ function nextQuestion() {
   q.locked = false;
 }
 
-// Étiquettes : toucher = placer, retoucher (dans la phrase) = retirer
-function renderTiles(ex) {
-  const built = $("q-built"), pool = $("q-pool");
+// Étiquettes : toucher = placer, retoucher (dans la phrase) = retirer.
+// Partagé par le quiz et le duel. isLocked() bloque pendant la correction ; onAnswer(ok) après « Vérifier ».
+function mountTiles({ built, pool, solution, check }, item, words, isLocked, onAnswer) {
   built.replaceChildren(); pool.replaceChildren();
   built.classList.remove("good", "bad");
-  setText("q-solution", "");
-  setText("q-check", t().check);
-  for (const w of ex.tiles) {
+  solution.textContent = "";
+  check.textContent = t().check;
+  for (const w of words) {
     const src = document.createElement("button");
     src.className = "tile";
     src.textContent = w;
     src.onclick = () => {
-      if (quiz.locked || src.classList.contains("used")) return;
+      if (isLocked() || src.classList.contains("used")) return;
       src.classList.add("used");
       const placed = document.createElement("button");
       placed.className = "tile";
       placed.textContent = w;
-      placed.onclick = () => { if (quiz.locked) return; placed.remove(); src.classList.remove("used"); };
+      placed.onclick = () => { if (isLocked()) return; placed.remove(); src.classList.remove("used"); };
       built.appendChild(placed);
     };
     pool.appendChild(src);
   }
-  $("q-check").onclick = () => {
-    if (quiz.locked) return;
+  check.onclick = () => {
+    if (isLocked()) return;
     const sentence = [...built.children].map(b => b.textContent).join(" ");
-    const ok = isCorrectTiles(sentence, ex.item);
+    const ok = isCorrectTiles(sentence, item);
     built.classList.add(ok ? "good" : "bad");
-    if (!ok) setText("q-solution", ex.item.t);
-    answerQuestion(null, ok, ex.item.t);
+    if (!ok) solution.textContent = item.t;
+    onAnswer(ok);
   };
+}
+
+function renderTiles(ex) {
+  mountTiles(
+    { built: $("q-built"), pool: $("q-pool"), solution: $("q-solution"), check: $("q-check") },
+    ex.item, ex.tiles, () => quiz.locked, ok => answerQuestion(null, ok, ex.item.t),
+  );
 }
 
 function answerQuestion(btn, ok, answer) {
