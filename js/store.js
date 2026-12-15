@@ -49,4 +49,6 @@ export const api = {
   choosePet: species => rpc("choose_pet", { p_species: species }),
   feed: correct => rpc("feed", { correct }),
   pet: () => rpc("pet"),
+  progress: () => rpc("get_progress"),
+  completeLesson: (lesson, good, total) => rpc("complete_lesson", { p_lesson: lesson, p_good: good, p_total: total }),
 };
