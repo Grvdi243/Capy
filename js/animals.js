@@ -1,6 +1,6 @@
 // ============================================================
 //  Les animaux 3D (Three.js), modélisés en code avec des formes simples.
-//  API : createAnimal(container, { species, onStroke, shiftUp }) → { setMood, setGrowth, setSpecies, setPaused }
+//  API : createAnimal(container, { species, onStroke, shiftUp }) → { setMood, setGrowth, setSpecies, setPaused, dispose }
 //  MODELS et toon sont aussi utilisés par le terrain du duel (js/arena.js).
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
@@ -152,6 +152,10 @@ export const MODELS = {
 };
 
 // shiftUp : fraction de la hauteur dont on remonte l'image (place pour les jauges en bas du cadre)
+/**
+ * @param {HTMLElement} container
+ * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number }} [options]
+ */
 export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0 } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -254,7 +258,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   };
-  new ResizeObserver(resize).observe(container);
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
   resize();
 
   // ---------- Animation ----------
@@ -308,5 +313,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     setSpecies,
     // Pause pendant le duel : une seule scène 3D animée à la fois (téléphones)
     setPaused(p) { renderer.setAnimationLoop(p ? null : loop); },
+    // Libère tout quand l'écran disparaît (l'iPhone limite le nombre de contextes WebGL)
+    dispose() {
+      renderer.setAnimationLoop(null);
+      observer.disconnect();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      el.remove();
+    },
   };
 }

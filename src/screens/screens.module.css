@@ -1,0 +1,36 @@
+/* Styles des écrans d'entrée (connexion, liaison, choix, attente) */
+.hero { display: grid; gap: 10px; text-align: center; margin-bottom: 8px; }
+.heroTitle { font-size: 2.3rem; font-weight: 900; letter-spacing: -1px; line-height: 1.05; }
+.heroTitle span { color: var(--yellow); }
+.heroText { color: var(--muted); font-weight: 600; }
+.form { display: grid; gap: 14px; }
+.question { font-weight: 800; color: var(--muted); font-size: .9rem; padding-left: 4px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.flag { font-size: 1.3rem; }
+
+.title { font-size: 1.45rem; font-weight: 900; text-align: center; line-height: 1.2; }
+.help { color: var(--muted); text-align: center; font-weight: 600; }
+
+.codeCard { display: grid; gap: 6px; text-align: center; }
+.codeLabel { color: var(--muted); font-weight: 700; font-size: .9rem; }
+.code {
+  font-size: 2.8rem; font-weight: 900; letter-spacing: 8px; color: var(--yellow);
+  user-select: text; -webkit-user-select: text; font-variant-numeric: tabular-nums;
+}
+.waitingLine { display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-weight: 700; }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-weight: 700; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.codeInput { text-transform: uppercase; text-align: center; letter-spacing: 6px; font-weight: 900; }
+
+.chooseStage { height: 42dvh; min-height: 260px; }
+.species { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.speciesBtn { flex-direction: column; gap: 2px; padding: 12px 6px; font-size: .95rem; }
+.speciesEmoji { font-size: 1.8rem; line-height: 1.1; }
+
+.gift { display: grid; place-items: center; }
+.giftBubble {
+  width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-2); box-shadow: var(--clay); color: var(--yellow);
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; transform: scale(.7); } }

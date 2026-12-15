@@ -2,3 +2,8 @@ __pycache__/
 *.log
 .env
 voix-test/
+
+# Vite
+node_modules/
+dist/
+*.local

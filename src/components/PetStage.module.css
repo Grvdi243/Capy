@@ -1,0 +1,12 @@
+.stage {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: var(--radius-l);
+  background: linear-gradient(180deg, #2d1d5c 0%, #4a3585 100%);
+  border: 1px solid var(--line);
+  box-shadow: var(--clay);
+}
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Ce qui est posé sur la scène passe au-dessus du canvas, sans bloquer les caresses */
+.stage > :not(canvas) { z-index: 1; pointer-events: none; }

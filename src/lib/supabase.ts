@@ -1,0 +1,88 @@
+// ============================================================
+//  Accès à Supabase : comptes + appels aux fonctions SQL (RPC).
+//  Toute la logique du jeu (jauges, pièces, liaison, duel) est côté serveur
+//  dans supabase/schema.sql ; ici on ne fait qu'appeler.
+// ============================================================
+import { createClient } from '@supabase/supabase-js'
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js'
+import type { GameState, LessonProgress } from './types'
+
+// Constantes d'affichage : à garder alignées avec le SQL
+export const PET_COOLDOWN_MS = 4000
+export const FEED_PER_WORD = 5
+export const COINS_PER_WORD = 2
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+export async function hasSession() {
+  const { data } = await supabase.auth.getSession()
+  return Boolean(data.session)
+}
+
+export async function signUp(email: string, password: string) {
+  const { data, error } = await supabase.auth.signUp({ email, password })
+  if (error) throw error
+  // Si la confirmation d'email est activée dans Supabase, il n'y a pas encore de session
+  return Boolean(data.session)
+}
+
+export async function signIn(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw error
+}
+
+export async function signOut() {
+  await supabase.auth.signOut()
+}
+
+async function rpc<T = GameState>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error) throw error
+  return data as T
+}
+
+export const api = {
+  state: () => rpc('get_state'),
+  register: (name: string, learning: string) => rpc('register', { p_name: name, p_learning: learning }),
+  createPair: () => rpc('create_pair'),
+  joinPair: (code: string) => rpc('join_pair', { p_code: code }),
+  choosePet: (species: string) => rpc('choose_pet', { p_species: species }),
+  feed: (correct: number) => rpc('feed', { correct }),
+  pet: () => rpc('pet'),
+  progress: () => rpc<LessonProgress[]>('get_progress'),
+  completeLesson: (lesson: string, good: number, total: number) =>
+    rpc<LessonProgress[]>('complete_lesson', { p_lesson: lesson, p_good: good, p_total: total }),
+  createDuel: (stake: number) => rpc('create_duel', { p_stake: stake }),
+  acceptDuel: (id: string) => rpc('accept_duel', { p_id: id }),
+  declineDuel: (id: string) => rpc('decline_duel', { p_id: id }),
+  duelPoint: (id: string) => rpc('duel_point', { p_id: id }),
+  finishDuel: (id: string) => rpc('finish_duel', { p_id: id }),
+}
+
+export interface PairChannel {
+  send: (event: string, payload?: Record<string, unknown>) => Promise<unknown>
+  leave: () => Promise<unknown>
+}
+
+// Canal temps réel PRIVÉ de la paire (policy sur realtime.messages, migration 003).
+// Presence : savoir si l'autre a l'app ouverte. Broadcast : prévenir l'autre (invite, start, point…).
+// Ce canal ne sert qu'à l'affichage : les pièces et le score officiel viennent des RPC.
+export async function joinPairChannel(
+  topic: string,
+  { onOnline, onMessage }: { onOnline: (on: boolean) => void; onMessage: (event: string, payload: Record<string, unknown>) => void },
+): Promise<PairChannel> {
+  await supabase.realtime.setAuth() // « Needed for Realtime Authorization » (doc Supabase Broadcast)
+  const { data } = await supabase.auth.getSession()
+  const me = data.session!.user.id
+  const ch = supabase.channel(topic, { config: { private: true, presence: { key: me } } })
+  ch.on('presence', { event: 'sync' }, () => onOnline(Object.keys(ch.presenceState()).some(k => k !== me)))
+    .on('broadcast', { event: '*' }, msg => onMessage(msg.event, msg.payload || {}))
+    .subscribe(async (status, err) => {
+      if (status === 'SUBSCRIBED') await ch.track({ at: Date.now() })
+      else if (err) console.warn('Realtime', status, err)
+    })
+  return {
+    send: (event, payload = {}) => ch.send({ type: 'broadcast', event, payload }),
+    leave: () => supabase.removeChannel(ch),
+  }
+}

@@ -1,0 +1,59 @@
+/* ============================================================
+   Thème : violet nuit + jaune, formes douces et bombées (« clay »).
+   Toutes les couleurs, ombres et rayons passent par ces variables.
+   ============================================================ */
+:root {
+  --bg: #1b1035;
+  --bg-top: #3b1f7a;
+  --surface: #2a1b52;
+  --surface-2: #34236a;
+  --surface-glass: #160b30b8;
+  --line: #ffffff1c;
+  --text: #fff8ec;
+  --muted: #c3b6e6;
+  --yellow: #ffd23f;
+  --yellow-deep: #c99a00;
+  --on-yellow: #2a1b00;
+  --green: #3ddc84;
+  --on-green: #00210f;
+  --red: #ff5c7a;
+  --orange: #ff9f1c;
+  --pink: #ff7eb6;
+
+  --radius-s: 12px;
+  --radius-m: 18px;
+  --radius-l: 26px;
+
+  /* Relief « clay » : ombre portée douce + reflet intérieur en haut */
+  --clay: 0 10px 24px #0007, inset 0 1px 0 #ffffff22, inset 0 -3px 0 #0003;
+  --clay-press: 0 4px 10px #0007, inset 0 1px 0 #ffffff22;
+
+  --font: 'Nunito Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: radial-gradient(120% 60% at 20% 0%, var(--bg-top) 0%, var(--bg) 65%) no-repeat;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior-y: none;
+}
+#root { min-height: 100dvh; }
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+input { user-select: text; -webkit-user-select: text; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

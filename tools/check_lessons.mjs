@@ -36,7 +36,7 @@ for (const [key, course] of Object.entries(COURSES)) {
 for (const key of Object.keys(COURSES)) {
   const { phrases, words } = collectTexts(COURSES[key]);
   const missing = [...phrases.map(p => [p, phraseUrl(key, p)]), ...words.map(w => [w, wordUrl(key, w)])]
-    .filter(([, url]) => !fs.existsSync(url));
+    .filter(([, url]) => !fs.existsSync(`public/${url}`)); // les MP3 sont dans public/audio/
   if (missing.length) errors.push(`${key} : ${missing.length} textes sans audio (ex. « ${missing[0][0]} ») : lancer node tools/gen_audio.mjs`);
 }
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }

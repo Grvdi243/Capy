@@ -54,7 +54,7 @@ if (!dry) {
 
 let left = limit, made = 0, chars = 0;
 for (const course of only ? [only] : Object.keys(COURSES)) {
-  const dir = path.join("audio", course);
+  const dir = path.join("public", "audio", course); // servi tel quel par Vite (public/)
   fs.mkdirSync(dir, { recursive: true });
   const jobs = jobsFor(course);
   if (prune) {

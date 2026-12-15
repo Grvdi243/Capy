@@ -1,0 +1,77 @@
+/* ---------- Écran ---------- */
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 20px);
+}
+.centered { justify-content: center; }
+.spacer { flex: 1; }
+
+/* ---------- Barre du haut ---------- */
+.topbar { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.brand { font-size: 1.55rem; font-weight: 900; letter-spacing: -.5px; line-height: 1; }
+.brand span { color: var(--yellow); }
+.topbarEnd { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+/* ---------- Pastille (pièces, langue) ---------- */
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 14px; border-radius: 99px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--clay);
+  font-weight: 800; font-size: .95rem;
+}
+button.pill:active { box-shadow: var(--clay-press); transform: translateY(1px); }
+.coins { color: var(--yellow); font-variant-numeric: tabular-nums; }
+
+/* ---------- Boutons ---------- */
+.btn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 56px; padding: 14px 20px; border: none; border-radius: var(--radius-m);
+  font-size: 1.08rem; font-weight: 800;
+  transition: transform .12s var(--ease-out), box-shadow .12s var(--ease-out), opacity .2s;
+}
+.btn:disabled { opacity: .5; cursor: default; }
+.primary { background: var(--yellow); color: var(--on-yellow); box-shadow: 0 6px 0 var(--yellow-deep), 0 12px 24px #0006; }
+.primary:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 var(--yellow-deep), 0 6px 14px #0006; }
+.secondary { background: var(--surface-2); border: 1px solid var(--line); box-shadow: 0 5px 0 #140a2c, 0 10px 20px #0005; }
+.secondary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #140a2c, 0 5px 12px #0005; }
+.ghost { background: transparent; color: var(--muted); font-weight: 700; min-height: 48px; }
+.selected { outline: 3px solid var(--yellow); outline-offset: -3px; background: #ffd23f1f; }
+.spinner {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 3px solid currentColor; border-right-color: transparent;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Champs ---------- */
+.field { display: grid; gap: 6px; }
+.label { font-size: .85rem; font-weight: 800; color: var(--muted); padding-left: 4px; }
+.input {
+  width: 100%; min-height: 54px; padding: 14px 16px;
+  border-radius: var(--radius-m); border: 2px solid var(--line);
+  background: #0000003a; font-size: 1.05rem; /* ≥ 16px : pas de zoom automatique sur iPhone */
+  box-shadow: inset 0 3px 8px #0005;
+  transition: border-color .15s;
+}
+.input:focus { outline: none; border-color: var(--yellow); }
+.input::placeholder { color: #ffffff59; }
+
+/* ---------- Carte ---------- */
+.card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-l); box-shadow: var(--clay); padding: 18px;
+}
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); z-index: 50;
+  max-width: min(92vw, 440px); padding: 14px 18px; border-radius: var(--radius-m);
+  background: #0d0620f2; border: 1px solid var(--line); box-shadow: 0 12px 30px #000a;
+  font-weight: 700;
+}
