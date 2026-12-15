@@ -46,7 +46,7 @@ export function makeTiles(item, lessonItems, rnd = Math.random) {
 }
 
 // Pas d'étiquettes pour « Malamu / bien » (deux façons de dire, pas une phrase)
-const canTile = it => { const n = tileWords(it.t).length; return !it.t.includes("/") && n >= 2 && n <= MAX_TILES - 1; };
+export const canTile = it => { const n = tileWords(it.t).length; return !it.t.includes("/") && n >= 2 && n <= MAX_TILES - 1; };
 
 function qcm(item, pool, rnd) {
   const reverse = rnd() < 0.5;            // une fois sur deux : « comment on dit… »
