@@ -10,7 +10,7 @@ type Animal = ReturnType<typeof createAnimal>
 const NO_TOYS: string[] = []
 
 // Ce que l'écran peut demander à l'animal
-export interface PetStageHandle { eat: () => void }
+export interface PetStageHandle { eat: () => void; call: () => void }
 
 interface Props {
   species: Species
@@ -21,16 +21,19 @@ interface Props {
   onStroke?: (x: number, y: number) => void
   toys?: string[] // jouets possédés, posés autour de l'animal (noms de modèles, js/catalog.js ownedToys)
   zoom?: number // > 1 : la caméra s'approche (vue agrandie)
+  roam?: boolean // il peut sortir du cadre (son propre animal) ; onAway prévient quand il est parti / revenu
+  onAway?: (away: boolean) => void
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, zoom = 1, className, children, ref }: Props) {
+export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, zoom = 1, roam = false, onAway, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
-  useEffect(() => { strokeRef.current = onStroke }, [onStroke])
+  const awayRef = useRef(onAway)
+  useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway }, [onStroke, onAway])
 
   // Création / libération de la scène (une seule par cadre)
   useEffect(() => {
@@ -39,6 +42,8 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
       shiftUp,
       toys,
       zoom,
+      roam,
+      onAway: (away: boolean) => awayRef.current?.(away),
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,
     })
     animal.current = a
@@ -46,7 +51,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
     // Montage unique : les changements passent par les effets ci-dessous
   }, [])
 
-  useImperativeHandle(ref, () => ({ eat: () => animal.current?.eat() }), [])
+  useImperativeHandle(ref, () => ({ eat: () => animal.current?.eat(), call: () => animal.current?.call() }), [])
 
   useEffect(() => { animal.current?.setSpecies(species) }, [species])
   const toysKey = toys.join(',')

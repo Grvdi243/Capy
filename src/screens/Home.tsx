@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Camera, Gamepad2, Hand, Heart, Maximize2, Minimize2, Store, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, Store, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, statusKey } from '../lib/game'
@@ -78,6 +78,7 @@ function MyPetStage({ big }: { big?: boolean }) {
   const stage = useRef<PetStageHandle>(null)
   const food = qtyOf(state!, FOOD)
   const eating = useRef(false)
+  const [away, setAway] = useState(false) // parti se promener hors du cadre
 
   // Nourrir : une portion de croquettes (achetée), s'il a faim
   const onEat = useCallback(() => {
@@ -104,9 +105,9 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} roam onAway={setAway}>
         <div className={s.top}>
-          <p className={s.bubble}>{t.myPet(p.species)} {t.status[statusKey(p)]}</p>
+          <p className={s.bubble}>{away ? t.awayStatus(p.species) : `${t.myPet(p.species)} ${t.status[statusKey(p)]}`}</p>
           <IconButton
             className={s.zoom} label={big ? t.shrink : t.enlarge}
             onClick={() => setView(big ? null : { kind: 'pet' })}
@@ -116,7 +117,12 @@ function MyPetStage({ big }: { big?: boolean }) {
         </div>
         {big && <CareActions onEat={onEat} food={food} />}
         <div className={s.bottom}>
-          {p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          {away && (
+            <button className={s.callBtn} onClick={() => stage.current?.call()}>
+              <Megaphone size={20} strokeWidth={2.5} aria-hidden /> {t.callPet}
+            </button>
+          )}
+          {!away && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Gauges pet={p} compact />
         </div>
       </PetStage>

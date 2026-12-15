@@ -74,3 +74,12 @@ test("chooseAction suit les poids", () => {
   assert.ok(counts.lie > 900, "triste : couché plus de la moitié du temps");
   assert.equal(counts.play, undefined);
 });
+
+test("sortir du cadre : seulement si permis, jamais en mouvements réduits", () => {
+  assert.equal(actionWeights({ hunger: 80, love: 80 }).roam, 0, "par défaut, il reste dans le cadre");
+  assert.ok(actionWeights({ hunger: 80, love: 80 }, { canRoam: true }).roam > 0);
+  assert.equal(actionWeights({ hunger: 80, love: 80 }, { canRoam: true, calm: true }).roam, 0);
+  // Triste, il sort rarement : il préfère se coucher
+  const sad = actionWeights({ hunger: 10, love: 10 }, { canRoam: true });
+  assert.ok(sad.roam < sad.lie);
+});

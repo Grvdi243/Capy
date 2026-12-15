@@ -2,7 +2,9 @@
 //  Un animal 3D dans son lieu de vie (construit en code, js/rooms.js : il remplit tout le cadre),
 //  avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
-//        → { setMood, setGrowth, setSpecies, setToys, eat, setPaused, dispose }
+//        → { setMood, setGrowth, setSpecies, setToys, eat, call, setPaused, dispose }
+//  Option roam : il part parfois hors du cadre (20 à 60 s), puis revient ; onAway(true/false)
+//  prévient l'écran, qui propose alors de l'appeler (call : il revient tout de suite).
 //  Jouets : seulement ceux qu'on possède (achetés à la boutique, js/catalog.js), au plus 4.
 //  Le modèle est d'une seule pièce : il vit par ses déplacements et sa posture.
 //  Il se balade dans sa pièce, se couche, renifle, regarde
@@ -42,9 +44,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 /**
  * @param {HTMLElement} container
- * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number }} [options]
+ * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
+ *           roam?: boolean, onAway?: (away: boolean) => void }} [options]
  */
-export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], zoom = 1 } = {}) {
+export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], zoom = 1, roam = false, onAway } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -138,8 +141,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       return { obj, baseY, hopAt: -10, spin: ry };
     });
     buildMap();
-    // Il allait vers un jouet qui n'est plus là, ou marchait sur une place désormais prise
-    if (act.kind === "walk" || act.kind === "play") act = { kind: "idle", until: clock.getElapsedTime() + 1 };
+    // Il allait vers un jouet qui n'est plus là, ou marchait sur une place désormais prise (sauf en excursion)
+    if ((act.kind === "walk" && !act.trip) || act.kind === "play") act = { kind: "idle", until: clock.getElapsedTime() + 1 };
   }
   setSpecies(species);
 
@@ -158,6 +161,30 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let moodEmoteAt = 4;    // prochaine bulle d'humeur (faim, tristesse, joie)
   let heartAt = 0;        // prochain cœur pendant une caresse
   let yumAt = 0;          // après un repas : un cœur et un saut de joie
+  let away = false;       // hors du cadre (excursion)
+  let hungryOnReturn = false; // on l'a nourri pendant son absence : il mange en arrivant
+
+  // ---------- Excursions hors du cadre ----------
+  // Demi-largeur visible au sol, à la profondeur de l'animal (dépend du cadre et du zoom)
+  const probe = new THREE.Vector3();
+  function visibleHalfWidth() {
+    probe.set(1, floorY, PET_Z).project(camera);
+    return 1 / Math.max(0.05, Math.abs(probe.x));
+  }
+  const offstage = side => ({ x: side * (visibleHalfWidth() + 1.3), z: PET_Z + (Math.random() - 0.5) * 0.8 });
+  function setAway(v) { if (away !== v) { away = v; onAway?.(v); } }
+  // Revenir dans le cadre : depuis le bord où il est sorti, vers un point libre
+  function comeBack(t, hurry = false) {
+    if (act.kind === "away") {
+      const side = Math.sign(pet.position.x) || 1;
+      Object.assign(pet.position, offstage(side));
+      pet.visible = shadow.visible = true;
+    }
+    setAway(false);
+    const to = (walkMap && pickTarget(walkMap, { x: 0, z: PET_Z }, Math.random, { min: 0, max: 1.2 })) || { x: 0, z: PET_Z };
+    act = { kind: "walk", to, then: null, trip: "back", hurry };
+    if (hurry) emotes.show("bang", 1.3, t);
+  }
 
   // Saut en trois temps : se tasser, s'étirer en l'air, s'écraser à l'atterrissage → { y, sy }
   function jump(b, height = 0.3) {
@@ -173,7 +200,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // Activité suivante, tirée selon l'humeur
   function nextAction(t) {
     const from = { x: pet.position.x, z: pet.position.z };
-    const kind = walkMap ? chooseAction(mood, { hasToys: toys.length > 0, calm }) : "idle";
+    const kind = walkMap ? chooseAction(mood, { hasToys: toys.length > 0, calm, canRoam: roam }) : "idle";
+    if (kind === "roam") { // il part d'un côté du cadre ; il disparaît une fois sorti
+      const to = offstage(Math.random() < 0.5 ? -1 : 1);
+      return { kind: "walk", to, then: null, trip: "out" };
+    }
     if (kind === "walk") {
       const to = pickTarget(walkMap, from);
       if (to) return { kind: "walk", to, then: null };
@@ -213,7 +244,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const el = renderer.domElement;
   el.style.touchAction = "none";
   el.addEventListener("pointerdown", e => {
-    if (!onStroke || !pet) return; // scène décorative (animal de l'autre, choix de l'animal)
+    if (!onStroke || !pet || act.kind === "away") return; // scène décorative, ou il est hors du cadre
     const t = clock.getElapsedTime();
     const toy = hitToy(e);
     if (toy) {
@@ -271,7 +302,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const loop = () => {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
-    if (pet) {
+    if (pet && act.kind === "away") { // hors du cadre : on attend son retour
+      if (t > act.until) comeBack(t);
+    }
+    if (pet && act.kind !== "away") {
       const petting = t < pettingUntil;
       const sad = mood.hunger < 35 || mood.love < 35;
       const happy = mood.hunger > 75 && mood.love > 75;
@@ -306,13 +340,23 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         const dist = Math.hypot(dx, dz);
         want = headingTo(pet.position.x, pet.position.z, act.to.x, act.to.z);
         if (Math.abs(shortestAngle(heading, want)) < 0.4) { // il se tourne d'abord, puis avance
-          const step = Math.min(dist, (sad ? 0.32 : 0.6) * dt);
+          const step = Math.min(dist, (act.hurry ? 1.2 : sad ? 0.32 : 0.6) * dt);
           pet.position.x += (dx / (dist || 1)) * step;
           pet.position.z += (dz / (dist || 1)) * step;
           moving = step > 0;
           gait += step * 11;
         }
-        if (dist < 0.04) {
+        if (dist < 0.04 && act.trip === "out") { // sorti du cadre : il vit sa vie ailleurs
+          act = { kind: "away", until: t + durationOf("away") };
+          pet.visible = shadow.visible = false;
+          emotes.clear();
+          setAway(true);
+        } else if (dist < 0.04 && act.trip === "back" && hungryOnReturn) {
+          hungryOnReturn = false;
+          act = { kind: "attention", until: t + 3, emoted: true };
+          emotes.show("hungry", 1.3, t);
+          yumAt = t + 1.4;
+        } else if (dist < 0.04) {
           act = act.then
             ? { kind: "play", toy: act.then, until: t + 1.6, start: t }
             : { kind: "idle", until: t + 1 + Math.random() * 1.5 };
@@ -381,9 +425,17 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     eat() {
       if (!pet) return;
       const t = clock.getElapsedTime();
+      if (away || act.trip) { hungryOnReturn = true; comeBack(t, true); return; } // il revient manger
       act = { kind: "attention", until: t + 3, emoted: true };
       emotes.show("hungry", 1.3, t);
       yumAt = t + 1.4;
+    },
+    // On l'appelle : hors du cadre ou en train de partir, il revient en trottinant ; sinon il nous regarde
+    call() {
+      if (!pet) return;
+      const t = clock.getElapsedTime();
+      if (away || act.trip === "out") comeBack(t, true);
+      else { act = { kind: "attention", until: t + 2.5 }; bounceStart = t; }
     },
     // Pause : une seule scène 3D animée à la fois sur téléphone
     setPaused(p) { renderer.setAnimationLoop(p ? null : loop); },

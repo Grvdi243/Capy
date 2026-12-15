@@ -56,6 +56,15 @@
 .bigScreen { gap: 0; }
 .bigStage { flex: 1 1 0; min-height: 0; }
 
+/* Appeler son animal parti hors du cadre (cliquable malgré la scène) */
+.callBtn {
+  pointer-events: auto; justify-self: center; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 48px; padding: 8px 18px; border: var(--border); border-radius: 99px; box-shadow: var(--shadow);
+  background: var(--sun); color: var(--ink); font-weight: 800; font-size: 1rem;
+  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
+}
+.callBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+
 .hint {
   justify-self: center; display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 10px; border-radius: 99px; background: #1c2a22cc; color: var(--paper);
