@@ -129,7 +129,7 @@ export function HomeScreen() {
       <DuelCard />
 
       {op && (
-        <PetStage className={s.theirStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.02} toys={false}>
+        <PetStage className={s.theirStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.17} toys={false}>
           <div className={s.top}>
             <p className={cx(s.bubble, s.small)}>{t.theirPet(op.species, partner)} {t.status[statusKey(op)]}</p>
           </div>
