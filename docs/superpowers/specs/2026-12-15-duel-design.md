@@ -30,9 +30,9 @@ RPC `security definer`, exécution réservée à `authenticated`, contrôle par 
 - `create_duel(p_stake)` : vérifie la paire, la mise et les deux soldes ; crée le duel `pending`. Ne débite rien.
 - `accept_duel(p_id)` : réservé à l'adversaire, refusé si plus de 30 s se sont écoulées ; débite les deux mises de façon atomique (soldes revérifiés) ; `starts_at = now() + 3 s`, `ends_at = starts_at + 60 s` ; renvoie aussi le `now()` du serveur.
 - `decline_duel(p_id)` : l'adversaire refuse, ou le lanceur annule.
-- `duel_point(p_id)` : +1 pour l'appelant, seulement si `now()` est dans `[starts_at, ends_at]` et à au moins 1,5 s du point précédent de cet appelant ; renvoie les deux scores.
-- `finish_duel(p_id)` : idempotent (`where status = 'live' and now() > ends_at`) ; verse le pot ou rembourse ; renvoie le résultat.
-- Règlement automatique : `get_state` règle tout duel `live` dont `now() > ends_at + 5 s`, marque `expired` les `pending` de plus de 30 s, et renvoie le duel en cours ou le dernier résultat non vu (pour l'afficher au retour dans l'app). Pas de cron.
+- `duel_point(p_id)` : +1 pour l'appelant, seulement si `now()` est dans `[starts_at, ends_at]` et à au moins 1 s du point précédent de cet appelant (le client attend 1 s après chaque bonne réponse) ; renvoie les deux scores.
+- `finish_duel(p_id)` : idempotent (`where status = 'live' and now() > ends_at`, sans marge : un point après `ends_at` est refusé de toute façon) ; verse le pot ou rembourse ; renvoie le résultat.
+- Règlement automatique : `get_state` règle tout duel `live` dont `now() > ends_at`, marque `expired` les `pending` de plus de 30 s, et renvoie le duel en cours ou le dernier terminé depuis moins de 10 min ; le client retient les résultats déjà vus (`localStorage`) pour n'afficher qu'une fois le résultat au retour dans l'app. Pas de cron.
 
 ### Temps réel (Supabase Realtime)
 - Un **canal privé** par paire (topic dérivé de `pair_id`), avec une policy sur `realtime.messages` qui vérifie que `auth.uid()` appartient à la paire, via un helper `security definer`. C'est la seule policy RLS du projet. **La syntaxe exacte (`realtime.topic()`, `config: { private: true }`, `setAuth`) doit être vérifiée dans la doc Supabase avant de coder.**
@@ -54,7 +54,7 @@ Le client calcule le décalage entre son horloge et le `now()` du serveur (renvo
 ## Cas limites
 - **Déconnexion pendant le duel** : les points déjà marqués restent en base ; le duel se règle à la fin (règlement automatique). Pas de forfait.
 - **Double onglet** : l'index unique empêche deux duels ; le délai de 1,5 s par utilisateur empêche de doubler le score.
-- **Triche** : le serveur ne peut pas vérifier qu'une phrase est juste (le contenu est côté client). On l'accepte entre vous deux ; le délai minimal et la fenêtre de temps bornent les abus (au plus 40 points en 60 s).
+- **Triche** : le serveur ne peut pas vérifier qu'une phrase est juste (le contenu est côté client). On l'accepte entre vous deux ; le délai minimal et la fenêtre de temps bornent les abus (au plus 60 points en 60 s).
 - **Solde changé entre l'invitation et l'acceptation** : `accept_duel` revérifie et refuse proprement.
 
 ## Étapes (chacune testée avant la suivante)

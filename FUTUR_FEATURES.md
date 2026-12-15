@@ -4,6 +4,11 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 
 ---
 
+## ✅ ⚔️ Duel (livré, version 2D)
+- Défi en direct quand l'autre a l'app ouverte, mise 10/15/20 🪙, 60 s de phrases à reconstruire, le gagnant prend le pot.
+- **À venir :** les deux animaux face à face en 3D (une attaque mignonne par phrase réussie, l'autre recule).
+- Plus tard peut-être : revanche en un clic, historique des duels.
+
 ## 1. 🛍️ La boutique
 - Les pièces 🪙 gagnées au quiz (2 par bonne réponse, plafond 100/jour) servent à acheter des objets.
 - **D'abord pour son propre animal** : nourriture, accessoires, et plus tard son évolution.
@@ -40,7 +45,7 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 - De temps en temps, à côté du quiz, pour l'affection.
 - L'apprentissage reste le cœur : les mini-jeux sont un plus.
 
-## 8. ⚔️ Défis entre vous deux
+## 8. ⚔️ Défis entre vous deux (en partie couvert par le Duel)
 - S'envoyer des défis et des scores à battre, pour la chamaillerie.
 - Exemple : « Glady a fait 9/10, à toi de faire mieux ! »
 

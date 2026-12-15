@@ -7,6 +7,7 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 2. Liaison : A crée un code (6 caractères, usage unique, 15 min), B le saisit.
 3. Chacun choisit l'animal de l'autre (capybara, chat, chien). Le choix est définitif.
 4. Accueil : son animal (à caresser), ses jauges, ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision), et une carte avec l'animal de l'autre (« Le chat de Christina a faim »).
+5. Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire, le gagnant prend le pot.
 
 ## Règles du jeu (côté serveur, `supabase/schema.sql`)
 - Ventre −2/h, amour −3/h (baisse linéaire calculée avec `now()` du serveur).
@@ -15,6 +16,7 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - Malade : ventre ou amour sous 20 depuis plus de 6 h (dérivé, sans cron).
 - Leçons : réussie à 8/10, la suivante s'ouvre (progression dans `lesson_progress`, RPC `get_progress` / `complete_lesson`).
 - Croissance de l'animal : échelle 0.8 → 1.25 selon l'xp ; niveau = 1 + xp/20.
+- Duel (`migrations/003_duel.sql`) : mise 10/15/20 débitée aux deux à l'acceptation (invitation valable 30 s) ; 3 s de compte à rebours puis 60 s ; 1 point par phrase reconstruite, au plus 1 par seconde ; le gagnant prend 2 × mise, égalité = remboursement. Ne nourrit pas l'animal, hors plafond de pièces. Règlement paresseux dans `get_state` (sans cron). Le serveur ne vérifie pas la justesse des phrases (contenu côté client) : triche possible par script, acceptée entre vous deux.
 - Les constantes d'affichage côté client (`js/store.js`) doivent rester alignées avec le SQL.
 
 ## Stack
@@ -27,18 +29,22 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - `index.html` : écrans auth, profile, pair, choose, waiting, home, lesson, quiz, end ; styles.
 - `js/app.js` : routage selon `get_state()`, i18n fr/es (la langue suit le profil : qui apprend le lingala → es), écran leçon, exercices (QCM, étiquettes, transformations), caresses.
 - `js/animals.js` : les animaux 3D. Ajouter une espèce = un `MODELS.x()` + une entrée dans `SPECIES` + le check SQL `pets.species`.
-- `js/store.js` : client Supabase et wrappers RPC.
+- `js/store.js` : client Supabase, wrappers RPC et `joinPairChannel` (canal temps réel de la paire).
+- `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, barre « tir à la corde »).
 - `js/lessons.js` : **le contenu des leçons** (clés `lingala` / `espagnol` = valeur de `profiles.learning`). Une leçon = une structure de phrase (principe 80/20) : explication dans la langue de l'apprenant, découpage, 8 à 12 phrases, transformations. Une phrase n'apparaît que dans une leçon ; ne jamais renommer un `id`.
 - **Lingala : une leçon n'est visible (`verified: true`) qu'après relecture de Glady.**
-- `js/course.js` : logique pure des leçons (session, étiquettes, leçon en cours), testée par `node --test tests/course.test.mjs`.
+- `js/course.js` : logique pure des leçons (session, étiquettes, leçon en cours), testée par `node --test tests/*.mjs` (Node 24 n'accepte plus `node --test tests/`).
 - `tools/check_lessons.mjs` : contrôle du contenu, à lancer après toute modification de `lessons.js`.
 - `config.js` : URL + clé publishable (publiques par conception).
-- `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP), progression des leçons comprise.** Sur la base existante, appliquer les fichiers de `supabase/migrations/` (additifs) : `002_lessons.sql`.
+- `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP), progression des leçons comprise.** Sur la base existante, appliquer les fichiers de `supabase/migrations/` (additifs, relançables) : `002_lessons.sql`, `003_duel.sql`.
+- `tools/duel_smoke.mjs` : test de fumée des RPC du duel contre le vrai Supabase (~75 s ; `--setup` crée juste deux comptes reliés avec 10 🪙). Crée des comptes `mbote.test.duel…` à supprimer ensuite.
 
 ## Sécurité
 - Tables : RLS activée sans policy et `REVOKE ALL` pour anon/authenticated. Aucun accès direct (vérifié : 42501).
 - Écritures et lectures uniquement via des RPC `security definer` + `auth.uid()` ; exécution réservée à `authenticated`.
 - La paire est limitée à 2 personnes par `unique (pair_id, slot)`, et le code est remis à NULL après usage (vérifié en test).
+- Les fonctions internes (`_pet_json`, `_decay`, `_duel_json`, `_close_duel`, `_settle_duels`) sont révoquées pour `authenticated` : Supabase leur donne EXECUTE par défaut, `revoke … from public` ne suffit pas.
+- Realtime : canal **privé** `duel:<pair_id>`, seule policy RLS du projet (sur `realtime.messages`, via `_in_duel_topic`). « Allow public access » doit rester **désactivé** dans Realtime → Settings. Le canal ne sert qu'à l'affichage : pièces et scores passent par les RPC.
 - **Ne jamais mettre la clé `service_role`/secret dans le front.** Les textes utilisateur passent par `textContent`, jamais `innerHTML`.
 
 ## Tester

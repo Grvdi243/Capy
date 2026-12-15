@@ -3,6 +3,7 @@
 ## Supabase (déjà fait ✅)
 - Le schéma `supabase/schema.sql` est exécuté et la confirmation d'email est désactivée.
 - ⚠️ Réexécuter `schema.sql` **efface toutes les données** (comptes de jeu, animaux).
+- Duel : `supabase/migrations/003_duel.sql` est appliqué ✅ et « Allow public access » est désactivé dans **Realtime → Settings** ✅ (à garder ainsi, sinon n'importe qui peut rejoindre le canal du duel).
 - Ménage : supprime les comptes `mbote.test…@gmail.com` dans **Authentication → Users**.
 
 ## GitHub Pages : l'adresse du site
