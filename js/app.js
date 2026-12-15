@@ -187,6 +187,7 @@ $("auth-form").onsubmit = e => {
     } else {
       await signIn(email, password);
     }
+    await loadProgress(); // sinon la leçon en cours repartirait de la 1re après connexion
     await refresh();
   });
 };
@@ -202,6 +203,7 @@ $("profile-form").onsubmit = e => {
 document.querySelectorAll(".logout").forEach(b => (b.onclick = async () => {
   await signOut();
   state = null;
+  passed = new Set();
   authMode = "login";
   renderAuth();
 }));
