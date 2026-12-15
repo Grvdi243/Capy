@@ -42,7 +42,8 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - Test E2E Playwright à 2 utilisateurs : il crée de vrais comptes de test dans Supabase (à supprimer ensuite dans Authentication → Users).
 
 ## Roadmap
-- Étape 5 : boutique (nourriture, accessoires) pour son propre animal, avec option « offrir » à l'animal de l'autre.
-- Étape 6 : accessoires 3D (chapeau, écharpe, nœud, lunettes) sur des ancres tête/cou.
-- Étape 7 : mort (agonie visible, avertissements), règles anti-abus pour le changement d'animal.
-- Voix enregistrées (MediaRecorder, probablement `audio/mp4` sur iOS, à vérifier), mini-jeux, plus d'espèces (singe, tortue, rat).
+Voir **`FUTUR_FEATURES.md`** : c'est la liste priorisée des prochaines fonctionnalités (boutique, accessoires, voix, malade, mort, évolution, mini-jeux, défis, espèces, mots dans l'app). Tiens-la à jour à chaque fonctionnalité livrée ou ajoutée.
+
+## En ligne
+- App : https://grvdi243.github.io/Capy/ (GitHub Pages, branche `main`, racine)
+- Dépôt : https://github.com/Grvdi243/Capy
