@@ -1,7 +1,7 @@
 // ============================================================
 //  La « vie » de l'animal dans sa pièce, sans 3D ni DOM (testée par node --test).
 //  - où il peut marcher : carte des points plats du décor (sans les jouets posés)
-//  - quoi faire ensuite : se balader, se coucher, renifler, regarder autour, jouer,
+//  - quoi faire ensuite : se balader, se coucher (ou dormir), s'asseoir, renifler, regarder autour, jouer,
 //    partir hors du cadre un moment (« roam »), selon son humeur
 // ============================================================
 
@@ -81,7 +81,7 @@ export function spotNear(map, from, toy, reach = 0.75) {
   return null;
 }
 
-export const ACTIONS = ["walk", "lie", "sniff", "look", "play", "idle", "roam"];
+export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "roam"];
 
 // Poids de chaque activité selon l'humeur : triste → se couche ; heureux → joue et se balade.
 // canRoam : il peut sortir du cadre (seulement son propre animal, qu'on peut rappeler)
@@ -89,10 +89,10 @@ export function actionWeights({ hunger, love }, { hasToys = true, calm = false, 
   const sad = hunger < 35 || love < 35;
   const happy = hunger > 75 && love > 75;
   const w = sad
-    ? { walk: 1, lie: 6, sniff: 1, look: 1, play: 0, idle: 2, roam: 0.3 }
+    ? { walk: 1, lie: 6, sit: 1, sniff: 1, look: 1, play: 0, idle: 2, roam: 0.3 }
     : happy
-      ? { walk: 4, lie: 1, sniff: 1, look: 1, play: 4, idle: 1, roam: 1 }
-      : { walk: 4, lie: 2, sniff: 2, look: 2, play: 2, idle: 2, roam: 0.8 };
+      ? { walk: 4, lie: 1, sit: 1.5, sniff: 1, look: 1, play: 4, idle: 1, roam: 1 }
+      : { walk: 4, lie: 2, sit: 2, sniff: 2, look: 2, play: 2, idle: 2, roam: 0.8 };
   if (!hasToys) w.play = 0;
   if (!canRoam) w.roam = 0;
   if (calm) { w.walk = 0; w.play = 0; w.roam = 0; } // mouvements réduits demandés par le système
@@ -109,6 +109,6 @@ export function chooseAction(mood, opts, rnd = Math.random) {
 
 // Durée (s) d'une activité sur place
 export function durationOf(action, rnd = Math.random) {
-  const [min, max] = { lie: [7, 14], sniff: [1.6, 2.6], look: [2, 3.5], idle: [1.5, 3.5], away: [20, 60] }[action] ?? [2, 3];
+  const [min, max] = { lie: [7, 14], sit: [4, 9], sniff: [1.6, 2.6], look: [2, 3.5], idle: [1.5, 3.5], away: [20, 60] }[action] ?? [2, 3];
   return min + rnd() * (max - min);
 }

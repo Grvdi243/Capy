@@ -6,7 +6,8 @@
 //  Option roam : il part parfois hors du cadre (20 à 60 s), puis revient ; onAway(true/false)
 //  prévient l'écran, qui propose alors de l'appeler (call : il revient tout de suite).
 //  Jouets : seulement ceux qu'on possède (achetés à la boutique, js/catalog.js), au plus 4.
-//  Le modèle est d'une seule pièce : il vit par ses déplacements et sa posture.
+//  Le modèle est articulé en code (js/rig.js) : il bouge ses pattes en marchant, s'assoit,
+//  se couche (aussi quand on le caresse longtemps), dort en boule, tourne la tête, remue la queue.
 //  Il se balade dans sa pièce, se couche, renifle, regarde
 //  autour de lui et va jouer avec ses jouets (choix dans js/behavior.js, selon son humeur).
 //  Toucher l'animal : il se relève et se tourne vers nous. Toucher un jouet : il va jouer avec.
@@ -17,6 +18,7 @@
 import * as THREE from "three";
 import { TOYS, animalPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
 import { createRoom } from "./rooms.js";
+import { rigAnimal } from "./rig.js";
 import { buildWalkMap, chooseAction, durationOf, headingTo, pickTarget, shortestAngle, spotNear } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 
@@ -80,6 +82,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let floorY = 0;        // hauteur du sol sous l'animal
   let toys = [];         // { obj, baseY, hopAt, spin }
   let walkMap = null;    // où il peut marcher (js/behavior.js)
+  let rig = null;        // squelette de l'animal (js/rig.js)
   let habitat = null;    // lieu de vie affiché
   let heightAt = null;   // hauteur du décor en (x, z), mise en cache
   let shownSpecies = null;
@@ -89,6 +92,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const id = ++loadId;
     const sp = TOYS[name] ? name : "capybara";
     const animal = await placeModel(animalPath(sp), { height: ANIMAL_HEIGHT });
+    const animalRig = rigAnimal(animal, sp);
     if (id !== loadId) return; // une autre espèce a été demandée entre-temps
     disposeScene(world);       // l'ancienne pièce (géométries, matériaux) ; les textures sont partagées
     world.clear();
@@ -100,6 +104,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     floorY = groundAt(habitat, 0, PET_Z);
     pet = new THREE.Group();
     pet.add(animal);
+    rig = animalRig;
     pet.position.set(0, floorY, PET_Z);
     pet.rotation.y = FACING;
     world.add(pet);
@@ -154,6 +159,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let act = { kind: "idle", until: 1.5 }; // activité en cours
   let heading = FACING;   // cap de l'animal
   let lying = 0;          // 0 debout → 1 couché
+  let sitting = 0;        // 0 debout → 1 assis
+  let sleeping = 0;       // 0 → 1 endormi en boule
+  let walking = 0;        // amplitude des pas
+  let headYaw = 0, headPitch = 0;
+  let strokeStart = 0;    // début de la caresse en cours : au bout d'un moment, il se couche
   let gait = 0;           // phase de la démarche
   let groundY = 0;        // sol sous les pattes (lissé)
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -214,8 +224,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const to = spotNear(walkMap, from, { x: toy.obj.position.x, z: toy.obj.position.z });
       if (to) return { kind: "walk", to, then: toy };
     }
-    const still = ["lie", "sniff", "look"].includes(kind) ? kind : "idle";
-    return { kind: still, until: t + durationOf(still), from: heading, start: t };
+    const still = ["lie", "sit", "sniff", "look"].includes(kind) ? kind : "idle";
+    // Couché, il dort souvent s'il va bien ; triste, il reste couché les yeux ouverts
+    const sleep = still === "lie" && mood.hunger >= 35 && mood.love >= 35 && Math.random() < 0.6;
+    return { kind: still, until: t + durationOf(still) * (sleep ? 1.6 : 1), from: heading, start: t, sleep };
   }
 
   // Aller jouer avec un jouet (touché, ou choisi par l'animal)
@@ -254,6 +266,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     }
     if (!hitsPet(e)) return;
     stroking = true;
+    strokeStart = t;
     travelled = 0;
     last = { x: e.clientX, y: e.clientY };
     bounceStart = t;
@@ -320,7 +333,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         else if (act.kind === "play") emotes.show("star", 1.4, t);
       }
       // La sieste (Zzz) seulement s'il va bien : triste ou affamé, couché, il montre ce qui ne va pas
-      if (act.kind === "lie" && lying > 0.8 && !sad && !emotes.kind) emotes.show("zzz", 2.4, t);
+      if (act.kind === "lie" && act.sleep && sleeping > 0.8 && !emotes.kind) emotes.show("zzz", 2.4, t);
       if (t > moodEmoteAt && ["idle", "walk", "look", "lie"].includes(act.kind) && !emotes.kind) {
         if (mood.hunger < 35) emotes.show("hungry", 2.2, t);
         else if (sad) emotes.show("sad", 2.2, t);
@@ -333,8 +346,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       // ----- Ce que fait l'animal -----
       let want = heading;     // cap visé
       let moving = false;
-      let pitch = sad ? 0.12 : 0;
-      let lieTarget = 0;
+      let pitch = sad ? 0.15 : 0;   // tête : basse s'il est triste
+      let yaw = 0;
+      let lieTarget = 0, sitTarget = 0, sleepTarget = 0;
+      // Caressé longtemps : il se couche, tout content, la tête vers nous
+      const cuddled = petting && stroking && t - strokeStart > 0.9;
       if (act.kind === "walk") {
         const dx = act.to.x - pet.position.x, dz = act.to.z - pet.position.z;
         const dist = Math.hypot(dx, dz);
@@ -366,17 +382,29 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         want = headingTo(pet.position.x, pet.position.z, act.toy.obj.position.x, act.toy.obj.position.z);
       } else if (act.kind === "lie") {
         lieTarget = 1;
+        if (act.sleep) sleepTarget = 1;
+      } else if (act.kind === "sit") {
+        sitTarget = 1;
+        yaw = Math.sin((t - act.start) * 0.9) * 0.5; // assis, il regarde autour de lui
       } else if (act.kind === "sniff") {
-        pitch = 0.3 + Math.sin(t * 9) * 0.05;
+        pitch = 0.4 + Math.sin(t * 9) * 0.06;
       } else if (act.kind === "look") {
-        want = act.from + Math.sin((t - act.start) * 1.4) * 0.7;
+        yaw = Math.sin((t - act.start) * 1.4) * 0.6;
+        want = act.from + Math.sin((t - act.start) * 1.4) * 0.3;
       } else if (act.kind === "attention") {
         want = camHeading();
-      } else { // idle : se tourne à moitié vers nous
-        want = heading + shortestAngle(heading, camHeading()) * 0.6;
+        if (cuddled) lieTarget = 1;
+      } else { // idle : se tourne à moitié vers nous, la tête fait le reste
+        want = heading + shortestAngle(heading, camHeading()) * 0.4;
+        yaw = Math.max(-0.6, Math.min(0.6, shortestAngle(heading, camHeading()) * 0.6));
       }
       heading += shortestAngle(heading, want) * Math.min(1, dt * 5);
-      lying = lerp(lying, lieTarget, Math.min(1, dt * (lieTarget ? 1.6 : 4)));
+      lying = lerp(lying, lieTarget, Math.min(1, dt * (lieTarget ? 2 : 4)));
+      sitting = lerp(sitting, sitTarget, Math.min(1, dt * (sitTarget ? 2.5 : 4)));
+      sleeping = lerp(sleeping, sleepTarget, Math.min(1, dt * (sleepTarget ? 0.8 : 4)));
+      walking = lerp(walking, moving ? 1 : 0, Math.min(1, dt * 8));
+      headYaw = lerp(headYaw, yaw, Math.min(1, dt * 4));
+      headPitch = lerp(headPitch, pitch, Math.min(1, dt * 4));
 
       // ----- Posture -----
       shownGrowth = lerp(shownGrowth, growth * (sad ? 0.95 : 1), 0.05);
@@ -387,21 +415,23 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (happy && act.kind === "idle" && hop.sy === 1) hop = jump(t % 3.2, 0.16);
       const step = moving ? Math.abs(Math.sin(gait)) : 0; // il sautille en marchant
       const stretch = hop.sy * (1 + step * 0.05);
-      const sy = shownGrowth * (1 + breath) * (1 - 0.3 * lying) * stretch;   // couché : tassé au sol
-      const sxz = shownGrowth * (1 - breath * 0.5) * (1 + 0.1 * lying) / Math.sqrt(stretch);
+      const sy = shownGrowth * (1 + breath) * stretch;
+      const sxz = shownGrowth * (1 - breath * 0.5) / Math.sqrt(stretch);
       pet.scale.set(sxz, sy, sxz);
       pet.rotation.y = heading;
-      pet.rotation.x = lerp(pet.rotation.x, lying > 0.5 ? 0 : pitch, 0.1);
+      // Squelette : pattes, tête, queue (la queue bat s'il est heureux ou qu'on le caresse)
+      const wag = happy || petting ? Math.sin(t * 9) * 0.5 : Math.sin(t * 1.6) * 0.15;
+      rig?.pose({ lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait, headYaw, headPitch, tail: wag });
       // Tête penchée, comme un chiot curieux, quand il nous regarde
       const curious = act.kind === "attention" || (act.kind === "idle" && Math.sin(t * 0.7) > 0.55);
-      const roll = petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.07 : curious ? 0.16 : 0;
+      const roll = lying > 0.5 ? 0 : petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.07 : curious ? 0.16 : 0;
       pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving ? 1 : 0.08);
 
       // ----- Hauteur : sol sous les pattes, démarche, sauts -----
       groundY = lerp(groundY || floorY, walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY, 0.2);
       const y = Math.max(step * 0.07, hop.y);
       pet.position.y = groundY + y;
-      emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * lying), pet.position.z);
+      emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
       shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
       shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
     }
