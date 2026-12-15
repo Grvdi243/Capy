@@ -6,7 +6,7 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 1. Inscription : prénom + langue à apprendre + email/mot de passe (la confirmation d'email est désactivée dans Supabase).
 2. Liaison : A crée un code (6 caractères, usage unique, 15 min), B le saisit.
 3. Chacun choisit l'animal de l'autre (capybara, chat, chien). Le choix est définitif.
-4. Accueil : son animal (à caresser), ses jauges, ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision ; dans les exercices à étiquettes, on entend chaque mot et la phrase entière), et une carte avec l'animal de l'autre (« Le chat de Christina a faim »).
+4. Accueil : son animal (à caresser) dans un cadre qui contient aussi son statut, son niveau et ses jauges, ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision ; dans les exercices à étiquettes, on entend chaque mot et la phrase entière), et le cadre de l'animal de l'autre, sur le même modèle (statut « Le chat de Christina a faim » + jauges compactes, sans chiffres).
 5. Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire. Écran coupé en deux : en haut, les deux animaux tirent à la corde (chaque point = un coup de corde), en bas les questions. Le gagnant prend le pot.
 
 ## Règles du jeu (côté serveur, `supabase/schema.sql`)
@@ -21,7 +21,7 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 
 ## Stack
 - PWA statique en HTML/CSS/JS vanilla, avec des modules ES. Pas de build, pas de service worker (choix volontaire, pour éviter les bugs de cache).
-- **Three.js 0.170** via CDN jsdelivr et `importmap`. Animaux modélisés en code dans `js/animals.js` (`MODELS.capybara/chat/chien`) : respiration, clignement, tristesse, queue qui remue, saut, caresse ; mandarine du capybara quand il est heureux.
+- **Three.js 0.170** via CDN jsdelivr et `importmap`. Animaux modélisés en code dans `js/animals.js` (`MODELS.capybara/chat/chien`) : respiration, clignement, tristesse, queue qui remue, saut, caresse ; mandarine du capybara quand il est heureux. La caméra recule selon la largeur du cadre (`FIT_HALF_WIDTH`) et l'option `shiftUp` remonte l'image pour laisser la place aux jauges posées dans le cadre.
 - **Supabase** (supabase-js v2 via CDN) : Auth email/mot de passe + RPC Postgres. Projet : `mevnzobjecijiajkbjny`.
 - Hébergement prévu : GitHub Pages (HTTPS).
 
