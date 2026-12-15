@@ -3,8 +3,9 @@
 //  quiz qui nourrit, caresses, animal de l'autre.
 // ============================================================
 import { COURSES } from "./lessons.js";
-import { buildSession, currentLesson, visibleLessons, isCorrectTiles, PASS_SCORE } from "./course.js";
-import { configured, init, signUp, signIn, signOut, api, PET_COOLDOWN_MS, FEED_PER_WORD, COINS_PER_WORD } from "./store.js";
+import { buildSession, currentLesson, visibleLessons, isCorrectTiles, makeTiles, PASS_SCORE } from "./course.js";
+import { configured, init, signUp, signIn, signOut, api, joinPairChannel, PET_COOLDOWN_MS, FEED_PER_WORD, COINS_PER_WORD } from "./store.js";
+import { allowedStakes, duelPool, createDeck, tugPosition } from "./duel.js";
 import { createAnimal, SPECIES } from "./animals.js";
 
 const $ = id => document.getElementById(id);
@@ -224,6 +225,9 @@ $("profile-form").onsubmit = e => {
 
 document.querySelectorAll(".logout").forEach(b => (b.onclick = async () => {
   await signOut();
+  pairChannel?.leave?.();
+  pairChannel = null;
+  partnerOnline = false;
   state = null;
   passed = new Set();
   authMode = "login";
@@ -325,6 +329,9 @@ function renderHome(s) {
   setText("deck-title", lesson ? `${course.flag} ${L.continueLesson(lesson.title)}` : `${course.flag} ${L.noLessons}`);
   setText("deck-count", lesson ? L.lessonOf(vis.indexOf(lesson) + 1, vis.length) : "");
 
+  ensureChannel(s);
+  renderDuelCard(s);
+
   const list = $("events");
   list.replaceChildren();
   for (const ev of s.events.slice(0, 4)) {
@@ -368,8 +375,15 @@ function route(s) {
     setText("waiting-text", t().waitingPet(s.partner.name));
     return show("waiting");
   }
-  if (["quiz", "end", "lesson"].includes(current)) return renderHome(s); // ne pas interrompre un quiz
+  if (["quiz", "end", "lesson", "duel", "duel-end"].includes(current)) return renderHome(s); // ne pas interrompre
   renderHome(s);
+  const d = s.duel;
+  if (d?.status === "done" && !localStorage.getItem(`duel_seen_${d.id}`)) {
+    localStorage.setItem(`duel_seen_${d.id}`, "1");
+    toast(`${t().duelResult[d.result]} ${d.my_score} – ${d.their_score}`);
+  }
+  // Un duel vient de démarrer (accepté par l'autre) : on y va, sauf si on l'a quitté exprès
+  if (d?.status === "live" && d.id !== duelLeft && Date.parse(d.ends_at) > Date.parse(d.server_now)) return startDuel(d);
   show("home");
 }
 
@@ -514,6 +528,193 @@ async function endQuiz() {
 $("e-back").onclick = () => { show("home"); if (state) route(state); };
 $("q-quit").onclick = () => { show("home"); if (state) route(state); };
 
+// ---------------- Duel ----------------
+// Le canal temps réel ne fait que prévenir : à chaque message, on relit l'état serveur.
+let pairChannel = null;   // { send, leave } une fois connecté
+let partnerOnline = false;
+let duel = null;          // duel en cours sur cet écran
+let duelLeft = null;      // id d'un duel quitté avec ✕ (ne pas y renvoyer)
+
+function ensureChannel(s) {
+  if (pairChannel || !s.duel_topic) return;
+  pairChannel = {}; // connexion en cours
+  joinPairChannel(s.duel_topic, {
+    onOnline: on => { partnerOnline = on; if (state && current === "home") renderDuelCard(state); },
+    onMessage: onDuelMessage,
+  }).then(ch => (pairChannel = ch), e => { pairChannel = null; fail(e); });
+}
+const notify = (event, payload) => pairChannel?.send?.(event, payload);
+
+function onDuelMessage(event, payload) {
+  if (event === "point") {
+    if (duel && payload.id === duel.id) { duel.theirScore = Math.max(duel.theirScore, payload.score); renderDuelScores(); }
+    return;
+  }
+  if (event === "decline") toast(t().duelCancelled);
+  refresh(); // invite / start / decline
+}
+
+function makeButton(text, cls, onclick) {
+  const b = document.createElement("button");
+  b.className = cls;
+  b.textContent = text;
+  b.onclick = () => busy(b, onclick);
+  return b;
+}
+
+function renderDuelCard(s) {
+  const L = t();
+  const d = s.duel;
+  const box = $("duel-stakes");
+  box.replaceChildren();
+  setText("duel-title", L.duelTitle);
+  if (d?.status === "pending" && !d.challenger) {
+    setText("duel-text", L.duelInvite(s.partner.name, d.stake));
+    box.append(makeButton(L.accept, "primary", () => acceptDuel(d)), makeButton(L.decline, "secondary", () => declineDuel(d)));
+  } else if (d?.status === "pending") {
+    setText("duel-text", L.duelWaiting(s.partner.name));
+    box.append(makeButton(L.cancel, "secondary", () => declineDuel(d)));
+  } else if (!partnerOnline) {
+    setText("duel-text", L.duelOffline(s.partner.name));
+  } else if (!allowedStakes(s.duel_max_stake).length) {
+    setText("duel-text", L.duelNoCoins);
+  } else {
+    setText("duel-text", L.duelChoose(s.partner.name));
+    for (const stake of allowedStakes(s.duel_max_stake)) box.append(makeButton(`${stake} 🪙`, "secondary", () => createDuel(stake)));
+  }
+}
+
+async function createDuel(stake) {
+  await api.createDuel(stake);
+  notify("invite");
+  await refresh();
+  setTimeout(refresh, 31_000); // l'invitation expire au bout de 30 s
+}
+
+async function acceptDuel(d) {
+  const live = await api.acceptDuel(d.id);
+  notify("start");
+  startDuel(live);
+}
+
+async function declineDuel(d) {
+  await api.declineDuel(d.id);
+  notify("decline");
+  await refresh();
+}
+
+const serverNow = () => Date.now() + duel.offset;
+
+function startDuel(d) {
+  const L = t();
+  duel = {
+    id: d.id,
+    offset: Date.parse(d.server_now) - Date.now(), // décalage entre l'horloge du téléphone et celle du serveur
+    startsAt: Date.parse(d.starts_at),
+    endsAt: Date.parse(d.ends_at),
+    myScore: d.my_score,
+    theirScore: d.their_score,
+    deck: createDeck(duelPool(COURSES[state.me.learning], passed)),
+    started: false,
+    locked: true,
+    finished: false,
+  };
+  setText("d-me", state.me.name);
+  setText("d-them", state.partner.name);
+  setText("d-label", L.build);
+  setText("d-timer", "");
+  renderDuelScores();
+  show("duel");
+  duelTick();
+}
+
+function duelTick() {
+  if (!duel || current !== "duel") return;
+  const now = serverNow();
+  const before = now < duel.startsAt;
+  $("d-count").hidden = !before;
+  $("d-tiles").hidden = before;
+  if (before) {
+    setText("d-count", String(Math.ceil((duel.startsAt - now) / 1000)));
+  } else if (now < duel.endsAt) {
+    if (!duel.started) { duel.started = true; nextDuelSentence(); }
+    setText("d-timer", `⏱ ${Math.ceil((duel.endsAt - now) / 1000)} s`);
+  } else {
+    return endDuel();
+  }
+  setTimeout(duelTick, 200);
+}
+
+function nextDuelSentence() {
+  const entry = duel.deck.next();
+  if (!entry) return; // aucune phrase disponible (pas de leçon visible)
+  setText("d-prompt", entry.item.tr);
+  duel.locked = false;
+  mountTiles(
+    { built: $("d-built"), pool: $("d-pool"), solution: $("d-solution"), check: $("d-check") },
+    entry.item, makeTiles(entry.item, entry.items), () => duel.locked, onDuelAnswer,
+  );
+}
+
+async function onDuelAnswer(ok) {
+  const id = duel.id;
+  duel.locked = true;
+  // 1 s après une bonne réponse (le serveur accepte au plus un point par seconde), 1,5 s après une erreur
+  setTimeout(() => { if (duel?.id === id && serverNow() < duel.endsAt) nextDuelSentence(); }, ok ? 1000 : 1500);
+  if (!ok) return;
+  duel.myScore++; // affichage immédiat ; la réponse du serveur fait foi
+  renderDuelScores();
+  try {
+    const d = await api.duelPoint(id);
+    if (duel?.id !== id) return;
+    duel.myScore = d.my_score;
+    duel.theirScore = Math.max(duel.theirScore, d.their_score);
+    renderDuelScores();
+    notify("point", { id, score: d.my_score });
+  } catch (e) { fail(e); }
+}
+
+function renderDuelScores() {
+  setText("d-my-score", String(duel.myScore));
+  setText("d-their-score", String(duel.theirScore));
+  $("d-tug").style.width = `${tugPosition(duel.myScore, duel.theirScore)}%`;
+}
+
+async function endDuel() {
+  if (!duel || duel.finished) return;
+  duel.finished = true;
+  duel.locked = true;
+  const L = t();
+  const id = duel.id;
+  setText("de-result", L.duelFinishing);
+  setText("de-score", "");
+  setText("de-coins", "");
+  setText("de-back", L.back);
+  show("duel-end");
+  let d = null;
+  // L'horloge du téléphone peut avoir un peu d'avance : on réessaie quelques secondes
+  for (let i = 0; i < 6; i++) {
+    try { d = await api.finishDuel(id); } catch (e) { fail(e); break; }
+    if (d.status === "done") break;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  duel = null;
+  if (d?.status !== "done") return setText("de-result", L.duelLater);
+  localStorage.setItem(`duel_seen_${id}`, "1");
+  setText("de-result", L.duelResult[d.result]);
+  setText("de-score", `${d.my_score} – ${d.their_score}`);
+  setText("de-coins", d.result === "win" ? `+${2 * d.stake} 🪙` : d.result === "draw" ? `↩ ${d.stake} 🪙` : `−${d.stake} 🪙`);
+  refresh();
+}
+
+$("de-back").onclick = () => { show("home"); if (state) route(state); };
+$("d-quit").onclick = () => {
+  duelLeft = duel?.id ?? null; // les points marqués restent ; le duel se règle tout seul à la fin
+  duel = null;
+  show("home");
+  if (state) route(state);
+};
+
 // ---------------- Démarrage ----------------
 async function boot() {
   applyStaticTexts();
@@ -532,8 +733,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && st
 let lastRefresh = Date.now();
 setInterval(() => {
   if (document.hidden || !state) return;
-  if (["quiz", "end", "choose", "lesson"].includes(current)) return;
-  const every = current === "home" ? 60_000 : 5_000;
+  if (["quiz", "end", "choose", "lesson", "duel", "duel-end"].includes(current)) return;
+  // Invitation en attente : 5 s (au cas où un message temps réel se perd)
+  const every = current === "home" && state.duel?.status !== "pending" ? 60_000 : 5_000;
   if (Date.now() - lastRefresh < every) return;
   lastRefresh = Date.now();
   refresh();
