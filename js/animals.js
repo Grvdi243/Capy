@@ -6,11 +6,14 @@
 //  Il se balade sur les endroits plats du diorama, se couche, renifle, regarde
 //  autour de lui et va jouer avec ses jouets (choix dans js/behavior.js, selon son humeur).
 //  Toucher l'animal : il se relève et se tourne vers nous. Toucher un jouet : il va jouer avec.
+//  Expressions : bulles d'émotion au-dessus de la tête (js/emotes.js) et mouvements « dessin animé »
+//  (se tasser avant de sauter, s'étirer en l'air, s'écraser à l'atterrissage, tête penchée).
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
 import { TOYS, animalPath, habitatPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
 import { buildWalkMap, chooseAction, durationOf, headingTo, pickTarget, shortestAngle, spotNear } from "./behavior.js";
+import { createEmotes } from "./emotes.js";
 
 export const SPECIES = {
   capybara: { fr: "Capybara", es: "Capibara" },
@@ -61,6 +64,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   );
   shadow.rotation.x = -Math.PI / 2;
   scene.add(shadow);
+  const emotes = createEmotes(scene);
 
   // ---------- Contenu : lieu de vie, animal, jouets (chargés à part, affichés dès qu'ils sont prêts) ----------
   const world = new THREE.Group(); // tout ce qui dépend de l'espèce
@@ -124,6 +128,16 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let groundY = 0;        // sol sous les pattes (lissé)
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const clock = new THREE.Clock();
+  let moodEmoteAt = 4;    // prochaine bulle d'humeur (faim, tristesse, joie)
+  let heartAt = 0;        // prochain cœur pendant une caresse
+
+  // Saut en trois temps : se tasser, s'étirer en l'air, s'écraser à l'atterrissage → { y, sy }
+  function jump(b, height = 0.3) {
+    if (b < 0 || b > 0.55) return { y: 0, sy: 1 };
+    if (b < 0.09) return { y: 0, sy: 1 - 0.2 * (b / 0.09) };
+    if (b < 0.43) { const p = (b - 0.09) / 0.34; return { y: Math.sin(p * Math.PI) * height, sy: 1 + 0.12 * Math.sin(p * Math.PI) }; }
+    return { y: 0, sy: 1 - 0.14 * Math.sin(((b - 0.43) / 0.12) * Math.PI) };
+  }
 
   // Où se trouve la caméra, vue de dessus : pour se tourner vers nous
   const camHeading = () => headingTo(pet.position.x, pet.position.z, camera.position.x, camera.position.z);
@@ -233,6 +247,24 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const happy = mood.hunger > 75 && mood.love > 75;
       if (act.until !== undefined && t > act.until) act = nextAction(t);
 
+      // ----- Expressions : une bulle au début de certaines activités, et selon l'humeur -----
+      if (!act.emoted) {
+        act.emoted = true;
+        if (act.kind === "sniff") emotes.show("question", 1.6, t);
+        else if (act.kind === "walk" && act.then) emotes.show("bang", 1.3, t);
+        else if (act.kind === "attention") emotes.show("heart", 1.6, t);
+        else if (act.kind === "play") emotes.show("star", 1.4, t);
+      }
+      // La sieste (Zzz) seulement s'il va bien : triste ou affamé, couché, il montre ce qui ne va pas
+      if (act.kind === "lie" && lying > 0.8 && !sad && !emotes.kind) emotes.show("zzz", 2.4, t);
+      if (t > moodEmoteAt && ["idle", "walk", "look", "lie"].includes(act.kind) && !emotes.kind) {
+        if (mood.hunger < 35) emotes.show("hungry", 2.2, t);
+        else if (sad) emotes.show("sad", 2.2, t);
+        else if (happy) emotes.show("note", 2, t);
+        moodEmoteAt = t + (sad ? 5 : 8) + Math.random() * 5;
+      }
+      if (petting && t > heartAt) { emotes.heart(t); heartAt = t + 0.35; }
+
       // ----- Ce que fait l'animal -----
       let want = heading;     // cap visé
       let moving = false;
@@ -253,7 +285,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           act = act.then
             ? { kind: "play", toy: act.then, until: t + 1.6, start: t }
             : { kind: "idle", until: t + 1 + Math.random() * 1.5 };
-          if (act.kind === "play") { act.toy.hopAt = t + 0.25; bounceStart = t + 0.2; }
+          if (act.kind === "play") { act.toy.hopAt = t + 0.25; bounceStart = t + 0.12; }
         }
       } else if (act.kind === "play") {
         want = headingTo(pet.position.x, pet.position.z, act.toy.obj.position.x, act.toy.obj.position.z);
@@ -275,20 +307,26 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       shownGrowth = lerp(shownGrowth, growth * (sad ? 0.95 : 1), 0.05);
       const slow = sad || lying > 0.5;
       const breath = Math.sin(t * (slow ? 1.2 : 2.2)) * (slow ? 0.016 : 0.026);
-      const sy = shownGrowth * (1 + breath) * (1 - 0.3 * lying);   // couché : tassé au sol
-      const sxz = shownGrowth * (1 - breath * 0.5) * (1 + 0.1 * lying);
+      // Sauts : quand on le touche, en jouant, et de temps en temps s'il est heureux
+      let hop = jump(t - bounceStart);
+      if (happy && act.kind === "idle" && hop.sy === 1) hop = jump(t % 3.2, 0.16);
+      const step = moving ? Math.abs(Math.sin(gait)) : 0; // il sautille en marchant
+      const stretch = hop.sy * (1 + step * 0.05);
+      const sy = shownGrowth * (1 + breath) * (1 - 0.3 * lying) * stretch;   // couché : tassé au sol
+      const sxz = shownGrowth * (1 - breath * 0.5) * (1 + 0.1 * lying) / Math.sqrt(stretch);
       pet.scale.set(sxz, sy, sxz);
       pet.rotation.y = heading;
       pet.rotation.x = lerp(pet.rotation.x, lying > 0.5 ? 0 : pitch, 0.1);
-      pet.rotation.z = petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.06 : lerp(pet.rotation.z, 0, 0.15);
+      // Tête penchée, comme un chiot curieux, quand il nous regarde
+      const curious = act.kind === "attention" || (act.kind === "idle" && Math.sin(t * 0.7) > 0.55);
+      const roll = petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.07 : curious ? 0.16 : 0;
+      pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving ? 1 : 0.08);
 
       // ----- Hauteur : sol sous les pattes, démarche, sauts -----
       groundY = lerp(groundY || floorY, walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY, 0.2);
-      let y = moving ? Math.abs(Math.sin(gait)) * 0.05 : 0;
-      const b = t - bounceStart;
-      if (b >= 0 && b < 0.4) y = Math.max(y, Math.sin((b / 0.4) * Math.PI) * 0.28);
-      if (happy && act.kind === "idle") { const p = t % 3.2; if (p < 0.35) y = Math.max(y, Math.sin((p / 0.35) * Math.PI) * 0.14); }
+      const y = Math.max(step * 0.07, hop.y);
       pet.position.y = groundY + y;
+      emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * lying), pet.position.z);
       shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
       shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
     }
