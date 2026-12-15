@@ -1,6 +1,8 @@
 // Contrôle des leçons : `node tools/check_lessons.mjs` (code de sortie 1 si erreur)
 import { COURSES } from "../js/lessons.js";
 import { normalize } from "../js/course.js";
+import fs from "node:fs";
+import { collectTexts, phraseUrl, wordUrl } from "../js/voice.js";
 
 const errors = [];
 const ids = new Set();
@@ -29,6 +31,13 @@ for (const [key, course] of Object.entries(COURSES)) {
       if (!d.wrong || d.wrong.length < 2 || d.wrong.includes(d.a)) errors.push(`${where} : drill « ${d.q} » : mauvais choix incorrects`);
     }
   }
+}
+// Chaque texte joué doit avoir son MP3 (sinon : node tools/gen_audio.mjs)
+for (const key of Object.keys(COURSES)) {
+  const { phrases, words } = collectTexts(COURSES[key]);
+  const missing = [...phrases.map(p => [p, phraseUrl(key, p)]), ...words.map(w => [w, wordUrl(key, w)])]
+    .filter(([, url]) => !fs.existsSync(url));
+  if (missing.length) errors.push(`${key} : ${missing.length} textes sans audio (ex. « ${missing[0][0]} ») : lancer node tools/gen_audio.mjs`);
 }
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 console.log(`OK : ${ids.size} leçons vérifiées`);
