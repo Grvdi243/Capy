@@ -40,12 +40,13 @@ export function makeTiles(item, lessonItems, rnd = Math.random) {
   const words = tileWords(item.t);
   const forbidden = new Set([item.t, ...(item.alt || [])].flatMap(s => normalize(s).split(" ")));
   const candidates = [...new Set(lessonItems.filter(i => i !== item).flatMap(i => tileWords(i.t)))]
-    .filter(w => !forbidden.has(normalize(w)));
+    .filter(w => w !== "/" && !forbidden.has(normalize(w)));
   const room = Math.max(0, Math.min(2, MAX_TILES - words.length));
   return shuffle([...words, ...shuffle(candidates, rnd).slice(0, room)], rnd);
 }
 
-const canTile = it => { const n = tileWords(it.t).length; return n >= 2 && n <= MAX_TILES - 1; };
+// Pas d'étiquettes pour « Malamu / bien » (deux façons de dire, pas une phrase)
+const canTile = it => { const n = tileWords(it.t).length; return !it.t.includes("/") && n >= 2 && n <= MAX_TILES - 1; };
 
 function qcm(item, pool, rnd) {
   const reverse = rnd() < 0.5;            // une fois sur deux : « comment on dit… »

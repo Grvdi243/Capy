@@ -55,6 +55,13 @@ test("buildSession : 10 exercices, dont 3 révisions si des leçons sont réussi
   assert.equal(fromA.length, REVIEW_COUNT);
 });
 
+test("une phrase avec « / » n'est jamais un exercice à étiquettes", () => {
+  const l = mk("s", true);
+  l.items = l.items.map(it => ({ ...it, t: it.t.replace(" fin", " / fin") }));
+  const c = { lessons: [l] };
+  for (let s = 1; s < 20; s++) for (const e of buildSession(c, l, new Set(), rng(s))) assert.notEqual(e.kind, "tiles");
+});
+
 test("buildSession sans révision : tout vient de la leçon", () => {
   const ex = buildSession(course, course.lessons[0], new Set(), rng(5));
   assert.equal(ex.length, SESSION_SIZE);
