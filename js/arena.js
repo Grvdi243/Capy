@@ -25,7 +25,7 @@ export function createArena(container, { mine, theirs }) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   camera.position.set(0, 4.2, 12);
   camera.lookAt(0, 0.7, 0);
-  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x3b2a5c, 1.4));
+  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x8a6a4e, 1.4));
   const sun = new THREE.DirectionalLight(0xffffff, 1.8);
   sun.position.set(3, 6, 5);
   scene.add(sun);

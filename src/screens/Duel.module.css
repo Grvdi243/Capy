@@ -1,0 +1,52 @@
+/* ---------- Carte du duel (accueil) ---------- */
+.card {
+  position: relative; display: grid; gap: 12px; padding: 18px;
+  background: var(--forest); color: var(--paper);
+  border: var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+/* Motif de pagne : cercles concentriques en filigrane */
+.card::before {
+  content: ''; position: absolute; right: -40px; top: -40px; width: 170px; height: 170px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 10px, #ffffff14 10px 16px);
+  pointer-events: none;
+}
+.cardHead { display: flex; align-items: center; gap: 10px; }
+.cardTitle { font-family: var(--font-display); font-size: 1.35rem; }
+.online { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 800; opacity: .9; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #7a8a80; border: 2px solid var(--ink); }
+.dotOn { background: #7ef0a6; }
+.text { font-weight: 600; line-height: 1.45; color: #f4ecdce6; }
+.stakes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.stake { min-height: 50px; gap: 6px; }
+
+/* ---------- Écran du duel ---------- */
+.scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.side { display: grid; gap: 2px; font-weight: 800; }
+.side:last-child { text-align: right; }
+.sideName { font-size: .9rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sideScore { font-family: var(--font-display); font-size: 2.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.me { color: var(--forest); }
+.them { color: var(--tomato); }
+.timer {
+  min-width: 74px; height: 44px; padding: 0 12px; border-radius: 99px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: var(--border); background: var(--ink); color: var(--paper); font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.timerLow { background: var(--tomato); }
+.arena { height: 30dvh; min-height: 190px; }
+.count {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 6rem; color: var(--paper);
+  -webkit-text-stroke: 3px var(--ink); text-shadow: 5px 5px 0 var(--ink);
+}
+.prompt { text-align: center; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; }
+.label { text-align: center; font-weight: 800; color: var(--ink-soft); }
+.end { display: grid; gap: 12px; text-align: center; }
+.result { font-family: var(--font-display); font-size: 2.3rem; line-height: 1.1; }
+.final { font-family: var(--font-display); font-size: 1.6rem; color: var(--ink-soft); }
+.gain {
+  justify-self: center; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 16px; border-radius: 99px; border: var(--border); box-shadow: var(--shadow);
+  background: var(--sun); font-weight: 800; font-size: 1.1rem;
+}

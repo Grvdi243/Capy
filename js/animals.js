@@ -168,7 +168,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const target = new THREE.Vector3(0, 0.9, 0);
   const viewDir = new THREE.Vector3(0, 1.3, 7.5).normalize();
 
-  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x3b2a5c, 1.4));
+  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x8a6a4e, 1.4));
   const sun = new THREE.DirectionalLight(0xffffff, 1.8);
   sun.position.set(3, 5, 4);
   scene.add(sun);

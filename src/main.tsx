@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/nunito/wght.css'
+import '@fontsource/young-serif/400.css'
+import '@fontsource-variable/atkinson-hyperlegible-next/wght.css'
 import './styles/global.css'
 import App from './App'
 

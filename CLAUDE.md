@@ -17,36 +17,37 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - Leçons : réussie à 8/10, la suivante s'ouvre (progression dans `lesson_progress`, RPC `get_progress` / `complete_lesson`).
 - Croissance de l'animal : échelle 0.8 → 1.25 selon l'xp ; niveau = 1 + xp/20.
 - Duel (`migrations/003_duel.sql`) : mise 10/15/20 débitée aux deux à l'acceptation (invitation valable 30 s) ; 3 s de compte à rebours puis 60 s ; 1 point par phrase reconstruite, au plus 1 par seconde ; le gagnant prend 2 × mise, égalité = remboursement. Ne nourrit pas l'animal, hors plafond de pièces. Règlement paresseux dans `get_state` (sans cron). Le serveur ne vérifie pas la justesse des phrases (contenu côté client) : triche possible par script, acceptée entre vous deux.
-- Les constantes d'affichage côté client (`js/store.js`) doivent rester alignées avec le SQL.
-
-## Migration React (branche `react`, en cours)
-- Front réécrit en **Vite 8 + React 19 + TypeScript**, `base: '/Capy/'`. `main` reste l'app vanilla en ligne jusqu'à la parité.
-- Étapes : 1) squelette, connexion, liaison, choix ✅ 2) accueil ✅ 3) leçon, quiz, voix 4) duel 5) déploiement par GitHub Actions et bascule de la source Pages.
-- `src/app/context.tsx` porte l'état serveur et déduit l'écran (pas de routeur). `src/lib/` : client Supabase typé (port de `js/store.js`), textes fr/es, règles d'affichage. `src/screens/` : un fichier par groupe d'écrans. `src/components/` : `ui.tsx` (Button, Field, Screen, TopBar, Toast) et `PetStage` (branche `createAnimal` dans React, `dispose` au démontage).
-- Style : CSS Modules + variables de thème dans `src/styles/global.css` (relief « clay »), police Nunito (Fontsource), icônes Lucide (pas d'emoji-icône), transitions Motion.
-- La logique pure reste dans `js/` (`lessons.js`, `course.js`, `duel.js`, `voice.js`, `animals.js`, `arena.js`) et ses tests ne changent pas. `js/app.js` et `js/store.js` servent de référence jusqu'à la fin du portage, puis seront supprimés.
-- Fichiers servis tels quels dans `public/` : `audio/`, `icons/`, `manifest.json`.
-- Commandes : `npm run dev` (http://127.0.0.1:5173/Capy/), `npm run build`, `npm test`, `npx tsc -b`, `npx oxlint src`.
+- Les constantes d'affichage côté client (`src/lib/supabase.ts`) doivent rester alignées avec le SQL.
 
 ## Stack
-- PWA statique en HTML/CSS/JS vanilla, avec des modules ES. Pas de build, pas de service worker (choix volontaire, pour éviter les bugs de cache).
-- **Three.js 0.170** via CDN jsdelivr et `importmap`. Animaux modélisés en code dans `js/animals.js` (`MODELS.capybara/chat/chien`) : respiration, clignement, tristesse, queue qui remue, saut, caresse ; mandarine du capybara quand il est heureux. La caméra recule selon la largeur du cadre (`FIT_HALF_WIDTH`) et l'option `shiftUp` remonte l'image pour laisser la place aux jauges posées dans le cadre.
-- **Supabase** (supabase-js v2 via CDN) : Auth email/mot de passe + RPC Postgres. Projet : `mevnzobjecijiajkbjny`.
-- Hébergement prévu : GitHub Pages (HTTPS).
+- **Vite 8 + React 19 + TypeScript**, `base: '/Capy/'`. Build dans `dist/`, déployé par GitHub Actions (`.github/workflows/deploy.yml`, à chaque push sur `main`, tests compris). Pas de service worker. Les fichiers JS/CSS portent un hash : pas de souci de cache.
+- **Three.js 0.170** (npm). Animaux modélisés en code dans `js/animals.js` (`MODELS.capybara/chat/chien`) : respiration, clignement, tristesse, queue qui remue, saut, caresse ; mandarine du capybara quand il est heureux. La caméra recule selon la largeur du cadre (`FIT_HALF_WIDTH`) ; `shiftUp` décale l'image verticalement (place pour les jauges). Pas de React Three Fiber : `createAnimal` est branché tel quel (choix pour ne rien casser).
+- **Supabase** (`@supabase/supabase-js` v2) : Auth email/mot de passe + RPC Postgres. Projet : `mevnzobjecijiajkbjny`.
+- Style : CSS Modules + variables de thème dans `src/styles/global.css`. Animations : Motion (`motion/react`). Icônes : Lucide. Polices (Fontsource, auto-hébergées) : Young Serif (titres), Atkinson Hyperlegible Next (texte).
+
+## Direction visuelle : « carnet de voyage Kinshasa ↔ Madrid »
+- Papier crème granuleux, encre vert forêt, accents tomate et moutarde. Éléments en « autocollants » : bord d'encre 2 px + ombre décalée (`--shadow`), qui s'enfoncent au toucher.
+- **Pas d'emoji dans l'interface** (ni icône, ni drapeau, ni statut) : icônes Lucide, drapeaux dessinés (`src/components/Flag.tsx`), jeton de pièce dessiné (`CoinIcon`). Pas de dégradé violet, pas de verre flou, pas de labels en majuscules espacées.
+- Statut de l'animal = bulle de BD ; niveau = tampon ; leçon = ticket perforé ; motif de pagne (cercles concentriques) en décor.
+- Toute nouvelle couleur, ombre ou rayon passe par une variable de `global.css`.
 
 ## Structure
-- `index.html` : écrans auth, profile, pair, choose, waiting, home, lesson, quiz, end ; styles.
-- `js/app.js` : routage selon `get_state()`, i18n fr/es (la langue suit le profil : qui apprend le lingala → es), écran leçon, exercices (QCM, étiquettes, transformations), caresses.
+- `index.html` + `src/main.tsx` : point d'entrée (polices, styles, `<App />`).
+- `src/app/context.tsx` : état serveur (`get_state`), langue, toast, leçons réussies, canal temps réel du couple. L'écran se déduit de l'état (pas de routeur) ; par-dessus l'accueil, une « vue » (`lesson`, `quiz`, `end`, `duel`). Un duel `live` ouvre la vue duel automatiquement, sauf s'il a été quitté.
+- `src/App.tsx` : aiguillage des écrans avec transitions (`AnimatePresence`).
+- `src/lib/` : `supabase.ts` (client, wrappers RPC, `joinPairChannel`, constantes alignées avec le SQL), `i18n.ts` (textes fr/es ; qui apprend le lingala → es), `game.ts` (statut, niveau, croissance), `types.ts` (forme des réponses RPC).
+- `src/screens/` : `Auth`, `Setup` (profil, liaison, choix, attente), `Home`, `Lesson` (explication, quiz, fin), `Duel` (carte de l'accueil + écran de jeu).
+- `src/components/` : `ui.tsx` (Screen, TopBar, Button, IconButton, Field, Card, Toast, LangSwitch, Coins), `PetStage` (un animal dans un cadre, `dispose` au démontage), `Tiles` (étiquettes, partagé quiz/duel), `Flag`.
+- `public/` : servi tel quel : `audio/`, `icons/`, `manifest.json`.
 - `js/animals.js` : les animaux 3D. Ajouter une espèce = un `MODELS.x()` + une entrée dans `SPECIES` + le check SQL `pets.species`.
-- `js/store.js` : client Supabase, wrappers RPC et `joinPairChannel` (canal temps réel de la paire).
 - `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, position de la corde).
 - `js/voice.js` : les voix.
-  - **Où** : seulement dans l'exercice à étiquettes du quiz (mot au tap, 🔊 de la phrase dès le début, phrase relue après « Vérifier », 🔇 mémorisé). Ni QCM, ni transformations, ni duel.
+  - **Où** : seulement dans l'exercice à étiquettes du quiz (mot au tap, bouton « écouter » de la phrase dès le début, phrase relue après « Vérifier », voix coupée mémorisée). Ni QCM, ni transformations, ni duel.
   - **Choix des voix** : dans `VOICES`. Formule gratuite : seules les voix « premade » passent par l'API (Alice pour le lingala, Matilda pour l'espagnol, provisoires). Mbayo et Joshua demandent un abonnement.
-  - **Fichiers** : les MP3 sont dans `audio/<langue>/`, nommés par un hash du texte (`wordKey` / `phraseKey`), sans manifeste.
+  - **Fichiers** : les MP3 sont dans `public/audio/<langue>/`, nommés par un hash du texte (`wordKey` / `phraseKey`), sans manifeste.
 - `tools/gen_audio.mjs` : génère les MP3 via l'API ElevenLabs (clé `ELEVENLABS_API_KEY` dans `.env`, ignoré par git). Options : `--dry-run`, `--only`, `--limit`, `--redo "<texte>"`, `--redo-all`, `--prune`.
   - **Après toute modification de `lessons.js` ou une leçon passée en `verified` : `node tools/gen_audio.mjs` puis `node tools/check_lessons.mjs`**, qui signale tout texte sans audio.
-- `js/arena.js` : le terrain 3D du duel, en haut de l'écran : les deux animaux tirent à la corde (`setTug`, `pull`, `finish`, `dispose`). Réutilise `MODELS` de `animals.js`. Pendant le duel, les animaux de l'accueil sont en pause (`setPaused`) et le terrain est libéré en sortant (limite de contextes WebGL sur iPhone).
+- `js/arena.js` : le terrain 3D du duel, en haut de l'écran : les deux animaux tirent à la corde (`setTug`, `pull`, `finish`, `dispose`). Réutilise `MODELS` de `animals.js`. L'accueil est démonté pendant le duel (ses scènes sont libérées) et le terrain est libéré en sortant (limite de contextes WebGL sur iPhone).
 - `js/lessons.js` : **le contenu des leçons** (clés `lingala` / `espagnol` = valeur de `profiles.learning`). Une leçon = une structure de phrase (principe 80/20) : explication dans la langue de l'apprenant, découpage, 8 à 12 phrases, transformations. Une phrase n'apparaît que dans une leçon ; ne jamais renommer un `id`.
 - **Lingala : une leçon n'est visible (`verified: true`) qu'après relecture de Glady.**
 - `js/course.js` : logique pure des leçons (session, étiquettes, leçon en cours), testée par `node --test tests/*.mjs` (Node 24 n'accepte plus `node --test tests/`).
@@ -64,12 +65,13 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - **Ne jamais mettre la clé `service_role`/secret dans le front.** Les textes utilisateur passent par `textContent`, jamais `innerHTML`.
 
 ## Tester
-- Local : `python -m http.server 8765` dans ce dossier, puis http://127.0.0.1:8765
+- Local : `npm install` une fois, puis `npm run dev` → http://127.0.0.1:5173/Capy/ (`npx vite --host` pour l'ouvrir depuis l'iPhone sur le même Wi-Fi).
+- Avant de livrer : `npx tsc -b`, `npx oxlint src`, `npm test`, `node tools/check_lessons.mjs`, `npm run build`.
 - Test E2E Playwright à 2 utilisateurs : il crée de vrais comptes de test dans Supabase (à supprimer ensuite dans Authentication → Users).
 
 ## Roadmap
 Voir **`FUTUR_FEATURES.md`** : c'est la liste priorisée des prochaines fonctionnalités (boutique, accessoires, voix, malade, mort, évolution, mini-jeux, défis, espèces, mots dans l'app). Tiens-la à jour à chaque fonctionnalité livrée ou ajoutée.
 
 ## En ligne
-- App : https://grvdi243.github.io/Capy/ (GitHub Pages, branche `main`, racine)
+- App : https://grvdi243.github.io/Capy/ (GitHub Pages ; source « GitHub Actions » une fois la version React fusionnée sur `main`)
 - Dépôt : https://github.com/Grvdi243/Capy

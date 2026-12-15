@@ -40,7 +40,7 @@ export function ProfileScreen() {
 function Waiting({ text }: { text: string }) {
   return (
     <span className={s.waitingLine}>
-      <span className={s.dot} /> {text}
+      <span className={s.dots} aria-hidden><span /><span /><span /></span> {text}
     </span>
   )
 }
@@ -91,16 +91,15 @@ export function ChooseScreen() {
   const partner = state!.partner!.name
   return (
     <Screen>
-      <TopBar title={false} />
+      <TopBar brand={false} />
       <h2 className={s.title}>{t.chooseTitle(partner)}</h2>
       <PetStage className={s.chooseStage} species={chosen} mood={{ hunger: 90, love: 90 }} />
       <div className={s.species} role="radiogroup">
-        {(Object.entries(SPECIES) as [Species, { emoji: string; fr: string; es: string }][]).map(([key, sp]) => (
+        {(Object.entries(SPECIES) as [Species, { fr: string; es: string }][]).map(([key, sp]) => (
           <Button
             key={key} variant="secondary" className={s.speciesBtn} selected={key === chosen}
             role="radio" aria-checked={key === chosen} onClick={() => setChosen(key)}
           >
-            <span className={s.speciesEmoji} aria-hidden>{sp.emoji}</span>
             {sp[lang]}
           </Button>
         ))}
@@ -121,7 +120,7 @@ export function WaitingScreen() {
       <TopBar />
       <Spacer />
       <div className={s.gift}>
-        <div className={s.giftBubble}><Gift size={56} aria-hidden /></div>
+        <div className={s.giftBubble}><Gift size={58} strokeWidth={2.25} aria-hidden /></div>
       </div>
       <h2 className={s.title}>{t.waitingPet(state!.partner!.name)}</h2>
       <Spacer />

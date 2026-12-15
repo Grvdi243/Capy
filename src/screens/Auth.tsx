@@ -1,25 +1,26 @@
 // Inscription / connexion
 import { useState, type FormEvent } from 'react'
+import { motion } from 'motion/react'
 import { useApp, useAction } from '../app/context'
 import { signIn, signUp } from '../lib/supabase'
 import type { Learning } from '../lib/types'
-import { Button, Field, Screen, Spacer, TopBar } from '../components/ui'
+import { Button, Field, LangSwitch, Screen, Spacer } from '../components/ui'
+import { Flag } from '../components/Flag'
 import s from './screens.module.css'
 
 export function LearningChoice({ value, onChange }: { value: Learning | null; onChange: (l: Learning) => void }) {
   const { t } = useApp()
   return (
-    <>
+    <div className={s.form} role="radiogroup" aria-label={t.learnQ}>
       <p className={s.question}>{t.learnQ}</p>
       <div className={s.row}>
-        <Button type="button" variant="secondary" selected={value === 'lingala'} onClick={() => onChange('lingala')}>
-          <span className={s.flag} aria-hidden>🇨🇩</span> {t.lingala}
-        </Button>
-        <Button type="button" variant="secondary" selected={value === 'espagnol'} onClick={() => onChange('espagnol')}>
-          <span className={s.flag} aria-hidden>🇪🇸</span> {t.espagnol}
-        </Button>
+        {(['lingala', 'espagnol'] as const).map(l => (
+          <Button key={l} type="button" variant="secondary" selected={value === l} role="radio" aria-checked={value === l} onClick={() => onChange(l)}>
+            <Flag of={l} /> {t[l]}
+          </Button>
+        ))}
       </div>
-    </>
+    </div>
   )
 }
 
@@ -51,10 +52,12 @@ export function AuthScreen() {
 
   return (
     <Screen>
-      <TopBar title={false} />
-      <Spacer />
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}><LangSwitch /></div>
       <div className={s.hero}>
-        <h1 className={s.heroTitle}>Mboté <span>¡Hola!</span></h1>
+        <h1 className={s.heroTitle}>
+          <motion.span initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }}>Mboté</motion.span>
+          <motion.span initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 20, delay: .1 }}>¡Hola!</motion.span>
+        </h1>
         <p className={s.heroText}>{t.welcome}</p>
       </div>
       <form className={s.form} onSubmit={submit}>

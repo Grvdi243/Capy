@@ -1,0 +1,70 @@
+/* ---------- En-tête des écrans d'exercice ---------- */
+.head { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.progress { flex: 1; display: grid; grid-auto-flow: column; gap: 4px; }
+.seg { height: 12px; border: 2px solid var(--ink); border-radius: 4px; background: var(--card); transition: background-color .25s; }
+.segDone { background: var(--forest); }
+.segNow { background: var(--sun); }
+.segMiss { background: var(--tomato); }
+.stepText { flex: 1; font-weight: 800; color: var(--ink-soft); }
+
+/* ---------- Explication ---------- */
+.kicker { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink-soft); font-size: .9rem; }
+.title { font-size: 2.1rem; line-height: 1.08; color: var(--forest); }
+.cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 6px 0; }
+.word {
+  min-width: 84px; padding: 12px 14px 10px; text-align: center;
+  background: var(--card); border: var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow);
+}
+.word:nth-child(3n + 1) { transform: rotate(-2.5deg); }
+.word:nth-child(3n + 2) { transform: rotate(1.5deg); background: var(--sun-soft); }
+.word:nth-child(3n) { transform: rotate(-1deg); background: var(--mint); }
+.word b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.45rem; line-height: 1.1; }
+.word small { display: block; margin-top: 4px; font-size: .85rem; font-weight: 700; color: var(--ink-soft); }
+.explain {
+  font-size: 1.08rem; line-height: 1.6; padding: 16px 18px;
+  background: var(--card); border: var(--border); border-left-width: 8px; border-left-color: var(--tomato);
+  border-radius: var(--radius-m);
+}
+
+/* ---------- Question ---------- */
+.label { text-align: center; font-weight: 800; color: var(--ink-soft); margin-top: 8px; }
+.promptRow { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.prompt { text-align: center; font-family: var(--font-display); font-size: 2rem; line-height: 1.15; overflow-wrap: anywhere; }
+.streak {
+  align-self: center; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: 99px; border: 2px solid var(--ink);
+  background: var(--tomato-soft); color: var(--tomato); font-weight: 800; font-size: .9rem;
+}
+.choices { display: grid; gap: 12px; }
+.choice { justify-content: flex-start; text-align: left; font-weight: 700; font-size: 1.1rem; }
+.choiceGood { background: var(--forest) !important; color: var(--paper) !important; }
+.choiceBad { background: var(--tomato) !important; color: var(--paper) !important; animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* Bandeau de correction, en bas */
+.feedback {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  padding: 18px 22px calc(env(safe-area-inset-bottom) + 20px);
+  border-top: var(--border); font-weight: 800; font-size: 1.08rem;
+  display: flex; align-items: center; gap: 12px;
+}
+.feedbackGood { background: var(--mint); color: var(--forest); }
+.feedbackBad { background: var(--tomato-soft); color: var(--tomato); }
+.feedback span { color: var(--ink); font-weight: 700; }
+.credit { text-align: center; font-size: .75rem; color: var(--ink-soft); }
+
+/* ---------- Fin de leçon ---------- */
+.score { display: grid; place-items: center; gap: 6px; margin-top: 24px; }
+.scoreRing {
+  width: 170px; height: 170px; border-radius: 50%; display: grid; place-items: center;
+  border: var(--border); box-shadow: var(--shadow-lg);
+  font-family: var(--font-display); font-size: 3.4rem; line-height: 1;
+}
+.scoreRing small { font-size: 1.4rem; color: var(--ink-soft); }
+.rewards { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.reward {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px;
+  border: var(--border); background: var(--card); box-shadow: var(--shadow); font-weight: 800;
+}
+.verdict { text-align: center; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.25; }
+.muted { text-align: center; color: var(--ink-soft); font-weight: 700; }

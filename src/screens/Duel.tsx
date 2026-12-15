@@ -1,0 +1,274 @@
+// Duel : la carte de l'accueil (défier, accepter, attendre) et l'écran de jeu.
+// Le canal temps réel ne fait que prévenir ; les points et les pièces passent par les RPC.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { Swords, Timer, X } from 'lucide-react'
+import { useApp, useAction } from '../app/context'
+import { api } from '../lib/supabase'
+import { growthOf } from '../lib/game'
+import type { Duel } from '../lib/types'
+import { COURSES } from '../../js/lessons.js'
+import { makeTiles } from '../../js/course.js'
+import { allowedStakes, createDeck, duelPool, tugPosition } from '../../js/duel.js'
+import { createArena } from '../../js/arena.js'
+import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
+import { Tiles, type TileItem } from '../components/Tiles'
+import stage from '../components/PetStage.module.css'
+import s from './Duel.module.css'
+
+// ---------------- Carte de l'accueil ----------------
+export function DuelCard() {
+  const { t, state, partnerOnline, refresh, notify, setView } = useApp()
+  const { busy, run } = useAction()
+  const st = state!
+  const d = st.duel
+  const partner = st.partner!.name
+  const stakes = allowedStakes(st.duel_max_stake ?? 0) as number[]
+
+  const create = (stake: number) => run(async () => {
+    try { await api.createDuel(stake) } catch (e) {
+      await refresh() // ex. les deux se défient en même temps : on affiche l'invitation de l'autre
+      if (/duels_one_active_idx/.test((e as Error).message)) return
+      throw e
+    }
+    notify('invite')
+    await refresh()
+    setTimeout(refresh, 31_000) // l'invitation expire au bout de 30 s
+  })
+  const accept = (duel: Duel) => run(async () => {
+    let live: Duel
+    try { live = (await api.acceptDuel(duel.id)) as unknown as Duel } catch (e) { await refresh(); throw e }
+    live.received_at = Date.now()
+    notify('start')
+    setView({ kind: 'duel', duel: live })
+  })
+  const decline = (duel: Duel) => run(async () => {
+    const after = (await api.declineDuel(duel.id)) as unknown as Duel | null
+    if (after?.status === 'declined') notify('decline') // sinon l'autre a déjà accepté : le duel est lancé
+    await refresh()
+  })
+
+  let text: string
+  let actions: ReactNode = null
+  if (d?.status === 'pending' && !d.challenger) {
+    text = t.duelInvite(partner, d.stake)
+    actions = (
+      <div className={s.stakes}>
+        <Button variant="accent" loading={busy} onClick={() => accept(d)}>{t.accept}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => decline(d)}>{t.decline}</Button>
+      </div>
+    )
+  } else if (d?.status === 'pending') {
+    text = t.duelWaiting(partner)
+    actions = <Button variant="secondary" loading={busy} onClick={() => decline(d)}>{t.cancel}</Button>
+  } else if (!partnerOnline) {
+    text = t.duelOffline(partner)
+  } else if (!stakes.length) {
+    text = t.duelNoCoins
+  } else {
+    text = t.duelChoose(partner)
+    actions = (
+      <div className={s.stakes}>
+        {stakes.map(n => (
+          <Button key={n} variant="accent" className={s.stake} disabled={busy} onClick={() => create(n)}>
+            <CoinIcon size={16} /> {n}
+          </Button>
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <section className={s.card} aria-live="polite">
+      <div className={s.cardHead}>
+        <Swords size={24} strokeWidth={2.5} aria-hidden />
+        <h2 className={s.cardTitle}>{t.duelTitle}</h2>
+        <span className={s.online}><span className={cx(s.dot, partnerOnline && s.dotOn)} /> {partner}</span>
+      </div>
+      <p className={s.text}>{text}</p>
+      {actions}
+    </section>
+  )
+}
+
+// ---------------- Écran du duel ----------------
+type Phase = 'count' | 'play' | 'end'
+interface Entry { item: TileItem; items: TileItem[] }
+interface Arena { setTug(r: number): void; pull(who: 'me' | 'them'): void; finish(r: string): void; dispose(): void }
+
+export function DuelScreen({ duel }: { duel: Duel }) {
+  const { t, state, passed, setView, refresh, fail, notify, onDuelPoint, leaveDuel } = useApp()
+  const st = state!
+  const arenaBox = useRef<HTMLDivElement>(null)
+  const arena = useRef<Arena | null>(null)
+
+  // Horloge du serveur : décalage téléphone / serveur mesuré à la réception
+  const offset = useMemo(() => Date.parse(duel.server_now) - (duel.received_at ?? Date.now()), [duel])
+  const startsAt = Date.parse(duel.starts_at!)
+  const endsAt = Date.parse(duel.ends_at!)
+  const deck = useMemo(() => createDeck(duelPool(COURSES[st.me!.learning], passed)), []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [phase, setPhase] = useState<Phase>('count')
+  const [clock, setClock] = useState(0) // secondes restantes (compte à rebours ou duel)
+  const [scores, setScores] = useState({ me: duel.my_score, them: duel.their_score })
+  const scoresRef = useRef(scores)
+  const [entry, setEntry] = useState<{ n: number; e: Entry; words: string[] } | null>(null)
+  const [locked, setLocked] = useState(true)
+  const [end, setEnd] = useState<{ text: string; final?: string; gain?: string } | null>(null)
+  const finished = useRef(false)
+  const started = useRef(false)
+
+  const showScores = useCallback((me: number, them: number) => {
+    scoresRef.current = { me, them }
+    setScores({ me, them })
+    arena.current?.setTug((tugPosition(me, them) - 50) / 45) // 50 % = égalité → 0
+  }, [])
+
+  // Le terrain 3D : créé à l'arrivée, libéré en sortant (limite de contextes WebGL sur iPhone)
+  useEffect(() => {
+    const a = createArena(arenaBox.current!, {
+      mine: { species: st.my_pet!.species, growth: growthOf(st.my_pet!.xp) },
+      theirs: { species: st.partner_pet!.species, growth: growthOf(st.partner_pet!.xp) },
+    }) as Arena
+    arena.current = a
+    a.setTug((tugPosition(scoresRef.current.me, scoresRef.current.them) - 50) / 45)
+    return () => { a.dispose(); arena.current = null }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Points de l'autre, reçus en direct
+  useEffect(() => {
+    onDuelPoint((_event, payload) => {
+      if (payload.id !== duel.id || finished.current) return
+      const score = Number(payload.score)
+      if (score > scoresRef.current.them) {
+        arena.current?.pull('them') // son animal tire la corde
+        showScores(scoresRef.current.me, score)
+      }
+    })
+    return () => onDuelPoint(null)
+  }, [duel.id, onDuelPoint, showScores])
+
+  const nextSentence = useCallback(() => {
+    const e = deck.next() as Entry | null
+    if (!e) return // aucune phrase disponible (pas de leçon visible)
+    setEntry(prev => ({ n: (prev?.n ?? 0) + 1, e, words: makeTiles(e.item, e.items) }))
+    setLocked(false)
+  }, [deck])
+
+  const finishDuel = useCallback(async () => {
+    if (finished.current) return
+    finished.current = true
+    setLocked(true)
+    setPhase('end')
+    leaveDuel(duel.id) // ne jamais y revenir, même depuis un état pas encore rafraîchi
+    setEnd({ text: t.duelFinishing })
+    let d: Duel | null = null
+    // L'horloge du téléphone peut avoir un peu d'avance : on réessaie quelques secondes
+    for (let k = 0; k < 6; k++) {
+      try { d = (await api.finishDuel(duel.id)) as unknown as Duel } catch (e) { fail(e); break }
+      if (d.status === 'done') break
+      await new Promise(r => setTimeout(r, 1000))
+    }
+    if (d?.status !== 'done' || !d.result) { setEnd({ text: t.duelLater }); return }
+    localStorage.setItem(`duel_seen_${duel.id}`, '1')
+    arena.current?.finish(d.result)
+    showScores(d.my_score, d.their_score)
+    setEnd({
+      text: t.duelResult[d.result],
+      final: `${d.my_score} – ${d.their_score}`,
+      gain: d.result === 'win' ? `+${2 * d.stake}` : d.result === 'draw' ? `${d.stake}` : `−${d.stake}`,
+    })
+    refresh()
+  }, [duel.id, fail, leaveDuel, refresh, showScores, t])
+
+  // Tic toutes les 200 ms : compte à rebours, puis chrono du duel, puis fin
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (finished.current) return
+      const now = Date.now() + offset
+      if (now < startsAt) { setClock(Math.ceil((startsAt - now) / 1000)); return }
+      if (now < endsAt) {
+        if (!started.current) { started.current = true; setPhase('play'); nextSentence() }
+        setClock(Math.ceil((endsAt - now) / 1000))
+        return
+      }
+      finishDuel()
+    }, 200)
+    return () => clearInterval(id)
+  }, [offset, startsAt, endsAt, nextSentence, finishDuel])
+
+  const onAnswer = async (ok: boolean) => {
+    setLocked(true)
+    // 1 s après une bonne réponse (le serveur accepte au plus un point par seconde), 1,5 s après une erreur
+    setTimeout(() => { if (!finished.current && Date.now() + offset < endsAt) nextSentence() }, ok ? 1000 : 1500)
+    if (!ok) return
+    arena.current?.pull('me') // mon animal tire la corde
+    showScores(scoresRef.current.me + 1, scoresRef.current.them) // affichage immédiat ; le serveur fait foi
+    try {
+      const d = (await api.duelPoint(duel.id)) as unknown as Duel
+      if (finished.current) return
+      if (d.their_score > scoresRef.current.them) arena.current?.pull('them')
+      showScores(d.my_score, Math.max(scoresRef.current.them, d.their_score))
+      notify('point', { id: duel.id, score: d.my_score })
+    } catch (e) { if (!finished.current) fail(e) } // après la fin, le refus est normal
+  }
+
+  const quit = () => {
+    leaveDuel(duel.id) // les points marqués restent ; le duel se règle tout seul à la fin
+    finished.current = true
+    setView(null)
+    refresh()
+  }
+
+  return (
+    <Screen>
+      <div className={s.scoreboard}>
+        <div className={s.side}>
+          <span className={s.sideName}>{st.me!.name}</span>
+          <span className={cx(s.sideScore, s.me)}>{scores.me}</span>
+        </div>
+        {phase === 'end'
+          ? <IconButton label={t.back} onClick={() => { setView(null); refresh() }}><X size={22} strokeWidth={2.75} /></IconButton>
+          : phase === 'play'
+            ? <span className={cx(s.timer, clock <= 10 && s.timerLow)} role="timer"><Timer size={18} strokeWidth={2.5} aria-hidden /> {t.timeLeft(clock)}</span>
+            : <IconButton label={t.quit} onClick={quit}><X size={22} strokeWidth={2.75} /></IconButton>}
+        <div className={s.side}>
+          <span className={s.sideName}>{st.partner!.name}</span>
+          <span className={cx(s.sideScore, s.them)}>{scores.them}</span>
+        </div>
+      </div>
+
+      <div ref={arenaBox} className={cx(stage.stage, s.arena)}>
+        <AnimatePresence>
+          {phase === 'count' && clock > 0 && (
+            <motion.p
+              key={clock} className={s.count}
+              initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: .5, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+            >
+              {clock}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {phase === 'play' && entry && (
+        <motion.div key={entry.n} style={{ display: 'grid', gap: 14 }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          <p className={s.label}>{t.build}</p>
+          <p className={s.prompt}>{entry.e.item.tr}</p>
+          <Tiles item={entry.e.item} words={entry.words} locked={locked} onAnswer={onAnswer} />
+        </motion.div>
+      )}
+
+      {phase === 'end' && end && (
+        <motion.div className={s.end} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+          <p className={s.result}>{end.text}</p>
+          {end.final && <p className={s.final}>{end.final}</p>}
+          {end.gain && <span className={s.gain}><CoinIcon size={16} /> {end.gain}</span>}
+          <Spacer />
+          <Button onClick={() => { setView(null); refresh() }}>{t.back}</Button>
+        </motion.div>
+      )}
+    </Screen>
+  )
+}

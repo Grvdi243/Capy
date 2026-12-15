@@ -1,22 +1,35 @@
-// Aiguillage : l'écran se déduit de l'état serveur (voir app/context.tsx)
+// Aiguillage : l'écran se déduit de l'état serveur, une « vue » peut passer par-dessus l'accueil
 import { AnimatePresence } from 'motion/react'
 import { AppProvider, useApp } from './app/context'
-import { Toast } from './components/ui'
+import { Brand, Toast } from './components/ui'
+import { motion } from 'motion/react'
 import { AuthScreen } from './screens/Auth'
 import { ChooseScreen, PairScreen, ProfileScreen, WaitingScreen } from './screens/Setup'
 import { HomeScreen } from './screens/Home'
+import { EndScreen, LessonScreen, QuizScreen } from './screens/Lesson'
+import { DuelScreen } from './screens/Duel'
 
 function Screens() {
-  const { screen, toastMsg, toast } = useApp()
+  const { screen, view, toastMsg } = useApp()
+  const home = screen === 'home'
   return (
     <>
       <AnimatePresence mode="wait">
+        {screen === 'loading' && (
+          <motion.div key="loading" className="loading" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: .3 } }} exit={{ opacity: 0 }}>
+            <Brand />
+          </motion.div>
+        )}
         {screen === 'auth' && <AuthScreen key="auth" />}
         {screen === 'profile' && <ProfileScreen key="profile" />}
         {screen === 'pair' && <PairScreen key="pair" />}
         {screen === 'choose' && <ChooseScreen key="choose" />}
         {screen === 'waiting' && <WaitingScreen key="waiting" />}
-        {screen === 'home' && <HomeScreen key="home" onOpenLesson={() => toast('Leçons : étape 3 de la migration')} />}
+        {home && !view && <HomeScreen key="home" />}
+        {home && view?.kind === 'lesson' && <LessonScreen key="lesson" />}
+        {home && view?.kind === 'quiz' && <QuizScreen key="quiz" />}
+        {home && view?.kind === 'end' && <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} />}
+        {home && view?.kind === 'duel' && <DuelScreen key={`duel-${view.duel.id}`} duel={view.duel} />}
       </AnimatePresence>
       <AnimatePresence>{toastMsg && <Toast key="toast" message={toastMsg} />}</AnimatePresence>
     </>

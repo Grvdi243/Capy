@@ -21,7 +21,7 @@ export interface GameEvent {
 
 export interface Duel {
   id: string
-  status: 'pending' | 'active' | 'done' | 'declined' | 'cancelled' | string
+  status: 'pending' | 'live' | 'done' | 'declined' | 'cancelled' | string
   stake: number
   challenger: boolean
   my_score: number

@@ -1,17 +1,28 @@
 // ============================================================
 //  État global de l'app : état serveur (get_state), langue, toast,
-//  leçons réussies. L'écran affiché se déduit de l'état (pas de routeur).
+//  leçons réussies, canal temps réel du couple.
+//  L'écran se déduit de l'état (pas de routeur). Par-dessus l'accueil,
+//  une « vue » : leçon, quiz, fin de quiz ou duel.
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, hasSession, signOut } from '../lib/supabase'
+import { api, hasSession, joinPairChannel, signOut, type PairChannel } from '../lib/supabase'
 import { TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
-import type { GameState, LessonProgress } from '../lib/types'
+import type { Duel, GameState, LessonProgress } from '../lib/types'
 
 export type ScreenName = 'loading' | 'auth' | 'profile' | 'pair' | 'choose' | 'waiting' | 'home'
+export type View =
+  | { kind: 'lesson' }
+  | { kind: 'quiz' }
+  | { kind: 'end'; good: number; total: number; lessonId: string }
+  | { kind: 'duel'; duel: Duel }
+
+type DuelListener = (event: string, payload: Record<string, unknown>) => void
 
 interface AppValue {
   state: GameState | null
   screen: ScreenName
+  view: View | null
+  setView: (v: View | null) => void
   lang: Lang
   t: Texts
   setLang: (l: Lang) => void
@@ -25,6 +36,10 @@ interface AppValue {
   toastMsg: string | null
   fail: (e: unknown) => void
   learningChoice: (learning: 'lingala' | 'espagnol') => void
+  partnerOnline: boolean
+  notify: (event: string, payload?: Record<string, unknown>) => void
+  onDuelPoint: (fn: DuelListener | null) => void
+  leaveDuel: (id: string | null) => void
 }
 
 const Ctx = createContext<AppValue | null>(null)
@@ -48,11 +63,19 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null)
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
+  const [view, setViewState] = useState<View | null>(null)
   const [lang, setLangState] = useState<Lang>(initialLang)
   const [passed, setPassed] = useState<Set<string>>(new Set())
   const [toastMsg, setToastMsg] = useState<string | null>(null)
+  const [partnerOnline, setPartnerOnline] = useState(false)
   const toastTimer = useRef<number | undefined>(undefined)
+  const viewRef = useRef<View | null>(null)
+  const duelLeft = useRef<string | null>(null) // duel quitté exprès : ne pas y renvoyer
   const t = TEXTS[lang]
+  const tRef = useRef(t)
+  useEffect(() => { tRef.current = t }, [t])
+
+  const setView = useCallback((v: View | null) => { viewRef.current = v; setViewState(v) }, [])
 
   const toast = useCallback((msg: string) => {
     setToastMsg(msg)
@@ -63,8 +86,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const fail = useCallback((e: unknown) => {
     console.error(e)
     const msg = e instanceof Error ? e.message : (e as { message?: string })?.message ?? String(e)
-    toast(TEXTS[lang].error + msg)
-  }, [lang, toast])
+    toast(tRef.current.error + msg)
+  }, [toast])
 
   const setLang = useCallback((l: Lang) => {
     localStorage.setItem('lang', l)
@@ -93,7 +116,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
     setState(s)
-  }, [fail, setLang])
+    if (viewRef.current || !s.my_pet) return // ne pas interrompre une leçon, un quiz ou un duel
+    const d = s.duel
+    if (d?.status === 'done' && d.result && !localStorage.getItem(`duel_seen_${d.id}`)) {
+      localStorage.setItem(`duel_seen_${d.id}`, '1')
+      toast(`${tRef.current.duelResult[d.result]} ${d.my_score} – ${d.their_score}`)
+    }
+    // Un duel vient de démarrer (accepté par l'autre) : on y va, sauf si on l'a quitté exprès
+    if (d?.status === 'live' && d.id !== duelLeft.current && d.ends_at &&
+        Date.parse(d.ends_at) > Date.parse(d.server_now) + (Date.now() - (d.received_at ?? Date.now()))) {
+      setView({ kind: 'duel', duel: d })
+    }
+  }, [fail, setLang, setView, toast])
 
   const lastRefresh = useRef(0)
   const refresh = useCallback(async () => {
@@ -111,25 +145,60 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await refresh()
   }, [loadProgress, refresh])
 
+  // ---------- Canal temps réel du couple (présence + messages du duel) ----------
+  const channel = useRef<PairChannel | null>(null)
+  const channelGen = useRef(0)     // change à la fermeture : un canal encore en connexion sera fermé à son arrivée
+  const duelListener = useRef<DuelListener | null>(null)
+  const topic = state?.duel_topic ?? null
+
+  useEffect(() => {
+    if (!topic) return
+    const gen = ++channelGen.current
+    let ch: PairChannel | null = null
+    joinPairChannel(topic, {
+      onOnline: setPartnerOnline,
+      onMessage: (event, payload) => {
+        if (event === 'point') { duelListener.current?.(event, payload); return }
+        if (event === 'decline') toast(tRef.current.duelCancelled)
+        refresh() // invite / start / decline : on relit l'état serveur
+      },
+    }).then(
+      c => { if (gen !== channelGen.current) { c.leave(); return } ch = c; channel.current = c },
+      e => { if (gen === channelGen.current) fail(e) },
+    )
+    return () => {
+      channelGen.current++
+      ch?.leave()
+      channel.current = null
+      setPartnerOnline(false)
+    }
+  }, [topic, refresh, fail, toast])
+
+  const notify = useCallback((event: string, payload: Record<string, unknown> = {}) => {
+    channel.current?.send(event, payload)
+  }, [])
+  const onDuelPoint = useCallback((fn: DuelListener | null) => { duelListener.current = fn }, [])
+  const leaveDuel = useCallback((id: string | null) => { duelLeft.current = id }, [])
+
   const logout = useCallback(async () => {
     await signOut()
+    setView(null)
     setState(null)
     setPassed(new Set())
     setLoggedIn(false)
-  }, [])
+  }, [setView])
 
-  // Démarrage
+  // Démarrage : une seule fois
   useEffect(() => {
     hasSession()
       .then(ok => (ok ? afterLogin() : setLoggedIn(false)))
       .catch(e => { fail(e); setLoggedIn(false) })
-    // Une seule fois au démarrage
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const screen: ScreenName = loggedIn === null ? 'loading' : screenOf(state, loggedIn)
 
-  // Rafraîchir au retour dans l'app, et régulièrement :
-  // toutes les 5 s sur les écrans d'attente (et invitation en attente), toutes les 60 s sur l'accueil
+  // Rafraîchir au retour dans l'app, et régulièrement (sauf pendant leçon / quiz / duel) :
+  // toutes les 5 s sur les écrans d'attente et avec une invitation en attente, toutes les 60 s sur l'accueil
   const screenRef = useRef(screen)
   const stateRef = useRef(state)
   useEffect(() => { screenRef.current = screen; stateRef.current = state }, [screen, state])
@@ -138,8 +207,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onVisible)
     const timer = window.setInterval(() => {
       const sc = screenRef.current
-      if (document.hidden || !stateRef.current || !['pair', 'choose', 'waiting', 'home'].includes(sc)) return
-      if (sc === 'choose') return
+      if (document.hidden || !stateRef.current || viewRef.current) return
+      if (!['pair', 'waiting', 'home'].includes(sc)) return
       const every = sc === 'home' && stateRef.current.duel?.status !== 'pending' ? 60_000 : 5_000
       if (Date.now() - lastRefresh.current < every) return
       refresh()
@@ -151,9 +220,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { document.documentElement.lang = lang }, [lang])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout,
-    toast, toastMsg, fail, learningChoice,
-  }), [state, screen, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, toast, toastMsg, fail, learningChoice])
+    state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout,
+    toast, toastMsg, fail, learningChoice, partnerOnline, notify, onDuelPoint, leaveDuel,
+  }), [state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout,
+    toast, toastMsg, fail, learningChoice, partnerOnline, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
