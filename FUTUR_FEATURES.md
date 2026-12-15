@@ -53,8 +53,8 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 - Les listes passeraient alors dans une table Supabase.
 
 ## 11. 🧠 Apprentissage plus riche
-- ✅ Leçons par structure de phrase, phrases à reconstruire, révisions (phase 1 : 3 leçons par langue).
-- Leçons 4 et suivantes, par lots de 2-3 (lingala : questions, -linga + verbe, -zala na, nazali ko-, possessifs, impératif, futur ; espagnol : no, preguntas, quiero, tengo, voy a, me gusta, mi/tu, impératif).
+- ✅ Leçons par structure de phrase, phrases à reconstruire, révisions.
+- ✅ Programme complet écrit : 10 leçons de lingala (4 à 10 en attente de relecture par Glady) et 11 d'espagnol.
 - Message au partenaire quand une leçon est réussie (« Christina a appris à dire non »).
 - Revoir plus souvent les phrases ratées (répétition espacée).
 - Mots « maîtrisés » comptés pour la croissance de l'animal.
@@ -62,5 +62,6 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 ---
 
 ## Contenu à compléter (sans code)
-- [ ] Glady relit les leçons de lingala 1 à 3 (puis passe `verified: true`)
+- [x] Glady relit les leçons de lingala 1 à 3
+- [ ] Glady relit les leçons de lingala 4 à 10 (puis `verified: true`)
 - [ ] Christina relit les leçons d'espagnol

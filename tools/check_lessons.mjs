@@ -7,6 +7,7 @@ const ids = new Set();
 const glued = s => normalize(s).replace(/[\s-]/g, "");
 for (const [key, course] of Object.entries(COURSES)) {
   const seen = new Map();
+  const seenTr = new Map(); // deux traductions identiques = deux bonnes réponses au QCM
   for (const l of course.lessons) {
     const where = `${key}/${l.id}`;
     if (ids.has(l.id)) errors.push(`${where} : id en double`);
@@ -17,6 +18,9 @@ for (const [key, course] of Object.entries(COURSES)) {
       const k = normalize(it.t);
       if (seen.has(k)) errors.push(`${where} : « ${it.t} » déjà dans ${seen.get(k)}`);
       seen.set(k, l.id);
+      const kt = normalize(it.tr);
+      if (seenTr.has(kt)) errors.push(`${where} : traduction « ${it.tr} » déjà utilisée dans ${seenTr.get(kt)}`);
+      seenTr.set(kt, l.id);
     }
     const bd = glued(l.breakdown.map(p => p[0]).join(""));
     if (!l.items.some(it => glued(it.t) === bd)) errors.push(`${where} : le découpage ne correspond à aucune phrase`);
