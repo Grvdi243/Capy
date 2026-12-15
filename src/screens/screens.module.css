@@ -1,18 +1,25 @@
 /* Écrans d'entrée : connexion, profil, liaison, choix de l'animal, attente */
 
-/* ---------- Titre de connexion : deux mots, deux langues ---------- */
-.hero { position: relative; padding: 18px 0 6px; }
+/* ---------- Titre de connexion : le nom de l'app ---------- */
+/* Écran d'entrée resserré, pour tenir dans Safari (barres comprises) sans défiler */
+.compact { gap: 12px; justify-content: center; }
+.compact .form { gap: 10px; }
+.hero { position: relative; padding: 6px 0 4px; }
+.heroLang { position: absolute; top: 0; right: 0; }
 .hero::before {
   content: ''; position: absolute; right: -60px; top: -30px; z-index: -1;
   width: 230px; height: 230px; border-radius: 50%;
   background: repeating-radial-gradient(circle, var(--sun) 0 12px, transparent 12px 22px);
   opacity: .5;
 }
-.heroTitle { font-size: 4.2rem; line-height: .88; letter-spacing: -.02em; }
-.heroTitle span { display: block; }
-.heroTitle span:first-child { color: var(--forest); }
-.heroTitle span:last-child { color: var(--tomato); padding-left: 1.1em; }
-.heroText { margin-top: 18px; font-size: 1.1rem; font-weight: 600; max-width: 13em; }
+.heroTitle { font-size: 4.2rem; line-height: .9; letter-spacing: -.02em; color: var(--forest); }
+.heroTitle span { color: var(--tomato); }
+.heroText { margin-top: 12px; font-size: 1.05rem; font-weight: 600; max-width: 15em; }
+/* Écran bas (Safari avec ses barres, petit iPhone) : titre plus petit, sans la phrase d'accueil */
+@media (max-height: 720px) {
+  .heroTitle { font-size: 3rem; }
+  .heroText { display: none; }
+}
 
 .form { display: grid; gap: 14px; }
 .question { font-weight: 800; font-size: .9rem; padding-left: 2px; }
@@ -34,7 +41,7 @@
 .codeInput { text-transform: uppercase; text-align: center; letter-spacing: 8px; font-weight: 800; font-size: 1.3rem; }
 
 /* ---------- Choix de l'animal ---------- */
-.chooseStage { height: 42dvh; min-height: 260px; }
+.chooseStage { flex: 1 1 0; min-height: 200px; }
 .species { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .speciesBtn { padding: 12px 6px; font-size: 1rem; }
 

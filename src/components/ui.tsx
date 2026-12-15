@@ -25,7 +25,7 @@ export function Screen({ children, className }: { children: ReactNode; className
 export const Spacer = () => <div className={s.spacer} />
 
 export function Brand() {
-  return <span className={s.brand}>Mboté <span>¡Hola!</span></span>
+  return <span className={s.brand}>Ca<span>py</span></span>
 }
 
 export function LangSwitch() {
@@ -57,7 +57,7 @@ export function Coins({ coins, label }: { coins: number; label: string }) {
 }
 
 // Une fois connecté, le menu (en haut à gauche) remplace le choix de langue de la barre
-export function TopBar({ coins, brand = true }: { coins?: number; brand?: boolean }) {
+export function TopBar({ coins }: { coins?: number }) {
   const { t, state } = useApp()
   const [open, setOpen] = useState(false)
   const withMenu = Boolean(state)
@@ -68,7 +68,6 @@ export function TopBar({ coins, brand = true }: { coins?: number; brand?: boolea
           <Menu size={22} strokeWidth={2.75} />
         </IconButton>
       )}
-      {brand && <Brand />}
       <div className={s.topbarEnd}>
         {coins !== undefined && <Coins coins={coins} label={t.coins} />}
         {!withMenu && <LangSwitch />}

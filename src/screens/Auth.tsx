@@ -4,7 +4,7 @@ import { motion } from 'motion/react'
 import { useApp, useAction } from '../app/context'
 import { signIn, signUp } from '../lib/supabase'
 import type { Learning } from '../lib/types'
-import { Button, Field, LangSwitch, Screen, Spacer } from '../components/ui'
+import { Button, Field, LangSwitch, Screen } from '../components/ui'
 import { Flag } from '../components/Flag'
 import s from './screens.module.css'
 
@@ -51,13 +51,16 @@ export function AuthScreen() {
   }
 
   return (
-    <Screen>
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}><LangSwitch /></div>
+    <Screen className={s.compact}>
       <div className={s.hero}>
-        <h1 className={s.heroTitle}>
-          <motion.span initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }}>Mboté</motion.span>
-          <motion.span initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 20, delay: .1 }}>¡Hola!</motion.span>
-        </h1>
+        <div className={s.heroLang}><LangSwitch /></div>
+        <motion.h1
+          className={s.heroTitle}
+          initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 200, damping: 20 }}
+        >
+          Ca<span>py</span>
+        </motion.h1>
         <p className={s.heroText}>{t.welcome}</p>
       </div>
       <form className={s.form} onSubmit={submit}>
@@ -77,7 +80,6 @@ export function AuthScreen() {
       <Button variant="ghost" onClick={() => setMode(mode === 'signup' ? 'login' : 'signup')}>
         {mode === 'signup' ? t.haveAccount : t.noAccount}
       </Button>
-      <Spacer />
     </Screen>
   )
 }

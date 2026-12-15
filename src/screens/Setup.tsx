@@ -90,7 +90,7 @@ export function ChooseScreen() {
   const partner = state!.partner!.name
   return (
     <Screen>
-      <TopBar brand={false} />
+      <TopBar />
       <h2 className={s.title}>{t.chooseTitle(partner)}</h2>
       <PetStage className={s.chooseStage} species={chosen} mood={{ hunger: 90, love: 90 }} />
       <div className={s.species} role="radiogroup">
@@ -104,7 +104,6 @@ export function ChooseScreen() {
         ))}
       </div>
       <p className={s.help}>{t.chooseHelp}</p>
-      <Spacer />
       <Button loading={busy} onClick={() => run(async () => route(await api.choosePet(chosen)))}>
         <Gift size={22} aria-hidden /> {t.give(partner, chosen)}
       </Button>
