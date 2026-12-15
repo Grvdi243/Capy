@@ -1,5 +1,5 @@
 // ============================================================
-//  Modèles 3D (GLB) : animaux, lieux de vie, jouets (public/models/).
+//  Modèles 3D (GLB) : animaux et jouets (public/models/). Les lieux de vie sont construits en code (js/rooms.js).
 //  Chaque fichier est chargé une seule fois puis cloné : géométries et
 //  textures sont partagées entre les scènes (accueil, carte de l'autre, duel).
 //  Les clones portent userData.shared : ne jamais les « dispose » un par un.
@@ -17,7 +17,6 @@ export const TOYS = {
 };
 
 export const animalPath = species => `${species}.glb`;
-export const habitatPath = species => `lieux/${species}.glb`;
 export const toyPath = (species, toy) => `jouets/${species}-${toy}.glb`;
 
 const loader = new GLTFLoader();
@@ -54,10 +53,10 @@ export async function placeModel(path, size) {
 
 // Précharger (sans cloner) : appelé dès qu'on connaît les espèces, pour un affichage sans attente
 export function preload(species) {
-  return Promise.all([animalPath(species), habitatPath(species), ...TOYS[species].map(t => toyPath(species, t))].map(load));
+  return Promise.all([animalPath(species), ...TOYS[species].map(t => toyPath(species, t))].map(load));
 }
 
-// Hauteur du sol d'un lieu de vie en (x, z) : on lance un rayon vers le bas
+// Hauteur du sol d'une pièce en (x, z) : on lance un rayon vers le bas
 const ray = new THREE.Raycaster();
 const DOWN = new THREE.Vector3(0, -1, 0);
 export function groundAt(habitat, x, z) {

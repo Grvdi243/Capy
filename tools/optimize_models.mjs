@@ -13,7 +13,6 @@ import sharp from "sharp";
 // Taille max des textures : petits objets à l'écran → plus petite texture
 const SETS = [
   { src: "design/animaux/glb-originaux", out: "public/models", size: 1024 },
-  { src: "design/lieux/glb-originaux", out: "public/models/lieux", size: 1024 },
   { src: "design/jouets/glb-originaux", out: "public/models/jouets", size: 512 },
 ];
 

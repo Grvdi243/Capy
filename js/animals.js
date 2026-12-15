@@ -1,10 +1,11 @@
 // ============================================================
-//  Un animal 3D sur son lieu de vie, avec ses jouets (modèles GLB, js/models3d.js).
+//  Un animal 3D dans son lieu de vie (construit en code, js/rooms.js : il remplit tout le cadre),
+//  avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
 //        → { setMood, setGrowth, setSpecies, setToys, eat, setPaused, dispose }
 //  Jouets : seulement ceux qu'on possède (achetés à la boutique, js/catalog.js), au plus 4.
 //  Le modèle est d'une seule pièce : il vit par ses déplacements et sa posture.
-//  Il se balade sur les endroits plats du diorama, se couche, renifle, regarde
+//  Il se balade dans sa pièce, se couche, renifle, regarde
 //  autour de lui et va jouer avec ses jouets (choix dans js/behavior.js, selon son humeur).
 //  Toucher l'animal : il se relève et se tourne vers nous. Toucher un jouet : il va jouer avec.
 //  Expressions : bulles d'émotion au-dessus de la tête (js/emotes.js) et mouvements « dessin animé »
@@ -12,7 +13,8 @@
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
-import { TOYS, animalPath, habitatPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
+import { TOYS, animalPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
+import { createRoom } from "./rooms.js";
 import { buildWalkMap, chooseAction, durationOf, headingTo, pickTarget, shortestAngle, spotNear } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 
@@ -22,17 +24,16 @@ export const SPECIES = {
   chien:    { fr: "Chien",    es: "Perro" },
 };
 
-// Demi-largeur (unités 3D) à garder visible : le lieu de vie entier
+// Demi-largeur (unités 3D) à garder visible : là où l'animal se promène et ses jouets
 const FIT_HALF_WIDTH = 2.8;
 // Demi-hauteur à garder visible : dans un cadre bas (petit iPhone), on recule aussi
 const FIT_HALF_HEIGHT = 2.6;
-const HABITAT_WIDTH = 5.2;   // diamètre du diorama
 const ANIMAL_HEIGHT = 1.7;   // taille adulte (× croissance)
 const TOY_HEIGHT = 0.55;
 const FACING = 0.45;         // l'animal regarde la caméra de trois quarts
 const PET_Z = 0.45;          // un peu en avant du centre : l'animal au premier plan
 
-// Place des jouets sur le diorama (x, z, rotation), devant et sur les côtés de l'animal, dans l'ordre d'achat
+// Place des jouets dans la pièce (x, z, rotation), devant et sur les côtés de l'animal, dans l'ordre d'achat
 const TOY_SPOTS = [
   [-1.55, 0.95, 0.6], [1.6, 0.85, -0.5], [-0.85, 1.75, -0.2], [0.95, 1.7, 0.9],
 ];
@@ -52,7 +53,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
   // Direction fixe ; la distance s'adapte à la largeur du cadre (voir resize)
-  // Vue plongeante de trois quarts (~25°) : on voit le dessus du diorama, comme sur les images de référence
+  // Vue plongeante de trois quarts (~25°) : on voit le sol de la pièce et le fond
   const target = new THREE.Vector3(0, 0.55, 0);
   const viewDir = new THREE.Vector3(0, 3.5, 7.5).normalize();
 
@@ -84,12 +85,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   async function setSpecies(name) {
     const id = ++loadId;
     const sp = TOYS[name] ? name : "capybara";
-    const [hab, animal] = await Promise.all([
-      placeModel(habitatPath(sp), { width: HABITAT_WIDTH }),
-      placeModel(animalPath(sp), { height: ANIMAL_HEIGHT }),
-    ]);
+    const animal = await placeModel(animalPath(sp), { height: ANIMAL_HEIGHT });
     if (id !== loadId) return; // une autre espèce a été demandée entre-temps
+    disposeScene(world);       // l'ancienne pièce (géométries, matériaux) ; les textures sont partagées
     world.clear();
+    const hab = createRoom(sp);
     toys = [];
     habitat = hab;
     shownSpecies = sp;
@@ -254,7 +254,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     // Cadre étroit (portrait, carré) : on recule pour que le lieu de vie tienne en largeur ;
     // cadre bas : pour qu'il tienne en hauteur
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    // zoom > 1 (animal agrandi) : on s'approche, les bords du diorama peuvent sortir du cadre
+    // zoom > 1 (animal agrandi) : on s'approche de l'animal
     const dist = Math.max(7.6, FIT_HALF_WIDTH / (halfH * camera.aspect), FIT_HALF_HEIGHT / halfH) / zoom;
     camera.position.copy(target).addScaledVector(viewDir, dist);
     camera.lookAt(target);
