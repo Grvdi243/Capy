@@ -117,6 +117,19 @@
       background: #000d; padding: 12px 16px; border-radius: 14px; max-width: 90vw; transition: transform .3s; z-index: 20;
     }
     #toast.show { transform: translate(-50%, 0); }
+    #l-breakdown { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+    .part { background: var(--card); border-radius: 14px; padding: 10px 12px; text-align: center; }
+    .part b { display: block; font-size: 1.4rem; color: var(--yellow); }
+    .part small { color: var(--muted); }
+    #l-explain { font-size: 1.05rem; line-height: 1.5; }
+    #q-tiles { display: grid; gap: 14px; }
+    #q-built { min-height: 64px; border-bottom: 2px dashed #ffffff33; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; padding-bottom: 8px; }
+    #q-pool { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .tile { background: var(--card); border: 2px solid #ffffff22; padding: 10px 14px; font-size: 1.05rem; border-radius: 12px; }
+    .tile.used { visibility: hidden; }
+    #q-built.good .tile { background: var(--green); color: #00210f; }
+    #q-built.bad .tile { background: var(--red); }
+    #q-solution { text-align: center; color: var(--green); font-weight: 800; min-height: 1.4rem; margin: 0; }
   </style>
 </head>
 <body>
@@ -220,6 +233,16 @@
     <button class="ghost logout"></button>
   </section>
 
+  <!-- LEÇON (explication avant les exercices) -->
+  <section id="lesson" class="screen">
+    <div class="hud"><span id="l-step"></span><button class="pill" id="l-quit">✕</button></div>
+    <h2 id="l-title"></h2>
+    <div id="l-breakdown"></div>
+    <p id="l-explain"></p>
+    <div class="spacer"></div>
+    <button class="primary" id="l-start"></button>
+  </section>
+
   <!-- QUIZ -->
   <section id="quiz" class="screen">
     <div class="hud"><span id="q-count"></span><button class="pill" id="q-quit">✕</button></div>
@@ -228,12 +251,19 @@
     <p id="q-prompt"></p>
     <p id="q-streak"></p>
     <div id="q-choices"></div>
+    <div id="q-tiles" hidden>
+      <div id="q-built"></div>
+      <div id="q-pool"></div>
+      <p id="q-solution"></p>
+      <button class="primary" id="q-check"></button>
+    </div>
   </section>
 
   <!-- FIN DU QUIZ -->
   <section id="end" class="screen">
     <p id="e-score"></p>
     <p id="e-fed"></p>
+    <p id="e-lesson" class="center"></p>
     <div class="spacer"></div>
     <button class="primary" id="e-back"></button>
   </section>

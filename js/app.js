@@ -2,12 +2,12 @@
 //  Application : écrans, inscription, liaison, choix de l'animal,
 //  quiz qui nourrit, caresses, animal de l'autre.
 // ============================================================
-import { DECKS } from "./words.js";
+import { COURSES } from "./lessons.js";
+import { buildSession, currentLesson, visibleLessons, isCorrectTiles, PASS_SCORE } from "./course.js";
 import { configured, init, signUp, signIn, signOut, api, PET_COOLDOWN_MS, FEED_PER_WORD, COINS_PER_WORD } from "./store.js";
 import { createAnimal, SPECIES } from "./animals.js";
 
 const $ = id => document.getElementById(id);
-const MAX_QUESTIONS = 10;
 
 // ---------------- Textes (français / espagnol) ----------------
 const T = {
@@ -30,7 +30,12 @@ const T = {
     level: n => `Niveau ${n}`,
     petHint: "Caresse-le du doigt 👆",
     feedTitle: "Le nourrir en apprenant",
-    words: n => `${n} mots`,
+    continueLesson: title => `▶ ${title}`,
+    lessonOf: (i, n) => `Leçon ${i} / ${n}`,
+    noLessons: "Leçons en préparation… 🛠️",
+    start: "C'est parti !", check: "Vérifier", build: "Construis la phrase :", transform: "✏️ Transforme",
+    passed: next => (next ? `🎉 Leçon réussie ! Prochaine : ${next}` : "🎉 Leçon réussie !"),
+    retry: `Encore un essai : ${PASS_SCORE}/10 pour passer à la suite 💪`,
     question: (i, n) => `Question ${i} / ${n}`,
     whatMeans: "Que veut dire…", howSay: "Comment on dit…",
     streak: n => `🔥 Série de ${n} !`,
@@ -60,7 +65,12 @@ const T = {
     level: n => `Nivel ${n}`,
     petHint: "Acarícialo con el dedo 👆",
     feedTitle: "Aliméntalo aprendiendo",
-    words: n => `${n} palabras`,
+    continueLesson: title => `▶ ${title}`,
+    lessonOf: (i, n) => `Lección ${i} / ${n}`,
+    noLessons: "Lecciones en preparación… 🛠️",
+    start: "¡Vamos!", check: "Comprobar", build: "Construye la frase:", transform: "✏️ Transforma",
+    passed: next => (next ? `🎉 ¡Lección superada! Siguiente: ${next}` : "🎉 ¡Lección superada!"),
+    retry: `Otro intento: ${PASS_SCORE}/10 para pasar a la siguiente 💪`,
     question: (i, n) => `Pregunta ${i} / ${n}`,
     whatMeans: "¿Qué significa…?", howSay: "¿Cómo se dice…?",
     streak: n => `🔥 ¡Racha de ${n}!`,
@@ -283,10 +293,13 @@ function renderHome(s) {
     setText("partner-status", L.waitingPet(s.partner.name));
   }
 
-  // Le quiz : uniquement la langue qu'on apprend
-  const deck = DECKS[s.me.learning];
-  setText("deck-title", `${deck.flag} ${deck.title[lang]}`);
-  setText("deck-count", L.words(deck.words.length));
+  // Les leçons : uniquement la langue qu'on apprend
+  const course = COURSES[s.me.learning];
+  const lesson = currentLesson(course, passed);
+  const vis = visibleLessons(course);
+  $("deck-btn").disabled = !lesson;
+  setText("deck-title", lesson ? `${course.flag} ${L.continueLesson(lesson.title)}` : `${course.flag} ${L.noLessons}`);
+  setText("deck-count", lesson ? L.lessonOf(vis.indexOf(lesson) + 1, vis.length) : "");
 
   const list = $("events");
   list.replaceChildren();
@@ -297,10 +310,15 @@ function renderHome(s) {
     list.appendChild(li);
   }
 }
-$("deck-btn").onclick = () => startQuiz(state.me.learning);
+$("deck-btn").onclick = () => openLesson(state.me.learning);
 
 // ---------------- Routage selon l'état serveur ----------------
 let state = null;
+let passed = new Set(); // ids des leçons réussies (serveur)
+const setProgress = list => { passed = new Set(list.filter(p => p.passed).map(p => p.lesson_id)); };
+async function loadProgress() {
+  try { setProgress(await api.progress()); } catch (e) { fail(e); }
+}
 
 function route(s) {
   state = s;
@@ -326,7 +344,7 @@ function route(s) {
     setText("waiting-text", t().waitingPet(s.partner.name));
     return show("waiting");
   }
-  if (["quiz", "end"].includes(current)) return renderHome(s); // ne pas interrompre un quiz
+  if (["quiz", "end", "lesson"].includes(current)) return renderHome(s); // ne pas interrompre un quiz
   renderHome(s);
   show("home");
 }
@@ -335,21 +353,36 @@ async function refresh() {
   try { route(await api.state()); } catch (e) { fail(e); }
 }
 
-// ---------------- Quiz ----------------
-const shuffle = arr => {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
-
+// ---------------- Leçon + exercices ----------------
 let quiz = null;
 
-function startQuiz(deckKey) {
-  const deck = DECKS[deckKey];
-  quiz = { deck, questions: shuffle(deck.words).slice(0, MAX_QUESTIONS), i: 0, good: 0, streak: 0, locked: false };
+function openLesson(courseKey) {
+  const L = t();
+  const course = COURSES[courseKey];
+  const lesson = currentLesson(course, passed);
+  if (!lesson) return;
+  const vis = visibleLessons(course);
+  setText("l-step", L.lessonOf(vis.indexOf(lesson) + 1, vis.length));
+  setText("l-title", lesson.title);
+  setText("l-explain", lesson.explain);
+  const bd = $("l-breakdown");
+  bd.replaceChildren();
+  for (const [word, gloss] of lesson.breakdown) {
+    const d = document.createElement("div");
+    d.className = "part";
+    const b = document.createElement("b"); b.textContent = word;
+    const sm = document.createElement("small"); sm.textContent = gloss;
+    d.append(b, sm);
+    bd.appendChild(d);
+  }
+  setText("l-start", L.start);
+  $("l-start").onclick = () => startQuiz(course, lesson);
+  show("lesson");
+}
+$("l-quit").onclick = () => { show("home"); if (state) route(state); };
+
+function startQuiz(course, lesson) {
+  quiz = { course, lesson, questions: buildSession(course, lesson, passed), i: 0, good: 0, streak: 0, locked: false };
   show("quiz");
   nextQuestion();
 }
@@ -358,35 +391,61 @@ function nextQuestion() {
   const q = quiz;
   const L = t();
   if (q.i >= q.questions.length) return endQuiz();
-
-  const [word, translation] = q.questions[q.i];
-  const reverse = Math.random() < 0.5; // une fois sur deux, dans l'autre sens
-  const prompt = reverse ? translation : word;
-  const answer = reverse ? word : translation;
-  const side = reverse ? 0 : 1;
-  // Leurres du même type que la réponse (phrase ou mot seul), sinon la bonne
-  // réponse se devine à sa longueur. Complété par n'importe quoi si trop peu.
-  const isPhrase = s => s.trim().includes(" ");
-  const pool = shuffle(q.deck.words.map(w => w[side]).filter(x => x !== answer));
-  const same = pool.filter(x => isPhrase(x) === isPhrase(answer));
-  const others = [...same, ...pool.filter(x => !same.includes(x))].slice(0, 3);
+  const ex = q.questions[q.i];
 
   setText("q-count", L.question(q.i + 1, q.questions.length));
   $("q-bar").style.width = `${(q.i / q.questions.length) * 100}%`;
-  setText("q-label", reverse ? L.howSay : L.whatMeans);
-  setText("q-prompt", prompt);
+  setText("q-label", ex.kind === "tiles" ? L.build : ex.kind === "drill" ? L.transform : ex.reverse ? L.howSay : L.whatMeans);
+  setText("q-prompt", ex.prompt);
   setText("q-streak", q.streak >= 2 ? L.streak(q.streak) : "");
 
   const box = $("q-choices");
   box.replaceChildren();
-  for (const c of shuffle([answer, ...others])) {
-    const b = document.createElement("button");
-    b.className = "choice";
-    b.textContent = c;
-    b.onclick = () => answerQuestion(b, c === answer, answer);
-    box.appendChild(b);
+  $("q-tiles").hidden = ex.kind !== "tiles";
+  box.hidden = ex.kind === "tiles";
+  if (ex.kind === "tiles") renderTiles(ex);
+  else {
+    for (const c of ex.choices) {
+      const b = document.createElement("button");
+      b.className = "choice";
+      b.textContent = c;
+      b.onclick = () => answerQuestion(b, c === ex.answer, ex.answer);
+      box.appendChild(b);
+    }
   }
   q.locked = false;
+}
+
+// Étiquettes : toucher = placer, retoucher (dans la phrase) = retirer
+function renderTiles(ex) {
+  const built = $("q-built"), pool = $("q-pool");
+  built.replaceChildren(); pool.replaceChildren();
+  built.classList.remove("good", "bad");
+  setText("q-solution", "");
+  setText("q-check", t().check);
+  for (const w of ex.tiles) {
+    const src = document.createElement("button");
+    src.className = "tile";
+    src.textContent = w;
+    src.onclick = () => {
+      if (quiz.locked || src.classList.contains("used")) return;
+      src.classList.add("used");
+      const placed = document.createElement("button");
+      placed.className = "tile";
+      placed.textContent = w;
+      placed.onclick = () => { if (quiz.locked) return; placed.remove(); src.classList.remove("used"); };
+      built.appendChild(placed);
+    };
+    pool.appendChild(src);
+  }
+  $("q-check").onclick = () => {
+    if (quiz.locked) return;
+    const sentence = [...built.children].map(b => b.textContent).join(" ");
+    const ok = isCorrectTiles(sentence, ex.item);
+    built.classList.add(ok ? "good" : "bad");
+    if (!ok) setText("q-solution", ex.item.t);
+    answerQuestion(null, ok, ex.item.t);
+  };
 }
 
 function answerQuestion(btn, ok, answer) {
@@ -396,23 +455,30 @@ function answerQuestion(btn, ok, answer) {
   if (ok) {
     q.good++;
     q.streak++;
-    btn.classList.add("good");
+    if (btn) btn.classList.add("good");
   } else {
     q.streak = 0;
-    btn.classList.add("bad");
+    if (btn) btn.classList.add("bad");
     [...$("q-choices").children].forEach(b => { if (b.textContent === answer) b.classList.add("good"); });
   }
   q.i++;
-  setTimeout(nextQuestion, ok ? 600 : 1500);
+  setTimeout(nextQuestion, ok ? 600 : btn ? 1500 : 2500);
 }
 
 async function endQuiz() {
   const L = t();
-  setText("e-score", L.correct(quiz.good, quiz.questions.length));
-  setText("e-fed", L.fed(quiz.good));
+  const { course, lesson, good, questions } = quiz;
+  setText("e-score", L.correct(good, questions.length));
+  setText("e-fed", L.fed(good));
+  setText("e-lesson", "");
   setText("e-back", L.back);
   show("end");
-  try { route(await api.feed(quiz.good)); } catch (e) { fail(e); }
+  try {
+    setProgress(await api.completeLesson(lesson.id, good, questions.length));
+    const next = currentLesson(course, passed);
+    setText("e-lesson", passed.has(lesson.id) ? L.passed(next && next.id !== lesson.id ? next.title : null) : L.retry);
+  } catch (e) { fail(e); }
+  try { route(await api.feed(good)); } catch (e) { fail(e); }
 }
 $("e-back").onclick = () => { show("home"); if (state) route(state); };
 $("q-quit").onclick = () => { show("home"); if (state) route(state); };
@@ -424,6 +490,7 @@ async function boot() {
   try {
     const loggedIn = await init();
     if (!loggedIn) return renderAuth();
+    await loadProgress();
     await refresh();
   } catch (e) { fail(e); renderAuth(); }
 }
@@ -434,7 +501,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && st
 let lastRefresh = Date.now();
 setInterval(() => {
   if (document.hidden || !state) return;
-  if (["quiz", "end", "choose"].includes(current)) return;
+  if (["quiz", "end", "choose", "lesson"].includes(current)) return;
   const every = current === "home" ? 60_000 : 5_000;
   if (Date.now() - lastRefresh < every) return;
   lastRefresh = Date.now();
