@@ -15,7 +15,63 @@ export const DECKS = {
       ["Kitoko", "Guapo / Guapa"],
       ["Elengi", "Rico / Delicioso"],
       ["Lipa", "Pan"],
-      ["Sanza", "Sol / Año"], // ⚠️ à vérifier par Glady (lune / mois ?)
+      ["Sanza", "Luna / Mes"], // corrigé : sánzá = lune (Wiktionary)
+
+      // --- Phrases (sources : Lexilogos ; ⚠️ = usage courant, à confirmer par Glady)
+      ["Losako", "¡Hola! (saludo)"],
+      ["Sango nini ?", "¿Qué tal?"],
+      ["Malamu", "Bien / Bueno"],
+      ["Melesi mingi", "Muchas gracias"],
+      ["Paladó", "Por favor"],
+      ["Butu elamu", "Buenas noches"],
+      ["Nayoki", "Entiendo"],
+      ["Nayokite", "No entiendo"],
+      ["Nalingi yo", "Te quiero"], // ⚠️
+      ["Nazali malamu", "Estoy bien"], // ⚠️
+      ["Kende malamu", "Adiós (al que se va)"], // ⚠️
+      ["Tikala malamu", "Adiós (al que se queda)"], // ⚠️
+      ["Nkombo na yo nani ?", "¿Cómo te llamas?"], // ⚠️
+      ["Ozali wapi ?", "¿Dónde estás?"], // ⚠️
+      ["Ozali kosala nini ?", "¿Qué haces?"], // ⚠️
+      ["Nazali na nzala", "Tengo hambre"], // ⚠️
+      ["Nalingi kolia", "Quiero comer"], // ⚠️
+      ["Tokei", "¡Vámonos!"], // ⚠️
+      ["Moninga na ngai", "Mi amigo / Mi amiga"], // ⚠️
+
+      // --- Mots (sources : Wiktionary « Lingala Swadesh list », Lexilogos)
+      ["Mama", "Mamá"],
+      ["Tata", "Papá"],
+      ["Mwasi", "Mujer"],
+      ["Mobali", "Hombre"],
+      ["Mwana", "Niño / Niña"],
+      ["Libonza", "Regalo"],
+      ["Moi", "Sol"],
+      ["Mai", "Agua"],
+      ["Mbula", "Lluvia"],
+      ["Likolo", "Cielo"],
+      ["Butu", "Noche"],
+      ["Mokolo", "Día"],
+      ["Mbisi", "Pescado"],
+      ["Ndeke", "Pájaro"],
+      ["Mbwa", "Perro"],
+      ["Nyoka", "Serpiente"],
+      ["Kipekapeka", "Mariposa"],
+      ["Lombe", "Flor"],
+      ["Mbuma", "Fruta"],
+      ["Nzete", "Árbol"],
+      ["Pilipili", "Guindilla / Picante"],
+      ["Motema", "Corazón"],
+      ["Liso", "Ojo"],
+      ["Loboko", "Mano"],
+      ["Moko", "Uno"],
+      ["Mibale", "Dos"],
+      ["Misato", "Tres"],
+      ["Monene", "Grande"],
+      ["Moke", "Pequeño"],
+      ["Kolia", "Comer"],
+      ["Komela", "Beber"],
+      ["Kolala", "Dormir"],
+      ["Koyemba", "Cantar"],
     ],
   },
 

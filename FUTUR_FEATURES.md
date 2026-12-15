@@ -61,5 +61,5 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 
 ## Contenu à compléter (sans code)
 - [ ] Vérifier la traduction de **Sanza** (soleil/année ? ou lune/mois ?)
-- [ ] Ajouter une dizaine de mots en lingala (il n'y en a que 7)
+- [x] Ajouter des mots en lingala : 59 mots et phrases (Wiktionary + Lexilogos), les ⚠️ sont à confirmer par Glady
 - [ ] Christina remplace la liste espagnole provisoire par ses propres mots
