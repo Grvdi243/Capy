@@ -1,48 +1,91 @@
-// Inscription / connexion
-import { useState, type FormEvent } from 'react'
-import { motion } from 'motion/react'
+// Connexion / inscription. Capy (le capybara 3D) accueille et pose les questions dans sa bulle :
+// connexion = email + mot de passe ; inscription = prénom → langue → email + mot de passe.
+import { useRef, useState, type FormEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { ChevronLeft } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { signIn, signUp } from '../lib/supabase'
 import type { Learning } from '../lib/types'
-import { Button, Field, LangSwitch, Screen } from '../components/ui'
+import { Brand, Button, Field, LangSwitch, Screen, cx } from '../components/ui'
+import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import s from './screens.module.css'
+import h from './Home.module.css'
 
 export function LearningChoice({ value, onChange }: { value: Learning | null; onChange: (l: Learning) => void }) {
   const { t } = useApp()
   return (
     <div className={s.form} role="radiogroup" aria-label={t.learnQ}>
       <p className={s.question}>{t.learnQ}</p>
-      <div className={s.row}>
-        {(['lingala', 'espagnol'] as const).map(l => (
-          <Button key={l} type="button" variant="secondary" selected={value === l} role="radio" aria-checked={value === l} onClick={() => onChange(l)}>
-            <Flag of={l} /> {t[l]}
-          </Button>
-        ))}
-      </div>
+      <LearningButtons value={value} onChange={onChange} />
     </div>
   )
+}
+
+function LearningButtons({ value, onChange }: { value: Learning | null; onChange: (l: Learning) => void }) {
+  const { t } = useApp()
+  return (
+    <div className={s.row}>
+      {(['lingala', 'espagnol'] as const).map(l => (
+        <Button key={l} type="button" variant="secondary" selected={value === l} role="radio" aria-checked={value === l} onClick={() => onChange(l)}>
+          <Flag of={l} /> {t[l]}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+type Step = 'login' | 'name' | 'learn' | 'account'
+const SIGNUP: Step[] = ['name', 'learn', 'account']
+const HAPPY = { hunger: 95, love: 95 } // Capy va bien : il sautille et joue
+// Hauteur du panneau du bas à chaque étape (champs 54, bouton 56, ligne retour 44, écarts 10) :
+// le cadre de Capy prend le reste et grandit en douceur quand il y a moins à remplir
+const PANEL_H: Record<Step, number> = { login: 240, name: 176, learn: 112, account: 240 }
+
+// Les étapes glissent : vers la gauche quand on avance, vers la droite quand on revient
+const slide = {
+  enter: (dir: number) => ({ x: 40 * dir, opacity: 0 }),
+  center: { x: 0, opacity: 1, transition: { duration: .25, ease: [.2, .8, .2, 1] as const } },
+  exit: (dir: number) => ({ x: -40 * dir, opacity: 0, transition: { duration: .15 } }),
 }
 
 export function AuthScreen() {
   const { t, toast, afterLogin, learningChoice } = useApp()
   const { busy, run } = useAction()
-  const [mode, setMode] = useState<'signup' | 'login'>('signup')
+  const [step, setStep] = useState<Step>('login')
+  const [dir, setDir] = useState(1)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [learning, setLearning] = useState<Learning | null>(null)
+  const stage = useRef<PetStageHandle>(null)
 
-  const pick = (l: Learning) => { setLearning(l); learningChoice(l) }
+  // Changer d'étape : Capy se tourne vers nous avec un petit rebond
+  const go = (next: Step, d = 1) => { setDir(d); setStep(next); stage.current?.call() }
+  const back = () => go(step === 'name' ? 'login' : SIGNUP[SIGNUP.indexOf(step) - 1], -1)
+
+  const bubble = {
+    login: t.capyHello,
+    name: t.capyName,
+    learn: t.capyLearn(name.trim()),
+    account: t.capyAccount,
+  }[step]
+
+  const pick = (l: Learning) => {
+    setLearning(l)
+    learningChoice(l)
+    window.setTimeout(() => go('account'), 250) // le temps de voir la coche
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (step === 'name') { if (name.trim()) go('learn'); return }
     run(async () => {
-      if (mode === 'signup') {
-        if (!learning) throw new Error(t.learnQ)
+      if (step === 'account') {
+        if (!learning) { go('learn', -1); return }
         localStorage.setItem('pending_profile', JSON.stringify({ name: name.trim(), learning }))
         const hasSession = await signUp(email.trim(), password)
-        if (!hasSession) { setMode('login'); toast(t.checkMail); return }
+        if (!hasSession) { go('login', -1); toast(t.checkMail); return }
       } else {
         await signIn(email.trim(), password)
       }
@@ -50,36 +93,85 @@ export function AuthScreen() {
     })
   }
 
+  const signupIndex = SIGNUP.indexOf(step)
+
   return (
-    <Screen className={s.compact}>
-      <div className={s.hero}>
-        <div className={s.heroLang}><LangSwitch /></div>
-        <motion.h1
-          className={s.heroTitle}
-          initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-        >
-          Ca<span>py</span>
-        </motion.h1>
-        <p className={s.heroText}>{t.welcome}</p>
+    <Screen className={s.auth}>
+      <header className={s.authTop}>
+        <Brand />
+        <LangSwitch />
+      </header>
+
+      <PetStage ref={stage} className={s.authStage} species="capybara" mood={HAPPY} shiftUp={-0.07}>
+        <div className={h.top}>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.p
+              key={bubble}
+              className={cx(h.bubble, s.authBubble)}
+              aria-live="polite"
+              initial={{ scale: .6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 380, damping: 18 } }}
+              exit={{ scale: .85, opacity: 0, transition: { duration: .1 } }}
+            >
+              {bubble}
+            </motion.p>
+          </AnimatePresence>
+        </div>
+      </PetStage>
+
+      <div className={s.authPanel} style={{ height: PANEL_H[step] }}>
+        <AnimatePresence mode="wait" initial={false} custom={dir}>
+          <motion.form
+            key={step}
+            className={s.authForm}
+            onSubmit={submit}
+            custom={dir} variants={slide} initial="enter" animate="center" exit="exit"
+          >
+            {step === 'login' && (
+              <>
+                <Field label={t.email} hideLabel placeholder={t.email} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" required />
+                <Field label={t.passwordShort} hideLabel placeholder={t.passwordShort} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" minLength={6} required />
+                <Button type="submit" loading={busy}>{t.login}</Button>
+                <button type="button" className={s.authSwitch} onClick={() => go('name')}>
+                  {t.newHere} <strong>{t.signupLink}</strong>
+                </button>
+              </>
+            )}
+
+            {step === 'name' && (
+              <>
+                <Field label={t.name} hideLabel placeholder={t.namePlaceholder} value={name} onChange={e => setName(e.target.value)} maxLength={20} autoComplete="given-name" autoFocus required />
+                <Button type="submit" disabled={!name.trim()}>{t.next}</Button>
+              </>
+            )}
+
+            {step === 'learn' && (
+              <div role="radiogroup" aria-label={t.learnQ}>
+                <LearningButtons value={learning} onChange={pick} />
+              </div>
+            )}
+
+            {step === 'account' && (
+              <>
+                <Field label={t.email} hideLabel placeholder={t.email} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoFocus required />
+                <Field label={t.password} hideLabel placeholder={t.password} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={6} required />
+                <Button type="submit" loading={busy}>{t.letsGo}</Button>
+              </>
+            )}
+
+            {signupIndex >= 0 && (
+              <div className={s.authNav}>
+                <button type="button" className={s.authBack} onClick={back}>
+                  <ChevronLeft size={20} strokeWidth={2.75} aria-hidden /> {t.back}
+                </button>
+                <span className={s.authDots} role="img" aria-label={t.step(signupIndex + 1, SIGNUP.length)}>
+                  {SIGNUP.map((st, i) => <span key={st} data-on={i <= signupIndex || undefined} />)}
+                </span>
+              </div>
+            )}
+          </motion.form>
+        </AnimatePresence>
       </div>
-      <form className={s.form} onSubmit={submit}>
-        {mode === 'signup' && (
-          <>
-            <Field label={t.name} value={name} onChange={e => setName(e.target.value)} maxLength={20} autoComplete="given-name" required />
-            <LearningChoice value={learning} onChange={pick} />
-          </>
-        )}
-        <Field label={t.email} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" required />
-        <Field
-          label={t.password} type="password" value={password} onChange={e => setPassword(e.target.value)}
-          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required
-        />
-        <Button type="submit" loading={busy}>{mode === 'signup' ? t.signup : t.login}</Button>
-      </form>
-      <Button variant="ghost" onClick={() => setMode(mode === 'signup' ? 'login' : 'signup')}>
-        {mode === 'signup' ? t.haveAccount : t.noAccount}
-      </Button>
     </Screen>
   )
 }

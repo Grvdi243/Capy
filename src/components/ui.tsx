@@ -146,11 +146,12 @@ export function IconButton({ label, className, children, ref, ...rest }: ButtonH
   )
 }
 
-export function Field({ label, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+// hideLabel : l'étiquette reste lue par VoiceOver mais n'est pas affichée (la question est ailleurs, ex. bulle)
+export function Field({ label, hideLabel, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; hideLabel?: boolean }) {
   const id = useId()
   return (
     <div className={s.field}>
-      <label className={s.label} htmlFor={id}>{label}</label>
+      <label className={hideLabel ? s.srOnly : s.label} htmlFor={id}>{label}</label>
       <input id={id} className={cx(s.input, className)} {...rest} />
     </div>
   )
