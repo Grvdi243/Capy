@@ -426,10 +426,10 @@ function openLesson(courseKey) {
 $("l-quit").onclick = () => { show("home"); if (state) route(state); };
 
 // ---------------- Voix (exercices à étiquettes du quiz seulement) ----------------
-const lang = () => state.me.learning; // la langue apprise = le dossier audio/<langue>
+const learnLang = () => state.me.learning; // la langue apprise = le dossier audio/<langue>
 function renderMute() { setText("q-mute", isMuted() ? "🔇" : "🔈"); }
 $("q-mute").onclick = () => { setMuted(!isMuted()); renderMute(); };
-$("q-say").onclick = () => { const ex = quiz?.questions[quiz.i]; if (ex?.kind === "tiles") sayPhrase(lang(), ex.item.t); };
+$("q-say").onclick = () => { const ex = quiz?.questions[quiz.i]; if (ex?.kind === "tiles") sayPhrase(learnLang(), ex.item.t); };
 
 function startQuiz(course, lesson) {
   quiz = { course, lesson, questions: buildSession(course, lesson, passed), i: 0, good: 0, streak: 0, locked: false };
@@ -449,7 +449,7 @@ function nextQuestion() {
   setText("q-prompt", ex.prompt);
   setText("q-streak", q.streak >= 2 ? L.streak(q.streak) : "");
   $("q-say").hidden = ex.kind !== "tiles"; // 🔊 : la phrase entière, dès le début, autant qu'on veut
-  if (ex.kind === "tiles") warm([phraseUrl(lang(), ex.item.t)]);
+  if (ex.kind === "tiles") warm([phraseUrl(learnLang(), ex.item.t)]);
   renderMute();
 
   const box = $("q-choices");
@@ -476,8 +476,8 @@ function mountTiles({ built, pool, solution, check }, item, words, isLocked, onA
   built.classList.remove("good", "bad");
   solution.textContent = "";
   check.textContent = t().check;
-  const say = w => { if (voice) sayWord(lang(), w); };
-  if (voice) warm(words.map(w => wordUrl(lang(), w)));
+  const say = w => { if (voice) sayWord(learnLang(), w); };
+  if (voice) warm(words.map(w => wordUrl(learnLang(), w)));
   for (const w of words) {
     const src = document.createElement("button");
     src.className = "tile";
@@ -500,7 +500,7 @@ function mountTiles({ built, pool, solution, check }, item, words, isLocked, onA
     const ok = isCorrectTiles(sentence, item);
     built.classList.add(ok ? "good" : "bad");
     if (!ok) solution.textContent = item.t;
-    if (voice) sayPhrase(lang(), item.t); // la bonne phrase, relue (synchrone : toujours dans le geste)
+    if (voice) sayPhrase(learnLang(), item.t); // la bonne phrase, relue (synchrone : toujours dans le geste)
     onAnswer(ok);
   };
 }
