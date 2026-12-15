@@ -123,13 +123,29 @@
     .part small { color: var(--muted); }
     #l-explain { font-size: 1.05rem; line-height: 1.5; }
     #q-tiles { display: grid; gap: 14px; }
-    #q-built { min-height: 64px; border-bottom: 2px dashed #ffffff33; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; padding-bottom: 8px; }
-    #q-pool { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    #q-built, #d-built { min-height: 64px; border-bottom: 2px dashed #ffffff33; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; padding-bottom: 8px; }
+    #q-pool, #d-pool { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
     .tile { background: var(--card); border: 2px solid #ffffff22; padding: 10px 14px; font-size: 1.05rem; border-radius: 12px; }
     .tile.used { visibility: hidden; }
-    #q-built.good .tile { background: var(--green); color: #00210f; }
-    #q-built.bad .tile { background: var(--red); }
-    #q-solution { text-align: center; color: var(--green); font-weight: 800; min-height: 1.4rem; margin: 0; }
+    #q-built.good .tile, #d-built.good .tile { background: var(--green); color: #00210f; }
+    #q-built.bad .tile, #d-built.bad .tile { background: var(--red); }
+    #q-solution, #d-solution { text-align: center; color: var(--green); font-weight: 800; min-height: 1.4rem; margin: 0; }
+    #duel-card { background: var(--card); border-radius: 20px; padding: 12px; border: 2px solid #ffffff14; display: grid; gap: 8px; }
+    #duel-card p { margin: 0; }
+    #duel-title { font-weight: 800; color: var(--yellow); }
+    #duel-stakes { display: flex; gap: 8px; }
+    #duel-stakes button { flex: 1; }
+    .duel-score { display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 8px; }
+    .duel-score b { font-size: 2rem; color: var(--yellow); }
+    .tug { height: 14px; background: var(--pink); }
+    .tug > div { background: var(--green); width: 50%; }
+    #d-timer { font-size: 1.2rem; color: var(--text); }
+    #d-count { text-align: center; font-size: 5rem; font-weight: 900; color: var(--yellow); margin: 40px 0; }
+    #d-tiles { display: grid; gap: 14px; }
+    #d-label { text-align: center; color: var(--muted); margin: 8px 0 0; }
+    #d-prompt { text-align: center; font-size: 1.6rem; font-weight: 800; margin: 0; word-break: break-word; }
+    #de-result { text-align: center; font-size: 2rem; font-weight: 900; margin-top: 40px; }
+    #de-score, #de-coins { text-align: center; font-size: 1.5rem; font-weight: 800; color: var(--yellow); margin: 0; }
   </style>
 </head>
 <body>
@@ -228,6 +244,11 @@
       <div id="partner-stage" class="stage"></div>
       <p id="partner-status"></p>
     </div>
+    <div id="duel-card">
+      <p id="duel-title"></p>
+      <p id="duel-text" class="muted"></p>
+      <div id="duel-stakes"></div>
+    </div>
     <ul id="events"></ul>
     <p class="center" id="level" style="margin:0"></p>
     <button class="ghost logout"></button>
@@ -266,6 +287,33 @@
     <p id="e-lesson" class="center"></p>
     <div class="spacer"></div>
     <button class="primary" id="e-back"></button>
+  </section>
+
+  <!-- DUEL -->
+  <section id="duel" class="screen">
+    <div class="hud"><span id="d-timer"></span><button class="pill" id="d-quit">✕</button></div>
+    <div class="duel-score">
+      <span id="d-me"></span><b id="d-my-score">0</b><span>⚔️</span><b id="d-their-score">0</b><span id="d-them"></span>
+    </div>
+    <div class="bar tug"><div id="d-tug"></div></div>
+    <p id="d-count"></p>
+    <div id="d-tiles" hidden>
+      <p id="d-label"></p>
+      <p id="d-prompt"></p>
+      <div id="d-built"></div>
+      <div id="d-pool"></div>
+      <p id="d-solution"></p>
+      <button class="primary" id="d-check"></button>
+    </div>
+  </section>
+
+  <!-- FIN DU DUEL -->
+  <section id="duel-end" class="screen">
+    <p id="de-result"></p>
+    <p id="de-score"></p>
+    <p id="de-coins"></p>
+    <div class="spacer"></div>
+    <button class="primary" id="de-back"></button>
   </section>
 
   <div id="toast"></div>
