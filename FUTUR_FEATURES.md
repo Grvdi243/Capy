@@ -49,17 +49,18 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 - Pour chaque espèce : un `MODELS.x()` dans `js/animals.js`, une entrée dans `SPECIES`, et l'ajouter au `check` de `pets.species` dans le SQL.
 
 ## 10. ✍️ Ajouter des mots depuis l'app
-- Chacun ajoute les mots de sa langue directement dans l'app, sans modifier `js/words.js`.
+- Chacun ajoute des phrases de sa langue directement dans l'app, sans modifier `js/lessons.js`.
 - Les listes passeraient alors dans une table Supabase.
 
 ## 11. 🧠 Apprentissage plus riche
-- Petites leçons, phrases à reconstruire.
-- Revoir plus souvent les mots ratés (répétition espacée).
+- ✅ Leçons par structure de phrase, phrases à reconstruire, révisions (phase 1 : 3 leçons par langue).
+- Leçons 4 et suivantes, par lots de 2-3 (lingala : questions, -linga + verbe, -zala na, nazali ko-, possessifs, impératif, futur ; espagnol : no, preguntas, quiero, tengo, voy a, me gusta, mi/tu, impératif).
+- Message au partenaire quand une leçon est réussie (« Christina a appris à dire non »).
+- Revoir plus souvent les phrases ratées (répétition espacée).
 - Mots « maîtrisés » comptés pour la croissance de l'animal.
 
 ---
 
 ## Contenu à compléter (sans code)
-- [ ] Vérifier la traduction de **Sanza** (soleil/année ? ou lune/mois ?)
-- [x] Ajouter des mots en lingala : 59 mots et phrases (Wiktionary + Lexilogos), les ⚠️ sont à confirmer par Glady
-- [ ] Christina remplace la liste espagnole provisoire par ses propres mots
+- [ ] Glady relit les leçons de lingala 1 à 3 (puis passe `verified: true`)
+- [ ] Christina relit les leçons d'espagnol
