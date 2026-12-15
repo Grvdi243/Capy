@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Aperçu des modèles 3D de public/models/ (outil de dev : npm run dev → /Capy/design/apercu-3d.html) -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aperçu 3D</title>
+  <style>
+    body { margin: 0; background: #f4ecdc; font-family: sans-serif; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .cell { position: relative; height: 340px; background: linear-gradient(#ffe2c2, #f7c49b); border: 1px solid #1c2a22; }
+    .cell span { position: absolute; left: 8px; top: 6px; font-weight: 700; }
+    canvas { width: 100%; height: 100%; display: block; }
+  </style>
+</head>
+<body>
+  <div class="grid" id="grid"></div>
+  <script type="module">
+    import * as THREE from 'three'
+    import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+
+    const names = new URLSearchParams(location.search).get('m')?.split(',') ?? ['capybara', 'chat', 'chien']
+    const angles = [0, Math.PI / 2, Math.PI] // de face, de profil, de dos : on voit ce qui a été inventé
+    const loader = new GLTFLoader()
+    for (const name of names) {
+      const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`)
+      for (const angle of angles) {
+        const cell = document.createElement('div')
+        cell.className = 'cell'
+        cell.innerHTML = `<span>${name} · ${Math.round(angle * 180 / Math.PI)}°</span>`
+        document.getElementById('grid').appendChild(cell)
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+        renderer.setSize(cell.clientWidth, cell.clientHeight)
+        cell.appendChild(renderer.domElement)
+        const scene = new THREE.Scene()
+        scene.add(new THREE.HemisphereLight(0xfff3e0, 0x8a6a4e, 1.6))
+        const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 5, 4); scene.add(sun)
+        const obj = gltf.scene.clone(true)
+        // Centrer et mettre à l'échelle : boîte englobante ramenée à ~2 unités
+        const box = new THREE.Box3().setFromObject(obj)
+        const size = box.getSize(new THREE.Vector3()).length()
+        obj.scale.setScalar(2.6 / size)
+        box.setFromObject(obj)
+        obj.position.sub(box.getCenter(new THREE.Vector3()))
+        obj.rotation.y = angle
+        scene.add(obj)
+        const camera = new THREE.PerspectiveCamera(32, cell.clientWidth / cell.clientHeight, 0.1, 100)
+        camera.position.set(0, 0.8, 5)
+        camera.lookAt(0, 0, 0)
+        renderer.render(scene, camera)
+      }
+    }
+    document.body.dataset.ready = '1'
+  </script>
+</body>
+</html>
