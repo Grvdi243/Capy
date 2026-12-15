@@ -1,0 +1,76 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { shortestAngle, headingTo, buildWalkMap, clearPath, pickTarget, spotNear, actionWeights, chooseAction } from "../js/behavior.js";
+
+// Diorama de test : sol plat à 0.3, un rocher haut centré en (1, 0) de rayon 0.4
+const rock = (x, z) => Math.hypot(x - 1, z) < 0.4;
+const heightAt = (x, z) => (rock(x, z) ? 1.2 : 0.3);
+const map = buildWalkMap(heightAt, { floor: 0.3 });
+
+test("shortestAngle prend le plus court chemin", () => {
+  assert.ok(Math.abs(shortestAngle(0, Math.PI / 2) - Math.PI / 2) < 1e-9);
+  assert.ok(Math.abs(shortestAngle(3, -3) - (2 * Math.PI - 6)) < 1e-9); // en passant par π
+  assert.ok(Math.abs(shortestAngle(0, 2 * Math.PI)) < 1e-9);
+});
+
+test("headingTo : modèles tournés vers +z", () => {
+  assert.equal(headingTo(0, 0, 0, 1), 0);
+  assert.ok(Math.abs(headingTo(0, 0, 1, 0) - Math.PI / 2) < 1e-9);
+});
+
+test("la carte évite le rocher et ses abords", () => {
+  assert.equal(map.walkable(1, 0), false);
+  assert.equal(map.walkable(1.6, 0), false, "trop près du rocher (dégagement)");
+  assert.equal(map.walkable(-1, 0), true);
+  assert.equal(map.walkable(0, 2.5), false, "hors du diorama");
+  assert.equal(map.height(-1, 0), 0.3);
+});
+
+test("les zones réservées (jouets) ne sont pas praticables", () => {
+  const m = buildWalkMap(heightAt, { floor: 0.3, blocked: (x, z) => Math.hypot(x + 1, z) < 0.3 });
+  assert.equal(m.walkable(-1, 0), false);
+});
+
+test("clearPath refuse de traverser le rocher", () => {
+  assert.equal(clearPath(map, { x: -0.4, z: -1.2 }, { x: -0.4, z: 1.2 }), true); // loin du rocher et de sa marge
+  assert.equal(clearPath(map, { x: -0.2, z: 0 }, { x: 1.9, z: 0 }), false);
+});
+
+test("pickTarget renvoie un point praticable, joignable, à bonne distance", () => {
+  let seed = 1;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const from = { x: -0.5, z: 0 };
+  for (let k = 0; k < 20; k++) {
+    const p = pickTarget(map, from, rnd);
+    assert.ok(p, "une cible existe");
+    assert.ok(map.walkable(p.x, p.z));
+    const d = Math.hypot(p.x - from.x, p.z - from.z);
+    assert.ok(d >= 0.7 && d <= 2.2);
+    assert.ok(clearPath(map, from, p));
+  }
+});
+
+test("spotNear : une place devant le jouet, hors du rocher", () => {
+  const p = spotNear(map, { x: -1, z: 0 }, { x: 0, z: 1 });
+  assert.ok(p && map.walkable(p.x, p.z));
+  assert.ok(Math.abs(Math.hypot(p.x, p.z - 1) - 0.75) < 1e-9);
+});
+
+test("triste : surtout couché ; heureux : joue ; mouvements réduits : ni marche ni jeu", () => {
+  const sad = actionWeights({ hunger: 20, love: 80 });
+  assert.ok(sad.lie > sad.walk && sad.play === 0);
+  const happy = actionWeights({ hunger: 90, love: 90 });
+  assert.ok(happy.play >= happy.lie);
+  assert.equal(actionWeights({ hunger: 90, love: 90 }, { hasToys: false }).play, 0);
+  const calm = actionWeights({ hunger: 50, love: 50 }, { calm: true });
+  assert.equal(calm.walk + calm.play, 0);
+});
+
+test("chooseAction suit les poids", () => {
+  const counts = {};
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 2000; k++) { const a = chooseAction({ hunger: 10, love: 10 }, {}, rnd); counts[a] = (counts[a] || 0) + 1; }
+  assert.ok(counts.lie > 900, "triste : couché plus de la moitié du temps");
+  assert.equal(counts.play, undefined);
+});

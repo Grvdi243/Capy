@@ -2,13 +2,15 @@
 //  Un animal 3D sur son lieu de vie, avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys })
 //        → { setMood, setGrowth, setSpecies, setPaused, dispose }
-//  Le modèle est d'une seule pièce : les humeurs passent par la posture
-//  (respiration, tête basse et corps tassé si triste, petits sauts si heureux,
-//  frétillement quand on le caresse). Toucher un jouet le fait sauter.
+//  Le modèle est d'une seule pièce : il vit par ses déplacements et sa posture.
+//  Il se balade sur les endroits plats du diorama, se couche, renifle, regarde
+//  autour de lui et va jouer avec ses jouets (choix dans js/behavior.js, selon son humeur).
+//  Toucher l'animal : il se relève et se tourne vers nous. Toucher un jouet : il va jouer avec.
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
 import { TOYS, animalPath, habitatPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
+import { buildWalkMap, chooseAction, durationOf, headingTo, pickTarget, shortestAngle, spotNear } from "./behavior.js";
 
 export const SPECIES = {
   capybara: { fr: "Capybara", es: "Capibara" },
@@ -66,6 +68,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let pet = null;        // groupe de l'animal (pivot aux pattes)
   let floorY = 0;        // hauteur du sol sous l'animal
   let toys = [];         // { obj, baseY, hopAt, spin }
+  let walkMap = null;    // où il peut marcher (js/behavior.js)
   let loadId = 0;
 
   async function setSpecies(name) {
@@ -94,6 +97,18 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       world.add(obj);
       return { obj, baseY, hopAt: -10, spin: ry };
     });
+    // Carte des endroits plats (une fois par espèce) : hauteurs mises en cache, jouets réservés
+    const heights = new Map();
+    const heightAt = (x, z) => {
+      const k = `${x.toFixed(2)},${z.toFixed(2)}`;
+      if (!heights.has(k)) heights.set(k, groundAt(habitat, x, z));
+      return heights.get(k);
+    };
+    walkMap = buildWalkMap(heightAt, {
+      floor: floorY, radius: 1.9, step: 0.25, clearance: 0.25,
+      blocked: (x, z) => toys.some(t => Math.hypot(t.obj.position.x - x, t.obj.position.z - z) < 0.45),
+    });
+    act = { kind: "idle", until: clock.getElapsedTime() + 1.5 };
   }
   setSpecies(species);
 
@@ -102,10 +117,42 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let growth = 1;
   let pettingUntil = 0;
   let bounceStart = -10;
-  let lookAt = null;      // { x, z, until } : se tourner vers un jouet touché
+  let act = { kind: "idle", until: 1.5 }; // activité en cours
+  let heading = FACING;   // cap de l'animal
+  let lying = 0;          // 0 debout → 1 couché
+  let gait = 0;           // phase de la démarche
+  let groundY = 0;        // sol sous les pattes (lissé)
+  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const clock = new THREE.Clock();
 
-  // ---------- Toucher : un jouet saute, l'animal se caresse ----------
+  // Où se trouve la caméra, vue de dessus : pour se tourner vers nous
+  const camHeading = () => headingTo(pet.position.x, pet.position.z, camera.position.x, camera.position.z);
+
+  // Activité suivante, tirée selon l'humeur
+  function nextAction(t) {
+    const from = { x: pet.position.x, z: pet.position.z };
+    const kind = walkMap ? chooseAction(mood, { hasToys: toys.length > 0, calm }) : "idle";
+    if (kind === "walk") {
+      const to = pickTarget(walkMap, from);
+      if (to) return { kind: "walk", to, then: null };
+    }
+    if (kind === "play") {
+      const toy = toys[Math.floor(Math.random() * toys.length)];
+      const to = spotNear(walkMap, from, { x: toy.obj.position.x, z: toy.obj.position.z });
+      if (to) return { kind: "walk", to, then: toy };
+    }
+    const still = ["lie", "sniff", "look"].includes(kind) ? kind : "idle";
+    return { kind: still, until: t + durationOf(still), from: heading, start: t };
+  }
+
+  // Aller jouer avec un jouet (touché, ou choisi par l'animal)
+  function goPlay(toy, t) {
+    const from = { x: pet.position.x, z: pet.position.z };
+    const to = walkMap && spotNear(walkMap, from, { x: toy.obj.position.x, z: toy.obj.position.z });
+    act = to ? { kind: "walk", to, then: toy } : { kind: "play", toy, until: t + 1.4, start: t };
+  }
+
+  // ---------- Toucher : l'animal se tourne vers nous, un jouet l'attire ----------
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let stroking = false;
@@ -124,26 +171,28 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const el = renderer.domElement;
   el.style.touchAction = "none";
   el.addEventListener("pointerdown", e => {
-    if (!onStroke) return; // scène décorative (animal de l'autre, choix de l'animal)
+    if (!onStroke || !pet) return; // scène décorative (animal de l'autre, choix de l'animal)
+    const t = clock.getElapsedTime();
     const toy = hitToy(e);
     if (toy) {
-      const t = clock.getElapsedTime();
       toy.hopAt = t;
-      lookAt = { x: toy.obj.position.x, z: toy.obj.position.z, until: t + 2.2 };
-      bounceStart = t + 0.15;
+      goPlay(toy, t);
       return;
     }
     if (!hitsPet(e)) return;
     stroking = true;
     travelled = 0;
     last = { x: e.clientX, y: e.clientY };
-    bounceStart = clock.getElapsedTime();
+    bounceStart = t;
+    act = { kind: "attention", until: t + 2.5 };
   });
   el.addEventListener("pointermove", e => {
     if (!stroking) return;
     travelled += Math.hypot(e.clientX - last.x, e.clientY - last.y);
     last = { x: e.clientX, y: e.clientY };
-    pettingUntil = clock.getElapsedTime() + 0.8;
+    const t = clock.getElapsedTime();
+    pettingUntil = t + 0.8;
+    act = { kind: "attention", until: t + 2.5 }; // reste avec nous tant qu'on le caresse
     if (travelled > 70 && hitsPet(e)) {
       travelled = 0;
       onStroke(e.clientX, e.clientY);
@@ -176,34 +225,74 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // ---------- Animation ----------
   let shownGrowth = growth;
   const loop = () => {
-    const t = clock.getElapsedTime();
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
     if (pet) {
       const petting = t < pettingUntil;
       const sad = mood.hunger < 35 || mood.love < 35;
       const happy = mood.hunger > 75 && mood.love > 75;
+      if (act.until !== undefined && t > act.until) act = nextAction(t);
 
-      // Respiration : plus lente et plus faible quand il est triste ; grandit en douceur
+      // ----- Ce que fait l'animal -----
+      let want = heading;     // cap visé
+      let moving = false;
+      let pitch = sad ? 0.12 : 0;
+      let lieTarget = 0;
+      if (act.kind === "walk") {
+        const dx = act.to.x - pet.position.x, dz = act.to.z - pet.position.z;
+        const dist = Math.hypot(dx, dz);
+        want = headingTo(pet.position.x, pet.position.z, act.to.x, act.to.z);
+        if (Math.abs(shortestAngle(heading, want)) < 0.4) { // il se tourne d'abord, puis avance
+          const step = Math.min(dist, (sad ? 0.32 : 0.6) * dt);
+          pet.position.x += (dx / (dist || 1)) * step;
+          pet.position.z += (dz / (dist || 1)) * step;
+          moving = step > 0;
+          gait += step * 11;
+        }
+        if (dist < 0.04) {
+          act = act.then
+            ? { kind: "play", toy: act.then, until: t + 1.6, start: t }
+            : { kind: "idle", until: t + 1 + Math.random() * 1.5 };
+          if (act.kind === "play") { act.toy.hopAt = t + 0.25; bounceStart = t + 0.2; }
+        }
+      } else if (act.kind === "play") {
+        want = headingTo(pet.position.x, pet.position.z, act.toy.obj.position.x, act.toy.obj.position.z);
+      } else if (act.kind === "lie") {
+        lieTarget = 1;
+      } else if (act.kind === "sniff") {
+        pitch = 0.3 + Math.sin(t * 9) * 0.05;
+      } else if (act.kind === "look") {
+        want = act.from + Math.sin((t - act.start) * 1.4) * 0.7;
+      } else if (act.kind === "attention") {
+        want = camHeading();
+      } else { // idle : se tourne à moitié vers nous
+        want = heading + shortestAngle(heading, camHeading()) * 0.6;
+      }
+      heading += shortestAngle(heading, want) * Math.min(1, dt * 5);
+      lying = lerp(lying, lieTarget, Math.min(1, dt * (lieTarget ? 1.6 : 4)));
+
+      // ----- Posture -----
       shownGrowth = lerp(shownGrowth, growth * (sad ? 0.95 : 1), 0.05);
-      const breath = Math.sin(t * (sad ? 1.3 : 2.2)) * (sad ? 0.018 : 0.028);
-      pet.scale.set(shownGrowth * (1 - breath * 0.5), shownGrowth * (1 + breath), shownGrowth * (1 - breath * 0.5));
+      const slow = sad || lying > 0.5;
+      const breath = Math.sin(t * (slow ? 1.2 : 2.2)) * (slow ? 0.016 : 0.026);
+      const sy = shownGrowth * (1 + breath) * (1 - 0.3 * lying);   // couché : tassé au sol
+      const sxz = shownGrowth * (1 - breath * 0.5) * (1 + 0.1 * lying);
+      pet.scale.set(sxz, sy, sxz);
+      pet.rotation.y = heading;
+      pet.rotation.x = lerp(pet.rotation.x, lying > 0.5 ? 0 : pitch, 0.1);
+      pet.rotation.z = petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.06 : lerp(pet.rotation.z, 0, 0.15);
 
-      // Orientation : de trois quarts, ou vers le jouet qu'on vient de toucher ; se dandine s'il est heureux
-      let yaw = FACING + (happy ? Math.sin(t * 1.6) * 0.18 : 0);
-      if (lookAt && t < lookAt.until) yaw = Math.atan2(lookAt.x - pet.position.x, lookAt.z - pet.position.z);
-      pet.rotation.y = lerp(pet.rotation.y, yaw, 0.08);
-
-      // Posture : penché vers l'avant (tête basse) si triste, frétille si on le caresse
-      pet.rotation.x = lerp(pet.rotation.x, sad ? 0.14 : 0, 0.06);
-      pet.rotation.z = petting ? Math.sin(t * 10) * 0.07 : lerp(pet.rotation.z, 0, 0.15);
-
-      // Sauts : quand on le touche, et de temps en temps s'il est heureux
+      // ----- Hauteur : sol sous les pattes, démarche, sauts -----
+      groundY = lerp(groundY || floorY, walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY, 0.2);
+      let y = moving ? Math.abs(Math.sin(gait)) * 0.05 : 0;
       const b = t - bounceStart;
-      let y = b >= 0 && b < 0.4 ? Math.sin((b / 0.4) * Math.PI) * 0.28 : 0;
-      if (happy && !petting) { const p = t % 3.2; if (p < 0.35) y = Math.max(y, Math.sin((p / 0.35) * Math.PI) * 0.16); }
-      pet.position.y = floorY + y;
-      shadow.scale.setScalar(shownGrowth * (1 - y * 0.8));
+      if (b >= 0 && b < 0.4) y = Math.max(y, Math.sin((b / 0.4) * Math.PI) * 0.28);
+      if (happy && act.kind === "idle") { const p = t % 3.2; if (p < 0.35) y = Math.max(y, Math.sin((p / 0.35) * Math.PI) * 0.14); }
+      pet.position.y = groundY + y;
+      shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
+      shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
     }
-    // Jouets touchés : un saut en tournant
+    // Jouets : un saut en tournant quand on les touche ou quand l'animal joue
     for (const toy of toys) {
       const p = t - toy.hopAt;
       const on = p >= 0 && p < 0.6;

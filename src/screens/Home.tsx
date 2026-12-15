@@ -1,15 +1,15 @@
 // Accueil : mon animal (à caresser) avec son statut et ses jauges dans le cadre,
-// la leçon en cours, le duel, l'animal de l'autre sur le même modèle, l'activité récente.
-import { useCallback, useEffect, useRef, useState } from 'react'
+// la leçon en cours, le duel, l'animal de l'autre sur le même modèle.
+import { useCallback, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Gift, Hand, Heart, Sparkles, Utensils, UserPlus } from 'lucide-react'
+import { ArrowRight, Hand, Heart, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, levelOf, statusKey } from '../lib/game'
-import type { GameEvent, Pet } from '../lib/types'
+import type { Pet } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, visibleLessons } from '../../js/course.js'
-import { Button, Card, Screen, TopBar, cx } from '../components/ui'
+import { Button, Screen, TopBar, cx } from '../components/ui'
 import { PetStage } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { DuelCard } from './Duel'
@@ -25,8 +25,8 @@ function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
     <div className={cx(s.gauges, compact && s.compact)}>
       {rows.map(({ key, label, value, Icon }) => (
         <div className={s.gauge} key={key}>
-          <span className={s.gaugeLabel}>
-            <Icon size={16} strokeWidth={2.75} className={key === 'belly' ? s.bellyIcon : s.loveIcon} aria-hidden /> {label}
+          <span className={s.gaugeLabel} title={label}>
+            <Icon size={16} strokeWidth={2.75} className={key === 'belly' ? s.bellyIcon : s.loveIcon} aria-hidden />
           </span>
           <div className={s.track} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
             <motion.div
@@ -42,31 +42,6 @@ function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
   )
 }
 
-const EVENT_ICON = { feed: Utensils, pet: Heart, choose: Gift, join: UserPlus }
-
-// L'heure courante, rafraîchie chaque minute (pour « il y a 5 min »)
-function useNow() {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(id)
-  }, [])
-  return now
-}
-
-function EventRow({ ev, now }: { ev: GameEvent; now: number }) {
-  const { t } = useApp()
-  const Icon = EVENT_ICON[ev.kind] ?? Sparkles
-  const mins = Math.floor((now - new Date(ev.created_at).getTime()) / 60000)
-  return (
-    <li className={s.event}>
-      <span className={s.eventIcon}><Icon size={16} strokeWidth={2.5} aria-hidden /></span>
-      <span className={s.eventText}><b>{ev.name}</b> {t.evt[ev.kind] ?? ''}</span>
-      <span className={s.eventTime}>{t.ago(mins)}</span>
-    </li>
-  )
-}
-
 interface FloatingHeart { id: number; x: number; y: number }
 
 export function HomeScreen() {
@@ -76,7 +51,6 @@ export function HomeScreen() {
   const p = st.my_pet!
   const op = st.partner_pet
   const partner = st.partner!.name
-  const now = useNow()
 
   // Caresses : un cœur à chaque geste, mais le serveur ne compte qu'une caresse toutes les 4 s
   const [hearts, setHearts] = useState<FloatingHeart[]>([])
@@ -100,7 +74,7 @@ export function HomeScreen() {
     <Screen>
       <TopBar coins={me.coins} />
 
-      <PetStage className={s.myStage} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={0.02} onStroke={onStroke}>
+      <PetStage className={s.myStage} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke}>
         <div className={s.top}>
           <p className={s.bubble}>{t.myPet(p.species)} {t.status[statusKey(p)]}</p>
           <span className={s.stamp} aria-label={t.level(levelOf(p.xp))}>
@@ -108,8 +82,8 @@ export function HomeScreen() {
           </span>
         </div>
         <div className={s.bottom}>
-          <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>
-          <Gauges pet={p} />
+          {p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          <Gauges pet={p} compact />
         </div>
       </PetStage>
 
@@ -137,17 +111,6 @@ export function HomeScreen() {
             <Gauges pet={op} compact />
           </div>
         </PetStage>
-      )}
-
-      {Boolean(st.events?.length) && (
-        <>
-          <h2 className={s.section}>{t.activity}</h2>
-          <Card className={s.journal}>
-            <ul>
-              {st.events!.slice(0, 4).map(ev => <EventRow key={ev.created_at + ev.kind + ev.name} ev={ev} now={now} />)}
-            </ul>
-          </Card>
-        </>
       )}
 
       <Button variant="ghost" onClick={logout}>{t.logout}</Button>

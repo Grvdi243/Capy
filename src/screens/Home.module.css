@@ -1,5 +1,5 @@
 /* ---------- Cadres des animaux ---------- */
-.myStage { height: 52dvh; min-height: 350px; max-height: 500px; }
+.myStage { height: 50dvh; min-height: 360px; max-height: 500px; }
 .theirStage { height: 290px; }
 
 .top, .bottom { position: absolute; left: 12px; right: 12px; }
@@ -9,9 +9,9 @@
 /* Bulle de BD : l'animal « dit » son état */
 .bubble {
   position: relative; max-width: 74%;
-  padding: 9px 14px; border: var(--border); border-radius: 18px 18px 18px 6px;
+  padding: 7px 12px; border: var(--border); border-radius: 16px 16px 16px 6px;
   background: var(--card); box-shadow: var(--shadow);
-  font-family: var(--font-display); font-size: 1.02rem; line-height: 1.25;
+  font-family: var(--font-display); font-size: .95rem; line-height: 1.25;
 }
 /* Queue de la bulle : un triangle d'encre, et le même en papier par-dessus */
 .bubble::before, .bubble::after { content: ''; position: absolute; width: 0; height: 0; border-right-color: transparent; border-right-style: solid; }
@@ -35,19 +35,18 @@
   font-size: .8rem; font-weight: 700;
 }
 
-/* ---------- Jauges ---------- */
+/* ---------- Jauges : une fine barre en bas du cadre (icône + barre, le nom pour VoiceOver) ---------- */
 .gauges {
-  display: grid; gap: 9px; padding: 11px 13px;
-  background: var(--card); border: var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow);
+  display: grid; gap: 8px; padding: 7px 12px;
+  background: var(--card); border: var(--border); border-radius: 99px; box-shadow: var(--shadow);
 }
 .gauges.compact { grid-template-columns: 1fr 1fr; gap: 14px; }
-.gauge { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; font-weight: 800; font-size: .9rem; }
-.compact .gauge { grid-template-columns: auto 1fr; gap: 8px; }
-.gaugeLabel { display: inline-flex; align-items: center; gap: 6px; }
-.track { height: 14px; border-radius: 99px; border: 2px solid var(--ink); background: var(--paper-deep); overflow: hidden; }
+.gauge { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 7px; }
+.gaugeLabel { display: inline-flex; align-items: center; }
+.track { height: 10px; border-radius: 99px; border: 2px solid var(--ink); background: var(--paper-deep); overflow: hidden; }
 .fill { height: 100%; border-right: 2px solid var(--ink); }
-.belly { background: repeating-linear-gradient(-45deg, var(--sun) 0 8px, #f6c560 8px 16px); }
-.love { background: repeating-linear-gradient(-45deg, var(--rose) 0 8px, #ea82a3 8px 16px); }
+.belly { background: repeating-linear-gradient(-45deg, var(--sun) 0 7px, #f6c560 7px 14px); }
+.love { background: repeating-linear-gradient(-45deg, var(--rose) 0 7px, #ea82a3 7px 14px); }
 .bellyIcon { color: #c98a10; }
 .loveIcon { color: var(--rose); }
 .low { animation: blink 1s ease-in-out infinite; }
@@ -78,19 +77,6 @@
   align-self: center; margin-right: 14px; width: 42px; height: 42px; flex: none; border-radius: 50%;
   display: grid; place-items: center; background: var(--ink); color: var(--sun);
 }
-
-/* ---------- Journal d'activité ---------- */
-.journal { padding: 4px 16px; }
-.journal ul { list-style: none; margin: 0; padding: 0; }
-.event { display: flex; align-items: center; gap: 12px; padding: 12px 0; font-size: .92rem; }
-.event + .event { border-top: 2px dotted #1c2a2240; }
-.eventIcon {
-  width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  border: 2px solid var(--ink); background: var(--mint); color: var(--forest);
-}
-.eventText { flex: 1; min-width: 0; }
-.eventText b { font-weight: 800; }
-.eventTime { color: var(--ink-soft); font-size: .8rem; white-space: nowrap; }
 
 /* ---------- Cœurs des caresses ---------- */
 .heart { position: fixed; z-index: 40; pointer-events: none; color: var(--rose); }

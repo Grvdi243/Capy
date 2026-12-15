@@ -1,0 +1,112 @@
+// ============================================================
+//  La « vie » de l'animal sur son diorama, sans 3D ni DOM (testée par node --test).
+//  - où il peut marcher : carte des points plats du décor (pas sur le rocher, l'arbre…)
+//  - quoi faire ensuite : se balader, se coucher, renifler, regarder autour, jouer,
+//    selon son humeur
+// ============================================================
+
+const TAU = Math.PI * 2;
+
+// Plus court écart d'angle de a vers b (dans ]-π, π])
+export function shortestAngle(a, b) {
+  let d = (b - a) % TAU;
+  if (d > Math.PI) d -= TAU;
+  if (d <= -Math.PI) d += TAU;
+  return d;
+}
+
+// Angle de cap (rotation autour de y) pour regarder de (x1, z1) vers (x2, z2), modèles tournés vers +z
+export const headingTo = (x1, z1, x2, z2) => Math.atan2(x2 - x1, z2 - z1);
+
+const key = (i, j) => `${i},${j}`;
+
+/**
+ * Carte des endroits où marcher : un point est praticable si le sol y est à la hauteur
+ * du sol de référence (± tolerance) et plat tout autour (clearance), donc loin des obstacles.
+ * heightAt(x, z) → hauteur du décor en ce point (rayon lancé vers le bas).
+ * blocked(x, z) → true pour réserver une zone (ex. la place d'un jouet).
+ */
+export function buildWalkMap(heightAt, { radius = 1.9, step = 0.25, floor, tolerance = 0.12, clearance = 0.3, blocked = () => false }) {
+  const cells = new Map();
+  const n = Math.ceil(radius / step);
+  const flat = (x, z) => Math.abs(heightAt(x, z) - floor) <= tolerance;
+  for (let i = -n; i <= n; i++) {
+    for (let j = -n; j <= n; j++) {
+      const x = i * step, z = j * step;
+      if (x * x + z * z > radius * radius || blocked(x, z)) continue;
+      const y = heightAt(x, z);
+      if (Math.abs(y - floor) > tolerance) continue;
+      const around = [[clearance, 0], [-clearance, 0], [0, clearance], [0, -clearance]];
+      if (!around.every(([dx, dz]) => flat(x + dx, z + dz))) continue;
+      cells.set(key(i, j), { x, z, y });
+    }
+  }
+  const cellAt = (x, z) => cells.get(key(Math.round(x / step), Math.round(z / step)));
+  return {
+    points: [...cells.values()],
+    walkable: (x, z) => Boolean(cellAt(x, z)),
+    height: (x, z) => cellAt(x, z)?.y ?? floor,
+  };
+}
+
+// Le trajet en ligne droite de a à b ne traverse que des points praticables
+export function clearPath(map, a, b, step = 0.15) {
+  const d = Math.hypot(b.x - a.x, b.z - a.z);
+  const n = Math.max(1, Math.ceil(d / step));
+  for (let k = 1; k <= n; k++) {
+    const t = k / n;
+    if (!map.walkable(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
+  }
+  return true;
+}
+
+// Une destination praticable, à une distance raisonnable, joignable en ligne droite
+export function pickTarget(map, from, rnd = Math.random, { min = 0.7, max = 2.2, tries = 24 } = {}) {
+  const pts = map.points;
+  for (let k = 0; k < tries && pts.length; k++) {
+    const p = pts[Math.floor(rnd() * pts.length)];
+    const d = Math.hypot(p.x - from.x, p.z - from.z);
+    if (d >= min && d <= max && clearPath(map, from, p)) return p;
+  }
+  return null;
+}
+
+// Pour jouer : un point praticable devant le jouet, à distance de museau
+export function spotNear(map, from, toy, reach = 0.75) {
+  for (const a of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
+    const base = Math.atan2(from.x - toy.x, from.z - toy.z) + a;
+    const p = { x: toy.x + Math.sin(base) * reach, z: toy.z + Math.cos(base) * reach };
+    if (map.walkable(p.x, p.z) && clearPath(map, from, p)) return p;
+  }
+  return null;
+}
+
+export const ACTIONS = ["walk", "lie", "sniff", "look", "play", "idle"];
+
+// Poids de chaque activité selon l'humeur : triste → se couche ; heureux → joue et se balade
+export function actionWeights({ hunger, love }, { hasToys = true, calm = false } = {}) {
+  const sad = hunger < 35 || love < 35;
+  const happy = hunger > 75 && love > 75;
+  const w = sad
+    ? { walk: 1, lie: 6, sniff: 1, look: 1, play: 0, idle: 2 }
+    : happy
+      ? { walk: 4, lie: 1, sniff: 1, look: 1, play: 4, idle: 1 }
+      : { walk: 4, lie: 2, sniff: 2, look: 2, play: 2, idle: 2 };
+  if (!hasToys) w.play = 0;
+  if (calm) { w.walk = 0; w.play = 0; } // mouvements réduits demandés par le système
+  return w;
+}
+
+export function chooseAction(mood, opts, rnd = Math.random) {
+  const w = actionWeights(mood, opts);
+  const total = ACTIONS.reduce((s, a) => s + w[a], 0);
+  let r = rnd() * total;
+  for (const a of ACTIONS) { r -= w[a]; if (r < 0) return a; }
+  return "idle";
+}
+
+// Durée (s) d'une activité sur place
+export function durationOf(action, rnd = Math.random) {
+  const [min, max] = { lie: [7, 14], sniff: [1.6, 2.6], look: [2, 3.5], idle: [1.5, 3.5] }[action] ?? [2, 3];
+  return min + rnd() * (max - min);
+}
