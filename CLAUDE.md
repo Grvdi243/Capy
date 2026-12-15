@@ -39,6 +39,7 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - `src/screens/` : `Auth`, `Setup` (profil, liaison, choix, attente), `Home`, `Lesson` (explication, quiz, fin), `Duel` (carte de l'accueil + écran de jeu).
 - `src/components/` : `ui.tsx` (Screen, TopBar, Button, IconButton, Field, Card, Toast, LangSwitch, Coins), `PetStage` (un animal dans un cadre, `dispose` au démontage), `Tiles` (étiquettes, partagé quiz/duel), `Flag`.
 - `public/` : servi tel quel : `audio/`, `icons/`, `manifest.json`.
+- `design/` : sources de création, non publiées. `design/animaux/references/` : images de référence générées avec Higgsfield (variantes A/B par animal, `planche.jpg`). Toute génération liée au projet est enregistrée ici ; l'image choisie sert ensuite à produire le modèle 3D de l'app.
 - `js/animals.js` : les animaux 3D. Ajouter une espèce = un `MODELS.x()` + une entrée dans `SPECIES` + le check SQL `pets.species`.
 - `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, position de la corde).
 - `js/voice.js` : les voix.
