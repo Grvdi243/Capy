@@ -35,9 +35,11 @@
     }
     .screen { display: none; max-width: 480px; margin: 0 auto; flex-direction: column; gap: 14px; min-height: calc(100dvh - 40px); }
     .screen.active { display: flex; }
+    [hidden] { display: none !important; }
     h1 { font-size: 1.6rem; margin: 0; letter-spacing: -.5px; }
     h1 span { color: var(--yellow); }
-    .top { display: flex; justify-content: space-between; align-items: center; }
+    h2 { font-size: 1.3rem; margin: 0; text-align: center; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     button {
       font: inherit; border: none; cursor: pointer; color: var(--text);
       border-radius: 18px; padding: 16px; font-size: 1.1rem; font-weight: 700; transition: transform .08s;
@@ -46,38 +48,53 @@
     button:disabled { opacity: .5; }
     .pill { background: #ffffff14; padding: 8px 12px; font-size: .9rem; border-radius: 99px; }
     .primary { background: var(--yellow); color: #2a1b00; }
+    .secondary { background: var(--card); border: 2px solid #ffffff22; }
     .ghost { background: transparent; color: var(--muted); font-weight: 500; font-size: .95rem; }
     input {
       font: inherit; font-size: 1.1rem; width: 100%; padding: 14px 16px; border-radius: 14px;
       border: 2px solid #ffffff22; background: #00000033; color: var(--text); user-select: text; -webkit-user-select: text;
     }
+    form { display: grid; gap: 12px; }
     .center { text-align: center; }
     .muted { color: var(--muted); }
+    .spacer { flex: 1; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .learn-choice { background: var(--card); border: 2px solid #ffffff22; font-size: 1rem; }
+    .learn-choice.selected, .species-btn.selected { border-color: var(--yellow); background: #ffd23f22; }
 
-    /* Capybara */
-    #stage {
-      height: 42dvh; min-height: 260px; border-radius: 24px; position: relative;
-      background: linear-gradient(180deg, #2d1d5c 0%, #4a3585 100%);
-      overflow: hidden;
-    }
-    #stage canvas { width: 100%; height: 100%; display: block; }
+    /* Liaison */
+    #pair-code { font-size: 2.6rem; font-weight: 900; letter-spacing: 6px; text-align: center; color: var(--yellow); margin: 4px 0; user-select: text; -webkit-user-select: text; }
+    .divider { text-align: center; color: var(--muted); font-size: .9rem; }
+    #pair-input { text-transform: uppercase; text-align: center; letter-spacing: 4px; font-weight: 800; }
+
+    /* Scènes 3D */
+    .stage { border-radius: 24px; position: relative; overflow: hidden; background: linear-gradient(180deg, #2d1d5c 0%, #4a3585 100%); }
+    .stage canvas { width: 100%; height: 100%; display: block; }
+    #stage { height: 38dvh; min-height: 240px; }
+    #choose-stage { height: 40dvh; min-height: 260px; }
+    #partner-stage { width: 96px; height: 96px; border-radius: 18px; flex: none; }
     #pet-hint { position: absolute; bottom: 10px; width: 100%; text-align: center; font-size: .85rem; color: #ffffffaa; pointer-events: none; }
-    #status { font-size: 1.3rem; font-weight: 800; text-align: center; margin: 0; }
+    .species-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .species-btn { background: var(--card); border: 2px solid #ffffff22; font-size: .95rem; padding: 12px 6px; }
+
+    /* Accueil */
+    #my-status { font-size: 1.25rem; font-weight: 800; text-align: center; margin: 0; }
     .gauges { display: grid; gap: 8px; }
-    .gauge { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; font-weight: 700; font-size: .95rem; }
+    .gauge { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; font-weight: 700; font-size: .95rem; }
     .track { height: 14px; background: #ffffff1a; border-radius: 99px; overflow: hidden; }
     .fill { height: 100%; border-radius: 99px; transition: width .6s ease; }
     #belly-bar { background: var(--orange); }
     #love-bar { background: var(--pink); }
     .fill.low { animation: blink 1s infinite; }
     @keyframes blink { 50% { opacity: .45; } }
-    #level { text-align: center; color: var(--muted); font-size: .9rem; margin: 0; }
+    #coins { font-weight: 800; color: var(--yellow); }
+    #level { color: var(--muted); font-size: .9rem; }
+    #partner-card { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 20px; padding: 10px; border: 2px solid #ffffff14; }
+    #partner-status { font-weight: 700; margin: 0; }
+    #feed-title { margin: 4px 0 0; font-size: 1rem; color: var(--yellow); }
+    #deck-btn { background: var(--card); text-align: left; display: flex; flex-direction: column; gap: 2px; border: 2px solid #ffffff14; }
+    #deck-count { font-weight: 500; color: var(--muted); font-size: .85rem; }
     #events { list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: .85rem; display: grid; gap: 4px; }
-    #feed-title { margin: 6px 0 0; font-size: 1rem; color: var(--yellow); }
-    .deck-btn { background: var(--card); text-align: left; display: flex; align-items: center; gap: 14px; border: 2px solid #ffffff14; }
-    .deck-btn .flag { font-size: 2rem; }
-    .deck-btn small { display: block; font-weight: 500; color: var(--muted); font-size: .85rem; margin-top: 2px; }
-    #decks { display: grid; gap: 10px; }
     .heart { position: fixed; font-size: 1.8rem; pointer-events: none; transform: translate(-50%, -50%); animation: up 1s ease-out forwards; z-index: 10; }
     @keyframes up { to { margin-top: -90px; opacity: 0; transform: translate(-50%, -50%) scale(1.4); } }
 
@@ -92,61 +109,115 @@
     .choice { background: var(--card); border: 2px solid #ffffff14; font-size: 1.15rem; }
     .choice.good { background: var(--green); color: #00210f; }
     .choice.bad { background: var(--red); }
-
-    /* Fin */
     #e-score { font-size: 2.2rem; font-weight: 900; text-align: center; margin: 40px 0 0; }
-    #e-fed { font-size: 1.4rem; text-align: center; color: var(--yellow); font-weight: 800; }
-    .spacer { flex: 1; }
+    #e-fed { font-size: 1.5rem; text-align: center; color: var(--yellow); font-weight: 800; }
 
     #toast {
-      position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translate(-50%, 150%);
-      background: #000c; padding: 12px 16px; border-radius: 14px; max-width: 90vw; transition: transform .3s; z-index: 20;
+      position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translate(-50%, 200%);
+      background: #000d; padding: 12px 16px; border-radius: 14px; max-width: 90vw; transition: transform .3s; z-index: 20;
     }
     #toast.show { transform: translate(-50%, 0); }
   </style>
 </head>
 <body>
 
-  <!-- PRÉNOM (mode local) -->
-  <section id="name" class="screen">
+  <!-- INSCRIPTION / CONNEXION -->
+  <section id="auth" class="screen">
+    <div class="top"><span></span><button class="pill lang-btn"></button></div>
     <div class="spacer"></div>
     <h1 class="center">Mboté <span>¡Hola!</span></h1>
-    <p class="center muted" id="name-q"></p>
-    <input id="name-input" maxlength="20" autocomplete="off" />
-    <button class="primary" id="name-ok">OK</button>
+    <form id="auth-form">
+      <div id="auth-signup-only" style="display:grid;gap:12px">
+        <input id="auth-name" maxlength="20" autocomplete="given-name" />
+        <p class="center muted" id="learn-q" style="margin:4px 0 0"></p>
+        <div class="row">
+          <button type="button" class="learn-choice" data-learning="lingala" id="learn-lingala"></button>
+          <button type="button" class="learn-choice" data-learning="espagnol" id="learn-espagnol"></button>
+        </div>
+      </div>
+      <input id="auth-email" type="email" autocomplete="email" required />
+      <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required />
+      <button class="primary" id="auth-submit" type="submit"></button>
+    </form>
+    <button class="ghost" id="auth-switch"></button>
     <div class="spacer"></div>
   </section>
 
-  <!-- CONNEXION (mode partagé) -->
-  <section id="login" class="screen">
+  <!-- PROFIL (si le compte existe sans profil) -->
+  <section id="profile" class="screen">
     <div class="spacer"></div>
     <h1 class="center">Mboté <span>¡Hola!</span></h1>
-    <p class="center muted" id="login-title"></p>
-    <form id="login-form" style="display:grid;gap:12px">
-      <input id="login-email" type="email" autocomplete="email" required />
-      <input id="login-password" type="password" autocomplete="current-password" required />
-      <button class="primary" id="login-btn" type="submit"></button>
+    <form id="profile-form">
+      <input id="profile-name" maxlength="20" required placeholder="Prénom · Nombre" />
+      <div class="row">
+        <button type="button" class="learn-choice" data-learning="lingala">🇨🇩 Lingala</button>
+        <button type="button" class="learn-choice" data-learning="espagnol">🇪🇸 Español</button>
+      </div>
+      <button class="primary" id="profile-submit" type="submit">OK</button>
     </form>
     <div class="spacer"></div>
   </section>
 
-  <!-- ACCUEIL : Capy -->
+  <!-- LIAISON DES COMPTES -->
+  <section id="pair" class="screen">
+    <div class="top"><span></span><button class="pill lang-btn"></button></div>
+    <div class="spacer"></div>
+    <h2 id="pair-title"></h2>
+    <p class="center muted" id="pair-help"></p>
+    <div id="pair-code-box" class="center">
+      <p class="muted" id="pair-code-label"></p>
+      <p id="pair-code"></p>
+      <p class="muted" id="pair-waiting"></p>
+    </div>
+    <button class="primary" id="pair-create"></button>
+    <button class="secondary" id="pair-renew" hidden></button>
+    <p class="divider" id="pair-join-label"></p>
+    <input id="pair-input" maxlength="6" autocomplete="off" autocapitalize="characters" />
+    <button class="secondary" id="pair-join"></button>
+    <div class="spacer"></div>
+    <button class="ghost logout"></button>
+  </section>
+
+  <!-- CHOIX DE L'ANIMAL POUR L'AUTRE -->
+  <section id="choose" class="screen">
+    <h2 id="choose-title" style="margin-top:12px"></h2>
+    <div id="choose-stage" class="stage"></div>
+    <div class="species-row" id="choose-species"></div>
+    <div class="spacer"></div>
+    <button class="primary" id="choose-confirm"></button>
+  </section>
+
+  <!-- EN ATTENTE DE SON ANIMAL -->
+  <section id="waiting" class="screen">
+    <div class="spacer"></div>
+    <p class="center" style="font-size:4rem;margin:0">🎁</p>
+    <h2 id="waiting-text"></h2>
+    <div class="spacer"></div>
+    <button class="ghost logout"></button>
+  </section>
+
+  <!-- ACCUEIL -->
   <section id="home" class="screen">
     <div class="top">
       <h1>Mboté <span>¡Hola!</span></h1>
-      <button class="pill" id="lang"></button>
+      <span id="coins"></span>
+      <button class="pill lang-btn"></button>
     </div>
-    <div id="stage"><div id="pet-hint"></div></div>
-    <p id="status"></p>
+    <div id="stage" class="stage"><div id="pet-hint"></div></div>
+    <p id="my-status"></p>
     <div class="gauges">
       <div class="gauge"><span id="belly-label"></span><div class="track"><div class="fill" id="belly-bar"></div></div></div>
       <div class="gauge"><span id="love-label"></span><div class="track"><div class="fill" id="love-bar"></div></div></div>
     </div>
-    <p id="level"></p>
-    <ul id="events"></ul>
     <p id="feed-title"></p>
-    <div id="decks"></div>
-    <button class="ghost" id="logout" hidden></button>
+    <button id="deck-btn"><span id="deck-title"></span><span id="deck-count"></span></button>
+    <div id="partner-card">
+      <div id="partner-stage" class="stage"></div>
+      <p id="partner-status"></p>
+    </div>
+    <ul id="events"></ul>
+    <p class="center" id="level" style="margin:0"></p>
+    <button class="ghost logout"></button>
   </section>
 
   <!-- QUIZ -->
