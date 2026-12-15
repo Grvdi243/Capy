@@ -51,4 +51,29 @@ export const api = {
   pet: () => rpc("pet"),
   progress: () => rpc("get_progress"),
   completeLesson: (lesson, good, total) => rpc("complete_lesson", { p_lesson: lesson, p_good: good, p_total: total }),
+  createDuel: stake => rpc("create_duel", { p_stake: stake }),
+  acceptDuel: id => rpc("accept_duel", { p_id: id }),
+  declineDuel: id => rpc("decline_duel", { p_id: id }),
+  duelPoint: id => rpc("duel_point", { p_id: id }),
+  finishDuel: id => rpc("finish_duel", { p_id: id }),
 };
+
+// Canal temps réel PRIVÉ de la paire (policy sur realtime.messages, migration 003).
+// Presence : savoir si l'autre a l'app ouverte. Broadcast : prévenir l'autre (invite, start, point…).
+// Ce canal ne sert qu'à l'affichage : les pièces et le score officiel viennent des RPC.
+export async function joinPairChannel(topic, { onOnline, onMessage }) {
+  await client.realtime.setAuth(); // « Needed for Realtime Authorization » (doc Supabase Broadcast)
+  const { data } = await client.auth.getSession();
+  const me = data.session.user.id;
+  const ch = client.channel(topic, { config: { private: true, presence: { key: me } } });
+  ch.on("presence", { event: "sync" }, () => onOnline(Object.keys(ch.presenceState()).some(k => k !== me)))
+    .on("broadcast", { event: "*" }, msg => onMessage(msg.event, msg.payload || {}))
+    .subscribe(async (status, err) => {
+      if (status === "SUBSCRIBED") await ch.track({ at: Date.now() });
+      else if (err) console.warn("Realtime", status, err);
+    });
+  return {
+    send: (event, payload = {}) => ch.send({ type: "broadcast", event, payload }),
+    leave: () => client.removeChannel(ch),
+  };
+}
