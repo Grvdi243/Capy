@@ -5,7 +5,7 @@
 //  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, animal agrandi, boutique.
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, hasSession, joinPairChannel, signOut, type PairChannel } from '../lib/supabase'
+import { api, hasSession, joinPairChannel, onSignedOut, signOut, type PairChannel } from '../lib/supabase'
 import { TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress } from '../lib/types'
 
@@ -196,11 +196,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLoggedIn(false)
   }, [setView])
 
-  // Démarrage : une seule fois
+  // Démarrage : une seule fois. Sans réseau, on ne sait pas encore si on est connecté :
+  // on reste sur le chargement et on réessaie (2 s, 4 s… jusqu'à 15 s, ou dès que le réseau revient),
+  // au lieu d'envoyer sur l'écran de connexion une personne toujours connectée.
   useEffect(() => {
-    hasSession()
-      .then(ok => (ok ? afterLogin() : setLoggedIn(false)))
-      .catch(e => { fail(e); setLoggedIn(false) })
+    let timer: number | undefined
+    let stopped = false
+    let wait = 2000
+    const attempt = () => {
+      clearTimeout(timer)
+      if (stopped) return
+      hasSession().then(
+        ok => { if (!stopped) { stopped = true; if (ok) afterLogin(); else setLoggedIn(false) } },
+        () => { if (!stopped) { timer = window.setTimeout(attempt, wait); wait = Math.min(wait * 2, 15_000) } },
+      )
+    }
+    attempt()
+    window.addEventListener('online', attempt)
+    // Session vraiment terminée (refusée par le serveur) : retour propre à la connexion
+    const unsubscribe = onSignedOut(() => {
+      setView(null); setState(null); setPassed(new Set()); setLoggedIn(false)
+    })
+    return () => { stopped = true; clearTimeout(timer); window.removeEventListener('online', attempt); unsubscribe() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const screen: ScreenName = loggedIn === null ? 'loading' : screenOf(state, loggedIn)

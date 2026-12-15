@@ -3,7 +3,7 @@
 //  Toute la logique du jeu (jauges, pièces, liaison, duel) est côté serveur
 //  dans supabase/schema.sql ; ici on ne fait qu'appeler.
 // ============================================================
-import { createClient } from '@supabase/supabase-js'
+import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js'
 import type { GameState, LessonProgress } from './types'
 
@@ -15,9 +15,20 @@ export const FULL_BELLY = 90  // au-delà, il n'a plus faim (eat refuse)
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
+// true / false : connecté ou non. Lance une erreur si on ne peut pas le savoir (pas de réseau
+// au moment de renouveler le jeton) : la session reste enregistrée, il faut réessayer,
+// surtout pas afficher l'écran de connexion.
 export async function hasSession() {
-  const { data } = await supabase.auth.getSession()
-  return Boolean(data.session)
+  const { data, error } = await supabase.auth.getSession()
+  if (data.session) return true
+  if (error && isAuthRetryableFetchError(error)) throw error
+  return false
+}
+
+// Session vraiment terminée (jeton refusé par le serveur) : prévenir l'app
+export function onSignedOut(fn: () => void) {
+  const { data } = supabase.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') fn() })
+  return () => data.subscription.unsubscribe()
 }
 
 export async function signUp(email: string, password: string) {
@@ -32,8 +43,10 @@ export async function signIn(email: string, password: string) {
   if (error) throw error
 }
 
+// 'local' : seulement cet appareil (le défaut de Supabase, 'global', déconnecte aussi l'iPhone
+// quand on se déconnecte sur l'ordinateur)
 export async function signOut() {
-  await supabase.auth.signOut()
+  await supabase.auth.signOut({ scope: 'local' })
 }
 
 async function rpc<T = GameState>(fn: string, args?: Record<string, unknown>): Promise<T> {
