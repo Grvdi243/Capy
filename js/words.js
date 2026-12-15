@@ -8,70 +8,93 @@ export const DECKS = {
   lingala: {
     title: { es: "Aprender lingala", fr: "Lingala (pour elle)" },
     flag: "🇨🇩",
+    // Principe 80/20 : un petit noyau de mots très fréquents (-zala être,
+    // -linga vouloir/aimer, -kende aller, -yeba savoir, -yoka comprendre,
+    // wapi/nini/boni, te = négation) qui revient dans des phrases du quotidien.
+    // Sources : Lexilogos, Evaneos, Bright Hub, Wiktionary.
+    // ⚠️ = phrase d'usage courant absente de ces sources : à valider par Glady.
     words: [
+      // --- Saluer, prendre des nouvelles
       ["Mboté", "Hola"],
+      ["Sango nini ?", "¿Qué hay de nuevo?"],
+      ["Sango te", "Nada nuevo"],
+      ["Ndenge nini ?", "¿Qué tal va?"],
       ["Oza bien ?", "¿Estás bien?"],
-      ["Ozali kitoko", "Eres guapo / guapa"],
-      ["Kitoko", "Guapo / Guapa"],
-      ["Elengi", "Rico / Delicioso"],
-      ["Lipa", "Pan"],
-      ["Sanza", "Luna / Mes"], // corrigé : sánzá = lune (Wiktionary)
-
-      // --- Phrases (sources : Lexilogos ; ⚠️ = usage courant, à confirmer par Glady)
-      ["Losako", "¡Hola! (saludo)"],
-      ["Sango nini ?", "¿Qué tal?"],
-      ["Malamu", "Bien / Bueno"],
-      ["Melesi mingi", "Muchas gracias"],
-      ["Paladó", "Por favor"],
+      ["Ozali malamu ?", "¿Estás bien? (formal)"],
+      ["Ee, nazali malamu", "Sí, estoy bien"],
+      ["Ngai malamu, bongo yo ?", "Yo bien, ¿y tú?"],
+      ["Olalaki malamu ?", "¿Dormiste bien?"],
       ["Butu elamu", "Buenas noches"],
-      ["Nayoki", "Entiendo"],
-      ["Nayokite", "No entiendo"],
-      ["Nalingi yo", "Te quiero"], // ⚠️
-      ["Nazali malamu", "Estoy bien"], // ⚠️
-      ["Kende malamu", "Adiós (al que se va)"], // ⚠️
-      ["Tikala malamu", "Adiós (al que se queda)"], // ⚠️
-      ["Nkombo na yo nani ?", "¿Cómo te llamas?"], // ⚠️
-      ["Ozali wapi ?", "¿Dónde estás?"], // ⚠️
-      ["Ozali kosala nini ?", "¿Qué haces?"], // ⚠️
-      ["Nazali na nzala", "Tengo hambre"], // ⚠️
-      ["Nalingi kolia", "Quiero comer"], // ⚠️
-      ["Tokei", "¡Vámonos!"], // ⚠️
-      ["Moninga na ngai", "Mi amigo / Mi amiga"], // ⚠️
+      ["Tikala malamu", "Hasta luego (al que se queda)"],
+      ["Kende malamu", "Ve con cuidado (al que se va)"],
+      ["Tokomonana", "Nos vemos"],
 
-      // --- Mots (sources : Wiktionary « Lingala Swadesh list », Lexilogos)
-      ["Mama", "Mamá"],
-      ["Tata", "Papá"],
-      ["Mwasi", "Mujer"],
-      ["Mobali", "Hombre"],
-      ["Mwana", "Niño / Niña"],
-      ["Libonza", "Regalo"],
-      ["Moi", "Sol"],
+      // --- Politesse, se comprendre
+      ["Matondi mingi", "Muchas gracias"],
+      ["Limbisa ngai", "Perdón / Disculpa"],
+      ["Nayoki", "Entiendo"],
+      ["Nayoki te", "No entiendo"],
+      ["Nayebi te", "No sé"],
+      ["Okoki koloba malembe ?", "¿Puedes hablar más despacio?"],
+      ["Kombo na yo nani ?", "¿Cómo te llamas?"],
+      ["Kombo na ngai Glady", "Me llamo Glady"],
+
+      // --- Comment je me sens
+      ["Nazali na nzala", "Tengo hambre"],
+      ["Nazali na posa ya komela", "Tengo sed"],
+      ["Nalembi", "Estoy cansado / No me encuentro bien"],
+      ["Nasepeli mingi", "Estoy muy contento / contenta"], // ⚠️
+      ["Ezali elengi", "Está muy rico"],
+
+      // --- Amour (l'essentiel pour vous deux)
+      ["Nalingi yo", "Te quiero"], // ⚠️
+      ["Nalingi yo mingi", "Te quiero mucho"], // ⚠️
+      ["Bolingo na ngai", "Mi amor"], // ⚠️
+      ["Ozali kitoko", "Eres guapo / guapa"],
+      ["Nazali kokanisa yo", "Estoy pensando en ti"], // ⚠️
+
+      // --- Vouloir, aller, venir
+      ["Nalingi mai", "Quiero agua"],
+      ["Nalingi kolia", "Quiero comer"],
+      ["Nalingi kokende na ndako", "Quiero ir a casa"], // ⚠️ (ndako)
+      ["Okei wapi ?", "¿Adónde vas?"], // ⚠️
+      ["Nakei mosala", "Voy al trabajo"], // ⚠️
+      ["Nazali koya", "Ya voy / Estoy llegando"], // ⚠️
+      ["Yaka awa", "Ven aquí"], // ⚠️
+      ["Zela moke", "Espera un poco"], // ⚠️
+      ["Tokende", "¡Vámonos!"], // ⚠️
+
+      // --- Questions du quotidien
+      ["Ozali wapi ?", "¿Dónde estás?"],
+      ["Ozali kosala nini ?", "¿Qué estás haciendo?"], // ⚠️
+      ["Olie ?", "¿Has comido?"], // ⚠️
+      ["Talo boni ?", "¿Cuánto cuesta?"],
+      ["Ezali ntalo mingi !", "¡Es muy caro!"],
+      ["Benga ngai", "Llámame"], // ⚠️
+      ["Salisa ngai", "¡Ayúdame!"],
+
+      // --- Les petits mots qui reviennent partout
+      ["Ee", "Sí"],
+      ["Te", "No"],
+      ["Lelo", "Hoy"],
+      ["Lobi", "Mañana / Ayer"],
+      ["Sikoyo", "Ahora"], // ⚠️
+      ["Mingi", "Mucho"],
+      ["Moke", "Un poco"],
+      ["Malamu", "Bien"],
+      ["Mabe", "Mal"],
+      ["Malembe", "Despacio"],
+      ["Wapi ?", "¿Dónde?"],
+      ["Nini ?", "¿Qué?"],
+      ["Nani ?", "¿Quién?"],
+      ["Boni ?", "¿Cómo? / ¿Cuánto?"],
+      ["Ntango nini ?", "¿Cuándo?"],
+      ["Moninga", "Amigo / Amiga"],
+      ["Ndako", "Casa"], // ⚠️
+      ["Mosala", "Trabajo"],
+      ["Mbongo", "Dinero"],
       ["Mai", "Agua"],
-      ["Mbula", "Lluvia"],
-      ["Likolo", "Cielo"],
-      ["Butu", "Noche"],
-      ["Mokolo", "Día"],
-      ["Mbisi", "Pescado"],
-      ["Ndeke", "Pájaro"],
-      ["Mbwa", "Perro"],
-      ["Nyoka", "Serpiente"],
-      ["Kipekapeka", "Mariposa"],
-      ["Lombe", "Flor"],
-      ["Mbuma", "Fruta"],
-      ["Nzete", "Árbol"],
-      ["Pilipili", "Guindilla / Picante"],
-      ["Motema", "Corazón"],
-      ["Liso", "Ojo"],
-      ["Loboko", "Mano"],
-      ["Moko", "Uno"],
-      ["Mibale", "Dos"],
-      ["Misato", "Tres"],
-      ["Monene", "Grande"],
-      ["Moke", "Pequeño"],
-      ["Kolia", "Comer"],
-      ["Komela", "Beber"],
-      ["Kolala", "Dormir"],
-      ["Koyemba", "Cantar"],
+      ["Kitoko", "Guapo / Bonito"],
     ],
   },
 

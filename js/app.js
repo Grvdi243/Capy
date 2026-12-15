@@ -364,7 +364,12 @@ function nextQuestion() {
   const prompt = reverse ? translation : word;
   const answer = reverse ? word : translation;
   const side = reverse ? 0 : 1;
-  const others = shuffle(q.deck.words.map(w => w[side]).filter(x => x !== answer)).slice(0, 3);
+  // Leurres du même type que la réponse (phrase ou mot seul), sinon la bonne
+  // réponse se devine à sa longueur. Complété par n'importe quoi si trop peu.
+  const isPhrase = s => s.trim().includes(" ");
+  const pool = shuffle(q.deck.words.map(w => w[side]).filter(x => x !== answer));
+  const same = pool.filter(x => isPhrase(x) === isPhrase(answer));
+  const others = [...same, ...pool.filter(x => !same.includes(x))].slice(0, 3);
 
   setText("q-count", L.question(q.i + 1, q.questions.length));
   $("q-bar").style.width = `${(q.i / q.questions.length) * 100}%`;
