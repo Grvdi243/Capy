@@ -1,6 +1,6 @@
 // ============================================================
 //  Les animaux 3D (Three.js), modélisés en code avec des formes simples.
-//  API : createAnimal(container, { species, onStroke }) → { setMood, setGrowth, setSpecies, setPaused }
+//  API : createAnimal(container, { species, onStroke, shiftUp }) → { setMood, setGrowth, setSpecies, setPaused }
 //  MODELS et toon sont aussi utilisés par le terrain du duel (js/arena.js).
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
@@ -17,6 +17,9 @@ const tones = new Uint8Array([110, 180, 255]);
 const gradient = new THREE.DataTexture(tones, 3, 1, THREE.RedFormat);
 gradient.minFilter = gradient.magFilter = THREE.NearestFilter;
 gradient.needsUpdate = true;
+// Demi-largeur (unités 3D) à garder visible autour de l'animal adulte
+const FIT_HALF_WIDTH = 2.8;
+
 export const toon = color => new THREE.MeshToonMaterial({ color, gradientMap: gradient });
 
 const sphere = (r, color, scale = [1, 1, 1], pos = [0, 0, 0]) => {
@@ -148,7 +151,8 @@ export const MODELS = {
   },
 };
 
-export function createAnimal(container, { species = "capybara", onStroke } = {}) {
+// shiftUp : fraction de la hauteur dont on remonte l'image (place pour les jauges en bas du cadre)
+export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0 } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -156,8 +160,9 @@ export function createAnimal(container, { species = "capybara", onStroke } = {})
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-  camera.position.set(0, 2.2, 7.5);
-  camera.lookAt(0, 0.9, 0);
+  // Direction fixe ; la distance s'adapte à la largeur du cadre (voir resize)
+  const target = new THREE.Vector3(0, 0.9, 0);
+  const viewDir = new THREE.Vector3(0, 1.3, 7.5).normalize();
 
   scene.add(new THREE.HemisphereLight(0xfff3e0, 0x3b2a5c, 1.4));
   const sun = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -240,6 +245,13 @@ export function createAnimal(container, { species = "capybara", onStroke } = {})
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // Cadre étroit (portrait, carré) : on recule pour que l'animal tienne en largeur
+    const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const dist = Math.max(7.6, FIT_HALF_WIDTH / (halfH * camera.aspect));
+    camera.position.copy(target).addScaledVector(viewDir, dist);
+    camera.lookAt(target);
+    if (shiftUp) camera.setViewOffset(w, h, 0, h * shiftUp, w, h);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   };
   new ResizeObserver(resize).observe(container);

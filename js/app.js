@@ -293,30 +293,35 @@ async function onStroke(x, y) {
   try { route(await api.pet()); } catch (e) { fail(e); }
 }
 
+function setGauges(bellyId, loveId, pet) {
+  for (const [id, v] of [[bellyId, pet.hunger], [loveId, pet.love]]) {
+    $(id).style.width = `${v}%`;
+    $(id).classList.toggle("low", v < 35);
+  }
+}
+
 function renderHome(s) {
   const L = t();
   const p = s.my_pet;
   setText("coins", `🪙 ${s.me.coins}`);
   setText("my-status", `${L.myPet(p.species)} ${L.status[statusKey(p)]}`);
-  setText("belly-label", L.belly);
-  setText("love-label", L.love);
-  $("belly-bar").style.width = `${p.hunger}%`;
-  $("love-bar").style.width = `${p.love}%`;
-  $("belly-bar").classList.toggle("low", p.hunger < 35);
-  $("love-bar").classList.toggle("low", p.love < 35);
+  document.querySelectorAll(".belly-label").forEach(el => (el.textContent = L.belly));
+  document.querySelectorAll(".love-label").forEach(el => (el.textContent = L.love));
+  setGauges("belly-bar", "love-bar", p);
   setText("level", L.level(levelOf(p.xp)));
 
-  if (!mine) { mine = createAnimal($("stage"), { species: p.species, onStroke }); mine.species = p.species; }
+  if (!mine) { mine = createAnimal($("stage"), { species: p.species, onStroke, shiftUp: 0.1 }); mine.species = p.species; }
   if (mine.species !== p.species) { mine.setSpecies(p.species); mine.species = p.species; }
   mine.setMood({ hunger: p.hunger, love: p.love });
   mine.setGrowth(growthOf(p.xp));
 
-  // L'animal de l'autre : on ne voit que son état, pas de chiffres
+  // L'animal de l'autre : même cadre (jauges sans chiffres)
   const op = s.partner_pet;
-  $("partner-card").hidden = !op;
+  $("partner-gauges").hidden = !op;
   if (op) {
     setText("partner-status", `${L.theirPet(op.species, s.partner.name)} ${L.status[statusKey(op)]}`);
-    if (!theirs) { theirs = createAnimal($("partner-stage"), { species: op.species }); theirs.species = op.species; }
+    setGauges("partner-belly-bar", "partner-love-bar", op);
+    if (!theirs) { theirs = createAnimal($("partner-stage"), { species: op.species, shiftUp: 0.04 }); theirs.species = op.species; }
     if (theirs.species !== op.species) { theirs.setSpecies(op.species); theirs.species = op.species; }
     theirs.setMood({ hunger: op.hunger, love: op.love });
     theirs.setGrowth(growthOf(op.xp));
