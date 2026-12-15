@@ -137,14 +137,15 @@
     #duel-stakes button { flex: 1; }
     .duel-score { display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 8px; }
     .duel-score b { font-size: 2rem; color: var(--yellow); }
-    .tug { height: 14px; background: var(--pink); }
-    .tug > div { background: var(--green); width: 50%; }
+    #d-arena { height: 40dvh; min-height: 200px; flex-shrink: 0; }
     #d-timer { font-size: 1.2rem; color: var(--text); }
-    #d-count { text-align: center; font-size: 5rem; font-weight: 900; color: var(--yellow); margin: 40px 0; }
+    #d-count { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font-size: 5rem; font-weight: 900; color: var(--yellow); text-shadow: 0 4px 16px #0008; pointer-events: none; }
     #d-tiles { display: grid; gap: 14px; }
     #d-label { text-align: center; color: var(--muted); margin: 8px 0 0; }
     #d-prompt { text-align: center; font-size: 1.6rem; font-weight: 800; margin: 0; word-break: break-word; }
-    #de-result { text-align: center; font-size: 2rem; font-weight: 900; margin-top: 40px; }
+    #d-end { display: grid; gap: 10px; }
+    #d-end p { margin: 0; }
+    #de-result { text-align: center; font-size: 2rem; font-weight: 900; }
     #de-score, #de-coins { text-align: center; font-size: 1.5rem; font-weight: 800; color: var(--yellow); margin: 0; }
   </style>
 </head>
@@ -295,8 +296,7 @@
     <div class="duel-score">
       <span id="d-me"></span><b id="d-my-score">0</b><span>⚔️</span><b id="d-their-score">0</b><span id="d-them"></span>
     </div>
-    <div class="bar tug"><div id="d-tug"></div></div>
-    <p id="d-count"></p>
+    <div id="d-arena" class="stage"><p id="d-count"></p></div>
     <div id="d-tiles" hidden>
       <p id="d-label"></p>
       <p id="d-prompt"></p>
@@ -305,15 +305,13 @@
       <p id="d-solution"></p>
       <button class="primary" id="d-check"></button>
     </div>
-  </section>
-
-  <!-- FIN DU DUEL -->
-  <section id="duel-end" class="screen">
-    <p id="de-result"></p>
-    <p id="de-score"></p>
-    <p id="de-coins"></p>
-    <div class="spacer"></div>
-    <button class="primary" id="de-back"></button>
+    <!-- Fin du duel : à la place des questions, le terrain reste visible (animation de fin) -->
+    <div id="d-end" hidden>
+      <p id="de-result"></p>
+      <p id="de-score"></p>
+      <p id="de-coins"></p>
+      <button class="primary" id="de-back"></button>
+    </div>
   </section>
 
   <div id="toast"></div>

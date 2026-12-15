@@ -1,6 +1,7 @@
 // ============================================================
 //  Les animaux 3D (Three.js), modélisés en code avec des formes simples.
-//  API : createAnimal(container, { species, onStroke }) → { setMood, setGrowth, setSpecies }
+//  API : createAnimal(container, { species, onStroke }) → { setMood, setGrowth, setSpecies, setPaused }
+//  MODELS et toon sont aussi utilisés par le terrain du duel (js/arena.js).
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
@@ -16,7 +17,7 @@ const tones = new Uint8Array([110, 180, 255]);
 const gradient = new THREE.DataTexture(tones, 3, 1, THREE.RedFormat);
 gradient.minFilter = gradient.magFilter = THREE.NearestFilter;
 gradient.needsUpdate = true;
-const toon = color => new THREE.MeshToonMaterial({ color, gradientMap: gradient });
+export const toon = color => new THREE.MeshToonMaterial({ color, gradientMap: gradient });
 
 const sphere = (r, color, scale = [1, 1, 1], pos = [0, 0, 0]) => {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), toon(color));
@@ -47,7 +48,7 @@ function eyesOn(head, pos, r = 0.09) {
 }
 
 // ---------- Modèles : chacun renvoie { root, body, bodyScale, head, eyes, tail?, happyProp? } ----------
-const MODELS = {
+export const MODELS = {
   // "Un pain avec des pattes"
   capybara() {
     const FUR = 0xb07a45, DARK = 0x8a5a30, NOSE = 0x3a2618;
@@ -247,7 +248,7 @@ export function createAnimal(container, { species = "capybara", onStroke } = {})
   // ---------- Animation ----------
   const lerp = (a, b, t) => a + (b - a) * t;
 
-  renderer.setAnimationLoop(() => {
+  const loop = () => {
     const t = clock.getElapsedTime();
     const m = model;
     const petting = t < pettingUntil;
@@ -286,11 +287,14 @@ export function createAnimal(container, { species = "capybara", onStroke } = {})
     shadow.scale.set(1.3 * growth, 0.8 * growth, 1);
 
     renderer.render(scene, camera);
-  });
+  };
+  renderer.setAnimationLoop(loop);
 
   return {
     setMood(next) { mood = { ...mood, ...next }; },
     setGrowth(g) { growth = g; },
     setSpecies,
+    // Pause pendant le duel : une seule scène 3D animée à la fois (téléphones)
+    setPaused(p) { renderer.setAnimationLoop(p ? null : loop); },
   };
 }

@@ -6,6 +6,7 @@ import { COURSES } from "./lessons.js";
 import { buildSession, currentLesson, visibleLessons, isCorrectTiles, makeTiles, PASS_SCORE } from "./course.js";
 import { configured, init, signUp, signIn, signOut, api, joinPairChannel, PET_COOLDOWN_MS, FEED_PER_WORD, COINS_PER_WORD } from "./store.js";
 import { allowedStakes, duelPool, createDeck, tugPosition } from "./duel.js";
+import { createArena } from "./arena.js";
 import { createAnimal, SPECIES } from "./animals.js";
 
 const $ = id => document.getElementById(id);
@@ -377,7 +378,7 @@ function route(s) {
     setText("waiting-text", t().waitingPet(s.partner.name));
     return show("waiting");
   }
-  if (["quiz", "end", "lesson", "duel", "duel-end"].includes(current)) return renderHome(s); // ne pas interrompre
+  if (["quiz", "end", "lesson", "duel"].includes(current)) return renderHome(s); // ne pas interrompre
   renderHome(s);
   const d = s.duel;
   if (d?.status === "done" && !localStorage.getItem(`duel_seen_${d.id}`)) {
@@ -539,6 +540,7 @@ let channelGen = 0;       // change à la déconnexion
 let partnerOnline = false;
 let duel = null;          // duel en cours sur cet écran
 let duelLeft = null;      // id d'un duel quitté avec ✕ (ne pas y renvoyer)
+let arena = null;         // terrain 3D du tir à la corde (js/arena.js)
 
 function ensureChannel(s) {
   if (pairChannel || !s.duel_topic) return;
@@ -556,7 +558,11 @@ const notify = (event, payload) => pairChannel?.send?.(event, payload);
 
 function onDuelMessage(event, payload) {
   if (event === "point") {
-    if (duel && payload.id === duel.id) { duel.theirScore = Math.max(duel.theirScore, payload.score); renderDuelScores(); }
+    if (duel && payload.id === duel.id && payload.score > duel.theirScore) {
+      duel.theirScore = payload.score;
+      arena?.pull("them"); // son animal tire la corde
+      renderDuelScores();
+    }
     return;
   }
   if (event === "decline") toast(t().duelCancelled);
@@ -638,8 +644,16 @@ function startDuel(d) {
   setText("d-them", state.partner.name);
   setText("d-label", L.build);
   setText("d-timer", "");
-  renderDuelScores();
+  $("d-end").hidden = true;
   show("duel");
+  // Une seule scène 3D animée : on met en pause celles de l'accueil (et du choix de l'animal)
+  for (const a of [mine, theirs, chooser]) a?.setPaused(true);
+  arena?.dispose();
+  arena = createArena($("d-arena"), {
+    mine: { species: state.my_pet.species, growth: growthOf(state.my_pet.xp) },
+    theirs: { species: state.partner_pet.species, growth: growthOf(state.partner_pet.xp) },
+  });
+  renderDuelScores();
   duelTick();
 }
 
@@ -678,11 +692,13 @@ async function onDuelAnswer(ok) {
   setTimeout(() => { if (duel?.id === id && serverNow() < duel.endsAt) nextDuelSentence(); }, ok ? 1000 : 1500);
   if (!ok) return;
   duel.myScore++; // affichage immédiat ; la réponse du serveur fait foi
+  arena?.pull("me"); // mon animal tire la corde
   renderDuelScores();
   try {
     const d = await api.duelPoint(id);
     if (duel?.id !== id) return;
     duel.myScore = d.my_score;
+    if (d.their_score > duel.theirScore) arena?.pull("them");
     duel.theirScore = Math.max(duel.theirScore, d.their_score);
     renderDuelScores();
     notify("point", { id, score: d.my_score });
@@ -692,7 +708,7 @@ async function onDuelAnswer(ok) {
 function renderDuelScores() {
   setText("d-my-score", String(duel.myScore));
   setText("d-their-score", String(duel.theirScore));
-  $("d-tug").style.width = `${tugPosition(duel.myScore, duel.theirScore)}%`;
+  arena?.setTug((tugPosition(duel.myScore, duel.theirScore) - 50) / 45); // 50 % = égalité → 0
 }
 
 async function endDuel() {
@@ -706,7 +722,9 @@ async function endDuel() {
   setText("de-score", "");
   setText("de-coins", "");
   setText("de-back", L.back);
-  show("duel-end");
+  $("d-tiles").hidden = true; // le terrain reste visible pour l'animation de fin
+  $("d-count").hidden = true;
+  $("d-end").hidden = false;
   let d = null;
   // L'horloge du téléphone peut avoir un peu d'avance : on réessaie quelques secondes
   for (let i = 0; i < 6; i++) {
@@ -717,18 +735,25 @@ async function endDuel() {
   duel = null;
   if (d?.status !== "done") return setText("de-result", L.duelLater);
   localStorage.setItem(`duel_seen_${id}`, "1");
+  arena?.finish(d.result);
   setText("de-result", L.duelResult[d.result]);
   setText("de-score", `${d.my_score} – ${d.their_score}`);
   setText("de-coins", d.result === "win" ? `+${2 * d.stake} 🪙` : d.result === "draw" ? `↩ ${d.stake} 🪙` : `−${d.stake} 🪙`);
   refresh();
 }
 
-$("de-back").onclick = () => { show("home"); if (state) route(state); };
+function leaveDuelScreen() {
+  arena?.dispose();
+  arena = null;
+  for (const a of [mine, theirs]) a?.setPaused(false);
+  show("home");
+  if (state) route(state);
+}
+$("de-back").onclick = leaveDuelScreen;
 $("d-quit").onclick = () => {
   duelLeft = duel?.id ?? null; // les points marqués restent ; le duel se règle tout seul à la fin
   duel = null;
-  show("home");
-  if (state) route(state);
+  leaveDuelScreen();
 };
 
 // ---------------- Démarrage ----------------
@@ -749,7 +774,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && st
 let lastRefresh = Date.now();
 setInterval(() => {
   if (document.hidden || !state) return;
-  if (["quiz", "end", "choose", "lesson", "duel", "duel-end"].includes(current)) return;
+  if (["quiz", "end", "choose", "lesson", "duel"].includes(current)) return;
   // Invitation en attente : 5 s (au cas où un message temps réel se perd)
   const every = current === "home" && state.duel?.status !== "pending" ? 60_000 : 5_000;
   if (Date.now() - lastRefresh < every) return;

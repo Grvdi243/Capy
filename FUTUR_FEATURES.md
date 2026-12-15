@@ -4,9 +4,9 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 
 ---
 
-## ✅ ⚔️ Duel (livré, version 2D)
+## ✅ ⚔️ Duel
 - Défi en direct quand l'autre a l'app ouverte, mise 10/15/20 🪙, 60 s de phrases à reconstruire, le gagnant prend le pot.
-- **À venir :** les deux animaux face à face en 3D (une attaque mignonne par phrase réussie, l'autre recule).
+- ✅ Les deux animaux tirent à la corde sur un terrain 3D (chaque point = un coup de corde, le gagnant saute de joie).
 - Plus tard peut-être : revanche en un clic, historique des duels.
 
 ## 1. 🛍️ La boutique

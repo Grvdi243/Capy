@@ -7,7 +7,7 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 2. Liaison : A crée un code (6 caractères, usage unique, 15 min), B le saisit.
 3. Chacun choisit l'animal de l'autre (capybara, chat, chien). Le choix est définitif.
 4. Accueil : son animal (à caresser), ses jauges, ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision), et une carte avec l'animal de l'autre (« Le chat de Christina a faim »).
-5. Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire, le gagnant prend le pot.
+5. Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire. Écran coupé en deux : en haut, les deux animaux tirent à la corde (chaque point = un coup de corde), en bas les questions. Le gagnant prend le pot.
 
 ## Règles du jeu (côté serveur, `supabase/schema.sql`)
 - Ventre −2/h, amour −3/h (baisse linéaire calculée avec `now()` du serveur).
@@ -30,7 +30,8 @@ Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina
 - `js/app.js` : routage selon `get_state()`, i18n fr/es (la langue suit le profil : qui apprend le lingala → es), écran leçon, exercices (QCM, étiquettes, transformations), caresses.
 - `js/animals.js` : les animaux 3D. Ajouter une espèce = un `MODELS.x()` + une entrée dans `SPECIES` + le check SQL `pets.species`.
 - `js/store.js` : client Supabase, wrappers RPC et `joinPairChannel` (canal temps réel de la paire).
-- `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, barre « tir à la corde »).
+- `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, position de la corde).
+- `js/arena.js` : le terrain 3D du duel, en haut de l'écran : les deux animaux tirent à la corde (`setTug`, `pull`, `finish`, `dispose`). Réutilise `MODELS` de `animals.js`. Pendant le duel, les animaux de l'accueil sont en pause (`setPaused`) et le terrain est libéré en sortant (limite de contextes WebGL sur iPhone).
 - `js/lessons.js` : **le contenu des leçons** (clés `lingala` / `espagnol` = valeur de `profiles.learning`). Une leçon = une structure de phrase (principe 80/20) : explication dans la langue de l'apprenant, découpage, 8 à 12 phrases, transformations. Une phrase n'apparaît que dans une leçon ; ne jamais renommer un `id`.
 - **Lingala : une leçon n'est visible (`verified: true`) qu'après relecture de Glady.**
 - `js/course.js` : logique pure des leçons (session, étiquettes, leçon en cours), testée par `node --test tests/*.mjs` (Node 24 n'accepte plus `node --test tests/`).
