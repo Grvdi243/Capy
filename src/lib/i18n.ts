@@ -71,6 +71,8 @@ const fr = {
   spy: 'Espionner',
   spyWho: (s: Species, p: string) => `${({ capybara: 'le capybara', chat: 'le chat', chien: 'le chien' })[s]} de ${p}`,
   spyLive: 'En direct',
+  menu: 'Menu', close: 'Fermer', language: 'Langue',
+  hello: (n: string) => `Salut ${n} !`,
 }
 
 export type Texts = typeof fr
@@ -137,6 +139,8 @@ const es: Texts = {
   spy: 'Espiar',
   spyWho: (s, p) => `${({ capybara: 'el capibara', chat: 'el gato', chien: 'el perro' })[s]} de ${p}`,
   spyLive: 'En vivo',
+  menu: 'Menú', close: 'Cerrar', language: 'Idioma',
+  hello: n => `¡Hola, ${n}!`,
 }
 
 export const TEXTS: Record<Lang, Texts> = { fr, es }

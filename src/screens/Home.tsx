@@ -9,7 +9,7 @@ import { growthOf, levelOf, statusKey } from '../lib/game'
 import type { Pet } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, visibleLessons } from '../../js/course.js'
-import { Button, Screen, TopBar, cx } from '../components/ui'
+import { Screen, TopBar, cx } from '../components/ui'
 import { PetStage } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { PageHead } from './Games'
@@ -48,7 +48,7 @@ const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'h
 interface FloatingHeart { id: number; x: number; y: number }
 
 export function HomeScreen() {
-  const { t, state, route, fail, passed, logout, setView, partnerOnline } = useApp()
+  const { t, state, route, fail, passed, setView, partnerOnline } = useApp()
   const st = state!
   const me = st.me!
   const p = st.my_pet!
@@ -122,8 +122,6 @@ export function HomeScreen() {
           </button>
         )}
       </div>
-
-      <Button variant="ghost" onClick={logout}>{t.logout}</Button>
 
       <AnimatePresence>
         {hearts.map(h => (

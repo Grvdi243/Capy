@@ -23,6 +23,8 @@ export const SPECIES = {
 
 // Demi-largeur (unités 3D) à garder visible : le lieu de vie entier
 const FIT_HALF_WIDTH = 2.8;
+// Demi-hauteur à garder visible : dans un cadre bas (petit iPhone), on recule aussi
+const FIT_HALF_HEIGHT = 2.6;
 const HABITAT_WIDTH = 5.2;   // diamètre du diorama
 const ANIMAL_HEIGHT = 1.7;   // taille adulte (× croissance)
 const TOY_HEIGHT = 0.55;
@@ -223,9 +225,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Cadre étroit (portrait, carré) : on recule pour que le lieu de vie tienne en largeur
+    // Cadre étroit (portrait, carré) : on recule pour que le lieu de vie tienne en largeur ;
+    // cadre bas : pour qu'il tienne en hauteur
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(7.6, FIT_HALF_WIDTH / (halfH * camera.aspect));
+    const dist = Math.max(7.6, FIT_HALF_WIDTH / (halfH * camera.aspect), FIT_HALF_HEIGHT / halfH);
     camera.position.copy(target).addScaledVector(viewDir, dist);
     camera.lookAt(target);
     if (shiftUp) camera.setViewOffset(w, h, 0, h * shiftUp, w, h);

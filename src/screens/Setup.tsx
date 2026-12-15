@@ -46,7 +46,7 @@ function Waiting({ text }: { text: string }) {
 }
 
 export function PairScreen() {
-  const { t, state, route, logout } = useApp()
+  const { t, state, route } = useApp()
   const create = useAction()
   const join = useAction()
   const [code, setCode] = useState('')
@@ -79,7 +79,6 @@ export function PairScreen() {
         <Button type="submit" variant="secondary" loading={join.busy}>{t.join}</Button>
       </form>
       <Spacer />
-      <Button variant="ghost" onClick={logout}>{t.logout}</Button>
     </Screen>
   )
 }
@@ -114,7 +113,7 @@ export function ChooseScreen() {
 }
 
 export function WaitingScreen() {
-  const { t, state, logout } = useApp()
+  const { t, state } = useApp()
   return (
     <Screen>
       <TopBar />
@@ -124,7 +123,6 @@ export function WaitingScreen() {
       </div>
       <h2 className={s.title}>{t.waitingPet(state!.partner!.name)}</h2>
       <Spacer />
-      <Button variant="ghost" onClick={logout}>{t.logout}</Button>
     </Screen>
   )
 }

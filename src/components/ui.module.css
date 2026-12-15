@@ -2,19 +2,23 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  min-height: 100dvh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 24px);
+  padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px);
   overflow-x: clip; /* les motifs décoratifs ne créent jamais de défilement horizontal */
+  overflow-y: auto; /* seulement si l'écran dépasse (petit téléphone, leçon longue) */
+  overscroll-behavior: contain;
 }
+.screen > * { flex-shrink: 0; }
 .spacer { flex: 1; }
 
 /* ---------- Barre du haut ---------- */
 .topbar { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .brand { font-family: var(--font-display); font-size: 1.6rem; line-height: 1; color: var(--forest); white-space: nowrap; }
 .brand span { color: var(--tomato); }
+.topbar .iconBtn { width: 44px; height: 44px; }
 .topbarEnd { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
 /* Pièces : un jeton moutarde */
@@ -96,3 +100,27 @@
   background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--tomato);
   font-weight: 700;
 }
+
+/* ---------- Menu latéral ---------- */
+.menuLayer { position: fixed; inset: 0; z-index: 60; }
+.backdrop { position: absolute; inset: 0; background: #1c2a2266; }
+.drawer {
+  position: absolute; top: 0; bottom: 0; left: 0; width: min(82vw, 320px);
+  display: flex; flex-direction: column; gap: 20px;
+  padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px);
+  background: var(--paper); border-right: var(--border); box-shadow: var(--shadow-lg);
+}
+.drawerHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
+.drawerHello { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; color: var(--forest); }
+.drawerRow {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);
+  font-weight: 800;
+}
+.drawerItem {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px;
+  border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);
+  font-weight: 800; color: var(--tomato);
+  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
+}
+.drawerItem:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }

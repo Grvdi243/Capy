@@ -1,6 +1,8 @@
 // Composants de base, partagés par tous les écrans
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, useId } from 'react'
-import { motion } from 'motion/react'
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { AnimatePresence, motion } from 'motion/react'
+import { LogOut, Menu, X } from 'lucide-react'
 import { useApp } from '../app/context'
 import s from './ui.module.css'
 
@@ -54,16 +56,68 @@ export function Coins({ coins, label }: { coins: number; label: string }) {
   )
 }
 
+// Une fois connecté, le menu (en haut à gauche) remplace le choix de langue de la barre
 export function TopBar({ coins, brand = true }: { coins?: number; brand?: boolean }) {
-  const { t } = useApp()
+  const { t, state } = useApp()
+  const [open, setOpen] = useState(false)
+  const withMenu = Boolean(state)
   return (
     <header className={s.topbar}>
+      {withMenu && (
+        <IconButton label={t.menu} aria-expanded={open} onClick={() => setOpen(true)}>
+          <Menu size={22} strokeWidth={2.75} />
+        </IconButton>
+      )}
       {brand && <Brand />}
       <div className={s.topbarEnd}>
         {coins !== undefined && <Coins coins={coins} label={t.coins} />}
-        <LangSwitch />
+        {!withMenu && <LangSwitch />}
       </div>
+      {withMenu && <SideMenu open={open} onClose={() => setOpen(false)} />}
     </header>
+  )
+}
+
+// Menu latéral : glisse depuis la gauche, par-dessus l'écran (portail : hors des transformations de l'écran)
+function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t, state, logout } = useApp()
+  const closeBtn = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    closeBtn.current?.focus()
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div key="menu" className={s.menuLayer} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <div className={s.backdrop} onClick={onClose} />
+          <motion.nav
+            className={s.drawer} role="dialog" aria-modal="true" aria-label={t.menu}
+            initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+          >
+            <div className={s.drawerHead}>
+              <Brand />
+              <IconButton ref={closeBtn} label={t.close} onClick={onClose}><X size={22} strokeWidth={2.75} /></IconButton>
+            </div>
+            {state?.me && <p className={s.drawerHello}>{t.hello(state.me.name)}</p>}
+            <div className={s.drawerRow}>
+              <span>{t.language}</span>
+              <LangSwitch />
+            </div>
+            <div className={s.spacer} />
+            <button className={s.drawerItem} onClick={() => { onClose(); logout() }}>
+              <LogOut size={20} strokeWidth={2.5} aria-hidden /> {t.logout}
+            </button>
+          </motion.nav>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
   )
 }
 
@@ -85,9 +139,9 @@ export function Button({ variant = 'primary', loading, selected, className, chil
   )
 }
 
-export function IconButton({ label, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+export function IconButton({ label, className, children, ref, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; ref?: Ref<HTMLButtonElement> }) {
   return (
-    <button className={cx(s.iconBtn, className)} aria-label={label} title={label} {...rest}>
+    <button ref={ref} className={cx(s.iconBtn, className)} aria-label={label} title={label} {...rest}>
       {children}
     </button>
   )

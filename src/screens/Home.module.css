@@ -1,6 +1,6 @@
 /* ---------- Cadres des animaux ---------- */
-.myStage { height: 50dvh; min-height: 360px; max-height: 500px; }
-.spyStage { height: 62dvh; min-height: 380px; }
+/* Le cadre prend toute la hauteur restante de l'écran (rien ne dépasse sur iPhone) */
+.myStage, .spyStage { flex: 1 1 0; min-height: 240px; }
 
 .top, .bottom { position: absolute; left: 12px; right: 12px; }
 .top { top: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
