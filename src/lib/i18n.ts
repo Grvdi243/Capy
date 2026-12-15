@@ -4,7 +4,7 @@
 //  Les icônes sont dans l'interface (SVG) : pas d'emoji-icône dans les libellés.
 // ============================================================
 import { PASS_SCORE } from '../../js/course.js'
-import { FEED_PER_WORD, COINS_PER_WORD } from './supabase'
+import { COINS_PER_WORD, FOOD_GAIN } from './supabase'
 import type { Species } from './types'
 
 export type Lang = 'fr' | 'es'
@@ -31,7 +31,7 @@ const fr = {
   belly: 'Ventre', love: 'Amour',
   level: (n: number) => `Niveau ${n}`,
   petHint: 'Caresse-le du doigt',
-  feedTitle: 'Le nourrir en apprenant',
+  feedTitle: 'Apprendre, gagner des pièces',
   lessonOf: (i: number, n: number) => `Leçon ${i} / ${n}`,
   noLessons: 'Leçons en préparation…',
   start: "C'est parti !", check: 'Vérifier', build: 'Construis la phrase :', transform: 'Transforme',
@@ -41,9 +41,9 @@ const fr = {
   whatMeans: 'Que veut dire…', howSay: 'Comment on dit…',
   streak: (n: number) => `Série de ${n} !`,
   correct: (g: number, n: number) => `${g}/${n} bonnes réponses`,
-  fed: (n: number) => (n > 0 ? `+${n * FEED_PER_WORD} ventre · +${n * COINS_PER_WORD} pièces` : 'Rien à manger cette fois…'),
+  fed: (n: number) => (n > 0 ? `+${n * COINS_PER_WORD} pièces` : 'Pas de pièces cette fois…'),
   back: 'Retour',
-  evt: { feed: 'a appris et nourri son animal', pet: 'a fait un câlin à son animal', choose: 'a offert un animal', join: "a rejoint l'aventure" },
+  evt: { feed: 'a fait une leçon', pet: 'a fait un câlin à son animal', choose: 'a offert un animal', join: "a rejoint l'aventure", buy: 'a fait des achats', eat: 'a nourri son animal' },
   ago: (m: number) => (m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.floor(m / 60)} h` : `il y a ${Math.floor(m / 1440)} j`),
   activity: 'Activité',
   coins: 'pièces',
@@ -74,6 +74,17 @@ const fr = {
   menu: 'Menu', close: 'Fermer', language: 'Langue',
   enlarge: 'Agrandir', shrink: 'Réduire',
   hello: (n: string) => `Salut ${n} !`,
+  feedPet: 'Nourrir', shop: 'Boutique',
+  portions: (n: number) => `${n} portion${n > 1 ? 's' : ''} de croquettes`,
+  noFood: 'Plus de croquettes : passe à la boutique !',
+  notHungry: "Il n'a plus faim pour l'instant.",
+  shopFood: 'À manger', shopToys: 'Jouets',
+  lessonsPassed: (n: number) => `${n} leçon${n > 1 ? 's' : ''} réussie${n > 1 ? 's' : ''}`,
+  foodGain: `+${FOOD_GAIN} ventre la portion`,
+  stock: (q: number, m: number) => `${q} / ${m} en réserve`,
+  buy: 'Acheter', owned: 'À toi', full: 'Réserve pleine', rare: 'Rare',
+  unlockAfter: (n: number) => `Réussis ${n} leçon${n > 1 ? 's' : ''}`,
+  bought: (name: string) => `${name} : c'est à toi !`,
 }
 
 export type Texts = typeof fr
@@ -100,7 +111,7 @@ const es: Texts = {
   belly: 'Barriga', love: 'Amor',
   level: n => `Nivel ${n}`,
   petHint: 'Acarícialo con el dedo',
-  feedTitle: 'Aliméntalo aprendiendo',
+  feedTitle: 'Aprende y gana monedas',
   lessonOf: (i, n) => `Lección ${i} / ${n}`,
   noLessons: 'Lecciones en preparación…',
   start: '¡Vamos!', check: 'Comprobar', build: 'Construye la frase:', transform: 'Transforma',
@@ -110,9 +121,9 @@ const es: Texts = {
   whatMeans: '¿Qué significa…?', howSay: '¿Cómo se dice…?',
   streak: n => `¡Racha de ${n}!`,
   correct: (g, n) => `${g}/${n} correctas`,
-  fed: n => (n > 0 ? `+${n * FEED_PER_WORD} barriga · +${n * COINS_PER_WORD} monedas` : 'Nada que comer esta vez…'),
+  fed: n => (n > 0 ? `+${n * COINS_PER_WORD} monedas` : 'Sin monedas esta vez…'),
   back: 'Volver',
-  evt: { feed: 'aprendió y alimentó a su animal', pet: 'abrazó a su animal', choose: 'regaló un animal', join: 'se unió a la aventura' },
+  evt: { feed: 'hizo una lección', pet: 'abrazó a su animal', choose: 'regaló un animal', join: 'se unió a la aventura', buy: 'hizo compras', eat: 'alimentó a su animal' },
   ago: m => (m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h` : `hace ${Math.floor(m / 1440)} d`),
   activity: 'Actividad',
   coins: 'monedas',
@@ -143,6 +154,17 @@ const es: Texts = {
   menu: 'Menú', close: 'Cerrar', language: 'Idioma',
   enlarge: 'Ampliar', shrink: 'Reducir',
   hello: n => `¡Hola, ${n}!`,
+  feedPet: 'Alimentar', shop: 'Tienda',
+  portions: n => `${n} ${n > 1 ? 'porciones' : 'porción'} de croquetas`,
+  noFood: '¡Ya no hay croquetas: pasa por la tienda!',
+  notHungry: 'Por ahora no tiene hambre.',
+  shopFood: 'Comida', shopToys: 'Juguetes',
+  lessonsPassed: n => `${n} ${n === 1 ? 'lección aprobada' : 'lecciones aprobadas'}`,
+  foodGain: `+${FOOD_GAIN} barriga por porción`,
+  stock: (q, m) => `${q} / ${m} guardadas`,
+  buy: 'Comprar', owned: 'Es tuyo', full: 'Despensa llena', rare: 'Raro',
+  unlockAfter: n => `Aprueba ${n} ${n > 1 ? 'lecciones' : 'lección'}`,
+  bought: name => `${name}: ¡ya es tuyo!`,
 }
 
 export const TEXTS: Record<Lang, Texts> = { fr, es }

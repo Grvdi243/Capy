@@ -1,7 +1,8 @@
 // ============================================================
 //  Un animal 3D sur son lieu de vie, avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
-//        → { setMood, setGrowth, setSpecies, setPaused, dispose }
+//        → { setMood, setGrowth, setSpecies, setToys, eat, setPaused, dispose }
+//  Jouets : seulement ceux qu'on possède (achetés à la boutique, js/catalog.js), au plus 4.
 //  Le modèle est d'une seule pièce : il vit par ses déplacements et sa posture.
 //  Il se balade sur les endroits plats du diorama, se couche, renifle, regarde
 //  autour de lui et va jouer avec ses jouets (choix dans js/behavior.js, selon son humeur).
@@ -31,7 +32,7 @@ const TOY_HEIGHT = 0.55;
 const FACING = 0.45;         // l'animal regarde la caméra de trois quarts
 const PET_Z = 0.45;          // un peu en avant du centre : l'animal au premier plan
 
-// Place des jouets sur le diorama (x, z, rotation), devant et sur les côtés de l'animal
+// Place des jouets sur le diorama (x, z, rotation), devant et sur les côtés de l'animal, dans l'ordre d'achat
 const TOY_SPOTS = [
   [-1.55, 0.95, 0.6], [1.6, 0.85, -0.5], [-0.85, 1.75, -0.2], [0.95, 1.7, 0.9],
 ];
@@ -40,9 +41,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 /**
  * @param {HTMLElement} container
- * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: boolean, zoom?: number }} [options]
+ * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number }} [options]
  */
-export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: withToys = true, zoom = 1 } = {}) {
+export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], zoom = 1 } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -75,18 +76,23 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let floorY = 0;        // hauteur du sol sous l'animal
   let toys = [];         // { obj, baseY, hopAt, spin }
   let walkMap = null;    // où il peut marcher (js/behavior.js)
-  let loadId = 0;
+  let habitat = null;    // lieu de vie affiché
+  let heightAt = null;   // hauteur du décor en (x, z), mise en cache
+  let shownSpecies = null;
+  let loadId = 0, toyLoadId = 0;
 
   async function setSpecies(name) {
     const id = ++loadId;
     const sp = TOYS[name] ? name : "capybara";
-    const [habitat, animal, ...toyObjs] = await Promise.all([
+    const [hab, animal] = await Promise.all([
       placeModel(habitatPath(sp), { width: HABITAT_WIDTH }),
       placeModel(animalPath(sp), { height: ANIMAL_HEIGHT }),
-      ...(withToys ? TOYS[sp].map(t => placeModel(toyPath(sp, t), { height: TOY_HEIGHT })) : []),
     ]);
     if (id !== loadId) return; // une autre espèce a été demandée entre-temps
     world.clear();
+    toys = [];
+    habitat = hab;
+    shownSpecies = sp;
     world.add(habitat);
     floorY = groundAt(habitat, 0, PET_Z);
     pet = new THREE.Group();
@@ -95,7 +101,35 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pet.rotation.y = FACING;
     world.add(pet);
     shadow.position.set(0, floorY + 0.02, PET_Z);
-    toys = toyObjs.map((obj, i) => {
+    const heights = new Map();
+    heightAt = (x, z) => {
+      const k = `${x.toFixed(2)},${z.toFixed(2)}`;
+      if (!heights.has(k)) heights.set(k, groundAt(habitat, x, z));
+      return heights.get(k);
+    };
+    buildMap();
+    act = { kind: "idle", until: clock.getElapsedTime() + 1.5 };
+    await placeToys();
+  }
+
+  // Carte des endroits plats : les jouets posés sont réservés
+  function buildMap() {
+    walkMap = buildWalkMap(heightAt, {
+      floor: floorY, radius: 1.9, step: 0.25, clearance: 0.25,
+      blocked: (x, z) => toys.some(t => Math.hypot(t.obj.position.x - x, t.obj.position.z - z) < 0.45),
+    });
+  }
+
+  // Jouets possédés (noms de js/models3d.js TOYS), posés dans l'ordre sur TOY_SPOTS
+  async function placeToys() {
+    const id = ++toyLoadId;
+    const sp = shownSpecies;
+    if (!sp) return;
+    const names = toyNames.filter(t => TOYS[sp].includes(t)).slice(0, TOY_SPOTS.length);
+    const objs = await Promise.all(names.map(t => placeModel(toyPath(sp, t), { height: TOY_HEIGHT })));
+    if (id !== toyLoadId || sp !== shownSpecies) return;
+    for (const t of toys) world.remove(t.obj); // clones : ressources partagées, rien à libérer
+    toys = objs.map((obj, i) => {
       const [x, z, ry] = TOY_SPOTS[i];
       const baseY = groundAt(habitat, x, z);
       obj.position.set(x, baseY, z);
@@ -103,18 +137,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       world.add(obj);
       return { obj, baseY, hopAt: -10, spin: ry };
     });
-    // Carte des endroits plats (une fois par espèce) : hauteurs mises en cache, jouets réservés
-    const heights = new Map();
-    const heightAt = (x, z) => {
-      const k = `${x.toFixed(2)},${z.toFixed(2)}`;
-      if (!heights.has(k)) heights.set(k, groundAt(habitat, x, z));
-      return heights.get(k);
-    };
-    walkMap = buildWalkMap(heightAt, {
-      floor: floorY, radius: 1.9, step: 0.25, clearance: 0.25,
-      blocked: (x, z) => toys.some(t => Math.hypot(t.obj.position.x - x, t.obj.position.z - z) < 0.45),
-    });
-    act = { kind: "idle", until: clock.getElapsedTime() + 1.5 };
+    buildMap();
+    // Il allait vers un jouet qui n'est plus là, ou marchait sur une place désormais prise
+    if (act.kind === "walk" || act.kind === "play") act = { kind: "idle", until: clock.getElapsedTime() + 1 };
   }
   setSpecies(species);
 
@@ -132,6 +157,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const clock = new THREE.Clock();
   let moodEmoteAt = 4;    // prochaine bulle d'humeur (faim, tristesse, joie)
   let heartAt = 0;        // prochain cœur pendant une caresse
+  let yumAt = 0;          // après un repas : un cœur et un saut de joie
 
   // Saut en trois temps : se tasser, s'étirer en l'air, s'écraser à l'atterrissage → { y, sy }
   function jump(b, height = 0.3) {
@@ -268,6 +294,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         moodEmoteAt = t + (sad ? 5 : 8) + Math.random() * 5;
       }
       if (petting && t > heartAt) { emotes.heart(t); heartAt = t + 0.35; }
+      if (yumAt && t > yumAt) { yumAt = 0; emotes.show("heart", 1.4, t); bounceStart = t; moodEmoteAt = t + 6; }
 
       // ----- Ce que fait l'animal -----
       let want = heading;     // cap visé
@@ -349,6 +376,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     setMood(next) { mood = { ...mood, ...next }; },
     setGrowth(g) { growth = g; },
     setSpecies,
+    setToys(list) { toyNames = list; placeToys(); },
+    // On vient de lui donner à manger : il se tourne vers nous, mange (gamelle), puis saute de joie
+    eat() {
+      if (!pet) return;
+      const t = clock.getElapsedTime();
+      act = { kind: "attention", until: t + 3, emoted: true };
+      emotes.show("hungry", 1.3, t);
+      yumAt = t + 1.4;
+    },
     // Pause : une seule scène 3D animée à la fois sur téléphone
     setPaused(p) { renderer.setAnimationLoop(p ? null : loop); },
     // Libère tout quand l'écran disparaît (l'iPhone limite le nombre de contextes WebGL)

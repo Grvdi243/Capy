@@ -6,13 +6,16 @@
 1. Inscription : prénom + langue à apprendre + email/mot de passe (la confirmation d'email est désactivée dans Supabase).
 2. Liaison : A crée un code (6 caractères, usage unique, 15 min), B le saisit.
 3. Chacun choisit l'animal de l'autre (capybara, chat, chien). Le choix est définitif.
-4. Accueil : son animal (à caresser) sur son lieu de vie, dans un cadre qui contient aussi son statut (bulle), un bouton « agrandir » en haut à droite (vue `pet` : le cadre remplit l'écran, caméra rapprochée `zoom: 1.35`, bouton « réduire ») et ses jauges (une fine barre : icône + barre), ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision ; dans les exercices à étiquettes, on entend chaque mot et la phrase entière), puis deux tuiles côte à côte : **Jeux** (devient tomate « Christina te défie ! » quand une invitation arrive, point vert si l'autre est en ligne) et **Espionner** (caméra sur l'animal de l'autre, pastille tomate s'il a besoin d'attention).
-5. Espionner : écran plein du cadre de l'animal de l'autre (statut « Le chat de Christina a faim » + jauges compactes, sans chiffres, pastille « En direct »).
-6. Page Jeux : liste des jeux à deux (pour l'instant le duel, les suivants s'ajoutent ici). Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire. Écran coupé en deux : en haut, les deux animaux tirent à la corde (chaque point = un coup de corde), en bas les questions. Le gagnant prend le pot.
+4. Accueil : son animal (à caresser) sur son lieu de vie, dans un cadre qui contient aussi son statut (bulle), un bouton « agrandir » en haut à droite (vue `pet`, le mode « s'occuper » : le cadre remplit l'écran, caméra rapprochée `zoom: 1.35`, bouton « réduire », et à droite les boutons **Nourrir** (portions de croquettes en pastille ; s'il n'y en a plus → boutique) et **Boutique**) et ses jauges (une fine barre : icône + barre), ses pièces, la leçon en cours de SA langue (explication + 10 exercices, dont 3 en révision ; dans les exercices à étiquettes, on entend chaque mot et la phrase entière), puis deux tuiles côte à côte : **Jeux** (devient tomate « Christina te défie ! » quand une invitation arrive, point vert si l'autre est en ligne) et **Espionner** (caméra sur l'animal de l'autre, pastille tomate s'il a besoin d'attention).
+5. Boutique (vue `shop`, depuis l'animal agrandi) : croquettes et jouets de son espèce. Un jouet s'ouvre après N leçons réussies (cadenas « Réussis 4 leçons »), puis s'achète en pièces ; le plus cher est marqué « Rare ». Seuls les jouets achetés apparaissent autour de l'animal (et chez l'autre quand il espionne).
+6. Espionner : écran plein du cadre de l'animal de l'autre (statut « Le chat de Christina a faim » + jauges compactes, sans chiffres, pastille « En direct »).
+7. Page Jeux : liste des jeux à deux (pour l'instant le duel, les suivants s'ajoutent ici). Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire. Écran coupé en deux : en haut, les deux animaux tirent à la corde (chaque point = un coup de corde), en bas les questions. Le gagnant prend le pot.
 
 ## Règles du jeu (côté serveur, `supabase/schema.sql`)
 - Ventre −2/h, amour −3/h (baisse linéaire calculée avec `now()` du serveur).
-- Bonne réponse : +5 ventre, +1 xp, +2 pièces (plafond de 100 pièces/jour). Anti-spam : un repas toutes les 20 s.
+- Bonne réponse : +1 xp, +2 pièces (plafond de 100 pièces/jour), **plus de ventre** (`migrations/004_shop.sql`). Anti-spam : une récompense toutes les 20 s.
+- Nourriture : l'animal ne mange que ce qu'on achète. Croquettes : 10 pièces la portion, +25 ventre (`eat`), refusé à 90 de ventre ou plus, réserve plafonnée à 10 portions ; 3 portions offertes à l'arrivée de l'animal. Une leçon parfaite (20 pièces) nourrit l'animal pour la journée.
+- Boutique (`004_shop.sql`) : catalogue `shop_items` (prix, espèce, `need_lessons` = nombre de leçons réussies pour l'ouvrir, `max_qty`), possessions dans `inventory` ; achat par `buy_item` (débit atomique). Jouets : 30 / 50 / 80 / 300 (rare) pièces, ouverts après 1 / 2 / 4 / 6 leçons.
 - Caresse : +4 amour (+2 si ventre < 30, le « fossé émotionnel »), une caresse comptée toutes les 4 s.
 - Malade : ventre ou amour sous 20 depuis plus de 6 h (dérivé, sans cron).
 - Leçons : réussie à 8/10, la suivante s'ouvre (progression dans `lesson_progress`, RPC `get_progress` / `complete_lesson`).
@@ -36,10 +39,10 @@
 
 ## Structure
 - `index.html` + `src/main.tsx` : point d'entrée (polices, styles, `<App />`).
-- `src/app/context.tsx` : état serveur (`get_state`), langue, toast, leçons réussies, canal temps réel du couple. L'écran se déduit de l'état (pas de routeur) ; par-dessus l'accueil, une « vue » (`lesson`, `quiz`, `end`, `duel`, `games`, `spy`, `pet`). Les vues `games`, `spy` et `pet` sont « passives » (`isBusy`) : les rafraîchissements continuent et un duel `live` y ouvre la vue duel automatiquement, sauf s'il a été quitté. En sortant d'un duel, on revient sur la page Jeux.
+- `src/app/context.tsx` : état serveur (`get_state`), langue, toast, leçons réussies, canal temps réel du couple. L'écran se déduit de l'état (pas de routeur) ; par-dessus l'accueil, une « vue » (`lesson`, `quiz`, `end`, `duel`, `games`, `spy`, `pet`, `shop`). Les vues `games`, `spy`, `pet` et `shop` sont « passives » (`isBusy`) : les rafraîchissements continuent et un duel `live` y ouvre la vue duel automatiquement, sauf s'il a été quitté. En sortant d'un duel, on revient sur la page Jeux.
 - `src/App.tsx` : aiguillage des écrans avec transitions (`AnimatePresence`).
 - `src/lib/` : `supabase.ts` (client, wrappers RPC, `joinPairChannel`, constantes alignées avec le SQL), `i18n.ts` (textes fr/es ; qui apprend le lingala → es), `game.ts` (statut, niveau, croissance), `types.ts` (forme des réponses RPC).
-- `src/screens/` : `Auth`, `Setup` (profil, liaison, choix, attente), `Home` (accueil + `MyPetStage`, le cadre de mon animal à deux tailles, + `PetScreen` agrandi + `SpyScreen`, la caméra), `Games` (page Jeux + `PageHead`, en-tête avec retour), `Lesson` (explication, quiz, fin), `Duel` (carte du duel, affichée sur la page Jeux, + écran de jeu).
+- `src/screens/` : `Auth`, `Setup` (profil, liaison, choix, attente), `Home` (accueil + `MyPetStage`, le cadre de mon animal à deux tailles, + `PetScreen` agrandi + `SpyScreen`, la caméra), `Games` (page Jeux + `PageHead`, en-tête avec retour), `Shop` (boutique), `Lesson` (explication, quiz, fin), `Duel` (carte du duel, affichée sur la page Jeux, + écran de jeu).
 - `src/components/` : `ui.tsx` (Screen, TopBar, Button, IconButton, Field, Card, Toast, LangSwitch, Coins), `PetStage` (un animal dans un cadre, `dispose` au démontage), `Tiles` (étiquettes, partagé quiz/duel), `Flag`.
 - `public/` : servi tel quel : `audio/`, `icons/`, `manifest.json`.
 - `design/` : sources de création, non publiées. Toute génération liée au projet est enregistrée ici ; l'image choisie sert ensuite à produire le modèle 3D de l'app.
@@ -51,7 +54,9 @@
 - `public/models/` : modèles 3D (GLB, Higgsfield / Meshy v7, une texture JPEG chacun). Animaux : `capybara.glb`, `chat.glb`, `chien.glb` (10 000 triangles). Lieux de vie : `lieux/<espèce>.glb` (12 000 triangles). Jouets : `jouets/<espèce>-<jouet>.glb` (4 000 triangles). Allégés par `tools/optimize_models.mjs` : 5,5 Mo en tout (une scène complète ≈ 1,8 Mo).
 - `js/models3d.js` : chargement des GLB (une fois, puis clonés : ressources partagées marquées `userData.shared`), mise à l'échelle au sol (`placeModel`), hauteur du sol d'un diorama (`groundAt`), liste `TOYS` des jouets par espèce.
 - `js/behavior.js` : la « vie » de l'animal, logique pure testée (`tests/behavior.test.mjs`) : carte des endroits praticables d'un diorama (`buildWalkMap`, à partir des hauteurs du décor : pas sur le rocher, l'arbre, le coussin…), chemin dégagé, choix de l'activité selon l'humeur (`actionWeights`).
-- `js/animals.js` : `createAnimal` (animal + lieu de vie + jouets, option `toys: false` pour la carte de l'autre). Toucher un jouet le fait sauter et l'animal se tourne vers lui (pur spectacle, rien côté serveur). Places des jouets : `TOY_SPOTS`. Ajouter une espèce = `public/models/<espèce>.glb` + `lieux/<espèce>.glb` + ses jouets dans `TOYS` + une entrée dans `SPECIES` + le check SQL `pets.species`, puis `node tools/optimize_models.mjs`.
+- `js/animals.js` : `createAnimal` (animal + lieu de vie + jouets possédés : option `toys`, liste de noms de modèles, mise à jour par `setToys` ; `eat()` = réaction au repas : gamelle, puis cœur et saut). Toucher un jouet le fait sauter et l'animal se tourne vers lui (pur spectacle, rien côté serveur). Places des jouets : `TOY_SPOTS`. Ajouter une espèce = `public/models/<espèce>.glb` + `lieux/<espèce>.glb` + ses jouets dans `TOYS` + une entrée dans `SPECIES` + le check SQL `pets.species`, puis `node tools/optimize_models.mjs`.
+- `js/catalog.js` : catalogue de la boutique côté client (noms fr/es, image, modèle ; `shopStatus`, `ownedToys`). Mêmes id que la table SQL `shop_items` : `tests/shop.test.mjs` vérifie la correspondance, les modèles et les images. Ajouter un objet = une ligne dans `004_shop.sql` (et `schema.sql`) + une entrée ici (+ son image).
+- `tools/shop_images.mjs` : images de la boutique (`public/shop/<id>.webp`, 256 px) à partir de `design/jouets/decoupes/`.
 - `js/duel.js` : logique pure du duel (mises possibles, pioche des phrases, position de la corde).
 - `js/voice.js` : les voix.
   - **Où** : seulement dans l'exercice à étiquettes du quiz (mot au tap, bouton « écouter » de la phrase dès le début, phrase relue après « Vérifier », voix coupée mémorisée). Ni QCM, ni transformations, ni duel.
@@ -65,7 +70,7 @@
 - `js/course.js` : logique pure des leçons (session, étiquettes, leçon en cours), testée par `node --test tests/*.mjs` (Node 24 n'accepte plus `node --test tests/`).
 - `tools/check_lessons.mjs` : contrôle du contenu, à lancer après toute modification de `lessons.js`.
 - `config.js` : URL + clé publishable (publiques par conception).
-- `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP), progression des leçons comprise.** Sur la base existante, appliquer les fichiers de `supabase/migrations/` (additifs, relançables) : `002_lessons.sql`, `003_duel.sql`.
+- `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP), progression des leçons comprise.** Sur la base existante, appliquer les fichiers de `supabase/migrations/` (additifs, relançables) : `002_lessons.sql`, `003_duel.sql`, `004_shop.sql`. Une migration se teste localement contre un vrai Postgres (PGlite, avec `auth.uid()` simulé) avant d'être collée dans Supabase.
 - `tools/optimize_models.mjs` : allège les GLB (textures JPEG 1024 px, 512 px pour les jouets) depuis `design/*/glb-originaux/` (hors git) vers `public/models/`. À relancer après toute nouvelle génération 3D.
 - `tools/duel_smoke.mjs` : test de fumée des RPC du duel contre le vrai Supabase (~75 s ; `--setup` crée juste deux comptes reliés avec 10 🪙). Crée des comptes `mbote.test.duel…` à supprimer ensuite.
 
@@ -73,7 +78,7 @@
 - Tables : RLS activée sans policy et `REVOKE ALL` pour anon/authenticated. Aucun accès direct (vérifié : 42501).
 - Écritures et lectures uniquement via des RPC `security definer` + `auth.uid()` ; exécution réservée à `authenticated`.
 - La paire est limitée à 2 personnes par `unique (pair_id, slot)`, et le code est remis à NULL après usage (vérifié en test).
-- Les fonctions internes (`_pet_json`, `_decay`, `_duel_json`, `_close_duel`, `_settle_duels`) sont révoquées pour `authenticated` : Supabase leur donne EXECUTE par défaut, `revoke … from public` ne suffit pas.
+- Les fonctions internes (`_pet_json`, `_decay`, `_duel_json`, `_close_duel`, `_settle_duels`, `_lessons_passed`) sont révoquées pour `authenticated` : Supabase leur donne EXECUTE par défaut, `revoke … from public` ne suffit pas.
 - Realtime : canal **privé** `duel:<pair_id>`, seule policy RLS du projet (sur `realtime.messages`, via `_in_duel_topic`). « Allow public access » doit rester **désactivé** dans Realtime → Settings. Le canal ne sert qu'à l'affichage : pièces et scores passent par les RPC.
 - **Ne jamais mettre la clé `service_role`/secret dans le front.** Les textes utilisateur passent par `textContent`, jamais `innerHTML`.
 

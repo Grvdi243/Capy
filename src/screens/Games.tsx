@@ -5,12 +5,12 @@ import { IconButton, Screen, TopBar } from '../components/ui'
 import { DuelCard } from './Duel'
 import s from './Games.module.css'
 
-// En-tête commun des pages ouvertes depuis l'accueil (Jeux, caméra)
-export function PageHead({ title }: { title: string }) {
+// En-tête commun des pages ouvertes depuis l'accueil (Jeux, caméra, boutique) ; retour à l'accueil par défaut
+export function PageHead({ title, onBack }: { title: string; onBack?: () => void }) {
   const { t, setView } = useApp()
   return (
     <div className={s.head}>
-      <IconButton label={t.back} onClick={() => setView(null)}><ChevronLeft size={24} strokeWidth={2.75} /></IconButton>
+      <IconButton label={t.back} onClick={onBack ?? (() => setView(null))}><ChevronLeft size={24} strokeWidth={2.75} /></IconButton>
       <h1 className={s.title}>{title}</h1>
     </div>
   )

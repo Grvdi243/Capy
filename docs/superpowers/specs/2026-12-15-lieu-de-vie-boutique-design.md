@@ -1,6 +1,11 @@
 # Lieu de vie, boutique et nourriture achetée : conception
 
-Date : 2026-12-15. Statut : validé par Glady (brainstorming), relu par l'agent `devils-advocate`.
+Date : 2026-12-15. Statut : validé par Glady (brainstorming), relu par l'agent `devils-advocate`. Étapes 1 et 2 livrées le jour même (`supabase/migrations/004_shop.sql`).
+
+Précisions prises à l'implémentation :
+- Déblocage = **nombre de leçons réussies** (pas une leçon précise) : indépendant de la langue apprise.
+- Une seule table `inventory` (quantité) pour les consommables et les objets uniques (`max_qty = 1`) ; l'emplacement viendra à l'étape 3.
+- Premier catalogue : croquettes + les 4 jouets 3D déjà existants par espèce (30 / 50 / 80 / 300 pièces, ouverts après 1 / 2 / 4 / 6 leçons).
 
 ## Idée
 

@@ -1,0 +1,102 @@
+// Boutique : on dépense les pièces gagnées en apprenant. Prix et déblocage viennent du serveur
+// (get_state → shop) ; noms et images de js/catalog.js. On y arrive depuis l'animal agrandi.
+import { useState } from 'react'
+import { Check, Lock, Sparkles } from 'lucide-react'
+import { useApp } from '../app/context'
+import { api } from '../lib/supabase'
+import type { ShopItem } from '../lib/types'
+import { CATALOG, itemImage, shopStatus } from '../../js/catalog.js'
+import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
+import { PageHead } from './Games'
+import s from './Shop.module.css'
+
+const RARE_PRICE = 300
+
+// Une gamelle de croquettes, dessinée (pas d'emoji)
+function KibbleIcon() {
+  return (
+    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden>
+      <g stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round">
+        <circle cx="22" cy="30" r="7" fill="#b7793f" />
+        <circle cx="34" cy="26" r="7" fill="#9a6a3c" />
+        <circle cx="45" cy="31" r="7" fill="#b7793f" />
+        <circle cx="29" cy="35" r="6" fill="#c98a4f" />
+        <path d="M8 34h48c-2 14-11 20-24 20S10 48 8 34Z" fill="var(--tomato)" />
+      </g>
+    </svg>
+  )
+}
+
+function BuyButton({ item, name, short }: { item: ShopItem; name: string; short?: boolean }) {
+  const { t, state, route, fail, toast } = useApp()
+  const [busy, setBusy] = useState(false)
+  const st = state!
+  const qty = st.inventory?.find(i => i.id === item.id)?.qty ?? 0
+  const status = shopStatus(item, { coins: st.me!.coins, lessonsPassed: st.lessons_passed ?? 0, qty })
+
+  if (status === 'locked') {
+    return <span className={cx(s.tag, s.locked)}><Lock size={14} strokeWidth={2.75} aria-hidden /> {t.unlockAfter(item.need_lessons)}</span>
+  }
+  if (status === 'full') {
+    return <span className={cx(s.tag, s.owned)}><Check size={16} strokeWidth={3} aria-hidden /> {item.max_qty > 1 ? t.full : t.owned}</span>
+  }
+  const buy = () => {
+    setBusy(true)
+    api.buy(item.id)
+      .then(next => { route(next); toast(t.bought(name)) }, fail)
+      .finally(() => setBusy(false))
+  }
+  return (
+    <button className={s.buy} disabled={status === 'poor' || busy} aria-busy={busy || undefined} onClick={buy}
+      aria-label={`${t.buy} ${name} : ${item.price} ${t.coins}`}>
+      {!short && t.buy} <span className={cx(s.price, short && s.priceOnly)}><CoinIcon size={13} /> {item.price}</span>
+    </button>
+  )
+}
+
+export function ShopScreen() {
+  const { t, lang, state, setView } = useApp()
+  const st = state!
+  const items = st.shop ?? []
+  const food = items.filter(i => i.kind === 'food')
+  const toys = items.filter(i => i.kind === 'toy')
+  const nameOf = (id: string) => CATALOG[id]?.[lang] ?? id
+  const qtyOf = (id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
+
+  return (
+    <Screen>
+      <TopBar coins={st.me!.coins} />
+      <PageHead title={t.shop} onBack={() => setView({ kind: 'pet' })} />
+      <h2 className={s.section}>{t.shopFood}</h2>
+      {food.map(item => (
+        <div key={item.id} className={cx(s.card, s.foodCard)}>
+          <span className={s.foodIcon}><KibbleIcon /></span>
+          <span className={s.body}>
+            <span className={s.name}>{nameOf(item.id)}</span>
+            <span className={s.sub}>{t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
+          </span>
+          <BuyButton item={item} name={nameOf(item.id)} />
+        </div>
+      ))}
+
+      <h2 className={s.section}>
+        {t.shopToys}
+        <span className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</span>
+      </h2>
+      <div className={s.grid}>
+        {toys.map(item => {
+          const img = itemImage(item.id)
+          const locked = (st.lessons_passed ?? 0) < item.need_lessons
+          return (
+            <div key={item.id} className={cx(s.card, s.toyCard, locked && s.isLocked)}>
+              {item.price >= RARE_PRICE && <span className={s.rare}><Sparkles size={13} strokeWidth={2.75} aria-hidden /> {t.rare}</span>}
+              {img && <img className={s.toyImg} src={`${import.meta.env.BASE_URL}${img}`} alt="" width={56} height={56} />}
+              <span className={cx(s.name, s.toyName)}>{nameOf(item.id)}</span>
+              <BuyButton item={item} name={nameOf(item.id)} short />
+            </div>
+          )
+        })}
+      </div>
+    </Screen>
+  )
+}

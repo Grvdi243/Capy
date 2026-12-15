@@ -2,7 +2,7 @@
 //  État global de l'app : état serveur (get_state), langue, toast,
 //  leçons réussies, canal temps réel du couple.
 //  L'écran se déduit de l'état (pas de routeur). Par-dessus l'accueil,
-//  une « vue » : leçon, quiz, fin de quiz ou duel.
+//  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, animal agrandi, boutique.
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, hasSession, joinPairChannel, signOut, type PairChannel } from '../lib/supabase'
@@ -18,6 +18,7 @@ export type View =
   | { kind: 'games' }
   | { kind: 'spy' }
   | { kind: 'pet' }
+  | { kind: 'shop' }
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
 
@@ -63,8 +64,9 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
   return 'home'
 }
 
-// Jeux, caméra et animal agrandi sont « passifs » : on y laisse arriver les duels et les rafraîchissements
-const isBusy = (v: View | null) => Boolean(v && v.kind !== 'games' && v.kind !== 'spy' && v.kind !== 'pet')
+// Jeux, caméra, animal agrandi et boutique sont « passifs » : on y laisse arriver les duels et les rafraîchissements
+const PASSIVE = new Set<View['kind']>(['games', 'spy', 'pet', 'shop'])
+const isBusy = (v: View | null) => Boolean(v && !PASSIVE.has(v.kind))
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null)

@@ -9,8 +9,9 @@ import type { GameState, LessonProgress } from './types'
 
 // Constantes d'affichage : à garder alignées avec le SQL
 export const PET_COOLDOWN_MS = 4000
-export const FEED_PER_WORD = 5
 export const COINS_PER_WORD = 2
+export const FOOD_GAIN = 25   // une portion de croquettes : +25 ventre (eat)
+export const FULL_BELLY = 90  // au-delà, il n'a plus faim (eat refuse)
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
@@ -49,6 +50,8 @@ export const api = {
   choosePet: (species: string) => rpc('choose_pet', { p_species: species }),
   feed: (correct: number) => rpc('feed', { correct }),
   pet: () => rpc('pet'),
+  eat: () => rpc('eat'),
+  buy: (item: string) => rpc('buy_item', { p_item: item }),
   progress: () => rpc<LessonProgress[]>('get_progress'),
   completeLesson: (lesson: string, good: number, total: number) =>
     rpc<LessonProgress[]>('complete_lesson', { p_lesson: lesson, p_good: good, p_total: total }),

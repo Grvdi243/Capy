@@ -2,9 +2,9 @@
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Flame, Heart, Utensils, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, Flame, Heart, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp } from '../app/context'
-import { api, COINS_PER_WORD, FEED_PER_WORD } from '../lib/supabase'
+import { api, COINS_PER_WORD } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
 import { buildSession, currentLesson, visibleLessons } from '../../js/course.js'
 import { isMuted, phraseUrl, sayPhrase, setMuted, warm } from '../../js/voice.js'
@@ -80,7 +80,7 @@ export function QuizScreen() {
   const finish = (score: number) => {
     const total = questions.length
     setView({ kind: 'end', good: score, total, lessonId: lesson.id })
-    // Enregistrer la leçon, puis nourrir l'animal (l'écran de fin se met à jour tout seul)
+    // Enregistrer la leçon, puis gagner les pièces (l'écran de fin se met à jour tout seul)
     api.completeLesson(lesson.id, score, total).then(setProgress, fail)
       .then(() => api.feed(score)).then(route, fail)
   }
@@ -192,10 +192,7 @@ export function EndScreen({ good, total, lessonId }: { good: number; total: numb
       </div>
       <div className={s.rewards}>
         {good > 0 ? (
-          <>
-            <span className={s.reward}><Utensils size={18} strokeWidth={2.5} aria-hidden /> +{good * FEED_PER_WORD}</span>
-            <span className={s.reward}><CoinIcon size={16} /> +{good * COINS_PER_WORD}</span>
-          </>
+          <span className={s.reward}><CoinIcon size={16} /> +{good * COINS_PER_WORD}</span>
         ) : (
           <span className={s.reward}><Heart size={18} strokeWidth={2.5} aria-hidden /> {t.fed(0)}</span>
         )}

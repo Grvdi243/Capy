@@ -1,4 +1,4 @@
-// Forme des données renvoyées par les RPC (supabase/schema.sql + migrations/003_duel.sql)
+// Forme des données renvoyées par les RPC (supabase/schema.sql + migrations/003_duel.sql, 004_shop.sql)
 
 export type Learning = 'lingala' | 'espagnol'
 export type Species = 'capybara' | 'chat' | 'chien'
@@ -13,7 +13,7 @@ export interface Pet {
 
 export interface GameEvent {
   name: string
-  kind: 'feed' | 'pet' | 'choose' | 'join'
+  kind: 'feed' | 'pet' | 'choose' | 'join' | 'buy' | 'eat'
   species: Species | null
   created_at: string
   mine: boolean
@@ -34,6 +34,20 @@ export interface Duel {
   received_at?: number // ajouté côté client
 }
 
+// Un objet de la boutique (prix et déblocage décidés par le serveur ; noms dans js/catalog.js)
+export interface ShopItem {
+  id: string
+  kind: 'food' | 'toy'
+  price: number
+  need_lessons: number
+  max_qty: number
+}
+
+export interface InventoryLine {
+  id: string
+  qty: number
+}
+
 export interface GameState {
   me: { name: string; learning: Learning; coins: number } | null
   pair?: { code: string | null; code_expires_at: string | null } | null
@@ -44,6 +58,10 @@ export interface GameState {
   duel_topic?: string | null
   duel_max_stake?: number
   duel?: Duel | null
+  lessons_passed?: number
+  inventory?: InventoryLine[]
+  partner_toys?: string[]
+  shop?: ShopItem[]
 }
 
 export interface LessonProgress {

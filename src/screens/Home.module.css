@@ -22,6 +22,36 @@
 /* Bouton agrandir / réduire, en haut à droite du cadre (cliquable malgré la scène) */
 .zoom { pointer-events: auto; }
 
+/* ---------- Mode « s'occuper » (cadre agrandi) : colonne de boutons à droite ---------- */
+.actions {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  display: grid; gap: 14px;
+}
+/* Le cadre rend ce qui est posé sur la scène « transparent » au doigt (caresses) : les boutons, non */
+.action {
+  pointer-events: auto;
+  position: relative; display: grid; justify-items: center; gap: 4px; padding: 0;
+  background: none; border: 0; color: var(--ink);
+}
+.actionIcon {
+  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--card); border: var(--border); box-shadow: var(--shadow);
+  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
+}
+.feedAction .actionIcon { background: var(--sun); }
+.action:active .actionIcon { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.actionLabel {
+  padding: 1px 8px; border-radius: 99px; background: var(--card); border: var(--border);
+  font-size: .75rem; font-weight: 800; line-height: 1.4;
+}
+.badge {
+  position: absolute; top: -4px; right: -6px; min-width: 24px; height: 24px; padding: 0 6px;
+  border-radius: 99px; display: grid; place-items: center;
+  background: var(--forest); color: var(--paper); border: var(--border);
+  font-size: .8rem; font-weight: 800;
+}
+.badgeEmpty { background: var(--tomato); }
+
 /* Mon animal en grand : le cadre remplit l'écran */
 .bigScreen { gap: 0; }
 .bigStage { flex: 1 1 0; min-height: 0; }

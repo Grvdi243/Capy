@@ -1,0 +1,56 @@
+/* ---------- Boutique : des étiquettes de marché, en autocollants ---------- */
+.section {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-family: var(--font-display); font-size: 1.2rem; margin: 0 0 -8px 2px;
+}
+/* Ce qui ouvre les jouets : le nombre de leçons réussies */
+.lessons { font-family: var(--font-body); font-size: .8rem; font-weight: 800; color: var(--ink-soft); }
+
+.card {
+  position: relative; background: var(--card); border: var(--border);
+  border-radius: var(--radius-m); box-shadow: var(--shadow);
+}
+
+/* Croquettes : une ligne */
+.foodCard { display: flex; align-items: center; gap: 12px; padding: 8px 10px; }
+.foodIcon {
+  flex: none; width: 56px; height: 56px; border-radius: var(--radius-s);
+  display: grid; place-items: center; background: var(--sun-soft);
+}
+.body { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.name { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.15; }
+.sub { font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+
+/* Jouets : deux par ligne */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.toyCard { display: grid; justify-items: center; gap: 4px; padding: 8px; text-align: center; min-width: 0; }
+.toyName { max-width: 100%; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toyImg { width: 56px; height: 56px; border-radius: var(--radius-s); border: var(--border); object-fit: cover; }
+.isLocked .toyImg { filter: grayscale(.85) opacity(.6); }
+
+.rare {
+  position: absolute; top: -9px; right: -6px; display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 8px; border-radius: 99px; border: var(--border);
+  background: var(--rose); color: var(--card); font-size: .72rem; font-weight: 800;
+  transform: rotate(4deg);
+}
+
+/* Acheter : bouton autocollant moutarde ; état sans bouton : une étiquette */
+.buy {
+  flex: none; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 40px; padding: 6px 12px;
+  border: var(--border); border-radius: var(--radius-s); box-shadow: var(--shadow);
+  background: var(--sun); color: var(--ink); font-weight: 800; font-size: .9rem;
+  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), opacity .2s;
+}
+.buy:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.buy:disabled { opacity: .45; cursor: default; }
+.price { display: inline-flex; align-items: center; gap: 3px; padding-left: 8px; border-left: 2px solid var(--ink); }
+.priceOnly { padding-left: 0; border-left: 0; }
+
+.tag {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 4px 8px;
+  border-radius: var(--radius-s); font-size: .82rem; font-weight: 800; line-height: 1.2;
+}
+.locked { border: 2px dashed var(--ink-soft); color: var(--ink-soft); }
+.owned { background: var(--mint); color: var(--forest); border: var(--border); }

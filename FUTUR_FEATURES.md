@@ -12,6 +12,8 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 ## 1. 🛍️ La boutique et le lieu de vie à remplir (conçu le 15/12/2026)
 - **Conception validée** : `docs/superpowers/specs/2026-12-15-lieu-de-vie-boutique-design.md`. On reçoit l'animal en cadeau dans un lieu vide ; meubles, jouets et nourriture s'achètent ; le lieu reflète le niveau.
 - Étapes : 1. nourriture achetée → 2. boutique et inventaire → 3. lieux vides, meubles 3D à l'échelle, arrivée en cadeau → 4. déplacement à la Sims → 5. objets rares par exploits.
+- ✅ **Étapes 1 et 2 livrées** (`migrations/004_shop.sql`) : croquettes achetées, bouton Nourrir dans l'animal agrandi, boutique (croquettes + les 4 jouets 3D existants, ouverts par leçons réussies, un rare à 300). Les lieux de vie restent les dioramas meublés jusqu'à l'étape 3.
+- Prochaine : étape 3, qui commence par générer les références (lieux vides carrés, meubles) à faire choisir à Glady.
 - Idées d'origine ci-dessous (l'offre de cadeau à l'autre est reportée) :
 - Les pièces 🪙 gagnées au quiz (2 par bonne réponse, plafond 100/jour) servent à acheter des objets.
 - **D'abord pour son propre animal** : nourriture, accessoires, et plus tard son évolution.

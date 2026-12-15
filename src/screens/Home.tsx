@@ -1,16 +1,18 @@
 // Accueil : mon animal (à caresser, agrandissable) avec son statut et ses jauges dans le cadre,
 // la leçon en cours, puis deux tuiles : les jeux, et la caméra sur l'animal de l'autre.
+// Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Camera, Gamepad2, Hand, Heart, Maximize2, Minimize2, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Gamepad2, Hand, Heart, Maximize2, Minimize2, Store, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
-import { api, PET_COOLDOWN_MS } from '../lib/supabase'
+import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, statusKey } from '../lib/game'
-import type { Pet } from '../lib/types'
+import type { GameState, Pet } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, visibleLessons } from '../../js/course.js'
+import { FOOD, ownedToys } from '../../js/catalog.js'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
-import { PetStage } from '../components/PetStage'
+import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { PageHead } from './Games'
 import s from './Home.module.css'
@@ -47,11 +49,46 @@ const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'h
 
 interface FloatingHeart { id: number; x: number; y: number }
 
+const qtyOf = (st: GameState, id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
+const myToys = (st: GameState) => ownedToys((st.inventory ?? []).map(i => i.id), st.my_pet!.species)
+
+// Mode « s'occuper » : la colonne de boutons à droite du cadre agrandi
+function CareActions({ onEat, food }: { onEat: () => void; food: number }) {
+  const { t, setView } = useApp()
+  return (
+    <div className={s.actions}>
+      <button className={cx(s.action, s.feedAction)} onClick={onEat} aria-label={`${t.feedPet} (${t.portions(food)})`}>
+        <span className={s.actionIcon}><Utensils size={24} strokeWidth={2.5} aria-hidden /></span>
+        <span className={s.actionLabel}>{t.feedPet}</span>
+        <span className={cx(s.badge, food === 0 && s.badgeEmpty)} aria-hidden>{food}</span>
+      </button>
+      <button className={s.action} onClick={() => setView({ kind: 'shop' })}>
+        <span className={s.actionIcon}><Store size={24} strokeWidth={2.5} aria-hidden /></span>
+        <span className={s.actionLabel}>{t.shop}</span>
+      </button>
+    </div>
+  )
+}
+
 // Le cadre de mon animal (à caresser), sur l'accueil ou agrandi en plein écran.
 // Coin en haut à droite : agrandir / réduire.
 function MyPetStage({ big }: { big?: boolean }) {
-  const { t, state, route, fail, setView } = useApp()
+  const { t, state, route, fail, setView, toast } = useApp()
   const p = state!.my_pet!
+  const stage = useRef<PetStageHandle>(null)
+  const food = qtyOf(state!, FOOD)
+  const eating = useRef(false)
+
+  // Nourrir : une portion de croquettes (achetée), s'il a faim
+  const onEat = useCallback(() => {
+    if (eating.current) return
+    if (food === 0) { toast(t.noFood); setView({ kind: 'shop' }); return }
+    if (p.hunger >= FULL_BELLY) { toast(t.notHungry); return }
+    eating.current = true
+    api.eat()
+      .then(st => { stage.current?.eat(); route(st) }, fail)
+      .finally(() => { eating.current = false })
+  }, [food, p.hunger, t, toast, setView, route, fail])
 
   // Caresses : un cœur à chaque geste, mais le serveur ne compte qu'une caresse toutes les 4 s
   const [hearts, setHearts] = useState<FloatingHeart[]>([])
@@ -67,7 +104,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)}>
         <div className={s.top}>
           <p className={s.bubble}>{t.myPet(p.species)} {t.status[statusKey(p)]}</p>
           <IconButton
@@ -77,6 +114,7 @@ function MyPetStage({ big }: { big?: boolean }) {
             {big ? <Minimize2 size={22} strokeWidth={2.75} /> : <Maximize2 size={22} strokeWidth={2.75} />}
           </IconButton>
         </div>
+        {big && <CareActions onEat={onEat} food={food} />}
         <div className={s.bottom}>
           {p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Gauges pet={p} compact />
@@ -176,7 +214,7 @@ export function SpyScreen() {
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (
-        <PetStage className={s.spyStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={false}>
+        <PetStage className={s.spyStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(state!.partner_toys ?? [], op.species)}>
           <div className={s.top}>
             <p className={s.bubble}>{t.theirPet(op.species, partner)} {t.status[statusKey(op)]}</p>
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
