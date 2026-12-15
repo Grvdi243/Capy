@@ -519,3 +519,8 @@ revoke all on function public._duel_json(uuid), public._close_duel(uuid), public
   public.duel_point(uuid), public.finish_duel(uuid) from public, anon;
 grant execute on function public.create_duel(int), public.accept_duel(uuid), public.decline_duel(uuid),
   public.duel_point(uuid), public.finish_duel(uuid), public._in_duel_topic(text) to authenticated;
+
+-- Les fonctions internes ne sont appelées que par les RPC (security definer) : Supabase accorde
+-- EXECUTE à authenticated par défaut, on le retire (y compris pour _pet_json / _decay, d'avant le duel).
+revoke all on function public._duel_json(uuid), public._close_duel(uuid), public._settle_duels(uuid),
+  public._pet_json(uuid), public._decay(real, timestamptz, real) from authenticated;

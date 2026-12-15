@@ -227,6 +227,7 @@ document.querySelectorAll(".logout").forEach(b => (b.onclick = async () => {
   await signOut();
   pairChannel?.leave?.();
   pairChannel = null;
+  channelGen++; // un canal encore en cours de connexion sera fermé à son arrivée
   partnerOnline = false;
   state = null;
   passed = new Set();
@@ -353,6 +354,7 @@ async function loadProgress() {
 
 function route(s) {
   state = s;
+  if (s.duel && !s.duel.received_at) s.duel.received_at = Date.now(); // pour corriger server_now si on reroute plus tard
   // Par défaut, la langue suit le profil : qui apprend le lingala parle espagnol
   if (s.me && !localStorage.getItem("lang")) {
     lang = s.me.learning === "lingala" ? "es" : "fr";
@@ -383,7 +385,9 @@ function route(s) {
     toast(`${t().duelResult[d.result]} ${d.my_score} – ${d.their_score}`);
   }
   // Un duel vient de démarrer (accepté par l'autre) : on y va, sauf si on l'a quitté exprès
-  if (d?.status === "live" && d.id !== duelLeft && Date.parse(d.ends_at) > Date.parse(d.server_now)) return startDuel(d);
+  if (d?.status === "live" && d.id !== duelLeft && Date.parse(d.ends_at) > Date.parse(d.server_now) + (Date.now() - d.received_at)) {
+    return startDuel(d);
+  }
   show("home");
 }
 
@@ -531,6 +535,7 @@ $("q-quit").onclick = () => { show("home"); if (state) route(state); };
 // ---------------- Duel ----------------
 // Le canal temps réel ne fait que prévenir : à chaque message, on relit l'état serveur.
 let pairChannel = null;   // { send, leave } une fois connecté
+let channelGen = 0;       // change à la déconnexion
 let partnerOnline = false;
 let duel = null;          // duel en cours sur cet écran
 let duelLeft = null;      // id d'un duel quitté avec ✕ (ne pas y renvoyer)
@@ -538,10 +543,14 @@ let duelLeft = null;      // id d'un duel quitté avec ✕ (ne pas y renvoyer)
 function ensureChannel(s) {
   if (pairChannel || !s.duel_topic) return;
   pairChannel = {}; // connexion en cours
+  const gen = channelGen;
   joinPairChannel(s.duel_topic, {
     onOnline: on => { partnerOnline = on; if (state && current === "home") renderDuelCard(state); },
     onMessage: onDuelMessage,
-  }).then(ch => (pairChannel = ch), e => { pairChannel = null; fail(e); });
+  }).then(
+    ch => { if (gen !== channelGen) return ch.leave(); pairChannel = ch; },
+    e => { if (gen === channelGen) pairChannel = null; fail(e); },
+  );
 }
 const notify = (event, payload) => pairChannel?.send?.(event, payload);
 
@@ -585,21 +594,27 @@ function renderDuelCard(s) {
 }
 
 async function createDuel(stake) {
-  await api.createDuel(stake);
+  try { await api.createDuel(stake); } catch (e) {
+    await refresh(); // ex. les deux se défient en même temps : on affiche l'invitation de l'autre
+    if (/duels_one_active_idx/.test(e.message)) return;
+    throw e;
+  }
   notify("invite");
   await refresh();
   setTimeout(refresh, 31_000); // l'invitation expire au bout de 30 s
 }
 
 async function acceptDuel(d) {
-  const live = await api.acceptDuel(d.id);
+  let live;
+  try { live = await api.acceptDuel(d.id); } catch (e) { await refresh(); throw e; }
+  live.received_at = Date.now();
   notify("start");
   startDuel(live);
 }
 
 async function declineDuel(d) {
-  await api.declineDuel(d.id);
-  notify("decline");
+  const after = await api.declineDuel(d.id);
+  if (after?.status === "declined") notify("decline"); // sinon l'autre a déjà accepté : le duel est lancé
   await refresh();
 }
 
@@ -609,7 +624,7 @@ function startDuel(d) {
   const L = t();
   duel = {
     id: d.id,
-    offset: Date.parse(d.server_now) - Date.now(), // décalage entre l'horloge du téléphone et celle du serveur
+    offset: Date.parse(d.server_now) - (d.received_at ?? Date.now()), // décalage horloge téléphone / serveur
     startsAt: Date.parse(d.starts_at),
     endsAt: Date.parse(d.ends_at),
     myScore: d.my_score,
@@ -671,7 +686,7 @@ async function onDuelAnswer(ok) {
     duel.theirScore = Math.max(duel.theirScore, d.their_score);
     renderDuelScores();
     notify("point", { id, score: d.my_score });
-  } catch (e) { fail(e); }
+  } catch (e) { if (duel?.id === id && !duel.finished) fail(e); } // après la fin, le refus est normal
 }
 
 function renderDuelScores() {
@@ -686,6 +701,7 @@ async function endDuel() {
   duel.locked = true;
   const L = t();
   const id = duel.id;
+  duelLeft = id; // ne jamais y revenir, même depuis un état pas encore rafraîchi
   setText("de-result", L.duelFinishing);
   setText("de-score", "");
   setText("de-coins", "");
