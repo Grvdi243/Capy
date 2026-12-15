@@ -21,7 +21,7 @@ const T = {
     createCode: "Créer un code", joinCode: "J'ai un code", join: "Rejoindre", codePh: "CODE",
     yourCode: "Ton code (valable 15 min) :", waitingPartner: "En attente de ton/ta partenaire…", newCode: "Nouveau code",
     chooseTitle: p => `Choisis l'animal dont ${p} va prendre soin`,
-    give: (p, s) => `Offrir ${s} à ${p} 🎁`,
+    give: (p, s) => `Offrir ${({ capybara: "un capybara", chat: "un chat", chien: "un chien" }[s])} à ${p} 🎁`,
     waitingPet: p => `${p} est en train de choisir ton animal… 🎁`,
     myPet: s => ({ capybara: "Ton capybara", chat: "Ton chat", chien: "Ton chien" }[s]),
     theirPet: (s, p) => `${({ capybara: "Le capybara", chat: "Le chat", chien: "Le chien" }[s])} de ${p}`,
@@ -51,7 +51,7 @@ const T = {
     createCode: "Crear un código", joinCode: "Tengo un código", join: "Unirme", codePh: "CÓDIGO",
     yourCode: "Tu código (válido 15 min):", waitingPartner: "Esperando a tu pareja…", newCode: "Nuevo código",
     chooseTitle: p => `Elige el animal que ${p} va a cuidar`,
-    give: (p, s) => `Regalar ${s} a ${p} 🎁`,
+    give: (p, s) => `Regalar ${({ capybara: "un capibara", chat: "un gato", chien: "un perro" }[s])} a ${p} 🎁`,
     waitingPet: p => `${p} está eligiendo tu animal… 🎁`,
     myPet: s => ({ capybara: "Tu capibara", chat: "Tu gato", chien: "Tu perro" }[s]),
     theirPet: (s, p) => `${({ capybara: "El capibara", chat: "El gato", chien: "El perro" }[s])} de ${p}`,
@@ -226,7 +226,7 @@ function renderChoose(s) {
     b.onclick = () => { chosen = key; chooser.setSpecies(key); renderChoose(s); };
     box.appendChild(b);
   }
-  setText("choose-confirm", L.give(s.partner.name, `${SPECIES[chosen].emoji} ${SPECIES[chosen][lang].toLowerCase()}`));
+  setText("choose-confirm", L.give(s.partner.name, chosen));
 }
 $("choose-confirm").onclick = () => busy($("choose-confirm"), async () => route(await api.choosePet(chosen)));
 
@@ -304,6 +304,11 @@ let state = null;
 
 function route(s) {
   state = s;
+  // Par défaut, la langue suit le profil : qui apprend le lingala parle espagnol
+  if (s.me && !localStorage.getItem("lang")) {
+    lang = s.me.learning === "lingala" ? "es" : "fr";
+    localStorage.setItem("lang", lang);
+  }
   applyStaticTexts();
   if (!s.me) {
     // Compte créé mais profil pas encore enregistré

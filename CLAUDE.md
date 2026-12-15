@@ -1,41 +1,48 @@
 # Mboté Hola : CLAUDE.md
 
-Une app pour apprendre les langues à deux : Glady apprend l'espagnol, sa copine apprend le lingala. Ils prennent soin ensemble d'un capybara 3D partagé, « Capy ». Le projet est **vibecodé** : Claude écrit le code, Glady teste et décide.
+Une app pour apprendre les langues à deux : Glady apprend l'espagnol, Christina apprend le lingala. **Chacun choisit l'animal dont l'autre prendra soin.** On voit la progression de l'autre à travers l'état de son animal, sans score. Le projet est **vibecodé** : Claude écrit le code, Glady teste et décide.
 
-## Principe de jeu
-- **Apprendre = nourrir** : chaque bonne réponse au quiz donne +5 au ventre et +1 xp.
-- **Caresser = amour** : glisser le doigt sur Capy donne +4 amour, ou seulement +2 s'il a faim (le « fossé émotionnel »). Une caresse compte au maximum toutes les 4 s.
-- Les jauges baissent avec le temps : ventre −2/h, amour −3/h.
-- Capy grandit avec l'xp (échelle de 0.8 à 1.25). La mandarine sur sa tête apparaît quand ventre et amour sont tous les deux > 75.
-- Les règles sont dupliquées dans `js/store.js` (`RULES`) et `supabase/schema.sql`. **Toute modification doit être faite dans les deux.**
+## Parcours
+1. Inscription : prénom + langue à apprendre + email/mot de passe (la confirmation d'email est désactivée dans Supabase).
+2. Liaison : A crée un code (6 caractères, usage unique, 15 min), B le saisit.
+3. Chacun choisit l'animal de l'autre (capybara, chat, chien). Le choix est définitif.
+4. Accueil : son animal (à caresser), ses jauges, ses pièces, le quiz de SA langue, et une carte avec l'animal de l'autre (« Le chat de Christina a faim »).
+
+## Règles du jeu (côté serveur, `supabase/schema.sql`)
+- Ventre −2/h, amour −3/h (baisse linéaire calculée avec `now()` du serveur).
+- Bonne réponse : +5 ventre, +1 xp, +2 pièces (plafond de 100 pièces/jour). Anti-spam : un repas toutes les 20 s.
+- Caresse : +4 amour (+2 si ventre < 30, le « fossé émotionnel »), une caresse comptée toutes les 4 s.
+- Malade : ventre ou amour sous 20 depuis plus de 6 h (dérivé, sans cron).
+- Croissance de l'animal : échelle 0.8 → 1.25 selon l'xp ; niveau = 1 + xp/20.
+- Les constantes d'affichage côté client (`js/store.js`) doivent rester alignées avec le SQL.
 
 ## Stack
 - PWA statique en HTML/CSS/JS vanilla, avec des modules ES. Pas de build, pas de service worker (choix volontaire, pour éviter les bugs de cache).
-- **Three.js 0.170** via CDN jsdelivr et `importmap` (`index.html`). Le capybara est modélisé en code (`js/capybara.js`), avec `MeshToonMaterial`.
-- **Supabase** (supabase-js v2 via CDN, import dynamique) pour partager Capy. Si `config.js` est vide, l'app passe en **mode local** (localStorage).
+- **Three.js 0.170** via CDN jsdelivr et `importmap`. Animaux modélisés en code dans `js/animals.js` (`MODELS.capybara/chat/chien`) : respiration, clignement, tristesse, queue qui remue, saut, caresse ; mandarine du capybara quand il est heureux.
+- **Supabase** (supabase-js v2 via CDN) : Auth email/mot de passe + RPC Postgres. Projet : `mevnzobjecijiajkbjny`.
 - Hébergement prévu : GitHub Pages (HTTPS).
 
 ## Structure
-- `index.html` : écrans (name, login, home, quiz, end) et styles.
-- `js/app.js` : UI, i18n fr/es, quiz, caresses.
-- `js/capybara.js` : scène 3D et animations (respiration, clignement, tristesse, saut, caresse).
-- `js/store.js` : `LocalStore` / `SupabaseStore`, même interface `load()/feed(n)/pet()`.
-- `js/words.js` : **les listes de mots** (le seul fichier à modifier pour le contenu).
-- `config.js` : URL Supabase et clé anon (publiques par conception).
-- `supabase/schema.sql` : tables, RLS, fonctions RPC.
+- `index.html` : écrans auth, profile, pair, choose, waiting, home, quiz, end ; styles.
+- `js/app.js` : routage selon `get_state()`, i18n fr/es (la langue suit le profil : qui apprend le lingala → es), quiz, caresses.
+- `js/animals.js` : les animaux 3D. Ajouter une espèce = un `MODELS.x()` + une entrée dans `SPECIES` + le check SQL `pets.species`.
+- `js/store.js` : client Supabase et wrappers RPC.
+- `js/words.js` : **les listes de mots** (clés `lingala` / `espagnol` = valeur de `profiles.learning`).
+- `config.js` : URL + clé publishable (publiques par conception).
+- `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP).**
 
-## Sécurité (Supabase)
-- RLS activée. Seuls les `auth.uid()` présents dans `members` peuvent lire.
-- Aucune écriture directe : uniquement via les RPC `feed`/`pet` (security definer + `is_member()`), avec l'heure du serveur (`now()`) et un anti-spam.
-- **Ne jamais mettre la clé `service_role` dans le front.**
-- Le prénom et les textes sont toujours insérés avec `textContent`, jamais `innerHTML`.
+## Sécurité
+- Tables : RLS activée sans policy et `REVOKE ALL` pour anon/authenticated. Aucun accès direct (vérifié : 42501).
+- Écritures et lectures uniquement via des RPC `security definer` + `auth.uid()` ; exécution réservée à `authenticated`.
+- La paire est limitée à 2 personnes par `unique (pair_id, slot)`, et le code est remis à NULL après usage (vérifié en test).
+- **Ne jamais mettre la clé `service_role`/secret dans le front.** Les textes utilisateur passent par `textContent`, jamais `innerHTML`.
 
 ## Tester
 - Local : `python -m http.server 8765` dans ce dossier, puis http://127.0.0.1:8765
-- Sur iPhone : ouvrir l'URL GitHub Pages dans Safari → Partager → « Sur l'écran d'accueil ».
+- Test E2E Playwright à 2 utilisateurs : il crée de vrais comptes de test dans Supabase (à supprimer ensuite dans Authentication → Users).
 
-## Roadmap (V2+)
-- Enregistrer les voix (MediaRecorder, probablement `audio/mp4` sur iOS, à vérifier) dans le Storage Supabase privé.
-- Barre de vie et mort (agonie visible sur plusieurs jours, avertissements, renaissance qui garde l'historique).
-- Mini-jeux avec Capy, défis/scores entre eux deux, notifications.
-- Ajouter des mots depuis l'app.
+## Roadmap
+- Étape 5 : boutique (nourriture, accessoires) pour son propre animal, avec option « offrir » à l'animal de l'autre.
+- Étape 6 : accessoires 3D (chapeau, écharpe, nœud, lunettes) sur des ancres tête/cou.
+- Étape 7 : mort (agonie visible, avertissements), règles anti-abus pour le changement d'animal.
+- Voix enregistrées (MediaRecorder, probablement `audio/mp4` sur iOS, à vérifier), mini-jeux, plus d'espèces (singe, tortue, rat).
