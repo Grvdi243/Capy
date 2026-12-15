@@ -19,15 +19,12 @@
 .bubble::after { left: 18px; bottom: -10px; border-top: 10px solid var(--card); border-right-width: 10px; }
 .small { font-size: .92rem; padding: 7px 12px; max-width: 64%; }
 
-/* Tampon de niveau, légèrement penché */
-.stamp {
-  width: 58px; height: 58px; flex: none; border-radius: 50%;
-  display: grid; place-items: center; text-align: center; line-height: 1;
-  background: var(--tomato); color: var(--paper); border: var(--border); box-shadow: var(--shadow);
-  transform: rotate(-10deg);
-  font-weight: 800; font-size: .7rem;
-}
-.stamp b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; }
+/* Bouton agrandir / réduire, en haut à droite du cadre (cliquable malgré la scène) */
+.zoom { pointer-events: auto; }
+
+/* Mon animal en grand : le cadre remplit l'écran */
+.bigScreen { gap: 0; }
+.bigStage { flex: 1 1 0; min-height: 0; }
 
 .hint {
   justify-self: center; display: inline-flex; align-items: center; gap: 6px;

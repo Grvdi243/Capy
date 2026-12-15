@@ -16,11 +16,12 @@ interface Props {
   paused?: boolean
   onStroke?: (x: number, y: number) => void
   toys?: boolean // jouets autour de l'animal (par défaut : oui)
+  zoom?: number // > 1 : la caméra s'approche (vue agrandie)
   className?: string
   children?: ReactNode
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = true, className, children }: Props) {
+export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = true, zoom = 1, className, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -32,6 +33,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
       species,
       shiftUp,
       toys,
+      zoom,
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,
     })
     animal.current = a

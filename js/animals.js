@@ -1,6 +1,6 @@
 // ============================================================
 //  Un animal 3D sur son lieu de vie, avec ses jouets (modèles GLB, js/models3d.js).
-//  API : createAnimal(container, { species, onStroke, shiftUp, toys })
+//  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
 //        → { setMood, setGrowth, setSpecies, setPaused, dispose }
 //  Le modèle est d'une seule pièce : il vit par ses déplacements et sa posture.
 //  Il se balade sur les endroits plats du diorama, se couche, renifle, regarde
@@ -40,9 +40,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 /**
  * @param {HTMLElement} container
- * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: boolean }} [options]
+ * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: boolean, zoom?: number }} [options]
  */
-export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: withToys = true } = {}) {
+export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: withToys = true, zoom = 1 } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -228,7 +228,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     // Cadre étroit (portrait, carré) : on recule pour que le lieu de vie tienne en largeur ;
     // cadre bas : pour qu'il tienne en hauteur
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(7.6, FIT_HALF_WIDTH / (halfH * camera.aspect), FIT_HALF_HEIGHT / halfH);
+    // zoom > 1 (animal agrandi) : on s'approche, les bords du diorama peuvent sortir du cadre
+    const dist = Math.max(7.6, FIT_HALF_WIDTH / (halfH * camera.aspect), FIT_HALF_HEIGHT / halfH) / zoom;
     camera.position.copy(target).addScaledVector(viewDir, dist);
     camera.lookAt(target);
     if (shiftUp) camera.setViewOffset(w, h, 0, h * shiftUp, w, h);

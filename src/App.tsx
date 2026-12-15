@@ -5,7 +5,7 @@ import { Brand, Toast } from './components/ui'
 import { motion } from 'motion/react'
 import { AuthScreen } from './screens/Auth'
 import { ChooseScreen, PairScreen, ProfileScreen, WaitingScreen } from './screens/Setup'
-import { HomeScreen, SpyScreen } from './screens/Home'
+import { HomeScreen, PetScreen, SpyScreen } from './screens/Home'
 import { GamesScreen } from './screens/Games'
 import { EndScreen, LessonScreen, QuizScreen } from './screens/Lesson'
 import { DuelScreen } from './screens/Duel'
@@ -32,6 +32,7 @@ function Screens() {
         {home && view?.kind === 'end' && <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} />}
         {home && view?.kind === 'games' && <GamesScreen key="games" />}
         {home && view?.kind === 'spy' && <SpyScreen key="spy" />}
+        {home && view?.kind === 'pet' && <PetScreen key="pet" />}
         {home && view?.kind === 'duel' && <DuelScreen key={`duel-${view.duel.id}`} duel={view.duel} />}
       </AnimatePresence>
       <AnimatePresence>{toastMsg && <Toast key="toast" message={toastMsg} />}</AnimatePresence>

@@ -1,15 +1,15 @@
-// Accueil : mon animal (à caresser) avec son statut et ses jauges dans le cadre,
+// Accueil : mon animal (à caresser, agrandissable) avec son statut et ses jauges dans le cadre,
 // la leçon en cours, puis deux tuiles : les jeux, et la caméra sur l'animal de l'autre.
 import { useCallback, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Camera, Gamepad2, Hand, Heart, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Gamepad2, Hand, Heart, Maximize2, Minimize2, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, PET_COOLDOWN_MS } from '../lib/supabase'
-import { growthOf, levelOf, statusKey } from '../lib/game'
+import { growthOf, statusKey } from '../lib/game'
 import type { Pet } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, visibleLessons } from '../../js/course.js'
-import { Screen, TopBar, cx } from '../components/ui'
+import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { PetStage } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { PageHead } from './Games'
@@ -47,13 +47,11 @@ const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'h
 
 interface FloatingHeart { id: number; x: number; y: number }
 
-export function HomeScreen() {
-  const { t, state, route, fail, passed, setView, partnerOnline } = useApp()
-  const st = state!
-  const me = st.me!
-  const p = st.my_pet!
-  const op = st.partner_pet
-  const partner = st.partner!.name
+// Le cadre de mon animal (à caresser), sur l'accueil ou agrandi en plein écran.
+// Coin en haut à droite : agrandir / réduire.
+function MyPetStage({ big }: { big?: boolean }) {
+  const { t, state, route, fail, setView } = useApp()
+  const p = state!.my_pet!
 
   // Caresses : un cœur à chaque geste, mais le serveur ne compte qu'une caresse toutes les 4 s
   const [hearts, setHearts] = useState<FloatingHeart[]>([])
@@ -67,6 +65,49 @@ export function HomeScreen() {
     api.pet().then(route, fail)
   }, [route, fail])
 
+  return (
+    <>
+      <PetStage className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke}>
+        <div className={s.top}>
+          <p className={s.bubble}>{t.myPet(p.species)} {t.status[statusKey(p)]}</p>
+          <IconButton
+            className={s.zoom} label={big ? t.shrink : t.enlarge}
+            onClick={() => setView(big ? null : { kind: 'pet' })}
+          >
+            {big ? <Minimize2 size={22} strokeWidth={2.75} /> : <Maximize2 size={22} strokeWidth={2.75} />}
+          </IconButton>
+        </div>
+        <div className={s.bottom}>
+          {p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          <Gauges pet={p} compact />
+        </div>
+      </PetStage>
+
+      <AnimatePresence>
+        {hearts.map(h => (
+          <motion.span
+            key={h.id}
+            className={s.heart}
+            style={{ left: h.x - 14, top: h.y - 14 }}
+            initial={{ opacity: 1, y: 0, scale: .6, rotate: -10 }}
+            animate={{ opacity: 0, y: -90, scale: 1.4, rotate: 12 }}
+            transition={{ duration: 1, ease: 'easeOut' }}
+          >
+            <Heart size={28} fill="currentColor" aria-hidden />
+          </motion.span>
+        ))}
+      </AnimatePresence>
+    </>
+  )
+}
+
+export function HomeScreen() {
+  const { t, state, passed, setView, partnerOnline } = useApp()
+  const st = state!
+  const me = st.me!
+  const op = st.partner_pet
+  const partner = st.partner!.name
+
   // Les leçons : uniquement la langue qu'on apprend
   const course = COURSES[me.learning]
   const lesson = currentLesson(course, passed)
@@ -78,18 +119,7 @@ export function HomeScreen() {
     <Screen>
       <TopBar coins={me.coins} />
 
-      <PetStage className={s.myStage} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke}>
-        <div className={s.top}>
-          <p className={s.bubble}>{t.myPet(p.species)} {t.status[statusKey(p)]}</p>
-          <span className={s.stamp} aria-label={t.level(levelOf(p.xp))}>
-            <span>{t.levelShort(levelOf(p.xp)).split(' ')[0]}<b>{levelOf(p.xp)}</b></span>
-          </span>
-        </div>
-        <div className={s.bottom}>
-          {p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
-          <Gauges pet={p} compact />
-        </div>
-      </PetStage>
+      <MyPetStage />
 
       <h2 className={s.section}>{t.feedTitle}</h2>
       <button className={s.ticket} disabled={!lesson} onClick={() => setView({ kind: 'lesson' })}>
@@ -123,20 +153,15 @@ export function HomeScreen() {
         )}
       </div>
 
-      <AnimatePresence>
-        {hearts.map(h => (
-          <motion.span
-            key={h.id}
-            className={s.heart}
-            style={{ left: h.x - 14, top: h.y - 14 }}
-            initial={{ opacity: 1, y: 0, scale: .6, rotate: -10 }}
-            animate={{ opacity: 0, y: -90, scale: 1.4, rotate: 12 }}
-            transition={{ duration: 1, ease: 'easeOut' }}
-          >
-            <Heart size={28} fill="currentColor" aria-hidden />
-          </motion.span>
-        ))}
-      </AnimatePresence>
+    </Screen>
+  )
+}
+
+// Mon animal en grand : le cadre occupe tout l'écran
+export function PetScreen() {
+  return (
+    <Screen className={s.bigScreen}>
+      <MyPetStage big />
     </Screen>
   )
 }

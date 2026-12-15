@@ -17,6 +17,7 @@ export type View =
   | { kind: 'duel'; duel: Duel }
   | { kind: 'games' }
   | { kind: 'spy' }
+  | { kind: 'pet' }
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
 
@@ -62,8 +63,8 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
   return 'home'
 }
 
-// Jeux et caméra sont « passifs » : on y laisse arriver les duels et les rafraîchissements
-const isBusy = (v: View | null) => Boolean(v && v.kind !== 'games' && v.kind !== 'spy')
+// Jeux, caméra et animal agrandi sont « passifs » : on y laisse arriver les duels et les rafraîchissements
+const isBusy = (v: View | null) => Boolean(v && v.kind !== 'games' && v.kind !== 'spy' && v.kind !== 'pet')
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null)

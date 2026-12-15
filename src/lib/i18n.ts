@@ -72,6 +72,7 @@ const fr = {
   spyWho: (s: Species, p: string) => `${({ capybara: 'le capybara', chat: 'le chat', chien: 'le chien' })[s]} de ${p}`,
   spyLive: 'En direct',
   menu: 'Menu', close: 'Fermer', language: 'Langue',
+  enlarge: 'Agrandir', shrink: 'Réduire',
   hello: (n: string) => `Salut ${n} !`,
 }
 
@@ -140,6 +141,7 @@ const es: Texts = {
   spyWho: (s, p) => `${({ capybara: 'el capibara', chat: 'el gato', chien: 'el perro' })[s]} de ${p}`,
   spyLive: 'En vivo',
   menu: 'Menú', close: 'Cerrar', language: 'Idioma',
+  enlarge: 'Ampliar', shrink: 'Reducir',
   hello: n => `¡Hola, ${n}!`,
 }
 
