@@ -12,9 +12,9 @@
 7. Page Jeux : liste des jeux à deux (pour l'instant le duel, les suivants s'ajoutent ici). Duel ⚔️ : si l'autre a l'app ouverte, on le défie avec une mise ; 60 s de phrases à reconstruire. Écran coupé en deux : en haut, les deux animaux tirent à la corde (chaque point = un coup de corde), en bas les questions. Le gagnant prend le pot.
 
 ## Règles du jeu (côté serveur, `supabase/schema.sql`)
-- Ventre −2/h, amour −3/h (baisse linéaire calculée avec `now()` du serveur).
+- Ventre −5/h (plein → « a faim » en ~13 h), amour −8/h (plein → « délaissé » en ~8 h : un câlin matin et soir) ; baisse linéaire calculée avec `now()` du serveur. Les taux vivent dans `_hunger_per_hour()` / `_love_per_hour()` (`migrations/007_decay.sql`) : pour les régler, redéfinir ces deux fonctions.
 - Bonne réponse : +1 xp, +2 pièces (plafond de 100 pièces/jour), **plus de ventre** (`migrations/004_shop.sql`). Anti-spam : une récompense toutes les 20 s.
-- Nourriture : l'animal ne mange que ce qu'on achète. Croquettes : 10 pièces la portion, +25 ventre (`eat`), refusé à 90 de ventre ou plus, réserve plafonnée à 10 portions ; 3 portions offertes à l'arrivée de l'animal. Une leçon parfaite (20 pièces) nourrit l'animal pour la journée.
+- Nourriture : l'animal ne mange que ce qu'on achète. Croquettes : 10 pièces la portion, +25 ventre (`eat`), refusé à 90 de ventre ou plus, réserve plafonnée à 10 portions ; 3 portions offertes à l'arrivée de l'animal. Une leçon parfaite (20 pièces) = 2 portions = ~10 h de ventre ; le garder plein toute la journée demande 2 à 3 leçons.
 - Boutique (`004_shop.sql`) : catalogue `shop_items` (prix, espèce, `need_lessons` = nombre de leçons réussies pour l'ouvrir, `max_qty`), possessions dans `inventory` ; achat par `buy_item` (débit atomique). Jouets : 30 / 50 / 80 / 300 (rare) pièces, ouverts après 1 / 2 / 4 / 6 leçons. Déco (`migrations/005_deco.sql`) : 8 objets par espèce, de 40 à 400 pièces (le rare), ouverts de 0 à 9 leçons ; `get_state` renvoie `partner_items` (jouets + déco de l'autre).
 - Caresse : +4 amour (+2 si ventre < 30, le « fossé émotionnel »), une caresse comptée toutes les 4 s.
 - Malade : ventre ou amour sous 20 depuis plus de 6 h (dérivé, sans cron).
@@ -77,7 +77,7 @@
 - `js/course.js` : logique pure des leçons (session, étiquettes, leçon en cours), testée par `node --test tests/*.mjs` (Node 24 n'accepte plus `node --test tests/`).
 - `tools/check_lessons.mjs` : contrôle du contenu, à lancer après toute modification de `lessons.js`.
 - `config.js` : URL + clé publishable (publiques par conception).
-- `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP), progression des leçons comprise.** Sur la base existante, appliquer les fichiers de `supabase/migrations/` (additifs, relançables) : `002_lessons.sql`, `003_duel.sql`, `004_shop.sql`, `005_deco.sql`, `006_layout.sql`. Une migration se teste localement contre un vrai Postgres (PGlite, avec `auth.uid()` simulé) avant d'être collée dans Supabase.
+- `supabase/schema.sql` : tables, RLS, RPC. **Repart de zéro à chaque exécution (DROP), progression des leçons comprise.** Sur la base existante, appliquer les fichiers de `supabase/migrations/` (additifs, relançables) : `002_lessons.sql`, `003_duel.sql`, `004_shop.sql`, `005_deco.sql`, `006_layout.sql`, `007_decay.sql`. Une migration se teste localement contre un vrai Postgres (PGlite, avec `auth.uid()` simulé) avant d'être collée dans Supabase.
 - `tools/optimize_models.mjs` : allège les GLB (textures JPEG 1024 px, 512 px pour les jouets) depuis `design/*/glb-originaux/` (hors git) vers `public/models/`. À relancer après toute nouvelle génération 3D.
 - `tools/duel_smoke.mjs` : test de fumée des RPC du duel contre le vrai Supabase (~75 s ; `--setup` crée juste deux comptes reliés avec 10 🪙). Crée des comptes `mbote.test.duel…` à supprimer ensuite.
 
@@ -85,7 +85,7 @@
 - Tables : RLS activée sans policy et `REVOKE ALL` pour anon/authenticated. Aucun accès direct (vérifié : 42501).
 - Écritures et lectures uniquement via des RPC `security definer` + `auth.uid()` ; exécution réservée à `authenticated`.
 - La paire est limitée à 2 personnes par `unique (pair_id, slot)`, et le code est remis à NULL après usage (vérifié en test).
-- Les fonctions internes (`_pet_json`, `_decay`, `_duel_json`, `_close_duel`, `_settle_duels`, `_lessons_passed`) sont révoquées pour `authenticated` : Supabase leur donne EXECUTE par défaut, `revoke … from public` ne suffit pas.
+- Les fonctions internes (`_pet_json`, `_decay`, `_hunger_per_hour`, `_love_per_hour`, `_duel_json`, `_close_duel`, `_settle_duels`, `_lessons_passed`) sont révoquées pour `authenticated` : Supabase leur donne EXECUTE par défaut, `revoke … from public` ne suffit pas.
 - Realtime : canal **privé** `duel:<pair_id>`, seule policy RLS du projet (sur `realtime.messages`, via `_in_duel_topic`). « Allow public access » doit rester **désactivé** dans Realtime → Settings. Le canal ne sert qu'à l'affichage : pièces et scores passent par les RPC.
 - **Ne jamais mettre la clé `service_role`/secret dans le front.** Les textes utilisateur passent par `textContent`, jamais `innerHTML`.
 

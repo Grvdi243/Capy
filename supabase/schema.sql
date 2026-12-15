@@ -9,7 +9,7 @@
 --  - Heure du SERVEUR pour les jauges (pas de triche en changeant l'heure du téléphone).
 --  - Code de liaison : usage unique, expire en 15 min ; une paire = 2 personnes max
 --    (garanti par la contrainte unique (pair_id, slot)).
---  Règles du jeu : ventre −2/h, amour −3/h, +2 pièces par bonne réponse (l'animal mange ce qu'on achète, 004),
+--  Règles du jeu : ventre −5/h, amour −8/h (007, réglables dans _hunger_per_hour / _love_per_hour), +2 pièces par bonne réponse (l'animal mange ce qu'on achète, 004),
 --  plafond 100 pièces/jour, caresse +4 amour (+2 s'il a faim).
 --  Leçons : sur une base EXISTANTE, lancer plutôt supabase/migrations/002_lessons.sql
 --  (ce fichier-ci efface tout, y compris la progression des leçons).
@@ -23,7 +23,8 @@ drop function if exists public.get_capybara(), public.feed(int), public.pet(), p
   public._duel_json(uuid), public._close_duel(uuid), public._settle_duels(uuid), public._in_duel_topic(text),
   public.create_duel(int), public.accept_duel(uuid), public.decline_duel(uuid),
   public.duel_point(uuid), public.finish_duel(uuid),
-  public._lessons_passed(uuid), public.buy_item(text), public.eat(), public.place_item(text, real, real, real) cascade;
+  public._lessons_passed(uuid), public.buy_item(text), public.eat(), public.place_item(text, real, real, real),
+  public._hunger_per_hour(), public._love_per_hour() cascade;
 drop table if exists public.inventory, public.shop_items, public.duels, public.lesson_progress, public.events, public.capybara, public.members, public.pets, public.profiles, public.pairs cascade;
 
 -- ---------- Tables ----------
@@ -908,3 +909,74 @@ begin
   );
 end $$;
 
+
+-- ---------- Baisse des jauges (identique à migrations/007_decay.sql, sans le figeage) ----------
+
+-- 2. Les taux
+create or replace function public._hunger_per_hour() returns real
+language sql immutable as $$ select 5::real $$;
+
+create or replace function public._love_per_hour() returns real
+language sql immutable as $$ select 8::real $$;
+
+-- 3. État calculé d'un animal (identique à schema.sql, avec les taux ci-dessus)
+create or replace function public._pet_json(p_owner uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare p public.pets; hr real := public._hunger_per_hour(); lr real := public._love_per_hour();
+begin
+  select * into p from public.pets where owner_id = p_owner;
+  if not found then return null; end if;
+  return json_build_object(
+    'species', p.species,
+    'hunger',  public._decay(p.hunger, p.hunger_at, hr),
+    'love',    public._decay(p.love,   p.love_at,   lr),
+    'xp',      p.xp,
+    -- malade = ventre OU amour sous 20 depuis plus de 6 h (calculé, sans tâche planifiée)
+    'sick', (
+      p.hunger_at + make_interval(secs => greatest(0, p.hunger - 20) / hr * 3600) + interval '6 hours' < now()
+      or p.love_at + make_interval(secs => greatest(0, p.love - 20) / lr * 3600) + interval '6 hours' < now()
+    )
+  );
+end $$;
+
+-- 4. Caresse : +4 amour (+2 si ventre < 30), une toutes les 4 s
+create or replace function public.pet() returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare me public.profiles; h real;
+begin
+  select * into me from public.profiles where user_id = auth.uid();
+  if not found or not exists (select 1 from public.pets where owner_id = me.user_id) then
+    raise exception 'pas encore d''animal';
+  end if;
+  if not exists (
+    select 1 from public.events where actor_id = me.user_id and kind = 'pet' and created_at > now() - interval '4 seconds'
+  ) then
+    select public._decay(hunger, hunger_at, public._hunger_per_hour()) into h from public.pets where owner_id = me.user_id;
+    update public.pets
+       set love = least(100, public._decay(love, love_at, public._love_per_hour()) + case when h < 30 then 2 else 4 end),
+           love_at = now()
+     where owner_id = me.user_id;
+    insert into public.events (pair_id, actor_id, kind, amount) values (me.pair_id, me.user_id, 'pet', 1);
+  end if;
+  return public.get_state();
+end $$;
+
+-- 5. Une portion : +25 ventre (identique à 004, avec le taux ci-dessus)
+create or replace function public.eat() returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare me public.profiles; h real; n int;
+begin
+  select * into me from public.profiles where user_id = auth.uid();
+  select public._decay(hunger, hunger_at, public._hunger_per_hour()) into h from public.pets where owner_id = me.user_id;
+  if h is null then raise exception 'pas encore d''animal'; end if;
+  if h >= 90 then raise exception 'il n''a plus faim'; end if;
+  update public.inventory set qty = qty - 1 where user_id = me.user_id and item_id = 'croquettes' and qty > 0;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'plus de croquettes'; end if;
+  update public.pets set hunger = least(100, h + 25), hunger_at = now() where owner_id = me.user_id;
+  insert into public.events (pair_id, actor_id, kind, amount) values (me.pair_id, me.user_id, 'eat', 25);
+  return public.get_state();
+end $$;
+
+-- Fonctions internes : pas d'accès direct (Supabase donne EXECUTE à authenticated par défaut)
+revoke all on function public._hunger_per_hour(), public._love_per_hour() from public, anon, authenticated;
