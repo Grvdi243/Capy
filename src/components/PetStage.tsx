@@ -10,7 +10,15 @@ type Animal = ReturnType<typeof createAnimal>
 const NO_TOYS: string[] = []
 
 // Ce que l'écran peut demander à l'animal
-export interface PetStageHandle { eat: () => void; call: () => void }
+export interface PetStageHandle {
+  eat: () => void
+  call: () => void
+  // Aménager : onSelect(objet choisi ou null), onMove(objet posé à sa nouvelle place)
+  setEditing: (on: boolean, cb?: { onSelect: (id: string | null) => void; onMove: (id: string, x: number, z: number, rot: number) => void } | null) => void
+  rotate: () => void
+}
+export type DecorPlacement = { id: string; x: number | null; z: number | null; rot: number | null }
+const NO_DECOR: DecorPlacement[] = []
 
 interface Props {
   species: Species
@@ -20,7 +28,7 @@ interface Props {
   paused?: boolean
   onStroke?: (x: number, y: number) => void
   toys?: string[] // jouets possédés, posés autour de l'animal (noms de modèles, js/catalog.js ownedToys)
-  decor?: string[] // déco possédée (ids du catalogue, js/catalog.js ownedDecor)
+  decor?: DecorPlacement[] // déco possédée et sa place (js/catalog.js decorLayout)
   zoom?: number // > 1 : la caméra s'approche (vue agrandie)
   roam?: boolean // il peut sortir du cadre (son propre animal) ; onAway prévient quand il est parti / revenu
   onAway?: (away: boolean) => void
@@ -29,7 +37,7 @@ interface Props {
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_TOYS, zoom = 1, roam = false, onAway, className, children, ref }: Props) {
+export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -53,13 +61,18 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
     // Montage unique : les changements passent par les effets ci-dessous
   }, [])
 
-  useImperativeHandle(ref, () => ({ eat: () => animal.current?.eat(), call: () => animal.current?.call() }), [])
+  useImperativeHandle(ref, () => ({
+    eat: () => animal.current?.eat(),
+    call: () => animal.current?.call(),
+    setEditing: (on, cb) => animal.current?.setEditing(on, cb ?? null),
+    rotate: () => animal.current?.rotateSelected(),
+  }), [])
 
   useEffect(() => { animal.current?.setSpecies(species) }, [species])
   const toysKey = toys.join(',')
   useEffect(() => { animal.current?.setToys(toysKey ? toysKey.split(',') : []) }, [toysKey])
-  const decorKey = decor.join(',')
-  useEffect(() => { animal.current?.setDecor(decorKey ? decorKey.split(',') : []) }, [decorKey])
+  const decorKey = JSON.stringify(decor)
+  useEffect(() => { animal.current?.setDecor(JSON.parse(decorKey)) }, [decorKey])
   useEffect(() => { animal.current?.setMood({ hunger: mood.hunger, love: mood.love }) }, [mood.hunger, mood.love])
   useEffect(() => { animal.current?.setGrowth(growth) }, [growth])
   useEffect(() => { animal.current?.setPaused(Boolean(paused)) }, [paused])

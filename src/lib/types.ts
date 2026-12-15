@@ -46,7 +46,13 @@ export interface ShopItem {
 export interface InventoryLine {
   id: string
   qty: number
+  x?: number | null   // place de la déco dans la pièce (006) ; null = place par défaut
+  z?: number | null
+  rot?: number | null
 }
+
+// Un objet posé chez l'autre : id seul avant la migration 006, avec sa place ensuite
+export type PlacedItem = { id: string; x?: number | null; z?: number | null; rot?: number | null }
 
 export interface GameState {
   me: { name: string; learning: Learning; coins: number } | null
@@ -61,7 +67,7 @@ export interface GameState {
   lessons_passed?: number
   inventory?: InventoryLine[]
   partner_toys?: string[] // avant la migration 005
-  partner_items?: string[] // jouets et déco de l'autre (005)
+  partner_items?: (string | PlacedItem)[] // jouets et déco de l'autre (005, avec leur place depuis 006)
   shop?: ShopItem[]
 }
 

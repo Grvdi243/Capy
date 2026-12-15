@@ -94,3 +94,11 @@ export function ownedToys(itemIds, species) {
 export function ownedDecor(itemIds, species) {
   return itemIds.filter(id => CATALOG[id]?.kind === "decor" && CATALOG[id].species === species);
 }
+
+// La déco de mon espèce avec sa place (lignes d'inventaire, ou simples ids : place par défaut)
+export function decorLayout(lines, species) {
+  return lines
+    .map(l => (typeof l === "string" ? { id: l } : l))
+    .filter(l => CATALOG[l.id]?.kind === "decor" && CATALOG[l.id].species === species)
+    .map(({ id, x = null, z = null, rot = null }) => ({ id, x, z, rot }));
+}

@@ -2,11 +2,14 @@
 //  Un animal 3D dans son lieu de vie (construit en code, js/rooms.js : il remplit tout le cadre),
 //  avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
-//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, setPaused, dispose }
+//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, setEditing, rotateSelected, setPaused, dispose }
 //  Déco possédée (option decor, ids de js/catalog.js) : posée à sa place (DECOR_SPOTS), l'animal
 //  en fait le tour ; il va dormir dans son panier (use: "bed") et manger à sa gamelle (use: "bowl").
 //  Repas (eat) : à la gamelle s'il en a une, sinon une portion tombe par terre devant lui
 //  (croquettes ; fruits et légumes pour le capybara, js/food.js) ; il mange tête baissée en mâchant.
+//  Aménager (setEditing) : la vue recule sur toute la pièce ; on maintient un objet de déco et on le
+//  glisse (rond vert : place libre, rouge : il chevauche un autre objet et revient à sa place) ;
+//  rotateSelected le tourne d'un huitième de tour. Chaque pose est envoyée par onMove(id, x, z, rot).
 //  Option roam : il part parfois hors du cadre (20 à 60 s), puis revient ; onAway(true/false)
 //  prévient l'écran, qui propose alors de l'appeler (call : il revient tout de suite).
 //  Jouets : seulement ceux qu'on possède (achetés à la boutique, js/catalog.js), au plus 4.
@@ -61,9 +64,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 /**
  * @param {HTMLElement} container
  * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
- *           decor?: string[], roam?: boolean, onAway?: (away: boolean) => void }} [options]
+ *           decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
+ *           roam?: boolean, onAway?: (away: boolean) => void }} [options]
  */
-export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorIds = [], zoom = 1, roam = false, onAway } = {}) {
+export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -141,6 +145,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const inDecor = (x, z, margin = 0.35) => decor.some(({ box: b }) =>
     x > b.min.x - margin && x < b.max.x + margin && z > b.min.z - margin && z < b.max.z + margin);
   function buildMap() {
+    if (!heightAt) return; // la pièce n'est pas encore chargée : la carte sera faite à son arrivée
     walkMap = buildWalkMap(heightAt, {
       floor: floorY, radius: WALK_RADIUS, step: 0.3, clearance: 0.25,
       blocked: (x, z) => z > WALK_FRONT || z < BACK_Z + 1 || inDecor(x, z) ||
@@ -148,23 +153,29 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     });
   }
 
-  // Déco possédée : chaque objet à sa place, à sa taille (js/catalog.js)
+  // Déco possédée : chaque objet à sa place (choisie en aménageant, sinon sa place par défaut), à sa taille
+  const myDecorList = sp => decorList.filter(d => CATALOG[d.id]?.kind === "decor" && CATALOG[d.id].species === sp);
+  function setPlace(obj, item) {
+    const c = CATALOG[item.id];
+    const [dx, dz, drot] = DECOR_SPOTS[c.spot];
+    const x = item.x ?? dx, z = item.z ?? dz;
+    obj.position.set(x, groundAt(habitat, x, z), z);
+    obj.rotation.y = item.rot ?? drot;
+    obj.updateMatrixWorld(true);
+  }
   async function placeDecor() {
     const id = ++decorLoadId;
     const sp = shownSpecies;
     if (!sp) return;
-    const ids = decorIds.filter(d => CATALOG[d]?.kind === "decor" && CATALOG[d].species === sp);
-    const objs = await Promise.all(ids.map(d => placeModel(decoPath(d), CATALOG[d].size)));
+    const items = myDecorList(sp);
+    const objs = await Promise.all(items.map(d => placeModel(decoPath(d.id), CATALOG[d.id].size)));
     if (id !== decorLoadId || sp !== shownSpecies) return;
     for (const d of decor) world.remove(d.obj);
+    selectDecor(null);
     decor = objs.map((obj, i) => {
-      const c = CATALOG[ids[i]];
-      const [x, z, ry] = DECOR_SPOTS[c.spot];
-      obj.position.set(x, groundAt(habitat, x, z), z);
-      obj.rotation.y = ry;
       world.add(obj);
-      obj.updateMatrixWorld(true);
-      return { id: ids[i], obj, box: new THREE.Box3().setFromObject(obj), use: c.use };
+      setPlace(obj, items[i]);
+      return { id: items[i].id, obj, box: new THREE.Box3().setFromObject(obj), use: CATALOG[items[i].id].use };
     });
     buildMap();
     if (act.bed || act.bowl || (act.kind === "walk" && !act.trip)) act = { kind: "idle", until: clock.getElapsedTime() + 1 };
@@ -335,6 +346,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const el = renderer.domElement;
   el.style.touchAction = "none";
   el.addEventListener("pointerdown", e => {
+    if (editing) { grabDecor(e); return; }
     if (!onStroke || !pet || act.kind === "away") return; // scène décorative, ou il est hors du cadre
     const t = clock.getElapsedTime();
     const toy = hitToy(e);
@@ -357,6 +369,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     act = { kind: "attention", until: t + 2.5 };
   });
   el.addEventListener("pointermove", e => {
+    if (editing) { dragDecor(e); return; }
     if (held) { dragToy(e); return; }
     if (!stroking) return;
     travelled += Math.hypot(e.clientX - last.x, e.clientY - last.y);
@@ -396,13 +409,107 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     toy.flying = { x: o.x, y: o.y, z: o.z, spin: toy.obj.rotation.y, ...throwVelocity(samples) };
     act = { kind: "fetch", toy, phase: "chase" };
   }
-  const stop = () => { stroking = false; if (held) releaseToy(); };
+  const stop = () => { stroking = false; if (held) releaseToy(); if (sel?.dragging) dropDecor(); };
+
+  // ---------- Aménager : déplacer et tourner la déco ----------
+  let editing = false;
+  /** @type {{ onSelect?: (id: string | null) => void, onMove?: (id: string, x: number, z: number, rot: number) => void } | null} */
+  let editCb = null;
+  let sel = null;         // objet choisi : { d, start: { x, z, rot }, dragging, ok, dx, dz }
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.86, 1, 48),
+    new THREE.MeshBasicMaterial({ color: 0x1f5a44, transparent: true, opacity: 0.75, depthWrite: false }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.visible = false;
+  scene.add(ring);
+  const tmpBox = new THREE.Box3(), tmpV = new THREE.Vector3();
+  const decorAt = e => { aim(e); return decor.find(d => raycaster.intersectObject(d.obj, true).length > 0); };
+  // Il chevauche un autre objet ? (boîtes au sol, avec un peu de tolérance)
+  function overlaps(d) {
+    tmpBox.setFromObject(d.obj).expandByScalar(-0.08);
+    return decor.some(o => o !== d && o.box.intersectsBox(tmpBox));
+  }
+  function showRing(ok = true) {
+    if (!sel) { ring.visible = false; return; }
+    tmpBox.setFromObject(sel.d.obj);
+    const size = tmpBox.getSize(tmpV);
+    const r = Math.max(size.x, size.z) / 2 + 0.2;
+    tmpBox.getCenter(tmpV);
+    ring.scale.setScalar(r);
+    ring.position.set(tmpV.x, floorY + 0.03, tmpV.z);
+    ring.material.color.set(ok ? 0x1f5a44 : 0xd9472f);
+    ring.visible = true;
+  }
+  function selectDecor(d) {
+    sel = d ? { d, start: { x: d.obj.position.x, z: d.obj.position.z, rot: d.obj.rotation.y }, dragging: false, ok: true } : null;
+    showRing();
+    editCb?.onSelect?.(d ? d.id : null);
+  }
+  const floorHit = e => {
+    aim(e);
+    dragPlane.constant = -floorY;
+    return raycaster.ray.intersectPlane(dragPlane, dragHit);
+  };
+  function grabDecor(e) {
+    const d = decorAt(e);
+    if (!d) { selectDecor(null); return; }
+    if (sel?.d !== d) selectDecor(d);
+    const hit = floorHit(e);
+    if (!hit) return;
+    sel.dragging = true;
+    sel.dx = d.obj.position.x - hit.x;
+    sel.dz = d.obj.position.z - hit.z;
+    el.setPointerCapture?.(e.pointerId);
+  }
+  function dragDecor(e) {
+    if (!sel?.dragging) return;
+    const hit = floorHit(e);
+    if (!hit) return;
+    const o = sel.d.obj;
+    o.position.set(
+      Math.max(-5.6, Math.min(5.6, hit.x + sel.dx)),
+      floorY + 0.25,                                   // soulevé pendant qu'on le déplace
+      Math.max(BACK_Z + 0.7, Math.min(2.6, hit.z + sel.dz)),
+    );
+    o.updateMatrixWorld(true);
+    sel.ok = !overlaps(sel.d);
+    showRing(sel.ok);
+  }
+  // Posé : à sa nouvelle place si elle est libre, sinon il revient où il était
+  function commitDecor() {
+    const { d } = sel;
+    d.box.setFromObject(d.obj);
+    sel.start = { x: d.obj.position.x, z: d.obj.position.z, rot: d.obj.rotation.y };
+    buildMap();
+    editCb?.onMove?.(d.id, d.obj.position.x, d.obj.position.z, d.obj.rotation.y);
+  }
+  function dropDecor() {
+    const o = sel.d.obj;
+    sel.dragging = false;
+    o.position.y = floorY;
+    if (!sel.ok) { o.position.x = sel.start.x; o.position.z = sel.start.z; }
+    o.updateMatrixWorld(true);
+    if (sel.ok) commitDecor();
+    sel.ok = true;
+    showRing();
+  }
+  function rotateSelected() {
+    if (!sel) return;
+    const o = sel.d.obj;
+    o.rotation.y += Math.PI / 4;
+    o.updateMatrixWorld(true);
+    if (overlaps(sel.d)) { o.rotation.y -= Math.PI / 4; o.updateMatrixWorld(true); showRing(false); return; }
+    commitDecor();
+    showRing();
+  }
   el.addEventListener("pointerup", stop);
   el.addEventListener("pointercancel", stop);
   el.addEventListener("pointerleave", stop);
 
   // ---------- Taille ----------
-  let camDist = 8.6;
+  let camDist = 8.6, fullDist = 14; // vue normale ; vue d'ensemble pour aménager
+  let followX = 0, editK = 0;
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
@@ -413,6 +520,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     // zoom > 1 (animal agrandi) : on s'approche de l'animal
     camDist = Math.max(8.6, FIT_HALF_WIDTH / (halfH * camera.aspect), FIT_HALF_HEIGHT / halfH) / zoom;
+    fullDist = Math.max(12, 6.4 / (halfH * camera.aspect), 5 / halfH);
     camera.position.copy(target).addScaledVector(viewDir, camDist);
     camera.lookAt(target);
     if (shiftUp) camera.setViewOffset(w, h, 0, h * shiftUp, w, h);
@@ -639,15 +747,14 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       toy.obj.position.y = toy.baseY + (on ? Math.sin((p / 0.6) * Math.PI) * 0.6 : 0);
       toy.obj.rotation.y = toy.spin + (on ? (p / 0.6) * Math.PI * 2 : 0);
     }
-    // La caméra suit doucement l'animal sur les côtés (pas quand il quitte la pièce)
+    // La caméra suit doucement l'animal sur les côtés (pas quand il quitte la pièce) ;
+    // en aménagement, elle recule pour montrer toute la pièce
     if (pet && act.kind !== "away" && act.trip !== "out") {
-      const want = Math.max(-CAM_FOLLOW, Math.min(CAM_FOLLOW, pet.position.x * 0.6));
-      const nx = lerp(target.x, want, Math.min(1, dt * 1.2));
-      if (Math.abs(nx - target.x) > 1e-4) {
-        target.x = nx;
-        camera.position.copy(target).addScaledVector(viewDir, camDist);
-      }
+      followX = lerp(followX, Math.max(-CAM_FOLLOW, Math.min(CAM_FOLLOW, pet.position.x * 0.6)), Math.min(1, dt * 1.2));
     }
+    editK = lerp(editK, editing ? 1 : 0, Math.min(1, dt * 3));
+    target.set(lerp(followX, 0, editK), 0.55, lerp(0, -1.8, editK));
+    camera.position.copy(target).addScaledVector(viewDir, lerp(camDist, fullDist, editK));
     renderer.render(scene, camera);
   };
   renderer.setAnimationLoop(loop);
@@ -657,7 +764,22 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     setGrowth(g) { growth = g; },
     setSpecies,
     setToys(list) { toyNames = list; placeToys(); },
-    setDecor(list) { decorIds = list; placeDecor(); },
+    setDecor(list) {
+      decorList = list;
+      const items = myDecorList(shownSpecies);
+      // Mêmes objets : on ne fait que les replacer (pas de rechargement), sauf celui qu'on tient
+      if (items.length === decor.length && items.every((d, i) => d.id === decor[i].id)) {
+        items.forEach((item, i) => {
+          if (sel?.d === decor[i]) return;
+          setPlace(decor[i].obj, item);
+          decor[i].box.setFromObject(decor[i].obj);
+        });
+        buildMap();
+      } else placeDecor();
+    },
+    /** @param {boolean} on @param {{ onSelect?: (id: string | null) => void, onMove?: (id: string, x: number, z: number, rot: number) => void } | null} [callbacks] */
+    setEditing(on, callbacks = null) { editing = on; editCb = callbacks; if (!on) selectDecor(null); },
+    rotateSelected() { rotateSelected(); },
     // On vient de lui donner à manger : il se tourne vers nous, mange (gamelle), puis saute de joie
     eat() {
       if (!pet) return;

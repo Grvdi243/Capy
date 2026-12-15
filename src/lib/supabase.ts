@@ -52,6 +52,7 @@ export const api = {
   pet: () => rpc('pet'),
   eat: () => rpc('eat'),
   buy: (item: string) => rpc('buy_item', { p_item: item }),
+  placeItem: (item: string, x: number, z: number, rot: number) => rpc('place_item', { p_item: item, p_x: x, p_z: z, p_rot: rot }),
   progress: () => rpc<LessonProgress[]>('get_progress'),
   completeLesson: (lesson: string, good: number, total: number) =>
     rpc<LessonProgress[]>('complete_lesson', { p_lesson: lesson, p_good: good, p_total: total }),

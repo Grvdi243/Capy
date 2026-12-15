@@ -52,6 +52,18 @@
 }
 .badgeEmpty { background: var(--tomato); }
 
+/* ---------- Aménager : barre d'outils en bas du cadre ---------- */
+.editBar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.editBtn {
+  pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; border: var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow);
+  background: var(--card); color: var(--ink); font-weight: 800; font-size: 1rem;
+  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), opacity .2s;
+}
+.editBtn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.editBtn:disabled { opacity: .5; }
+.editDone { background: var(--forest); color: var(--paper); }
+
 /* Mon animal en grand : le cadre remplit l'écran */
 .bigScreen { gap: 0; }
 .bigStage { flex: 1 1 0; min-height: 0; }
