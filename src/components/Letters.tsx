@@ -4,7 +4,7 @@
 //  - LetterCard (accueil) : une enveloppe arrive tant qu'une lettre attend sa traduction ;
 //  - LetterOverlay : on touche l'enveloppe, le cachet saute, le rabat s'ouvre, la lettre sort ;
 //    écrite à la main (Caveat), signée. On propose sa traduction, puis on découvre le sens voulu.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Mail, X } from 'lucide-react'
@@ -77,11 +77,11 @@ export function LetterCard() {
   const note = waiting[waiting.length - 1] // la plus ancienne d'abord
   const count = waiting.length
   // Une lettre vient d'arriver : petite sonnerie
-  const [seen, setSeen] = useState(count)
+  const seen = useRef(count)
   useEffect(() => {
-    if (count > seen) playSfx('letter')
-    setSeen(count)
-  }, [count]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (count > seen.current) playSfx('letter')
+    seen.current = count
+  }, [count])
   return (
     <>
       <AnimatePresence>
