@@ -37,7 +37,7 @@ export function Taunt({ species, ref }: { species: Species; ref?: Ref<TauntHandl
       lastLaugh.current = laugh
       playSfx(laugh, { delay: .45 })
     },
-  }), [species])
+  }), [])
 
   return <div ref={box} className={s.taunt} data-corner="br" aria-hidden />
 }
