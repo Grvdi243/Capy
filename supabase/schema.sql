@@ -9,7 +9,7 @@
 --  - Heure du SERVEUR pour les jauges (pas de triche en changeant l'heure du téléphone).
 --  - Code de liaison : usage unique, expire en 15 min ; une paire = 2 personnes max
 --    (garanti par la contrainte unique (pair_id, slot)).
---  Règles du jeu : ventre −5/h, amour −8/h (007, réglables dans _hunger_per_hour / _love_per_hour), +2 pièces par bonne réponse (l'animal mange ce qu'on achète, 004),
+--  Règles du jeu : ventre −10/h, amour −16/h (011, réglables dans _hunger_per_hour / _love_per_hour), +2 pièces par bonne réponse (l'animal mange ce qu'on achète, 004),
 --  plafond 100 pièces/jour, caresse +4 amour (+2 s'il a faim).
 --  Leçons : sur une base EXISTANTE, lancer plutôt supabase/migrations/002_lessons.sql
 --  (ce fichier-ci efface tout, y compris la progression des leçons).
@@ -917,10 +917,10 @@ end $$;
 
 -- 2. Les taux
 create or replace function public._hunger_per_hour() returns real
-language sql immutable as $$ select 5::real $$;
+language sql immutable as $$ select 10::real $$;
 
 create or replace function public._love_per_hour() returns real
-language sql immutable as $$ select 8::real $$;
+language sql immutable as $$ select 16::real $$;
 
 -- 3. État calculé d'un animal (identique à schema.sql, avec les taux ci-dessus)
 create or replace function public._pet_json(p_owner uuid) returns json
