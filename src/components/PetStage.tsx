@@ -32,12 +32,13 @@ interface Props {
   zoom?: number // > 1 : la caméra s'approche (vue agrandie)
   roam?: boolean // il peut sortir du cadre (son propre animal) ; onAway prévient quand il est parti / revenu
   onAway?: (away: boolean) => void
+  stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, className, children, ref }: Props) {
+export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, stranger = false, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -53,6 +54,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
       decor,
       zoom,
       roam,
+      stranger,
       onAway: (away: boolean) => awayRef.current?.(away),
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,
     })

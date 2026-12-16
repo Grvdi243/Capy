@@ -276,7 +276,7 @@ export function SpyScreen() {
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (
-        <PetStage className={s.spyStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
+        <PetStage className={s.spyStage} stranger species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
           <div className={s.top}>
             <p className={s.bubble}>
               {t.theirPet(op.species, partner, op.name)} {state!.social?.partner_mess ? t.sulkInMess : t.status[statusKey(op)]}

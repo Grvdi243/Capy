@@ -112,3 +112,19 @@ export function durationOf(action, rnd = Math.random) {
   const [min, max] = { lie: [7, 14], sit: [4, 9], sniff: [1.6, 2.6], look: [2, 3.5], idle: [1.5, 3.5], away: [20, 60] }[action] ?? [2, 3];
   return min + rnd() * (max - min);
 }
+
+// ---------- Un inconnu le touche (Espionner : ce n'est pas son maître) ----------
+// Il ne se laisse pas faire : il esquive, s'enfuit, crache (ou grogne), nous tourne le dos, fait
+// le mort ou tourne sur lui-même ; parfois, rarement, il tolère. Jamais deux fois la même chose de suite.
+// Mouvements réduits (calm) : seulement ce qui ne le déplace pas.
+export const STRANGER = { dodge: 25, flee: 18, hiss: 20, snub: 15, playdead: 8, spin: 6, tolerate: 8 };
+const STILL_REACTIONS = ["hiss", "snub", "tolerate"];
+
+export function strangerReaction({ last = null, calm = false, poked = false } = {}, rnd = Math.random) {
+  if (poked && !calm) return "flee"; // re-touché pendant qu'il réagit : il en a assez, il file
+  const kinds = Object.keys(STRANGER).filter(k => k !== last && (!calm || STILL_REACTIONS.includes(k)));
+  const total = kinds.reduce((s, k) => s + STRANGER[k], 0);
+  let r = rnd() * total;
+  for (const k of kinds) { r -= STRANGER[k]; if (r < 0) return k; }
+  return kinds[kinds.length - 1];
+}

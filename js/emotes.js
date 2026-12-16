@@ -37,6 +37,23 @@ const DRAW = {
     c.beginPath(); c.moveTo(63, 80); c.lineTo(63, 30); c.quadraticCurveTo(80, 36, 90, 52); c.stroke();
   },
   question(c) { glyph(c, "?", COLORS.tomato); },
+  angry(c) { // veine de colère de dessin animé : quatre crochets autour d'un centre vide
+    c.lineWidth = 13; c.strokeStyle = INK; c.lineCap = "round"; c.lineJoin = "round";
+    const hooks = () => { for (let k = 0; k < 4; k++) { c.save(); c.translate(64, 60); c.rotate(k * Math.PI / 2 + Math.PI / 4); c.beginPath(); c.moveTo(-24, -10); c.quadraticCurveTo(-10, -10, -10, -24); c.stroke(); c.restore(); } };
+    hooks(); c.lineWidth = 6; c.strokeStyle = COLORS.tomato; hooks();
+  },
+  huff(c) { // un « pfff » : petit nuage soufflé
+    c.beginPath();
+    for (const [x, y, r] of [[48, 66, 20], [70, 56, 24], [88, 70, 16], [66, 76, 18]]) { c.moveTo(x + r, y); c.arc(x, y, r, 0, Math.PI * 2); }
+    c.fillStyle = "#eef1f2"; c.fill(); c.lineWidth = 6; c.strokeStyle = INK; c.stroke();
+    c.fillStyle = "#eef1f2"; for (const [x, y, r] of [[48, 66, 17], [70, 56, 21], [88, 70, 13], [66, 76, 15]]) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+    c.lineWidth = 5; c.lineCap = "round"; for (const y of [48, 62, 76]) { c.beginPath(); c.moveTo(18, y); c.lineTo(30, y); c.stroke(); }
+  },
+  dizzy(c) { // spirale du tournis
+    c.lineWidth = 7; c.strokeStyle = COLORS.forest; c.lineCap = "round"; c.beginPath();
+    for (let a = 0; a < Math.PI * 5; a += 0.15) { const r = 4 + a * 2.4; c.lineTo(64 + Math.cos(a) * r, 60 + Math.sin(a) * r); }
+    c.stroke();
+  },
   bang(c) { glyph(c, "!", COLORS.tomato); },
   star(c) { // étoile à quatre branches
     c.beginPath();

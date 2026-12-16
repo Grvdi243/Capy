@@ -83,3 +83,28 @@ test("sortir du cadre : seulement si permis, jamais en mouvements réduits", () 
   const sad = actionWeights({ hunger: 10, love: 10 }, { canRoam: true });
   assert.ok(sad.roam < sad.lie);
 });
+
+import { strangerReaction, STRANGER } from "../js/behavior.js";
+
+test("un inconnu le touche : jamais deux fois la même réaction de suite", () => {
+  let last = null;
+  for (let i = 0; i < 200; i++) {
+    const k = strangerReaction({ last });
+    assert.ok(k in STRANGER);
+    assert.notEqual(k, last);
+    last = k;
+  }
+});
+
+test("un inconnu le touche : toutes les réactions arrivent, la tolérance reste rare", () => {
+  const seen = {};
+  for (let i = 0; i < 1000; i++) { const r = (i + 0.5) / 1000; const k = strangerReaction({}, () => r); seen[k] = (seen[k] ?? 0) + 1; }
+  assert.deepEqual(Object.keys(seen).sort(), Object.keys(STRANGER).sort());
+  assert.ok(seen.tolerate < 120);
+});
+
+test("un inconnu le touche : mouvements réduits = il ne se déplace pas ; re-touché = il s'enfuit", () => {
+  for (let i = 0; i < 100; i++) assert.ok(["hiss", "snub", "tolerate"].includes(strangerReaction({ calm: true })));
+  assert.equal(strangerReaction({ poked: true }), "flee");
+  assert.notEqual(strangerReaction({ poked: true, calm: true }), "flee");
+});

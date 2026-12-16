@@ -31,7 +31,7 @@ import { BACK_Z, backLimit, createRoom } from "./rooms.js";
 import { stepThrown, throwVelocity } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { rigAnimal } from "./rig.js";
-import { buildWalkMap, chooseAction, durationOf, headingTo, pickTarget, shortestAngle, spotNear } from "./behavior.js";
+import { buildWalkMap, chooseAction, durationOf, headingTo, pickTarget, shortestAngle, spotNear, strangerReaction } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
 
@@ -66,9 +66,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
  * @param {HTMLElement} container
  * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
  *           decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
- *           roam?: boolean, onAway?: (away: boolean) => void }} [options]
+ *           roam?: boolean, onAway?: (away: boolean) => void, stranger?: boolean }} [options]
+ * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
  */
-export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway } = {}) {
+export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -355,10 +356,59 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const hitsPet = e => { aim(e); return Boolean(pet) && raycaster.intersectObject(pet, true).length > 0; };
   const hitToy = e => { aim(e); return toys.find(t => raycaster.intersectObject(t.obj, true).length > 0); };
 
+  // ---------- Un inconnu le touche (Espionner) : il ne se laisse pas faire ----------
+  // Réaction tirée par strangerReaction (js/behavior.js) ; re-touché pendant qu'il réagit, il s'enfuit.
+  let lastReaction = null;
+  function poked(t) {
+    const busy = act.stranger && (act.flee || t < act.until);
+    if (busy && act.flee) return; // déjà en train de filer
+    const kind = strangerReaction({ last: lastReaction, calm, poked: busy });
+    if (busy && kind !== "flee") return; // mouvements réduits : on le laisse finir
+    lastReaction = kind;
+    const from = { x: pet.position.x, z: pet.position.z };
+    emotes.clear();
+    if (kind === "dodge") { // un bond de côté, vers le milieu de la pièce
+      let side = from.x > 0.4 ? -1 : from.x < -0.4 ? 1 : Math.random() < 0.5 ? -1 : 1;
+      let to = { x: from.x + side * 1.1, z: from.z + 0.15 };
+      if (walkMap && !walkMap.walkable(to.x, to.z)) { side = -side; to = { x: from.x + side * 1.1, z: from.z + 0.15 }; }
+      if (walkMap && !walkMap.walkable(to.x, to.z)) to = from;
+      act = { kind: "dodge", stranger: true, from, to, start: t, until: t + 0.6, emoted: true };
+      bounceStart = t;
+      emotes.show("bang", 1, t);
+      playSfx("throw");
+    } else if (kind === "flee") { // il file à l'autre bout de la pièce
+      const to = (walkMap && pickTarget(walkMap, from, Math.random, { min: 2.2, max: 4 })) || { x: -from.x || 1.5, z: from.z };
+      act = { kind: "walk", to, then: null, flee: true, hurry: true, stranger: true, emoted: true };
+      emotes.show("bang", 1.2, t);
+      playSfx("zip");
+      playSfx(`stranger_${shownSpecies}`, { volume: 0.6, delay: 0.15 });
+    } else if (kind === "hiss") { // il se gonfle et crache (le chat), grogne (le chien), souffle (le capybara)
+      act = { kind: "hiss", stranger: true, start: t, until: t + 1.7, emoted: true };
+      emotes.show("angry", 1.7, t);
+      playSfx(`stranger_${shownSpecies}`);
+    } else if (kind === "snub") { // il nous tourne le dos, s'assoit, puis jette un œil par-dessus l'épaule
+      act = { kind: "snub", stranger: true, start: t, until: t + 3.2, emoted: true };
+      emotes.show("huff", 1.5, t);
+      playSfx("huff");
+    } else if (kind === "playdead") { // il tombe raide sur le côté… puis se relève d'un bond
+      act = { kind: "playdead", stranger: true, start: t, until: t + 2.8, emoted: true };
+      playSfx("playdead");
+    } else if (kind === "spin") { // il tourne sur lui-même, tout étourdi
+      act = { kind: "spin", stranger: true, start: t, until: t + 1.4, emoted: true };
+      emotes.show("dizzy", 2.2, t);
+      playSfx("boing");
+    } else { // il tolère… en se demandant qui on est
+      act = { kind: "attention", stranger: true, until: t + 2.4, heartAt: t + 1.2, emoted: true };
+      emotes.show("question", 1.1, t);
+      playSfx(`hello_${shownSpecies}`, { volume: 0.6, delay: 1.1 });
+    }
+  }
+
   const el = renderer.domElement;
   el.style.touchAction = "none";
   el.addEventListener("pointerdown", e => {
     if (editing) { grabDecor(e); return; }
+    if (stranger) { if (pet && hitsPet(e)) poked(clock.getElapsedTime()); return; }
     if (!onStroke || !pet || act.kind === "away") return; // scène décorative, ou il est hors du cadre
     const t = clock.getElapsedTime();
     const toy = hitToy(e);
@@ -569,7 +619,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           bounceStart = t;
           moodEmoteAt = t + 6;
           act = { kind: "idle", until: t + 1.5 };
-        } else act = act.kind === "lie" && act.bed ? { kind: "walk", to: act.exit, then: null } : nextAction(t);
+        } else {
+          if (act.kind === "playdead") { bounceStart = t; emotes.show("bang", 0.9, t); }
+          act = act.kind === "lie" && act.bed ? { kind: "walk", to: act.exit, then: null } : nextAction(t);
+        }
       }
 
       // ----- Expressions : une bulle au début de certaines activités, et selon l'humeur -----
@@ -603,7 +656,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         const dist = Math.hypot(dx, dz);
         want = headingTo(pet.position.x, pet.position.z, act.to.x, act.to.z);
         if (Math.abs(shortestAngle(heading, want)) < 0.4) { // il se tourne d'abord, puis avance
-          const step = Math.min(dist, (act.hurry ? 1.2 : sad ? 0.32 : 0.6) * dt);
+          const step = Math.min(dist, (act.flee ? 2.6 : act.hurry ? 1.2 : sad ? 0.32 : 0.6) * dt);
           pet.position.x += (dx / (dist || 1)) * step;
           pet.position.z += (dz / (dist || 1)) * step;
           moving = step > 0;
@@ -691,6 +744,25 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "attention") {
         want = act.face ? headingTo(pet.position.x, pet.position.z, act.face.x, act.face.z) : camHeading();
         if (cuddled) lieTarget = 1;
+        if (act.heartAt && t > act.heartAt) { emotes.heart(t); act.heartAt = 0; } // il tolère, finalement
+      } else if (act.kind === "dodge") {  // bond de côté, sans nous quitter des yeux
+        const k = Math.min(1, (t - act.start) / 0.45), e = 1 - (1 - k) * (1 - k);
+        pet.position.x = lerp(act.from.x, act.to.x, e);
+        pet.position.z = lerp(act.from.z, act.to.z, e);
+        want = camHeading();
+        pitch = -0.15;
+      } else if (act.kind === "hiss") {
+        want = camHeading();
+        pitch = -0.2;
+      } else if (act.kind === "snub") {
+        want = camHeading() + Math.PI;
+        sitTarget = 1;
+        yaw = t - act.start > 2 ? 1 : 0; // un coup d'œil vexé par-dessus l'épaule
+      } else if (act.kind === "playdead") {
+        want = camHeading() + Math.PI / 2;
+      } else if (act.kind === "spin") {
+        heading += dt * 13;
+        want = heading;
       } else { // idle : se tourne à moitié vers nous, la tête fait le reste
         want = heading + shortestAngle(heading, camHeading()) * 0.4;
         yaw = Math.max(-0.6, Math.min(0.6, shortestAngle(heading, camHeading()) * 0.6));
@@ -714,7 +786,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const stretch = hop.sy * (1 + step * 0.05);
       const sy = shownGrowth * (1 + breath) * stretch;
       const sxz = shownGrowth * (1 - breath * 0.5) / Math.sqrt(stretch);
-      pet.scale.set(sxz, sy, sxz);
+      const puff = act.kind === "hiss" ? 1 + 0.14 * Math.min(1, (t - act.start) * 6) : 1;
+      pet.scale.set(sxz * puff, sy * (1 + (puff - 1) * 0.5), sxz * puff);
       pet.rotation.y = heading;
       // Squelette : pattes, tête, queue (la queue bat s'il est heureux ou qu'on le caresse)
       const excited = act.kind === "watch" || act.kind === "fetch";
@@ -722,8 +795,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       rig?.pose({ lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait, headYaw, headPitch, tail: wag });
       // Tête penchée, comme un chiot curieux, quand il nous regarde
       const curious = act.kind === "attention" || (act.kind === "idle" && Math.sin(t * 0.7) > 0.55);
-      const roll = lying > 0.5 ? 0 : petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.07 : curious ? 0.16 : 0;
-      pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving ? 1 : 0.08);
+      const roll = act.kind === "playdead" ? (t - act.start > 0.35 ? 1.45 : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 : lying > 0.5 ? 0 : petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.07 : curious ? 0.16 : 0;
+      pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving || act.kind === "hiss" ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
 
       // ----- Hauteur : sol sous les pattes, démarche, sauts -----
       const under = act.kind === "lie" && act.bed ? bedTop(act.bed) : walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY;

@@ -39,6 +39,14 @@ export const PROMPTS = {
   throw: { d: 0.5, p: 0.7, text: "Quick light whoosh of a small toy thrown through the air, short" },
   bounce: { d: 0.5, p: 0.75, text: "A single soft bounce of a small rubber toy on the ground, short thud, no reverb" },
   call: { d: 1.2, p: 0.75, text: "A person whistling a short friendly two-note call for their pet, outdoors, clean" },
+  // L'animal de l'autre, touché par un inconnu (Espionner) : réactions drôles
+  stranger_chat: { d: 1.2, p: 0.75, text: "An annoyed cat hissing sharply at a stranger, short angry hiss, close up, clean, no background" },
+  stranger_chien: { d: 1.5, p: 0.7, text: "A small dog giving a low grumpy growl then one indignant bark at a stranger, comedic, close up, clean" },
+  stranger_capybara: { d: 1.2, p: 0.7, text: "A capybara making an annoyed huffing grunt through its nose, grumpy and funny, close up, clean" },
+  huff: { d: 0.8, p: 0.75, text: "Cartoon annoyed exhale through the nose, short comedic pfff sound, dismissive" },
+  zip: { d: 0.8, p: 0.75, text: "Cartoon zip sound of a character running away very fast, quick whoosh with comedic skid, classic animation" },
+  boing: { d: 1, p: 0.75, text: "Cartoon spinning sound followed by a dizzy wobbly boing, comedic, classic animation" },
+  playdead: { d: 1.5, p: 0.75, text: "Comedic descending slide whistle followed by a soft cartoon thud, a character dramatically falling over" },
   // Duel (tir à la corde)
   count: { d: 0.5, p: 0.75, text: "A single wooden block tick, crisp countdown beat, short, no reverb" },
   go: { d: 1, p: 0.75, text: "A short bright referee whistle blast, start of the game" },
