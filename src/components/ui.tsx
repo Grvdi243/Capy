@@ -2,7 +2,7 @@
 import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, BellOff, LogOut, Menu, Volume2, VolumeX, X } from 'lucide-react'
+import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, Volume2, VolumeX, X } from 'lucide-react'
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
 import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
 import { useApp } from '../app/context'
@@ -211,12 +211,30 @@ export function IconButton({ label, className, children, ref, onClick, ...rest }
 }
 
 // hideLabel : l'étiquette reste lue par VoiceOver mais n'est pas affichée (la question est ailleurs, ex. bulle)
-export function Field({ label, hideLabel, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; hideLabel?: boolean }) {
+// Un mot de passe (type="password") a un œil à droite pour voir ce qu'on tape
+export function Field({ label, hideLabel, className, type, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; hideLabel?: boolean }) {
+  const { t } = useApp()
   const id = useId()
+  const [shown, setShown] = useState(false)
+  const secret = type === 'password'
   return (
     <div className={s.field}>
       <label className={hideLabel ? s.srOnly : s.label} htmlFor={id}>{label}</label>
-      <input id={id} className={cx(s.input, className)} {...rest} />
+      {secret ? (
+        <div className={s.inputWrap}>
+          <input id={id} type={shown ? 'text' : 'password'} className={cx(s.input, s.inputSecret, className)} {...rest} />
+          <button
+            type="button" className={s.eye} aria-controls={id} aria-pressed={shown}
+            aria-label={shown ? t.hidePassword : t.showPassword} title={shown ? t.hidePassword : t.showPassword}
+            onPointerDown={e => e.preventDefault()} // le champ garde le focus (et le clavier reste ouvert)
+            onClick={() => setShown(v => !v)}
+          >
+            {shown ? <EyeOff size={22} strokeWidth={2.5} aria-hidden /> : <Eye size={22} strokeWidth={2.5} aria-hidden />}
+          </button>
+        </div>
+      ) : (
+        <input id={id} type={type} className={cx(s.input, className)} {...rest} />
+      )}
     </div>
   )
 }

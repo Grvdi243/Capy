@@ -5,7 +5,7 @@
 //  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, animal agrandi, boutique.
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, RECOVERY_LINK, signOut, type PairChannel } from '../lib/supabase'
+import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
 import { TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress } from '../lib/types'
 import { giftText } from '../lib/game'
@@ -75,7 +75,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null)
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
   // Arrivé par le lien « mot de passe oublié » : choisir un nouveau mot de passe avant tout
-  const [recovering, setRecovering] = useState(RECOVERY_LINK)
+  const [recovering, setRecovering] = useState(RECOVERY_LINK || Boolean(RESET_TOKEN))
   const [view, setViewState] = useState<View | null>(null)
   const [lang, setLangState] = useState<Lang>(initialLang)
   const [passed, setPassed] = useState<Set<string>>(new Set())
@@ -231,7 +231,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         () => { if (!stopped) { timer = window.setTimeout(attempt, wait); wait = Math.min(wait * 2, 15_000) } },
       )
     }
-    attempt()
+    // Lien de notre email : valider le jeton d'abord (session de récupération), puis démarrer
+    if (RESET_TOKEN) {
+      verifyRecovery(RESET_TOKEN).then(attempt, () => { setRecovering(false); toast(tRef.current.linkExpired); attempt() })
+    } else attempt()
     window.addEventListener('online', attempt)
     // Session vraiment terminée (refusée par le serveur) : retour propre à la connexion
     const unsubscribe = onSignedOut(endSession)

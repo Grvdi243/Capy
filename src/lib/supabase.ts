@@ -27,6 +27,10 @@ export const MESS_HOURS = 48      // le bazar disparaît tout seul
 const hash = typeof location === 'undefined' ? '' : location.hash
 export const RECOVERY_LINK = /(^|[#&])type=recovery(&|$)/.test(hash)
 export const LINK_ERROR = /(^|[#&])error_code=/.test(hash)
+// Notre email (supabase/emails/reset-password.html) pointe directement sur l'app : ?reset=<token_hash>.
+// C'est l'app qui valide le jeton (verifyRecovery) : pas de passage par l'adresse technique de Supabase,
+// et un antivirus de messagerie qui « pré-ouvre » le lien ne le consomme pas.
+export const RESET_TOKEN = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('reset')
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
@@ -70,6 +74,18 @@ export async function sendPasswordReset(email: string) {
 export async function updatePassword(password: string) {
   const { error } = await supabase.auth.updateUser({ password })
   if (error) throw error
+}
+
+// Valide le jeton du lien « mot de passe oublié » : ouvre la session de récupération, puis efface ?reset=.
+// Une seule fois (le jeton ne sert qu'une fois ; React peut lancer deux fois l'effet de démarrage).
+let recovery: Promise<void> | null = null
+export function verifyRecovery(tokenHash: string) {
+  recovery ??= (async () => {
+    history.replaceState(null, '', location.pathname + location.hash)
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
+    if (error) throw error
+  })()
+  return recovery
 }
 
 // Le lien de récupération vient d'être utilisé (au cas où RECOVERY_LINK ne l'aurait pas vu)
