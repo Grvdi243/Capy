@@ -21,6 +21,7 @@
 
 /* Bouton agrandir / réduire, en haut à droite du cadre (cliquable malgré la scène) */
 .zoom { pointer-events: auto; }
+.topButtons { display: flex; gap: 10px; flex-shrink: 0; }
 
 /* ---------- Mode « s'occuper » (cadre agrandi) : colonne de boutons à droite ---------- */
 .actions {

@@ -229,10 +229,12 @@ const DRAW = {
   // Haie derrière la palissade : boules de feuillage, contour d'encre
   hedge(c, w, h, rnd) {
     c.clearRect(0, 0, w, h);
-    for (let i = 0; i < 9; i++) {
-      const x = (i + 0.5) * w / 8 - w / 16, r = h * (0.28 + rnd() * 0.12), y = h - r * 0.7;
-      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
-      c.fillStyle = i % 2 ? "#4f8a45" : "#5c9a4e"; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke();
+    for (let i = 0; i < 8; i++) {
+      const x = (i + 0.5) * w / 8, r = h * (0.28 + rnd() * 0.12), y = h - r * 0.7;
+      for (const dx of [-w, 0, w]) { // aussi de l'autre côté : pas de coupure au raccord des tuiles
+        c.beginPath(); c.arc(x + dx, y, r, 0, Math.PI * 2);
+        c.fillStyle = i % 2 ? "#4f8a45" : "#5c9a4e"; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke();
+      }
     }
     c.fillStyle = "#4f8a45"; c.fillRect(0, h * 0.75, w, h * 0.25);
   },
@@ -241,10 +243,15 @@ const DRAW = {
     c.clearRect(0, 0, w, h);
     for (let i = 0; i < 4; i++) {
       const x = (i + 0.3 + rnd() * 0.4) * w / 4, top = h * (0.12 + rnd() * 0.25), r = w * (0.07 + rnd() * 0.03);
-      c.fillStyle = "#7a5638"; c.fillRect(x - 5, top + r, 10, h - top - r);
-      c.beginPath(); c.arc(x, top + r, r, 0, Math.PI * 2); c.arc(x - r * 0.6, top + r * 1.4, r * 0.75, 0, Math.PI * 2);
-      c.arc(x + r * 0.6, top + r * 1.4, r * 0.75, 0, Math.PI * 2);
-      c.fillStyle = i % 2 ? "#4a8048" : "#568f50"; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+      const color = i % 2 ? "#4a8048" : "#568f50";
+      for (const dx of [-w, 0, w]) { // aussi de l'autre côté : pas de coupure au raccord des tuiles
+        c.fillStyle = "#7a5638"; c.fillRect(x + dx - 5, top + r, 10, h - top - r);
+        // trois boules, chacune son tracé (sinon le crayon relie les cercles par un trait)
+        for (const [ox, oy, k] of [[-0.6, 1.4, 0.75], [0.6, 1.4, 0.75], [0, 1, 1]]) {
+          c.beginPath(); c.arc(x + dx + r * ox, top + r * oy, r * k, 0, Math.PI * 2);
+          c.fillStyle = color; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+        }
+      }
     }
     c.fillStyle = "#5c9a4e"; c.fillRect(0, h - 10, w, 10);
   },

@@ -5,6 +5,7 @@ export type Species = 'capybara' | 'chat' | 'chien'
 
 export interface Pet {
   species: Species
+  name?: string | null // donné par celui qui l'a reçu (name_pet), null tant qu'il n'en a pas
   hunger: number
   love: number
   xp: number

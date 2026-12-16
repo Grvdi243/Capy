@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Camera, Check, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, RotateCw, Sofa, Store, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Check, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Sofa, Store, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, statusKey } from '../lib/game'
@@ -14,6 +14,7 @@ import { FOOD, decorLayout, ownedToys } from '../../js/catalog.js'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
+import { NamePetSheet } from '../components/NamePet'
 import { PageHead } from './Games'
 import s from './Home.module.css'
 
@@ -87,6 +88,13 @@ function MyPetStage({ big }: { big?: boolean }) {
   const food = qtyOf(state!, FOOD)
   const eating = useRef(false)
   const [away, setAway] = useState(false) // parti se promener hors du cadre
+  // Son nom : la fiche s'ouvre d'elle-même sur l'accueil tant qu'il n'en a pas (« Plus tard » : pas avant
+  // la prochaine ouverture de l'app) ; le crayon du cadre agrandi permet de le changer
+  const [naming, setNaming] = useState(() => !p.name && !big && !sessionStorage.getItem('name_later'))
+  const closeNaming = useCallback(() => {
+    setNaming(false)
+    if (!p.name) sessionStorage.setItem('name_later', '1')
+  }, [p.name])
   const decorList = myDecor(state!)
 
   // Aménager : on déplace sa déco ; chaque pose est enregistrée côté serveur (l'autre la voit)
@@ -130,13 +138,22 @@ function MyPetStage({ big }: { big?: boolean }) {
     <>
       <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} roam onAway={setAway}>
         <div className={s.top}>
-          <p className={s.bubble}>{editing ? t.arrangeTitle : away ? t.awayStatus(p.species) : `${t.myPet(p.species)} ${t.status[statusKey(p)]}`}</p>
-          {!editing && <IconButton
-            className={s.zoom} label={big ? t.shrink : t.enlarge}
-            onClick={() => setView(big ? null : { kind: 'pet' })}
-          >
-            {big ? <Minimize2 size={22} strokeWidth={2.75} /> : <Maximize2 size={22} strokeWidth={2.75} />}
-          </IconButton>}
+          <p className={s.bubble}>{editing ? t.arrangeTitle : away ? t.awayStatus(p.species, p.name) : `${t.myPet(p.species, p.name)} ${t.status[statusKey(p)]}`}</p>
+          {!editing && (
+            <div className={s.topButtons}>
+              {big && (
+                <IconButton className={s.zoom} label={t.nameEdit} onClick={() => setNaming(true)}>
+                  <Pencil size={20} strokeWidth={2.75} />
+                </IconButton>
+              )}
+              <IconButton
+                className={s.zoom} label={big ? t.shrink : t.enlarge}
+                onClick={() => setView(big ? null : { kind: 'pet' })}
+              >
+                {big ? <Minimize2 size={22} strokeWidth={2.75} /> : <Maximize2 size={22} strokeWidth={2.75} />}
+              </IconButton>
+            </div>
+          )}
         </div>
         {big && !editing && <CareActions onEat={onEat} onArrange={onArrange} food={food} />}
         {editing ? (
@@ -164,6 +181,7 @@ function MyPetStage({ big }: { big?: boolean }) {
         )}
       </PetStage>
 
+      <NamePetSheet open={naming} pet={p} onClose={closeNaming} />
       <AnimatePresence>
         {hearts.map(h => (
           <motion.span
@@ -228,7 +246,7 @@ export function HomeScreen() {
           <button className={cx(s.tile, s.spyTile)} onClick={() => setView({ kind: 'spy' })}>
             <span className={s.tileIcon}><Camera size={26} strokeWidth={2.5} aria-hidden /></span>
             <span className={s.tileTitle}>{t.spy}</span>
-            <span className={s.tileSub}>{t.spyWho(op.species, partner)}</span>
+            <span className={s.tileSub}>{t.spyWho(op.species, partner, op.name)}</span>
             {needsCare(op) && <span className={s.alert} aria-hidden />}
           </button>
         )}
@@ -259,7 +277,7 @@ export function SpyScreen() {
       {op && (
         <PetStage className={s.spyStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
           <div className={s.top}>
-            <p className={s.bubble}>{t.theirPet(op.species, partner)} {t.status[statusKey(op)]}</p>
+            <p className={s.bubble}>{t.theirPet(op.species, partner, op.name)} {t.status[statusKey(op)]}</p>
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
           </div>
           <div className={s.bottom}>
