@@ -432,10 +432,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // ---------- Un inconnu le touche (Espionner) : il ne se laisse pas faire ----------
   // Réaction tirée par strangerReaction (js/behavior.js) ; re-touché pendant qu'il réagit, il s'enfuit.
   let lastReaction = null;
-  function poked(t) {
+  let trustUntil = 0; // il a accepté les câlins de l'inconnu jusqu'à ce moment-là
+  function poked(t, e) {
     const busy = act.stranger && (act.flee || t < act.until);
     if (busy && act.flee) return; // déjà en train de filer
-    const kind = strangerReaction({ last: lastReaction, calm, poked: busy });
+    const kind = strangerReaction({ last: lastReaction, calm, poked: busy, mood });
     if (busy && kind !== "flee") return; // mouvements réduits : on le laisse finir
     lastReaction = kind;
     const from = { x: pet.position.x, z: pet.position.z };
@@ -470,10 +471,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       act = { kind: "spin", stranger: true, start: t, until: t + 1.4, emoted: true };
       emotes.show("dizzy", 2.2, t);
       playSfx("boing");
-    } else { // il tolère… en se demandant qui on est
-      act = { kind: "attention", stranger: true, until: t + 2.4, heartAt: t + 1.2, emoted: true };
-      emotes.show("question", 1.1, t);
-      playSfx(`hello_${shownSpecies}`, { volume: 0.6, delay: 1.1 });
+    } else { // il accepte les câlins… pour un moment (6 à 10 s), puis « bon, ça suffit »
+      trustUntil = t + 6 + Math.random() * 4;
+      startStroke(t, e);
+      bounceStart = t;
+      emotes.show("heart", 1.2, t);
+      playSfx(`hello_${shownSpecies}`);
     }
   }
 
@@ -481,7 +484,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   el.style.touchAction = "none";
   el.addEventListener("pointerdown", e => {
     if (editing) { grabDecor(e); return; }
-    if (stranger) { if (pet && hitsPet(e)) poked(clock.getElapsedTime()); return; }
+    if (stranger) { // l'animal de l'autre : il réagit, ou se laisse caresser s'il a accepté
+      if (!pet || !hitsPet(e)) return;
+      const t = clock.getElapsedTime();
+      if (t < trustUntil) startStroke(t, e); else poked(t, e);
+      return;
+    }
     if (!onStroke || !pet || act.kind === "away") return; // scène décorative, ou il est hors du cadre
     const t = clock.getElapsedTime();
     const toy = hitToy(e);
@@ -498,13 +506,17 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     }
     if (!hitsPet(e)) return;
     playSfx(`hello_${shownSpecies}`, { every: 3 });
+    startStroke(t, e);
+    bounceStart = t;
+  });
+  // Une caresse commence (son animal, ou celui de l'autre quand il a accepté)
+  function startStroke(t, e) {
     stroking = true;
     strokeStart = t;
     travelled = 0;
     last = { x: e.clientX, y: e.clientY };
-    bounceStart = t;
-    act = { kind: "attention", until: t + 2.5 };
-  });
+    act = { kind: "attention", until: t + 2.5, ...(stranger && { stranger: true, accepted: true, emoted: true }) };
+  }
   el.addEventListener("pointermove", e => {
     if (editing) { dragDecor(e); return; }
     if (held) { dragToy(e); return; }
@@ -513,11 +525,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     last = { x: e.clientX, y: e.clientY };
     const t = clock.getElapsedTime();
     pettingUntil = t + 0.8;
-    act = { kind: "attention", until: t + 2.5 }; // reste avec nous tant qu'on le caresse
+    act = { kind: "attention", until: t + 2.5, ...(stranger && { stranger: true, accepted: true, emoted: true }) }; // reste avec nous tant qu'on le caresse
     if (travelled > 70 && hitsPet(e)) {
       travelled = 0;
       playSfx(`pet_${shownSpecies}`, { every: 2.2 });
-      onStroke(e.clientX, e.clientY);
+      onStroke?.(e.clientX, e.clientY); // rien côté serveur pour l'animal de l'autre
     }
   });
   // Le jouet tenu suit le doigt, un peu au-dessus du sol ; l'animal le regarde, tout excité
@@ -683,6 +695,18 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const petting = t < pettingUntil;
       const sad = mood.hunger < 35 || mood.love < 35;
       const happy = mood.hunger > 75 && mood.love > 75;
+      if (trustUntil && t > trustUntil) {
+        trustUntil = 0;
+        if (act.accepted || t < pettingUntil + 0.5) { // « bon, ça suffit » : pfff, et il s'en va
+          stroking = false;
+          pettingUntil = 0;
+          emotes.show("huff", 1.5, t);
+          playSfx("huff");
+          const to = walkMap && pickTarget(walkMap, { x: pet.position.x, z: pet.position.z }, Math.random, { min: 1.5, max: 3 });
+          act = to && !calm ? { kind: "walk", to, then: null, stranger: true, emoted: true }
+            : { kind: "snub", stranger: true, start: t, until: t + 2.5, emoted: true };
+        }
+      }
       if (act.until !== undefined && t > act.until) {
         // Réveillé dans son panier : il en sort par l'avant avant de faire autre chose
         if (act.kind === "eat") { // repas fini : la portion a disparu, il est content
@@ -818,7 +842,6 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "attention") {
         want = act.face ? headingTo(pet.position.x, pet.position.z, act.face.x, act.face.z) : camHeading();
         if (cuddled) lieTarget = 1;
-        if (act.heartAt && t > act.heartAt) { emotes.heart(t); act.heartAt = 0; } // il tolère, finalement
       } else if (act.kind === "dodge") {  // bond de côté, sans nous quitter des yeux
         const k = Math.min(1, (t - act.start) / 0.45), e = 1 - (1 - k) * (1 - k);
         pet.position.x = lerp(act.from.x, act.to.x, e);

@@ -84,7 +84,7 @@ test("sortir du cadre : seulement si permis, jamais en mouvements réduits", () 
   assert.ok(sad.roam < sad.lie);
 });
 
-import { strangerReaction, STRANGER } from "../js/behavior.js";
+import { strangerReaction, strangerWeights, STRANGER } from "../js/behavior.js";
 
 test("un inconnu le touche : jamais deux fois la même réaction de suite", () => {
   let last = null;
@@ -96,15 +96,22 @@ test("un inconnu le touche : jamais deux fois la même réaction de suite", () =
   }
 });
 
-test("un inconnu le touche : toutes les réactions arrivent, la tolérance reste rare", () => {
+test("un inconnu le touche : toutes les réactions arrivent ; il accepte parfois, pas toujours", () => {
   const seen = {};
   for (let i = 0; i < 1000; i++) { const r = (i + 0.5) / 1000; const k = strangerReaction({}, () => r); seen[k] = (seen[k] ?? 0) + 1; }
   assert.deepEqual(Object.keys(seen).sort(), Object.keys(STRANGER).sort());
-  assert.ok(seen.tolerate < 120);
+  assert.ok(seen.accept > 100 && seen.accept < 300, `accepte ${seen.accept} fois sur 1000`);
+});
+
+test("un inconnu le touche : heureux, il accepte plus souvent ; malheureux, presque jamais", () => {
+  const share = mood => { const w = strangerWeights(mood); return w.accept / Object.values(w).reduce((a, b) => a + b, 0); };
+  const happy = share({ hunger: 90, love: 90 }), normal = share({ hunger: 60, love: 60 }), sad = share({ hunger: 20, love: 60 });
+  assert.ok(happy > normal && normal > sad, `${happy} > ${normal} > ${sad}`);
+  assert.ok(happy < 0.5, "même heureux, pas toujours");
 });
 
 test("un inconnu le touche : mouvements réduits = il ne se déplace pas ; re-touché = il s'enfuit", () => {
-  for (let i = 0; i < 100; i++) assert.ok(["hiss", "snub", "tolerate"].includes(strangerReaction({ calm: true })));
+  for (let i = 0; i < 100; i++) assert.ok(["hiss", "snub", "accept"].includes(strangerReaction({ calm: true })));
   assert.equal(strangerReaction({ poked: true }), "flee");
   assert.notEqual(strangerReaction({ poked: true, calm: true }), "flee");
 });

@@ -114,17 +114,26 @@ export function durationOf(action, rnd = Math.random) {
 }
 
 // ---------- Un inconnu le touche (Espionner : ce n'est pas son maître) ----------
-// Il ne se laisse pas faire : il esquive, s'enfuit, crache (ou grogne), nous tourne le dos, fait
-// le mort ou tourne sur lui-même ; parfois, rarement, il tolère. Jamais deux fois la même chose de suite.
-// Mouvements réduits (calm) : seulement ce qui ne le déplace pas.
-export const STRANGER = { dodge: 25, flee: 18, hiss: 20, snub: 15, playdead: 8, spin: 6, tolerate: 8 };
-const STILL_REACTIONS = ["hiss", "snub", "tolerate"];
+// Souvent il ne se laisse pas faire : il esquive, s'enfuit, crache (ou grogne), nous tourne le dos,
+// fait le mort ou tourne sur lui-même. Mais parfois il ACCEPTE les câlins (pour un moment) : plus
+// souvent s'il va bien, presque jamais s'il a faim ou se sent délaissé (alors il est plutôt grognon).
+// Jamais deux fois la même chose de suite. Mouvements réduits (calm) : seulement ce qui ne le déplace pas.
+export const STRANGER = { dodge: 22, flee: 15, hiss: 18, snub: 14, playdead: 7, spin: 6, accept: 18 };
+const STILL_REACTIONS = ["hiss", "snub", "accept"];
 
-export function strangerReaction({ last = null, calm = false, poked = false } = {}, rnd = Math.random) {
+export function strangerWeights({ hunger = 70, love = 70 } = {}) {
+  const w = { ...STRANGER };
+  if (hunger > 75 && love > 75) { w.accept *= 2.2; w.hiss *= 0.5; }      // heureux : plus câlin
+  else if (hunger < 35 || love < 35) { w.accept *= 0.25; w.hiss *= 1.6; } // malheureux : grognon
+  return w;
+}
+
+export function strangerReaction({ last = null, calm = false, poked = false, mood } = {}, rnd = Math.random) {
   if (poked && !calm) return "flee"; // re-touché pendant qu'il réagit : il en a assez, il file
-  const kinds = Object.keys(STRANGER).filter(k => k !== last && (!calm || STILL_REACTIONS.includes(k)));
-  const total = kinds.reduce((s, k) => s + STRANGER[k], 0);
+  const w = strangerWeights(mood);
+  const kinds = Object.keys(w).filter(k => k !== last && (!calm || STILL_REACTIONS.includes(k)));
+  const total = kinds.reduce((s, k) => s + w[k], 0);
   let r = rnd() * total;
-  for (const k of kinds) { r -= STRANGER[k]; if (r < 0) return k; }
+  for (const k of kinds) { r -= w[k]; if (r < 0) return k; }
   return kinds[kinds.length - 1];
 }
