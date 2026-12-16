@@ -45,7 +45,7 @@ export const SOUNDS = {
 
 export const sfxUrl = id => `audio/sfx/${id}.mp3`;
 
-const MASTER = 0.9;
+const MASTER = 0.9; // à volume 100 %
 const TARGET_RMS = 0.18; // niveau commun avant le gain propre à chaque son
 
 let ctx = null, master = null, loading = false;
@@ -54,6 +54,18 @@ const lastPlayed = new Map();
 
 export function sfxEnabled() {
   try { return localStorage.getItem("sfx") !== "off"; } catch { return true; }
+}
+
+// Volume réglé dans le menu (0 à 1), mémorisé dans localStorage.sfx_volume
+export function sfxVolume() {
+  try { const v = parseFloat(localStorage.getItem("sfx_volume") ?? ""); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; } catch { return 1; }
+}
+
+/** Règle le volume des bruitages (0 à 1, mémorisé). */
+export function setSfxVolume(v) {
+  const vol = Math.min(1, Math.max(0, v));
+  try { localStorage.setItem("sfx_volume", String(vol)); } catch { /* navigation privée */ }
+  if (master) master.gain.setTargetAtTime(MASTER * vol, ctx.currentTime, 0.02);
 }
 
 /** Active ou coupe les bruitages (mémorisé). */
@@ -96,7 +108,7 @@ function unlock() {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = MASTER;
+    master.gain.value = MASTER * sfxVolume();
     master.connect(ctx.destination);
   }
   if (ctx.state !== "running") ctx.resume().catch(() => {});

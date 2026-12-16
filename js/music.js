@@ -13,8 +13,21 @@
 // Changer de morceau = remplacer le fichier, puis url, loop (en secondes) et gain.
 export const TRACK = { url: 'audio/musique/calm-exploration.m4a', loop: 60 * 60 / 84, gain: 0.33 };
 
-const VOLUME = 0.9;
-const DUCKED = 0.25; // pendant que les voix des leçons parlent
+const DUCK = 0.28; // part du volume gardée pendant que les voix des leçons parlent
+
+// Volume réglé dans le menu (0 à 1), mémorisé dans localStorage.music_volume
+export function musicVolume() {
+  try { const v = parseFloat(localStorage.getItem('music_volume') ?? ''); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.9; } catch { return 0.9; }
+}
+let volume = musicVolume();
+const level = () => (ducked ? volume * DUCK : volume);
+
+/** Règle le volume (0 à 1, mémorisé) ; s'applique tout de suite si la musique joue. */
+export function setMusicVolume(v) {
+  volume = Math.min(1, Math.max(0, v));
+  try { localStorage.setItem('music_volume', String(volume)); } catch { /* navigation privée */ }
+  if (ctx && timer) fadeTo(level(), .1);
+}
 
 let ctx = null, master = null, out = null;
 let timer = 0, nextTime = 0, ducked = false;
@@ -84,7 +97,7 @@ async function start() {
     tick();
     timer = window.setInterval(tick, 300);
   }
-  fadeTo(ducked ? DUCKED : VOLUME, 1.5);
+  fadeTo(level(), 1.5);
 }
 
 function pause() {
@@ -103,7 +116,7 @@ export function setMusicEnabled(on) {
 /** Baisse la musique pendant qu'une voix parle (js/voice.js). */
 export function duckMusic(on) {
   ducked = on;
-  if (ctx && timer) fadeTo(on ? DUCKED : VOLUME, on ? .15 : .8);
+  if (ctx && timer) fadeTo(level(), on ? .15 : .8);
 }
 
 /** À appeler une fois au démarrage : la musique démarre au premier toucher, s'arrête en arrière-plan. */

@@ -119,6 +119,24 @@
   font-weight: 800;
 }
 .musicOff { background: var(--tomato-soft); color: var(--tomato); }
+/* Réglage de son : titre + bouton, puis curseur de volume (piste encrée, remplie en vert forêt) */
+.volumeRow { flex-direction: column; align-items: stretch; gap: 10px; }
+.volumeHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.slider {
+  appearance: none; -webkit-appearance: none; width: 100%; height: 14px; margin: 4px 0;
+  border: var(--border); border-radius: 999px; cursor: pointer; touch-action: pan-x;
+  background: linear-gradient(to right, var(--forest) var(--fill), var(--paper-deep) var(--fill));
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%;
+  border: var(--border); background: var(--sun); box-shadow: 2px 2px 0 var(--ink);
+}
+.slider::-moz-range-thumb {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: var(--border); background: var(--sun); box-shadow: 2px 2px 0 var(--ink);
+}
+.slider:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+.sliderOff { opacity: .45; }
 .drawerItem {
   display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px;
   border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);

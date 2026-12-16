@@ -1,10 +1,10 @@
 // Composants de base, partagés par tous les écrans
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
+import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Bell, BellOff, LogOut, Menu, Volume2, VolumeX, X } from 'lucide-react'
-import { musicEnabled, setMusicEnabled } from '../../js/music.js'
-import { playSfx, setSfxEnabled, sfxEnabled } from '../../js/sfx.js'
+import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
+import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
 import { useApp } from '../app/context'
 import s from './ui.module.css'
 
@@ -124,33 +124,59 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   )
 }
 
-// Musique d'ambiance (js/music.js) : haut-parleur = elle joue, barré = coupée (choix mémorisé)
-function MusicRow() {
+// Un réglage de son : bouton couper / remettre, et curseur de volume (tous deux mémorisés).
+// Le curseur reste utilisable son coupé, mais grisé ; le bouton dit l'état (barré = coupé).
+function VolumeRow({ label, on, volume, onToggle, onVolume, offLabel, onLabel, icon, iconOff }: {
+  label: string; on: boolean; volume: number; onToggle: () => void; onVolume: (v: number) => void
+  offLabel: string; onLabel: string; icon: ReactNode; iconOff: ReactNode
+}) {
   const { t } = useApp()
-  const [on, setOn] = useState(musicEnabled)
-  const toggle = () => { setMusicEnabled(!on); setOn(!on) }
   return (
-    <div className={s.drawerRow}>
-      <span>{t.music}</span>
-      <IconButton label={on ? t.musicOff : t.musicOn} aria-pressed={!on} className={cx(!on && s.musicOff)} onClick={toggle}>
-        {on ? <Volume2 size={22} strokeWidth={2.5} /> : <VolumeX size={22} strokeWidth={2.5} />}
-      </IconButton>
+    <div className={cx(s.drawerRow, s.volumeRow)}>
+      <div className={s.volumeHead}>
+        <span>{label}</span>
+        <IconButton label={on ? offLabel : onLabel} aria-pressed={!on} className={cx(!on && s.musicOff)} onClick={onToggle}>
+          {on ? icon : iconOff}
+        </IconButton>
+      </div>
+      <input
+        type="range" min={0} max={100} step={5} value={Math.round(volume * 100)}
+        className={cx(s.slider, !on && s.sliderOff)} aria-label={`${label} : ${t.volume}`}
+        style={{ '--fill': `${Math.round(volume * 100)}%` } as CSSProperties}
+        onChange={e => onVolume(Number(e.target.value) / 100)}
+      />
     </div>
   )
 }
 
-// Bruitages (js/sfx.js) : cloche = actifs, barrée = coupés (choix mémorisé, indépendant de la musique)
+// Musique d'ambiance (js/music.js) : haut-parleur = elle joue, barré = coupée
+function MusicRow() {
+  const { t } = useApp()
+  const [on, setOn] = useState(musicEnabled)
+  const [vol, setVol] = useState(musicVolume)
+  return (
+    <VolumeRow
+      label={t.music} on={on} volume={vol} offLabel={t.musicOff} onLabel={t.musicOn}
+      icon={<Volume2 size={22} strokeWidth={2.5} />} iconOff={<VolumeX size={22} strokeWidth={2.5} />}
+      onToggle={() => { setMusicEnabled(!on); setOn(!on) }}
+      onVolume={v => { setMusicVolume(v); setVol(v) }}
+    />
+  )
+}
+
+// Bruitages (js/sfx.js) : cloche = actifs, barrée = coupés (indépendant de la musique).
+// En bougeant le curseur, un petit carillon fait entendre le nouveau niveau.
 function SfxRow() {
   const { t } = useApp()
   const [on, setOn] = useState(sfxEnabled)
-  const toggle = () => { setSfxEnabled(!on); setOn(!on); if (!on) playSfx('good') }
+  const [vol, setVol] = useState(sfxVolume)
   return (
-    <div className={s.drawerRow}>
-      <span>{t.sfx}</span>
-      <IconButton label={on ? t.sfxOff : t.sfxOn} aria-pressed={!on} className={cx(!on && s.musicOff)} onClick={toggle}>
-        {on ? <Bell size={22} strokeWidth={2.5} /> : <BellOff size={22} strokeWidth={2.5} />}
-      </IconButton>
-    </div>
+    <VolumeRow
+      label={t.sfx} on={on} volume={vol} offLabel={t.sfxOff} onLabel={t.sfxOn}
+      icon={<Bell size={22} strokeWidth={2.5} />} iconOff={<BellOff size={22} strokeWidth={2.5} />}
+      onToggle={() => { setSfxEnabled(!on); setOn(!on); if (!on) playSfx('good') }}
+      onVolume={v => { setSfxVolume(v); setVol(v); playSfx('tile', { every: 0.15 }) }}
+    />
   )
 }
 
