@@ -47,6 +47,10 @@ export const PROMPTS = {
   zip: { d: 0.8, p: 0.75, text: "Cartoon zip sound of a character running away very fast, quick whoosh with comedic skid, classic animation" },
   boing: { d: 1, p: 0.75, text: "Cartoon spinning sound followed by a dizzy wobbly boing, comedic, classic animation" },
   playdead: { d: 1.5, p: 0.75, text: "Comedic descending slide whistle followed by a soft cartoon thud, a character dramatically falling over" },
+  // Mot doux
+  letter: { d: 1.2, p: 0.75, text: "A paper envelope sliding onto a wooden table, soft paper rustle, gentle and pleasant, close up" },
+  seal: { d: 0.6, p: 0.75, text: "A small wax seal cracking and popping off an envelope, crisp short snap, close up" },
+  envelope: { d: 1.5, p: 0.75, text: "Opening a paper envelope flap and sliding a letter out, crisp paper rustle, close up, clean" },
   // Duel (tir à la corde)
   count: { d: 0.5, p: 0.75, text: "A single wooden block tick, crisp countdown beat, short, no reverb" },
   go: { d: 1, p: 0.75, text: "A short bright referee whistle blast, start of the game" },

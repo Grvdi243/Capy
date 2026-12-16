@@ -3,21 +3,24 @@
 //  - Bazar (farce) : coûte 1 jeton, gagné en réussissant une leçon ; une fiche explique et confirme.
 //    Si l'autre a réussi une leçon dans les 24 h, son bouclier la bloque (le jeton est perdu).
 //  - Offrir : 10 pièces → une portion de nourriture chez l'autre.
+//  - Lettre : un mot doux à traduire (WriteNoteSheet, src/components/Letters.tsx).
 // Après chaque action, l'autre est prévenu par le canal temps réel (son état se rafraîchit).
 import { useState } from 'react'
-import { Footprints, Gift, Shield } from 'lucide-react'
+import { Footprints, Gift, Mail, Shield } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api, GIFT_FOOD_COINS, MAX_TOKENS } from '../lib/supabase'
 import type { GameState } from '../lib/types'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, cx } from './ui'
 import { Sheet, sheetStyles as sh } from './Sheet'
+import { WriteNoteSheet } from './Letters'
 import s from './SpyActions.module.css'
 
 export function SpyActions() {
   const { t, state, route, toast, notify } = useApp()
   const { busy, run } = useAction()
   const [confirm, setConfirm] = useState(false)
+  const [writing, setWriting] = useState(false)
   const social = state!.social
   const partner = state!.partner!.name
   if (!social) return null // migration 010 pas encore appliquée
@@ -60,8 +63,13 @@ export function SpyActions() {
           <span className={s.label}>{t.giftFood}</span>
           <span className={cx(s.badge, s.price)} aria-hidden><CoinIcon size={11} />{GIFT_FOOD_COINS}</span>
         </button>
+        <button className={cx(s.action, s.letter)} onClick={() => setWriting(true)}>
+          <span className={s.icon}><Mail size={24} strokeWidth={2.5} aria-hidden /></span>
+          <span className={s.label}>{t.letter}</span>
+        </button>
       </div>
 
+      <WriteNoteSheet open={writing} onClose={() => setWriting(false)} />
       <Sheet open={confirm} onClose={() => setConfirm(false)} label={t.prankTitle(partner)}>
         <p className={sh.title}>{t.prankTitle(partner)}</p>
         <p className={sh.text}>{t.prankText(partner)}</p>

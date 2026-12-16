@@ -16,6 +16,7 @@
 }
 .prank .icon { background: var(--tomato-soft); color: var(--tomato); }
 .gift .icon { background: var(--mint); color: var(--forest); }
+.letter .icon { background: var(--sun-soft); color: var(--forest); }
 .done .icon { opacity: .55; }
 .action:active .icon { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .action:disabled { opacity: .7; }

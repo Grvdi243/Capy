@@ -7,6 +7,7 @@
 :root {
   --paper: #f4ecdc;
   --paper-deep: #eadfc8;
+  --paper-rule: #d9cbb0;    /* lignes du papier à lettres */
   --card: #fffaf0;
   --ink: #1c2a22;
   --ink-soft: #4f5c54;      /* texte secondaire : 6,6:1 sur --paper */
@@ -30,6 +31,7 @@
   --radius-l: 24px;
 
   --font-display: 'Young Serif', Georgia, serif;
+  --font-hand: 'Caveat Variable', 'Segoe Print', cursive; /* mots doux, écrits à la main */
   --font-body: 'Atkinson Hyperlegible Next Variable', -apple-system, 'Segoe UI', sans-serif;
   --ease-out: cubic-bezier(.2, .8, .2, 1);
   --spring: cubic-bezier(.34, 1.56, .64, 1);

@@ -17,6 +17,7 @@ import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
 import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
+import { LetterCard } from '../components/Letters'
 import { PageHead } from './Games'
 import s from './Home.module.css'
 
@@ -231,6 +232,8 @@ export function HomeScreen() {
       <TopBar coins={me.coins} />
 
       <MyPetStage />
+
+      {st.social && <LetterCard />}
 
       <h2 className={s.section}>{t.feedTitle}</h2>
       <button className={s.ticket} disabled={!lesson} onClick={() => setView({ kind: 'lesson' })}>
