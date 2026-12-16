@@ -85,7 +85,8 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
     if (step === 'name') { if (name.trim()) go('learn'); return }
     run(async () => {
       if (step === 'forgot') {
-        await sendPasswordReset(email.trim())
+        // L'email n'a pas pu partir (serveur d'envoi de Supabase) : un message clair plutôt que l'erreur brute
+        try { await sendPasswordReset(email.trim()) } catch (e) { console.warn(e); toast(t.mailFailed); return }
         toast(t.linkSent)
         go('login', -1)
         return
