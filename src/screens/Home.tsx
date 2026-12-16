@@ -15,6 +15,7 @@ import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
+import { SpyActions } from '../components/SpyActions'
 import { PageHead } from './Games'
 import s from './Home.module.css'
 
@@ -277,9 +278,12 @@ export function SpyScreen() {
       {op && (
         <PetStage className={s.spyStage} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
           <div className={s.top}>
-            <p className={s.bubble}>{t.theirPet(op.species, partner, op.name)} {t.status[statusKey(op)]}</p>
+            <p className={s.bubble}>
+              {t.theirPet(op.species, partner, op.name)} {state!.social?.partner_mess ? t.sulkInMess : t.status[statusKey(op)]}
+            </p>
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
           </div>
+          <SpyActions />
           <div className={s.bottom}>
             <Gauges pet={op} compact />
           </div>

@@ -1,32 +1,18 @@
-// Donner un nom à son animal : une fiche qui monte du bas, par-dessus l'écran (portail).
+// Donner un nom à son animal : une fiche qui monte du bas, par-dessus l'écran.
 // À l'arrivée de l'animal (pas encore de nom) et depuis le crayon du cadre agrandi (renommer).
-import { useEffect, useState, type FormEvent } from 'react'
-import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'motion/react'
+import { useState, type FormEvent } from 'react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
 import type { Pet } from '../lib/types'
 import { Button, Field } from './ui'
-import s from './NamePet.module.css'
+import { Sheet, sheetStyles as s } from './Sheet'
 
 export function NamePetSheet({ open, pet, onClose }: { open: boolean; pet: Pet; onClose: () => void }) {
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
-
-  return createPortal(
-    <AnimatePresence>
-      {open && (
-        <motion.div key="name" className={s.layer} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className={s.backdrop} onClick={onClose} />
-          <NameForm pet={pet} onClose={onClose} />
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
+  const { t } = useApp()
+  return (
+    <Sheet open={open} onClose={onClose} label={t.nameLabel}>
+      <NameForm pet={pet} onClose={onClose} />
+    </Sheet>
   )
 }
 
@@ -42,19 +28,15 @@ function NameForm({ pet, onClose }: { pet: Pet; onClose: () => void }) {
     run(async () => { route(await api.namePet(clean)); onClose() })
   }
   return (
-    <motion.form
-      className={s.sheet} onSubmit={submit} role="dialog" aria-modal="true" aria-label={t.nameLabel}
-      initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-      transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-    >
+    <form className={s.form} onSubmit={submit}>
       <p className={s.title}>{pet.name ? t.nameRename(pet.name) : t.nameArrived(pet.species)}</p>
-      {!pet.name && <p className={s.ask}>{t.nameAsk}</p>}
+      {!pet.name && <p className={s.text}>{t.nameAsk}</p>}
       <Field
         label={t.nameLabel} hideLabel placeholder={t.nameLabel} value={name} onChange={e => setName(e.target.value)}
         maxLength={20} autoComplete="off" autoCapitalize="words" enterKeyHint="done" autoFocus
       />
       <Button type="submit" loading={busy} disabled={!clean || clean === pet.name}>{t.nameSave}</Button>
       <Button type="button" variant="ghost" onClick={onClose}>{pet.name ? t.cancel : t.nameLater}</Button>
-    </motion.form>
+    </form>
   )
 }
