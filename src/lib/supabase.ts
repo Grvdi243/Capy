@@ -12,6 +12,14 @@ export const PET_COOLDOWN_MS = 4000
 export const COINS_PER_WORD = 2
 export const FOOD_GAIN = 25   // une portion de croquettes : +25 ventre (eat)
 export const FULL_BELLY = 90  // au-delà, il n'a plus faim (eat refuse)
+// Farces et gentillesses (migration 010)
+export const MAX_TOKENS = 3       // réserve de jetons d'action
+export const REPAIR_COINS = 15    // réparer le bazar sans quiz
+export const GIFT_FOOD_COINS = 10 // offrir une portion
+export const GIFTS_PER_DAY = 3
+export const NOTE_COINS = 5       // traduire un mot doux (une fois par jour)
+export const NOTE_MAX = 200       // caractères d'une lettre
+export const MESS_HOURS = 48      // le bazar disparaît tout seul
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
@@ -75,6 +83,14 @@ export const api = {
   declineDuel: (id: string) => rpc('decline_duel', { p_id: id }),
   duelPoint: (id: string) => rpc('duel_point', { p_id: id }),
   finishDuel: (id: string) => rpc('finish_duel', { p_id: id }),
+  // Farces et gentillesses (migration 010)
+  prankMess: () => rpc('prank_mess'),
+  repairMess: (how: 'quiz' | 'coins') => rpc('repair_mess', { p_how: how }),
+  giftFood: () => rpc('gift_food'),
+  sendNote: (body: string, meaning: string) => rpc('send_note', { p_body: body, p_meaning: meaning }),
+  openNote: (id: string) => rpc('open_note', { p_id: id }),
+  answerNote: (id: string, answer: string) => rpc('answer_note', { p_id: id, p_answer: answer }),
+  markSeen: () => rpc('mark_seen'),
 }
 
 export interface PairChannel {

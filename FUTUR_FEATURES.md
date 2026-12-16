@@ -13,6 +13,15 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 - Plus tard : vêtements et accessoires de l'animal, à ajouter au tirage des cadeaux.
 - Plus tard peut-être : revanche en un clic, historique des duels.
 
+## 🎭 Farces et gentillesses (en cours, conçu le 16/12/2026)
+Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le but reste d'apprendre : on agit, on se protège et on répare grâce aux leçons (règles dans CLAUDE.md).
+- ✅ Étape 1 : serveur (`migrations/010_social.sql`, testé sous PGlite).
+- Étape 2 : les actions dans Espionner (jetons, Mettre le bazar, Offrir à manger, bouclier qui bloque).
+- Étape 3 : chez la victime : déco renversée et boue en 3D, l'animal boude, réparation (mini-quiz de 3 phrases ou 15 pièces), feuille « Pendant ton absence ».
+- Étape 4 : le mot doux, qui arrive comme une **lettre manuscrite dans une enveloppe** (on touche pour ouvrir, rabat qui se soulève, papier crème, écriture à la main, signée).
+- Étape 5 : bruitages (farce, cadeau, enveloppe), documentation.
+- Plus tard (reporté le 16/12/2026) : **Cacher un jouet** (un jouet disparaît jusqu'à un mini-quiz) et **Réparer à sa place** (réparer le bazar de l'autre).
+
 ## 1. 🛍️ La boutique et le lieu de vie à remplir (conçu le 15/12/2026)
 - **Conception validée** : `docs/superpowers/specs/2026-12-15-lieu-de-vie-boutique-design.md`. On reçoit l'animal en cadeau dans un lieu vide ; meubles, jouets et nourriture s'achètent ; le lieu reflète le niveau.
 - Étapes : 1. nourriture achetée → 2. boutique et inventaire → 3. lieux vides, meubles 3D à l'échelle, arrivée en cadeau → 4. déplacement à la Sims → 5. objets rares par exploits.

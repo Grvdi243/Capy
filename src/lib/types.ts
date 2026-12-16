@@ -72,7 +72,29 @@ export interface GameState {
   partner_toys?: string[] // avant la migration 005
   partner_items?: (string | PlacedItem)[] // jouets et déco de l'autre (005, avec leur place depuis 006)
   shop?: ShopItem[]
+  social?: Social | null // farces et gentillesses (migration 010) ; null tant qu'on n'est pas relié
 }
+
+// Farces et gentillesses entre vous deux (migration 010)
+export interface Social {
+  tokens: number // jetons d'action (réserve de 3), gagnés en réussissant des leçons
+  shield: boolean // une leçon réussie dans les 24 h protège de la prochaine farce
+  mess: { id: string; item: string | null; created_at: string; expires_at: string } | null // le bazar chez moi
+  partner_mess: { id: string; item: string | null; created_at: string } | null // le bazar chez l'autre
+  news: SocialNews[] // pas encore vu (feuille « Pendant ton absence »)
+  notes_in: NoteIn[]
+  notes_out: NoteOut[]
+}
+export interface SocialNews {
+  type: 'mess' | 'blocked' | 'mess_end' | 'gift'
+  item: string | null
+  how: 'quiz' | 'coins' | 'expired' | 'shield' | null // fin d'une farce que j'ai faite
+  qty: number | null
+  at: string
+}
+// Lettre reçue : le sens voulu (meaning) reste caché tant que je n'ai pas proposé ma traduction
+export interface NoteIn { id: string; body: string; created_at: string; opened: boolean; answer: string | null; meaning: string | null }
+export interface NoteOut { id: string; body: string; meaning: string; created_at: string; opened: boolean; answer: string | null }
 
 export interface LessonProgress {
   lesson_id: string
