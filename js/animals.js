@@ -62,6 +62,44 @@ const TOY_SPOTS = [
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
+// ---------- Le bazar (farce de l'autre, migration 010) : boue et traces de pattes au sol ----------
+const MUD = "#6e4f33"; // --mud de global.css
+let mudTexture = null; // dessinée une fois (hasard à graine : toujours la même), jamais libérée
+function mudMap() {
+  if (mudTexture) return mudTexture;
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024; canvas.height = 512;
+  const c = canvas.getContext("2d");
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const blob = (x, y, r) => { // flaque irrégulière, avec des éclaboussures autour
+    c.beginPath();
+    for (let a = 0; a <= Math.PI * 2 + 0.01; a += Math.PI / 10) {
+      const k = r * (0.75 + rnd() * 0.45);
+      c.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k * 0.55);
+    }
+    c.fill();
+    for (let i = 0; i < 7; i++) {
+      const a = rnd() * Math.PI * 2, d = r * (1.1 + rnd() * 0.6);
+      c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.55, 4 + rnd() * 9, 0, Math.PI * 2); c.fill();
+    }
+  };
+  const paw = (x, y, s, a) => { // une empreinte : coussinet + quatre doigts
+    c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s * 0.6);
+    c.beginPath(); c.ellipse(0, 6, 11, 9, 0, 0, Math.PI * 2); c.fill();
+    for (const [dx, dy] of [[-12, -8], [-4, -14], [4, -14], [12, -8]]) { c.beginPath(); c.ellipse(dx, dy, 4.5, 5.5, 0, 0, Math.PI * 2); c.fill(); }
+    c.restore();
+  };
+  c.fillStyle = MUD;
+  c.globalAlpha = 0.85;
+  for (const [x, y, r] of [[250, 300, 95], [700, 220, 120], [520, 400, 70], [860, 380, 60], [140, 160, 55]]) blob(x, y, r);
+  c.globalAlpha = 0.75;
+  for (let i = 0; i < 9; i++) paw(330 + i * 42, 290 - i * 12 + (i % 2 ? 16 : -16), 1.1, Math.PI / 2 - 0.25);
+  mudTexture = new THREE.CanvasTexture(canvas);
+  mudTexture.colorSpace = THREE.SRGBColorSpace;
+  return mudTexture;
+}
+
 /**
  * @param {HTMLElement} container
  * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
@@ -166,6 +204,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const x = item.x ?? dx, z = item.z ?? dz;
     obj.position.set(x, groundAt(habitat, x, z), z);
     obj.rotation.y = item.rot ?? drot;
+    obj.rotation.z = 0; // redressé (le bazar le renverse à nouveau : applyMess)
     obj.updateMatrixWorld(true);
   }
   async function placeDecor() {
@@ -182,9 +221,43 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       setPlace(obj, items[i]);
       return { id: items[i].id, obj, box: new THREE.Box3().setFromObject(obj), use: CATALOG[items[i].id].use };
     });
+    applyMess();
     buildMap();
     if (act.bed || act.bowl || (act.kind === "walk" && !act.trip)) act = { kind: "idle", until: clock.getElapsedTime() + 1 };
   }
+  // ---------- Le bazar : boue au sol, une déco renversée (inutilisable : gamelle, panier…) ----------
+  let mess = null; // null, ou { item } : id de la déco renversée (ou null : seulement la boue)
+  const mud = new THREE.Mesh(
+    new THREE.PlaneGeometry(7, 3.5),
+    new THREE.MeshBasicMaterial({ map: mudMap(), transparent: true, depthWrite: false }),
+  );
+  mud.rotation.x = -Math.PI / 2;
+  mud.position.set(0, 0.015, PET_Z + 0.2);
+  mud.renderOrder = 1;
+  mud.visible = false;
+  scene.add(mud);
+  function applyMess() {
+    mud.visible = Boolean(mess);
+    mud.position.y = floorY + 0.015;
+    for (const d of decor) {
+      const tip = Boolean(mess && mess.item === d.id);
+      if (tip === Boolean(d.tipped)) continue;
+      d.tipped = tip;
+      if (tip) { // couché sur le côté, posé au sol
+        const baseY = d.obj.position.y;
+        d.obj.rotation.z = 1.35;
+        d.obj.updateMatrixWorld(true);
+        d.obj.position.y += baseY - new THREE.Box3().setFromObject(d.obj).min.y;
+      } else {
+        d.obj.rotation.z = 0;
+        d.obj.position.y = groundAt(habitat, d.obj.position.x, d.obj.position.z);
+      }
+      d.obj.updateMatrixWorld(true);
+      d.box.setFromObject(d.obj);
+    }
+    buildMap();
+  }
+
   // Un point praticable juste devant un objet de déco (pour s'y rendre)
   function frontOf(d) {
     const c = d.box.getCenter(new THREE.Vector3());
@@ -205,7 +278,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   function removePile() { if (pile) { disposeFood(pile.obj); pile = null; } }
   // À la gamelle s'il en a une ; sinon la portion tombe par terre juste devant lui
   function serveMeal(t) {
-    const bowl = decor.find(d => d.use === "bowl");
+    const bowl = decor.find(d => d.use === "bowl" && !d.tipped); // renversée : par terre
     const to = bowl && frontOf(bowl);
     if (to) { act = { kind: "walk", to, then: null, bowl, hurry: true }; emotes.show("bang", 1, t); return; }
     removePile();
@@ -324,7 +397,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     // Couché, il dort souvent s'il va bien ; triste, il reste couché les yeux ouverts
     const sleep = still === "lie" && mood.hunger >= 35 && mood.love >= 35 && Math.random() < 0.6;
     // Pour dormir, il va souvent dans son panier (ou son coussin, son hamac…)
-    const bed = sleep && Math.random() < 0.8 && decor.find(d => d.use === "bed");
+    const bed = sleep && Math.random() < 0.8 && decor.find(d => d.use === "bed" && !d.tipped);
     const exit = bed && frontOf(bed);
     if (exit) return { kind: "walk", to: exit, then: null, bed, exit };
     return { kind: still, until: t + durationOf(still) * (sleep ? 1.6 : 1), from: heading, start: t, sleep };
@@ -636,7 +709,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       // La sieste (Zzz) seulement s'il va bien : triste ou affamé, couché, il montre ce qui ne va pas
       if (act.kind === "lie" && act.sleep && sleeping > 0.8 && !emotes.kind) emotes.show("zzz", 2.4, t);
       if (t > moodEmoteAt && ["idle", "walk", "look", "lie"].includes(act.kind) && !emotes.kind) {
-        if (mood.hunger < 35) emotes.show("hungry", 2.2, t);
+        if (mess && Math.random() < 0.5) emotes.show("huff", 1.8, t);
+        else if (mood.hunger < 35) emotes.show("hungry", 2.2, t);
         else if (sad) emotes.show("sad", 2.2, t);
         else if (happy) emotes.show("note", 2, t);
         moodEmoteAt = t + (sad ? 5 : 8) + Math.random() * 5;
@@ -857,6 +931,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   return {
     setMood(next) { mood = { ...mood, ...next }; },
     setGrowth(g) { growth = g; },
+    /** Le bazar : null, ou { item } (déco renversée, ou null pour seulement la boue). */
+    setMess(m) { mess = m ? { item: m.item ?? null } : null; applyMess(); },
     setSpecies,
     setToys(list) { toyNames = list; placeToys(); },
     setDecor(list) {
@@ -867,9 +943,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         items.forEach((item, i) => {
           if (sel?.d === decor[i]) return;
           setPlace(decor[i].obj, item);
+          decor[i].tipped = false; // redressé par setPlace ; applyMess le renverse à nouveau
           decor[i].box.setFromObject(decor[i].obj);
         });
-        buildMap();
+        applyMess();
       } else placeDecor();
     },
     /** @param {boolean} on @param {{ onSelect?: (id: string | null) => void, onMove?: (id: string, x: number, z: number, rot: number) => void } | null} [callbacks] */

@@ -32,13 +32,14 @@ interface Props {
   zoom?: number // > 1 : la caméra s'approche (vue agrandie)
   roam?: boolean // il peut sortir du cadre (son propre animal) ; onAway prévient quand il est parti / revenu
   onAway?: (away: boolean) => void
+  mess?: { item: string | null } | null // le bazar (farce de l'autre) : boue + cette déco renversée
   stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, stranger = false, className, children, ref }: Props) {
+export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -77,6 +78,8 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
   useEffect(() => { animal.current?.setDecor(JSON.parse(decorKey)) }, [decorKey])
   useEffect(() => { animal.current?.setMood({ hunger: mood.hunger, love: mood.love }) }, [mood.hunger, mood.love])
   useEffect(() => { animal.current?.setGrowth(growth) }, [growth])
+  const messItem = mess ? mess.item ?? '' : null // '' : seulement la boue
+  useEffect(() => { animal.current?.setMess(messItem === null ? null : { item: messItem || null }) }, [messItem])
   useEffect(() => { animal.current?.setPaused(Boolean(paused)) }, [paused])
 
   return (

@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Camera, Check, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Sofa, Store, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Sofa, Store, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, statusKey } from '../lib/game'
@@ -16,6 +16,7 @@ import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
 import { SpyActions } from '../components/SpyActions'
+import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
 import { PageHead } from './Games'
 import s from './Home.module.css'
 
@@ -92,6 +93,8 @@ function MyPetStage({ big }: { big?: boolean }) {
   // Son nom : la fiche s'ouvre d'elle-même sur l'accueil tant qu'il n'en a pas (« Plus tard » : pas avant
   // la prochaine ouverture de l'app) ; le crayon du cadre agrandi permet de le changer
   const [naming, setNaming] = useState(() => !p.name && !big && !sessionStorage.getItem('name_later'))
+  const mess = state!.social?.mess ?? null // le bazar mis par l'autre (migration 010)
+  const [repairing, setRepairing] = useState(false)
   const closeNaming = useCallback(() => {
     setNaming(false)
     if (!p.name) sessionStorage.setItem('name_later', '1')
@@ -137,11 +140,12 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} roam onAway={setAway}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} roam onAway={setAway}>
         <div className={s.top}>
-          <p className={s.bubble}>{editing ? t.arrangeTitle : away ? t.awayStatus(p.species, p.name) : `${t.myPet(p.species, p.name)} ${t.status[statusKey(p)]}`}</p>
+          <p className={s.bubble}>{editing ? t.arrangeTitle : away ? t.awayStatus(p.species, p.name) : `${t.myPet(p.species, p.name)} ${mess ? t.sulkInMess : t.status[statusKey(p)]}`}</p>
           {!editing && (
             <div className={s.topButtons}>
+              <ShieldChip />
               {big && (
                 <IconButton className={s.zoom} label={t.nameEdit} onClick={() => setNaming(true)}>
                   <Pencil size={20} strokeWidth={2.75} />
@@ -176,13 +180,20 @@ function MyPetStage({ big }: { big?: boolean }) {
               <Megaphone size={20} strokeWidth={2.5} aria-hidden /> {t.callPet}
             </button>
           )}
-          {!away && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          {!away && mess && (
+            <button className={cx(s.callBtn, s.tidyBtn)} onClick={() => setRepairing(true)}>
+              <Footprints size={20} strokeWidth={2.5} aria-hidden /> {t.tidyUp}
+            </button>
+          )}
+          {!away && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Gauges pet={p} compact />
         </div>
         )}
       </PetStage>
 
       <NamePetSheet open={naming} pet={p} onClose={closeNaming} />
+      <RepairSheet open={repairing} onClose={() => setRepairing(false)} />
+      <NewsSheet open={!naming && !repairing && !editing} />
       <AnimatePresence>
         {hearts.map(h => (
           <motion.span
@@ -276,7 +287,7 @@ export function SpyScreen() {
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (
-        <PetStage className={s.spyStage} stranger species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
+        <PetStage className={s.spyStage} stranger mess={state!.social?.partner_mess} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
           <div className={s.top}>
             <p className={s.bubble}>
               {t.theirPet(op.species, partner, op.name)} {state!.social?.partner_mess ? t.sulkInMess : t.status[statusKey(op)]}

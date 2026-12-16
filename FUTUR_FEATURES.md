@@ -16,8 +16,8 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 ## 🎭 Farces et gentillesses (en cours, conçu le 16/12/2026)
 Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le but reste d'apprendre : on agit, on se protège et on répare grâce aux leçons (règles dans CLAUDE.md).
 - ✅ Étape 1 : serveur (`migrations/010_social.sql`, testé sous PGlite).
-- Étape 2 : les actions dans Espionner (jetons, Mettre le bazar, Offrir à manger, bouclier qui bloque).
-- Étape 3 : chez la victime : déco renversée et boue en 3D, l'animal boude, réparation (mini-quiz de 3 phrases ou 15 pièces), feuille « Pendant ton absence ».
+- ✅ Étape 2 : les actions dans Espionner (jetons, Mettre le bazar, Offrir à manger, bouclier qui bloque).
+- ✅ Étape 3 : chez la victime : déco renversée et boue en 3D, l'animal boude, réparation (mini-quiz de 3 phrases ou 15 pièces), feuille « Pendant ton absence ».
 - Étape 4 : le mot doux, qui arrive comme une **lettre manuscrite dans une enveloppe** (on touche pour ouvrir, rabat qui se soulève, papier crème, écriture à la main, signée).
 - Étape 5 : bruitages (farce, cadeau, enveloppe), documentation.
 - Plus tard (reporté le 16/12/2026) : **Cacher un jouet** (un jouet disparaît jusqu'à un mini-quiz) et **Réparer à sa place** (réparer le bazar de l'autre).
