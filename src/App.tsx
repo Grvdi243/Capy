@@ -23,6 +23,7 @@ function Screens() {
           </motion.div>
         )}
         {screen === 'auth' && <AuthScreen key="auth" />}
+        {screen === 'reset' && <AuthScreen key="reset" recovery />}
         {screen === 'profile' && <ProfileScreen key="profile" />}
         {screen === 'pair' && <PairScreen key="pair" />}
         {screen === 'choose' && <ChooseScreen key="choose" />}

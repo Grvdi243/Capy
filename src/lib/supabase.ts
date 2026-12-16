@@ -21,6 +21,13 @@ export const NOTE_COINS = 5       // traduire un mot doux (une fois par jour)
 export const NOTE_MAX = 200       // caractères d'une lettre
 export const MESS_HOURS = 48      // le bazar disparaît tout seul
 
+// Lien « mot de passe oublié » : l'email ramène ici avec #...&type=recovery (flux « implicit » par défaut
+// de supabase-js) ; le client ouvre alors une session de récupération et efface l'adresse. On le note
+// AVANT de créer le client. Lien expiré ou déjà utilisé : #error=...&error_code=otp_expired.
+const hash = typeof location === 'undefined' ? '' : location.hash
+export const RECOVERY_LINK = /(^|[#&])type=recovery(&|$)/.test(hash)
+export const LINK_ERROR = /(^|[#&])error_code=/.test(hash)
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
 // true / false : connecté ou non. Lance une erreur si on ne peut pas le savoir (pas de réseau
@@ -49,6 +56,26 @@ export async function signUp(email: string, password: string) {
 export async function signIn(email: string, password: string) {
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) throw error
+}
+
+// Mot de passe oublié : envoie un lien qui ramène sur l'app (cette adresse doit figurer dans
+// Supabase → Authentication → URL Configuration → Redirect URLs)
+export async function sendPasswordReset(email: string) {
+  const redirectTo = location.origin + import.meta.env.BASE_URL
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+  if (error) throw error
+}
+
+// Nouveau mot de passe, avec la session ouverte par le lien de récupération
+export async function updatePassword(password: string) {
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) throw error
+}
+
+// Le lien de récupération vient d'être utilisé (au cas où RECOVERY_LINK ne l'aurait pas vu)
+export function onPasswordRecovery(fn: () => void) {
+  const { data } = supabase.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') fn() })
+  return () => data.subscription.unsubscribe()
 }
 
 // 'local' : seulement cet appareil (le défaut de Supabase, 'global', déconnecte aussi l'iPhone

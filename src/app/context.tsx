@@ -5,13 +5,13 @@
 //  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, animal agrandi, boutique.
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, hasSession, joinPairChannel, onSignedOut, signOut, type PairChannel } from '../lib/supabase'
+import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, RECOVERY_LINK, signOut, type PairChannel } from '../lib/supabase'
 import { TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress } from '../lib/types'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 
-export type ScreenName = 'loading' | 'auth' | 'profile' | 'pair' | 'choose' | 'waiting' | 'home'
+export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'pair' | 'choose' | 'waiting' | 'home'
 export type View =
   | { kind: 'lesson' }
   | { kind: 'quiz' }
@@ -38,6 +38,7 @@ interface AppValue {
   refresh: () => Promise<void>
   afterLogin: () => Promise<void>
   logout: () => Promise<void>
+  endRecovery: () => Promise<void> // nouveau mot de passe enregistré : on entre dans l'app
   toast: (msg: string) => void
   toastMsg: string | null
   fail: (e: unknown) => void
@@ -73,6 +74,8 @@ const isBusy = (v: View | null) => Boolean(v && !PASSIVE.has(v.kind))
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null)
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
+  // Arrivé par le lien « mot de passe oublié » : choisir un nouveau mot de passe avant tout
+  const [recovering, setRecovering] = useState(RECOVERY_LINK)
   const [view, setViewState] = useState<View | null>(null)
   const [lang, setLangState] = useState<Lang>(initialLang)
   const [passed, setPassed] = useState<Set<string>>(new Set())
@@ -232,10 +235,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.addEventListener('online', attempt)
     // Session vraiment terminée (refusée par le serveur) : retour propre à la connexion
     const unsubscribe = onSignedOut(endSession)
-    return () => { stopped = true; clearTimeout(timer); window.removeEventListener('online', attempt); unsubscribe() }
+    const unRecovery = onPasswordRecovery(() => setRecovering(true))
+    if (LINK_ERROR) toast(tRef.current.linkExpired)
+    return () => { stopped = true; clearTimeout(timer); window.removeEventListener('online', attempt); unsubscribe(); unRecovery() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const screen: ScreenName = loggedIn === null ? 'loading' : screenOf(state, loggedIn)
+  const screen: ScreenName = recovering && loggedIn ? 'reset' : loggedIn === null ? 'loading' : screenOf(state, loggedIn)
+  const endRecovery = useCallback(async () => { setRecovering(false); await afterLogin() }, [afterLogin])
 
   // Rafraîchir au retour dans l'app, et régulièrement (sauf pendant leçon / quiz / duel) :
   // toutes les 5 s sur les écrans d'attente et avec une invitation en attente, toutes les 60 s sur l'accueil
@@ -260,9 +266,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { document.documentElement.lang = lang }, [lang])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout,
+    state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, fail, learningChoice, partnerOnline, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout,
+  }), [state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, fail, learningChoice, partnerOnline, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
