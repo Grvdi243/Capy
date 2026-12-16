@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api, hasSession, joinPairChannel, onSignedOut, signOut, type PairChannel } from '../lib/supabase'
 import { TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress } from '../lib/types'
+import { giftText } from '../lib/game'
 
 export type ScreenName = 'loading' | 'auth' | 'profile' | 'pair' | 'choose' | 'waiting' | 'home'
 export type View =
@@ -81,7 +82,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const duelLeft = useRef<string | null>(null) // duel quitté exprès : ne pas y renvoyer
   const t = TEXTS[lang]
   const tRef = useRef(t)
-  useEffect(() => { tRef.current = t }, [t])
+  const langRef = useRef(lang)
+  useEffect(() => { tRef.current = t; langRef.current = lang }, [t, lang])
 
   const setView = useCallback((v: View | null) => { viewRef.current = v; setViewState(v) }, [])
 
@@ -127,8 +129,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (isBusy(viewRef.current) || !s.my_pet) return // ne pas interrompre une leçon, un quiz ou un duel
     const d = s.duel
     if (d?.status === 'done' && d.result && !localStorage.getItem(`duel_seen_${d.id}`)) {
-      localStorage.setItem(`duel_seen_${d.id}`, '1')
-      toast(`${tRef.current.duelResult[d.result]} ${d.my_score} – ${d.their_score}`)
+      localStorage.setItem(`duel_seen_${d.id}`, '1') // une seule fois par partie, même après rechargement
+      const gift = giftText(d, tRef.current, langRef.current, s.my_pet?.species, s.partner_pet?.species, s.partner?.name ?? '')
+      toast(`${tRef.current.duelResult[d.result]} ${d.my_score} – ${d.their_score}${gift ? ` · ${gift}` : ''}`)
     }
     // Un duel vient de démarrer (accepté par l'autre) : on y va, sauf si on l'a quitté exprès
     if (d?.status === 'live' && d.id !== duelLeft.current && d.ends_at &&

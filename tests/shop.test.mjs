@@ -53,6 +53,8 @@ test("statut d'un objet", () => {
   assert.equal(shopStatus(item, { coins: 100, lessonsPassed: 2, qty: 1 }), "full");
   assert.equal(shopStatus(item, { coins: 49, lessonsPassed: 2, qty: 0 }), "poor");
   assert.equal(shopStatus(item, { coins: 50, lessonsPassed: 3, qty: 0 }), "buyable");
+  // Gagné au tir à la corde avant d'être débloqué : il est à moi, pas « verrouillé »
+  assert.equal(shopStatus(item, { coins: 0, lessonsPassed: 0, qty: 1 }), "full");
 });
 
 test("jouets possédés : ceux de mon espèce, dans l'ordre d'achat", () => {

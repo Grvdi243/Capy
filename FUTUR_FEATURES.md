@@ -9,7 +9,8 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 - ✅ Les deux animaux tirent à la corde sur un terrain 3D (chaque point = un coup de corde, le foulard rouge glisse vers celui qui mène, le gagnant saute de joie, le perdant finit dans la boue).
 - ✅ Renommé (16/12/2026) : le cadre s'appelle **Duels**, ce jeu **Tir à la corde** (« Jalar la cuerda »).
 - ✅ Phrases de plus en plus longues pendant la partie ; seulement celles des leçons réussies (le niveau de chacun).
-- **À décider : récompenses de la victoire** (fiche de Glady) : nourriture, accessoires, vêtements, déco, éléments d'habitat, objets rares et cosmétiques exclusifs, en plus du pot. Les vêtements et accessoires n'existent pas encore.
+- ✅ Récompenses (16/12/2026) : en plus du pot, un cadeau tiré au hasard (nourriture, jouet, déco, rare), au plus un par 20 h (`migrations/008_duel_rewards.sql`).
+- Plus tard : vêtements et accessoires de l'animal, à ajouter au tirage des cadeaux.
 - Plus tard peut-être : revanche en un clic, historique des duels.
 
 ## 1. 🛍️ La boutique et le lieu de vie à remplir (conçu le 15/12/2026)

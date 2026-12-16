@@ -1,5 +1,7 @@
 // Petites règles d'affichage, alignées avec le SQL
-import type { Pet } from './types'
+import type { Duel, Pet } from './types'
+import type { Lang, Texts } from './i18n'
+import { itemName } from '../../js/catalog.js'
 
 export type StatusKey = 'sick' | 'starving' | 'hungry' | 'lonely' | 'happy' | 'ok'
 
@@ -14,3 +16,14 @@ export function statusKey(p: Pet): StatusKey {
 
 export const levelOf = (xp: number) => 1 + Math.floor(xp / 20)
 export const growthOf = (xp: number) => 0.8 + Math.min(0.45, xp / 500)
+
+// Le cadeau du tir à la corde, en une phrase : « Et en cadeau : Pastèque ! » pour le gagnant,
+// « Glady remporte aussi : Pastèque » pour l'autre. null s'il n'y en a pas (égalité, déjà eu dans les 20 h).
+export function giftText(d: Duel, t: Texts, lang: Lang, mySpecies: string | undefined, theirSpecies: string | undefined, partner: string) {
+  const r = d.reward
+  if (!r) return null
+  const species = r.mine ? mySpecies : theirSpecies
+  const what = r.item === 'coins' ? t.giftCoins(r.qty)
+    : `${r.qty > 1 ? `${r.qty} × ` : ''}${itemName(r.item, species, lang)}`
+  return r.mine ? t.duelGift(what) : t.duelTheirGift(partner, what)
+}

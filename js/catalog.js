@@ -76,8 +76,8 @@ export const itemImage = id => (CATALOG[id] && CATALOG[id].kind !== "food" ? `sh
  * @returns {"locked" | "full" | "poor" | "buyable"}
  */
 export function shopStatus(item, { coins, lessonsPassed, qty }) {
+  if (qty >= item.max_qty) return "full"; // déjà à moi (même gagné avant d'être débloqué)
   if (lessonsPassed < item.need_lessons) return "locked";
-  if (qty >= item.max_qty) return "full";
   if (coins < item.price) return "poor";
   return "buyable";
 }

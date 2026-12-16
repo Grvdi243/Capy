@@ -50,3 +50,9 @@
   padding: 8px 16px; border-radius: 99px; border: var(--border); box-shadow: var(--shadow);
   background: var(--sun); font-weight: 800; font-size: 1.1rem;
 }
+/* Cadeau tiré au hasard : étiquette d'autocollant, menthe pour le distinguer du pot */
+.gift {
+  justify-self: center; display: inline-flex; align-items: center; gap: 8px; text-align: center;
+  padding: 8px 16px; border-radius: var(--radius-m); border: var(--border); box-shadow: var(--shadow);
+  background: var(--mint); font-weight: 800;
+}

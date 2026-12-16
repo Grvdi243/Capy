@@ -2,10 +2,10 @@
 // Le canal temps réel ne fait que prévenir ; les points et les pièces passent par les RPC.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Swords, Timer, X } from 'lucide-react'
+import { Gift, Swords, Timer, X } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
-import { growthOf } from '../lib/game'
+import { giftText, growthOf } from '../lib/game'
 import type { Duel } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { makeTiles } from '../../js/course.js'
@@ -97,7 +97,7 @@ interface Entry { item: TileItem; items: TileItem[] }
 interface Arena { setTug(r: number): void; pull(who: 'me' | 'them'): void; finish(r: string): void; dispose(): void }
 
 export function DuelScreen({ duel }: { duel: Duel }) {
-  const { t, state, passed, setView, refresh, fail, notify, onDuelPoint, leaveDuel } = useApp()
+  const { t, lang, state, passed, setView, refresh, fail, notify, onDuelPoint, leaveDuel } = useApp()
   const st = state!
   const arenaBox = useRef<HTMLDivElement>(null)
   const arena = useRef<Arena | null>(null)
@@ -114,7 +114,7 @@ export function DuelScreen({ duel }: { duel: Duel }) {
   const scoresRef = useRef(scores)
   const [entry, setEntry] = useState<{ n: number; e: Entry; words: string[] } | null>(null)
   const [locked, setLocked] = useState(true)
-  const [end, setEnd] = useState<{ text: string; final?: string; gain?: string } | null>(null)
+  const [end, setEnd] = useState<{ text: string; final?: string; gain?: string; gift?: string | null } | null>(null)
   const finished = useRef(false)
   const started = useRef(false)
 
@@ -177,9 +177,10 @@ export function DuelScreen({ duel }: { duel: Duel }) {
       text: t.duelResult[d.result],
       final: `${d.my_score} – ${d.their_score}`,
       gain: d.result === 'win' ? `+${2 * d.stake}` : d.result === 'draw' ? `${d.stake}` : `−${d.stake}`,
+      gift: giftText(d, t, lang, state?.my_pet?.species, state?.partner_pet?.species, state?.partner?.name ?? ''),
     })
     refresh()
-  }, [duel.id, fail, leaveDuel, refresh, showScores, t])
+  }, [duel.id, fail, leaveDuel, refresh, showScores, t, lang, state])
 
   // Tic toutes les 200 ms : compte à rebours, puis chrono du duel, puis fin
   useEffect(() => {
@@ -265,6 +266,11 @@ export function DuelScreen({ duel }: { duel: Duel }) {
           <p className={s.result}>{end.text}</p>
           {end.final && <p className={s.final}>{end.final}</p>}
           {end.gain && <span className={s.gain}><CoinIcon size={16} /> {end.gain}</span>}
+          {end.gift && (
+            <motion.p className={s.gift} initial={{ scale: .6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: .5, type: 'spring', stiffness: 300, damping: 16 }}>
+              <Gift size={20} strokeWidth={2.5} aria-hidden /> {end.gift}
+            </motion.p>
+          )}
           <Spacer />
           <Button onClick={() => { setView({ kind: 'games' }); refresh() }}>{t.back}</Button>
         </motion.div>

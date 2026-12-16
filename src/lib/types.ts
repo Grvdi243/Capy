@@ -30,6 +30,8 @@ export interface Duel {
   starts_at: string | null
   ends_at: string | null
   result: 'win' | 'lose' | 'draw' | null
+  // Cadeau tiré au hasard pour le gagnant (au plus un par 20 h) : id de la boutique, ou 'coins'
+  reward?: { item: string; qty: number; mine: boolean } | null
   server_now: string
   received_at?: number // ajouté côté client
 }
