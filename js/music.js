@@ -1,6 +1,7 @@
 // ============================================================
-//  Musique d'ambiance : composée en direct par le navigateur (Web Audio), sans fichier.
-//  Douce, « jeu vidéo cosy » : marimba, nappes, basse, écho ; en fa majeur, 84 bpm.
+//  Musique d'ambiance. D'abord le morceau de Glady (TRACK, public/audio/musique/), bouclé sans
+//  coupure ; s'il ne se charge pas, une musique composée en direct par le navigateur (Web Audio) :
+//  douce, « jeu vidéo cosy » : marimba, nappes, basse, écho ; en fa majeur, 84 bpm.
 //  Grille de 8 mesures qui tourne en boucle ; la mélodie change à chaque tour (graine = n° du tour),
 //  et un tour sur trois est plus calme (quelques clochettes), pour ne jamais lasser.
 //
@@ -107,8 +108,16 @@ const freq = midi => 440 * Math.pow(2, (midi - 69) / 12);
 const VOLUME = 0.9;
 const DUCKED = 0.25; // pendant que les voix des leçons parlent
 
-let ctx = null, master = null, dry = null, wet = null, noise = null;
-let timer = 0, nextBarTime = 0, bar = 0, ducked = false;
+// Le morceau (original : design/musique/). loop = durée musicale, résonance de la fin exclue :
+// « Calm Exploration » = 15 mesures à 84 bpm = 60 temps × 60/84 s (tempo et fin mesurés sur le
+// fichier). Chaque tour repart à loop, la résonance du précédent se fond dedans : ni blanc ni
+// décalage. gain : le fichier est ~4 fois plus fort que la musique composée, on l'aligne.
+// Changer de morceau = remplacer le fichier, puis url, loop (en secondes) et gain.
+export const TRACK = { url: 'audio/musique/calm-exploration.m4a', loop: 60 * 60 / 84, gain: 0.22 };
+
+let ctx = null, master = null, dry = null, wet = null, noise = null, trackOut = null;
+let timer = 0, nextTime = 0, bar = 0, ducked = false;
+let track = null; // null : pas encore chargé · 'loading' · AudioBuffer · 'failed' (→ musique composée)
 
 export function musicEnabled() {
   try { return localStorage.getItem('music') !== 'off'; } catch { return true; }
@@ -123,6 +132,9 @@ function setup() {
   master = ctx.createGain();
   master.gain.value = 0;
   master.connect(comp);
+  trackOut = ctx.createGain();
+  trackOut.gain.value = TRACK.gain;
+  trackOut.connect(master);
   dry = ctx.createGain();
   dry.connect(master);
   // Écho : réverbération d'une pièce douce (bruit qui s'éteint en 2,5 s)
@@ -215,13 +227,36 @@ function play(note, t0) {
   }
 }
 
+// Programme ce qui doit sonner dans la seconde et demie qui vient
 function tick() {
   if (!ctx || ctx.state !== 'running') return;
-  while (nextBarTime < ctx.currentTime + 1.5) {
-    for (const note of composeBar(bar)) play(note, nextBarTime);
-    nextBarTime += BAR;
-    bar++;
+  while (nextTime < ctx.currentTime + 1.5) {
+    if (track instanceof AudioBuffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = track;
+      src.connect(trackOut);
+      src.start(nextTime);
+      nextTime += TRACK.loop;
+    } else {
+      for (const note of composeBar(bar)) play(note, nextTime);
+      nextTime += BAR;
+      bar++;
+    }
   }
+}
+
+// Télécharge et décode le morceau (une fois, au premier toucher : rien pour qui a coupé la musique)
+async function loadTrack() {
+  track = 'loading';
+  try {
+    const res = await fetch(TRACK.url);
+    if (!res.ok) throw new Error(`musique : ${res.status}`);
+    track = await ctx.decodeAudioData(await res.arrayBuffer());
+  } catch (e) {
+    console.warn(e);
+    track = 'failed';
+  }
+  start();
 }
 
 function fadeTo(v, s = .8) {
@@ -237,8 +272,10 @@ async function start() {
   if (timer && ctx?.state === 'running') return; // déjà en train de jouer
   if (!ctx && !setup()) return;
   if (ctx.state !== 'running') { try { await ctx.resume(); } catch { return; } }
+  if (track === null) loadTrack(); // start() est rappelé quand il est prêt
+  if (track === 'loading') return;
   if (!timer) {
-    nextBarTime = Math.max(nextBarTime, ctx.currentTime + .1);
+    nextTime = Math.max(nextTime, ctx.currentTime + .1);
     tick();
     timer = window.setInterval(tick, 300);
   }

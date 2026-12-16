@@ -1,7 +1,8 @@
 // Musique d'ambiance : la composition (pure) reste juste, douce et variée
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { composeBar, PROGRESSION, SCALE } from "../js/music.js";
+import { existsSync } from "node:fs";
+import { composeBar, PROGRESSION, SCALE, TRACK } from "../js/music.js";
 
 const BARS = PROGRESSION.length * 6; // 6 tours de grille
 
@@ -34,4 +35,9 @@ test("la mélodie change d'un tour à l'autre, et un tour sur trois est calme", 
   const calm = composeBar(2 * PROGRESSION.length);
   assert.equal(calm.filter(n => n.voice === "lead").length, 0);
   assert.ok(calm.some(n => n.voice === "bell"));
+});
+
+test("le morceau est bien là où l'app le cherche, et sa boucle est plausible", () => {
+  assert.ok(existsSync(`public/${TRACK.url}`), `public/${TRACK.url} manquant`);
+  assert.ok(TRACK.loop > 5 && TRACK.loop < 600);
 });
