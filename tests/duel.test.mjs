@@ -49,6 +49,18 @@ test("createDeck : tout le paquet avant de répéter, jamais deux fois la même 
   assert.equal(createDeck([]).next(), null);
 });
 
+test("createDeck : de plus en plus long (des phrases courtes aux longues), mélangé à longueur égale", () => {
+  const words = n => Array.from({ length: n }, (_, i) => `m${i}`).join(" ");
+  const pool = [5, 2, 4, 2, 3, 5, 3, 4, 2, 3].map((n, i) => ({ item: item(`${words(n)} ${i}`, `t${i}`), items: [] }));
+  const len = p => p.item.t.split(" ").length;
+  const firstPass = deck => Array.from({ length: pool.length }, () => deck.next());
+  const a = firstPass(createDeck(pool, rng(3)));
+  assert.equal(new Set(a).size, pool.length); // tout le paquet avant de répéter
+  for (let i = 1; i < a.length; i++) assert.ok(len(a[i]) >= len(a[i - 1]), "jamais plus court que la précédente");
+  const b = firstPass(createDeck(pool, rng(11)));
+  assert.notDeepEqual(a.map(p => p.item.t), b.map(p => p.item.t)); // l'ordre change d'une partie à l'autre
+});
+
 test("tugPosition : 50 à égalité, penche vers celui qui mène, reste entre 5 et 95", () => {
   assert.equal(tugPosition(0, 0), 50);
   assert.equal(tugPosition(5, 5), 50);

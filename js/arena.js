@@ -10,14 +10,14 @@
 //  Décor : le pré de js/rooms.js (createField : herbe, boue au milieu, arbres, collines, brume).
 //  Caméra proche, qui suit le glissement de l'équipe : les animaux restent grands dans un cadre bas.
 //  Corde : une suite de petits tronçons torsadés le long d'une courbe qui se creuse quand elle est
-//  lâche et se tend quand on tire ; un bout traîne au sol derrière chaque animal ; fanion au milieu.
+//  lâche et se tend quand on tire ; un bout traîne au sol derrière chaque animal ; foulard rouge au milieu.
 // ============================================================
 import * as THREE from "three";
 import { animalPath, placeModel, disposeScene } from "./models3d.js";
 import { createField } from "./rooms.js";
 
 const ANIMAL_HEIGHT = 1.5;  // taille sur le terrain (× croissance)
-const SPACING = 1.75;       // distance de chaque animal au fanion
+const SPACING = 1.75;       // distance de chaque animal au foulard
 const SHIFT = 1.45;         // glissement maximal de l'équipe : le perdant finit dans la boue (x = 0)
 const HALF_WIDTH = 3.4;     // demi-largeur à garder visible autour du centre de l'équipe
 const FOLLOW = 0.7;         // la caméra suit l'équipe (sans tout à fait la rattraper)
@@ -46,21 +46,40 @@ function ropeMap() {
   return ropeTexture;
 }
 
-// Fanion rouge noué au milieu de la corde (triangle, bord d'encre)
-function makeFlag() {
+// Foulard rouge noué au milieu de la corde : un nœud, deux pans qui pendent en s'écartant,
+// pois moutarde, bord d'encre. C'est lui qui montre qui gagne (au-dessus de la boue = égalité).
+function makeScarf() {
   const c = document.createElement("canvas");
-  c.width = 128; c.height = 160;
+  c.width = 192; c.height = 176;
   const g = c.getContext("2d");
-  g.beginPath(); g.moveTo(10, 8); g.lineTo(118, 8); g.lineTo(64, 150); g.closePath();
-  g.fillStyle = "#d9472f"; g.fill();
-  g.lineWidth = 9; g.strokeStyle = "#1c2a22"; g.lineJoin = "round"; g.stroke();
-  g.beginPath(); g.arc(64, 52, 16, 0, Math.PI * 2); g.fillStyle = "#f2b53c"; g.fill();
+  const tail = dir => { // un pan : part du nœud, s'élargit, finit en pointe de biais
+    g.beginPath();
+    g.moveTo(96 + dir * 6, 30);
+    g.quadraticCurveTo(96 + dir * 40, 70, 96 + dir * 70, 150);
+    g.lineTo(96 + dir * 38, 166);
+    g.quadraticCurveTo(96 + dir * 22, 90, 96 - dir * 4, 40);
+    g.closePath();
+  };
+  for (const dir of [-1, 1]) {
+    tail(dir);
+    g.fillStyle = "#d9472f"; g.fill();
+    g.save(); g.clip();
+    g.fillStyle = "#f2b53c";
+    for (let y = 50; y < 170; y += 26) for (let x = 0; x < 192; x += 26) { g.beginPath(); g.arc(x + (y % 52 ? 13 : 0), y, 5, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = "rgba(28, 42, 34, .16)"; g.fillRect(96 + dir * 30 - 6, 0, 12, 176); // pli
+    g.restore();
+    tail(dir);
+    g.lineWidth = 8; g.strokeStyle = "#1c2a22"; g.lineJoin = "round"; g.stroke();
+  }
+  g.beginPath(); g.ellipse(96, 30, 26, 22, 0, 0, Math.PI * 2); // le nœud
+  g.fillStyle = "#b83a26"; g.fill(); g.lineWidth = 8; g.stroke();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.38),
+  const W = 0.78, H = 0.72; // bien visible : c'est le repère de la partie
+  const scarf = new THREE.Mesh(new THREE.PlaneGeometry(W, H),
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
-  flag.geometry.translate(0, -0.19, 0); // pivot en haut : il pend sous la corde
-  return flag;
+  scarf.geometry.translate(0, -H / 2 + H * 0.17, 0); // pivot sur le nœud : il pend sous la corde
+  return scarf;
 }
 
 export function createArena(container, { mine, theirs }) {
@@ -81,7 +100,7 @@ export function createArena(container, { mine, theirs }) {
   const f = field.userData.fog;
   scene.fog = new THREE.Fog(f.color, f.near, f.far);
 
-  // ---------- Les deux équipes : tout glisse ensemble (animaux, corde, fanion) ----------
+  // ---------- Les deux équipes : tout glisse ensemble (animaux, corde, foulard) ----------
   const team = new THREE.Group();
   scene.add(team);
   const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
@@ -94,7 +113,7 @@ export function createArena(container, { mine, theirs }) {
     shadow.scale.set(1.3, 0.8, 1);
     team.add(shadow);
     const a = { holder, shadow, side, mouth: null, body: null, back: 0.8, pullAt: -10, stumbleAt: -10 };
-    // Les modèles regardent vers +z : on les tourne face au fanion. Chargés à part (cache partagé).
+    // Les modèles regardent vers +z : on les tourne face au foulard. Chargés à part (cache partagé).
     placeModel(animalPath(who.species), { height: ANIMAL_HEIGHT * who.growth }).then(body => {
       if (disposed) return;
       const box = body.userData.box;
@@ -120,7 +139,7 @@ export function createArena(container, { mine, theirs }) {
     return m;
   });
   const knot = new THREE.Mesh(new THREE.SphereGeometry(ROPE_R * 1.9, 10, 8), ropeMat);
-  const flag = makeFlag();
+  const flag = makeScarf();
   knot.visible = flag.visible = false;
   team.add(knot, flag);
 
@@ -222,7 +241,7 @@ export function createArena(container, { mine, theirs }) {
         p0.copy(p1);
       }
     }
-    // Nœud et fanion au milieu (à x = 0 de l'équipe : au-dessus de la boue quand c'est l'égalité)
+    // Nœud et foulard au milieu (à x = 0 de l'équipe : au-dessus de la boue quand c'est l'égalité)
     const k = Math.min(1, Math.max(0, -mouthA.x / (mouthB.x - mouthA.x)));
     point(k, mid);
     knot.position.copy(mid);

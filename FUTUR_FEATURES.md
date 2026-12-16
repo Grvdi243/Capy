@@ -4,9 +4,12 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 
 ---
 
-## ✅ ⚔️ Duel
+## ✅ ⚔️ Duels : Tir à la corde
 - Défi en direct quand l'autre a l'app ouverte, mise 10/15/20 🪙, 60 s de phrases à reconstruire, le gagnant prend le pot.
-- ✅ Les deux animaux tirent à la corde sur un terrain 3D (chaque point = un coup de corde, le gagnant saute de joie).
+- ✅ Les deux animaux tirent à la corde sur un terrain 3D (chaque point = un coup de corde, le foulard rouge glisse vers celui qui mène, le gagnant saute de joie, le perdant finit dans la boue).
+- ✅ Renommé (16/12/2026) : le cadre s'appelle **Duels**, ce jeu **Tir à la corde** (« Jalar la cuerda »).
+- ✅ Phrases de plus en plus longues pendant la partie ; seulement celles des leçons réussies (le niveau de chacun).
+- **À décider : récompenses de la victoire** (fiche de Glady) : nourriture, accessoires, vêtements, déco, éléments d'habitat, objets rares et cosmétiques exclusifs, en plus du pot. Les vêtements et accessoires n'existent pas encore.
 - Plus tard peut-être : revanche en un clic, historique des duels.
 
 ## 1. 🛍️ La boutique et le lieu de vie à remplir (conçu le 15/12/2026)
@@ -55,7 +58,7 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 ## 7. 🎮 Mini-jeux avec son animal
 - De temps en temps, à côté du quiz, pour l'affection.
 - L'apprentissage reste le cœur : les mini-jeux sont un plus.
-- Leur place est prête : la page **Jeux** de l'accueil (`src/screens/Games.tsx`), aujourd'hui avec le seul duel.
+- Leur place est prête : la page **Duels** de l'accueil (`src/screens/Games.tsx`), aujourd'hui avec le seul tir à la corde.
 
 ## 8. ⚔️ Défis entre vous deux (en partie couvert par le Duel)
 - S'envoyer des défis et des scores à battre, pour la chamaillerie.

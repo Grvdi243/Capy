@@ -1,7 +1,7 @@
 // ============================================================
 //  Logique pure du duel, sans DOM ni réseau (testée par node --test).
 // ============================================================
-import { visibleLessons, currentLesson, canTile, shuffle } from "./course.js";
+import { visibleLessons, currentLesson, canTile, shuffle, tileWords } from "./course.js";
 
 export const STAKES = [10, 15, 20];
 
@@ -16,16 +16,24 @@ export function duelPool(course, passed) {
   return lessons.flatMap(l => l.items.filter(canTile).map(item => ({ item, items: l.items })));
 }
 
-// Paquet sans fin : on remélange quand il est vide, sans redonner la dernière phrase.
+// Paquet sans fin, de plus en plus long : à chaque tour, des phrases les plus courtes aux plus
+// longues (mélangées à longueur égale) ; on recommence un tour quand il est vide, sans redonner
+// la dernière phrase.
+const lengthOf = p => tileWords(p.item.t).length;
 export function createDeck(pool, rnd = Math.random) {
   let queue = [];
   let last = null;
+  const round = () => {
+    const byLength = new Map();
+    for (const p of pool) byLength.set(lengthOf(p), [...(byLength.get(lengthOf(p)) ?? []), p]);
+    return [...byLength.keys()].sort((a, b) => a - b).flatMap(n => shuffle(byLength.get(n), rnd));
+  };
   return {
     next() {
       if (!pool.length) return null;
       if (!queue.length) {
-        queue = shuffle(pool, rnd);
-        if (queue.length > 1 && queue[0] === last) queue.push(queue.shift());
+        queue = round();
+        if (queue.length > 1 && queue[0] === last) [queue[0], queue[1]] = [queue[1], queue[0]];
       }
       return (last = queue.shift());
     },
