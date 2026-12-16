@@ -179,3 +179,11 @@ export function runScore(run) {
 }
 // Sur 10, comme le serveur (complete_lesson, feed) : l'économie ne dépend pas du nombre d'exercices
 export const scoreOn10 = ({ good, total }) => (total ? Math.round((10 * good) / total) : 0);
+
+// L'animal de l'autre vient narguer (pur spectacle, src/components/Taunt.tsx) :
+// wrong = erreurs de la leçon jusqu'ici, last = nombre d'erreurs à son dernier passage (0 = jamais).
+// Toujours à la 2e erreur (qu'on découvre la blague), puis au plus toutes les 2 erreurs, 60 % de chance.
+export function tauntDue(wrong, last, rnd = Math.random) {
+  if (wrong < 2 || wrong - last < 2) return false;
+  return last === 0 || rnd() < 0.6;
+}

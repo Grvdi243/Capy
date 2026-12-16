@@ -1,7 +1,7 @@
 // tests/course.test.mjs : lancer avec `node --test tests/`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded } from "../js/course.js";
+import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue } from "../js/course.js";
 import { COURSES } from "../js/lessons.js";
 
 const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -181,4 +181,14 @@ test("le vrai contenu : chaque leçon se construit, GRADED notés, toutes les ph
     for (const e of steps) if (e.kind === "tiles" && e.native) assert.ok(canTileTr(e.source), l.id);
     for (const e of steps) if (e.kind === "tiles" && !e.native) assert.ok(canTile(e.item), l.id);
   }
+});
+
+test("tauntDue : l'animal de l'autre vient narguer à la 2e erreur, puis de temps en temps", () => {
+  const never = () => 0.99, always = () => 0;
+  assert.equal(tauntDue(1, 0, always), false);   // une seule erreur : rien
+  assert.equal(tauntDue(2, 0, never), true);     // la 2e : toujours (on découvre la blague)
+  assert.equal(tauntDue(3, 2, always), false);   // pas deux fois de suite
+  assert.equal(tauntDue(4, 2, always), true);    // 2 erreurs plus tard : peut-être
+  assert.equal(tauntDue(4, 2, never), false);
+  assert.equal(tauntDue(9, 2, () => 0.59), true); // 60 % de chance
 });

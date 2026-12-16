@@ -55,6 +55,13 @@ const DRAW = {
     c.stroke();
   },
   bang(c) { glyph(c, "!", COLORS.tomato); },
+  haha(c) { // il se moque : « HA HA » de biais (l'animal de l'autre, js/taunt.js)
+    c.font = "bold 40px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.lineWidth = 7; c.strokeStyle = INK; c.lineJoin = "round"; c.fillStyle = COLORS.tomato;
+    for (const [x, y, r] of [[46, 46, -0.25], [80, 76, 0.18]]) {
+      c.save(); c.translate(x, y); c.rotate(r); c.strokeText("HA", 0, 0); c.fillText("HA", 0, 0); c.restore();
+    }
+  },
   star(c) { // étoile à quatre branches
     c.beginPath();
     for (let k = 0; k < 8; k++) {

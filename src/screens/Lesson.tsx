@@ -6,13 +6,14 @@ import { Check, Flame, Heart, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'l
 import { useApp } from '../app/context'
 import { api, COINS_PER_WORD } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, buildSession, canTile, createRun, currentLesson, currentStep, runDone, runScore, scoreOn10, sessionPool, tileWords, visibleLessons } from '../../js/course.js'
+import { advance, buildSession, canTile, createRun, currentLesson, currentStep, runDone, runScore, scoreOn10, sessionPool, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
 import { isMuted, phraseUrl, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
 import { Tiles, type TileItem } from '../components/Tiles'
 import { Pairs } from '../components/Pairs'
+import { Taunt, type TauntHandle } from '../components/Taunt'
 import s from './Lesson.module.css'
 
 function useLesson() {
@@ -75,8 +76,9 @@ function speak(learning: string, it: TileItem) {
 }
 
 export function QuizScreen() {
-  const { t, passed, setView, setProgress, route, fail } = useApp()
+  const { t, state, passed, setView, setProgress, route, fail } = useApp()
   const { learning, course, lesson } = useLesson()
+  const rival = state?.partner_pet?.species // son animal vient narguer quand on se trompe
   const pool = useMemo(() => (lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [run, setRun] = useState<Run>(() => createRun(lesson ? buildSession(course, lesson, passed) : []) as Run)
   const [streak, setStreak] = useState(0)
@@ -84,7 +86,9 @@ export function QuizScreen() {
   const [feedback, setFeedback] = useState<{ ok: boolean; answer: string } | null>(null)
   const [muted, setMutedState] = useState(isMuted())
   const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const taunt = useRef<TauntHandle>(null)
+  const wrong = useRef({ count: 0, lastTaunt: 0, timer: undefined as number | undefined })
+  useEffect(() => () => { clearTimeout(timer.current); clearTimeout(wrong.current.timer) }, [])
 
   const ex = currentStep(run) as Step | null
   useEffect(() => {
@@ -112,6 +116,15 @@ export function QuizScreen() {
     setPicked(choice)
     setFeedback({ ok, answer: correct })
     if (ok) setStreak(n => n + 1); else setStreak(0)
+    // L'animal de l'autre vient narguer (à la 2e erreur, puis de temps en temps : js/course.js tauntDue)
+    if (!ok) {
+      const w = wrong.current
+      w.count += 1
+      if (tauntDue(w.count, w.lastTaunt)) {
+        w.lastTaunt = w.count
+        w.timer = window.setTimeout(() => taunt.current?.play(), 350)
+      }
+    }
     // Bruitage : carillon (un plus riche toutes les 3 bonnes réponses d'affilée), ou deux notes graves
     playSfx(ok ? ((streak + 1) % 3 === 0 ? 'streak' : 'good') : 'bad')
     // Étiquettes : le temps d'entendre la phrase relue
@@ -212,6 +225,7 @@ export function QuizScreen() {
           </motion.div>
         )}
       </AnimatePresence>
+      {rival && <Taunt ref={taunt} species={rival} />}
     </Screen>
   )
 }
