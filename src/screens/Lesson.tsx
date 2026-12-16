@@ -1,23 +1,19 @@
-// Leçon (explication), quiz (10 exercices dont 3 en révision) et fin de quiz.
+// Leçon (explication), quiz en escalier (~15 exercices notés, js/course.js) et fin de quiz.
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Flame, Heart, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, Flame, Heart, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, COINS_PER_WORD } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { buildSession, currentLesson, visibleLessons } from '../../js/course.js'
-import { isMuted, phraseUrl, sayPhrase, setMuted, warm } from '../../js/voice.js'
+import { advance, buildSession, canTile, createRun, currentLesson, currentStep, runDone, runScore, scoreOn10, sessionPool, tileWords, visibleLessons } from '../../js/course.js'
+import { isMuted, phraseUrl, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
 import { Tiles, type TileItem } from '../components/Tiles'
+import { Pairs } from '../components/Pairs'
 import s from './Lesson.module.css'
-
-type Question =
-  | { kind: 'qcm'; reverse: boolean; prompt: string; answer: string; choices: string[] }
-  | { kind: 'drill'; prompt: string; answer: string; choices: string[] }
-  | { kind: 'tiles'; prompt: string; item: TileItem; tiles: string[] }
 
 function useLesson() {
   const { state, passed } = useApp()
@@ -59,58 +55,87 @@ export function LessonScreen() {
   )
 }
 
-// ---------------- Quiz ----------------
+// ---------------- Quiz : une leçon en escalier (js/course.js buildSession) ----------------
+// Cartes « Nouveau » (non notées) → reconnaître → comment dit-on → associer les paires →
+// construire dans sa langue → transformer → construire dans la langue apprise. Les erreurs
+// reviennent à la fin (au plus 2 fois) ; la note ne compte que la première tentative.
+type Step =
+  | { id: number; retry?: boolean; kind: 'new'; item: TileItem }
+  | { id: number; retry?: boolean; kind: 'qcm'; reverse: boolean; prompt: string; answer: string; choices: string[]; item: TileItem }
+  | { id: number; retry?: boolean; kind: 'drill'; prompt: string; answer: string; choices: string[] }
+  | { id: number; retry?: boolean; kind: 'tiles'; native: boolean; prompt: string; item: TileItem; source?: TileItem; tiles: string[] }
+  | { id: number; retry?: boolean; kind: 'pairs'; pairs: { id: number; t: string; tr: string }[]; left: number[]; right: number[] }
+interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number> }
+
+// La voix d'une phrase de la langue apprise, si elle a un fichier (phrase à étiquettes, ou un seul mot)
+const hasVoice = (it: TileItem) => canTile(it) || tileWords(it.t).length === 1
+function speak(learning: string, it: TileItem) {
+  if (canTile(it)) sayPhrase(learning, it.t)
+  else if (tileWords(it.t).length === 1) sayWord(learning, it.t)
+}
+
 export function QuizScreen() {
   const { t, passed, setView, setProgress, route, fail } = useApp()
   const { learning, course, lesson } = useLesson()
-  const questions = useMemo<Question[]>(() => (lesson ? buildSession(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
-  const [i, setI] = useState(0)
+  const pool = useMemo(() => (lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [run, setRun] = useState<Run>(() => createRun(lesson ? buildSession(course, lesson, passed) : []) as Run)
   const [streak, setStreak] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ ok: boolean; answer: string } | null>(null)
   const [muted, setMutedState] = useState(isMuted())
-  const goodRef = useRef(0)
-  const [results, setResults] = useState<boolean[]>([])
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const ex = questions[i]
-  useEffect(() => { if (ex?.kind === 'tiles') warm([phraseUrl(learning, ex.item.t)]) }, [ex, learning])
+  const ex = currentStep(run) as Step | null
+  useEffect(() => {
+    if (!ex) return
+    if (ex.kind === 'new' && canTile(ex.item)) warm([phraseUrl(learning, ex.item.t)])
+    if (ex.kind === 'tiles' && !ex.native) warm([phraseUrl(learning, ex.item.t)])
+  }, [ex, learning])
   if (!lesson || !ex) return null
 
-  const finish = (score: number) => {
-    const total = questions.length
-    setView({ kind: 'end', good: score, total, lessonId: lesson.id })
-    // Enregistrer la leçon, puis gagner les pièces (l'écran de fin se met à jour tout seul)
-    api.completeLesson(lesson.id, score, total).then(setProgress, fail)
-      .then(() => api.feed(score)).then(route, fail)
+  const finish = (done: Run) => {
+    const { good, total } = runScore(done)
+    setView({ kind: 'end', good, total, lessonId: lesson.id })
+    // Enregistrer la leçon, puis gagner les pièces sur 10 (l'économie ne dépend pas du nombre d'exercices)
+    api.completeLesson(lesson.id, good, total).then(setProgress, fail)
+      .then(() => api.feed(scoreOn10({ good, total }))).then(route, fail)
+  }
+  const next = (ok: boolean) => {
+    const after = advance(run, ok, pool) as Run
+    if (runDone(after)) return finish(after)
+    setRun(after); setPicked(null); setFeedback(null)
   }
 
-  const answer = (ok: boolean, correct: string, choice: string | null, tiles: boolean) => {
+  const answer = (ok: boolean, correct: string, choice: string | null, slow: boolean) => {
     if (feedback) return
     setPicked(choice)
     setFeedback({ ok, answer: correct })
-    setResults(r => [...r, ok])
-    if (ok) { goodRef.current++; setStreak(n => n + 1) } else setStreak(0)
+    if (ok) setStreak(n => n + 1); else setStreak(0)
     // Bruitage : carillon (un plus riche toutes les 3 bonnes réponses d'affilée), ou deux notes graves
     playSfx(ok ? ((streak + 1) % 3 === 0 ? 'streak' : 'good') : 'bad')
     // Étiquettes : le temps d'entendre la phrase relue
-    const wait = ok ? (tiles ? 1800 : 700) : tiles ? 2500 : 1600
-    timer.current = window.setTimeout(() => {
-      if (i + 1 >= questions.length) return finish(goodRef.current)
-      setI(i + 1); setPicked(null); setFeedback(null)
-    }, wait)
+    const wait = ok ? (slow ? 1800 : 700) : slow ? 2500 : 1600
+    timer.current = window.setTimeout(() => next(ok), wait)
   }
 
-  const label = ex.kind === 'tiles' ? t.build : ex.kind === 'drill' ? t.transform : ex.reverse ? t.howSay : t.whatMeans
+  const label = ex.kind === 'new' ? t.newLabel
+    : ex.kind === 'pairs' ? t.pairsLabel
+    : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
+    : ex.kind === 'drill' ? t.transform : ex.reverse ? t.howSay : t.whatMeans
   const toggleMute = () => { setMuted(!muted); setMutedState(!muted) }
+  const progress = run.pos / run.queue.length
+  // La phrase de la langue apprise affichée en question (pour le bouton « écouter »)
+  const spoken: TileItem | null = ex.kind === 'new' ? ex.item
+    : ex.kind === 'tiles' ? (ex.native ? ex.source ?? null : ex.item)
+    : ex.kind === 'qcm' && !ex.reverse ? ex.item : null
 
   return (
     <Screen>
       <div className={s.head}>
         <IconButton label={t.quit} onClick={() => setView(null)}><X size={22} strokeWidth={2.75} /></IconButton>
-        <div className={s.progress} role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={i} aria-label={t.question(i + 1, questions.length)}>
-          {questions.map((_, k) => <span key={k} className={cx(s.seg, results[k] === true && s.segDone, results[k] === false && s.segMiss, k === i && results[k] === undefined && s.segNow)} />)}
+        <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+          <motion.span className={s.barFill} animate={{ width: `${Math.max(4, progress * 100)}%` }} transition={{ type: 'spring', stiffness: 160, damping: 22 }} />
         </div>
         <IconButton label={muted ? t.unmute : t.mute} onClick={toggleMute}>
           {muted ? <VolumeX size={20} strokeWidth={2.5} /> : <Volume2 size={20} strokeWidth={2.5} />}
@@ -119,24 +144,43 @@ export function QuizScreen() {
 
       <AnimatePresence mode="wait">
         <motion.div
-          key={i}
+          key={ex.id}
           style={{ display: 'grid', gap: 18 }}
           initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }}
           transition={{ duration: .22, ease: 'easeOut' }}
         >
-          <p className={s.label}>{label}</p>
-          <div className={s.promptRow}>
-            <p className={s.prompt}>{ex.prompt}</p>
-            {ex.kind === 'tiles' && (
-              <IconButton label={t.listen} onClick={() => sayPhrase(learning, ex.item.t)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>
-            )}
-          </div>
-          {streak >= 2 && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
+          <p className={s.label}>{ex.retry && <span className={s.retryTag}><RotateCcw size={14} strokeWidth={3} aria-hidden /> {t.retryTag}</span>} {label}</p>
 
-          {ex.kind === 'tiles' ? (
+          {ex.kind === 'new' ? (
+            <motion.div className={s.newCard} initial={{ scale: .9, rotate: -2 }} animate={{ scale: 1, rotate: -1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
+              <span className={s.newBadge}><Sparkles size={14} strokeWidth={2.75} aria-hidden /> {t.newBadge}</span>
+              <div className={s.promptRow}>
+                <p className={s.newTarget}>{ex.item.t}</p>
+                {hasVoice(ex.item) && <IconButton label={t.listen} onClick={() => speak(learning, ex.item)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>}
+              </div>
+              <p className={s.newMeaning}>{ex.item.tr}</p>
+            </motion.div>
+          ) : ex.kind !== 'pairs' && (
+            <div className={s.promptRow}>
+              <p className={s.prompt}>{ex.prompt}</p>
+              {spoken && hasVoice(spoken) && (
+                <IconButton label={t.listen} onClick={() => speak(learning, spoken)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>
+              )}
+            </div>
+          )}
+          {streak >= 2 && ex.kind !== 'new' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
+
+          {ex.kind === 'new' ? (
+            <Button onClick={() => next(true)}>{t.next}</Button>
+          ) : ex.kind === 'pairs' ? (
+            // Une erreur de paire est permise ; au-delà, l'exercice revient à la fin
+            <Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning}
+              onDone={m => answer(m <= 1, '', null, false)} />
+          ) : ex.kind === 'tiles' ? (
             <>
-              <Tiles item={ex.item} words={ex.tiles} locked={Boolean(feedback)} voice={learning} showSolution={false} onAnswer={ok => answer(ok, ex.item.t, null, true)} />
-              <p className={s.credit}>Voix : ElevenLabs</p>
+              <Tiles item={ex.item} words={ex.tiles} locked={Boolean(feedback)} voice={ex.native ? undefined : learning} showSolution={false}
+                onAnswer={ok => answer(ok, ex.item.t, null, !ex.native)} />
+              {!ex.native && <p className={s.credit}>Voix : ElevenLabs</p>}
             </>
           ) : (
             <div className={s.choices}>
@@ -164,7 +208,7 @@ export function QuizScreen() {
             role="status"
           >
             {feedback.ok ? <Check size={24} strokeWidth={3} aria-hidden /> : <X size={24} strokeWidth={3} aria-hidden />}
-            {feedback.ok ? t.good : <>{t.answerWas} <span>{feedback.answer}</span></>}
+            {feedback.ok ? t.good : feedback.answer ? <>{t.answerWas} <span>{feedback.answer}</span></> : t.pairsAgain}
           </motion.div>
         )}
       </AnimatePresence>
@@ -187,7 +231,8 @@ export function EndScreen({ good, total, lessonId }: { good: number; total: numb
     if (good > 0) playSfx('coins', { delay: ok ? 1.6 : 1 })
   }, [settled]) // eslint-disable-line react-hooks/exhaustive-deps
   const next = currentLesson(course, passed)
-  const ringColor = good >= 8 ? 'var(--mint)' : good >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
+  const on10 = scoreOn10({ good, total }) // comme le serveur : réussie à 8/10
+  const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   return (
     <Screen>
       <div className={s.score}>
@@ -201,7 +246,7 @@ export function EndScreen({ good, total, lessonId }: { good: number; total: numb
       </div>
       <div className={s.rewards}>
         {good > 0 ? (
-          <span className={s.reward}><CoinIcon size={16} /> +{good * COINS_PER_WORD}</span>
+          <span className={s.reward}><CoinIcon size={16} /> +{on10 * COINS_PER_WORD}</span>
         ) : (
           <span className={s.reward}><Heart size={18} strokeWidth={2.5} aria-hidden /> {t.fed(0)}</span>
         )}

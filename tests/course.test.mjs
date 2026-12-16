@@ -1,7 +1,8 @@
 // tests/course.test.mjs : lancer avec `node --test tests/`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, SESSION_SIZE, REVIEW_COUNT, MAX_TILES } from "../js/course.js";
+import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded } from "../js/course.js";
+import { COURSES } from "../js/lessons.js";
 
 const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const item = (t, tr, alt) => ({ t, tr, ...(alt ? { alt } : {}) });
@@ -47,31 +48,137 @@ test("makeTiles : tous les mots, leurres hors réponses acceptées, au plus MAX_
   }
 });
 
-test("buildSession : 10 exercices, dont 3 révisions si des leçons sont réussies", () => {
-  const passed = new Set(["a"]);
-  const ex = buildSession(course, course.lessons[1], passed, rng(3));
-  assert.equal(ex.length, SESSION_SIZE);
-  const fromA = ex.filter(e => e.prompt.startsWith("a ")); // les leurres peuvent venir de « a », pas la question
-  assert.equal(fromA.length, REVIEW_COUNT);
+// ---------- Leçon en escalier ----------
+const graded = steps => steps.filter(isGraded);
+
+test("buildSession : toutes les phrases sont présentées par une carte « Nouveau », avant d'être pratiquées", () => {
+  const l = course.lessons[0];
+  const steps = buildSession(course, l, new Set(), rng(3));
+  for (const it of l.items) {
+    const card = steps.findIndex(s => s.kind === "new" && s.item === it);
+    assert.ok(card >= 0, `pas de carte pour ${it.t}`);
+    const used = steps.findIndex(s => s.kind !== "new" && (s.item === it || s.source === it || s.items?.includes(it)));
+    if (used >= 0) assert.ok(card < used, `${it.t} pratiquée avant sa carte`);
+  }
 });
 
-test("une phrase avec « / » n'est jamais un exercice à étiquettes", () => {
-  const l = mk("s", true);
-  l.items = l.items.map(it => ({ ...it, t: it.t.replace(" fin", " / fin") }));
-  const c = { lessons: [l] };
-  for (let s = 1; s < 20; s++) for (const e of buildSession(c, l, new Set(), rng(s))) assert.notEqual(e.kind, "tiles");
+test("buildSession : GRADED exercices notés, jamais plus de 20 (limite du serveur)", () => {
+  for (let s = 1; s < 30; s++) {
+    const steps = buildSession(course, course.lessons[1], new Set(["a"]), rng(s));
+    assert.equal(graded(steps).length, GRADED);
+    assert.ok(GRADED <= 20);
+  }
 });
 
-test("buildSession sans révision : tout vient de la leçon", () => {
-  const ex = buildSession(course, course.lessons[0], new Set(), rng(5));
-  assert.equal(ex.length, SESSION_SIZE);
-  for (const e of ex) assert.ok(JSON.stringify(e).includes('"a '), JSON.stringify(e));
+test("buildSession : en révision (leçon réussie), pas de cartes « Nouveau »", () => {
+  const steps = buildSession(course, course.lessons[0], new Set(["a"]), rng(4));
+  assert.equal(steps.filter(s => s.kind === "new").length, 0);
+  assert.equal(graded(steps).length, GRADED);
 });
 
-test("QCM et drills : la réponse fait partie de choix uniques", () => {
-  for (const e of buildSession(course, course.lessons[0], new Set(), rng(7))) {
-    if (e.kind === "tiles") continue;
+test("buildSession : en escalier, le plus dur (construire dans la langue apprise) à la fin", () => {
+  for (let s = 1; s < 20; s++) {
+    const steps = buildSession(course, course.lessons[0], new Set(), rng(s));
+    const kinds = steps.map(e => (e.kind === "tiles" ? (e.native ? "native" : "target") : e.kind));
+    const lastPairs = kinds.lastIndexOf("pairs");
+    assert.ok(kinds.indexOf("native") > lastPairs && kinds.indexOf("target") > kinds.lastIndexOf("native"));
+    assert.equal(kinds[0], "new");
+  }
+});
+
+test("buildSession : chaque phrase est pratiquée au moins une fois", () => {
+  const l = course.lessons[0];
+  const steps = buildSession(course, l, new Set(), rng(9));
+  for (const it of l.items) assert.ok(steps.some(s => s.kind !== "new" && (s.item === it || s.source === it || s.items?.includes(it))), it.t);
+});
+
+test("QCM et transformations : la réponse fait partie de choix uniques", () => {
+  for (let s = 1; s < 20; s++) for (const e of buildSession(course, course.lessons[0], new Set(), rng(s))) {
+    if (e.kind !== "qcm" && e.kind !== "drill") continue;
     assert.ok(e.choices.includes(e.answer));
     assert.equal(new Set(e.choices).size, e.choices.length);
+  }
+});
+
+test("QCM : jamais un leurre qui aurait la même question (deux phrases de même sens)", () => {
+  const l = mk("m", true);
+  l.items[1] = item("m autre fin", l.items[0].tr); // même traduction que la 1re
+  const c = { lessons: [l] };
+  for (let s = 1; s < 40; s++) for (const e of buildSession(c, l, new Set(), rng(s))) {
+    if (e.kind !== "qcm" || !e.reverse || e.prompt !== l.items[0].tr) continue;
+    assert.equal(e.choices.filter(x => x === "m autre fin" || x === l.items[0].t).length, 1);
+  }
+});
+
+test("une phrase avec « / » n'est jamais à étiquettes ; une traduction avec ( ou / non plus dans sa langue", () => {
+  const l = mk("s", true);
+  l.items = l.items.map((it, i) => ({ ...it, t: it.t.replace(" fin", " / fin"), tr: i % 2 ? `${it.tr} (précision)` : it.tr }));
+  for (let s = 1; s < 20; s++) for (const e of buildSession({ lessons: [l] }, l, new Set(), rng(s))) {
+    if (e.kind !== "tiles") continue;
+    assert.ok(e.native, "pas d'étiquettes dans la langue apprise avec « / »");
+    assert.ok(!/[()/]/.test(e.item.t));
+  }
+});
+
+test("Associer les paires : 2 à 5 paires, phrases et traductions toutes différentes", () => {
+  for (const e of buildSession(course, course.lessons[0], new Set(), rng(2)).filter(s => s.kind === "pairs")) {
+    assert.ok(e.pairs.length >= 2 && e.pairs.length <= 5);
+    assert.equal(new Set(e.pairs.map(p => p.t)).size, e.pairs.length);
+    assert.equal(new Set(e.pairs.map(p => p.tr)).size, e.pairs.length);
+    assert.deepEqual([...e.left].sort(), [...e.right].sort());
+  }
+});
+
+test("Construire dans sa langue : les étiquettes forment la traduction", () => {
+  for (const e of buildSession(course, course.lessons[0], new Set(), rng(6)).filter(s => s.kind === "tiles" && s.native)) {
+    assert.ok(isCorrectTiles(e.item.t, e.item));
+    for (const w of tileWords(e.item.t)) assert.ok(e.tiles.includes(w));
+  }
+});
+
+// ---------- Déroulé : rattrapages et note ----------
+test("une erreur revient à la fin, au plus MAX_RETRIES fois ; la boucle se termine toujours", () => {
+  const steps = buildSession(course, course.lessons[0], new Set(), rng(1));
+  const pool = sessionPool(course, course.lessons[0], new Set());
+  let run = createRun(steps), n = 0;
+  while (!runDone(run)) { run = advance(run, false, pool, rng(n)); n++; assert.ok(n < 500, "boucle infinie"); }
+  const g = graded(steps).length;
+  assert.equal(run.queue.length, steps.length + g * MAX_RETRIES);
+  assert.deepEqual(runScore(run), { good: 0, total: g });
+});
+
+test("la note ne compte que la première tentative ; un rattrapage réussi n'en ajoute pas", () => {
+  const steps = buildSession(course, course.lessons[0], new Set(), rng(2));
+  const pool = sessionPool(course, course.lessons[0], new Set());
+  let run = createRun(steps), wrongOnce = false;
+  while (!runDone(run)) {
+    const s = currentStep(run);
+    const ok = !(isGraded(s) && !s.retry && !wrongOnce); // la 1re question notée est ratée, tout le reste juste
+    if (!ok) wrongOnce = true;
+    run = advance(run, ok, pool);
+  }
+  const { good, total } = runScore(run);
+  assert.equal(total, GRADED);
+  assert.equal(good, GRADED - 1);
+  assert.equal(run.queue.filter(s => s.retry).length, 1);
+  assert.equal(scoreOn10({ good, total }), Math.round(10 * (GRADED - 1) / GRADED));
+});
+
+test("une construction ratée revient en QCM, plus facile", () => {
+  const steps = buildSession(course, course.lessons[0], new Set(), rng(3));
+  const pool = sessionPool(course, course.lessons[0], new Set());
+  let run = createRun(steps);
+  while (!runDone(run)) { const s = currentStep(run); run = advance(run, !(s.kind === "tiles" && !s.retry), pool); }
+  const retries = run.queue.filter(s => s.retry);
+  assert.ok(retries.length > 0 && retries.every(s => s.kind === "qcm"));
+});
+
+test("le vrai contenu : chaque leçon se construit, GRADED notés, toutes les phrases montrées", () => {
+  for (const course of Object.values(COURSES)) for (const l of course.lessons.filter(x => x.verified)) {
+    const steps = buildSession(course, l, new Set(), rng(5));
+    assert.equal(graded(steps).length, GRADED, l.id);
+    assert.equal(steps.filter(s => s.kind === "new").length, l.items.length, l.id);
+    for (const e of steps) if (e.kind === "tiles" && e.native) assert.ok(canTileTr(e.source), l.id);
+    for (const e of steps) if (e.kind === "tiles" && !e.native) assert.ok(canTile(e.item), l.id);
   }
 });

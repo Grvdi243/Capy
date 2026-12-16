@@ -1,0 +1,14 @@
+/* Associer les paires : deux colonnes de cartes « autocollants » */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.col { display: grid; gap: 10px; align-content: start; }
+.card {
+  min-height: 56px; padding: 8px 10px; text-align: center;
+  border: var(--border); border-radius: var(--radius-s); background: var(--card); box-shadow: var(--shadow);
+  font-weight: 700; font-size: .98rem; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere;
+  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), background-color .2s, opacity .2s;
+}
+.card:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.target { font-family: var(--font-display); font-weight: 400; font-size: 1.05rem; color: var(--forest); }
+.selected { background: var(--sun-soft); box-shadow: 0 0 0 var(--ink); transform: translate(3px, 3px); outline: 3px solid var(--sun); outline-offset: 1px; }
+.done { background: var(--mint); color: var(--ink-soft); box-shadow: none; opacity: .55; }
+.wrong { background: var(--tomato-soft); color: var(--tomato); }

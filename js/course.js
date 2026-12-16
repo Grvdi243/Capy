@@ -2,8 +2,6 @@
 //  Logique des leçons, sans DOM ni réseau (testée par node --test).
 // ============================================================
 export const PASS_SCORE = 8;     // sur 10 : leçon réussie
-export const SESSION_SIZE = 10;
-export const REVIEW_COUNT = 3;   // phrases des leçons déjà réussies par session
 export const MAX_TILES = 7;
 
 const PUNCT = /[¿?¡!.,;:]/g;
@@ -48,27 +46,136 @@ export function makeTiles(item, lessonItems, rnd = Math.random) {
 // Pas d'étiquettes pour « Malamu / bien » (deux façons de dire, pas une phrase)
 export const canTile = it => { const n = tileWords(it.t).length; return !it.t.includes("/") && n >= 2 && n <= MAX_TILES - 1; };
 
-function qcm(item, pool, rnd) {
-  const reverse = rnd() < 0.5;            // une fois sur deux : « comment on dit… »
-  const side = reverse ? "t" : "tr";
+// ---------- Une leçon en escalier, du plus facile au plus dur (façon Duolingo) ----------
+// Les phrases de la leçon sont présentées en 2 paquets (toutes : ceil(n/2) puis le reste) :
+//   pour chaque paquet : cartes « Nouveau » (non notées, sautées en révision) → Reconnaître ×2
+//   (langue apprise → sens) → Comment dit-on ×1 (sens → langue apprise) → Associer les paires ;
+// puis le mélange : QCM sur les phrases les moins vues et révisions des leçons réussies,
+// Construire dans SA langue ×2, une transformation, et enfin Construire dans la langue apprise ×2.
+// Les erreurs reviennent à la fin (au plus MAX_RETRIES fois, une construction revient en QCM) ;
+// la note ne compte que la première tentative de chaque exercice.
+export const GRADED = 15;        // exercices notés par session (les cartes « Nouveau » en plus)
+export const REVIEW_COUNT = 2;   // phrases des leçons déjà réussies
+export const PAIRS_MAX = 5;
+export const MAX_RETRIES = 2;
+export const SESSION_SIZE = GRADED; // ancien nom
+
+// Étiquettes dans SA langue : pas de « ( » (précision), ni de « / » (deux façons), 2 à 6 mots
+export const canTileTr = it => {
+  if (/[()/]/.test(it.tr)) return false;
+  const n = tileWords(it.tr).length;
+  return n >= 2 && n <= MAX_TILES - 1;
+};
+
+// QCM : reverse = « comment dit-on » (on lit le sens, on choisit la phrase dans la langue apprise).
+// Jamais de leurre qui aurait la même question (deux phrases de même sens rendraient le choix ambigu).
+function qcmOf(item, pool, reverse, rnd) {
+  const ask = reverse ? "tr" : "t", side = reverse ? "t" : "tr";
   const answer = item[side];
-  const others = [...new Set(shuffle(pool.map(i => i[side]), rnd))].filter(x => x !== answer);
-  const same = others.filter(x => isPhrase(x) === isPhrase(answer)); // leurres du même type
+  const others = [...new Set(shuffle(pool.filter(i => i[ask] !== item[ask]).map(i => i[side]), rnd))].filter(x => x !== answer);
+  const same = others.filter(x => isPhrase(x) === isPhrase(answer)); // leurres du même type d'abord
   const picked = [...new Set([...same, ...others])].slice(0, 3);
-  return { kind: "qcm", reverse, prompt: reverse ? item.tr : item.t, answer, choices: shuffle([answer, ...picked], rnd) };
+  return { kind: "qcm", reverse, prompt: item[ask], answer, choices: shuffle([answer, ...picked], rnd), item };
 }
-const tiles = (item, lessonItems, rnd) => ({ kind: "tiles", prompt: item.tr, item, tiles: makeTiles(item, lessonItems, rnd) });
-const drill = (d, rnd) => ({ kind: "drill", prompt: d.q, answer: d.a, choices: shuffle([d.a, ...d.wrong], rnd) });
+
+// Associer les paires : des phrases toutes différentes des deux côtés
+function pairsOf(items, rnd) {
+  const seenT = new Set(), seenTr = new Set(), chosen = [];
+  for (const it of items) {
+    if (chosen.length >= PAIRS_MAX || seenT.has(it.t) || seenTr.has(it.tr)) continue;
+    seenT.add(it.t); seenTr.add(it.tr); chosen.push(it);
+  }
+  if (chosen.length < 2) return null;
+  const pairs = chosen.map((it, id) => ({ id, t: it.t, tr: it.tr }));
+  return { kind: "pairs", pairs, left: shuffle(pairs.map(p => p.id), rnd), right: shuffle(pairs.map(p => p.id), rnd), items: chosen };
+}
+
+const tilesTarget = (item, lessonItems, rnd) => ({ kind: "tiles", native: false, prompt: item.tr, item, tiles: makeTiles(item, lessonItems, rnd) });
+// Dans sa langue : on lit la phrase apprise, on remet les mots de sa traduction (pas de voix)
+function tilesNative(item, lessonItems, rnd) {
+  const target = { t: item.tr };
+  const decoys = lessonItems.filter(i => i.tr !== item.tr && !/[()/]/.test(i.tr)).map(i => ({ t: i.tr }));
+  return { kind: "tiles", native: true, prompt: item.t, item: target, source: item, tiles: makeTiles(target, decoys, rnd) };
+}
+const drillOf = (d, rnd) => ({ kind: "drill", prompt: d.q, answer: d.a, choices: shuffle([d.a, ...d.wrong], rnd), drill: d });
+
+// Toutes les phrases qui peuvent servir de leurres : la leçon et celles déjà réussies
+export function sessionPool(course, lesson, passed) {
+  const done = visibleLessons(course).filter(l => passed.has(l.id) && l.id !== lesson.id);
+  return [...lesson.items, ...done.flatMap(l => l.items)];
+}
 
 export function buildSession(course, lesson, passed, rnd = Math.random) {
+  const review = passed.has(lesson.id); // déjà réussie : pas de cartes « Nouveau »
   const done = visibleLessons(course).filter(l => passed.has(l.id) && l.id !== lesson.id);
-  const reviews = shuffle(done.flatMap(l => l.items.map(it => ({ it, l }))), rnd).slice(0, REVIEW_COUNT);
-  const drills = shuffle(lesson.drills || [], rnd).slice(0, 2);
-  const items = shuffle(lesson.items, rnd).slice(0, SESSION_SIZE - reviews.length - drills.length);
-  const pool = [...lesson.items, ...done.flatMap(l => l.items)];
-  return shuffle([
-    ...items.map((it, i) => (i % 2 && canTile(it) ? tiles(it, lesson.items, rnd) : qcm(it, pool, rnd))),
-    ...drills.map(d => drill(d, rnd)),
-    ...reviews.map(({ it, l }) => (canTile(it) && rnd() < 0.5 ? tiles(it, l.items, rnd) : qcm(it, pool, rnd))),
-  ], rnd);
+  const pool = sessionPool(course, lesson, passed);
+  const items = lesson.items;
+  const seen = new Map(items.map(it => [it, 0]));
+  // Les phrases les moins pratiquées d'abord (à égalité : au hasard)
+  const pick = (cands, n) => {
+    const chosen = shuffle(cands, rnd).sort((a, b) => seen.get(a) - seen.get(b)).slice(0, n);
+    for (const it of chosen) seen.set(it, seen.get(it) + 1);
+    return chosen;
+  };
+  const steps = [];
+  const half = Math.ceil(items.length / 2);
+  for (const pack of [items.slice(0, half), items.slice(half)].filter(p => p.length)) {
+    if (!review) for (const it of pack) steps.push({ kind: "new", item: it });
+    for (const it of pick(pack, 2)) steps.push(qcmOf(it, pool, false, rnd));
+    for (const it of pick(pack, 1)) steps.push(qcmOf(it, pool, true, rnd));
+    const p = pairsOf(shuffle(pack, rnd).sort((a, b) => seen.get(a) - seen.get(b)), rnd);
+    if (p) { for (const it of p.items) seen.set(it, seen.get(it) + 1); steps.push(p); }
+  }
+  // Le mélange, du plus facile au plus dur
+  const graded = () => steps.filter(s => s.kind !== "new").length;
+  const native = pick(items.filter(canTileTr), 2).map(it => tilesNative(it, items, rnd));
+  const drills = shuffle(lesson.drills || [], rnd).slice(0, 1).map(d => drillOf(d, rnd));
+  const target = pick(items.filter(canTile), 2).map(it => tilesTarget(it, items, rnd));
+  const reviews = shuffle(done.flatMap(l => l.items.map(it => ({ it, l }))), rnd).slice(0, REVIEW_COUNT)
+    .map(({ it, l }) => (canTile(it) && rnd() < 0.5 ? tilesTarget(it, l.items, rnd) : qcmOf(it, pool, rnd() < 0.5, rnd)));
+  const fill = [];
+  const room = GRADED - graded() - native.length - drills.length - target.length - reviews.length;
+  for (const it of pick(items, Math.max(0, room))) fill.push(qcmOf(it, pool, rnd() < 0.6, rnd));
+  steps.push(...shuffle([...fill, ...reviews], rnd), ...native, ...drills, ...target);
+  return steps.map((s, id) => ({ ...s, id }));
 }
+
+// ---------- Déroulé d'une session : la file, les rattrapages, la note ----------
+export const isGraded = step => step.kind !== "new";
+export const createRun = steps => ({ queue: steps, pos: 0, first: {}, tries: {} });
+export const runDone = run => run.pos >= run.queue.length;
+export const currentStep = run => run.queue[run.pos] ?? null;
+
+// Une erreur revient sous une forme nouvelle (choix remélangés), une construction ratée en QCM
+export function retryOf(step, pool, rnd = Math.random) {
+  if (step.kind === "tiles") return step.native ? qcmOf(step.source, pool, false, rnd) : qcmOf(step.item, pool, true, rnd);
+  if (step.kind === "qcm") return qcmOf(step.item, pool, step.reverse, rnd);
+  if (step.kind === "pairs") return pairsOf(shuffle(step.items, rnd), rnd);
+  if (step.kind === "drill") return drillOf(step.drill, rnd);
+  return step;
+}
+
+// Réponse à l'étape en cours (ok ignoré pour une carte « Nouveau ») → le déroulé suivant
+export function advance(run, ok, pool, rnd = Math.random) {
+  const step = currentStep(run);
+  if (!step) return run;
+  let { queue } = run;
+  const first = { ...run.first }, tries = { ...run.tries };
+  if (isGraded(step)) {
+    const root = step.root ?? step.id;
+    if (!(root in first)) first[root] = Boolean(ok);
+    if (!ok && (tries[root] ?? 0) < MAX_RETRIES) {
+      tries[root] = (tries[root] ?? 0) + 1;
+      queue = [...queue, { ...retryOf(step, pool, rnd), id: queue.length, root, retry: true }];
+    }
+  }
+  return { queue, pos: run.pos + 1, first, tries };
+}
+
+// Note sur la première tentative : { good, total } (total = exercices notés de la session)
+export function runScore(run) {
+  const firsts = Object.values(run.first);
+  return { good: firsts.filter(Boolean).length, total: run.queue.filter(s => isGraded(s) && !s.retry).length };
+}
+// Sur 10, comme le serveur (complete_lesson, feed) : l'économie ne dépend pas du nombre d'exercices
+export const scoreOn10 = ({ good, total }) => (total ? Math.round((10 * good) / total) : 0);

@@ -1,10 +1,5 @@
 /* ---------- En-tête des écrans d'exercice ---------- */
 .head { display: flex; align-items: center; gap: 12px; min-height: 48px; }
-.progress { flex: 1; display: grid; grid-auto-flow: column; gap: 4px; }
-.seg { height: 12px; border: 2px solid var(--ink); border-radius: 4px; background: var(--card); transition: background-color .25s; }
-.segDone { background: var(--forest); }
-.segNow { background: var(--sun); }
-.segMiss { background: var(--tomato); }
 .stepText { flex: 1; font-weight: 800; color: var(--ink-soft); }
 
 /* ---------- Explication ---------- */
@@ -68,3 +63,23 @@
 }
 .verdict { text-align: center; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.25; }
 .muted { text-align: center; color: var(--ink-soft); font-weight: 700; }
+
+/* ---------- Quiz en escalier ---------- */
+/* Barre de progression continue (la file s'allonge quand une erreur revient) */
+.bar { flex: 1; height: 16px; border: var(--border); border-radius: 99px; background: var(--card); overflow: hidden; }
+.barFill { display: block; height: 100%; background: var(--forest); border-right: 2px solid var(--ink); }
+.retryTag {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; margin-right: 4px;
+  border: var(--border); border-radius: 99px; background: var(--sun-soft); color: var(--ink); font-size: .8rem;
+}
+/* Carte « Nouveau » : la phrase, sa voix, son sens */
+.newCard {
+  position: relative; display: grid; gap: 10px; justify-items: center; padding: 30px 18px 22px;
+  border: var(--border); border-radius: var(--radius-l); background: var(--card); box-shadow: var(--shadow-lg);
+}
+.newBadge {
+  position: absolute; top: -14px; left: 16px; display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 10px; border: var(--border); border-radius: 99px; background: var(--sun); font-weight: 800; font-size: .85rem;
+}
+.newTarget { font-family: var(--font-display); font-size: 2.1rem; line-height: 1.15; color: var(--forest); text-align: center; overflow-wrap: anywhere; }
+.newMeaning { font-weight: 700; font-size: 1.2rem; color: var(--ink-soft); text-align: center; }

@@ -83,6 +83,8 @@ Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le 
 - Les listes passeraient alors dans une table Supabase.
 
 ## 11. 🧠 Apprentissage plus riche
+- ✅ Leçon en escalier façon Duolingo (17/12/2026) : cartes « Nouveau », reconnaître, comment dit-on, associer les paires, construire dans sa langue puis dans la langue apprise, erreurs qui reviennent à la fin.
+- Prochaine étape : **Compléter le trou** (phrase avec un mot masqué, de préférence un mot du « mot à mot » ; la traduction toujours affichée ; jamais un leurre qui donnerait une phrase acceptée).
 - ✅ Leçons par structure de phrase, phrases à reconstruire, révisions.
 - ✅ Programme complet écrit : 10 leçons de lingala (toutes relues par Glady) et 11 d'espagnol.
 - Message au partenaire quand une leçon est réussie (« Christina a appris à dire non »).
