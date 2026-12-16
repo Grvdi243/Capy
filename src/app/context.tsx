@@ -9,6 +9,7 @@ import { api, hasSession, joinPairChannel, onSignedOut, signOut, type PairChanne
 import { TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress } from '../lib/types'
 import { giftText } from '../lib/game'
+import { playSfx } from '../../js/sfx.js'
 
 export type ScreenName = 'loading' | 'auth' | 'profile' | 'pair' | 'choose' | 'waiting' | 'home'
 export type View =
@@ -80,6 +81,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toastTimer = useRef<number | undefined>(undefined)
   const viewRef = useRef<View | null>(null)
   const duelLeft = useRef<string | null>(null) // duel quitté exprès : ne pas y renvoyer
+  const inviteHeard = useRef<string | null>(null) // invitation déjà annoncée par un son
   const t = TEXTS[lang]
   const tRef = useRef(t)
   const langRef = useRef(lang)
@@ -126,6 +128,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
     setState(s)
+    // L'autre me défie : petite sonnerie, une fois par invitation
+    if (s.duel?.status === 'pending' && !s.duel.challenger && s.duel.id !== inviteHeard.current) {
+      inviteHeard.current = s.duel.id
+      playSfx('invite')
+    }
     if (isBusy(viewRef.current) || !s.my_pet) return // ne pas interrompre une leçon, un quiz ou un duel
     const d = s.duel
     if (d?.status === 'done' && d.result && !localStorage.getItem(`duel_seen_${d.id}`)) {

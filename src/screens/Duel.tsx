@@ -11,6 +11,7 @@ import { COURSES } from '../../js/lessons.js'
 import { makeTiles } from '../../js/course.js'
 import { allowedStakes, createDeck, duelPool, tugPosition } from '../../js/duel.js'
 import { createArena } from '../../js/arena.js'
+import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Tiles, type TileItem } from '../components/Tiles'
 import stage from '../components/PetStage.module.css'
@@ -142,6 +143,7 @@ export function DuelScreen({ duel }: { duel: Duel }) {
       const score = Number(payload.score)
       if (score > scoresRef.current.them) {
         arena.current?.pull('them') // son animal tire la corde
+        playSfx('pull', { volume: .7 })
         showScores(scoresRef.current.me, score)
       }
     })
@@ -172,6 +174,12 @@ export function DuelScreen({ duel }: { duel: Duel }) {
     if (d?.status !== 'done' || !d.result) { setEnd({ text: t.duelLater }); return }
     localStorage.setItem(`duel_seen_${duel.id}`, '1')
     arena.current?.finish(d.result)
+    // Le perdant glisse dans la boue (~0,8 s), puis fanfare ou trombone
+    if (d.result === 'draw') playSfx('streak')
+    else {
+      playSfx('splash', { delay: .8 })
+      playSfx(d.result === 'win' ? 'duel_win' : 'duel_lose', { delay: d.result === 'win' ? .3 : 1.3 })
+    }
     showScores(d.my_score, d.their_score)
     setEnd({
       text: t.duelResult[d.result],
@@ -181,6 +189,10 @@ export function DuelScreen({ duel }: { duel: Duel }) {
     })
     refresh()
   }, [duel.id, fail, leaveDuel, refresh, showScores, t, lang, state])
+
+  // Compte à rebours : un « toc » par seconde, puis le coup de sifflet du départ
+  useEffect(() => { if (phase === 'count' && clock > 0) playSfx('count') }, [phase, clock])
+  useEffect(() => { if (phase === 'play') playSfx('go') }, [phase])
 
   // Tic toutes les 200 ms : compte à rebours, puis chrono du duel, puis fin
   useEffect(() => {
@@ -202,8 +214,9 @@ export function DuelScreen({ duel }: { duel: Duel }) {
     setLocked(true)
     // 1 s après une bonne réponse (le serveur accepte au plus un point par seconde), 1,5 s après une erreur
     setTimeout(() => { if (!finished.current && Date.now() + offset < endsAt) nextSentence() }, ok ? 1000 : 1500)
-    if (!ok) return
+    if (!ok) { playSfx('bad', { volume: .6 }); return }
     arena.current?.pull('me') // mon animal tire la corde
+    playSfx('pull')
     showScores(scoresRef.current.me + 1, scoresRef.current.them) // affichage immédiat ; le serveur fait foi
     try {
       const d = (await api.duelPoint(duel.id)) as unknown as Duel

@@ -33,6 +33,7 @@ import { createFoodPile, disposeFood } from "./food.js";
 import { rigAnimal } from "./rig.js";
 import { buildWalkMap, chooseAction, durationOf, headingTo, pickTarget, shortestAngle, spotNear } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
+import { playSfx } from "./sfx.js";
 
 export const SPECIES = {
   capybara: { fr: "Capybara", es: "Capibara" },
@@ -193,6 +194,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const bedTop = d => d.box.min.y + (d.box.max.y - d.box.min.y) * 0.3;
 
   // ---------- Repas ----------
+  // Bruitages du repas : la portion qui tombe (croquettes versées, ou fruit posé), puis la mastication
+  // (le capybara ne mange pas de croquettes : pastèque et carotte)
+  function mealSound(delay) {
+    const fruit = shownSpecies === "capybara";
+    playSfx(fruit ? "bounce" : "pour", { delay });
+    playSfx(fruit ? "eat_fruit" : "eat_kibble", { delay: delay + 0.6 });
+  }
   function removePile() { if (pile) { disposeFood(pile.obj); pile = null; } }
   // À la gamelle s'il en a une ; sinon la portion tombe par terre juste devant lui
   function serveMeal(t) {
@@ -209,6 +217,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     world.add(obj);
     pile = { obj, t0: t, y0: floorY + 1.4 };
     act = { kind: "eat", face: p, pile: true, start: t + 0.7, until: t + 4.5, emoted: true };
+    mealSound(0.25);
     emotes.show("bang", 0.8, t);
   }
 
@@ -360,10 +369,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     }
     if (toy) {
       toy.hopAt = t;
+      playSfx("bounce");
       goPlay(toy, t);
       return;
     }
     if (!hitsPet(e)) return;
+    playSfx(`hello_${shownSpecies}`, { every: 3 });
     stroking = true;
     strokeStart = t;
     travelled = 0;
@@ -382,6 +393,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     act = { kind: "attention", until: t + 2.5 }; // reste avec nous tant qu'on le caresse
     if (travelled > 70 && hitsPet(e)) {
       travelled = 0;
+      playSfx(`pet_${shownSpecies}`, { every: 2.2 });
       onStroke(e.clientX, e.clientY);
     }
   });
@@ -407,7 +419,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const { toy, moved, samples } = held;
     held = null;
     const t = clock.getElapsedTime();
-    if (!moved) { toy.hopAt = t; goPlay(toy, t); return; }
+    if (!moved) { toy.hopAt = t; playSfx("bounce"); goPlay(toy, t); return; }
+    playSfx("throw");
     const o = toy.obj.position;
     toy.flying = { x: o.x, y: o.y, z: o.z, spin: toy.obj.rotation.y, ...throwVelocity(samples) };
     act = { kind: "fetch", toy, phase: "chase" };
@@ -552,6 +565,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         if (act.kind === "eat") { // repas fini : la portion a disparu, il est content
           removePile();
           emotes.show("heart", 1.4, t);
+          playSfx(`hello_${shownSpecies}`);
           bounceStart = t;
           moodEmoteAt = t + 6;
           act = { kind: "idle", until: t + 1.5 };
@@ -608,6 +622,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         } else if (dist < 0.04 && act.bowl) {    // devant sa gamelle : il mange
           const c = act.bowl.box.getCenter(new THREE.Vector3());
           act = { kind: "eat", face: c, start: t + 0.3, until: t + 4, emoted: true };
+          mealSound(0);
         } else if (dist < 0.04) {
           act = act.then
             ? { kind: "play", toy: act.then, until: t + 1.6, start: t }
@@ -643,6 +658,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           buildMap();
           act = { kind: "attention", until: t + 2.5, emoted: true };
           emotes.show("heart", 1.6, t);
+          playSfx(`hello_${shownSpecies}`);
           bounceStart = t + 0.1;
         }
       } else if (act.kind === "watch") {
@@ -729,9 +745,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (held?.toy === toy) continue; // il suit le doigt
       if (toy.flying) {                // en vol, puis il roule et s'arrête
         const f = toy.flying;
+        const falling = f.vy;
         const rest = stepThrown(f, dt, { floor: floorY, minZ: backLimit(shownSpecies) });
         toy.obj.position.set(f.x, f.y, f.z);
         toy.obj.rotation.set(f.spin, toy.spin, 0);
+        if (falling < -1.2 && f.vy > 0) playSfx("bounce", { volume: Math.min(1, -falling / 6) });
         if (rest) { toy.flying = null; toy.obj.rotation.set(0, toy.spin, 0); toy.baseY = floorY; }
         continue;
       }
@@ -794,6 +812,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     // On l'appelle : hors du cadre ou en train de partir, il revient en trottinant ; sinon il nous regarde
     call() {
       if (!pet) return;
+      playSfx("call");
       const t = clock.getElapsedTime();
       if (away || act.trip === "out") comeBack(t, true);
       else { act = { kind: "attention", until: t + 2.5 }; bounceStart = t; }

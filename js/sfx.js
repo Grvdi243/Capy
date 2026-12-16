@@ -1,0 +1,141 @@
+// ============================================================
+//  Bruitages : les sons courts de l'app (réponses, animal, boutique, duel).
+//  Fichiers générés par tools/gen_sfx.mjs dans audio/sfx/<id>.mp3 (sources : design/sons/).
+//
+//  Web Audio (latence faible, sons superposables), contexte séparé de la musique : couper la
+//  musique ne coupe pas les bruitages, et inversement. Préférence : localStorage.sfx = 'off'.
+//  Tout est téléchargé et décodé au premier toucher (~400 Ko) ; un son pas encore prêt est
+//  simplement sauté. Sur iPhone, le bouton silencieux les coupe aussi.
+//
+//  Niveaux : chaque fichier est ramené au même volume perçu (RMS) au décodage, puis multiplié
+//  par son gain ci-dessous (un clic d'interface doit rester discret). vary : léger changement de
+//  hauteur à chaque lecture, pour les sons répétés (pas d'effet mitraillette).
+// ============================================================
+
+export const SOUNDS = {
+  tap: { gain: 0.3, vary: 0.08 },
+  tile: { gain: 0.4, vary: 0.1 },
+  good: { gain: 0.8 },
+  streak: { gain: 0.85 },
+  bad: { gain: 0.7 },
+  lesson_win: { gain: 0.9 },
+  lesson_fail: { gain: 0.75 },
+  coins: { gain: 0.7, vary: 0.05 },
+  buy: { gain: 0.8 },
+  hello_chat: { gain: 0.8, vary: 0.06 },
+  hello_chien: { gain: 0.75, vary: 0.06 },
+  hello_capybara: { gain: 0.8, vary: 0.06 },
+  pet_chat: { gain: 0.75 },
+  pet_chien: { gain: 0.7 },
+  pet_capybara: { gain: 0.75 },
+  pour: { gain: 0.7 },
+  eat_kibble: { gain: 0.6 },
+  eat_fruit: { gain: 0.6 },
+  throw: { gain: 0.55, vary: 0.1 },
+  bounce: { gain: 0.5, vary: 0.12 },
+  call: { gain: 0.75 },
+  count: { gain: 0.6 },
+  go: { gain: 0.7 },
+  pull: { gain: 0.55, vary: 0.12 },
+  duel_win: { gain: 0.9 },
+  duel_lose: { gain: 0.8 },
+  splash: { gain: 0.75 },
+  invite: { gain: 0.85 },
+};
+
+export const sfxUrl = id => `audio/sfx/${id}.mp3`;
+
+const MASTER = 0.9;
+const TARGET_RMS = 0.18; // niveau commun avant le gain propre à chaque son
+
+let ctx = null, master = null, loading = false;
+const buffers = new Map(); // id → { buffer, norm }
+const lastPlayed = new Map();
+
+export function sfxEnabled() {
+  try { return localStorage.getItem("sfx") !== "off"; } catch { return true; }
+}
+
+/** Active ou coupe les bruitages (mémorisé). */
+export function setSfxEnabled(on) {
+  try { localStorage.setItem("sfx", on ? "on" : "off"); } catch { /* navigation privée */ }
+  if (on) unlock();
+}
+
+// Volume perçu : RMS des passages audibles (le silence de fin ne compte pas), plafonné par la crête
+function normalize(buffer) {
+  const data = buffer.getChannelData(0);
+  let sum = 0, n = 0, peak = 0;
+  for (let i = 0; i < data.length; i++) {
+    const a = Math.abs(data[i]);
+    if (a > peak) peak = a;
+    if (a > 0.01) { sum += a * a; n++; }
+  }
+  if (!n || !peak) return 1;
+  const rms = Math.sqrt(sum / n);
+  return Math.min(TARGET_RMS / rms, 0.95 / peak);
+}
+
+async function loadAll() {
+  loading = true;
+  await Promise.all(Object.keys(SOUNDS).map(async id => {
+    try {
+      const res = await fetch(sfxUrl(id));
+      if (!res.ok) throw new Error(`${id} : ${res.status}`);
+      const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+      buffers.set(id, { buffer, norm: normalize(buffer) });
+    } catch (e) { console.warn("bruitage", e); }
+  }));
+  loading = false;
+}
+
+function unlock() {
+  if (!sfxEnabled()) return;
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = MASTER;
+    master.connect(ctx.destination);
+  }
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
+  if (!loading && buffers.size < Object.keys(SOUNDS).length) loadAll();
+}
+
+/**
+ * Joue un bruitage. Options : volume (multiplicateur), delay (s), every (s : pas plus d'une fois
+ * par intervalle, pour les sons déclenchés en rafale). Renvoie { stop } (fondu court), ou null.
+ */
+export function playSfx(id, { volume = 1, delay = 0, every = 0 } = {}) {
+  if (!sfxEnabled() || !ctx || ctx.state !== "running") return null;
+  const entry = buffers.get(id), def = SOUNDS[id];
+  if (!entry || !def) return null;
+  const now = ctx.currentTime;
+  if (every && now - (lastPlayed.get(id) ?? -1e9) < every) return null;
+  lastPlayed.set(id, now);
+  const src = ctx.createBufferSource();
+  src.buffer = entry.buffer;
+  if (def.vary) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * def.vary;
+  const g = ctx.createGain();
+  g.gain.value = entry.norm * def.gain * volume;
+  src.connect(g).connect(master);
+  src.start(now + delay);
+  return {
+    stop() {
+      const t = ctx.currentTime;
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0, t + 0.15);
+      src.stop(t + 0.2);
+    },
+  };
+}
+
+/** À appeler une fois au démarrage : les sons se chargent au premier toucher (règle iPhone). */
+export function initSfx() {
+  for (const ev of ["pointerdown", "touchend", "keydown"]) window.addEventListener(ev, unlock, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend(); else if (sfxEnabled()) ctx.resume().catch(() => {});
+  });
+}

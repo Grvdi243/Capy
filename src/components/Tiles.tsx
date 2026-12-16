@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { isCorrectTiles } from '../../js/course.js'
 import { sayPhrase, sayWord, warm, wordUrl } from '../../js/voice.js'
+import { playSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
 import { Button, cx } from './ui'
 import s from './Tiles.module.css'
@@ -28,7 +29,7 @@ export function Tiles({ item, words, locked, onAnswer, voice, showSolution = tru
   useEffect(() => { if (voice) warm(words.map(w => wordUrl(voice, w))) }, [voice, words])
 
   const busy = locked || result !== null
-  const say = (w: string) => { if (voice) sayWord(voice, w) }
+  const say = (w: string) => { playSfx('tile'); if (voice) sayWord(voice, w) }
   const place = (i: number) => { if (busy || placed.includes(i)) return; say(words[i]); setPlaced(p => [...p, i]) }
   const remove = (i: number) => { if (busy) return; say(words[i]); setPlaced(p => p.filter(k => k !== i)) }
   const check = () => {

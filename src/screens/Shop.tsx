@@ -6,6 +6,7 @@ import { useApp } from '../app/context'
 import { api } from '../lib/supabase'
 import type { ShopItem } from '../lib/types'
 import { itemImage, itemName, shopStatus } from '../../js/catalog.js'
+import { playSfx } from '../../js/sfx.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
 import { PageHead } from './Games'
 import s from './Shop.module.css'
@@ -56,7 +57,7 @@ function BuyButton({ item, name, short }: { item: ShopItem; name: string; short?
   const buy = () => {
     setBusy(true)
     api.buy(item.id)
-      .then(next => { route(next); toast(t.bought(name)) }, fail)
+      .then(next => { playSfx('buy'); route(next); toast(t.bought(name)) }, fail)
       .finally(() => setBusy(false))
   }
   return (

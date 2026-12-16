@@ -39,7 +39,7 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 - **Voix actuelles (gratuites, provisoires)** : Alice pour le lingala, Matilda pour l'espagnol.
 - **Pour la version finale** : Mbayo (accent d'Afrique centrale) pour le lingala et Joshua pour l'espagnol. Ces voix demandent la formule Starter : un mois (~6 $) suffit pour tout régénérer.
   - Marche à suivre : changer `VOICES` dans `js/voice.js`, puis lancer `node tools/gen_audio.mjs --redo-all`.
-- **À rediscuter** : de l'audio dans le duel, aujourd'hui volontairement absent (deux téléphones côte à côte, un point par seconde).
+- **À rediscuter** : des voix dans le duel, aujourd'hui volontairement absentes (deux téléphones côte à côte, un point par seconde). Le duel a désormais des bruitages courts (`js/sfx.js`).
 - **Option** : la voix de Glady sur les mots lingala, enregistrée avec MediaRecorder et stockée dans un bucket Supabase privé.
 
 ## 4. 🤒 État malade visible

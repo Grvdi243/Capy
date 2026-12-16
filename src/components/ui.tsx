@@ -2,8 +2,9 @@
 import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { LogOut, Menu, Volume2, VolumeX, X } from 'lucide-react'
+import { Bell, BellOff, LogOut, Menu, Volume2, VolumeX, X } from 'lucide-react'
 import { musicEnabled, setMusicEnabled } from '../../js/music.js'
+import { playSfx, setSfxEnabled, sfxEnabled } from '../../js/sfx.js'
 import { useApp } from '../app/context'
 import s from './ui.module.css'
 
@@ -110,6 +111,7 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
               <LangSwitch />
             </div>
             <MusicRow />
+            <SfxRow />
             <div className={s.spacer} />
             <button className={s.drawerItem} onClick={() => { onClose(); logout() }}>
               <LogOut size={20} strokeWidth={2.5} aria-hidden /> {t.logout}
@@ -137,17 +139,36 @@ function MusicRow() {
   )
 }
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+// Bruitages (js/sfx.js) : cloche = actifs, barrée = coupés (choix mémorisé, indépendant de la musique)
+function SfxRow() {
+  const { t } = useApp()
+  const [on, setOn] = useState(sfxEnabled)
+  const toggle = () => { setSfxEnabled(!on); setOn(!on); if (!on) playSfx('good') }
+  return (
+    <div className={s.drawerRow}>
+      <span>{t.sfx}</span>
+      <IconButton label={on ? t.sfxOff : t.sfxOn} aria-pressed={!on} className={cx(!on && s.musicOff)} onClick={toggle}>
+        {on ? <Bell size={22} strokeWidth={2.5} /> : <BellOff size={22} strokeWidth={2.5} />}
+      </IconButton>
+    </div>
+  )
+}
+
+type BtnProps =ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'accent' | 'ghost'
   loading?: boolean
   selected?: boolean
 }
-export function Button({ variant = 'primary', loading, selected, className, children, disabled, ...rest }: BtnProps) {
+// Petit « toc » de papier à chaque bouton (bruitage discret, js/sfx.js)
+const withTap = <E,>(onClick?: (e: E) => void) => (e: E) => { playSfx('tap'); onClick?.(e) }
+
+export function Button({ variant = 'primary', loading, selected, className, children, disabled, onClick, ...rest }: BtnProps) {
   return (
     <button
       className={cx(s.btn, s[variant], selected && s.selected, className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
+      onClick={withTap(onClick)}
       {...rest}
     >
       {loading ? <span className={s.spinner} aria-hidden /> : children}
@@ -155,9 +176,9 @@ export function Button({ variant = 'primary', loading, selected, className, chil
   )
 }
 
-export function IconButton({ label, className, children, ref, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; ref?: Ref<HTMLButtonElement> }) {
+export function IconButton({ label, className, children, ref, onClick, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; ref?: Ref<HTMLButtonElement> }) {
   return (
-    <button ref={ref} className={cx(s.iconBtn, className)} aria-label={label} title={label} {...rest}>
+    <button ref={ref} className={cx(s.iconBtn, className)} aria-label={label} title={label} onClick={withTap(onClick)} {...rest}>
       {children}
     </button>
   )

@@ -8,6 +8,7 @@ import { api, COINS_PER_WORD } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
 import { buildSession, currentLesson, visibleLessons } from '../../js/course.js'
 import { isMuted, phraseUrl, sayPhrase, setMuted, warm } from '../../js/voice.js'
+import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
 import { Tiles, type TileItem } from '../components/Tiles'
@@ -91,6 +92,8 @@ export function QuizScreen() {
     setFeedback({ ok, answer: correct })
     setResults(r => [...r, ok])
     if (ok) { goodRef.current++; setStreak(n => n + 1) } else setStreak(0)
+    // Bruitage : carillon (un plus riche toutes les 3 bonnes réponses d'affilée), ou deux notes graves
+    playSfx(ok ? ((streak + 1) % 3 === 0 ? 'streak' : 'good') : 'bad')
     // Étiquettes : le temps d'entendre la phrase relue
     const wait = ok ? (tiles ? 1800 : 700) : tiles ? 2500 : 1600
     timer.current = window.setTimeout(() => {
@@ -177,6 +180,12 @@ export function EndScreen({ good, total, lessonId }: { good: number; total: numb
   const [initial] = useState(passed)
   const settled = passed !== initial
   const ok = passed.has(lessonId)
+  // Bruitage du verdict, une fois connu ; puis les pièces gagnées
+  useEffect(() => {
+    if (!settled) return
+    playSfx(ok ? 'lesson_win' : 'lesson_fail')
+    if (good > 0) playSfx('coins', { delay: ok ? 1.6 : 1 })
+  }, [settled]) // eslint-disable-line react-hooks/exhaustive-deps
   const next = currentLesson(course, passed)
   const ringColor = good >= 8 ? 'var(--mint)' : good >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   return (
