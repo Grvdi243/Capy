@@ -198,13 +198,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const onDuelPoint = useCallback((fn: DuelListener | null) => { duelListener.current = fn }, [])
   const leaveDuel = useCallback((id: string | null) => { duelLeft.current = id }, [])
 
-  const logout = useCallback(async () => {
-    await signOut()
+  // Fin de session : on bascule tout de suite sur la connexion, mais l'état n'est vidé qu'après la
+  // sortie animée de l'écran précédent, qui le lit encore pendant son animation (sinon : il plante,
+  // et toute l'app avec lui → écran blanc). Pas de vidage si on s'est reconnecté entre-temps.
+  const loggedInRef = useRef(loggedIn)
+  useEffect(() => { loggedInRef.current = loggedIn }, [loggedIn])
+  const endSession = useCallback(() => {
     setView(null)
-    setState(null)
-    setPassed(new Set())
     setLoggedIn(false)
+    window.setTimeout(() => { if (!loggedInRef.current) { setState(null); setPassed(new Set()) } }, 800)
   }, [setView])
+
+  const logout = useCallback(async () => {
+    try { await signOut() } finally { endSession() }
+  }, [endSession])
 
   // Démarrage : une seule fois. Sans réseau, on ne sait pas encore si on est connecté :
   // on reste sur le chargement et on réessaie (2 s, 4 s… jusqu'à 15 s, ou dès que le réseau revient),
@@ -224,9 +231,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     attempt()
     window.addEventListener('online', attempt)
     // Session vraiment terminée (refusée par le serveur) : retour propre à la connexion
-    const unsubscribe = onSignedOut(() => {
-      setView(null); setState(null); setPassed(new Set()); setLoggedIn(false)
-    })
+    const unsubscribe = onSignedOut(endSession)
     return () => { stopped = true; clearTimeout(timer); window.removeEventListener('online', attempt); unsubscribe() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 

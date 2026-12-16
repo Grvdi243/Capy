@@ -60,9 +60,9 @@ export function Coins({ coins, label }: { coins: number; label: string }) {
 
 // Une fois connecté, le menu (en haut à gauche) remplace le choix de langue de la barre
 export function TopBar({ coins }: { coins?: number }) {
-  const { t, state } = useApp()
+  const { t, state, screen } = useApp()
   const [open, setOpen] = useState(false)
-  const withMenu = Boolean(state)
+  const withMenu = Boolean(state) && screen !== 'auth' // juste après la déconnexion, l'état n'est pas encore vidé
   return (
     <header className={s.topbar}>
       {withMenu && (
