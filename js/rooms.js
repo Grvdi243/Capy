@@ -1,18 +1,27 @@
 // ============================================================
 //  Lieux de vie construits en code (plus de modèle 3D) : ils remplissent tout le cadre.
 //  Une pièce par espèce, vide au départ (on la remplit avec la boutique) :
-//    chat     → salon : parquet, mur crème, frise de pagne, fenêtre sur le coucher de soleil
-//    chien    → jardin : pelouse, palissade crème, ciel du cadre au-dessus
-//    capybara → berge : sable, rivière, rive d'en face avec des roseaux, ciel au-dessus
+//    chat     → salon : parquet qui fuit vers le fond, mur crème, frise de pagne, fenêtres, rideaux,
+//               taches de soleil au sol
+//    chien    → jardin : pelouse, pas japonais, palissade, haie, arbres et collines au loin
+//    capybara → berge : sable ridé, sable mouillé, écume, rivière, rive d'en face, palmiers, collines
 //  Style de l'app (carnet de voyage) : aplats, traits d'encre, couleurs de global.css.
+//  La profondeur vient de plans successifs (qui glissent les uns devant les autres quand la caméra
+//  suit l'animal), d'une brume d'horizon de la couleur du ciel du cadre (userData.fog), d'éléments
+//  au premier plan et de sols qui fuient vers le fond.
 //  Le sol est plat (y = 0) ; le fond est à z = BACK_Z, derrière la zone où marche l'animal.
-//  API : createRoom(species) → THREE.Group (sol + décor) ; les textures sont partagées.
+//  Le décor ajouté (collines, touffes, rochers…) est invisible aux rayons (scenery) : il ne
+//  compte ni pour la hauteur du sol (groundAt) ni pour les touchers, et reste hors de la zone de marche.
+//  API : createRoom(species) → THREE.Group (userData.fog, userData.tick(t) pour l'eau et l'écume) ;
+//        createField() → le terrain du duel (js/arena.js). Les textures sont partagées.
 // ============================================================
 import * as THREE from "three";
 
 // Couleurs alignées avec src/styles/global.css
 const INK = "#1c2a22", CARD = "#fffaf0", PAPER = "#f4ecdc", PAPER_DEEP = "#eadfc8";
 const FOREST = "#1f5a44", TOMATO = "#d9472f", SUN = "#f2b53c", SKY_TOP = "#ffe2c2", SKY_BOTTOM = "#f7c49b";
+// Brume : la couleur du ciel du cadre près de l'horizon (PetStage.module.css), ce qui est loin s'y fond
+const HAZE = 0xf8d2ae;
 
 export const BACK_Z = -5.5;  // le fond (mur, palissade, rivière) : loin, la pièce est grande
 // Jusqu'où un jouet lancé peut aller vers le fond (devant le mur ; sur la berge, pas dans l'eau)
@@ -20,13 +29,24 @@ export const backLimit = species => BACK_Z + (species === "capybara" ? 0.8 : 0.3
 const SPAN = 40;             // assez large pour remplir n'importe quel cadre
 const DEPTH = 30;            // le sol s'étend vers la caméra
 
+// ---------- Hasard à graine : le même décor à chaque fois ----------
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 // ---------- Textures dessinées au canvas (une fois, partagées entre les scènes) ----------
 const textures = new Map();
 function canvasTexture(key, w, h, draw, repeat = true) {
   if (textures.has(key)) return textures.get(key);
   const canvas = document.createElement("canvas");
   canvas.width = w; canvas.height = h;
-  draw(canvas.getContext("2d"), w, h);
+  draw(canvas.getContext("2d"), w, h, seeded(key.length * 977 + w));
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -34,14 +54,15 @@ function canvasTexture(key, w, h, draw, repeat = true) {
   textures.set(key, tex);
   return tex;
 }
-// La même texture répétée `rx` × `ry` fois : un exemplaire par réglage, gardé en cache
-// (jamais libéré : il n'y en a qu'une poignée, et disposeScene ne touche pas aux textures)
+// La même texture répétée `rx` × `ry` fois (tournée de `rot`) : un exemplaire par réglage, gardé
+// en cache (jamais libéré : il n'y en a qu'une poignée, et disposeScene ne touche pas aux textures)
 const tilings = new Map();
-function tiled(tex, rx, ry) {
-  const k = `${tex.uuid}:${rx.toFixed(2)}:${ry.toFixed(2)}`;
+function tiled(tex, rx, ry, rot = 0) {
+  const k = `${tex.uuid}:${rx.toFixed(2)}:${ry.toFixed(2)}:${rot}`;
   if (!tilings.has(k)) {
     const t = tex.clone();
     t.repeat.set(rx, ry);
+    t.rotation = rot;
     t.needsUpdate = true;
     tilings.set(k, t);
   }
@@ -49,9 +70,9 @@ function tiled(tex, rx, ry) {
 }
 
 // Grain de papier : petits points d'encre très légers
-function grain(c, w, h, n = 900, alpha = 0.05) {
+function grain(c, w, h, rnd, n = 900, alpha = 0.05) {
   c.fillStyle = `rgba(28, 42, 34, ${alpha})`;
-  for (let i = 0; i < n; i++) c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+  for (let i = 0; i < n; i++) c.fillRect(rnd() * w, rnd() * h, 1.5, 1.5);
 }
 // Rond de pagne : cercles concentriques
 function pagneDot(c, x, y, r, colors) {
@@ -60,10 +81,40 @@ function pagneDot(c, x, y, r, colors) {
     c.fillStyle = col; c.fill();
   });
 }
+// Crête qui se raccorde d'une tuile à l'autre (nombres entiers d'ondulations)
+const ridgeY = (x, w, h, base, waves) =>
+  h * base - waves.reduce((s, [n, a, p]) => s + Math.sin((x / w) * Math.PI * 2 * n + p) * a * h, 0);
+function silhouette(c, w, h, base, waves, fill, line) {
+  c.beginPath(); c.moveTo(0, h);
+  for (let x = 0; x <= w; x += w / 64) c.lineTo(x, ridgeY(x, w, h, base, waves));
+  c.lineTo(w, h); c.closePath();
+  c.fillStyle = fill; c.fill();
+  if (line) {
+    c.beginPath(); c.moveTo(0, ridgeY(0, w, h, base, waves));
+    for (let x = 0; x <= w; x += w / 64) c.lineTo(x, ridgeY(x, w, h, base, waves));
+    c.lineWidth = line; c.strokeStyle = INK; c.lineJoin = "round"; c.stroke();
+  }
+}
+// Une touffe d'herbe : brins en éventail, contour d'encre (transparente autour)
+function tuft(c, w, h, rnd, colors, blades = 14) {
+  c.clearRect(0, 0, w, h);
+  c.lineCap = "round";
+  for (let i = 0; i < blades; i++) {
+    const x0 = w / 2 + (rnd() - 0.5) * w * 0.3, lean = (i / (blades - 1) - 0.5) * w * 0.9;
+    const top = h * (0.08 + rnd() * 0.35);
+    const draw = (width, color) => {
+      c.beginPath(); c.moveTo(x0, h);
+      c.quadraticCurveTo(x0 + lean * 0.3, h * 0.55, x0 + lean * 0.55, top);
+      c.lineWidth = width; c.strokeStyle = color; c.stroke();
+    };
+    draw(12, INK);
+    draw(7, colors[i % colors.length]);
+  }
+}
 
 const DRAW = {
   // Parquet : lames chaudes, joints à l'encre, quelques nœuds (1 tuile = 4 lames)
-  parquet(c, w, h) {
+  parquet(c, w, h, rnd) {
     const tones = ["#c8935a", "#bd8851", "#d09d63", "#c38e56"];
     const lane = h / 4;
     for (let i = 0; i < 4; i++) {
@@ -82,14 +133,14 @@ const DRAW = {
         c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(w * 0.3, y - 4, w * 0.6, y + 4, w, y); c.stroke();
       }
     }
-    grain(c, w, h, 600, 0.06);
+    grain(c, w, h, rnd, 600, 0.06);
   },
   // Mur : papier crème un peu plus soutenu que le fond de l'app, légère trame
-  wall(c, w, h) {
+  wall(c, w, h, rnd) {
     c.fillStyle = PAPER_DEEP; c.fillRect(0, 0, w, h);
     c.strokeStyle = "rgba(28, 42, 34, .045)"; c.lineWidth = 2;
     for (let x = 0; x < w; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
-    grain(c, w, h, 900, 0.05);
+    grain(c, w, h, rnd, 900, 0.05);
   },
   // Frise de pagne en bas du mur : bande vert forêt, ronds tomate / moutarde
   frieze(c, w, h) {
@@ -111,16 +162,56 @@ const DRAW = {
     c.strokeStyle = INK; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
     c.lineWidth = 4; c.strokeRect(w / 2 - 6, 0, 12, h); c.strokeRect(0, h * 0.45 - 6, w, 12);
   },
+  // Rideau : tissu tomate à plis, ourlet de pagne, contour d'encre
+  curtain(c, w, h) {
+    c.clearRect(0, 0, w, h);
+    c.beginPath(); c.moveTo(6, 0); c.lineTo(w - 6, 0);
+    c.quadraticCurveTo(w * 0.8, h * 0.5, w - 10, h - 6); c.lineTo(10, h - 6);
+    c.quadraticCurveTo(w * 0.2, h * 0.5, 6, 0); c.closePath();
+    c.fillStyle = TOMATO; c.fill();
+    c.save(); c.clip();
+    for (let x = 0; x < w; x += w / 5) { // plis : bandes plus sombres et plus claires
+      c.fillStyle = "rgba(28, 42, 34, .14)"; c.fillRect(x + w / 10, 0, w / 14, h);
+      c.fillStyle = "rgba(255, 250, 240, .12)"; c.fillRect(x, 0, w / 18, h);
+    }
+    c.fillStyle = FOREST; c.fillRect(0, h - 40, w, 34);
+    for (let x = w / 8; x < w; x += w / 4) pagneDot(c, x, h - 23, 11, [SUN, TOMATO, SUN]);
+    c.restore();
+    c.lineWidth = 6; c.strokeStyle = INK; c.lineJoin = "round"; c.stroke();
+  },
+  // Tache de soleil au sol : lumière chaude aux bords adoucis (posée en transparence)
+  sunPatch(c, w, h) {
+    c.clearRect(0, 0, w, h);
+    const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    g.addColorStop(0, "rgba(255, 236, 190, .9)"); g.addColorStop(0.7, "rgba(255, 236, 190, .55)"); g.addColorStop(1, "rgba(255, 236, 190, 0)");
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = "rgba(196, 140, 80, .35)"; // ombre des croisillons de la fenêtre
+    c.fillRect(w / 2 - 5, 0, 10, h); c.fillRect(0, h * 0.45 - 5, w, 10);
+  },
+  // Ombre douce (occlusion) : sombre en haut, transparente en bas
+  shade(c, w, h) {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "rgba(28, 42, 34, .32)"); g.addColorStop(1, "rgba(28, 42, 34, 0)");
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  },
   // Pelouse : vert tendre, touffes plus sombres
-  grass(c, w, h) {
+  grass(c, w, h, rnd) {
     c.fillStyle = "#8cbf6a"; c.fillRect(0, 0, w, h);
     c.strokeStyle = "#6fa352"; c.lineWidth = 3; c.lineCap = "round";
     for (let i = 0; i < 70; i++) {
-      const x = Math.random() * w, y = Math.random() * h;
+      const x = rnd() * w, y = rnd() * h;
       c.beginPath(); c.moveTo(x, y); c.lineTo(x - 4, y - 9); c.moveTo(x, y); c.lineTo(x + 3, y - 10); c.stroke();
     }
-    for (let i = 0; i < 6; i++) pagneDot(c, Math.random() * w, Math.random() * h, 5, [CARD, SUN]); // pâquerettes
-    grain(c, w, h, 500, 0.05);
+    for (let i = 0; i < 6; i++) pagneDot(c, rnd() * w, rnd() * h, 5, [CARD, SUN]); // pâquerettes
+    grain(c, w, h, rnd, 500, 0.05);
+  },
+  // Pas japonais : dalle claire, bord d'encre (transparente autour)
+  stone(c, w, h) {
+    c.clearRect(0, 0, w, h);
+    c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.44, h * 0.4, 0.2, 0, Math.PI * 2);
+    c.fillStyle = "#d9cfbd"; c.fill(); c.lineWidth = 7; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.ellipse(w * 0.42, h * 0.42, w * 0.2, h * 0.14, 0.2, 0, Math.PI * 2);
+    c.fillStyle = "rgba(255, 250, 240, .45)"; c.fill();
   },
   // Palissade : planches crème à pointe, contour d'encre, traverse ; transparente au-dessus
   fence(c, w, h) {
@@ -135,70 +226,245 @@ const DRAW = {
     c.fillStyle = PAPER_DEEP; c.fillRect(0, h * 0.55, w, 22);
     c.fillStyle = INK; c.fillRect(0, h * 0.55, w, 4); c.fillRect(0, h * 0.55 + 18, w, 4);
   },
-  // Sable de la berge : beige doré, petits cailloux
-  sand(c, w, h) {
-    c.fillStyle = "#ead3a2"; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 40; i++) {
-      c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 3 + Math.random() * 3, 2, Math.random() * 3, 0, Math.PI * 2);
+  // Haie derrière la palissade : boules de feuillage, contour d'encre
+  hedge(c, w, h, rnd) {
+    c.clearRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) {
+      const x = (i + 0.5) * w / 8 - w / 16, r = h * (0.28 + rnd() * 0.12), y = h - r * 0.7;
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+      c.fillStyle = i % 2 ? "#4f8a45" : "#5c9a4e"; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke();
+    }
+    c.fillStyle = "#4f8a45"; c.fillRect(0, h * 0.75, w, h * 0.25);
+  },
+  // Arbres ronds au loin (jardin) : troncs et houppiers, contour d'encre fin
+  roundTrees(c, w, h, rnd) {
+    c.clearRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) {
+      const x = (i + 0.3 + rnd() * 0.4) * w / 4, top = h * (0.12 + rnd() * 0.25), r = w * (0.07 + rnd() * 0.03);
+      c.fillStyle = "#7a5638"; c.fillRect(x - 5, top + r, 10, h - top - r);
+      c.beginPath(); c.arc(x, top + r, r, 0, Math.PI * 2); c.arc(x - r * 0.6, top + r * 1.4, r * 0.75, 0, Math.PI * 2);
+      c.arc(x + r * 0.6, top + r * 1.4, r * 0.75, 0, Math.PI * 2);
+      c.fillStyle = i % 2 ? "#4a8048" : "#568f50"; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+    }
+    c.fillStyle = "#5c9a4e"; c.fillRect(0, h - 10, w, 10);
+  },
+  // Palmiers (berge d'en face) : troncs courbes, palmes, buissons au pied
+  palms(c, w, h, rnd) {
+    c.clearRect(0, 0, w, h);
+    for (let i = 0; i < 3; i++) {
+      const x = (i + 0.25 + rnd() * 0.5) * w / 3, top = h * (0.12 + rnd() * 0.2), bend = (rnd() - 0.5) * w * 0.12;
+      const hx = x + bend, hy = top + 20;
+      c.beginPath(); c.moveTo(x - 7, h); c.quadraticCurveTo(x + bend * 0.2, h * 0.6, hx, hy);
+      c.lineTo(hx + 7, hy); c.quadraticCurveTo(x + bend * 0.2 + 12, h * 0.6, x + 7, h); c.closePath();
+      c.fillStyle = "#8a5a33"; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+      for (let f = 0; f < 7; f++) { // palmes : feuilles en croissant qui retombent
+        const a = -Math.PI + (f / 6) * Math.PI + (rnd() - 0.5) * 0.3, len = w * (0.09 + rnd() * 0.03);
+        const ex = hx + Math.cos(a) * len, ey = hy + Math.sin(a) * len * 0.6 + len * 0.35;
+        c.beginPath(); c.moveTo(hx, hy);
+        c.quadraticCurveTo(hx + Math.cos(a) * len * 0.6, hy + Math.sin(a) * len * 0.9 - 14, ex, ey);
+        c.quadraticCurveTo(hx + Math.cos(a) * len * 0.5, hy + Math.sin(a) * len * 0.5, hx, hy);
+        c.fillStyle = f % 2 ? "#3f7a45" : "#4c8a4c"; c.fill(); c.lineWidth = 3.5; c.stroke();
+      }
+    }
+    for (let i = 0; i < 6; i++) { // buissons
+      const x = rnd() * w, r = 18 + rnd() * 16;
+      c.beginPath(); c.arc(x, h - r * 0.5, r, Math.PI, 0); c.closePath();
+      c.fillStyle = "#5f9150"; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
+    }
+  },
+  // Nuage de papier : crème, ventre un peu ombré, contour d'encre fin
+  cloud(c, w, h) {
+    c.clearRect(0, 0, w, h);
+    const blob = () => {
+      c.beginPath();
+      c.arc(w * 0.3, h * 0.62, h * 0.28, Math.PI * 0.5, Math.PI * 1.5);
+      c.arc(w * 0.45, h * 0.4, h * 0.3, Math.PI, Math.PI * 1.85);
+      c.arc(w * 0.66, h * 0.45, h * 0.26, Math.PI * 1.2, Math.PI * 2);
+      c.arc(w * 0.74, h * 0.66, h * 0.22, Math.PI * 1.5, Math.PI * 0.5);
+      c.closePath();
+    };
+    blob(); c.fillStyle = "#fff6e6"; c.fill();
+    c.save(); blob(); c.clip(); c.fillStyle = "rgba(231, 167, 124, .25)"; c.fillRect(0, h * 0.68, w, h); c.restore();
+    blob(); c.lineWidth = 4; c.strokeStyle = "rgba(28, 42, 34, .55)"; c.stroke();
+  },
+  // Sable de la berge : beige doré, rides de vent, petits cailloux et coquillages
+  sand(c, w, h, rnd) {
+    c.fillStyle = "#ecd5a4"; c.fillRect(0, 0, w, h);
+    c.lineCap = "round";
+    for (let i = 0; i < 9; i++) { // rides : un trait clair sur un trait sombre
+      const y = (i + 0.5) * h / 9 + (rnd() - 0.5) * 8, x = rnd() * w, len = w * (0.25 + rnd() * 0.3);
+      for (const [dy, col] of [[2, "rgba(176, 134, 78, .35)"], [-1, "rgba(255, 250, 240, .5)"]]) {
+        c.beginPath(); c.moveTo(x, y + dy); c.quadraticCurveTo(x + len / 2, y + dy - 6, x + len, y + dy);
+        c.lineWidth = 2.5; c.strokeStyle = col; c.stroke();
+      }
+    }
+    for (let i = 0; i < 26; i++) {
+      c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 2.5 + rnd() * 3, 1.8, rnd() * 3, 0, Math.PI * 2);
       c.fillStyle = i % 3 ? "#d8bd88" : "#c9a874"; c.fill();
     }
-    grain(c, w, h, 700, 0.06);
+    for (let i = 0; i < 2; i++) pagneDot(c, rnd() * w, rnd() * h, 4, ["#f6e8d0", "#e7a77c"]); // coquillages
+    grain(c, w, h, rnd, 700, 0.06);
   },
-  // Rivière : bleu ciel, rides claires
-  water(c, w, h) {
-    c.fillStyle = "#5aa9e6"; c.fillRect(0, 0, w, h);
-    c.strokeStyle = "rgba(255, 250, 240, .55)"; c.lineWidth = 4; c.lineCap = "round";
+  // Sable mouillé au bord de l'eau : plus sombre vers l'eau (en haut), fondu vers la plage
+  wetSand(c, w, h) {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "rgba(150, 112, 64, .55)"); g.addColorStop(1, "rgba(150, 112, 64, 0)");
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  },
+  // Écume : ligne blanche ondulée, petites bulles (transparente)
+  foam(c, w, h, rnd) {
+    c.clearRect(0, 0, w, h);
+    c.beginPath(); c.moveTo(0, h * 0.5);
+    for (let x = 0; x <= w; x += w / 32) c.lineTo(x, h * 0.5 + Math.sin((x / w) * Math.PI * 6) * h * 0.18);
+    c.lineWidth = h * 0.22; c.strokeStyle = "rgba(255, 252, 245, .95)"; c.lineCap = "round"; c.stroke();
     for (let i = 0; i < 14; i++) {
-      const x = Math.random() * w, y = Math.random() * h;
+      c.beginPath(); c.arc(rnd() * w, h * (0.2 + rnd() * 0.6), 2 + rnd() * 3, 0, Math.PI * 2);
+      c.fillStyle = "rgba(255, 252, 245, .85)"; c.fill();
+    }
+  },
+  // Rivière : rides claires (la couleur vient du dégradé de profondeur, voir capybara)
+  water(c, w, h, rnd) {
+    c.fillStyle = "#ffffff"; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "rgba(170, 225, 245, 1)"; c.lineWidth = 5; c.lineCap = "round";
+    for (let i = 0; i < 14; i++) {
+      const x = rnd() * w, y = rnd() * h;
       c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 14, y - 6, x + 28, y); c.stroke();
     }
   },
   // Rive d'en face : herbe, roseaux, contour d'encre ; transparente au-dessus
-  bank(c, w, h) {
+  bank(c, w, h, rnd) {
     c.clearRect(0, 0, w, h);
-    // Crête ondulée qui se raccorde d'une tuile à l'autre ; seul le haut est tracé à l'encre
-    const ridge = x => h * 0.55 + Math.sin((x / w) * Math.PI * 4) * 8;
-    c.beginPath(); c.moveTo(0, h);
-    for (let x = 0; x <= w; x += w / 32) c.lineTo(x, ridge(x));
-    c.lineTo(w, h); c.closePath();
-    c.fillStyle = "#6f9e4f"; c.fill();
-    c.beginPath(); c.moveTo(0, ridge(0));
-    for (let x = 0; x <= w; x += w / 32) c.lineTo(x, ridge(x));
-    c.lineWidth = 5; c.strokeStyle = INK; c.stroke();
+    silhouette(c, w, h, 0.55, [[2, 0.03, 0]], "#6f9e4f", 5);
     c.lineCap = "round";
     for (let i = 0; i < 6; i++) { // roseaux
-      const x = (i + 0.5) * w / 6, base = h * 0.6;
+      const x = (i + 0.5) * w / 6 + (rnd() - 0.5) * 10, base = h * 0.6;
       c.strokeStyle = FOREST; c.lineWidth = 4;
       c.beginPath(); c.moveTo(x, base); c.lineTo(x + 3, base - h * 0.4); c.stroke();
       c.beginPath(); c.ellipse(x + 3, base - h * 0.42, 5, 13, 0.1, 0, Math.PI * 2);
       c.fillStyle = "#8a5a33"; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
     }
   },
+  // Collines : proches (vert, trait d'encre), lointaines (plus pâles, sans trait : la brume les mange)
+  hillsNear(c, w, h) { silhouette(c, w, h, 0.5, [[1, 0.16, 0.4], [3, 0.06, 1.3]], "#7fa863", 5); },
+  hillsFar(c, w, h) { silhouette(c, w, h, 0.5, [[1, 0.18, 2.1], [2, 0.09, 0.2], [5, 0.03, 0]], "#a3b79b", 0); },
+  // Touffes : herbe des dunes (berge), herbe fleurie (jardin), terrain (duel)
+  dune(c, w, h, rnd) { tuft(c, w, h, rnd, ["#9bb46a", "#86a35c", "#b4c47c"]); },
+  meadow(c, w, h, rnd) {
+    tuft(c, w, h, rnd, ["#6fa352", "#5c9a4e", "#86b862"]);
+    for (let i = 0; i < 3; i++) pagneDot(c, w * (0.3 + rnd() * 0.4), h * (0.15 + rnd() * 0.3), 9, [INK, CARD, SUN]);
+  },
+  // Roseaux au bord de notre rive (crossés, comme les touffes)
+  reeds(c, w, h, rnd) {
+    c.clearRect(0, 0, w, h);
+    c.lineCap = "round";
+    for (let i = 0; i < 5; i++) {
+      const x = w * (0.2 + i * 0.15) + (rnd() - 0.5) * 12, top = h * (0.05 + rnd() * 0.2), lean = (rnd() - 0.5) * 30;
+      c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x, h * 0.5, x + lean, top + 30);
+      c.lineWidth = 9; c.strokeStyle = INK; c.stroke(); c.lineWidth = 5; c.strokeStyle = FOREST; c.stroke();
+      c.beginPath(); c.ellipse(x + lean, top + 22, 9, 24, lean / 120, 0, Math.PI * 2);
+      c.fillStyle = "#8a5a33"; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+    }
+  },
+  // Boue du duel : flaque brune, bord plus sombre, reflets
+  mud(c, w, h) {
+    c.clearRect(0, 0, w, h);
+    c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.47, h * 0.42, 0, 0, Math.PI * 2);
+    c.fillStyle = "#7a5638"; c.fill(); c.lineWidth = 8; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.ellipse(w / 2, h / 2 + 4, w * 0.36, h * 0.28, 0, 0, Math.PI * 2);
+    c.fillStyle = "#8f6643"; c.fill();
+    c.fillStyle = "rgba(255, 250, 240, .35)";
+    c.beginPath(); c.ellipse(w * 0.38, h * 0.42, w * 0.08, h * 0.04, -0.2, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(w * 0.62, h * 0.58, w * 0.05, h * 0.03, -0.2, 0, Math.PI * 2); c.fill();
+  },
 };
 
-const tex = (name, w = 256, h = 256) => canvasTexture(name, w, h, DRAW[name]);
+const tex = (name, w = 256, h = 256, repeat = true) => canvasTexture(name, w, h, DRAW[name], repeat);
 
 // ---------- Construction ----------
+// Le décor ajouté ne compte ni pour la hauteur du sol ni pour les touchers
+function scenery(obj) {
+  obj.traverse(o => { o.raycast = () => {}; });
+  return obj;
+}
 // Les sols prennent la lumière ; ce qui est debout (mur, palissade, rive) reste en aplat,
 // pour garder les couleurs exactes du thème (sinon la lumière rasante les grise)
-function plane(width, height, map, { transparent = false, flat = false } = {}) {
+function plane(width, height, map, { transparent = false, flat = false, opacity = 1, color } = {}) {
   const Material = flat ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
   return new THREE.Mesh(
     new THREE.PlaneGeometry(width, height),
-    new Material({ map, transparent, alphaTest: transparent ? 0.5 : 0 }),
+    new Material({
+      map, transparent: transparent || opacity < 1, opacity,
+      alphaTest: transparent && opacity === 1 ? 0.5 : 0, depthWrite: opacity === 1,
+      ...(color ? { color } : {}),
+    }),
   );
 }
-// Sol plat, de BACK_Z vers la caméra ; `tile` = taille d'un motif en unités
-function floor(map, tile, from = BACK_Z) {
-  const m = plane(SPAN, DEPTH, tiled(map, SPAN / tile, DEPTH / tile));
+// Sol plat, de `from` vers la caméra ; `tile` = taille d'un motif en unités
+function floor(map, tile, from = BACK_Z, rot = 0) {
+  const m = plane(SPAN, DEPTH, tiled(map, SPAN / tile, DEPTH / tile, rot));
   m.rotation.x = -Math.PI / 2;
   m.position.set(0, 0, from + DEPTH / 2);
   return m;
 }
+// Un calque posé à plat sur le sol (sable mouillé, ombre, tache de soleil…), sans écrire la profondeur
+function decal(map, w, d, x, z, { y = 0.004, opacity = 1 } = {}) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+    new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, y, z);
+  m.renderOrder = 1;
+  return scenery(m);
+}
+// Un plan debout, au fond (collines, arbres, nuages) : aplat, la brume le pâlit avec la distance
+function backdrop(map, width, height, z, { y = 0, x = 0, transparent = true } = {}) {
+  const m = plane(width, height, map, { transparent, flat: true });
+  m.position.set(x, y + height / 2, z);
+  return scenery(m);
+}
+// Une touffe en volume : deux plans croisés, toujours lisibles quel que soit l'angle
+function crossed(map, size, x, z, rotY = 0) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  for (const r of [0, Math.PI / 2]) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+    p.position.y = size / 2;
+    p.rotation.y = r + 0.6;
+    g.add(p);
+  }
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  return scenery(g);
+}
+// Rocher taillé (facettes qui prennent la lumière), un peu enfoncé dans le sol
+function rock(x, z, size, color = "#a89a86", squash = 0.6) {
+  const m = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0),
+    new THREE.MeshLambertMaterial({ color, flatShading: true }));
+  m.scale.set(1, squash, 0.85);
+  m.rotation.set(0.3, x * 1.7, 0.2);
+  m.position.set(x, size * squash * 0.55, z);
+  return scenery(m);
+}
+// Nuages à différentes hauteurs et profondeurs
+function clouds(g, list) {
+  for (const [x, y, z, s] of list) g.add(backdrop(tex("cloud", 256, 128, false), 2.4 * s, 1.2 * s, z, { x, y }));
+}
+
+const FOG = { color: HAZE, near: 13, far: 46 };
+// Nuages (x, y, z, taille) : hauts, ils se montrent surtout dans les grands cadres
+// derrière les collines lointaines, qui cachent leur bas
+const SKY_CLOUDS = [[-4.2, 1.5, -25, 1.3], [3.8, 1.9, -26, 1.6], [10, 1.4, -24, 1.1], [-11, 1.7, -25, 1.2]];
+// Ombre douce au premier plan : le bas du cadre s'assombrit un peu, le sol semble venir vers nous
+function nearShade(g) {
+  const d = decal(tex("shade", 16, 64), SPAN, 2.2, 0, 3.6, { y: 0.005, opacity: 0.55 });
+  d.rotation.z = Math.PI; // le côté sombre vers la caméra
+  g.add(d);
+}
 
 const BUILD = {
   chat(g) {
-    g.add(floor(tex("parquet"), 1.6));
+    // Lames dans le sens de la profondeur : leurs lignes fuient vers le fond
+    g.add(floor(tex("parquet"), 1.6, BACK_Z, Math.PI / 2));
+    nearShade(g);
     const wall = plane(SPAN, 16, tiled(tex("wall"), SPAN / 2.4, 16 / 2.4), { flat: true });
     wall.position.set(0, 8, BACK_Z);
     g.add(wall);
@@ -208,43 +474,148 @@ const BUILD = {
     const base = new THREE.Mesh(new THREE.BoxGeometry(SPAN, 0.16, 0.08), new THREE.MeshLambertMaterial({ color: INK }));
     base.position.set(0, 0.08, BACK_Z + 0.04);
     g.add(base);
-    // Deux grandes fenêtres : la pièce paraît vaste et lumineuse
+    // Ombre au pied du mur, sur le sol : le coin de la pièce se creuse
+    g.add(decal(tex("shade", 16, 64), SPAN, 1.4, 0, BACK_Z + 0.7));
+    // Deux grandes fenêtres, leurs rideaux, et leurs taches de soleil au sol
     for (const x of [-2.6, 2.6]) {
       const win = plane(1.9, 2.15, canvasTexture("window", 256, 290, DRAW.window, false), { flat: true });
       win.position.set(x, 2.3, BACK_Z + 0.02);
       g.add(win);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.1, 0.22), new THREE.MeshLambertMaterial({ color: CARD }));
+      sill.position.set(x, 1.2, BACK_Z + 0.1);
+      g.add(scenery(sill));
+      for (const side of [-1, 1]) {
+        const cur = plane(0.7, 2.7, tex("curtain", 128, 512, false), { transparent: true, flat: true });
+        cur.position.set(x + side * 1.2, 2.25, BACK_Z + 0.12);
+        g.add(scenery(cur));
+      }
+      const patch = decal(tex("sunPatch", 128, 128, false), 1.9, 2.6, x * 1.15, BACK_Z + 2.6, { opacity: 0.5 });
+      patch.rotation.z = x > 0 ? -0.25 : 0.25; // la lumière entre de biais
+      g.add(patch);
     }
   },
   chien(g) {
     g.add(floor(tex("grass"), 1.4, BACK_Z - 6));
+    nearShade(g);
+    // Pas japonais : un chemin qui part vers le fond, sur la gauche
+    const stones = [[-2.9, 2.2], [-3.3, 1.0], [-3.5, -0.3], [-3.4, -1.6], [-3.0, -2.9], [-2.5, -4.1]];
+    stones.forEach(([x, z], i) => {
+      const s = decal(tex("stone", 128, 128, false), 0.75, 0.6, x, z, { y: 0.006 });
+      s.rotation.z = i * 0.7;
+      g.add(s);
+    });
+    g.add(decal(tex("shade", 16, 64), SPAN, 0.9, 0, BACK_Z + 0.45)); // ombre de la palissade
     const fence = plane(SPAN, 1.5, tiled(canvasTexture("fence", 256, 256, DRAW.fence), SPAN / 1.6, 1), { transparent: true, flat: true });
     fence.position.set(0, 0.75, BACK_Z);
     g.add(fence);
+    // Au-delà : la haie, des arbres, des collines, des nuages
+    // (hauteurs calculées pour laisser une bande de ciel dans le cadre de l'accueil)
+    g.add(backdrop(tiled(tex("hedge", 512, 128), SPAN / 3, 1), SPAN, 2.6, BACK_Z - 0.7));
+    g.add(backdrop(tiled(tex("roundTrees", 512, 256), 50 / 7, 1), 50, 2.5, BACK_Z - 4));
+    g.add(backdrop(tiled(tex("hillsNear", 512, 256), 60 / 14, 1), 60, 2.6, BACK_Z - 8.5));
+    g.add(backdrop(tiled(tex("hillsFar", 512, 256), 90 / 24, 1), 90, 2.0, BACK_Z - 14.5));
+    clouds(g, SKY_CLOUDS);
+    // Premier plan : touffes fleuries dans les coins, un rocher sur le côté
+    g.add(crossed(tex("meadow", 128, 128, false), 0.9, -2.5, 2.9));
+    g.add(crossed(tex("meadow", 128, 128, false), 0.75, 2.6, 2.7, 1));
+    g.add(crossed(tex("meadow", 128, 128, false), 0.8, 4.6, -2.6, 2));
+    g.add(rock(5.2, -1.2, 0.5, "#a3a08f"));
+    g.add(rock(-5.4, -3.2, 0.42, "#a3a08f"));
   },
   capybara(g) {
-    g.add(floor(tex("sand"), 1.3, BACK_Z + 0.5));
-    // La rivière, entre notre berge (z = BACK_Z + 0.5) et la rive d'en face (z = FAR)
-    const FAR = BACK_Z - 3.5;
-    const water = plane(SPAN, BACK_Z + 0.5 - FAR, tiled(tex("water"), SPAN / 1.5, (BACK_Z + 0.5 - FAR) / 1.5));
+    const SHORE = BACK_Z + 0.5;     // bord de notre berge
+    const FAR = BACK_Z - 3.5;       // rive d'en face
+    g.add(floor(tex("sand"), 1.3, SHORE));
+    nearShade(g);
+    g.add(decal(tex("wetSand", 16, 64), SPAN, 1.3, 0, SHORE + 0.65)); // sable mouillé
+    // La rivière : turquoise près de nous, plus profonde (plus bleue) vers l'autre rive
+    const waterGeo = new THREE.PlaneGeometry(SPAN, SHORE - FAR, 1, 6);
+    const colors = [];
+    const near = new THREE.Color("#79c9dd"), deep = new THREE.Color("#3d86c4");
+    for (let i = 0; i < waterGeo.attributes.position.count; i++) {
+      const k = (waterGeo.attributes.position.getY(i) / (SHORE - FAR)) + 0.5; // 0 = près, 1 = loin
+      const c = near.clone().lerp(deep, k);
+      colors.push(c.r, c.g, c.b);
+    }
+    waterGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    const waterMap = tiled(tex("water"), SPAN / 1.5, (SHORE - FAR) / 1.5);
+    const water = new THREE.Mesh(waterGeo, new THREE.MeshLambertMaterial({ map: waterMap, vertexColors: true }));
     water.rotation.x = -Math.PI / 2;
-    water.position.set(0, -0.03, (BACK_Z + 0.5 + FAR) / 2);
+    water.position.set(0, -0.03, (SHORE + FAR) / 2);
     g.add(water);
-    const land = plane(SPAN, 3, tiled(tex("grass"), SPAN / 1.4, 3 / 1.4)); // une bande d'herbe, puis le ciel du cadre
-    land.rotation.x = -Math.PI / 2;
-    land.position.set(0, 0, FAR - 1.5);
-    g.add(land);
+    // Écume qui va et vient sur le sable
+    const foam = decal(tiled(tex("foam", 256, 32), SPAN / 2.2, 1), SPAN, 0.4, 0, SHORE + 0.05, { y: 0.008 });
+    g.add(foam);
     const shore = new THREE.Mesh(new THREE.BoxGeometry(SPAN, 0.04, 0.06), new THREE.MeshLambertMaterial({ color: INK }));
-    shore.position.set(0, 0, BACK_Z + 0.5);
-    g.add(shore);
-    const bank = plane(SPAN, 1.3, tiled(canvasTexture("bank", 256, 256, DRAW.bank), SPAN / 2, 1), { transparent: true, flat: true });
-    bank.position.set(0, 0.3, FAR);
-    g.add(bank);
+    shore.position.set(0, 0, SHORE);
+    g.add(scenery(shore));
+    // Rive d'en face, puis palmiers, collines proches et lointaines, nuages
+    const land = plane(SPAN * 2, 6, tiled(tex("grass"), SPAN * 2 / 1.4, 6 / 1.4));
+    land.rotation.x = -Math.PI / 2;
+    land.position.set(0, 0, FAR - 3);
+    g.add(scenery(land));
+    g.add(backdrop(tiled(canvasTexture("bank", 256, 256, DRAW.bank), SPAN / 2, 1), SPAN, 1.3, FAR, { y: -0.35 }));
+    // (hauteurs calculées pour laisser une bande de ciel dans le cadre de l'accueil)
+    g.add(backdrop(tiled(tex("palms", 512, 256), 40 / 6, 1), 40, 2.0, FAR - 1.8));
+    g.add(backdrop(tiled(tex("hillsNear", 512, 256), 60 / 14, 1), 60, 2.4, FAR - 5));
+    g.add(backdrop(tiled(tex("hillsFar", 512, 256), 90 / 24, 1), 90, 2.0, FAR - 11));
+    clouds(g, SKY_CLOUDS);
+    // Notre rive : roseaux aux deux bouts, bois flotté, rochers ; touffes d'herbe au premier plan
+    g.add(crossed(tex("reeds", 128, 256, false), 1.4, -5.6, SHORE + 0.4));
+    g.add(crossed(tex("reeds", 128, 256, false), 1.2, 5.9, SHORE + 0.3, 1));
+    const wood = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 1.6, 7), new THREE.MeshLambertMaterial({ color: "#b08a64", flatShading: true }));
+    wood.rotation.set(0, 0.4, Math.PI / 2);
+    wood.position.set(-4.9, 0.08, -3.2);
+    g.add(scenery(wood));
+    g.add(rock(5.3, -1.4, 0.55, "#b5a48a"));
+    g.add(rock(5.9, -0.5, 0.3, "#c2b296"));
+    g.add(rock(-5.2, -1.0, 0.35, "#b5a48a"));
+    g.add(crossed(tex("dune", 128, 128, false), 1.0, -2.6, 2.9));
+    g.add(crossed(tex("dune", 128, 128, false), 0.8, 2.5, 2.8, 1));
+    g.add(crossed(tex("dune", 128, 128, false), 0.9, 4.7, -2.8, 2));
+    // Galets tout devant (visibles surtout dans le grand cadre, qui voit plus près)
+    for (const [x, z, r] of [[-1.9, 3.9, 0.16], [-1.6, 4.1, 0.1], [2.1, 3.7, 0.13], [0.6, 4.4, 0.09]]) g.add(rock(x, z, r, "#c2b296", 0.5));
+
+    g.userData.tick = () => {
+      const s = performance.now() / 1000; // horloge commune : la texture d'eau est partagée entre les scènes
+      waterMap.offset.set(s * 0.012, s * 0.02);
+      const wave = Math.sin(s * 0.9);
+      foam.position.z = SHORE + 0.12 + wave * 0.1;      // l'écume monte et redescend sur le sable
+      foam.material.opacity = 0.65 + 0.3 * Math.max(0, wave);
+    };
   },
 };
 
+const FOGS = { chien: FOG, capybara: FOG, chat: null }; // le salon est fermé : pas de brume
+
 export function createRoom(species) {
   const g = new THREE.Group();
-  (BUILD[species] ?? BUILD.capybara)(g);
+  const sp = BUILD[species] ? species : "capybara";
+  BUILD[sp](g);
   g.userData.room = species;
+  g.userData.fog = FOGS[sp];
+  return g;
+}
+
+// ---------- Le terrain du duel (js/arena.js) ----------
+// Pré dégagé : herbe, flaque de boue au milieu (le perdant y est tiré), arbres et collines au fond.
+// Le terrain s'étend en largeur (l'équipe glisse) ; les animaux tirent le long de l'axe x, en z = 0.
+export function createField() {
+  const g = new THREE.Group();
+  const ground = plane(60, 40, tiled(tex("grass"), 60 / 1.6, 40 / 1.6));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, 0, 4);
+  g.add(ground);
+  const mud = decal(tex("mud", 256, 128, false), 1.5, 1.0, 0, 0, { y: 0.006 });
+  g.add(mud);
+  g.add(backdrop(tiled(tex("hedge", 512, 128), 40 / 3, 1), 40, 1.1, -6));
+  g.add(backdrop(tiled(tex("roundTrees", 512, 256), 56 / 7, 1), 56, 2.5, -10.5));
+  g.add(backdrop(tiled(tex("hillsNear", 512, 256), 70 / 18, 1), 70, 5, -15));
+  g.add(backdrop(tiled(tex("hillsFar", 512, 256), 100 / 30, 1), 100, 8, -24));
+  clouds(g, [[-4, 5, -20, 1.4], [3.5, 6, -22, 1.7], [9, 4.4, -18, 1.1]]);
+  for (const [x, z, s] of [[-3.6, 1.6, 0.8], [3.9, 1.4, 0.7], [-5.5, -2.5, 0.9], [5.8, -2.2, 0.8]]) {
+    g.add(crossed(tex("meadow", 128, 128, false), s, x, z, x));
+  }
+  g.userData.fog = { color: HAZE, near: 12, far: 40 };
   return g;
 }

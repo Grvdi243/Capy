@@ -122,6 +122,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     habitat = hab;
     shownSpecies = sp;
     world.add(habitat);
+    // Brume d'horizon propre au lieu (null dans le salon) : ce qui est loin pâlit
+    const f = hab.userData.fog;
+    scene.fog = f ? new THREE.Fog(f.color, f.near, f.far) : null;
     floorY = groundAt(habitat, 0, PET_Z);
     pet = new THREE.Group();
     pet.add(animal);
@@ -536,6 +539,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const loop = () => {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
+    habitat?.userData.tick?.(t); // l'eau coule, l'écume va et vient
     if (pet && act.kind === "away") { // hors du cadre : on attend son retour
       if (t > act.until) comeBack(t);
     }
