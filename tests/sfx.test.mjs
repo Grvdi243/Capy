@@ -4,13 +4,22 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { SOUNDS, sfxUrl } from "../js/sfx.js";
 import { PROMPTS } from "../tools/gen_sfx.mjs";
+import { CUTS } from "../tools/cut_sfx.mjs";
 
 test("chaque bruitage a son fichier dans public/", () => {
   for (const id of Object.keys(SOUNDS)) assert.ok(existsSync(`public/${sfxUrl(id)}`), `public/${sfxUrl(id)} manquant`);
 });
 
-test("SOUNDS (app) et PROMPTS (génération) ont les mêmes sons", () => {
-  assert.deepEqual(Object.keys(SOUNDS).sort(), Object.keys(PROMPTS).sort());
+test("chaque son de SOUNDS vient d'une génération (PROMPTS) ou d'une découpe (CUTS), jamais des deux", () => {
+  assert.deepEqual(Object.keys(SOUNDS).sort(), [...Object.keys(PROMPTS), ...Object.keys(CUTS)].sort());
+  for (const id of Object.keys(CUTS)) assert.ok(!PROMPTS[id], id);
+});
+
+test("les découpes : source présente dans design/sons/fournis, durée courte", () => {
+  for (const [id, c] of Object.entries(CUTS)) {
+    assert.ok(existsSync(`design/sons/fournis/${c.src}`), `${id} : source manquante`);
+    assert.ok(c.to > c.from && c.to - c.from <= 3, id);
+  }
 });
 
 test("les sons propres à chaque espèce existent pour les trois animaux", () => {

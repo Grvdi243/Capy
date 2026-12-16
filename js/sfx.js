@@ -1,6 +1,7 @@
 // ============================================================
 //  Bruitages : les sons courts de l'app (réponses, animal, boutique, duel).
-//  Fichiers générés par tools/gen_sfx.mjs dans audio/sfx/<id>.mp3 (sources : design/sons/).
+//  Fichiers générés par tools/gen_sfx.mjs dans audio/sfx/<id>.mp3 (sources : design/sons/),
+//  ou découpés dans un fichier fourni par tools/cut_sfx.mjs (les rires).
 //
 //  Web Audio (latence faible, sons superposables), contexte séparé de la musique : couper la
 //  musique ne coupe pas les bruitages, et inversement. Préférence : localStorage.sfx = 'off'.
@@ -51,6 +52,11 @@ export const SOUNDS = {
   duel_lose: { gain: 0.8 },
   splash: { gain: 0.75 },
   invite: { gain: 0.85 },
+  // Découpés dans un fichier fourni (tools/cut_sfx.mjs), pas générés : l'animal de l'autre se moque
+  laugh_1: { gain: 0.8 },
+  laugh_2: { gain: 0.8 },
+  laugh_3: { gain: 0.8 },
+  laugh_4: { gain: 0.8 },
 };
 
 export const sfxUrl = id => `audio/sfx/${id}.mp3`;
