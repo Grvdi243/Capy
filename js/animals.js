@@ -51,6 +51,7 @@ const WALK_RADIUS = 4.2;     // zone de balade (bornée devant et au fond)
 const WALK_FRONT = 2.4;
 const ANIMAL_HEIGHT = 1.7;   // taille adulte (× croissance)
 const TOY_HEIGHT = 0.55;
+const toyBox = new THREE.Box3(); // le jouet en vol, pour qu'il ne passe pas sous le sol
 const FACING = 0.45;         // l'animal regarde la caméra de trois quarts
 const PET_Z = 0.45;
 const PILE_SCALE = 1.5;      // portion posée par terre : bien visible          // un peu en avant du centre : l'animal au premier plan
@@ -318,8 +319,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const baseY = groundAt(habitat, x, z);
       obj.position.set(x, baseY, z);
       obj.rotation.y = ry;
+      // Pivot au milieu du jouet : en vol il tourne sur lui-même, pas autour de sa base (qui le plantait dans le sol)
+      const pivot = new THREE.Group();
+      pivot.position.y = TOY_HEIGHT / 2;
+      const model = obj.children[0];
+      model.position.y -= TOY_HEIGHT / 2;
+      pivot.add(model);
+      obj.add(pivot);
       world.add(obj);
-      return { name: names[i], obj, baseY, hopAt: -10, spin: ry, fetch: FETCH[sp].includes(names[i]) };
+      return { name: names[i], obj, pivot, baseY, hopAt: -10, spin: ry, fetch: FETCH[sp].includes(names[i]) };
     });
     buildMap();
     // Il allait vers un jouet qui n'est plus là, ou marchait sur une place désormais prise (sauf en excursion)
@@ -989,9 +997,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         const falling = f.vy;
         const rest = stepThrown(f, dt, { floor: floorY, minZ: backLimit(shownSpecies) });
         toy.obj.position.set(f.x, f.y, f.z);
-        toy.obj.rotation.set(f.spin, toy.spin, 0);
+        toy.obj.rotation.set(0, toy.spin, 0);
+        toy.pivot.rotation.x = f.spin;
+        // Jamais dans le sol : son point le plus bas reste au-dessus ; au sol, il y touche (il roule dessus)
+        toyBox.setFromObject(toy.obj, true);
+        if (toyBox.min.y < floorY || f.y <= floorY) toy.obj.position.y += floorY - toyBox.min.y;
         if (falling < -1.2 && f.vy > 0) playSfx("bounce", { volume: Math.min(1, -falling / 6) });
-        if (rest) { toy.flying = null; toy.obj.rotation.set(0, toy.spin, 0); toy.baseY = floorY; buildMap(); } // sa nouvelle place est réservée
+        if (rest) { toy.flying = null; toy.pivot.rotation.x = 0; toy.obj.position.y = floorY; toy.baseY = floorY; buildMap(); } // sa nouvelle place est réservée
         continue;
       }
       if (toy.carried && pet) {        // dans la gueule de l'animal, devant sa tête
@@ -1002,6 +1014,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           pet.position.z + Math.cos(heading) * 0.9 * k,
         );
         toy.obj.rotation.set(0, heading, 0);
+        toy.pivot.rotation.x = 0;
         toy.obj.scale.setScalar(0.7);
         continue;
       }
