@@ -140,6 +140,68 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
   return steps.map((s, id) => ({ ...s, id }));
 }
 
+// ---------- Révision mélangée : toutes les leçons réussies à la fois ----------
+// Pour varier quand on a déjà vu les phrases de la leçon en cours : une phrase = un seul exercice,
+// prises dans TOUTES les leçons réussies, les plus « urgentes » d'abord (ratées, puis pas vues
+// depuis longtemps). memory = { [phrase]: { s: dernière fois vue (ms), m: erreurs en cours } }.
+export const REVIEW_PHRASES = 13;
+const DAY = 864e5;
+
+export const reviewLessons = (course, passed) => visibleLessons(course).filter(l => passed.has(l.id));
+export const reviewPool = (course, passed) => reviewLessons(course, passed).flatMap(l => l.items);
+
+// Plus c'est grand, plus il faut la revoir : jamais notée > ratée > vue il y a longtemps (un peu de hasard)
+export function urgency(it, memory, now, rnd = Math.random) {
+  const m = memory[it.t];
+  if (!m) return 1e6 + rnd();
+  return (now - m.s) / DAY + 3 * (m.m || 0) + rnd() * 0.5;
+}
+
+export function buildReview(course, passed, memory = {}, now = Date.now(), rnd = Math.random) {
+  const lessons = reviewLessons(course, passed);
+  const pool = lessons.flatMap(l => l.items);
+  const lessonOf = new Map(lessons.flatMap(l => l.items.map(it => [it, l])));
+  const seenT = new Set();
+  const chosen = shuffle(pool, rnd)
+    .map(it => ({ it, u: urgency(it, memory, now, rnd) }))
+    .sort((a, b) => b.u - a.u)
+    .map(x => x.it)
+    .filter(it => !seenT.has(it.t) && seenT.add(it.t))
+    .slice(0, REVIEW_PHRASES);
+  const take = (pred, n) => {
+    const out = [];
+    for (let i = 0; i < chosen.length && out.length < n; i++) if (pred(chosen[i])) out.push(...chosen.splice(i--, 1));
+    return out;
+  };
+  const target = take(canTile, 2).map(it => tilesTarget(it, lessonOf.get(it).items, rnd));
+  const native = take(canTileTr, 2).map(it => tilesNative(it, lessonOf.get(it).items, rnd));
+  const pairs = chosen.length >= 6 ? pairsOf(take(() => true, 4), rnd) : null;
+  const half = Math.ceil(chosen.length / 2);
+  const recognize = chosen.slice(0, half).map(it => qcmOf(it, pool, false, rnd));
+  const howSay = chosen.slice(half).map(it => qcmOf(it, pool, true, rnd));
+  const drills = shuffle(lessons.flatMap(l => l.drills || []), rnd).slice(0, 1).map(d => drillOf(d, rnd));
+  const steps = [...recognize, ...howSay, ...(pairs ? [pairs] : []), ...native, ...drills, ...target];
+  return steps.map((s, id) => ({ ...s, id }));
+}
+
+// Les phrases d'un exercice (pour la mémoire de révision) ; une transformation n'en a pas
+export function stepItems(step) {
+  if (step.kind === "pairs") return step.items;
+  if (step.kind === "tiles") return [step.native ? step.source : step.item];
+  if (step.kind === "qcm" || step.kind === "new") return [step.item];
+  return [];
+}
+
+// Une réponse notée → la mémoire mise à jour (copie) : vue maintenant, une erreur de plus ou de moins
+export function notePractice(memory, items, ok, now = Date.now()) {
+  const next = { ...memory };
+  for (const it of items) {
+    const m = next[it.t]?.m || 0;
+    next[it.t] = { s: now, m: ok ? Math.max(0, m - 1) : m + 1 };
+  }
+  return next;
+}
+
 // ---------- Déroulé d'une session : la file, les rattrapages, la note ----------
 export const isGraded = step => step.kind !== "new";
 export const createRun = steps => ({ queue: steps, pos: 0, first: {}, tries: {} });

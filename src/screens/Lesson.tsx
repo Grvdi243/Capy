@@ -6,7 +6,8 @@ import { Check, Flame, Heart, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'l
 import { useApp } from '../app/context'
 import { api, COINS_PER_WORD } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, buildSession, canTile, createRun, currentLesson, currentStep, runDone, runScore, scoreOn10, sessionPool, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
+import { advance, buildReview, buildSession, canTile, createRun, currentLesson, currentStep, notePractice, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
+import { loadPractice, savePractice } from '../lib/practice'
 import { isMuted, phraseUrl, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
@@ -75,12 +76,15 @@ function speak(learning: string, it: TileItem) {
   else if (tileWords(it.t).length === 1) sayWord(learning, it.t)
 }
 
-export function QuizScreen() {
+export function QuizScreen({ review = false }: { review?: boolean }) {
   const { t, state, passed, setView, setProgress, route, fail } = useApp()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.species // son animal vient narguer quand on se trompe
-  const pool = useMemo(() => (lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
-  const [run, setRun] = useState<Run>(() => createRun(lesson ? buildSession(course, lesson, passed) : []) as Run)
+  // Révision : toutes les leçons réussies, les phrases ratées ou pas vues depuis longtemps d'abord
+  const pool = useMemo(() => (review ? reviewPool(course, passed) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [run, setRun] = useState<Run>(() => createRun(
+    review ? buildReview(course, passed, loadPractice(learning)) : lesson ? buildSession(course, lesson, passed) : [],
+  ) as Run)
   const [streak, setStreak] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ ok: boolean; answer: string } | null>(null)
@@ -96,10 +100,16 @@ export function QuizScreen() {
     if (ex.kind === 'new' && canTile(ex.item)) warm([phraseUrl(learning, ex.item.t)])
     if (ex.kind === 'tiles' && !ex.native) warm([phraseUrl(learning, ex.item.t)])
   }, [ex, learning])
-  if (!lesson || !ex) return null
+  if ((!lesson && !review) || !ex) return null
 
   const finish = (done: Run) => {
     const { good, total } = runScore(done)
+    if (review) { // pas de progression de leçon : seulement les pièces (plafond et anti-spam du serveur)
+      setView({ kind: 'end', good, total, lessonId: '', review: true })
+      api.feed(scoreOn10({ good, total })).then(route, fail)
+      return
+    }
+    if (!lesson) return
     setView({ kind: 'end', good, total, lessonId: lesson.id })
     // Enregistrer la leçon, puis gagner les pièces sur 10 (l'économie ne dépend pas du nombre d'exercices)
     api.completeLesson(lesson.id, good, total).then(setProgress, fail)
@@ -113,6 +123,7 @@ export function QuizScreen() {
 
   const answer = (ok: boolean, correct: string, choice: string | null, slow: boolean) => {
     if (feedback) return
+    if (review && ex.kind !== 'new') savePractice(learning, notePractice(loadPractice(learning), stepItems(ex), ok))
     setPicked(choice)
     setFeedback({ ok, answer: correct })
     if (ok) setStreak(n => n + 1); else setStreak(0)
@@ -231,13 +242,14 @@ export function QuizScreen() {
 }
 
 // ---------------- Fin du quiz ----------------
-export function EndScreen({ good, total, lessonId }: { good: number; total: number; lessonId: string }) {
+export function EndScreen({ good, total, lessonId, review = false }: { good: number; total: number; lessonId: string; review?: boolean }) {
   const { t, passed, setView } = useApp()
   const { course } = useLesson()
   // Le verdict n'est connu qu'au retour du serveur (complete_lesson met à jour la progression)
   const [initial] = useState(passed)
-  const settled = passed !== initial
-  const ok = passed.has(lessonId)
+  const on10 = scoreOn10({ good, total }) // comme le serveur : réussie à 8/10
+  const settled = review || passed !== initial // révision : rien à attendre du serveur
+  const ok = review ? on10 >= 8 : passed.has(lessonId)
   // Bruitage du verdict, une fois connu ; puis les pièces gagnées
   useEffect(() => {
     if (!settled) return
@@ -245,7 +257,6 @@ export function EndScreen({ good, total, lessonId }: { good: number; total: numb
     if (good > 0) playSfx('coins', { delay: ok ? 1.6 : 1 })
   }, [settled]) // eslint-disable-line react-hooks/exhaustive-deps
   const next = currentLesson(course, passed)
-  const on10 = scoreOn10({ good, total }) // comme le serveur : réussie à 8/10
   const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   return (
     <Screen>
@@ -267,7 +278,7 @@ export function EndScreen({ good, total, lessonId }: { good: number; total: numb
       </div>
       {settled && (
         <motion.p className={s.verdict} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-          {ok ? t.passed(next && next.id !== lessonId ? next.title : undefined) : t.retry}
+          {review ? t.reviewDone : ok ? t.passed(next && next.id !== lessonId ? next.title : undefined) : t.retry}
         </motion.p>
       )}
       <Spacer />

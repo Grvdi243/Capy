@@ -89,7 +89,8 @@ Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le 
 - ✅ Leçons par structure de phrase, phrases à reconstruire, révisions.
 - ✅ Programme complet écrit : 10 leçons de lingala (toutes relues par Glady) et 11 d'espagnol.
 - Message au partenaire quand une leçon est réussie (« Christina a appris à dire non »).
-- Revoir plus souvent les phrases ratées (répétition espacée).
+- ✅ Révision mélangée (17/12/2026) : pastille « Réviser » sur l'accueil, phrases de toutes les leçons réussies, les ratées puis les moins récemment vues d'abord (mémoire sur l'appareil).
+- Suite possible : compteur visible « X phrases maîtrisées » (sentiment d'avancer) ; mémoire de révision côté serveur (suivrait d'un appareil à l'autre) ; écrire de nouvelles leçons (le contenu s'épuise en quelques jours au rythme de 3-4 leçons par jour).
 - Mots « maîtrisés » comptés pour la croissance de l'animal.
 
 ---

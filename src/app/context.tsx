@@ -14,8 +14,8 @@ import { playSfx } from '../../js/sfx.js'
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'pair' | 'choose' | 'waiting' | 'home'
 export type View =
   | { kind: 'lesson' }
-  | { kind: 'quiz' }
-  | { kind: 'end'; good: number; total: number; lessonId: string }
+  | { kind: 'quiz'; review?: boolean }   // review : révision mélangée des leçons réussies
+  | { kind: 'end'; good: number; total: number; lessonId: string; review?: boolean }
   | { kind: 'duel'; duel: Duel }
   | { kind: 'games' }
   | { kind: 'spy' }

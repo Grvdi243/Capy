@@ -206,3 +206,43 @@ test("tauntSound : « fahhh » au premier passage, puis une fois sur deux, jamai
     prev = s;
   }
 });
+
+// ---------- Révision mélangée ----------
+import { buildReview, stepItems, notePractice, urgency, reviewPool, REVIEW_PHRASES } from "../js/course.js";
+
+test("buildReview : rien à réviser sans leçon réussie", () => {
+  assert.deepEqual(buildReview(course, new Set(), {}, 0, rng()), []);
+});
+
+test("buildReview : phrases des leçons réussies, chacune une seule fois, construction à la fin", () => {
+  const passed = new Set(["a", "b"]);
+  const steps = buildReview(course, passed, {}, 0, rng(7));
+  const pool = new Set(reviewPool(course, passed).map(i => i.t));
+  const seen = steps.flatMap(stepItems).map(i => i.t);
+  assert.ok(seen.length >= 10 && seen.length <= REVIEW_PHRASES);
+  assert.equal(new Set(seen).size, seen.length);          // pas de phrase répétée
+  for (const t of seen) assert.ok(pool.has(t));           // jamais une leçon non réussie
+  assert.ok(steps.every(s => s.kind !== "new"));
+  assert.equal(steps.at(-1).kind, "tiles"); assert.equal(steps.at(-1).native, false);
+  assert.deepEqual(steps.map(s => s.id), steps.map((_, i) => i));
+});
+
+test("buildReview : les phrases ratées passent avant les phrases revues récemment", () => {
+  const passed = new Set(["a", "b", "d"]);
+  const now = 10 * 864e5;
+  const memory = {};
+  for (const it of reviewPool(course, passed)) memory[it.t] = { s: now, m: 0 };
+  memory["d mot3 fin"] = { s: now, m: 2 };
+  const seen = buildReview(course, passed, memory, now, rng(3)).flatMap(stepItems).map(i => i.t);
+  assert.ok(seen.includes("d mot3 fin"));
+  assert.ok(urgency({ t: "inconnue" }, memory, now, () => 0) > urgency({ t: "d mot3 fin" }, memory, now, () => 0));
+});
+
+test("notePractice : vue maintenant, erreurs comptées puis effacées peu à peu", () => {
+  const it = { t: "x" };
+  let m = notePractice({}, [it], false, 5);
+  assert.deepEqual(m.x, { s: 5, m: 1 });
+  m = notePractice(m, [it], true, 9);
+  assert.deepEqual(m.x, { s: 9, m: 0 });
+  assert.deepEqual(notePractice({}, [it], true, 1).x, { s: 1, m: 0 });
+});

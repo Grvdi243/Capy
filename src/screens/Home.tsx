@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Sofa, Store, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, statusKey } from '../lib/game'
@@ -225,6 +225,7 @@ export function HomeScreen() {
   const lesson = currentLesson(course, passed)
   const vis = visibleLessons(course)
   const lessonNo = lesson ? vis.indexOf(lesson) + 1 : 0
+  const canReview = vis.some((l: { id: string }) => passed.has(l.id)) // révision mélangée : au moins une leçon réussie
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
 
   return (
@@ -235,7 +236,14 @@ export function HomeScreen() {
 
       {st.social && <LetterCard />}
 
-      <h2 className={s.section}>{t.feedTitle}</h2>
+      <div className={s.sectionRow}>
+        <h2 className={s.section}>{t.feedTitle}</h2>
+        {canReview && (
+          <button className={s.reviewBtn} onClick={() => setView({ kind: 'quiz', review: true })}>
+            <Shuffle size={16} strokeWidth={2.75} aria-hidden /> {t.review}
+          </button>
+        )}
+      </div>
       <button className={s.ticket} disabled={!lesson} onClick={() => setView({ kind: 'lesson' })}>
         <span className={s.stub}>
           <Flag of={me.learning} size={30} />
