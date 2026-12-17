@@ -76,6 +76,20 @@ test("fuseau : un nom valide est gardé, un faux ignoré", async () => {
   await as(A, "select public.set_tz('Europe/Brussels')");
 });
 
+test("aucune urgence tirée tant qu'aucune n'est mise en scène", async () => {
+  await db.exec(`create or replace function public._event_chance() returns real language sql immutable as $$ select 1::real $$;
+                 create or replace function public._event_slot(p_owner uuid, p_day date, p_tz text) returns timestamptz
+                   language sql stable as $$ select now() - interval '1 minute' $$;`);
+  await db.query(`update public.pets set born_at = now() - interval '1 day'`);
+  assert.equal((await st(A)).event, null);
+  assert.equal(Number(await one(`select count(*) from public.pet_events`)), 0);
+  // pour la suite : une urgence par espèce, comme une fois l'app prête
+  await db.exec(`create or replace function public._event_kinds(p_species text, p_has_toy boolean, p_lessons int)
+                   returns text[] language sql immutable as $$
+                   select case p_species when 'capybara' then array['rain'] when 'chat' then array['curtain']
+                                         else array['wasps'] end $$;`);
+});
+
 test("pas d'urgence pour un animal arrivé après l'heure du jour", async () => {
   await db.exec(`create or replace function public._event_chance() returns real language sql immutable as $$ select 1::real $$;
                  create or replace function public._event_slot(p_owner uuid, p_day date, p_tz text) returns timestamptz

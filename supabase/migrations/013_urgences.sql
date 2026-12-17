@@ -45,16 +45,11 @@ language sql stable as $$
           + make_interval(mins => floor(public._event_rand(p_owner, p_day, 'slot') * 780)::int)) at time zone p_tz
 $$;
 
--- Les urgences possibles pour une espèce. Seules celles déjà mises en scène dans l'app sont proposées
--- (une migration suivante redéfinit cette fonction quand une nouvelle urgence est prête).
+-- Les urgences possibles pour une espèce. Seules celles déjà mises en scène dans l'app sont proposées :
+-- aucune pour l'instant (sinon l'urgence serait vue sans pouvoir être réglée : -25). Une migration
+-- suivante redéfinit cette fonction quand une urgence est prête (014 : l'averse du capybara…).
 create or replace function public._event_kinds(p_species text, p_has_toy boolean, p_lessons int) returns text[]
-language sql immutable as $$
-  select case p_species
-    when 'capybara' then array['rain']
-    when 'chat'     then array['curtain']
-    when 'chien'    then array['wasps']
-    else array[]::text[] end
-$$;
+language sql immutable as $$ select array[]::text[] $$;
 
 -- Crée l'urgence du jour si son heure est passée (rien si déjà créée, jour sans, ou animal arrivé après)
 create or replace function public._spawn_event(p_owner uuid) returns void
