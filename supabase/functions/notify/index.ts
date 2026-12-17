@@ -1,7 +1,7 @@
 // ============================================================
 //  Edge Function `notify` : envoie les notifications Web Push de Capy.
-//  Étape 1 : { kind: "test" } envoie une notification à tous les appareils de l'appelant
-//  (pour vérifier toute la chaîne : abonnement, clés VAPID, service worker, iPhone).
+//  { kind: "test" } : une notification à tous les appareils de l'appelant (dépannage seulement,
+//  plus de bouton dans l'app : à appeler avec le jeton d'un utilisateur connecté).
 //  Secrets à définir (Edge Functions → Secrets) : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (dans .env).
 //  SUPABASE_URL et les clés Supabase sont fournies d'office. Garder « Verify JWT » activé.
 // ============================================================

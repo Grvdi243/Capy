@@ -3,7 +3,7 @@ import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, MessageCircleHeart, MessageCircleOff, Volume2, VolumeX, X } from 'lucide-react'
-import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported, sendTestPush } from '../lib/push'
+import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
 import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
 import { useApp } from '../app/context'
@@ -185,7 +185,7 @@ function SfxRow() {
 // Notifications (src/lib/push.ts) : interrupteur de cet appareil. Sur iPhone dans Safari, l'explication
 // pour ajouter Capy à l'écran d'accueil (seul moyen d'avoir les notifications sur iOS).
 function NotifyRow() {
-  const { t, lang, toast, fail } = useApp()
+  const { t, lang, fail } = useApp()
   const [on, setOn] = useState(pushEnabled)
   const [busy, setBusy] = useState(false)
   const [denied, setDenied] = useState(pushDenied)
@@ -196,12 +196,8 @@ function NotifyRow() {
     const done = on ? disablePush().then(() => false) : enablePush(lang) // permission demandée tout de suite (geste)
     done.then(v => { setOn(v); setDenied(pushDenied()) }, fail).finally(() => setBusy(false))
   }
-  const test = () => {
-    setBusy(true)
-    sendTestPush().then(r => toast(r.sent ? t.notifyTestSent : t.notifyTestNone), fail).finally(() => setBusy(false))
-  }
   return (
-    <div className={cx(s.drawerRow, s.volumeRow)}>
+    <div className={cx(s.drawerRow, hint && s.volumeRow)}>
       <div className={s.volumeHead}>
         <span>{t.notify}</span>
         {!hint && (
@@ -211,7 +207,6 @@ function NotifyRow() {
         )}
       </div>
       {hint && <p className={s.drawerHint}>{hint}</p>}
-      {on && !hint && <button className={s.drawerLink} onClick={test} disabled={busy}>{t.notifyTest}</button>}
     </div>
   )
 }

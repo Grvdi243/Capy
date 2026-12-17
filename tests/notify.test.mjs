@@ -19,3 +19,7 @@ test("messageFor : la langue demandée, le français sinon, et le tag de la sort
   assert.equal(messageFor("test", "fr").tag, "test");
   assert.throws(() => messageFor("inconnue", "fr"));
 });
+
+test("le titre ne répète pas « Capy » (iOS ajoute déjà « from Capy » dessous)", () => {
+  for (const byLang of Object.values(TEXTS)) for (const m of Object.values(byLang)) assert.doesNotMatch(m.title, /capy/i);
+});

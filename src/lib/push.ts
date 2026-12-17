@@ -3,7 +3,7 @@
 // iPhone : seulement si Capy est ajouté à l'écran d'accueil (iOS 16.4+), et la permission
 // doit être demandée au toucher (pas d'attente avant Notification.requestPermission).
 import { VAPID_PUBLIC_KEY } from '../../config.js'
-import { api, supabase } from './supabase'
+import { api } from './supabase'
 import type { Lang } from './i18n'
 
 const KEY = 'notify' // '1' : l'utilisateur les a activées sur cet appareil
@@ -57,11 +57,4 @@ export async function disablePush() {
 // À chaque ouverture : iOS peut perdre l'abonnement, et la langue ou le fuseau ont pu changer
 export function refreshPush(lang: Lang) {
   if (pushEnabled()) subscribe(lang).catch(() => {})
-}
-
-// Étape 1 : « envoie-moi une notification » pour vérifier toute la chaîne
-export async function sendTestPush() {
-  const { data, error } = await supabase.functions.invoke('notify', { body: { kind: 'test' } })
-  if (error) throw error
-  return data as { sent: number }
 }

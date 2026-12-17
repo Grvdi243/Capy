@@ -104,7 +104,6 @@ const fr = {
   notifyInstall: "Sur iPhone : touche Partager, puis « Sur l'écran d'accueil », et ouvre Capy depuis l'icône.",
   notifyDenied: 'Notifications bloquées : Réglages du téléphone → Capy → Notifications.',
   notifyUnsupported: 'Pas disponibles sur ce navigateur.',
-  notifyTest: 'Envoyer un essai', notifyTestSent: 'Essai envoyé : regarde ton téléphone !', notifyTestNone: "Aucun appareil abonné pour l'instant.",
   // Farces et gentillesses (Espionner)
   tokens: (n: number) => `${n} jeton${n > 1 ? 's' : ''}`,
   tokensLeft: (n: number) => (n > 1 ? `${n} jetons` : n === 1 ? '1 jeton' : 'Plus de jeton'),
@@ -276,7 +275,6 @@ const es: Texts = {
   notifyInstall: 'En iPhone: toca Compartir, luego « Agregar a inicio », y abre Capy desde el ícono.',
   notifyDenied: 'Notificaciones bloqueadas: Ajustes del teléfono → Capy → Notificaciones.',
   notifyUnsupported: 'No disponibles en este navegador.',
-  notifyTest: 'Enviar una prueba', notifyTestSent: '¡Prueba enviada: mira tu teléfono!', notifyTestNone: 'Ningún dispositivo suscrito por ahora.',
   tokens: n => `${n} ficha${n > 1 ? 's' : ''}`,
   tokensLeft: n => (n > 1 ? `${n} fichas` : n === 1 ? '1 ficha' : 'Sin fichas'),
   noTokens: 'Sin fichas: aprueba una lección para ganar una.',
