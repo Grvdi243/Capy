@@ -2,7 +2,7 @@
 //  La « vie » de l'animal dans sa pièce, sans 3D ni DOM (testée par node --test).
 //  - où il peut marcher : carte des points plats du décor (sans les jouets posés)
 //  - quoi faire ensuite : se balader, se coucher (ou dormir), s'asseoir, renifler, regarder autour, jouer,
-//    partir hors du cadre un moment (« roam »), selon son humeur
+//    partir hors du cadre un moment (« roam »), selon son humeur, son énergie et l'heure (sa « vraie vie »)
 // ============================================================
 
 const TAU = Math.PI * 2;
@@ -85,7 +85,9 @@ export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "
 
 // Poids de chaque activité selon l'humeur : triste → se couche ; heureux → joue et se balade.
 // canRoam : il peut sortir du cadre (seulement son propre animal, qu'on peut rappeler)
-export function actionWeights({ hunger, love }, { hasToys = true, calm = false, canRoam = false } = {}) {
+// energy (0 à 1) : fatigué, il se couche (et s'endort) ; reposé, il joue et se balade.
+// night : la nuit (heure de l'appareil, isNight), il dort beaucoup plus.
+export function actionWeights({ hunger, love }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false } = {}) {
   const sad = hunger < 35 || love < 35;
   const happy = hunger > 75 && love > 75;
   const w = sad
@@ -93,6 +95,9 @@ export function actionWeights({ hunger, love }, { hasToys = true, calm = false, 
     : happy
       ? { walk: 4, lie: 1, sit: 1.5, sniff: 1, look: 1, play: 4, idle: 1, roam: 1 }
       : { walk: 4, lie: 2, sit: 2, sniff: 2, look: 2, play: 2, idle: 2, roam: 0.8 };
+  if (energy < 0.3) { w.lie *= 4; w.play *= 0.15; w.walk *= 0.4; w.roam *= 0.3; }        // fatigué
+  else if (energy > 0.75) { w.lie *= 0.35; w.play *= 1.8; w.walk *= 1.4; w.roam *= 1.3; } // plein d'énergie
+  if (night) { w.lie *= 3; w.play *= 0.4; w.walk *= 0.5; w.roam *= 0.4; }
   if (!hasToys) w.play = 0;
   if (!canRoam) w.roam = 0;
   if (calm) { w.walk = 0; w.play = 0; w.roam = 0; } // mouvements réduits demandés par le système
@@ -107,10 +112,43 @@ export function chooseAction(mood, opts, rnd = Math.random) {
   return "idle";
 }
 
-// Durée (s) d'une activité sur place
+// Durée (s) d'une activité sur place ; nap = une vraie sieste
 export function durationOf(action, rnd = Math.random) {
-  const [min, max] = { lie: [7, 14], sit: [4, 9], sniff: [1.6, 2.6], look: [2, 3.5], idle: [1.5, 3.5], away: [20, 60] }[action] ?? [2, 3];
+  const [min, max] = { lie: [8, 16], nap: [35, 90], sit: [4, 9], sniff: [1.6, 2.6], look: [2, 3.5], idle: [1.5, 3.5], away: [20, 60] }[action] ?? [2, 3];
   return min + rnd() * (max - min);
+}
+
+// La nuit (heure de l'appareil) : de 22 h à 7 h
+export const isNight = (date = new Date()) => date.getHours() >= 22 || date.getHours() < 7;
+
+// Énergie gagnée (+) ou dépensée (−) par seconde selon ce qu'il fait (0 à 1 au total)
+export function energyRate(kind, asleep = false) {
+  if (kind === "lie") return asleep ? 0.012 : 0.004;
+  if (kind === "play" || kind === "chase" || kind === "fetch") return -0.009;
+  if (kind === "walk") return -0.003;
+  return 0.0005; // assis, renifler, regarder : il souffle un peu
+}
+
+// Couché, s'endort-il ? Bien portant : souvent ; fatigué ou la nuit : presque toujours ;
+// triste ou affamé : jamais (il reste couché les yeux ouverts, il montre ce qui ne va pas)
+export function sleepChance({ hunger, love }, energy = 0.7, night = false) {
+  if (hunger < 35 || love < 35) return 0;
+  return energy < 0.3 || night ? 0.95 : 0.6;
+}
+
+// Une balade : 2 à 4 étapes praticables, chacune joignable en ligne droite depuis la précédente
+// (peut être plus courte si la pièce est encombrée ; vide si aucun point n'est joignable)
+export function planStroll(map, from, rnd = Math.random, { min = 1, max = 3.5 } = {}) {
+  const want = 2 + Math.floor(rnd() * 3);
+  const route = [];
+  let at = from;
+  for (let k = 0; k < want; k++) {
+    const p = pickTarget(map, at, rnd, { min, max });
+    if (!p) break;
+    route.push(p);
+    at = p;
+  }
+  return route;
 }
 
 // ---------- Un inconnu le touche (Espionner : ce n'est pas son maître) ----------

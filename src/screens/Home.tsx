@@ -141,7 +141,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} roam onAway={setAway}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} roam memory="mine" onAway={setAway}>
         <div className={s.top}>
           <p className={s.bubble}>{editing ? t.arrangeTitle : away ? t.awayStatus(p.species, p.name) : `${t.myPet(p.species, p.name)} ${mess ? t.sulkInMess : t.status[statusKey(p)]}`}</p>
           {!editing && (

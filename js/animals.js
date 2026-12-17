@@ -31,7 +31,7 @@ import { BACK_Z, backLimit, createRoom } from "./rooms.js";
 import { stepThrown, throwVelocity } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { rigAnimal } from "./rig.js";
-import { buildWalkMap, chooseAction, durationOf, headingTo, pickTarget, shortestAngle, spotNear, strangerReaction } from "./behavior.js";
+import { buildWalkMap, chooseAction, durationOf, energyRate, headingTo, isNight, pickTarget, planStroll, shortestAngle, sleepChance, spotNear, strangerReaction } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
 
@@ -61,6 +61,12 @@ const TOY_SPOTS = [
 ];
 
 const lerp = (a, b, t) => a + (b - a) * t;
+
+// Mémoire de l'animal d'un cadre à l'autre (accueil ↔ agrandi, retour de la boutique ou d'une leçon) :
+// option memory = clé ; au démontage on garde où il est et ce qu'il fait, le cadre suivant reprend là.
+// Au-delà de MEMORY_FRESH secondes, il garde seulement sa place et son cap (l'activité est oubliée).
+const MEMORY = new Map();
+const MEMORY_FRESH = 5 * 60;
 
 // ---------- Le bazar (farce de l'autre, migration 010) : boue et traces de pattes au sol ----------
 const MUD = "#6e4f33"; // --mud de global.css
@@ -104,10 +110,11 @@ function mudMap() {
  * @param {HTMLElement} container
  * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
  *           decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
- *           roam?: boolean, onAway?: (away: boolean) => void, stranger?: boolean }} [options]
+ *           roam?: boolean, onAway?: (away: boolean) => void, stranger?: boolean, memory?: string }} [options]
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
+ * memory : clé de sa mémoire (MEMORY) : il reprend ce qu'il faisait dans le cadre précédent.
  */
-export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false } = {}) {
+export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false, memory = null } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -182,6 +189,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     buildMap();
     act = { kind: "idle", until: clock.getElapsedTime() + 1.5 };
     await Promise.all([placeToys(), placeDecor()]);
+    // Tout est chargé (jouets et déco compris) : il reprend ce qu'il faisait dans le cadre précédent
+    if (id === loadId && pending) restore(pending);
   }
 
   // Carte des endroits plats : les jouets et la déco posés sont réservés
@@ -310,7 +319,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       obj.position.set(x, baseY, z);
       obj.rotation.y = ry;
       world.add(obj);
-      return { obj, baseY, hopAt: -10, spin: ry, fetch: FETCH[sp].includes(names[i]) };
+      return { name: names[i], obj, baseY, hopAt: -10, spin: ry, fetch: FETCH[sp].includes(names[i]) };
     });
     buildMap();
     // Il allait vers un jouet qui n'est plus là, ou marchait sur une place désormais prise (sauf en excursion)
@@ -341,6 +350,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let pile = null;        // portion posée par terre : { obj, t0, y0 }
   let away = false;       // hors du cadre (excursion)
   let hungryOnReturn = false; // on l'a nourri pendant son absence : il mange en arrivant
+  let energy = 0.7;       // 0 épuisé → 1 plein d'énergie : remonte en dormant, baisse en jouant (js/behavior.js)
+  // Instantané du cadre précédent, lu tout de suite (en dev, React monte, démonte et remonte :
+  // tant qu'il n'est pas restauré, on n'en enregistre pas d'autre par-dessus)
+  let pending = memory ? MEMORY.get(memory) ?? null : null;
 
   // ---------- Excursions hors du cadre ----------
   // Demi-largeur visible au sol, à la profondeur de l'animal (dépend du cadre et du zoom)
@@ -376,17 +389,18 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // Où se trouve la caméra, vue de dessus : pour se tourner vers nous
   const camHeading = () => headingTo(pet.position.x, pet.position.z, camera.position.x, camera.position.z);
 
-  // Activité suivante, tirée selon l'humeur
+  // Activité suivante, tirée selon l'humeur, son énergie et l'heure (la nuit, il dort beaucoup)
   function nextAction(t) {
     const from = { x: pet.position.x, z: pet.position.z };
-    const kind = walkMap ? chooseAction(mood, { hasToys: toys.length > 0, calm, canRoam: roam }) : "idle";
+    const night = isNight();
+    const kind = walkMap ? chooseAction(mood, { hasToys: toys.length > 0, calm, canRoam: roam, energy, night }) : "idle";
     if (kind === "roam") { // il part d'un côté du cadre ; il disparaît une fois sorti
       const to = offstage(Math.random() < 0.5 ? -1 : 1);
       return { kind: "walk", to, then: null, trip: "out" };
     }
-    if (kind === "walk") {
-      const to = pickTarget(walkMap, from, Math.random, { min: 1, max: 3.5 });
-      if (to) return { kind: "walk", to, then: null };
+    if (kind === "walk") { // une balade en plusieurs étapes, avec des arrêts pour renifler
+      const route = planStroll(walkMap, from);
+      if (route.length) return stroll(route);
     }
     if (kind === "play") {
       const toy = toys[Math.floor(Math.random() * toys.length)];
@@ -394,20 +408,53 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (to) return { kind: "walk", to, then: toy };
     }
     const still = ["lie", "sit", "sniff", "look"].includes(kind) ? kind : "idle";
-    // Couché, il dort souvent s'il va bien ; triste, il reste couché les yeux ouverts
-    const sleep = still === "lie" && mood.hunger >= 35 && mood.love >= 35 && Math.random() < 0.6;
+    // Couché, il s'endort souvent s'il va bien (presque toujours s'il est fatigué ou la nuit)
+    const sleep = still === "lie" && Math.random() < sleepChance(mood, energy, night);
     // Pour dormir, il va souvent dans son panier (ou son coussin, son hamac…)
     const bed = sleep && Math.random() < 0.8 && decor.find(d => d.use === "bed" && !d.tipped);
     const exit = bed && frontOf(bed);
     if (exit) return { kind: "walk", to: exit, then: null, bed, exit };
-    return { kind: still, until: t + durationOf(still) * (sleep ? 1.6 : 1), from: heading, start: t, sleep };
+    // Sur place, il regarde autour de lui ; de temps en temps seulement, il nous jette un coup d'œil
+    if (still === "idle") return { kind: "idle", until: t + durationOf("idle"), start: t, glance: Math.random() < 0.25 };
+    return { kind: still, until: t + durationOf(sleep ? "nap" : still), from: heading, start: t, sleep };
+  }
+
+  // Balade : l'étape suivante de son itinéraire
+  const stroll = route => ({ kind: "walk", to: route[0], route: route.slice(1), then: null });
+
+  // Une activité est finie : la suite
+  function afterActivity(t) {
+    if (act.kind === "lie" && act.bed) return { kind: "walk", to: act.exit, then: null }; // réveillé dans son panier : il en sort
+    if (act.kind === "lie" && act.sleep) return { kind: "look", until: t + 2.5, from: heading, start: t }; // il se réveille, regarde autour
+    if (act.kind === "play" && act.bouts > 0) return playOn(t);
+    if (act.route?.length) return stroll(act.route);
+    return nextAction(t);
+  }
+
+  // Il joue tout seul : il pousse le petit jouet et lui court après ; un gros jouet, il le retape sur place
+  function playOn(t) {
+    const toy = act.toy, bouts = act.bouts - 1;
+    if (!toy.fetch || calm || toy.carried || held?.toy === toy) {
+      toy.hopAt = t + 0.25;
+      bounceStart = t + 0.12;
+      return { kind: "play", toy, until: t + 1.6, start: t, bouts };
+    }
+    const o = toy.obj.position;
+    const d = Math.hypot(o.x - pet.position.x, o.z - pet.position.z) || 1;
+    // Poussé devant lui, un peu vers le milieu de la pièce (il ne l'envoie pas au bout du monde)
+    const dx = (o.x - pet.position.x) / d - o.x * 0.25, dz = (o.z - pet.position.z) / d - (o.z - PET_Z) * 0.25;
+    const a = (Math.random() - 0.5) * 1.2, speed = 1.6 + Math.random() * 1.2, n = Math.hypot(dx, dz) || 1;
+    const vx = ((dx * Math.cos(a) + dz * Math.sin(a)) / n) * speed, vz = ((dz * Math.cos(a) - dx * Math.sin(a)) / n) * speed;
+    toy.flying = { x: o.x, y: o.y, z: o.z, spin: toy.obj.rotation.y, vx, vy: 1.4, vz };
+    if (!stranger) playSfx("throw", { volume: 0.5 });
+    return { kind: "chase", toy, bouts, until: t + 8, emoted: true };
   }
 
   // Aller jouer avec un jouet (touché, ou choisi par l'animal)
   function goPlay(toy, t) {
     const from = { x: pet.position.x, z: pet.position.z };
     const to = walkMap && spotNear(walkMap, from, { x: toy.obj.position.x, z: toy.obj.position.z });
-    act = to ? { kind: "walk", to, then: toy } : { kind: "play", toy, until: t + 1.4, start: t };
+    act = to ? { kind: "walk", to, then: toy, bouts: 1 } : { kind: "play", toy, until: t + 1.4, start: t, bouts: 0 };
   }
 
   // ---------- Toucher : l'animal se tourne vers nous, un jouet l'attire ----------
@@ -718,7 +765,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           act = { kind: "idle", until: t + 1.5 };
         } else {
           if (act.kind === "playdead") { bounceStart = t; emotes.show("bang", 0.9, t); }
-          act = act.kind === "lie" && act.bed ? { kind: "walk", to: act.exit, then: null } : nextAction(t);
+          act = afterActivity(t);
         }
       }
 
@@ -769,16 +816,20 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           hungryOnReturn = false;
           serveMeal(t);
         } else if (dist < 0.04 && act.bed) {     // devant son panier : il s'y installe pour dormir
-          act = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + durationOf("lie") * 1.8, start: t };
+          act = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + durationOf("nap"), start: t };
         } else if (dist < 0.04 && act.bowl) {    // devant sa gamelle : il mange
           const c = act.bowl.box.getCenter(new THREE.Vector3());
           act = { kind: "eat", face: c, start: t + 0.3, until: t + 4, emoted: true };
           mealSound(0);
         } else if (dist < 0.04) {
-          act = act.then
-            ? { kind: "play", toy: act.then, until: t + 1.6, start: t }
-            : { kind: "idle", until: t + 1 + Math.random() * 1.5 };
-          if (act.kind === "play") { act.toy.hopAt = t + 0.25; bounceStart = t + 0.12; }
+          const { then, route, bouts } = act;
+          if (then) { // au jouet : une partie de 2 à 4 manches (une seule s'il est venu parce qu'on l'a touché)
+            act = { kind: "play", toy: then, until: t + 1.6, start: t, bouts: bouts ?? 2 + Math.floor(Math.random() * 3) };
+            then.hopAt = t + 0.25;
+            bounceStart = t + 0.12;
+          } else if (route?.length) { // en balade : il renifle parfois avant l'étape suivante
+            act = Math.random() < 0.45 ? { kind: "sniff", until: t + durationOf("sniff"), start: t, route } : stroll(route);
+          } else act = { kind: "idle", until: t + 1 + Math.random() * 1.5, start: t };
         }
       } else if (act.kind === "fetch") {
         // Il court vers le jouet (même en vol, même hors du cadre), le prend, puis le rapporte devant nous
@@ -811,6 +862,23 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           emotes.show("heart", 1.6, t);
           playSfx(`hello_${shownSpecies}`);
           bounceStart = t + 0.1;
+        }
+      } else if (act.kind === "chase") { // il court après le jouet qu'il vient de pousser
+        const o = act.toy.obj.position;
+        const dx = o.x - pet.position.x, dz = o.z - pet.position.z, dist = Math.hypot(dx, dz);
+        const reach = 0.75 * shownGrowth;
+        want = headingTo(pet.position.x, pet.position.z, o.x, o.z);
+        if (dist > reach && Math.abs(shortestAngle(heading, want)) < 0.6) {
+          const step = Math.min(dist - reach * 0.9, 1.3 * dt);
+          pet.position.x += (dx / (dist || 1)) * step;
+          pet.position.z += (dz / (dist || 1)) * step;
+          moving = step > 0;
+          gait += step * 11;
+        }
+        if (dist <= reach && !act.toy.flying) { // rattrapé : il bondit dessus, manche suivante
+          act = { kind: "play", toy: act.toy, until: t + 1.6, start: t, bouts: act.bouts };
+          act.toy.hopAt = t + 0.25;
+          bounceStart = t + 0.12;
         }
       } else if (act.kind === "watch") {
         want = headingTo(pet.position.x, pet.position.z, act.toy.obj.position.x, act.toy.obj.position.z);
@@ -860,11 +928,14 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "spin") {
         heading += dt * 13;
         want = heading;
-      } else { // idle : se tourne à moitié vers nous, la tête fait le reste
+      } else if (act.glance) { // idle : un coup d'œil vers nous (se tourne à moitié, la tête fait le reste)
         want = heading + shortestAngle(heading, camHeading()) * 0.4;
         yaw = Math.max(-0.6, Math.min(0.6, shortestAngle(heading, camHeading()) * 0.6));
+      } else { // idle : il regarde autour de lui, dans sa vie, sans se tourner vers nous
+        yaw = Math.sin(t * 0.8) * 0.4;
       }
       heading += shortestAngle(heading, want) * Math.min(1, dt * 5);
+      energy = Math.min(1, Math.max(0, energy + energyRate(act.kind, Boolean(act.sleep) && sleeping > 0.5) * dt));
       lying = lerp(lying, lieTarget, Math.min(1, dt * (lieTarget ? 2 : 4)));
       sitting = lerp(sitting, sitTarget, Math.min(1, dt * (sitTarget ? 2.5 : 4)));
       sleeping = lerp(sleeping, sleepTarget, Math.min(1, dt * (sleepTarget ? 0.8 : 4)));
@@ -887,7 +958,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       pet.scale.set(sxz * puff, sy * (1 + (puff - 1) * 0.5), sxz * puff);
       pet.rotation.y = heading;
       // Squelette : pattes, tête, queue (la queue bat s'il est heureux ou qu'on le caresse)
-      const excited = act.kind === "watch" || act.kind === "fetch";
+      const excited = act.kind === "watch" || act.kind === "fetch" || act.kind === "chase" || act.kind === "play";
       const wag = happy || petting || excited ? Math.sin(t * 9) * 0.5 : Math.sin(t * 1.6) * 0.15;
       rig?.pose({ lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait, headYaw, headPitch, tail: wag });
       // Tête penchée, comme un chiot curieux, quand il nous regarde
@@ -920,7 +991,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         toy.obj.position.set(f.x, f.y, f.z);
         toy.obj.rotation.set(f.spin, toy.spin, 0);
         if (falling < -1.2 && f.vy > 0) playSfx("bounce", { volume: Math.min(1, -falling / 6) });
-        if (rest) { toy.flying = null; toy.obj.rotation.set(0, toy.spin, 0); toy.baseY = floorY; }
+        if (rest) { toy.flying = null; toy.obj.rotation.set(0, toy.spin, 0); toy.baseY = floorY; buildMap(); } // sa nouvelle place est réservée
         continue;
       }
       if (toy.carried && pet) {        // dans la gueule de l'animal, devant sa tête
@@ -950,6 +1021,71 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     renderer.render(scene, camera);
   };
   renderer.setAnimationLoop(loop);
+
+  // ---------- Mémoire : reprendre là où il en était (voir MEMORY) ----------
+  // Temps enregistrés en durées restantes (l'horloge du cadre suivant repart de 0) ;
+  // déco et jouets par leur id / nom (les objets 3D sont recréés). Repas, lancer, réactions : oubliés.
+  function snapshot() {
+    const t = clock.getElapsedTime(), a = act;
+    const left = a.until !== undefined ? a.until - t : 0;
+    let s = null;
+    if (a.kind === "away") s = { kind: "away", left };
+    else if (a.kind === "walk" && !a.bowl && !a.stranger && !a.flee) s = { kind: "walk", to: a.to, route: a.route, trip: a.trip, toy: a.then?.name ?? null, bouts: a.bouts, bed: a.bed?.id ?? null, exit: a.exit };
+    else if (a.kind === "lie" && !a.stranger) s = { kind: "lie", left, sleep: a.sleep, bed: a.bed?.id ?? null, exit: a.exit };
+    else if (["sit", "sniff", "look", "idle"].includes(a.kind)) s = { kind: a.kind, left, route: a.route, glance: a.glance };
+    else if (a.kind === "play") s = { kind: "play", left, toy: a.toy?.name, bouts: a.bouts };
+    return {
+      species: shownSpecies, savedAt: performance.now() / 1000, x: pet.position.x, z: pet.position.z,
+      heading, lying, sitting, sleeping, followX, energy, act: s,
+      toys: toys.filter(o => !o.flying && !o.carried).map(o => ({ name: o.name, x: o.obj.position.x, z: o.obj.position.z, spin: o.spin })),
+    };
+  }
+  function restore(m) {
+    pending = null;
+    if (!pet || m.species !== shownSpecies) return;
+    const t = clock.getElapsedTime();
+    const gap = performance.now() / 1000 - m.savedAt;
+    const fresh = gap < MEMORY_FRESH;
+    energy = fresh ? m.energy : lerp(m.energy, 0.75, Math.min(1, gap / 1800)); // longtemps après : il s'est reposé
+    for (const s of m.toys) { // les jouets restent où il les a poussés
+      const toy = toys.find(o => o.name === s.name);
+      if (!toy) continue;
+      toy.obj.position.set(s.x, floorY, s.z);
+      toy.baseY = floorY;
+      toy.spin = s.spin;
+      toy.obj.rotation.set(0, s.spin, 0);
+    }
+    buildMap();
+    pet.position.x = m.x;
+    pet.position.z = m.z;
+    heading = m.heading;
+    followX = m.followX; // la caméra ne glisse pas depuis le centre
+    const a = m.act;
+    if (!fresh || !a) { act = { kind: "idle", until: t + 0.5, start: t }; return; }
+    lying = m.lying; sitting = m.sitting; sleeping = m.sleeping; // posture telle quelle : pas de « debout puis recouché »
+    const left = (a.left ?? 0) - gap;
+    const toy = a.toy ? toys.find(o => o.name === a.toy) : null;
+    const bed = a.bed ? decor.find(d => d.id === a.bed && !d.tipped) : null;
+    if (a.kind === "away") {
+      if (left > 0) { act = { kind: "away", until: t + left }; pet.visible = shadow.visible = false; setAway(true); }
+      else comeBack(t);
+    } else if (a.kind === "walk") {
+      if (a.trip === "out") act = { kind: "walk", to: offstage(Math.sign(a.to.x) || 1), then: null, trip: "out" }; // hors de CE cadre
+      else if (a.trip === "back") act = { kind: "walk", to: a.to, then: null, trip: "back" };
+      else if (a.bed) act = bed ? { kind: "walk", to: a.exit, then: null, bed, exit: a.exit } : nextAction(t);
+      else if (a.toy) act = toy ? { kind: "walk", to: a.to, then: toy, bouts: a.bouts } : nextAction(t);
+      else act = { kind: "walk", to: a.to, then: null, route: a.route };
+    } else if (a.kind === "lie") {
+      if (a.bed && !bed) { lying = sleeping = 0; act = nextAction(t); }
+      else if (left > 0) act = { kind: "lie", sleep: a.sleep, bed, exit: a.exit, until: t + left, start: t, from: heading };
+      else act = bed ? { kind: "walk", to: a.exit, then: null } : { kind: "look", until: t + 2.5, from: heading, start: t };
+    } else if (a.kind === "play") {
+      act = toy && left > -3 ? { kind: "play", toy, until: t + Math.max(0.5, left), start: t, bouts: a.bouts ?? 0 } : nextAction(t);
+    } else { // assis, renifle, regarde, sur place
+      act = left > 0 ? { kind: a.kind, until: t + left, start: t, from: heading, route: a.route, glance: a.glance }
+        : a.route?.length ? stroll(a.route) : nextAction(t);
+    }
+  }
 
   return {
     setMood(next) { mood = { ...mood, ...next }; },
@@ -994,6 +1130,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     setPaused(p) { renderer.setAnimationLoop(p ? null : loop); },
     // Libère tout quand l'écran disparaît (l'iPhone limite le nombre de contextes WebGL)
     dispose() {
+      if (memory && pet && !pending) MEMORY.set(memory, snapshot()); // pas encore restauré : on garde l'ancien
       loadId++;
       renderer.setAnimationLoop(null);
       observer.disconnect();

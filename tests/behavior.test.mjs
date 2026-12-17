@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shortestAngle, headingTo, buildWalkMap, clearPath, pickTarget, spotNear, actionWeights, chooseAction } from "../js/behavior.js";
+import { shortestAngle, headingTo, buildWalkMap, clearPath, pickTarget, spotNear, actionWeights, chooseAction, energyRate, isNight, sleepChance, planStroll, durationOf } from "../js/behavior.js";
 
 // Diorama de test : sol plat à 0.3, un rocher haut centré en (1, 0) de rayon 0.4
 const rock = (x, z) => Math.hypot(x - 1, z) < 0.4;
@@ -114,4 +114,51 @@ test("un inconnu le touche : mouvements réduits = il ne se déplace pas ; re-to
   for (let i = 0; i < 100; i++) assert.ok(["hiss", "snub", "accept"].includes(strangerReaction({ calm: true })));
   assert.equal(strangerReaction({ poked: true }), "flee");
   assert.notEqual(strangerReaction({ poked: true, calm: true }), "flee");
+});
+
+// ---------- Sa vraie vie : énergie, nuit, siestes, balades ----------
+test("énergie : fatigué, il se couche plus et joue moins ; reposé, l'inverse", () => {
+  const mood = { hunger: 70, love: 70 };
+  const tired = actionWeights(mood, { energy: 0.15 }), rested = actionWeights(mood, { energy: 0.95 });
+  assert.ok(tired.lie > rested.lie * 3);
+  assert.ok(rested.play > tired.play * 3);
+  assert.ok(rested.walk > tired.walk);
+});
+
+test("la nuit, il dort beaucoup plus", () => {
+  const mood = { hunger: 70, love: 70 };
+  assert.ok(actionWeights(mood, { night: true }).lie > actionWeights(mood).lie * 2);
+  assert.equal(isNight(new Date(2026, 11, 17, 23)), true);
+  assert.equal(isNight(new Date(2026, 11, 17, 3)), true);
+  assert.equal(isNight(new Date(2026, 11, 17, 15)), false);
+});
+
+test("énergie : dormir la remonte, jouer la vide le plus vite", () => {
+  assert.ok(energyRate("lie", true) > energyRate("lie", false));
+  assert.ok(energyRate("lie", false) > 0);
+  assert.ok(energyRate("play") < energyRate("walk"));
+  assert.ok(energyRate("walk") < 0);
+  // Une sieste complète (≥ 35 s) remonte une bonne part ; ~1 min de jeu fatigue nettement
+  assert.ok(energyRate("lie", true) * 35 >= 0.3);
+  assert.ok(energyRate("play") * 60 <= -0.4);
+});
+
+test("sieste : couché et bien portant, il s'endort ; fatigué ou la nuit, presque toujours ; triste, jamais", () => {
+  const ok = { hunger: 70, love: 70 };
+  assert.ok(sleepChance(ok, 0.7, false) >= 0.5);
+  assert.ok(sleepChance(ok, 0.15, false) >= 0.9);
+  assert.ok(sleepChance(ok, 0.7, true) >= 0.9);
+  assert.equal(sleepChance({ hunger: 20, love: 70 }, 0.1, true), 0);
+  assert.ok(durationOf("nap", () => 0) >= 30, "une vraie sieste, pas quelques secondes");
+});
+
+test("balade : 2 à 4 étapes praticables, chacune joignable depuis la précédente", () => {
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(3);
+  for (let k = 0; k < 30; k++) {
+    const from = { x: -1, z: 0.5 };
+    const route = planStroll(map, from, rnd);
+    assert.ok(route.length >= 1 && route.length <= 4, `${route.length} étapes`);
+    let prev = from;
+    for (const p of route) { assert.ok(map.walkable(p.x, p.z)); assert.ok(clearPath(map, prev, p)); prev = p; }
+  }
 });

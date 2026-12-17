@@ -34,12 +34,13 @@ interface Props {
   onAway?: (away: boolean) => void
   mess?: { item: string | null } | null // le bazar (farce de l'autre) : boue + cette déco renversée
   stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
+  memory?: string // clé de sa mémoire : d'un cadre à l'autre (agrandi, réduit…), il reprend ce qu'il faisait
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, className, children, ref }: Props) {
+export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -56,6 +57,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
       zoom,
       roam,
       stranger,
+      memory,
       onAway: (away: boolean) => awayRef.current?.(away),
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,
     })
