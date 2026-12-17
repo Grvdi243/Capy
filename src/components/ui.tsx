@@ -197,7 +197,7 @@ function NotifyRow() {
     done.then(v => { setOn(v); setDenied(pushDenied()) }, fail).finally(() => setBusy(false))
   }
   return (
-    <div className={cx(s.drawerRow, hint && s.volumeRow)}>
+    <div className={cx(s.drawerRow, s.volumeRow)}>
       <div className={s.volumeHead}>
         <span>{t.notify}</span>
         {!hint && (
