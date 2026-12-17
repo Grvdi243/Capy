@@ -23,6 +23,14 @@ Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le 
 - ✅ L'animal de l'autre vient **narguer** pendant une leçon quand on se trompe (17/12/2026) : il surgit dans un coin, rit ou remue le derrière, puis repart. Il éclate de rire (4 rires découpés dans « Bruitage Rire funny #08 ») ou lâche un « fahhh ». Plus tard peut-être : le voir aussi pendant le duel.
 - Plus tard (reporté le 16/12/2026) : **Cacher un jouet** (un jouet disparaît jusqu'à un mini-quiz) et **Réparer à sa place** (réparer le bazar de l'autre).
 
+## 🚨 Urgences (en cours, conçu le 18/12/2026)
+Des événements inattendus où il faut agir vite : averse sur la berge, chat coincé en haut du rideau, guêpes autour du chien, jouet perdu… Réglés tantôt par un geste dans la scène, tantôt par un petit jeu d'adresse, tantôt par un exercice. Conception : `docs/superpowers/specs/2026-12-18-urgences-design.md`.
+- ✅ Étape 1 (18/12/2026) : serveur (`migrations/013_urgences.sql`, testé sous PGlite), fuseau envoyé par l'app, urgences ratées dans « Pendant ton absence ».
+- Étape 2 : l'averse (capybara) mise en scène, bulle et compte à rebours sur l'accueil, Espionner.
+- Étape 3 : le rideau (chat). Étape 4 : les guêpes (chien).
+- Étape 5 : les autres, une par une (caïman, pelote, évasion, jouets perdus avec exercice).
+- Étape 6 (avec l'étape 3 des notifications) : prévenir au début, fenêtre ramenée à 1 h, bouton « Prévenir » chez l'autre.
+
 ## 1. 🛍️ La boutique et le lieu de vie à remplir (conçu le 15/12/2026)
 - **Conception validée** : `docs/superpowers/specs/2026-12-15-lieu-de-vie-boutique-design.md`. On reçoit l'animal en cadeau dans un lieu vide ; meubles, jouets et nourriture s'achètent ; le lieu reflète le niveau.
 - Étapes : 1. nourriture achetée → 2. boutique et inventaire → 3. lieux vides, meubles 3D à l'échelle, arrivée en cadeau → 4. déplacement à la Sims → 5. objets rares par exploits.

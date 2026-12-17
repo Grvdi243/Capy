@@ -271,6 +271,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Notifications : à chaque ouverture (connecté), reprendre l'abonnement de cet appareil (iOS peut le perdre)
   const hasMe = Boolean(state?.me)
   useEffect(() => { if (hasMe) refreshPush(lang) }, [hasMe, lang])
+  // Urgences : l'heure de l'urgence du jour est celle de mon fuseau (migration 013 ; sans elle, l'appel échoue en silence)
+  useEffect(() => {
+    if (hasMe) api.setTz(Intl.DateTimeFormat().resolvedOptions().timeZone).catch(() => {})
+  }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
     state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,

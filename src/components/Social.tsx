@@ -1,11 +1,12 @@
 // Farces et gentillesses, côté de celui qui les reçoit (migration 010) :
 //  - RepairSheet : ranger le bazar, par un mini-quiz (3 phrases à reconstruire, prises dans ses
 //    leçons réussies, comme le duel) ou en payant des pièces ;
-//  - NewsSheet : « Pendant ton absence » (farce subie ou bloquée, fin de mes farces, cadeau reçu) ;
+//  - NewsSheet : « Pendant ton absence » (farce subie ou bloquée, fin de mes farces, cadeau reçu,
+//    urgence ratée : migration 013, `event_news`) ;
 //  - ShieldChip : le bouclier (actif si une leçon a été réussie dans les 24 h).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { Footprints, Gift, Shield, ShieldCheck, ShieldOff, Sparkles } from 'lucide-react'
+import { Bug, CloudRain, Footprints, Gift, Shield, ShieldCheck, ShieldOff, Siren, Sparkles } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api, REPAIR_COINS } from '../lib/supabase'
 import type { GameState, SocialNews } from '../lib/types'
@@ -100,17 +101,21 @@ function RepairBody({ onClose }: { onClose: () => void }) {
 
 // ---------------- Pendant ton absence ----------------
 const NEWS_ICON = { mess: Footprints, blocked: ShieldCheck, mess_end: Sparkles, gift: Gift } as const
+const EVENT_ICON: Record<string, typeof Siren> = { rain: CloudRain, wasps: Bug }
 
 export function NewsSheet({ open }: { open: boolean }) {
   const { t, state, route, fail } = useApp()
   const news = state!.social?.news ?? []
+  const missed = state!.event_news ?? []
   const partner = state!.partner?.name ?? ''
+  const myPet = state!.my_pet
   const [closing, setClosing] = useState(false)
-  const shown = open && news.length > 0 && !closing
+  const shown = open && news.length + missed.length > 0 && !closing
   // Un bruitage à l'ouverture, selon la nouvelle la plus marquante
   const first = news.find(n => n.type === 'mess') ?? news[0]
   useEffect(() => {
-    if (!shown || !first) return
+    if (!shown) return
+    if (!first) { playSfx('bad'); return }
     playSfx(first.type === 'mess' ? 'splash' : first.type === 'gift' ? 'coins' : first.type === 'blocked' ? 'good' : 'invite')
   }, [shown]) // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => {
@@ -131,6 +136,15 @@ export function NewsSheet({ open }: { open: boolean }) {
             <li key={i} className={cx(s.newsItem, s[n.type])}>
               <span className={s.newsIcon}><Icon size={20} strokeWidth={2.5} aria-hidden /></span>
               {line(n)}
+            </li>
+          )
+        })}
+        {myPet && missed.map((n, i) => {
+          const Icon = EVENT_ICON[n.kind] ?? Siren
+          return (
+            <li key={`e${i}`} className={cx(s.newsItem, s.mess)}>
+              <span className={s.newsIcon}><Icon size={20} strokeWidth={2.5} aria-hidden /></span>
+              {t.eventMissed(n.kind, t.myPet(myPet.species, myPet.name), n.penalty >= 25)}
             </li>
           )
         })}

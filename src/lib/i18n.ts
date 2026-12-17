@@ -157,6 +157,10 @@ const fr = {
       : how === 'coins' ? `${p} a payé pour ranger le bazar que tu avais mis.` : `Le bazar chez ${p} s'est rangé tout seul.`),
     gift: (p: string, n: number) => `${p} t'a offert ${n} portion${n > 1 ? 's' : ''} à manger !`,
   },
+  // Urgence ratée (migration 013) : pet = son nom ou « Ton chat » ; sulk = vue mais pas réglée (-25)
+  eventMissed: (kind: string, pet: string, sulk: boolean) =>
+    `${pet} ${({ rain: "a pris l'averse sans abri", curtain: 'est resté coincé en haut du rideau',
+      wasps: "s'est fait piquer par les guêpes" } as Record<string, string>)[kind] ?? "a eu un souci sans toi"}.${sulk ? " Il t'en veut un peu." : ''}`,
   enlarge: 'Agrandir', shrink: 'Réduire',
   hello: (n: string) => `Salut ${n} !`,
   feedPet: 'Nourrir', shop: 'Boutique',
@@ -327,6 +331,9 @@ const es: Texts = {
       : how === 'coins' ? `${p} pagó para ordenar su casa.` : `La casa de ${p} se ordenó sola.`),
     gift: (p, n) => `¡${p} te regaló ${n} porción${n > 1 ? 'es' : ''} de comida!`,
   },
+  eventMissed: (kind, pet, sulk) =>
+    `${pet} ${({ rain: 'se mojó bajo el aguacero', curtain: 'se quedó atrapado en lo alto de la cortina',
+      wasps: 'recibió picaduras de avispas' } as Record<string, string>)[kind] ?? 'tuvo un problema sin ti'}.${sulk ? ' Está un poco resentido.' : ''}`,
   enlarge: 'Ampliar', shrink: 'Reducir',
   hello: n => `¡Hola, ${n}!`,
   feedPet: 'Alimentar', shop: 'Tienda',

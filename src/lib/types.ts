@@ -73,7 +73,15 @@ export interface GameState {
   partner_items?: (string | PlacedItem)[] // jouets et déco de l'autre (005, avec leur place depuis 006)
   shop?: ShopItem[]
   social?: Social | null // farces et gentillesses (migration 010) ; null tant qu'on n'est pas relié
+  event?: PetEvent | null // mon urgence en cours (migration 013)
+  partner_event?: { kind: EventKind; deadline: string } | null // celle de l'autre (Espionner)
+  event_news?: EventNews[] // urgences ratées pas encore vues (« Pendant ton absence »)
 }
+
+// Urgences (migration 013) : une par jour au plus, 3 h pour agir (au moins 30 min une fois vue)
+export type EventKind = 'rain' | 'croc' | 'river_toy' | 'curtain' | 'yarn' | 'sofa_toy' | 'wasps' | 'escape' | 'buried_toy'
+export interface PetEvent { id: string; kind: EventKind; started_at: string; deadline: string }
+export interface EventNews { kind: EventKind; penalty: number; at: string }
 
 // Farces et gentillesses entre vous deux (migration 010)
 export interface Social {
