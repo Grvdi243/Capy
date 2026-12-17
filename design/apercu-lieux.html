@@ -2,7 +2,8 @@
 <!-- Aperçu des lieux de vie (js/rooms.js) et du terrain du duel (js/arena.js), au format téléphone.
      Outil de dev : npm run dev → /Capy/design/apercu-lieux.html
      ?duel=chat,capybara : les deux animaux du duel (moi, l'autre)
-     ?urgence=rain : l'averse sur la berge (cadres du capybara ; toucher le palmier l'abrite) -->
+     ?urgence=rain : l'averse sur la berge (cadres du capybara ; toucher le palmier l'abrite)
+     ?urgence=curtain&grand=chat : le chat coincé en haut du rideau (glisser le coussin sous lui) -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -35,7 +36,8 @@
     const urgence = q.get('urgence')
     // Urgence : seulement pour l'espèce concernée ; touchable (onStroke) pour essayer le geste
     const withUrgency = (a, species) => {
-      if (urgence === 'rain' && species === 'capybara') a.setUrgency('rain', { onDone: () => { document.title = 'abrité'; console.log('urgence réglée') } })
+      const of = { rain: 'capybara', curtain: 'chat', wasps: 'chien' }
+      if (urgence && of[urgence] === species) a.setUrgency(urgence, { onDone: () => { document.title = 'réglée'; console.log('urgence réglée') } })
       return a
     }
     window.scenes = {}

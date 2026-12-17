@@ -14,6 +14,7 @@
 //  compte ni pour la hauteur du sol (groundAt) ni pour les touchers, et reste hors de la zone de marche.
 //  Sur la berge, un palmier de notre côté (PALM) : l'abri du capybara quand il pleut (urgence « averse »,
 //  js/urgences.js) ; userData.shelter = { x, z, r, spot } (tronc à éviter, place à l'abri sous les palmes).
+//  Dans le salon, userData.perch (PERCH) : le rideau où le chat reste coincé (urgence « rideau »).
 //  API : createRoom(species) → THREE.Group (userData.fog, userData.tick(t) pour l'eau et l'écume) ;
 //        createField() → le terrain du duel (js/arena.js). Les textures sont partagées.
 // ============================================================
@@ -461,6 +462,9 @@ function clouds(g, list) {
 // ---------- Le palmier de la berge : tronc annelé qui penche vers le milieu, palmes qui retombent ----------
 // Tronc à (x, z) ; ses palmes couvrent `spot`, où le capybara s'abrite de l'averse.
 export const PALM = { x: 2.6, z: -1.5, r: 0.45, spot: { x: 1.75, z: -0.85 } };
+// Le salon : le rideau intérieur de la fenêtre de droite, où le chat reste coincé (urgence « rideau ») ;
+// y = hauteur de ses pattes arrière ; cushion = où le coussin attend, spot = où le poser (sous lui)
+export const PERCH = { x: 1.62, y: 1.9, z: BACK_Z + 0.3, cushion: { x: -1.6, z: 1.2 }, spot: { x: 1.4, z: BACK_Z + 1.55 } };
 const PALM_GREENS = ["#4c9a52", "#3f8648"];
 function palmTree() {
   const g = new THREE.Group();
@@ -567,6 +571,7 @@ const BUILD = {
       patch.rotation.z = x > 0 ? -0.25 : 0.25; // la lumière entre de biais
       g.add(patch);
     }
+    g.userData.perch = PERCH;
   },
   chien(g) {
     g.add(floor(tex("grass"), 1.4, BACK_Z - 6));

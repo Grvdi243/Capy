@@ -129,7 +129,7 @@ function MyPetStage({ big }: { big?: boolean }) {
   const resolving = useRef(false)
   const onUrgencyDone = useCallback(() => {
     if (!ev || resolving.current) return
-    toast(t.urgentSaved(petName))
+    toast(t.urgentSaved(ev.kind, petName))
     if (ev.id === 'dev') { setTimeout(endDev, 2500); return }
     resolving.current = true
     api.resolveEvent(ev.id)

@@ -2,7 +2,7 @@
 # une capture au format iPhone, pour vérifier un changement à l'écran.
 #   python tools/app_shot.py [--as a|b] [--menu] [--wait 3] [--out capture.png] [--url http://127.0.0.1:5173/Capy/]
 # Le serveur local doit tourner (npm run dev). Demande Playwright pour Python (pip install playwright).
-import argparse, pathlib, sys
+import argparse, pathlib, re, sys
 from playwright.sync_api import sync_playwright
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -26,6 +26,8 @@ password = env.get("CAPY_TEST_PASSWORD")
 if not email or not password:
     sys.exit("Pas de compte de test dans .env : lancer d'abord node tools/test_accounts.mjs")
 
+MENU = re.compile(r"^Men[uú]$")  # « Menú » : l'interface est en espagnol pour qui apprend le lingala (compte B)
+
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
     context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="fr-FR", permissions=["notifications"])
@@ -38,7 +40,7 @@ with sync_playwright() as p:
     page.locator('input[type="email"]').fill(email)
     page.locator('input[type="password"]').fill(password)
     page.locator('button[type="submit"]').click()
-    page.get_by_role("button", name="Menu").wait_for(timeout=20000)  # connecté : la barre du haut a le menu
+    page.get_by_role("button", name=MENU).wait_for(timeout=20000)  # connecté : la barre du haut a le menu
     page.wait_for_timeout(1500)
     # Une fiche ouverte d'elle-même (nom de l'animal, « Pendant ton absence »…) : on la ferme
     for _ in range(3):
@@ -48,7 +50,7 @@ with sync_playwright() as p:
         backdrop.first.click(position={"x": 20, "y": 20})
         page.wait_for_timeout(600)
     if a.menu:
-        page.get_by_role("button", name="Menu").click()
+        page.get_by_role("button", name=MENU).click()
     page.wait_for_timeout(a.wait * 1000)
     page.screenshot(path=a.out)
     browser.close()

@@ -1,6 +1,7 @@
 // ============================================================
 //  Urgences : mise en scène (migration 013, docs/superpowers/specs/2026-12-18-urgences-design.md).
 //  createRain(scene, camera) → { set(on), tick(dt, cx, floorY), on }
+//  createCushion() → THREE.Group (coussin à glisser sous le chat coincé en haut du rideau)
 //    Averse (capybara) : gouttes qui tombent en biais autour de la caméra, ronds dans les flaques,
 //    voile gris-bleu devant la caméra (le ciel s'assombrit) ; tout apparaît et disparaît en fondu.
 //    Rien n'est alloué par image. Libéré avec la scène (disposeScene).
@@ -86,4 +87,28 @@ export function createRain(scene, camera) {
       }
     },
   };
+}
+
+// ---------- Le coussin (urgence « rideau », chat) : fourni par la scène, on le glisse sous le chat ----------
+// Galette moutarde bordée d'encre, bouton au milieu. Pivot au sol ; dessus à CUSHION_TOP.
+export const CUSHION_TOP = 0.24;
+export function createCushion() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.2, 28),
+    new THREE.MeshLambertMaterial({ color: "#f2b53c" }));
+  body.position.y = 0.1;
+  body.scale.set(1, 1, 0.85);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.58, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color: "#f2b53c" }));
+  top.position.y = 0.2;
+  top.scale.set(1, 0.12, 0.85);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.035, 8, 40),
+    new THREE.MeshLambertMaterial({ color: "#1c2a22" }));
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.2;
+  rim.scale.set(1, 0.85, 1);
+  const button = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshLambertMaterial({ color: "#d9472f" }));
+  button.position.y = 0.27;
+  g.add(body, top, rim, button);
+  return g;
 }

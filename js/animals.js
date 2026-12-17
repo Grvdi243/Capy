@@ -27,7 +27,9 @@
 //  Urgences (setUrgency, js/urgences.js, migration 013) : « rain » = averse sur la berge ; l'animal
 //  frissonne sous la pluie (il revient s'il était parti) ; toucher le palmier (rond qui pulse au pied) :
 //  il court s'abriter dessous et s'ébroue, puis onDone() prévient l'écran (qui règle l'urgence côté
-//  serveur) ; il reste à l'abri tant que la pluie dure. Chez l'autre (stranger) : on regarde seulement.
+//  serveur) ; il reste à l'abri tant que la pluie dure. « curtain » = le chat coincé en haut du rideau du
+//  salon (PERCH) : on glisse le coussin (fourni) sous lui, il saute dessus, puis onDone().
+//  Chez l'autre (stranger) : on regarde seulement.
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
@@ -40,7 +42,7 @@ import { rigAnimal } from "./rig.js";
 import { buildWalkMap, chooseAction, durationOf, energyRate, headingTo, isNight, pickTarget, planStroll, shortestAngle, sleepChance, spotNear, strangerReaction } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
-import { createRain } from "./urgences.js";
+import { CUSHION_TOP, createCushion, createRain } from "./urgences.js";
 
 export const SPECIES = {
   capybara: { fr: "Capybara", es: "Capibara" },
@@ -186,8 +188,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     rig = animalRig;
     pet.position.set(0, floorY, PET_Z);
     pet.rotation.y = FACING;
+    pet.rotation.order = "YXZ"; // cap, puis inclinaison propre (accroché au rideau), puis roulis
     world.add(pet);
     buildShelter(hab.userData.shelter);
+    perch = hab.userData.perch ?? null;
+    cushion = null; // libéré avec l'ancienne pièce
+    syncCushion();
     shadow.position.set(0, floorY + 0.02, PET_Z);
     const heights = new Map();
     heightAt = (x, z) => {
@@ -197,7 +203,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     };
     buildMap();
     act = { kind: "idle", until: clock.getElapsedTime() + 1.5 };
-    sheltered = false;
+    saved = false;
     await Promise.all([placeToys(), placeDecor()]);
     // Tout est chargé (jouets et déco compris) : il reprend ce qu'il faisait dans le cadre précédent
     if (id === loadId && pending) restore(pending);
@@ -242,6 +248,25 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     world.add(palmHit);
   }
   const hitsPalm = e => { aim(e); return Boolean(palmHit) && raycaster.intersectObject(palmHit, true).length > 0; };
+
+  // ---------- Le rideau du salon (js/rooms.js PERCH) et le coussin à glisser sous le chat ----------
+  let perch = null;       // { x, y, z, cushion, spot } de la pièce, ou null
+  let cushion = null;     // { obj, drag } pendant l'urgence « rideau » (drag : décalage au doigt, ou null)
+  const hitsCushion = e => { aim(e); return Boolean(cushion) && raycaster.intersectObject(cushion.obj, true).length > 0; };
+  // Le coussin est là pendant l'urgence (et tant qu'il est assis dessus) ; il part ensuite
+  function syncCushion() {
+    const want = Boolean(perch && urgency?.kind === "curtain");
+    if (want && !cushion) {
+      const obj = createCushion();
+      obj.position.set(perch.cushion.x, floorY, perch.cushion.z);
+      world.add(obj);
+      cushion = { obj, drag: null };
+    } else if (!want && cushion) {
+      world.remove(cushion.obj);
+      disposeScene(cushion.obj);
+      cushion = null;
+    }
+  }
 
   // Déco possédée : chaque objet à sa place (choisie en aménageant, sinon sa place par défaut), à sa taille
   const myDecorList = sp => decorList.filter(d => CATALOG[d.id]?.kind === "decor" && CATALOG[d.id].species === sp);
@@ -402,31 +427,66 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
 
   // ---------- Urgence en cours (setUrgency) ----------
   let urgency = null;     // null, ou { kind, onDone }
-  let sheltered = false;  // averse : il est à l'abri sous le palmier
+  let saved = false;  // averse : il est à l'abri sous le palmier
   let rain = null;        // l'averse (js/urgences.js), créée à la première
   let rainSound = null;   // la pluie en boucle
   let urgentEmoteAt = 0;
   // Pendant l'averse : à l'abri, il reste assis sous les palmes ; sinon il frissonne sur place
   const rainy = () => urgency?.kind === "rain";
+  const curtainy = () => urgency?.kind === "curtain";
+  const pinned = () => curtainy() && !saved && Boolean(perch); // accroché au rideau : il ne bouge plus
   function urgentAct(t) {
-    if (rainy() && sheltered) return { kind: "sit", urgent: true, until: t + 4 + Math.random() * 3, start: t, from: heading };
+    if (pinned()) { // en haut du rideau (il y était déjà quand on arrive : même revenu de promenade)
+      pet.visible = shadow.visible = true;
+      setAway(false);
+      pet.position.set(perch.x, perch.y, perch.z);
+      return { kind: "cling", urgent: true, until: t + 4, start: t };
+    }
+    if (saved) return { kind: "sit", urgent: true, until: t + 4 + Math.random() * 3, start: t, from: heading };
     return { kind: "shiver", urgent: true, until: t + 3, start: t };
   }
   // Ce qu'il peut faire pendant une urgence sans y être ramené : revenir, manger, se faire caresser
-  const urgentOk = a => a.urgent || a.trip === "back" || a.bowl || a.kind === "eat" || a.kind === "attention";
+  // (rien de tout ça tant qu'il est accroché au rideau)
+  const urgentOk = a => a.urgent || (!pinned() && (a.trip === "back" || a.bowl || a.kind === "eat" || a.kind === "attention"));
   // Toucher le palmier : il court s'abriter (sur place si les mouvements sont réduits)
   function goShelter(t) {
-    if (!shelter || sheltered) return;
+    if (!shelter || saved) return;
     emotes.show("bang", 1, t);
     playSfx(`hello_${shownSpecies}`);
     if (calm) { pet.position.x = shelter.spot.x; pet.position.z = shelter.spot.z; arriveShelter(t); return; }
     act = { kind: "walk", to: shelter.spot, then: null, hurry: true, shelter: true, urgent: true, emoted: true };
   }
   function arriveShelter(t) {
-    sheltered = true;
+    saved = true;
     act = { kind: "shake", urgent: true, start: t, until: t + 1.3, emoted: true }; // il s'ébroue
     playSfx("shake");
     emotes.show("heart", 1.6, t + 1.2);
+    urgency?.onDone?.();
+  }
+  // Rideau : le coussin glisse sur le sol, soulevé ; lâché sous lui, il saute dessus
+  function dragCushion(e) {
+    const hit = floorHit(e);
+    if (!hit) return;
+    cushion.obj.position.set(
+      clamp(hit.x + cushion.drag.dx, -5, 5), floorY + 0.25, clamp(hit.z + cushion.drag.dz, BACK_Z + 0.9, 2.6));
+  }
+  function dropCushion() {
+    const o = cushion.obj.position, t = clock.getElapsedTime();
+    cushion.drag = null;
+    o.y = floorY;
+    if (Math.hypot(o.x - perch.spot.x, o.z - perch.spot.z) > 1.1 || !pinned()) return; // pas sous lui : il attend
+    o.x = perch.spot.x; o.z = perch.spot.z;
+    act = { kind: "drop", urgent: true, start: t, until: t + 30, from: pet.position.clone(), emoted: true };
+    emotes.show("bang", 0.8, t);
+    playSfx("hello_chat");
+  }
+  function landOnCushion(t) {
+    saved = true;
+    groundY = floorY + CUSHION_TOP;
+    bounceStart = t;
+    act = { kind: "shake", urgent: true, start: t, until: t + 1, emoted: true };
+    playSfx("bounce");
+    emotes.show("heart", 1.6, t + 0.6);
     urgency?.onDone?.();
   }
 
@@ -609,14 +669,25 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (fingers.size && startPan(e)) return; // deuxième doigt pendant qu'on se déplace : pincer
     if (editing) { grabDecor(e); return; }
     if (stranger) { // l'animal de l'autre : il réagit, ou se laisse caresser s'il a accepté
-      if (!pet || !hitsPet(e)) return;
+      if (!pet || urgency || !hitsPet(e)) return; // pendant son urgence, on regarde seulement
       const t = clock.getElapsedTime();
       if (t < trustUntil) startStroke(t, e); else poked(t, e);
       return;
     }
     if (!onStroke || !pet || act.kind === "away") { startPan(e); return; } // scène décorative, ou il est hors du cadre
     const t = clock.getElapsedTime();
-    if (rainy() && !sheltered && hitsPalm(e)) { goShelter(t); return; }
+    if (rainy() && !saved && hitsPalm(e)) { goShelter(t); return; }
+    if (pinned() && act.kind === "cling") {
+      if (cushion && hitsCushion(e)) { // on prend le coussin
+        const hit = floorHit(e);
+        cushion.drag = { dx: hit ? cushion.obj.position.x - hit.x : 0, dz: hit ? cushion.obj.position.z - hit.z : 0 };
+        el.setPointerCapture?.(e.pointerId);
+        return;
+      }
+      if (hitsPet(e)) { emotes.show("bang", 1, t); playSfx("hello_chat", { every: 1.5 }); return; } // trop haut pour le caresser
+      startPan(e);
+      return;
+    }
     const toy = hitToy(e);
     if (toy && toy.fetch && !toy.flying && !toy.carried) { // on le prend : lancer ou simple toucher, on verra au lâcher
       held = { toy, x: e.clientX, y: e.clientY, moved: false, samples: [] };
@@ -645,6 +716,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   el.addEventListener("pointermove", e => {
     if (movePan(e)) return;
     if (editing) { dragDecor(e); return; }
+    if (cushion?.drag) { dragCushion(e); return; }
     if (held) { dragToy(e); return; }
     if (!stroking) return;
     travelled += Math.hypot(e.clientX - last.x, e.clientY - last.y);
@@ -686,7 +758,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     toy.flying = { x: o.x, y: o.y, z: o.z, spin: toy.obj.rotation.y, ...throwVelocity(samples) };
     act = { kind: "fetch", toy, phase: "chase" };
   }
-  const stop = () => { stroking = false; if (held) releaseToy(); if (sel?.dragging) dropDecor(); };
+  const stop = () => { stroking = false; if (held) releaseToy(); if (sel?.dragging) dropDecor(); if (cushion?.drag) dropCushion(); };
 
   // ---------- Aménager : déplacer et tourner la déco ----------
   let editing = false;
@@ -874,13 +946,18 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (rainy() && !rainSound) rainSound = playSfx("rain", { volume: stranger ? 0.5 : 0.8, loop: true });
     // Urgence : il laisse tout tomber (s'il est parti se promener, il revient en vitesse)
     if (pet && urgency && !urgentOk(act)) {
-      if (act.kind === "away" || act.trip === "out") comeBack(t, true);
+      if ((act.kind === "away" || act.trip === "out") && !pinned()) comeBack(t, true);
       else { act = urgentAct(t); stroking = false; }
     }
-    hint.visible = Boolean(rainy() && shelter && !sheltered && !stranger && act.kind !== "away" && !act.shelter);
+    // Rond qui pulse là où agir : au pied du palmier (averse), là où poser le coussin (rideau)
+    const hintAt = stranger || act.kind === "away" ? null
+      : rainy() && shelter && !saved && !act.shelter ? shelter
+      : pinned() && act.kind === "cling" ? perch.spot : null;
+    hint.visible = Boolean(hintAt);
+    if (cushion && !cushion.drag) cushion.obj.position.y = floorY + (pinned() && !stranger ? Math.abs(Math.sin(t * 3)) * 0.06 : 0); // « prends-moi »
     if (hint.visible) {
       const p = (t * 1.2) % 1;
-      hint.position.set(shelter.x, floorY + 0.02, shelter.z);
+      hint.position.set(hintAt.x, floorY + 0.02, hintAt.z);
       hint.scale.setScalar(0.7 + p * 0.6);
       hint.material.opacity = 0.85 * (1 - p);
     }
@@ -943,6 +1020,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       let pitch = sad ? 0.15 : 0;   // tête : basse s'il est triste
       let yaw = 0;
       let lieTarget = 0, sitTarget = 0, sleepTarget = 0;
+      let lift = null;        // accroché ou en saut : hauteur imposée (pas le sol)
+      let dropK = 0;          // avancée du saut du rideau
       // Caressé longtemps : il se couche, tout content, la tête vers nous
       const cuddled = petting && stroking && t - strokeStart > 0.9;
       if (act.kind === "walk") {
@@ -1063,6 +1142,24 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         pitch = 0.3;
         yaw = Math.sin(t * 1.1) * 0.25;
         if (!emotes.kind && t > urgentEmoteAt) { emotes.show("sad", 2, t); urgentEmoteAt = t + 4 + Math.random() * 2; }
+      } else if (act.kind === "cling") { // accroché au rideau, de dos ; il gigote et jette un œil vers nous
+        want = Math.PI - 0.55;
+        yaw = 0.6;
+        pitch = -0.2;
+        moving = !calm;
+        gait += dt * 5;
+        lift = perch.y + Math.sin(t * 2.3) * 0.03;
+        if (!emotes.kind && t > urgentEmoteAt) { emotes.show(Math.random() < 0.5 ? "bang" : "sad", 1.6, t); urgentEmoteAt = t + 3 + Math.random() * 2; }
+        if (!stranger) playSfx("hello_chat", { every: 7, volume: 0.6 });
+      } else if (act.kind === "drop") { // il saute du rideau sur le coussin
+        const k = calm ? 1 : Math.min(1, (t - act.start) / 0.8);
+        const to = cushion ? cushion.obj.position : perch.spot;
+        pet.position.x = lerp(act.from.x, to.x, k);
+        pet.position.z = lerp(act.from.z, to.z, k);
+        lift = lerp(act.from.y, floorY + CUSHION_TOP, k) + Math.sin(k * Math.PI) * 0.7;
+        want = camHeading();
+        dropK = k;
+        if (k >= 1) landOnCushion(t);
       } else if (act.kind === "shake") { // il s'ébroue pour sécher
         want = camHeading();
       } else if (act.kind === "attention") {
@@ -1124,15 +1221,26 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const roll = act.kind === "playdead" ? (t - act.start > 0.35 ? 1.45 : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 :
         act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 ? 0 : petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.07 : curious ? 0.16 : 0;
       pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving || ["hiss", "shake", "shiver"].includes(act.kind) ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
+      // Accroché au rideau : debout contre lui, le nez en l'air ; il se redresse pendant le saut
+      const tilt = act.kind === "cling" ? -1.2 : act.kind === "drop" ? -1.2 * (1 - dropK) : 0;
+      pet.rotation.x = lerp(pet.rotation.x, tilt, act.kind === "cling" || act.kind === "drop" ? 1 : 0.2);
 
       // ----- Hauteur : sol sous les pattes, démarche, sauts -----
-      const under = act.kind === "lie" && act.bed ? bedTop(act.bed) : walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY;
-      groundY = lerp(groundY || floorY, under, 0.2);
-      const y = Math.max(step * 0.07, hop.y);
-      pet.position.y = groundY + y;
-      emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
-      shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
-      shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
+      if (lift !== null) { // accroché ou en l'air : l'ombre reste au sol, petite
+        pet.position.y = lift;
+        emotes.tick(t, pet.position.x, lift + ANIMAL_HEIGHT * shownGrowth * 1.05, pet.position.z + 0.3);
+        shadow.position.set(pet.position.x, floorY + 0.02, perch.spot.z - 0.6);
+        shadow.scale.setScalar(shownGrowth * 0.6);
+      } else {
+        const onCushion = Boolean(cushion) && saved && Math.hypot(pet.position.x - cushion.obj.position.x, pet.position.z - cushion.obj.position.z) < 0.5;
+        const under = onCushion ? floorY + CUSHION_TOP : act.kind === "lie" && act.bed ? bedTop(act.bed) : walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY;
+        groundY = lerp(groundY || floorY, under, 0.2);
+        const y = Math.max(step * 0.07, hop.y);
+        pet.position.y = groundY + y;
+        emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
+        shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
+        shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
+      }
     }
     // Portion qui tombe par terre (petit rebond)
     if (pile) {
@@ -1178,7 +1286,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     // en aménagement, elle recule pour montrer toute la pièce
     if (pet && act.kind !== "away" && act.trip !== "out") {
       // Pendant l'averse, la vue se cale entre lui et le palmier : on voit l'abri à toucher
-      const goal = rainy() && shelter && !sheltered ? (pet.position.x + shelter.x) * 0.45 : pet.position.x * 0.6;
+      // Accroché au rideau : entre lui et le coussin, pour voir les deux
+      const goal = rainy() && shelter && !saved ? (pet.position.x + shelter.x) * 0.45
+        : pinned() && cushion ? (perch.x + cushion.obj.position.x) * 0.3 : pet.position.x * 0.6;
       followX = lerp(followX, Math.max(-CAM_FOLLOW, Math.min(CAM_FOLLOW, goal)), Math.min(1, dt * 1.2));
     }
     editK = lerp(editK, editing ? 1 : 0, Math.min(1, dt * 3));
@@ -1276,7 +1386,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if ((urgency?.kind ?? null) === (kind ?? null)) { if (urgency) urgency.onDone = cb.onDone; return; }
       const t = clock.getElapsedTime();
       urgency = kind ? { kind, onDone: cb.onDone } : null;
-      sheltered = false;
+      saved = false;
+      syncCushion();
       rain?.set(kind === "rain");
       rainSound?.stop();
       rainSound = null;
@@ -1286,6 +1397,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         rainSound = playSfx("rain", { volume: stranger ? 0.5 : 0.8, loop: true });
         emotes.clear();
         emotes.show("bang", 1.2, t);
+      } else if (kind === "curtain") {
+        emotes.clear();
+        if (pet) act = urgentAct(t);
       } else if (pet && act.urgent) act = { kind: "idle", until: t + 1, start: t };
     },
     setToys(list) { toyNames = list; placeToys(); },
