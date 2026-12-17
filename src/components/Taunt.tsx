@@ -4,12 +4,12 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { createTaunt } from '../../js/taunt.js'
 import { playSfx } from '../../js/sfx.js'
+import { tauntSound } from '../../js/course.js'
 import type { Species } from '../lib/types'
 import s from './Taunt.module.css'
 
 export interface TauntHandle { play: () => void }
 const CORNERS = ['tl', 'tr', 'bl', 'br'] as const
-const LAUGHS = ['laugh_1', 'laugh_2', 'laugh_3', 'laugh_4', 'fahh'] // js/sfx.js (découpés par tools/cut_sfx.mjs)
 
 export function Taunt({ species, ref }: { species: Species; ref?: Ref<TauntHandle> }) {
   const box = useRef<HTMLDivElement>(null)
@@ -32,8 +32,8 @@ export function Taunt({ species, ref }: { species: Species; ref?: Ref<TauntHandl
       box.current.dataset.corner = corner
       if (!taunt.current.play(corner.endsWith('l') ? -1 : 1)) return
       playSfx('zip', { volume: .7 })
-      // Il éclate de rire au moment où il se moque (jamais deux fois le même rire de suite)
-      const laugh = LAUGHS.filter(l => l !== lastLaugh.current)[Math.floor(Math.random() * (LAUGHS.length - 1))]
+      // « Fahhh » ou éclat de rire au moment où il se moque (js/course.js tauntSound)
+      const laugh = tauntSound(lastLaugh.current)
       lastLaugh.current = laugh
       playSfx(laugh, { delay: .45 })
     },

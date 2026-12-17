@@ -187,3 +187,12 @@ export function tauntDue(wrong, last, rnd = Math.random) {
   if (wrong < 2 || wrong - last < 2) return false;
   return last === 0 || rnd() < 0.6;
 }
+
+// Le son de sa moquerie (js/sfx.js) : le « fahhh » au premier passage de la leçon, puis une fois
+// sur deux ; sinon un des rires. Jamais deux fois le même son de suite. prev = son précédent ('' = aucun).
+export const TAUNT_LAUGHS = ["laugh_1", "laugh_2", "laugh_3", "laugh_4"];
+export function tauntSound(prev, rnd = Math.random) {
+  if (!prev || (prev !== "fahh" && rnd() < 0.5)) return "fahh";
+  const pool = TAUNT_LAUGHS.filter(l => l !== prev);
+  return pool[Math.floor(rnd() * pool.length)];
+}
