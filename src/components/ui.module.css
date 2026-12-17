@@ -151,7 +151,7 @@
 .sliderOff { opacity: .45; }
 /* Thème : pastilles « papier | encre » du thème qu'elles représentent (variables via data-swatch) */
 .themeName { font-weight: 700; color: var(--ink-soft); }
-.swatches { display: flex; justify-content: space-between; gap: 8px; }
+.swatches { display: flex; gap: 16px; }
 .swatch {
   width: 42px; height: 42px; padding: 0; border-radius: 50%;
   border: 2px solid currentColor; box-shadow: var(--shadow);

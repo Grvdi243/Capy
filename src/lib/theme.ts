@@ -2,12 +2,12 @@
 // (html[data-theme=…]) ; ici seulement le choix, mémorisé dans localStorage.theme.
 // Un thème ne teinte que le papier et l'encre principale : la D.A. du carnet reste.
 
-export const THEMES = ['carnet', 'rose', 'ciel', 'turquoise', 'sombre'] as const
+export const THEMES = ['carnet', 'rose', 'argile'] as const
 export type Theme = typeof THEMES[number]
 
 // Couleur de la barre du navigateur / de l'iPhone = le papier du thème (même valeur que --paper)
 const BAR: Record<Theme, string> = {
-  carnet: '#f4ecdc', rose: '#f7e5e3', ciel: '#e5eef3', turquoise: '#e3f0ea', sombre: '#1b211d',
+  carnet: '#f4ecdc', rose: '#f7e5e3', argile: '#f3e9dd',
 }
 
 export function getTheme(): Theme {

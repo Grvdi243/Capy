@@ -17,7 +17,7 @@ ap.add_argument("--as", dest="who", choices=["a", "b"], default="a")
 ap.add_argument("--menu", action="store_true", help="ouvrir le menu latéral avant la capture")
 ap.add_argument("--wait", type=float, default=3, help="secondes d'attente avant la capture")
 ap.add_argument("--out", default="capture.png")
-ap.add_argument("--theme", choices=["carnet", "rose", "ciel", "turquoise", "sombre"], help="thème de couleur (localStorage.theme)")
+ap.add_argument("--theme", choices=["carnet", "rose", "argile"], help="thème de couleur (localStorage.theme)")
 ap.add_argument("--url", default="http://127.0.0.1:5173/Capy/")
 a = ap.parse_args()
 

@@ -104,7 +104,7 @@ const fr = {
   notifyInstall: "Sur iPhone : touche Partager, puis « Sur l'écran d'accueil », et ouvre Capy depuis l'icône.",
   notifyDenied: 'Notifications bloquées : Réglages du téléphone → Capy → Notifications.',
   notifyUnsupported: 'Pas disponibles sur ce navigateur.',
-  theme: 'Thème', themeNames: { carnet: 'Carnet', rose: 'Rose', ciel: 'Bleu ciel', turquoise: 'Turquoise', sombre: 'Sombre' },
+  theme: 'Thème', themeNames: { carnet: 'Carnet', rose: 'Rose', argile: 'Argile' },
   // Farces et gentillesses (Espionner)
   tokens: (n: number) => `${n} jeton${n > 1 ? 's' : ''}`,
   tokensLeft: (n: number) => (n > 1 ? `${n} jetons` : n === 1 ? '1 jeton' : 'Plus de jeton'),
@@ -276,7 +276,7 @@ const es: Texts = {
   notifyInstall: 'En iPhone: toca Compartir, luego « Agregar a inicio », y abre Capy desde el ícono.',
   notifyDenied: 'Notificaciones bloqueadas: Ajustes del teléfono → Capy → Notificaciones.',
   notifyUnsupported: 'No disponibles en este navegador.',
-  theme: 'Tema', themeNames: { carnet: 'Cuaderno', rose: 'Rosa', ciel: 'Celeste', turquoise: 'Turquesa', sombre: 'Oscuro' },
+  theme: 'Tema', themeNames: { carnet: 'Cuaderno', rose: 'Rosa', argile: 'Arcilla' },
   tokens: n => `${n} ficha${n > 1 ? 's' : ''}`,
   tokensLeft: n => (n > 1 ? `${n} fichas` : n === 1 ? '1 ficha' : 'Sin fichas'),
   noTokens: 'Sin fichas: aprueba una lección para ganar una.',
