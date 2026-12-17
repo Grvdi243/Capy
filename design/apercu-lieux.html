@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- Aperçu des lieux de vie (js/rooms.js) et du terrain du duel (js/arena.js), au format téléphone.
      Outil de dev : npm run dev → /Capy/design/apercu-lieux.html
-     ?duel=chat,capybara : les deux animaux du duel (moi, l'autre) -->
+     ?duel=chat,capybara : les deux animaux du duel (moi, l'autre)
+     ?urgence=rain : l'averse sur la berge (cadres du capybara ; toucher le palmier l'abrite) -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -30,12 +31,26 @@
       document.body.appendChild(f)
       return f.querySelector('.frame')
     }
+    const q = new URLSearchParams(location.search)
+    const urgence = q.get('urgence')
+    // Urgence : seulement pour l'espèce concernée ; touchable (onStroke) pour essayer le geste
+    const withUrgency = (a, species) => {
+      if (urgence === 'rain' && species === 'capybara') a.setUrgency('rain', { onDone: () => { document.title = 'abrité'; console.log('urgence réglée') } })
+      return a
+    }
+    window.scenes = {}
     for (const species of ['capybara', 'chat', 'chien']) {
-      createAnimal(box(species, 'room'), { species, shiftUp: -0.07 }).setMood({ hunger: 90, love: 90 })
+      const a = createAnimal(box(species, 'room'), { species, shiftUp: -0.07, onStroke: urgence ? () => {} : undefined })
+      a.setMood({ hunger: 90, love: 90 })
+      window.scenes[species] = withUrgency(a, species)
     }
     // Le cadre agrandi (mode « s'occuper ») : caméra rapprochée, plus de hauteur
-    const big = new URLSearchParams(location.search).get('grand')
-    if (big) createAnimal(box(`${big} agrandi`, 'big'), { species: big, shiftUp: -0.07, zoom: 1.35 }).setMood({ hunger: 90, love: 90 })
+    const big = q.get('grand')
+    if (big) {
+      const a = createAnimal(box(`${big} agrandi`, 'big'), { species: big, shiftUp: -0.07, zoom: 1.35, onStroke: urgence ? () => {} : undefined })
+      a.setMood({ hunger: 90, love: 90 })
+      window.scenes.big = withUrgency(a, big)
+    }
     const [mine, theirs] = (new URLSearchParams(location.search).get('duel') ?? 'chat,capybara').split(',')
     const arena = createArena(box(`duel : ${mine} contre ${theirs}`, 'arena'), {
       mine: { species: mine, growth: 1 }, theirs: { species: theirs, growth: 1 },

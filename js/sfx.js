@@ -58,6 +58,9 @@ export const SOUNDS = {
   laugh_3: { gain: 0.8 },
   laugh_4: { gain: 0.8 },
   fahh: { gain: 0.8 },
+  // Urgences : la pluie (en boucle, loop) et l'animal qui s'ébroue
+  rain: { gain: 0.45 },
+  shake: { gain: 0.7, vary: 0.05 },
 };
 
 export const sfxUrl = id => `audio/sfx/${id}.mp3`;
@@ -134,9 +137,10 @@ function unlock() {
 
 /**
  * Joue un bruitage. Options : volume (multiplicateur), delay (s), every (s : pas plus d'une fois
- * par intervalle, pour les sons déclenchés en rafale). Renvoie { stop } (fondu court), ou null.
+ * par intervalle, pour les sons déclenchés en rafale), loop (en boucle jusqu'à stop : la pluie ;
+ * les bords du fichier, silence d'encodage du MP3, sont sautés). Renvoie { stop } (fondu court), ou null.
  */
-export function playSfx(id, { volume = 1, delay = 0, every = 0 } = {}) {
+export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false } = {}) {
   if (!sfxEnabled() || !ctx || ctx.state !== "running") return null;
   const entry = buffers.get(id), def = SOUNDS[id];
   if (!entry || !def) return null;
@@ -146,6 +150,11 @@ export function playSfx(id, { volume = 1, delay = 0, every = 0 } = {}) {
   const src = ctx.createBufferSource();
   src.buffer = entry.buffer;
   if (def.vary) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * def.vary;
+  if (loop) {
+    src.loop = true;
+    src.loopStart = 0.15;
+    src.loopEnd = Math.max(0.3, entry.buffer.duration - 0.15);
+  }
   const g = ctx.createGain();
   g.gain.value = entry.norm * def.gain * volume;
   src.connect(g).connect(master);

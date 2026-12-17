@@ -59,6 +59,9 @@ export const PROMPTS = {
   duel_lose: { d: 3, p: 0.6, text: "Playful cartoon sad trombone wah wah wah, comedic and friendly" },
   splash: { d: 1.2, p: 0.75, text: "Comedic splash of something falling into thick wet mud, squelchy, short" },
   invite: { d: 1, p: 0.75, text: "Playful notification, two quick bright bell notes, someone challenges you, friendly" },
+  // Urgences (migration 013) : l'averse sur la berge, joue en boucle ; l'animal s'ébroue à l'abri
+  rain: { d: 8, p: 0.7, text: "Steady tropical rain shower falling on sand and on a river, constant patter, no thunder, no music, seamless ambience" },
+  shake: { d: 1.2, p: 0.75, text: "A small furry animal shaking water off its wet fur, quick spray of droplets flapping, short" },
 };
 
 const SRC = "design/sons", OUT = "public/audio/sfx";

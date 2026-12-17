@@ -3,11 +3,11 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, statusKey } from '../lib/game'
-import type { GameState, Pet } from '../lib/types'
+import type { EventKind, GameState, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, visibleLessons } from '../../js/course.js'
 import { FOOD, decorLayout, ownedToys } from '../../js/catalog.js'
@@ -60,6 +60,26 @@ const myDecor = (st: GameState) => decorLayout(st.inventory ?? [], st.my_pet!.sp
 const partnerItems = (st: GameState) => st.partner_items ?? st.partner_toys ?? []
 const partnerIds = (st: GameState) => partnerItems(st).map(i => (typeof i === 'string' ? i : i.id))
 
+// Urgence en cours (migration 013). En dev, ?urgence=rain la montre sans la base (réglée sur place).
+const DEV_URGENCY = import.meta.env.DEV ? new URLSearchParams(location.search).get('urgence') as EventKind | null : null
+function useUrgency(state: GameState) {
+  const [devDone, setDevDone] = useState(false)
+  const [devDeadline] = useState(() => new Date(Date.now() + 42 * 60_000).toISOString())
+  const ev: PetEvent | null = state.event
+    ?? (DEV_URGENCY && !devDone ? { id: 'dev', kind: DEV_URGENCY, started_at: '', deadline: devDeadline } : null)
+  return { ev, endDev: () => setDevDone(true) }
+}
+// Minutes qui restent avant la fin (au moins 1), rafraîchies toutes les 20 s
+function useMinutesLeft(deadline: string | undefined) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!deadline) return
+    const id = setInterval(() => setNow(Date.now()), 20_000)
+    return () => clearInterval(id)
+  }, [deadline])
+  return deadline ? Math.max(1, Math.ceil((Date.parse(deadline) - now) / 60_000)) : 0
+}
+
 // Mode « s'occuper » : la colonne de boutons à droite du cadre agrandi
 function CareActions({ onEat, onArrange, food }: { onEat: () => void; onArrange: () => void; food: number }) {
   const { t, setView } = useApp()
@@ -102,6 +122,21 @@ function MyPetStage({ big }: { big?: boolean }) {
   }, [p.name])
   const decorList = myDecor(state!)
 
+  // Urgence : l'animal la vit dans la scène ; le geste fait (onUrgencyDone), on la règle côté serveur
+  const { ev, endDev } = useUrgency(state!)
+  const minutes = useMinutesLeft(ev?.deadline)
+  const petName = t.myPet(p.species, p.name)
+  const resolving = useRef(false)
+  const onUrgencyDone = useCallback(() => {
+    if (!ev || resolving.current) return
+    toast(t.urgentSaved(petName))
+    if (ev.id === 'dev') { setTimeout(endDev, 2500); return }
+    resolving.current = true
+    api.resolveEvent(ev.id)
+      .then(st => setTimeout(() => route(st), 1500), fail) // la pluie continue le temps qu'il s'ébroue
+      .finally(() => { resolving.current = false })
+  }, [ev, t, petName, toast, route, fail, endDev])
+
   // Aménager : on déplace sa déco ; chaque pose est enregistrée côté serveur (l'autre la voit)
   const [editing, setEditing] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
@@ -141,9 +176,9 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} roam memory="mine" onAway={setAway}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone}>
         <div className={s.top}>
-          <p className={s.bubble}>{editing ? t.arrangeTitle : away ? t.awayStatus(p.species, p.name) : `${t.myPet(p.species, p.name)} ${mess ? t.sulkInMess : t.status[statusKey(p)]}`}</p>
+          <p className={cx(s.bubble, ev && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : away ? t.awayStatus(p.species, p.name) : `${petName} ${mess ? t.sulkInMess : t.status[statusKey(p)]}`}</p>
           {!editing && (
             <div className={s.topButtons}>
               <ShieldChip />
@@ -176,7 +211,12 @@ function MyPetStage({ big }: { big?: boolean }) {
           </div>
         ) : (
         <div className={s.bottom}>
-          {away && (
+          {ev && (
+            <p className={cx(s.hint, s.urgentHint)} role="status">
+              <Timer size={14} strokeWidth={2.75} aria-hidden /> {t.urgentLeft(minutes)}{t.urgentHint(ev.kind) && ` · ${t.urgentHint(ev.kind)}`}
+            </p>
+          )}
+          {!ev && away && (
             <button className={s.callBtn} onClick={() => stage.current?.call()}>
               <Megaphone size={20} strokeWidth={2.5} aria-hidden /> {t.callPet}
             </button>
@@ -186,15 +226,16 @@ function MyPetStage({ big }: { big?: boolean }) {
               <Footprints size={20} strokeWidth={2.5} aria-hidden /> {t.tidyUp}
             </button>
           )}
-          {!away && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          {!ev && !away && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Gauges pet={p} compact />
         </div>
         )}
       </PetStage>
 
-      <NamePetSheet open={naming} pet={p} onClose={closeNaming} />
+      {/* L'urgence passe avant tout : nommer l'animal et « Pendant ton absence » attendent */}
+      <NamePetSheet open={naming && !ev} pet={p} onClose={closeNaming} />
       <RepairSheet open={repairing} onClose={() => setRepairing(false)} />
-      <NewsSheet open={!naming && !repairing && !editing} />
+      <NewsSheet open={!naming && !repairing && !editing && !ev} />
       <AnimatePresence>
         {hearts.map(h => (
           <motion.span
@@ -270,7 +311,7 @@ export function HomeScreen() {
             <span className={s.tileIcon}><Camera size={26} strokeWidth={2.5} aria-hidden /></span>
             <span className={s.tileTitle}>{t.spy}</span>
             <span className={s.tileSub}>{t.spyWho(op.species, partner, op.name)}</span>
-            {needsCare(op) && <span className={s.alert} aria-hidden />}
+            {(needsCare(op) || st.partner_event) && <span className={s.alert} aria-hidden />}
           </button>
         )}
       </div>
@@ -293,15 +334,17 @@ export function SpyScreen() {
   const { t, state } = useApp()
   const op = state!.partner_pet
   const partner = state!.partner!.name
+  const ev = state!.partner_event // son urgence : on la voit, on ne peut rien faire (v1)
   return (
     <Screen>
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (
-        <PetStage className={s.spyStage} stranger mess={state!.social?.partner_mess} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
+        <PetStage className={s.spyStage} stranger urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
           <div className={s.top}>
-            <p className={s.bubble}>
-              {t.theirPet(op.species, partner, op.name)} {state!.social?.partner_mess ? t.sulkInMess : t.status[statusKey(op)]}
+            <p className={cx(s.bubble, ev && s.urgentBubble)}>
+              {ev ? t.urgentTheirs(ev.kind, t.theirPet(op.species, partner, op.name))
+                : `${t.theirPet(op.species, partner, op.name)} ${state!.social?.partner_mess ? t.sulkInMess : t.status[statusKey(op)]}`}
             </p>
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
           </div>

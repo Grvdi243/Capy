@@ -79,6 +79,11 @@
 .callBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .tidyBtn { background: var(--tomato-soft); color: var(--tomato); }
 
+/* Urgence (migration 013) : bulle tomate, et l'indice avec le temps qui reste */
+.urgentBubble { background: var(--tomato-soft); }
+.urgentBubble::after { border-top-color: var(--tomato-soft); }
+.hint.urgentHint { background: var(--tomato); }
+
 .hint {
   justify-self: center; display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 10px; border-radius: 99px; background: #1c2a22cc; color: var(--on-accent);

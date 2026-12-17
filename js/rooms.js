@@ -12,6 +12,8 @@
 //  Le sol est plat (y = 0) ; le fond est à z = BACK_Z, derrière la zone où marche l'animal.
 //  Le décor ajouté (collines, touffes, rochers…) est invisible aux rayons (scenery) : il ne
 //  compte ni pour la hauteur du sol (groundAt) ni pour les touchers, et reste hors de la zone de marche.
+//  Sur la berge, un palmier de notre côté (PALM) : l'abri du capybara quand il pleut (urgence « averse »,
+//  js/urgences.js) ; userData.shelter = { x, z, r, spot } (tronc à éviter, place à l'abri sous les palmes).
 //  API : createRoom(species) → THREE.Group (userData.fog, userData.tick(t) pour l'eau et l'écume) ;
 //        createField() → le terrain du duel (js/arena.js). Les textures sont partagées.
 // ============================================================
@@ -456,6 +458,71 @@ function clouds(g, list) {
   for (const [x, y, z, s] of list) g.add(backdrop(tex("cloud", 256, 128, false), 2.4 * s, 1.2 * s, z, { x, y }));
 }
 
+// ---------- Le palmier de la berge : tronc annelé qui penche vers le milieu, palmes qui retombent ----------
+// Tronc à (x, z) ; ses palmes couvrent `spot`, où le capybara s'abrite de l'averse.
+export const PALM = { x: 2.6, z: -1.5, r: 0.45, spot: { x: 1.75, z: -0.85 } };
+const PALM_GREENS = ["#4c9a52", "#3f8648"];
+function palmTree() {
+  const g = new THREE.Group();
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.08, 1.1, 0.04),
+    new THREE.Vector3(-0.35, 2.2, 0.1), new THREE.Vector3(-0.8, 3.15, 0.2),
+  ]);
+  const rings = [new THREE.MeshLambertMaterial({ color: "#9c7550", flatShading: true }),
+    new THREE.MeshLambertMaterial({ color: "#83603f", flatShading: true })];
+  const N = 11, up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < N; i++) { // un anneau par tronçon, de plus en plus fin
+    const a = curve.getPoint(i / N), b = curve.getPoint((i + 1) / N);
+    const len = a.distanceTo(b);
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.15 - i * 0.006, 0.19 - i * 0.006, len * 1.04, 9), rings[i % 2]);
+    seg.position.copy(a).add(b).multiplyScalar(0.5);
+    seg.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+    g.add(seg);
+  }
+  const top = curve.getPoint(1);
+  // Palmes : un ruban qui monte, s'élargit puis retombe (deux bords + une nervure un peu relevée)
+  for (let f = 0; f < 8; f++) {
+    const ang = (f / 8) * Math.PI * 2 + 0.3, L = 1.7 + (f % 3) * 0.2;
+    const dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+    const pos = [], idx = [], S = 10;
+    for (let i = 0; i <= S; i++) {
+      const s = i / S, w = Math.pow(Math.sin(Math.PI * s), 0.7) * 0.3;
+      const c = dir.clone().multiplyScalar(s * L).add(new THREE.Vector3(0, 0.45 * s - 1.25 * s * s, 0));
+      for (const k of [-1, 0, 1]) {
+        const p = c.clone().addScaledVector(side, k * w);
+        if (k === 0) p.y += 0.06;
+        pos.push(p.x, p.y, p.z);
+      }
+      if (i) {
+        const o = (i - 1) * 3;
+        idx.push(o, o + 3, o + 1, o + 1, o + 3, o + 4, o + 1, o + 4, o + 2, o + 2, o + 4, o + 5);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const leaf = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: PALM_GREENS[f % 2], side: THREE.DoubleSide, flatShading: true }));
+    leaf.position.copy(top);
+    g.add(leaf);
+  }
+  const nut = new THREE.MeshLambertMaterial({ color: "#6e4a2e", flatShading: true });
+  for (const [dx, dz] of [[0.12, 0.08], [-0.1, 0.12], [0.02, -0.13]]) {
+    const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), nut);
+    c.position.set(top.x + dx, top.y - 0.14, top.z + dz);
+    g.add(c);
+  }
+  // Ombre des palmes sur le sable : là où l'on est à l'abri
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(1.35, 32),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.1, depthWrite: false }));
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.set(top.x, 0.006, top.z);
+  shade.renderOrder = 1;
+  g.add(shade);
+  g.position.set(PALM.x, 0, PALM.z);
+  return scenery(g);
+}
+
 const FOG = { color: HAZE, near: 13, far: 46 };
 // Nuages (x, y, z, taille) : hauts, ils se montrent surtout dans les grands cadres
 // derrière les collines lointaines, qui cachent leur bas
@@ -582,6 +649,9 @@ const BUILD = {
     g.add(crossed(tex("dune", 128, 128, false), 0.9, 4.7, -2.8, 2));
     // Galets tout devant (visibles surtout dans le grand cadre, qui voit plus près)
     for (const [x, z, r] of [[-1.9, 3.9, 0.16], [-1.6, 4.1, 0.1], [2.1, 3.7, 0.13], [0.6, 4.4, 0.09]]) g.add(rock(x, z, r, "#c2b296", 0.5));
+    // Le palmier de notre côté : l'abri quand il pleut (son tronc est réservé dans la carte de marche)
+    g.add(palmTree());
+    g.userData.shelter = PALM;
 
     g.userData.tick = () => {
       const s = performance.now() / 1000; // horloge commune : la texture d'eau est partagée entre les scènes

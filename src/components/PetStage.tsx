@@ -35,17 +35,20 @@ interface Props {
   mess?: { item: string | null } | null // le bazar (farce de l'autre) : boue + cette déco renversée
   stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
   memory?: string // clé de sa mémoire : d'un cadre à l'autre (agrandi, réduit…), il reprend ce qu'il faisait
+  urgency?: string | null // urgence en cours (migration 013) : « rain » = averse ; null sinon
+  onUrgencyDone?: () => void // le geste de l'urgence est fait (ex. abrité sous le palmier)
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, className, children, ref }: Props) {
+export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
   const awayRef = useRef(onAway)
-  useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway }, [onStroke, onAway])
+  const doneRef = useRef(onUrgencyDone)
+  useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway; doneRef.current = onUrgencyDone }, [onStroke, onAway, onUrgencyDone])
 
   // Création / libération de la scène (une seule par cadre)
   useEffect(() => {
@@ -83,6 +86,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
   const messItem = mess ? mess.item ?? '' : null // '' : seulement la boue
   useEffect(() => { animal.current?.setMess(messItem === null ? null : { item: messItem || null }) }, [messItem])
   useEffect(() => { animal.current?.setPaused(Boolean(paused)) }, [paused])
+  useEffect(() => { animal.current?.setUrgency(urgency, { onDone: () => doneRef.current?.() }) }, [urgency])
 
   return (
     <div ref={box} className={`${s.stage} ${className ?? ''}`}>

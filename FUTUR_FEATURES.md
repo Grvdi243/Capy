@@ -26,7 +26,7 @@ Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le 
 ## 🚨 Urgences (en cours, conçu le 18/12/2026)
 Des événements inattendus où il faut agir vite : averse sur la berge, chat coincé en haut du rideau, guêpes autour du chien, jouet perdu… Réglés tantôt par un geste dans la scène, tantôt par un petit jeu d'adresse, tantôt par un exercice. Conception : `docs/superpowers/specs/2026-12-18-urgences-design.md`.
 - ✅ Étape 1 (18/12/2026) : serveur (`migrations/013_urgences.sql`, testé sous PGlite), fuseau envoyé par l'app, urgences ratées dans « Pendant ton absence ».
-- Étape 2 : l'averse (capybara) mise en scène, bulle et compte à rebours sur l'accueil, Espionner.
+- ✅ Étape 2 (18/12/2026) : l'averse (capybara) : pluie, palmier de la berge à toucher pour l'abriter, bulle et compte à rebours sur l'accueil, Espionner (`migrations/014_urgence_averse.sql`).
 - Étape 3 : le rideau (chat). Étape 4 : les guêpes (chien).
 - Étape 5 : les autres, une par une (caïman, pelote, évasion, jouets perdus avec exercice).
 - Étape 6 (avec l'étape 3 des notifications) : prévenir au début, fenêtre ramenée à 1 h, bouton « Prévenir » chez l'autre.
