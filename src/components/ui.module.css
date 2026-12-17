@@ -129,6 +129,10 @@
   font-weight: 800;
 }
 .musicOff { background: var(--tomato-soft); color: var(--tomato); }
+/* Notifications : explication (iPhone, bloquées) et lien « Envoyer un essai » */
+.drawerHint { margin: 0; font-weight: 600; font-size: .85rem; line-height: 1.35; color: var(--ink-soft); }
+.drawerLink { align-self: flex-start; padding: 0; background: none; border: 0; font: inherit; font-weight: 800; font-size: .9rem; color: var(--forest); text-decoration: underline; }
+.drawerLink:disabled { opacity: .5; }
 /* Réglage de son : titre + bouton, puis curseur de volume (piste encrée, remplie en vert forêt) */
 .volumeRow { flex-direction: column; align-items: stretch; gap: 10px; }
 .volumeHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

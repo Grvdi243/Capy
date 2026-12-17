@@ -10,6 +10,7 @@ import { TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress } from '../lib/types'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
+import { refreshPush } from '../lib/push'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'pair' | 'choose' | 'waiting' | 'home'
 export type View =
@@ -267,6 +268,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // La langue du document suit l'interface
   useEffect(() => { document.documentElement.lang = lang }, [lang])
+  // Notifications : à chaque ouverture (connecté), reprendre l'abonnement de cet appareil (iOS peut le perdre)
+  const hasMe = Boolean(state?.me)
+  useEffect(() => { if (hasMe) refreshPush(lang) }, [hasMe, lang])
 
   const value = useMemo<AppValue>(() => ({
     state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,

@@ -2,7 +2,8 @@
 import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, Volume2, VolumeX, X } from 'lucide-react'
+import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, MessageCircleHeart, MessageCircleOff, Volume2, VolumeX, X } from 'lucide-react'
+import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported, sendTestPush } from '../lib/push'
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
 import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
 import { useApp } from '../app/context'
@@ -112,6 +113,7 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             </div>
             <MusicRow />
             <SfxRow />
+            <NotifyRow />
             <div className={s.spacer} />
             <button className={s.drawerItem} onClick={() => { onClose(); logout() }}>
               <LogOut size={20} strokeWidth={2.5} aria-hidden /> {t.logout}
@@ -177,6 +179,40 @@ function SfxRow() {
       onToggle={() => { setSfxEnabled(!on); setOn(!on); if (!on) playSfx('good') }}
       onVolume={v => { setSfxVolume(v); setVol(v); playSfx('tile', { every: 0.15 }) }}
     />
+  )
+}
+
+// Notifications (src/lib/push.ts) : interrupteur de cet appareil. Sur iPhone dans Safari, l'explication
+// pour ajouter Capy à l'écran d'accueil (seul moyen d'avoir les notifications sur iOS).
+function NotifyRow() {
+  const { t, lang, toast, fail } = useApp()
+  const [on, setOn] = useState(pushEnabled)
+  const [busy, setBusy] = useState(false)
+  const [denied, setDenied] = useState(pushDenied)
+  const hint = needsInstall() ? t.notifyInstall : !pushSupported() ? t.notifyUnsupported : denied ? t.notifyDenied : null
+  const toggle = () => {
+    if (busy) return
+    setBusy(true)
+    const done = on ? disablePush().then(() => false) : enablePush(lang) // permission demandée tout de suite (geste)
+    done.then(v => { setOn(v); setDenied(pushDenied()) }, fail).finally(() => setBusy(false))
+  }
+  const test = () => {
+    setBusy(true)
+    sendTestPush().then(r => toast(r.sent ? t.notifyTestSent : t.notifyTestNone), fail).finally(() => setBusy(false))
+  }
+  return (
+    <div className={cx(s.drawerRow, s.volumeRow)}>
+      <div className={s.volumeHead}>
+        <span>{t.notify}</span>
+        {!hint && (
+          <IconButton label={on ? t.notifyOff : t.notifyOn} aria-pressed={on} className={cx(!on && s.musicOff)} onClick={toggle} disabled={busy}>
+            {on ? <MessageCircleHeart size={22} strokeWidth={2.5} /> : <MessageCircleOff size={22} strokeWidth={2.5} />}
+          </IconButton>
+        )}
+      </div>
+      {hint && <p className={s.drawerHint}>{hint}</p>}
+      {on && !hint && <button className={s.drawerLink} onClick={test} disabled={busy}>{t.notifyTest}</button>}
+    </div>
   )
 }
 

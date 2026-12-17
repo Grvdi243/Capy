@@ -134,6 +134,10 @@ export const api = {
   openNote: (id: string) => rpc('open_note', { p_id: id }),
   answerNote: (id: string, answer: string) => rpc('answer_note', { p_id: id, p_answer: answer }),
   markSeen: () => rpc('mark_seen'),
+  // Notifications (migrations/012_push.sql) : l'abonnement Web Push de cet appareil
+  savePush: (endpoint: string, p256dh: string, auth: string, lang: string, tz: string) =>
+    rpc('save_push', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_lang: lang, p_tz: tz }),
+  deletePush: (endpoint: string) => rpc('delete_push', { p_endpoint: endpoint }),
 }
 
 export interface PairChannel {

@@ -83,6 +83,12 @@ Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le 
 - Chacun ajoute des phrases de sa langue directement dans l'app, sans modifier `js/lessons.js`.
 - Les listes passeraient alors dans une table Supabase.
 
+## Notifications (Web Push), par étapes
+- ✅ Étape 1 (17/12/2026) : interrupteur dans le menu, abonnement de l'appareil, Edge Function `notify` + « Envoyer un essai » (valide la chaîne iPhone).
+- Étape 2 : défi en duel (le client appelle `notify` après `create_duel` ; défier l'autre même hors ligne, invitation valable 2 min au lieu de 30 s, à changer dans 003 et dans le client).
+- Étape 3 : l'animal parle à la 1re personne (« J'ai faim », « Tu m'as oublié ? », malade) : pg_cron toutes les 15 min → `notify` avec un secret dédié (`CRON_SECRET`, pas la clé service_role) ; une seule notif par passage (malade > faim > amour), rien si actif depuis moins d'1 h (`last_seen`), 22 h – 8 h locales calmes, 3 par jour au plus, `tag` qui remplace l'ancienne.
+- Étape 4 : Capy relance façon Duolingo (rappel de leçon du jour vers 19 h s'il n'y en a pas eu).
+
 ## 11. 🧠 Apprentissage plus riche
 - ✅ Leçon en escalier façon Duolingo (17/12/2026) : cartes « Nouveau », reconnaître, comment dit-on, associer les paires, construire dans sa langue puis dans la langue apprise, erreurs qui reviennent à la fin.
 - Prochaine étape : **Compléter le trou** (phrase avec un mot masqué, de préférence un mot du « mot à mot » ; la traduction toujours affichée ; jamais un leurre qui donnerait une phrase acceptée).
