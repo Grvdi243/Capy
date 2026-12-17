@@ -10,6 +10,8 @@
 //  Aménager (setEditing) : la vue recule sur toute la pièce ; on maintient un objet de déco et on le
 //  glisse (rond vert : place libre, rouge : il chevauche un autre objet et revient à sa place) ;
 //  rotateSelected le tourne d'un huitième de tour. Chaque pose est envoyée par onMove(id, x, z, rot).
+//  Vue agrandie (zoom > 1) et Aménager : un doigt à côté de l'animal et des objets fait glisser la
+//  pièce, deux doigts (ou la molette) rapprochent / reculent la caméra.
 //  Option roam : il part parfois hors du cadre (20 à 60 s), puis revient ; onAway(true/false)
 //  prévient l'écran, qui propose alors de l'appeler (call : il revient tout de suite).
 //  Jouets : seulement ceux qu'on possède (achetés à la boutique, js/catalog.js), au plus 4.
@@ -538,6 +540,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const el = renderer.domElement;
   el.style.touchAction = "none";
   el.addEventListener("pointerdown", e => {
+    if (fingers.size && startPan(e)) return; // deuxième doigt pendant qu'on se déplace : pincer
     if (editing) { grabDecor(e); return; }
     if (stranger) { // l'animal de l'autre : il réagit, ou se laisse caresser s'il a accepté
       if (!pet || !hitsPet(e)) return;
@@ -545,7 +548,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (t < trustUntil) startStroke(t, e); else poked(t, e);
       return;
     }
-    if (!onStroke || !pet || act.kind === "away") return; // scène décorative, ou il est hors du cadre
+    if (!onStroke || !pet || act.kind === "away") { startPan(e); return; } // scène décorative, ou il est hors du cadre
     const t = clock.getElapsedTime();
     const toy = hitToy(e);
     if (toy && toy.fetch && !toy.flying && !toy.carried) { // on le prend : lancer ou simple toucher, on verra au lâcher
@@ -559,7 +562,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       goPlay(toy, t);
       return;
     }
-    if (!hitsPet(e)) return;
+    if (!hitsPet(e)) { startPan(e); return; } // à côté de lui : on se déplace dans la pièce
     playSfx(`hello_${shownSpecies}`, { every: 3 });
     startStroke(t, e);
     bounceStart = t;
@@ -573,6 +576,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     act = { kind: "attention", until: t + 2.5, ...(stranger && { stranger: true, accepted: true, emoted: true }) };
   }
   el.addEventListener("pointermove", e => {
+    if (movePan(e)) return;
     if (editing) { dragDecor(e); return; }
     if (held) { dragToy(e); return; }
     if (!stroking) return;
@@ -659,7 +663,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   };
   function grabDecor(e) {
     const d = decorAt(e);
-    if (!d) { selectDecor(null); return; }
+    if (!d) { selectDecor(null); startPan(e); return; } // à côté : on se déplace dans la pièce
     if (sel?.d !== d) selectDecor(d);
     const hit = floorHit(e);
     if (!hit) return;
@@ -712,6 +716,61 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   el.addEventListener("pointerup", stop);
   el.addEventListener("pointercancel", stop);
   el.addEventListener("pointerleave", stop);
+
+  // ---------- Se déplacer dans la pièce (vue agrandie et Aménager) ----------
+  // Un doigt posé à côté de l'animal et des objets : on fait glisser la pièce (le sol reste sous le
+  // doigt) ; deux doigts, ou la molette : on s'approche / on recule. Hors Aménager, la caméra revient
+  // suivre l'animal PAN_RETURN s après le dernier geste ; en entrant dans Aménager ou en en sortant,
+  // elle repart de la vue de départ.
+  const canExplore = () => editing || zoom > 1;
+  const PAN_X = 4.2, PAN_Z_MIN = BACK_Z + 2, PAN_Z_MAX = 1.8, PAN_RETURN = 6;
+  const ZOOM_MIN = 0.6, ZOOM_MAX = 1.5;
+  const ELEV = Math.asin(viewDir.y);  // angle de la vue au-dessus du sol (~25°)
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pan = { x: 0, z: 0, k: 1 };   // décalage de la caméra, facteur de distance
+  const fingers = new Map();          // doigts du geste : pointerId → dernière position
+  let pinchFrom = 0, pinchK = 1, panHome = false, lastPanAt = -Infinity;
+  const fingerGap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  function startPan(e) {
+    if (!canExplore() || fingers.size >= 2) return false;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    el.setPointerCapture?.(e.pointerId);
+    panHome = false;
+    lastPanAt = clock.getElapsedTime();
+    if (fingers.size === 2) { pinchFrom = fingerGap(); pinchK = pan.k; }
+    return true;
+  }
+  function movePan(e) {
+    const f = fingers.get(e.pointerId);
+    if (!f) return false;
+    lastPanAt = clock.getElapsedTime();
+    const dx = e.clientX - f.x, dy = e.clientY - f.y;
+    f.x = e.clientX; f.y = e.clientY;
+    if (fingers.size === 2) { // pincer : écarter les doigts rapproche
+      const gap = fingerGap();
+      if (pinchFrom > 0 && gap > 0) pan.k = clamp(pinchK * pinchFrom / gap, ZOOM_MIN, ZOOM_MAX);
+      return true;
+    }
+    // Unités 3D par pixel à la distance du point visé ; en profondeur, le sol est vu en biais
+    const perPx = 2 * camera.position.distanceTo(target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / (el.clientHeight || 1);
+    pan.x -= dx * perPx;
+    pan.z -= dy * perPx / Math.sin(ELEV);
+    return true;
+  }
+  const endPan = e => {
+    if (!fingers.delete(e.pointerId)) return;
+    pinchFrom = 0;
+    lastPanAt = clock.getElapsedTime();
+  };
+  el.addEventListener("pointerup", endPan);
+  el.addEventListener("pointercancel", endPan);
+  el.addEventListener("wheel", e => {
+    if (!canExplore()) return;
+    e.preventDefault();
+    pan.k = clamp(pan.k * Math.exp(e.deltaY * 0.001), ZOOM_MIN, ZOOM_MAX);
+    panHome = false;
+    lastPanAt = clock.getElapsedTime();
+  }, { passive: false });
 
   // ---------- Taille ----------
   let camDist = 8.6, fullDist = 14; // vue normale ; vue d'ensemble pour aménager
@@ -1029,8 +1088,16 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       followX = lerp(followX, Math.max(-CAM_FOLLOW, Math.min(CAM_FOLLOW, pet.position.x * 0.6)), Math.min(1, dt * 1.2));
     }
     editK = lerp(editK, editing ? 1 : 0, Math.min(1, dt * 3));
-    target.set(lerp(followX, 0, editK), 0.55, lerp(0, -1.8, editK));
-    camera.position.copy(target).addScaledVector(viewDir, lerp(camDist, fullDist, editK));
+    // Déplacement au doigt (voir « Se déplacer dans la pièce ») : borné à la pièce, puis retour en douceur
+    const baseX = lerp(followX, 0, editK), baseZ = lerp(0, -1.8, editK);
+    if (!fingers.size && (editing ? panHome : t - lastPanAt > PAN_RETURN)) {
+      const k = Math.min(1, dt * 2);
+      pan.x = lerp(pan.x, 0, k); pan.z = lerp(pan.z, 0, k); pan.k = lerp(pan.k, 1, k);
+    }
+    pan.x = clamp(pan.x, -PAN_X - baseX, PAN_X - baseX);
+    pan.z = clamp(pan.z, PAN_Z_MIN - baseZ, PAN_Z_MAX - baseZ);
+    target.set(baseX + pan.x, 0.55, baseZ + pan.z);
+    camera.position.copy(target).addScaledVector(viewDir, lerp(camDist, fullDist, editK) * pan.k);
     renderer.render(scene, camera);
   };
   renderer.setAnimationLoop(loop);
@@ -1122,7 +1189,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else placeDecor();
     },
     /** @param {boolean} on @param {{ onSelect?: (id: string | null) => void, onMove?: (id: string, x: number, z: number, rot: number) => void } | null} [callbacks] */
-    setEditing(on, callbacks = null) { editing = on; editCb = callbacks; if (!on) selectDecor(null); },
+    setEditing(on, callbacks = null) {
+      if (on !== editing) { panHome = true; lastPanAt = -Infinity; } // on repart de la vue de départ
+      editing = on; editCb = callbacks;
+      if (!on) selectDecor(null);
+    },
     rotateSelected() { rotateSelected(); },
     // On vient de lui donner à manger : il se tourne vers nous, mange (gamelle), puis saute de joie
     eat() {
