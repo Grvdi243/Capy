@@ -10,3 +10,6 @@ dist/
 
 # Modèles 3D originaux (Higgsfield), lourds : seules les versions allégées de public/models/ sont versionnées
 design/*/glb-originaux/
+
+# Cache local de la CLI Supabase
+supabase/.temp/
