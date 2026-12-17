@@ -57,6 +57,7 @@ export const SOUNDS = {
   laugh_2: { gain: 0.8 },
   laugh_3: { gain: 0.8 },
   laugh_4: { gain: 0.8 },
+  fahh: { gain: 0.8 },
 };
 
 export const sfxUrl = id => `audio/sfx/${id}.mp3`;

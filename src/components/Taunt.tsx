@@ -9,7 +9,7 @@ import s from './Taunt.module.css'
 
 export interface TauntHandle { play: () => void }
 const CORNERS = ['tl', 'tr', 'bl', 'br'] as const
-const LAUGHS = ['laugh_1', 'laugh_2', 'laugh_3', 'laugh_4'] // js/sfx.js (découpés par tools/cut_sfx.mjs)
+const LAUGHS = ['laugh_1', 'laugh_2', 'laugh_3', 'laugh_4', 'fahh'] // js/sfx.js (découpés par tools/cut_sfx.mjs)
 
 export function Taunt({ species, ref }: { species: Species; ref?: Ref<TauntHandle> }) {
   const box = useRef<HTMLDivElement>(null)

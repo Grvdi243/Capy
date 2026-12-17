@@ -22,6 +22,8 @@ export const CUTS = {
   laugh_2: { src: "rire-funny-08.m4a", from: 37.85, to: 39.75 },
   laugh_3: { src: "rire-funny-08.m4a", from: 59.05, to: 60.55 },
   laugh_4: { src: "rire-funny-08.m4a", from: 55.65, to: 57.0 },
+  // Le « Fahhh » (mème « Fahhh - Sound Effect (HD) »), même usage que les rires
+  fahh: { src: "fahhh.m4a", from: 0.85, to: 2.78 },
 };
 
 if (process.argv[1]?.endsWith("cut_sfx.mjs")) { // lancé en script (pas importé par les tests)
