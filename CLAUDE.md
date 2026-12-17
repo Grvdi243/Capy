@@ -100,6 +100,7 @@
 
 ## Tester
 - Local : `npm install` une fois, puis `npm run dev` → http://127.0.0.1:5173/Capy/ (`npx vite --host` pour l'ouvrir depuis l'iPhone sur le même Wi-Fi).
+- **Comptes de test de Claude** (pour voir ses changements à l'écran) : `claude.capy.test.a@example.com` (Claude, apprend l'espagnol, chat Biscuit) et `.b@example.com` (Testeur, lingala, chien Mango), reliés ; mot de passe et adresses dans `.env` (`CAPY_TEST_A_EMAIL`, `CAPY_TEST_B_EMAIL`, `CAPY_TEST_PASSWORD`), jamais dans le code. `node tools/test_accounts.mjs` les crée une fois (ou vérifie qu'ils marchent) ; `python tools/app_shot.py [--as b] [--menu] [--out capture.png]` se connecte à l'app locale (`npm run dev`) au format iPhone et prend une capture (Chromium complet : notifications autorisées, fiches ouvertes d'elles-mêmes fermées). Ce sont de vrais comptes du projet : à garder.
 - Avant de livrer : `npx tsc -b`, `npx oxlint src`, `npm test`, `node tools/check_lessons.mjs`, `npm run build`.
 - Test E2E Playwright à 2 utilisateurs : il crée de vrais comptes de test dans Supabase (à supprimer ensuite dans Authentication → Users).
 
