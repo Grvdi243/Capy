@@ -17,6 +17,7 @@ ap.add_argument("--as", dest="who", choices=["a", "b"], default="a")
 ap.add_argument("--menu", action="store_true", help="ouvrir le menu latéral avant la capture")
 ap.add_argument("--wait", type=float, default=3, help="secondes d'attente avant la capture")
 ap.add_argument("--out", default="capture.png")
+ap.add_argument("--theme", choices=["carnet", "rose", "ciel", "turquoise", "sombre"], help="thème de couleur (localStorage.theme)")
 ap.add_argument("--url", default="http://127.0.0.1:5173/Capy/")
 a = ap.parse_args()
 
@@ -28,6 +29,8 @@ if not email or not password:
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
     context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="fr-FR", permissions=["notifications"])
+    if a.theme:
+        context.add_init_script(f"localStorage.setItem('theme', '{a.theme}')")
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))

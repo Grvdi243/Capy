@@ -1,7 +1,7 @@
 /* ---------- Carte du duel (accueil) ---------- */
 .card {
   position: relative; display: grid; gap: 12px; padding: 18px;
-  background: var(--forest); color: var(--paper);
+  background: var(--forest); color: var(--on-accent);
   border: var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
@@ -48,7 +48,7 @@
 .gain {
   justify-self: center; display: inline-flex; align-items: center; gap: 8px;
   padding: 8px 16px; border-radius: 99px; border: var(--border); box-shadow: var(--shadow);
-  background: var(--sun); font-weight: 800; font-size: 1.1rem;
+  background: var(--sun); color: var(--on-sun); font-weight: 800; font-size: 1.1rem;
 }
 /* Cadeau tiré au hasard : étiquette d'autocollant, menthe pour le distinguer du pot */
 .gift {

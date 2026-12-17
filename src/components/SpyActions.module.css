@@ -27,11 +27,11 @@
 .badge {
   position: absolute; top: -4px; right: -6px; min-width: 24px; height: 24px; padding: 0 6px;
   border-radius: 99px; display: flex; align-items: center; justify-content: center; gap: 2px;
-  background: var(--forest); color: var(--paper); border: var(--border);
+  background: var(--forest); color: var(--on-accent); border: var(--border);
   font-size: .8rem; font-weight: 800;
 }
 .badgeEmpty { background: var(--tomato); }
-.price { background: var(--sun); color: var(--ink); right: -10px; }
+.price { background: var(--sun); color: var(--on-sun); right: -10px; }
 
 /* Fiche de confirmation de la farce */
 .shieldNote {
@@ -42,4 +42,4 @@
 .shieldNote svg { flex: none; margin-top: 2px; color: var(--forest); }
 .tokens { display: flex; align-items: center; gap: 8px; font-weight: 800; margin: 2px 0 4px; }
 .token { width: 18px; height: 18px; border-radius: 50%; border: var(--border); background: var(--paper-deep); }
-.tokenOn { background: var(--sun); }
+.tokenOn { background: var(--sun); color: var(--on-sun); }

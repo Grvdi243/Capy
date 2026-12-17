@@ -53,7 +53,7 @@
 .gift { display: grid; place-items: center; }
 .giftBubble {
   width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--sun); border: var(--border); box-shadow: var(--shadow-lg); color: var(--ink);
+  background: var(--sun); border: var(--border); box-shadow: var(--shadow-lg); color: var(--on-sun);
   transform: rotate(-6deg);
 }
 .dots { display: inline-flex; gap: 4px; }

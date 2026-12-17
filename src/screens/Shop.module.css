@@ -10,7 +10,7 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .tab:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
-.tabOn { background: var(--forest); color: var(--paper); }
+.tabOn { background: var(--forest); color: var(--on-accent); }
 
 .card {
   position: relative; background: var(--card); border: var(--border);
@@ -41,7 +41,7 @@
 .rare {
   position: absolute; top: -9px; right: -6px; display: inline-flex; align-items: center; gap: 3px;
   padding: 1px 8px; border-radius: 99px; border: var(--border);
-  background: var(--rose); color: var(--card); font-size: .72rem; font-weight: 800;
+  background: var(--rose); color: var(--on-accent); font-size: .72rem; font-weight: 800;
   transform: rotate(4deg);
 }
 
@@ -50,7 +50,7 @@
   flex: none; display: inline-flex; align-items: center; gap: 8px;
   min-height: 40px; padding: 6px 12px;
   border: var(--border); border-radius: var(--radius-s); box-shadow: var(--shadow);
-  background: var(--sun); color: var(--ink); font-weight: 800; font-size: .9rem;
+  background: var(--sun); color: var(--on-sun); font-weight: 800; font-size: .9rem;
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), opacity .2s;
 }
 .buy:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }

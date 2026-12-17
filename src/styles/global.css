@@ -22,10 +22,15 @@
   --rose: #e2668d;
   --sky-top: #ffe2c2;
   --sky-bottom: #f7c49b;
+  /* Dérivées : recalculées d'elles-mêmes quand un thème change l'encre ou le papier */
+  --on-accent: var(--paper);      /* texte posé sur un fond coloré (forest, tomato, rose) */
+  --contrast: var(--ink);         /* fond foncé à texte clair (tuile Espionner) */
+  --on-sun: var(--ink);           /* texte posé sur la moutarde : toujours foncé */
+  --shadow-ink: var(--ink);       /* couleur des ombres décalées */
 
   --border: 2px solid var(--ink);
-  --shadow: 3px 3px 0 var(--ink);
-  --shadow-lg: 5px 5px 0 var(--ink);
+  --shadow: 3px 3px 0 var(--shadow-ink);
+  --shadow-lg: 5px 5px 0 var(--shadow-ink);
   --radius-s: 12px;
   --radius-m: 16px;
   --radius-l: 24px;
@@ -35,6 +40,70 @@
   --font-body: 'Atkinson Hyperlegible Next Variable', -apple-system, 'Segoe UI', sans-serif;
   --ease-out: cubic-bezier(.2, .8, .2, 1);
   --spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* ============================================================
+   Thèmes (menu → Thème ; src/lib/theme.ts pose html[data-theme]).
+   Règle : un thème ne teinte QUE le papier et l'encre principale (--forest).
+   Bord d'encre, ombres décalées, grain, tomate et moutarde, polices et pagne
+   ne changent jamais : c'est la direction artistique du carnet.
+   [data-swatch] : la pastille du menu prend les couleurs de son thème.
+   ============================================================ */
+[data-swatch="carnet"] { --paper: #f4ecdc; --forest: #1f5a44; }
+
+:root[data-theme="rose"], [data-swatch="rose"] {
+  --paper: #f7e5e3;
+  --paper-deep: #efd2cf;
+  --paper-rule: #e2bcb8;
+  --card: #fff6f3;
+  --ink: #2b1c20;
+  --ink-soft: #66505a;
+  --forest: #a8325b;        /* framboise */
+  --forest-deep: #74203f;
+  --mint: #f8d7df;
+}
+
+:root[data-theme="ciel"], [data-swatch="ciel"] {
+  --paper: #e5eef3;
+  --paper-deep: #d2e1ea;
+  --paper-rule: #b9cedb;
+  --card: #f6fafc;
+  --ink: #17242f;
+  --ink-soft: #4a5966;
+  --forest: #2b679c;        /* bleu d'encre */
+  --forest-deep: #1a4569;
+  --mint: #d3e6f3;
+}
+
+:root[data-theme="turquoise"], [data-swatch="turquoise"] {
+  --paper: #e3f0ea;
+  --paper-deep: #cfe4db;
+  --paper-rule: #b2d2c5;
+  --card: #f5fbf8;
+  --ink: #12292a;
+  --ink-soft: #46605d;
+  --forest: #11766f;        /* turquoise profond */
+  --forest-deep: #0a4f4a;
+  --mint: #c9ebe2;
+}
+
+/* « Carnet de nuit » : papier brun-vert profond, encre crème (jamais un noir froid) */
+:root[data-theme="sombre"], [data-swatch="sombre"] {
+  --paper: #1b211d;
+  --paper-deep: #242b26;
+  --paper-rule: #3a443d;
+  --card: #262e29;
+  --ink: #efe6d3;
+  --ink-soft: #b2b9ae;
+  --forest: #2f7d5c;
+  --forest-deep: #9fd6b9;   /* texte sur --mint : doit rester clair */
+  --mint: #22392e;
+  --tomato-soft: #432722;
+  --sun-soft: #3d3321;
+  --on-accent: #f4ecdc;
+  --on-sun: #1b211d;
+  --contrast: #0f1411;
+  --shadow-ink: #070a08;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

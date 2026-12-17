@@ -39,7 +39,7 @@
   background: var(--card); border: var(--border); box-shadow: var(--shadow);
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
-.feedAction .actionIcon { background: var(--sun); }
+.feedAction .actionIcon { background: var(--sun); color: var(--on-sun); }
 .action:active .actionIcon { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .actionLabel {
   padding: 1px 8px; border-radius: 99px; background: var(--card); border: var(--border);
@@ -48,7 +48,7 @@
 .badge {
   position: absolute; top: -4px; right: -6px; min-width: 24px; height: 24px; padding: 0 6px;
   border-radius: 99px; display: grid; place-items: center;
-  background: var(--forest); color: var(--paper); border: var(--border);
+  background: var(--forest); color: var(--on-accent); border: var(--border);
   font-size: .8rem; font-weight: 800;
 }
 .badgeEmpty { background: var(--tomato); }
@@ -63,7 +63,7 @@
 }
 .editBtn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .editBtn:disabled { opacity: .5; }
-.editDone { background: var(--forest); color: var(--paper); }
+.editDone { background: var(--forest); color: var(--on-accent); }
 
 /* Mon animal en grand : le cadre remplit l'écran */
 .bigScreen { gap: 0; }
@@ -73,7 +73,7 @@
 .callBtn {
   pointer-events: auto; justify-self: center; display: inline-flex; align-items: center; gap: 8px;
   min-height: 48px; padding: 8px 18px; border: var(--border); border-radius: 99px; box-shadow: var(--shadow);
-  background: var(--sun); color: var(--ink); font-weight: 800; font-size: 1rem;
+  background: var(--sun); color: var(--on-sun); font-weight: 800; font-size: 1rem;
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .callBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
@@ -81,7 +81,7 @@
 
 .hint {
   justify-self: center; display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px; border-radius: 99px; background: #1c2a22cc; color: var(--paper);
+  padding: 4px 10px; border-radius: 99px; background: #1c2a22cc; color: var(--on-accent);
   font-size: .8rem; font-weight: 700;
 }
 
@@ -110,14 +110,14 @@
 .ticket {
   position: relative; display: flex; align-items: stretch; width: 100%; padding: 0; text-align: left;
   border: var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow-lg);
-  background: var(--sun); color: var(--ink); overflow: hidden;
+  background: var(--sun); color: var(--on-sun); overflow: hidden;
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .ticket:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
 .ticket:disabled { opacity: .55; cursor: default; }
 .stub {
   width: 74px; flex: none; display: grid; place-items: center; gap: 4px; padding: 12px 0;
-  border-right: 2px dashed var(--ink); background: var(--sun-soft);
+  border-right: 2px dashed var(--ink); background: var(--sun-soft); color: var(--ink);
 }
 .stubNum { font-family: var(--font-display); font-size: 1.5rem; line-height: 1; }
 .ticketBody { flex: 1; min-width: 0; display: grid; align-content: center; gap: 2px; padding: 14px 12px 14px 16px; }
@@ -147,7 +147,7 @@
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .tile {
   position: relative; display: grid; justify-items: start; align-content: start; gap: 4px;
-  padding: 14px; text-align: left; color: var(--paper);
+  padding: 14px; text-align: left; color: var(--on-accent);
   border: var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow-lg); overflow: hidden;
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
@@ -159,7 +159,7 @@
   pointer-events: none;
 }
 .gamesTile { background: var(--forest); }
-.spyTile { background: var(--ink); }
+.spyTile { background: var(--contrast); }
 .invited { background: var(--tomato); }
 .tileIcon {
   width: 44px; height: 44px; margin-bottom: 4px; border-radius: 50%; display: grid; place-items: center;

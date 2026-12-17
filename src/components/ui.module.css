@@ -30,7 +30,7 @@
 }
 .coinDot {
   width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--sun); border: 2px solid var(--ink); color: var(--ink);
+  background: var(--sun); border: 2px solid var(--ink); color: var(--on-sun);
 }
 
 /* Langue : deux segments FR | ES, le choix courant est rempli */
@@ -52,9 +52,9 @@
 }
 .btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .btn:disabled { opacity: .45; cursor: default; }
-.primary { background: var(--forest); color: var(--paper); }
+.primary { background: var(--forest); color: var(--on-accent); }
 .secondary { background: var(--card); color: var(--ink); }
-.accent { background: var(--sun); color: var(--ink); }
+.accent { background: var(--sun); color: var(--on-sun); }
 .ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-soft); font-weight: 700; min-height: 48px; text-decoration: underline; text-underline-offset: 4px; }
 .ghost:active:not(:disabled) { transform: none; }
 .selected { background: var(--mint); }
@@ -149,6 +149,17 @@
 }
 .slider:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 .sliderOff { opacity: .45; }
+/* Thème : pastilles « papier | encre » du thème qu'elles représentent (variables via data-swatch) */
+.themeName { font-weight: 700; color: var(--ink-soft); }
+.swatches { display: flex; justify-content: space-between; gap: 8px; }
+.swatch {
+  width: 42px; height: 42px; padding: 0; border-radius: 50%;
+  border: 2px solid currentColor; box-shadow: var(--shadow);
+  background: linear-gradient(135deg, var(--paper) 0 50%, var(--forest) 50% 100%);
+  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
+}
+.swatch:active, .swatch[aria-pressed='true'] { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+.swatch[aria-pressed='true'] { outline: 3px solid var(--sun); outline-offset: 2px; }
 .drawerItem {
   display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px;
   border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);

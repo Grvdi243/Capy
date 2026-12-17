@@ -7,6 +7,7 @@ import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSup
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
 import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
 import { useApp } from '../app/context'
+import { getTheme, setTheme, THEMES } from '../lib/theme'
 import s from './ui.module.css'
 
 export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
@@ -111,6 +112,7 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
               <span>{t.language}</span>
               <LangSwitch />
             </div>
+            <ThemeRow />
             <MusicRow />
             <SfxRow />
             <NotifyRow />
@@ -123,6 +125,30 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
       )}
     </AnimatePresence>,
     document.body,
+  )
+}
+
+// Thème de couleur : une pastille par thème (papier + encre principale, data-swatch
+// dans global.css) ; celle choisie est enfoncée, comme un autocollant pressé.
+function ThemeRow() {
+  const { t } = useApp()
+  const [theme, setCurrent] = useState(getTheme)
+  return (
+    <div className={cx(s.drawerRow, s.volumeRow)}>
+      <div className={s.volumeHead}>
+        <span>{t.theme}</span>
+        <span className={s.themeName}>{t.themeNames[theme]}</span>
+      </div>
+      <div className={s.swatches} role="group" aria-label={t.theme}>
+        {THEMES.map(id => (
+          <button
+            key={id} type="button" data-swatch={id} aria-label={t.themeNames[id]} aria-pressed={theme === id}
+            className={s.swatch}
+            onClick={() => { if (id === theme) return; playSfx('tap'); setTheme(id); setCurrent(id) }}
+          />
+        ))}
+      </div>
+    </div>
   )
 }
 

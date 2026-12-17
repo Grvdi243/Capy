@@ -7,6 +7,9 @@ import './styles/global.css'
 import App from './App'
 import { initMusic } from '../js/music.js'
 import { initSfx } from '../js/sfx.js'
+import { applyTheme, getTheme } from './lib/theme'
+
+applyTheme(getTheme()) // avant le premier rendu : pas d'éclair de l'ancien thème
 
 initMusic() // musique d'ambiance : démarre au premier toucher
 initSfx() // bruitages : chargés au premier toucher

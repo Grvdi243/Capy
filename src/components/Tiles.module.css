@@ -7,8 +7,8 @@
   background: repeating-linear-gradient(180deg, transparent 0 51px, #1c2a2238 51px 53px);
   transition: background-color .2s;
 }
-.line.good .tile { background: var(--forest); color: var(--paper); }
-.line.bad .tile { background: var(--tomato); color: var(--paper); }
+.line.good .tile { background: var(--forest); color: var(--on-accent); }
+.line.bad .tile { background: var(--tomato); color: var(--on-accent); }
 .line.bad { animation: shake .4s; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
