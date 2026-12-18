@@ -132,7 +132,7 @@ export const COURSES = {
         breakdown: [["O", "tu"], ["kei", "vas"], ["wapi", "où"]],
         items: [
           { t: "Okei wapi ?", tr: "Où vas-tu ?" },
-          { t: "Outi wapi ?", tr: "D'où viens-tu ?" },
+          { t: "Owuti wapi ?", tr: "D'où viens-tu ?" },
           { t: "Azali wapi ?", tr: "Où est-il / elle ?" },
           { t: "Oyo ezali nini ?", tr: "Qu'est-ce que c'est ?" },
           { t: "Nini ?", tr: "Quoi ?" },
@@ -144,7 +144,7 @@ export const COURSES = {
         ],
         drills: [
           { q: "Demande : où est-elle ?", a: "Azali wapi ?", wrong: ["Azali nani ?", "Azali boni ?"] },
-          { q: "Demande : d'où viens-tu ?", a: "Outi wapi ?", wrong: ["Okei wapi ?", "Outi nini ?"] },
+          { q: "Demande : d'où viens-tu ?", a: "Owuti wapi ?", wrong: ["Okei wapi ?", "Owuti nini ?"] },
         ],
       },
       {
