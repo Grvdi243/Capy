@@ -6,7 +6,7 @@ import { Check, Flame, Heart, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'l
 import { useApp } from '../app/context'
 import { api, COINS_PER_WORD } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, breakdownItem, buildReview, buildSession, canTile, createRun, currentLesson, currentStep, explainMiss, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
+import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
 import { loadPractice, savePractice } from '../lib/practice'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
@@ -15,6 +15,7 @@ import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/
 import { Flag } from '../components/Flag'
 import { Tiles, type TileItem } from '../components/Tiles'
 import { Pairs } from '../components/Pairs'
+import { Scene, type SceneData } from '../components/Scene'
 import { Taunt, type TauntHandle } from '../components/Taunt'
 import s from './Lesson.module.css'
 
@@ -93,6 +94,7 @@ type Step =
   | { id: number; retry?: boolean; kind: 'drill'; prompt: string; answer: string; choices: string[] }
   | { id: number; retry?: boolean; kind: 'tiles'; native: boolean; prompt: string; item: TileItem; source?: TileItem; tiles: string[] }
   | { id: number; retry?: boolean; kind: 'pairs'; pairs: { id: number; t: string; tr: string }[]; left: number[]; right: number[] }
+  | { id: number; retry?: boolean; kind: 'scene'; lesson: string } // la scène est relue au moment de l'afficher (sceneFor)
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number> }
 
 // La voix d'une phrase de la langue apprise, si elle a un fichier (phrase à étiquettes, ou un seul mot)
@@ -131,7 +133,10 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
     if (!ex) return
     if (ex.kind === 'new' && canTile(ex.item)) warm(phraseUrls(learning, ex.item.t))
     if (ex.kind === 'tiles' && !ex.native) warm(phraseUrls(learning, ex.item.t))
-  }, [ex, learning])
+    // Une scène qui n'est plus montrable (repassée à non relue) : sautée, la leçon continue
+    // eslint-disable-next-line react/set-state-in-effect -- rare (scène retirée d'une leçon reprise), sauter tout de suite
+    if (ex.kind === 'scene' && !sceneFor(course, ex.lesson)) setRun(r => advance(r, true, pool) as Run)
+  }, [ex, learning]) // eslint-disable-line react-hooks/exhaustive-deps
   if ((!lesson && !review) || !ex) return null
 
   const finish = (done: Run) => {
@@ -190,10 +195,11 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
     answer(c === ex.answer, c, missed)
   }
 
+  const scene = ex.kind === 'scene' ? (sceneFor(course, ex.lesson) as SceneData | null) : null
   const label = ex.kind === 'new' ? t.newLabel
     : ex.kind === 'pairs' ? t.pairsLabel
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
-    : ex.kind === 'drill' ? t.transform : ex.reverse ? t.howSay : t.whatMeans
+    : ex.kind === 'drill' ? t.transform : ex.kind === 'scene' ? '' : ex.reverse ? t.howSay : t.whatMeans
   const toggleMute = () => { setMuted(!muted); setMutedState(!muted) }
   const progress = run.pos / run.queue.length
   // La phrase de la langue apprise affichée en question (pour le bouton « écouter »)
@@ -223,9 +229,13 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
           initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }}
           transition={{ duration: .22, ease: 'easeOut' }}
         >
-          <p className={s.label}>{ex.retry && <span className={s.retryTag}><RotateCcw size={14} strokeWidth={3} aria-hidden /> {t.retryTag}</span>} {label}</p>
+          {/* La scène a son badge « Scène » : pas de consigne au-dessus (place gagnée sur petit iPhone) */}
+          {ex.kind !== 'scene' && <p className={s.label}>{ex.retry && <span className={s.retryTag}><RotateCcw size={14} strokeWidth={3} aria-hidden /> {t.retryTag}</span>} {label}</p>}
 
-          {ex.kind === 'new' ? (
+          {ex.kind === 'scene' ? (scene && (
+            <Scene scene={scene} course={learning} muted={muted} onNext={() => next(true)}
+              labels={{ badge: t.sceneBadge, listen: t.sceneListen, stop: t.sceneStop, next: t.next }} />
+          )) : ex.kind === 'new' ? (
             <motion.div className={s.newCard} initial={{ scale: .9, rotate: -2 }} animate={{ scale: 1, rotate: -1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
               <span className={s.newBadge}><Sparkles size={14} strokeWidth={2.75} aria-hidden /> {t.newBadge}</span>
               <div className={s.promptRow}>
@@ -243,9 +253,9 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
             </div>
           )}
           {missed && !correction && <span className={s.tryAgain} role="status">{t.tryAgain}</span>}
-          {!missed && streak >= 2 && ex.kind !== 'new' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
+          {!missed && streak >= 2 && ex.kind !== 'new' && ex.kind !== 'scene' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
 
-          {ex.kind === 'new' ? (
+          {ex.kind === 'scene' ? null : ex.kind === 'new' ? (
             <Button onClick={() => next(true)}>{t.next}</Button>
           ) : ex.kind === 'pairs' ? (
             // Une erreur de paire est permise ; au-delà, l'exercice revient à la fin

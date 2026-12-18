@@ -55,7 +55,8 @@ export const phraseUrls = (course, p) => (VOICES[course] ?? []).map(v => phraseU
 // Ce qui est réellement joué : les phrases qui peuvent devenir des étiquettes, les répliques
 // des scènes relues, et les mots de toutes les phrases de la leçon (les leurres en viennent),
 // en minuscules, sans « / »
-export function collectTexts(course) {
+// drafts : aussi les scènes pas encore relues (tools/gen_audio.mjs, pour les écouter avant de les valider)
+export function collectTexts(course, { drafts = false } = {}) {
   const phrases = new Set(), words = new Set();
   for (const l of visibleLessons(course)) {
     for (const it of l.items) {
@@ -63,7 +64,7 @@ export function collectTexts(course) {
       for (const w of tileWords(it.t)) if (w !== "/") words.add(normalize(nfc(w)));
     }
     // Les répliques d'une scène relue : lues en entier (dans la voix de leur personnage)
-    for (const line of sceneOf(l)?.lines ?? []) phrases.add(line.t);
+    for (const line of (drafts ? l.scene : sceneOf(l))?.lines ?? []) phrases.add(line.t);
   }
   return { phrases: [...phrases], words: [...words].filter(Boolean) };
 }
@@ -75,22 +76,69 @@ let player = null;
 export const isMuted = () => localStorage.getItem(MUTE_KEY) === "1";
 export function setMuted(muted) {
   localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-  if (muted) player?.pause();
+  if (muted) stopVoice(); // une scène en cours s'arrête aussi
 }
 
-// À appeler directement dans le gestionnaire du tap, sans await avant (iPhone)
-function play(url) {
-  if (isMuted()) return;
+// Lecture enchaînée (scènes) : `seq` annule une séquence dès qu'autre chose joue ou qu'on l'arrête ;
+// `afterEnd` = la suite de la séquence en cours (la musique reste baissée entre deux répliques)
+let seq = 0;
+let afterEnd = null;
+let onStop = null; // prévient la séquence arrêtée (la bulle ne reste pas surlignée)
+function cancel() {
+  seq++; afterEnd = null;
+  const f = onStop; onStop = null; f?.();
+}
+
+function getPlayer() {
   if (!player) {
     player = new Audio();
     // La musique d'ambiance baisse pendant qu'une voix parle
     player.addEventListener("play", () => duckMusic(true));
-    for (const ev of ["ended", "pause", "error"]) player.addEventListener(ev, () => duckMusic(false));
+    player.addEventListener("ended", () => {
+      const next = afterEnd;
+      afterEnd = null;
+      if (next) next(); else duckMusic(false);
+    });
+    for (const ev of ["pause", "error"]) player.addEventListener(ev, () => { if (!afterEnd) duckMusic(false); });
   }
-  player.pause();
-  player.src = url;
-  player.play().catch(() => {}); // fichier absent ou lecture refusée : silence, l'exercice continue
+  return player;
 }
+
+// À appeler directement dans le gestionnaire du tap, sans await avant (iPhone)
+function play(url) {
+  cancel(); // une séquence en cours s'arrête
+  if (isMuted()) return;
+  const p = getPlayer();
+  p.pause();
+  p.src = url;
+  p.play().catch(() => {}); // fichier absent ou lecture refusée : silence, l'exercice continue
+}
+
+export function stopVoice() {
+  cancel();
+  player?.pause();
+}
+
+// Joue les fichiers l'un après l'autre ; onLine(i) à chaque début, onLine(-1) à la fin ou à l'arrêt.
+// Lecture refusée en cours de route (iPhone) : la séquence s'arrête, chaque réplique reste jouable au toucher.
+/** @param {string[]} urls @param {(i: number) => void} [onLine] */
+export function playSequence(urls, onLine = () => {}) {
+  stopVoice();
+  if (isMuted() || !urls.length) return;
+  const my = seq;
+  const p = getPlayer();
+  onStop = () => onLine(-1);
+  const step = i => {
+    if (my !== seq) return;
+    if (i >= urls.length) { afterEnd = null; onStop = null; onLine(-1); duckMusic(false); return; }
+    onLine(i);
+    afterEnd = () => step(i + 1);
+    p.src = urls[i];
+    p.play().catch(() => { if (my === seq) stopVoice(); }); // stopVoice prévient (onLine(-1))
+  };
+  step(0);
+}
+
 export const sayWord = (course, w) => play(wordUrl(course, w, pickVoice(course)));
 export const sayPhrase = (course, p) => play(phraseUrl(course, p, pickVoice(course)));
 

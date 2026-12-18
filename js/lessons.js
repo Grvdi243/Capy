@@ -11,6 +11,19 @@ export const COURSES = {
     lessons: [
       {
         id: "lin-saludos", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Le matin, Abi passe devant chez Mbayo et s'arrête pour le saluer.",
+          lines: [
+            { who: "abi", t: "Mbote", tr: "Bonjour" },
+            { who: "mbayo", t: "Mbote na yo", tr: "Bonjour à toi" },
+            { who: "abi", t: "Sango nini ?", tr: "Quoi de neuf ?" },
+            { who: "mbayo", t: "Sango te", tr: "Rien de neuf" },
+            { who: "abi", t: "Tikala malamu", tr: "Au revoir (à celui qui reste)" },
+            { who: "mbayo", t: "Kende malamu", tr: "Au revoir (à celui qui part)" },
+          ],
+        },
         title: "Saluer",
         explain: "Mbote se dit à toute heure. Pour demander des nouvelles, on dit Sango nini ? (quoi de neuf ?). Na yo veut dire « à toi ».",
         breakdown: [["Mbote", "bonjour"], ["na", "à"], ["yo", "toi"]],
@@ -35,6 +48,18 @@ export const COURSES = {
       },
       {
         id: "lin-zala", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Au marché, Mbayo cherche Abi dans la foule.",
+          lines: [
+            { who: "mbayo", t: "Ozali wapi ?", tr: "Où es-tu ?" },
+            { who: "abi", t: "Nazali awa", tr: "Je suis ici" },
+            { who: "mbayo", t: "Ozali malamu ?", tr: "Tu vas bien ?" },
+            { who: "abi", t: "Nazali malamu", tr: "Je vais bien" },
+            { who: "mbayo", t: "Ozali kitoko", tr: "Tu es beau / belle" },
+          ],
+        },
         title: "Être : -zala",
         explain: "La personne se colle au verbe : na- (je), o- (tu), a- (il/elle), to- (nous), bo- (vous), ba- (ils/elles), e- (une chose). Nazali = je suis.",
         breakdown: [["Na", "je"], ["zali", "suis"], ["malamu", "bien"]],
@@ -58,6 +83,17 @@ export const COURSES = {
       },
       {
         id: "lin-te", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Abi parle très vite : Mbayo ne suit pas du premier coup.",
+          lines: [
+            { who: "abi", t: "Sango nini ?", tr: "Quoi de neuf ?" },
+            { who: "mbayo", t: "Nayoki te", tr: "Je ne comprends pas" },
+            { who: "abi", t: "Sango nini ?", tr: "Quoi de neuf ?" },
+            { who: "mbayo", t: "Sango te", tr: "Rien de neuf" },
+          ],
+        },
         title: "Dire non : te",
         explain: "Pour dire non, on ajoute te à la fin de la phrase. Rien d'autre ne change : Nayebi (je sais) → Nayebi te (je ne sais pas).",
         breakdown: [["Na", "je"], ["yebi", "sais"], ["te", "pas"]],
@@ -80,6 +116,18 @@ export const COURSES = {
       },
       {
         id: "lin-preguntas", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Abi croise Mbayo dans la rue : il a l'air perdu.",
+          lines: [
+            { who: "abi", t: "Okei wapi ?", tr: "Où vas-tu ?" },
+            { who: "mbayo", t: "Nayebi te", tr: "Je ne sais pas" },
+            { who: "abi", t: "Outi wapi ?", tr: "D'où viens-tu ?" },
+            { who: "mbayo", t: "Nayebi te", tr: "Je ne sais pas" },
+            { who: "abi", t: "Nini ?", tr: "Quoi ?" },
+          ],
+        },
         title: "Poser une question : wapi, nini, nani, boni",
         explain: "Le mot de la question se met à la fin de la phrase : wapi (où), nini (quoi), nani (qui), boni (comment / combien), ntango nini (quand).",
         breakdown: [["O", "tu"], ["kei", "vas"], ["wapi", "où"]],
@@ -102,6 +150,18 @@ export const COURSES = {
       },
       {
         id: "lin-linga", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Le soir, Abi et Mbayo se demandent quoi faire.",
+          lines: [
+            { who: "abi", t: "Olingi nini ?", tr: "Qu'est-ce que tu veux ?" },
+            { who: "mbayo", t: "Nalingi kolia", tr: "Je veux manger" },
+            { who: "abi", t: "Nalingi kolala", tr: "Je veux dormir" },
+            { who: "mbayo", t: "Nalingi yo", tr: "Je t'aime" },
+            { who: "abi", t: "Nalingi yo mingi", tr: "Je t'aime beaucoup" },
+          ],
+        },
         title: "Vouloir : -linga + ko-verbe",
         explain: "Nalingi = je veux / j'aime. Pour « je veux faire quelque chose », le verbe se met à l'infinitif avec ko- : kolia (manger), komela (boire), kokende (partir), kolala (dormir).",
         breakdown: [["Na", "je"], ["lingi", "veux"], ["ko-lia", "manger"]],
@@ -124,6 +184,17 @@ export const COURSES = {
       },
       {
         id: "lin-zala-na", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Mbayo rentre du travail ; Abi l'attendait.",
+          lines: [
+            { who: "abi", t: "Ozali na nzala ?", tr: "Tu as faim ?" },
+            { who: "mbayo", t: "Nazali na nzala", tr: "J'ai faim" },
+            { who: "abi", t: "Nazali na libonza mpo na yo", tr: "J'ai un cadeau pour toi" },
+            { who: "mbayo", t: "Matondo mingi", tr: "Merci beaucoup" },
+          ],
+        },
         title: "Avoir : -zala na",
         explain: "Pour « avoir », on dit « être avec » : Nazali na nzala = j'ai faim (mot à mot : je suis avec la faim).",
         breakdown: [["Na", "je"], ["zali", "suis"], ["na", "avec"], ["nzala", "faim"]],
@@ -146,6 +217,17 @@ export const COURSES = {
       },
       {
         id: "lin-ko", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Abi appelle Mbayo au téléphone.",
+          lines: [
+            { who: "abi", t: "Ozali kosala nini ?", tr: "Qu'est-ce que tu fais ?" },
+            { who: "mbayo", t: "Nazali koyekola lingala", tr: "J'apprends le lingala" },
+            { who: "abi", t: "Nazali kozela yo", tr: "Je t'attends" },
+            { who: "mbayo", t: "Nazali koya", tr: "J'arrive" },
+          ],
+        },
         title: "Être en train de : -zali ko-",
         explain: "Pour dire ce que tu fais maintenant : -zali + ko-verbe. Nazali kolia = je suis en train de manger.",
         breakdown: [["Na", "je"], ["zali", "suis"], ["ko-lia", "en train de manger"]],
@@ -168,6 +250,19 @@ export const COURSES = {
       },
       {
         id: "lin-na-ngai", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Mbayo montre à Abi des photos sur son téléphone.",
+          lines: [
+            { who: "abi", t: "Ye nani ?", tr: "Qui est-ce ?" },
+            { who: "mbayo", t: "Moninga na ngai", tr: "Mon ami / mon amie" },
+            { who: "abi", t: "Ye nani ?", tr: "Qui est-ce ?" },
+            { who: "mbayo", t: "Libota na ngai", tr: "Ma famille" },
+            { who: "abi", t: "Ye nani ?", tr: "Qui est-ce ?" },
+            { who: "mbayo", t: "Bolingo na ngai", tr: "Mon amour" },
+          ],
+        },
         title: "Mon, ton : na ngai, na yo",
         explain: "Le possessif se met après la chose : ndako na ngai = ma maison (la maison de moi). na ngai (mon), na yo (ton), na ye (son), na biso (notre).",
         breakdown: [["Ndako", "maison"], ["na", "de"], ["ngai", "moi"]],
@@ -190,6 +285,18 @@ export const COURSES = {
       },
       {
         id: "lin-imperativo", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Abi rentre des courses, les bras chargés.",
+          lines: [
+            { who: "abi", t: "Salisa ngai", tr: "Aide-moi !" },
+            { who: "mbayo", t: "Nazali koya", tr: "J'arrive" },
+            { who: "abi", t: "Pesa ngai mayi", tr: "Donne-moi de l'eau" },
+            { who: "mbayo", t: "Vanda awa", tr: "Assieds-toi ici" },
+            { who: "abi", t: "Matondo mingi", tr: "Merci beaucoup" },
+          ],
+        },
         title: "Demander : l'impératif",
         explain: "Pour demander quelque chose à quelqu'un, on utilise le verbe seul, sans personne : Yaka ! (viens !), Zela ! (attends !). Avec to- devant, c'est « allons… » : Tokende ! (allons-y !).",
         breakdown: [["Benga", "appelle"], ["ngai", "moi"]],
@@ -212,6 +319,18 @@ export const COURSES = {
       },
       {
         id: "lin-futuro", verified: true,
+        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        scene: {
+          verified: false,
+          where: "Le soir, Mbayo rentre chez lui ; Abi reste.",
+          lines: [
+            { who: "mbayo", t: "Nakobenga yo lobi", tr: "Je t'appellerai demain" },
+            { who: "abi", t: "Nakozela yo", tr: "Je t'attendrai" },
+            { who: "mbayo", t: "Tokomonana", tr: "On se reverra" },
+            { who: "abi", t: "Kende malamu", tr: "Au revoir (à celui qui part)" },
+            { who: "mbayo", t: "Tikala malamu", tr: "Au revoir (à celui qui reste)" },
+          ],
+        },
         title: "Le futur : nako-",
         explain: "Pour le futur, on met ko entre la personne et le verbe : Nakobenga yo = je t'appellerai. nako- (je), oko- (tu), ako- (il/elle), toko- (nous).",
         breakdown: [["Na", "je"], ["ko", "(futur)"], ["benga", "appellerai"], ["yo", "te"]],

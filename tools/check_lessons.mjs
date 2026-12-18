@@ -4,7 +4,7 @@ import { normalize } from "../js/course.js";
 import fs from "node:fs";
 import { VOICES, collectTexts, phraseUrl, wordUrl } from "../js/voice.js";
 
-const errors = [];
+const errors = [], warnings = [];
 const ids = new Set();
 const glued = s => normalize(s).replace(/[\s-]/g, "");
 for (const [key, course] of Object.entries(COURSES)) {
@@ -32,6 +32,31 @@ for (const [key, course] of Object.entries(COURSES)) {
     }
   }
 }
+// Les scènes Mbayo ↔ Abi (relues ou non) : forme du dialogue ; une réplique qui n'est pas une phrase
+// des leçons jusque-là est permise, mais signalée (elle demande une relecture plus attentive)
+for (const [key, course] of Object.entries(COURSES)) {
+  const voices = new Set((VOICES[key] ?? []).map(v => v.id));
+  const known = new Set();
+  for (const l of course.lessons) {
+    for (const it of l.items) known.add(normalize(it.t));
+    const sc = l.scene;
+    if (!sc) continue;
+    const where = `${key}/${l.id} (scène)`;
+    if (typeof sc.verified !== "boolean") errors.push(`${where} : verified manquant`);
+    if (!sc.where?.trim()) errors.push(`${where} : situation (where) manquante`);
+    const lines = sc.lines ?? [];
+    if (lines.length < 2 || lines.length > 6) errors.push(`${where} : ${lines.length} répliques (2 à 6 attendues)`);
+    const per = {};
+    lines.forEach((ln, i) => {
+      if (!voices.has(ln.who)) errors.push(`${where} : personnage « ${ln.who} » inconnu (voix de ${key} : ${[...voices].join(", ")})`);
+      if (!ln.t?.trim() || !ln.tr?.trim()) errors.push(`${where} : réplique ${i + 1} sans texte ou sans sens`);
+      if (i > 0 && lines[i - 1].who === ln.who) errors.push(`${where} : ${ln.who} parle deux fois de suite (réplique ${i + 1})`);
+      per[ln.who] = (per[ln.who] ?? 0) + 1;
+      if (ln.t && !known.has(normalize(ln.t))) warnings.push(`${where} : « ${ln.t} » n'est pas une phrase des leçons jusque-là`);
+    });
+    for (const [who, n] of Object.entries(per)) if (n > 3) errors.push(`${where} : ${who} a ${n} répliques (3 au plus)`);
+  }
+}
 // Chaque texte joué doit avoir son MP3, dans chaque voix (sinon : node tools/gen_audio.mjs)
 for (const key of Object.keys(COURSES)) {
   const { phrases, words } = collectTexts(COURSES[key]);
@@ -41,5 +66,6 @@ for (const key of Object.keys(COURSES)) {
     if (missing.length) errors.push(`${key} (${id}) : ${missing.length} textes sans audio (ex. « ${missing[0][0]} ») : lancer node tools/gen_audio.mjs`);
   }
 }
+if (warnings.length) console.warn(warnings.map(w => `attention : ${w}`).join("\n"));
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 console.log(`OK : ${ids.size} leçons vérifiées`);

@@ -82,4 +82,5 @@ test("collectTexts : les répliques des scènes relues sont des phrases à gén�
   assert.ok(phrases.includes("Mbote, tata !"));
   assert.equal(phrases.filter(p => p === "Mbote na yo").length, 1);
   assert.ok(!phrases.includes("Pas relue ici"));
+  assert.ok(collectTexts(course, { drafts: true }).phrases.includes("Pas relue ici"));
 });
