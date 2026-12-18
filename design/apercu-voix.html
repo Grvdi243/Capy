@@ -60,6 +60,32 @@ for (const [id, name, desc, texts] of VOICES) {
   });
   list.append(card);
 }
+// ---------- Choisir la 2e voix espagnole (modèle v4, originaux, sans retouche) ----------
+const ES = ["Muy bien, ¿y tú?", "¿De dónde eres?", "Voy a estudiar español", "trabajar"];
+const CANDIDATES = [
+  ["matilda", "Matilda (actuelle)", "Femme. La voix espagnole actuelle, pour comparer."],
+  ["paulina", "Paulina", "Femme, jeune, équatorienne (côte), chaleureuse."],
+  ["fausto", "Fausto Orellana", "Homme, ~45 ans, équatorien, voix chaude, ton d'explication."],
+  ["andrea", "Andrea", "Femme, jeune, équatorienne, conteuse naturelle."],
+  ["esau", "Esaú", "Homme, jeune, équatorien (Carchi), expressif."],
+];
+const h = document.createElement("h1"); h.textContent = "2e voix espagnole : à choisir"; h.style.marginTop = "40px";
+const n = document.createElement("p"); n.className = "note"; n.textContent = "Elle alternera au hasard avec Matilda et donnera la réplique à Matilda dans les scènes d'espagnol. Mêmes phrases pour toutes.";
+list.append(h, n);
+for (const [id, name, desc] of CANDIDATES) {
+  const card = document.createElement("div"); card.className = "voice";
+  const t = document.createElement("div"); t.className = "name"; t.textContent = name;
+  const d = document.createElement("div"); d.className = "desc"; d.textContent = desc;
+  card.append(t, d);
+  ES.forEach((text, i) => {
+    const row = document.createElement("div"); row.className = "row"; row.style.gridTemplateColumns = "1fr auto";
+    const label = document.createElement("span"); label.textContent = text;
+    const btn = document.createElement("button"); btn.className = "after"; btn.textContent = "Écouter";
+    btn.onclick = () => play(`voix/essais/${id}-avant-${i}.mp3`, btn);
+    row.append(label, btn); card.append(row);
+  });
+  list.append(card);
+}
 </script>
 </body>
 </html>
