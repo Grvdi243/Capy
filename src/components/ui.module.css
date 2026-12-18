@@ -119,7 +119,9 @@
   display: flex; flex-direction: column; gap: 20px;
   padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px);
   background: var(--paper); border-right: var(--border); box-shadow: var(--shadow-lg);
+  overflow-y: auto; overscroll-behavior: contain; /* fenêtre basse (ordinateur, téléphone couché) : le menu défile */
 }
+.drawer > * { flex-shrink: 0; }
 .drawerHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
 .drawerHello { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; color: var(--forest); }
 .drawerRow {
@@ -178,6 +180,7 @@
   .toast { max-width: 520px; }
 }
 @media (max-height: 720px) {
+  .drawer { gap: 14px; }
   .screen { gap: 12px; padding-top: calc(env(safe-area-inset-top) + 10px); padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
 }
 /* Téléphone à l'horizontale : la colonne prend toute la largeur, encoche comprise */
