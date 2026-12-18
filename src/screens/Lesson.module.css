@@ -38,7 +38,7 @@
 
 /* Bandeau de correction, en bas */
 .feedback {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  position: fixed; left: 0; right: 0; bottom: calc(100% - var(--app-h, 100%)); z-index: 30;
   padding: 18px 22px calc(env(safe-area-inset-bottom) + 20px);
   border-top: var(--border); font-weight: 800; font-size: 1.08rem;
   display: flex; align-items: center; gap: 12px;

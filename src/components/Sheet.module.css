@@ -1,5 +1,5 @@
 /* Fiche qui monte du bas, au-dessus d'un fond assombri (comme le menu latéral) */
-.layer { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
+.layer { position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
 .backdrop { position: absolute; inset: 0; background: #1c2a2266; }
 .sheet {
   position: relative; width: 100%; max-width: 480px; margin: 0 auto;

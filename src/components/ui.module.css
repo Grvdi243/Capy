@@ -2,7 +2,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -106,14 +106,14 @@
 
 /* ---------- Toast ---------- */
 .toast {
-  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 22px); z-index: 60;
+  position: fixed; left: 50%; bottom: calc(100% - var(--app-h, 100%) + env(safe-area-inset-bottom) + 22px); z-index: 60;
   max-width: min(92vw, 440px); padding: 14px 18px; border-radius: var(--radius-m);
   background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--tomato);
   font-weight: 700;
 }
 
 /* ---------- Menu latéral ---------- */
-.menuLayer { position: fixed; inset: 0; z-index: 60; }
+.menuLayer { position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); z-index: 60; }
 .backdrop { position: absolute; inset: 0; background: #1c2a2266; }
 .drawer {
   position: absolute; top: 0; bottom: 0; left: 0; width: min(82vw, 320px);

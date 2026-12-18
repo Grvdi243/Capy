@@ -35,12 +35,12 @@
 
 /* ---------- Ouvrir : plein écran ---------- */
 .overlay {
-  position: fixed; inset: 0; z-index: 70;
+  position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); z-index: 70;
   background: var(--paper);
   overflow-y: auto; overscroll-behavior: contain;
 }
 .stage {
-  min-height: 100dvh; display: grid; place-items: center; gap: 16px;
+  min-height: var(--app-h, 100dvh); display: grid; place-items: center; gap: 16px;
   padding: calc(env(safe-area-inset-top) + 64px) 18px calc(env(safe-area-inset-bottom) + 20px);
 }
 .close { position: fixed; top: calc(env(safe-area-inset-top) + 12px); right: 14px; z-index: 2; }

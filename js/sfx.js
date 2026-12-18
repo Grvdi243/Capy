@@ -197,6 +197,23 @@ export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false } =
  */
 export function playThroughSilentSwitch() {
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* non pris en charge */ }
+  showAppInNowPlaying();
+}
+
+/**
+ * En « playback », iOS traite Capy comme un lecteur : l'île dynamique et l'écran verrouillé montrent
+ * « en cours de lecture », avec un haut-parleur gris faute d'image. On lui donne le nom et l'icône
+ * de l'app (Media Session API ; 512 px carrée, sinon iOS ne l'affiche pas).
+ */
+function showAppInNowPlaying() {
+  try {
+    if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+    const icon = new URL(`${import.meta.env?.BASE_URL ?? "/Capy/"}icons/icon-512.png`, location.href).href;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: "Capy", artist: "Capy",
+      artwork: [{ src: icon, sizes: "512x512", type: "image/png" }],
+    });
+  } catch { /* non pris en charge */ }
 }
 
 /** À appeler une fois au démarrage : les sons se chargent au premier toucher (règle iPhone). */
