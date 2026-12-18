@@ -8,8 +8,8 @@ Décidé avec Glady le 18/12/2026. But : voir **dans quelle situation** on emplo
 - Puis le dialogue en bulles de BD, Mbayo à gauche, Abi à droite : chaque bulle = la réplique en lingala + son sens en français dessous (tout ce qui aide est en français).
 - **Au plus 3 répliques chacun** (4 à 6 bulles). **Révisé le 18/12 à la demande de Glady** : chaque scène est une vraie petite histoire cohérente (situation, enchaînement logique, une fin), qui met en avant la grammaire de la leçon ; des mots nouveaux sont permis (plus de relecture). `check_lessons` signale chaque réplique hors des phrases des leçons.
 - **Bulles de message vocal** (par défaut ; la bulle de BD reste disponible, `look="text"`, pour comparer) : lecture / pause, forme d'onde qui avance, durée, et dessous la réplique et son sens. La conversation défile dans la carte comme une messagerie et suit la bulle qui parle : la carte ne dépasse jamais l'écran.
-- Lecture : bouton « Écouter la scène » qui enchaîne les répliques, **chacune dans la voix de son personnage** (pas de hasard ici), la bulle qui parle est surlignée ; toucher une bulle la rejoue seule. Rien ne se joue tout seul. Voix coupée (réglage du quiz) : bouton masqué, la scène se lit quand même.
-- « Suivant » passe à la suite, à côté de « Écouter » (sur une ligne). Pas de consigne au-dessus de la carte (le badge « Scène » suffit) et prénom à la première réplique de chacun seulement : la plus longue scène tient sans défiler sur iPhone SE (vérifié, 375 × 667).
+- Lecture : **chaque message se joue par son propre bouton lecture** (re-toucher : pause), **dans la voix de son personnage** (pas de hasard ici), la bulle qui parle est surlignée. Rien ne se joue tout seul. Le bouton « Écouter la scène » (tout enchaîner) a été retiré à la demande de Glady. Voix coupée (réglage du quiz) : rien ne joue, la scène se lit quand même.
+- « Suivant » (pleine largeur) passe à la suite. Pas de consigne au-dessus de la carte (le badge « Scène » suffit) et prénom à la première réplique de chacun seulement : la plus longue scène tient sans défiler sur iPhone SE (vérifié, 375 × 667).
 
 ## Données (`js/lessons.js`)
 Une scène par leçon, facultative :

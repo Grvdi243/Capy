@@ -60,8 +60,7 @@
 .target { font-family: var(--font-display); font-size: 1.12rem; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
 .meaning { font-size: .82rem; font-weight: 700; color: var(--ink-soft); }
 
-.actions { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 2px; }
-.actions > * { min-width: 0; padding-inline: 10px; }
+.next { flex: none; margin-top: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .bubble, .note, .wave i { transition: none; }

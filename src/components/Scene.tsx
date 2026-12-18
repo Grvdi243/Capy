@@ -1,11 +1,12 @@
 // Scène Mbayo ↔ Abi (docs/superpowers/specs/2026-12-18-scenes-design.md) : un court dialogue en
 // situation, après les cartes « Nouveau » d'une leçon. Non notée. Chaque réplique dans la voix de
-// son personnage ; rien ne se joue tout seul ; toucher une bulle la joue (re-toucher : pause).
+// son personnage ; rien ne se joue tout seul : chaque message se joue par son propre bouton
+// (re-toucher : pause), il n'y a pas de « tout écouter » (choix de Glady).
 // Deux présentations : « vocal » (bulle de message vocal : lecture, forme d'onde, durée, puis le
 // texte et son sens) ou « texte » (bulle de BD).
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { MessagesSquare, Pause, Play, Square, Volume2 } from 'lucide-react'
+import { MessagesSquare, Pause, Play } from 'lucide-react'
 import { VOICES, fnv1a, phraseUrl, playSequence, stopVoice, voiceProgress, warm } from '../../js/voice.js'
 import { Button, cx } from './ui'
 import s from './Scene.module.css'
@@ -19,7 +20,7 @@ interface Props {
   course: string           // la langue apprise (dossier des voix)
   muted: boolean
   look?: SceneLook
-  labels: { badge: string; listen: string; stop: string; next: string }
+  labels: { badge: string; next: string }
   onNext?: () => void      // sans : pas de bouton « Suivant » (page de relecture)
 }
 
@@ -85,7 +86,6 @@ export function Scene({ scene, course, muted, look = 'voice', labels, onNext }: 
     setProgress(0)
     playSequence([urls[i]], (k: number) => setSpeaking(k < 0 ? -1 : i))
   }
-  const playAll = () => playSequence(urls, (i: number) => { setProgress(0); setSpeaking(i) })
 
   return (
     <motion.div className={s.card} initial={{ scale: .94, rotate: 1 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
@@ -129,18 +129,7 @@ export function Scene({ scene, course, muted, look = 'voice', labels, onNext }: 
           )
         })}
       </ol>
-      <div className={s.actions}>
-        {!muted && (playing ? (
-          <Button variant="secondary" onClick={() => { stopVoice(); setSpeaking(-1) }}>
-            <Square size={18} strokeWidth={2.75} /> {labels.stop}
-          </Button>
-        ) : (
-          <Button variant="secondary" onClick={playAll}>
-            <Volume2 size={20} strokeWidth={2.5} /> {labels.listen}
-          </Button>
-        ))}
-        {onNext && <Button onClick={onNext}>{labels.next}</Button>}
-      </div>
+      {onNext && <Button className={s.next} onClick={onNext}>{labels.next}</Button>}
     </motion.div>
   )
 }

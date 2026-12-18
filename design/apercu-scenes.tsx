@@ -14,7 +14,7 @@ Object.assign(document.getElementById('root')!.style, { overflowY: 'auto', overs
 
 type Lesson = { id: string; title: string; scene?: SceneData & { verified: boolean } }
 const lessons = (visibleLessons(COURSES.lingala) as Lesson[]).filter(l => l.scene)
-const labels = { badge: 'Scène', listen: 'Écouter', stop: 'Arrêter', next: 'Suivant' }
+const labels = { badge: 'Scène', next: 'Suivant' }
 
 function Page() {
   const [look, setLook] = useState<SceneLook>('voice')
@@ -30,7 +30,7 @@ function Page() {
         <h1 style={{ color: 'var(--forest)', fontSize: '1.9rem' }}>Les scènes à relire</h1>
         <p style={{ color: 'var(--ink-soft)', fontWeight: 700 }}>
           Une scène par leçon de lingala, après les cartes « Nouveau ». Une scène n'apparaît dans l'app
-          qu'une fois relue (verified: true dans js/lessons.js). Toucher une bulle la fait entendre seule.
+          qu'une fois relue (verified: true dans js/lessons.js). Chaque message se joue avec son bouton lecture.
         </p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <b style={{ color: 'var(--ink-soft)' }}>Présentation :</b> {pill('voice', 'Vocal')} {pill('text', 'Texte')}
