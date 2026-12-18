@@ -81,8 +81,17 @@ html { background: var(--paper); }
 /* Format téléphone : la page elle-même ne défile jamais (ni rebond iOS) ;
    seul un écran trop long pour le téléphone défile, à l'intérieur de lui-même */
 html, body { margin: 0; height: 100%; overflow: hidden; }
+/* App installée sur l'écran d'accueil (iPhone) : avec viewport-fit=cover + barre d'état « black-translucent »,
+   iOS lance l'app en portrait avec une page trop courte de la hauteur de la barre d'état (~59 pt) : 100 %, 100dvh
+   et innerHeight s'arrêtent avant le bas, et rien n'est dessiné dessous (bande vide sous le menu, 18/12/2026).
+   La racine (html, body) doit faire 100vh : c'est elle qui limite ce qui est dessiné. Mesuré sur iPhone, iOS 18 :
+   github.com/LivingSparks10/ios-pwa-status-bar-gap. Pas dans un onglet Safari : 100vh y dépasse sous la barre d'outils. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root { --app-h: 100vh; }
+  html, body { height: 100vh; }
+}
 body {
-  /* --app-h : hauteur de l'écran, posée seulement pour l'app installée sur iPhone (src/lib/viewport.ts) */
+  /* --app-h : hauteur de l'écran, posée seulement pour l'app installée (règle display-mode plus haut) */
   position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%);
   color: var(--ink);
   font-family: var(--font-body);
