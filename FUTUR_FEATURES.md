@@ -105,8 +105,9 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 ## Notifications (Web Push), par étapes
 - ✅ Étape 1 (17/12/2026) : interrupteur dans le menu, abonnement de l'appareil, Edge Function `notify` + « Envoyer un essai » (valide la chaîne iPhone).
 - Étape 2 : défi en duel (le client appelle `notify` après `create_duel` ; défier l'autre même hors ligne, invitation valable 2 min au lieu de 30 s, à changer dans 003 et dans le client).
-- Étape 3 : l'animal parle à la 1re personne (« J'ai faim », « Tu m'as oublié ? », malade) : pg_cron toutes les 15 min → `notify` avec un secret dédié (`CRON_SECRET`, pas la clé service_role) ; une seule notif par passage (malade > faim > amour), rien si actif depuis moins d'1 h (`last_seen`), 22 h – 8 h locales calmes, 3 par jour au plus, `tag` qui remplace l'ancienne.
-- Étape 4 : Capy relance façon Duolingo (rappel de leçon du jour vers 19 h s'il n'y en a pas eu).
+- ✅ Étape 3 (18/12/2026, `018_push_reminders.sql`) : l'animal parle à la 1re personne (faim, délaissé, malade, urgence), plus la lettre reçue, le bazar, le cadeau, « l'autre vient de réussir une leçon » et le rappel du soir (l'étape 4, avancée). pg_cron toutes les 15 min → `notify` (`CRON_SECRET`). Une par passage, rien la nuit ni si l'app sert depuis < 30 min, 3 par jour hors urgence, 2 h d'écart.
+- Suite possible : toucher la notification ouvre la bonne vue (lettre, Espionner, l'urgence) ; réglage « moins de notifications » dans le menu ; textes relus par Christina en espagnol.
+- ✅ Étape 4 (avec l'étape 3) : rappel de leçon entre 18 h et 21 h s'il n'y en a pas eu (dit par l'animal).
 
 ## 11. 🧠 Apprentissage plus riche
 - ✅ Leçon en escalier façon Duolingo (17/12/2026) : cartes « Nouveau », reconnaître, comment dit-on, associer les paires, construire dans sa langue puis dans la langue apprise, erreurs qui reviennent à la fin.

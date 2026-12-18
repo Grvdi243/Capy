@@ -1,9 +1,12 @@
 // ============================================================
 //  Edge Function `notify` : envoie les notifications Web Push de Capy.
+//  { kind: "tick" } : appelé par pg_cron toutes les 15 min (supabase/cron/notify_tick.sql), avec l'en-tête
+//  x-cron-secret = CRON_SECRET. Demande à la base qui prévenir (claim_pushes, migration 018) et envoie.
 //  { kind: "test" } : une notification à tous les appareils de l'appelant (dépannage seulement,
-//  plus de bouton dans l'app : à appeler avec le jeton d'un utilisateur connecté).
-//  Secrets à définir (Edge Functions → Secrets) : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (dans .env).
-//  SUPABASE_URL et les clés Supabase sont fournies d'office. Garder « Verify JWT » activé.
+//  plus de bouton dans l'app : à appeler avec le jeton d'un utilisateur connecté, vérifié ici).
+//  Secrets à définir (Edge Functions → Secrets) : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, CRON_SECRET (dans .env).
+//  SUPABASE_URL et les clés Supabase sont fournies d'office. Déployée SANS « Verify JWT » (--no-verify-jwt) :
+//  le cron n'a pas de jeton d'utilisateur ; chaque sorte vérifie elle-même qui appelle.
 // ============================================================
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -29,7 +32,35 @@ webpush.setVapidDetails(
   Deno.env.get("VAPID_PRIVATE_KEY")!,
 );
 
-type Sub = { endpoint: string; p256dh: string; auth: string; lang: string };
+type Sub = { endpoint: string; p256dh: string; auth: string; lang: string; user_id?: string };
+type Due = { user_id: string; kind: string; pet: string | null; species: string; partner: string | null; event: string | null };
+
+// Comparaison en temps constant (le secret du cron)
+function sameSecret(a: string, b: string) {
+  if (!a || !b || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+// Le passage du cron : la base choisit (au plus une par personne), on envoie à tous ses appareils
+async function tick() {
+  const { data: due, error } = await admin.rpc("claim_pushes");
+  if (error) throw error;
+  const list = (due ?? []) as Due[];
+  if (!list.length) return { due: 0, sent: 0 };
+  const { data: subs, error: e2 } = await admin.from("push_subscriptions")
+    .select("endpoint, p256dh, auth, lang, user_id").in("user_id", list.map(d => d.user_id));
+  if (e2) throw e2;
+  let sent = 0;
+  for (const d of list) {
+    const mine = (subs ?? []).filter(s => s.user_id === d.user_id);
+    const vars = { pet: d.pet, species: d.species, partner: d.partner, event: d.event };
+    // une urgence ne vaut plus rien après 1 h, le reste après 3 h
+    sent += await sendAll(mine, s => messageFor(d.kind, s.lang, vars), d.kind === "urgent" ? 3600 : 3 * 3600);
+  }
+  return { due: list.length, sent };
+}
 
 // Envoie à une liste d'abonnements ; ceux que le service de push dit morts (404 / 410) sont effacés
 async function sendAll(subs: Sub[], build: (s: Sub) => Record<string, string>, ttl = 3600) {
@@ -54,10 +85,18 @@ async function sendAll(subs: Sub[], build: (s: Sub) => Record<string, string>, t
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer /, "");
-    const { data: { user } } = await admin.auth.getUser(token);
-    if (!user) return json({ error: "pas connecté" }, 401);
     const { kind } = await req.json().catch(() => ({}));
+
+    if (kind === "tick") {
+      if (!sameSecret(req.headers.get("x-cron-secret") ?? "", Deno.env.get("CRON_SECRET") ?? "")) {
+        return json({ error: "refusé" }, 401);
+      }
+      return json(await tick());
+    }
+
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer /, "");
+    const user = token ? (await admin.auth.getUser(token)).data.user : null;
+    if (!user) return json({ error: "pas connecté" }, 401);
 
     if (kind === "test") {
       const { data: subs, error } = await admin.from("push_subscriptions")

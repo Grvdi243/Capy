@@ -1,16 +1,90 @@
 // Textes des notifications (fr / es selon la langue de l'interface du destinataire, jamais mélangées).
 // Le titre ne répète jamais « Capy » : iOS ajoute déjà « from Capy » sous le titre (non modifiable).
+// L'animal parle à la 1re personne ; le titre est son nom (ou « Ton chat » s'il n'en a pas).
+// Plusieurs phrases par sorte, tirées au hasard, pour ne pas lire la même chaque jour.
+// {pet} = nom de l'animal, {partner} = prénom de l'autre.
 // Module pur, partagé par l'Edge Function (Deno) et les tests (node --test tests/notify.test.mjs).
 export const TEXTS = {
   test: {
-    fr: { title: "C'est prêt !", body: "Les notifications marchent ! Je te préviendrai quand on aura besoin de toi." },
-    es: { title: "¡Listo!", body: "¡Las notificaciones funcionan! Te avisaré cuando te necesitemos." },
+    fr: { title: "C'est prêt !", body: ["Les notifications marchent ! Je te préviendrai quand on aura besoin de toi."] },
+    es: { title: "¡Listo!", body: ["¡Las notificaciones funcionan! Te avisaré cuando te necesitemos."] },
+  },
+  hungry: {
+    fr: { title: "{pet}", body: ["J'ai le ventre qui gargouille… tu me donnes à manger ?", "Ma gamelle est vide. Tu viens ?",
+                                 "J'ai faim ! Une petite leçon et on mange ?"] },
+    es: { title: "{pet}", body: ["Me suena la barriga… ¿me das de comer?", "Mi plato está vacío. ¿Vienes?",
+                                 "¡Tengo hambre! ¿Una lección rapidita y comemos?"] },
+  },
+  lonely: {
+    fr: { title: "{pet}", body: ["Tu m'as oublié ? Viens me faire un câlin.", "Je m'ennuie tout seul ici…",
+                                 "Une caresse, juste une ?"] },
+    es: { title: "{pet}", body: ["¿Te olvidaste de mí? Ven a darme un abrazo.", "Me aburro solito aquí…",
+                                 "¿Una caricia, solo una?"] },
+  },
+  sick: {
+    fr: { title: "{pet}", body: ["Je ne me sens pas bien du tout… viens vite.", "Je suis malade. J'ai besoin de toi."] },
+    es: { title: "{pet}", body: ["No me siento nada bien… ven rápido.", "Estoy enfermo. Te necesito."] },
+  },
+  urgent: {
+    fr: { title: "{pet}", body: ["Au secours, viens vite !"] },
+    es: { title: "{pet}", body: ["¡Socorro, ven rápido!"] },
+  },
+  urgent_rain: {
+    fr: { title: "{pet}", body: ["Il pleut et je suis trempé ! Viens m'abriter !"] },
+    es: { title: "{pet}", body: ["¡Llueve y estoy empapado! ¡Ven a cubrirme!"] },
+  },
+  urgent_curtain: {
+    fr: { title: "{pet}", body: ["Je suis coincé en haut du rideau ! Au secours !"] },
+    es: { title: "{pet}", body: ["¡Me quedé atrapado arriba de la cortina! ¡Socorro!"] },
+  },
+  urgent_wasps: {
+    fr: { title: "{pet}", body: ["Des guêpes me tournent autour ! Aide-moi !"] },
+    es: { title: "{pet}", body: ["¡Unas avispas me rodean! ¡Ayúdame!"] },
+  },
+  note: {
+    fr: { title: "{partner} t'a écrit", body: ["Une lettre t'attend. Sauras-tu la traduire ?", "Un mot doux est arrivé pour toi."] },
+    es: { title: "{partner} te escribió", body: ["Te espera una carta. ¿Podrás traducirla?", "Te llegó una notita de amor."] },
+  },
+  prank: {
+    fr: { title: "{pet}", body: ["{partner} a mis le bazar chez moi ! Tu m'aides à ranger ?"] },
+    es: { title: "{pet}", body: ["¡{partner} me desordenó todo! ¿Me ayudas a ordenar?"] },
+  },
+  gift: {
+    fr: { title: "{pet}", body: ["{partner} m'a apporté à manger. Miam !"] },
+    es: { title: "{pet}", body: ["{partner} me trajo comida. ¡Ñam!"] },
+  },
+  partner_lesson: {
+    fr: { title: "{partner} avance", body: ["{partner} vient de réussir une leçon. Et toi ?",
+                                            "{partner} a fini une leçon. Tu te laisses distancer ?"] },
+    es: { title: "{partner} avanza", body: ["{partner} acaba de aprobar una lección. ¿Y tú?",
+                                            "{partner} terminó una lección. ¿Te vas a quedar atrás?"] },
+  },
+  lesson: {
+    fr: { title: "{pet}", body: ["On fait une leçon ce soir ? Je compte sur toi.", "Pas encore de leçon aujourd'hui… on s'y met ?"] },
+    es: { title: "{pet}", body: ["¿Hacemos una lección esta noche? Cuento contigo.", "Todavía no hay lección hoy… ¿empezamos?"] },
   },
 };
 
-// Le message d'une sorte, dans la langue voulue (français par défaut)
-export function messageFor(kind, lang) {
-  const k = TEXTS[kind];
+// Le nom par défaut d'un animal sans nom
+const YOUR_PET = {
+  fr: { chat: "Ton chat", chien: "Ton chien", capybara: "Ton capybara" },
+  es: { chat: "Tu gato", chien: "Tu perro", capybara: "Tu capibara" },
+};
+
+// La « famille » de la notification : une nouvelle remplace l'ancienne de la même famille
+const TAGS = { hungry: "pet", lonely: "pet", sick: "pet", urgent: "urgent", note: "note", prank: "social", gift: "social",
+               partner_lesson: "lesson", lesson: "lesson" };
+
+// Le message d'une sorte, dans la langue voulue (français par défaut).
+// vars : { pet, species, partner, event } ; rnd : tirage (pour les tests)
+export function messageFor(kind, lang, vars = {}, rnd = Math.random) {
+  const k = (kind === "urgent" && TEXTS[`urgent_${vars.event}`]) || TEXTS[kind];
   if (!k) throw new Error(`sorte inconnue : ${kind}`);
-  return { ...(k[lang] || k.fr), tag: kind };
+  const l = k[lang] ? lang : "fr";
+  const m = k[l];
+  const pet = vars.pet || YOUR_PET[l][vars.species] || (l === "es" ? "Tu mascota" : "Ton animal");
+  const partner = vars.partner || (l === "es" ? "Tu pareja" : "Ton binôme");
+  const fill = s => s.replaceAll("{pet}", pet).replaceAll("{partner}", partner);
+  const body = m.body[Math.min(m.body.length - 1, Math.floor(rnd() * m.body.length))];
+  return { title: fill(m.title), body: fill(body), tag: TAGS[kind] ?? kind };
 }

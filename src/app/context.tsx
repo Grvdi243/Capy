@@ -271,9 +271,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Notifications : à chaque ouverture (connecté), reprendre l'abonnement de cet appareil (iOS peut le perdre)
   const hasMe = Boolean(state?.me)
   useEffect(() => { if (hasMe) refreshPush(lang) }, [hasMe, lang])
-  // Urgences : l'heure de l'urgence du jour est celle de mon fuseau (migration 013 ; sans elle, l'appel échoue en silence)
+  // Urgences : l'heure de l'urgence du jour est celle de mon fuseau (migration 013 ; sans elle, l'appel échoue en silence).
+  // set_tz note aussi que l'app est ouverte (018) : pas de rappel pendant qu'on s'en sert. À l'ouverture,
+  // au retour au premier plan et toutes les 5 min tant qu'elle est visible.
   useEffect(() => {
-    if (hasMe) api.setTz(Intl.DateTimeFormat().resolvedOptions().timeZone).catch(() => {})
+    if (!hasMe) return
+    const ping = () => { if (!document.hidden) api.setTz(Intl.DateTimeFormat().resolvedOptions().timeZone).catch(() => {}) }
+    ping()
+    document.addEventListener('visibilitychange', ping)
+    const timer = window.setInterval(ping, 5 * 60_000)
+    return () => { document.removeEventListener('visibilitychange', ping); clearInterval(timer) }
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({

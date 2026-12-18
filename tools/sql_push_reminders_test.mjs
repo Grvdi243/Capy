@@ -1,0 +1,161 @@
+// ============================================================
+//  Test des migrations 017 (jauges, malade) et 018 (rappels : claim_pushes) contre un vrai Postgres
+//  en mémoire (PGlite), auth.uid() simulé. Pas dans `npm test` (PGlite n'est pas une dépendance) :
+//    npm i --no-save @electric-sql/pglite && node --test --test-concurrency=1 tools/sql_push_reminders_test.mjs
+//  Rejoue schema.sql (qui contient tout) puis 017 et 018 deux fois (relançables).
+//  L'heure est passée à claim_pushes (p_now) : midi UTC d'un jour fixe, fuseau UTC pour les deux.
+// ============================================================
+import { test, before, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
+
+const ROOT = fileURLToPath(new URL("../supabase/", import.meta.url));
+const db = new PGlite();
+const A = "11111111-1111-1111-1111-111111111111", B = "22222222-2222-2222-2222-222222222222";
+const DAY = "2030-06-10";
+const at = h => `${DAY} ${String(h).padStart(2, "0")}:00:00+00`; // heure UTC du jour de test
+
+async function as(uid, sql, params) {
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid]);
+  const r = await db.query(sql, params);
+  return r.rows[0] ? Object.values(r.rows[0])[0] : null;
+}
+const one = async (sql, params) => { const r = await db.query(sql, params); return r.rows[0] ? Object.values(r.rows[0])[0] : null; };
+const claim = async h => (await one("select public.claim_pushes($1::timestamptz)", [typeof h === "number" ? at(h) : h])) ?? [];
+const kinds = async h => (await claim(h)).map(x => `${x.user_id === A ? "A" : "B"}:${x.kind}`);
+// Animal de uid : jauges fixées à l'heure h du jour de test
+const setPet = (uid, hunger, love, h = 12) =>
+  db.query("update public.pets set hunger = $2, love = $3, hunger_at = $4, love_at = $4 where owner_id = $1", [uid, hunger, love, at(h)]);
+// Amour de A à 100 à l'heure h (pour qu'il ne se sente pas délaissé pendant un test de faim)
+const loved = h => db.query(`update public.pets set love = 100, love_at = $1 where owner_id = '${A}'`, [at(h)]);
+// A bien nourri et câliné à l'heure h
+const fine = h => setPet(A, 100, 100, h);
+
+before(async () => {
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role;
+    create schema auth; create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    create schema realtime;
+    create table realtime.messages (topic text, extension text);
+    create function realtime.topic() returns text language sql as $$ select '' $$;
+    insert into auth.users values ('${A}'), ('${B}');
+  `);
+  await db.exec(readFileSync(ROOT + "schema.sql", "utf8"));
+  for (const f of ["017_decay_plus.sql", "018_push_reminders.sql"]) {
+    const m = readFileSync(ROOT + "migrations/" + f, "utf8");
+    await db.exec(m);
+    await db.exec(m); // relançable
+  }
+  // pas d'urgence tirée au hasard pendant les tests (on les insère à la main)
+  await db.exec("create or replace function public._event_chance() returns real language sql immutable as $$ select 0::real $$");
+  await as(A, "select public.register('Glady', 'espagnol')");
+  await as(B, "select public.register('Christina', 'lingala')");
+  const code = (await as(A, "select public.create_pair()")).pair.code;
+  await as(B, "select public.join_pair($1)", [code]);
+  await as(A, "select public.choose_pet('chat')");      // le chat de Christina
+  await as(B, "select public.choose_pet('capybara')");  // le capybara de Glady
+  await db.query(`update public.pets set name = 'Biscuit' where owner_id = '${B}'`);
+  await db.query("update public.profiles set tz = 'UTC'");
+  await as(A, "select public.save_push('https://push.example/a', 'p', 'a', 'fr', 'UTC')");
+});
+
+beforeEach(async () => {
+  await db.exec(`delete from public.push_log; delete from public.pet_events; delete from public.notes;
+                 delete from public.lesson_progress; update public.profiles set active_at = null;`);
+  await setPet(A, 90, 90);
+  await setPet(B, 90, 90);
+});
+
+test("017 : ventre −12/h, amour −20/h, malade après 10 h sous 20", async () => {
+  assert.equal(await one("select public._hunger_per_hour()"), 12);
+  assert.equal(await one("select public._love_per_hour()"), 20);
+  // amour à 20 il y a 9 h : pas encore malade ; il y a 11 h : malade
+  await db.query(`update public.pets set love = 20, love_at = now() - interval '9 hours' where owner_id = '${A}'`);
+  assert.equal((await as(A, `select public._pet_json('${A}')`)).sick, false);
+  await db.query(`update public.pets set love = 20, love_at = now() - interval '11 hours' where owner_id = '${A}'`);
+  assert.equal((await as(A, `select public._pet_json('${A}')`)).sick, true);
+});
+
+test("rien à dire : aucune notification ; seul celui qui a un abonnement en reçoit", async () => {
+  assert.deepEqual(await kinds(12), []);
+  await setPet(B, 10, 90); // B a faim mais n'a pas d'abonnement
+  assert.deepEqual(await kinds(12), []);
+});
+
+test("faim : une fois par épisode, avec le nom et l'espèce ; de nouveau après un repas", async () => {
+  await setPet(A, 30, 90, 11);
+  const [n] = await claim(12);
+  assert.equal(n.kind, "hungry");
+  assert.equal(n.species, "capybara");
+  assert.equal(n.partner, "Christina");
+  await loved(15);
+  assert.deepEqual(await kinds(15), []); // même épisode (même heure de repas) : pas de renvoi
+  await setPet(A, 30, 100, 15);          // nourri puis de nouveau faim : nouvel épisode
+  await loved(18);
+  assert.deepEqual(await kinds(18), ["A:hungry"]);
+});
+
+test("la nuit (22 h – 8 h locales) et juste après avoir ouvert l'app : rien", async () => {
+  await setPet(A, 30, 90, 1);
+  assert.deepEqual(await kinds(23), []);
+  assert.deepEqual(await kinds(6), []);
+  await db.query(`update public.profiles set active_at = $1::timestamptz - interval '10 minutes' where user_id = '${A}'`, [at(9)]);
+  assert.deepEqual(await kinds(9), []);
+  // le fuseau compte : 6 h UTC = 8 h à Bruxelles en été
+  await db.query(`update public.profiles set tz = 'Europe/Brussels', active_at = null where user_id = '${A}'`);
+  assert.deepEqual(await kinds(6), ["A:hungry"]);
+  await db.query(`update public.profiles set tz = 'UTC' where user_id = '${A}'`);
+});
+
+test("priorités : malade > lettre > faim > délaissé ; 2 h entre deux, 3 par jour", async () => {
+  await setPet(A, 30, 30, 9);
+  await db.query(`insert into public.notes (pair_id, from_id, to_id, body, meaning)
+                  select pair_id, '${B}', '${A}', 'Mbote', 'Bonjour' from public.profiles where user_id = '${B}'`);
+  assert.deepEqual(await kinds(10), ["A:note"]);
+  assert.deepEqual(await kinds(11), []);          // moins de 2 h
+  assert.deepEqual(await kinds(12), ["A:hungry"]);
+  assert.deepEqual(await kinds(14), ["A:lonely"]);
+  await setPet(A, 30, 30, 15);                     // nouvel épisode, mais déjà 3 aujourd'hui
+  assert.deepEqual(await kinds(18), []);
+  // malade passe devant tout
+  await db.exec("delete from public.push_log");
+  await db.query(`update public.pets set love = 20, love_at = $1::timestamptz - interval '11 hours' where owner_id = '${A}'`, [at(12)]);
+  assert.deepEqual(await kinds(12), ["A:sick"]);
+});
+
+test("urgence : envoyée même au-delà de la limite, une seule fois, avec sa sorte", async () => {
+  for (const h of [9, 11, 13]) await db.query(`insert into public.push_log values ('${A}', 'gift', $1, $2)`, [String(h), at(h)]);
+  await db.query(`insert into public.pet_events (owner_id, kind, day, started_at, deadline)
+                  values ('${A}', 'rain', $1, $2::timestamptz - interval '10 minutes', $2::timestamptz + interval '2 hours')`, [DAY, at(14)]);
+  const [n] = await claim(14);
+  assert.equal(n.kind, "urgent");
+  assert.equal(n.event, "rain");
+  assert.deepEqual(await kinds(15), []);
+});
+
+test("leçons : l'autre vient d'en réussir une ; rappel du soir s'il n'y en a pas eu aujourd'hui", async () => {
+  await db.query(`insert into public.lesson_progress (user_id, lesson_id, best, passed_at, updated_at)
+                  values ('${B}', 'li-salut', 9, $1, $1)`, [at(12)]);
+  await fine(13);
+  assert.deepEqual(await kinds(13), ["A:partner_lesson"]);
+  await fine(16);
+  assert.deepEqual(await kinds(16), []);                  // déjà dit
+  await fine(19);
+  assert.deepEqual(await kinds(19), ["A:lesson"]);
+  await db.exec("delete from public.push_log");
+  await db.query(`insert into public.lesson_progress (user_id, lesson_id, best, updated_at)
+                  values ('${A}', 'es-hola', 5, $1)`, [at(17)]);
+  assert.deepEqual(await kinds(19), []);                  // a déjà fait une leçon aujourd'hui (même ratée)
+});
+
+test("claim_pushes : interdit aux utilisateurs ; set_tz note l'activité", async () => {
+  await assert.rejects(db.query("set role authenticated; select public.claim_pushes()"));
+  await db.exec("reset role");
+  await as(A, "select public.set_tz('Pas/Un_Fuseau')");
+  assert.ok(await one(`select active_at > now() - interval '1 minute' from public.profiles where user_id = '${A}'`));
+  assert.equal(await one(`select tz from public.profiles where user_id = '${A}'`), "UTC");
+});

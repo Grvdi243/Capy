@@ -1,23 +1,54 @@
 // tests/notify.test.mjs : textes des notifications (supabase/functions/notify/messages.js)
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { TEXTS, messageFor } from "../supabase/functions/notify/messages.js";
 
-test("chaque sorte existe en français et en espagnol, sans emoji", () => {
+test("chaque sorte existe en français et en espagnol, sans emoji, avec au moins une phrase", () => {
   for (const [kind, byLang] of Object.entries(TEXTS)) {
     for (const lang of ["fr", "es"]) {
       const m = byLang[lang];
-      assert.ok(m?.title && m?.body, `${kind}/${lang}`);
-      assert.doesNotMatch(m.title + m.body, /\p{Extended_Pictographic}/u, `${kind}/${lang}`);
+      assert.ok(m?.title && m.body?.length, `${kind}/${lang}`);
+      assert.equal(m.body.length, byLang.fr.body.length, `${kind} : autant de phrases en fr et en es`);
+      for (const b of m.body) assert.doesNotMatch(m.title + b, /\p{Extended_Pictographic}/u, `${kind}/${lang}`);
     }
   }
 });
 
-test("messageFor : la langue demandée, le français sinon, et le tag de la sorte", () => {
-  assert.equal(messageFor("test", "es").body, TEXTS.test.es.body);
-  assert.equal(messageFor("test", "de").body, TEXTS.test.fr.body);
+test("messageFor : la langue demandée, le français sinon, et la famille (tag)", () => {
+  assert.equal(messageFor("test", "es").body, TEXTS.test.es.body[0]);
+  assert.equal(messageFor("test", "de").body, TEXTS.test.fr.body[0]);
   assert.equal(messageFor("test", "fr").tag, "test");
+  assert.equal(messageFor("hungry", "fr").tag, "pet");
+  assert.equal(messageFor("lonely", "fr").tag, "pet"); // faim et amour se remplacent l'une l'autre
   assert.throws(() => messageFor("inconnue", "fr"));
+});
+
+test("messageFor : nom de l'animal, prénom de l'autre, et à défaut « Ton chat »", () => {
+  const first = () => 0;
+  assert.equal(messageFor("hungry", "fr", { pet: "Biscuit", species: "chat" }, first).title, "Biscuit");
+  assert.equal(messageFor("hungry", "fr", { species: "chien" }, first).title, "Ton chien");
+  assert.equal(messageFor("hungry", "es", { species: "capybara" }, first).title, "Tu capibara");
+  const p = messageFor("prank", "fr", { pet: "Mango", partner: "Christina" }, first);
+  assert.match(p.body, /^Christina a mis le bazar/);
+  assert.doesNotMatch(p.title + p.body, /[{}]/);
+  assert.equal(messageFor("hungry", "fr", {}, () => 0.9999).body, TEXTS.hungry.fr.body.at(-1));
+});
+
+test("urgence : une phrase par urgence mise en scène, une phrase générale sinon", () => {
+  assert.match(messageFor("urgent", "fr", { event: "rain" }).body, /pleut/);
+  assert.match(messageFor("urgent", "es", { event: "wasps" }).body, /avispas/);
+  assert.equal(messageFor("urgent", "fr", { event: "croc" }).body, TEXTS.urgent.fr.body[0]);
+  // chaque urgence tirable (016) a sa phrase
+  const sql = readFileSync(new URL("../supabase/migrations/016_urgence_guepes.sql", import.meta.url), "utf8");
+  for (const [, k] of sql.matchAll(/array\['(\w+)'\]/g)) assert.ok(TEXTS[`urgent_${k}`], k);
+});
+
+test("toutes les sortes du serveur (push_log, 018) ont leurs textes", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/018_push_reminders.sql", import.meta.url), "utf8");
+  const list = sql.match(/kind in \(([^)]*)\)/)[1].match(/'(\w+)'/g).map(s => s.slice(1, -1));
+  assert.ok(list.length >= 9);
+  for (const k of list) assert.ok(TEXTS[k], k);
 });
 
 test("le titre ne répète pas « Capy » (iOS ajoute déjà « from Capy » dessous)", () => {
