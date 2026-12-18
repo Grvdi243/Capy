@@ -42,7 +42,7 @@ import { BACK_Z, backLimit, createRoom } from "./rooms.js";
 import { stepThrown, throwVelocity } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { rigAnimal, ROLL } from "./rig.js";
-import { buildWalkMap, chooseAction, durationOf, energyRate, headingTo, isNight, pickTarget, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
+import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
 import { CUSHION_TOP, createCushion, createRain, createWasps } from "./urgences.js";
@@ -363,8 +363,75 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const reach = Math.max(d.box.max.x - d.box.min.x, d.box.max.z - d.box.min.z) / 2 + 0.45;
     return walkMap && spotNear(walkMap, { x: pet.position.x, z: pet.position.z }, { x: c.x, z: c.z }, reach);
   }
-  // Hauteur du couchage (panier, coussin, hamac…) : un peu au-dessus du bas de l'objet
-  const bedTop = d => d.box.min.y + (d.box.max.y - d.box.min.y) * 0.3;
+  // Hauteur du couchage (panier, coussin, hamac…) : un peu au-dessus du bas de l'objet ;
+  // dans une maison, le sol intérieur (coussin, natte)
+  const bedTop = d => isTree(d) ? (treeTop(d)?.y ?? floorY) : isHouse(d) ? houseFloor(d) : d.box.min.y + (d.box.max.y - d.box.min.y) * 0.3;
+
+  // ---------- Maisons (huttes, niches : use "house") ----------
+  // Ouvertes devant (le +z du modèle, tourné avec lui) : il entre par la porte, se couche sur le sol
+  // intérieur, la tête vers la sortie, et ressort par la porte.
+  const isHouse = d => d.use === "house";
+  const sleepSpots = () => decor.filter(d => (d.use === "bed" || isHouse(d) || (isTree(d) && treeTop(d))) && !d.tipped);
+  const downRay = new THREE.Raycaster();
+  // Sol intérieur : un rayon vers le bas depuis sous le toit, au milieu (mémorisé tant qu'elle ne bouge pas)
+  function houseFloor(d) {
+    const o = d.obj.position, key = `${o.x},${o.z},${d.obj.rotation.y}`;
+    if (d.floor?.key === key) return d.floor.y;
+    const h = d.box.max.y - d.box.min.y;
+    downRay.set(new THREE.Vector3(o.x, d.box.min.y + h * 0.4, o.z), new THREE.Vector3(0, -1, 0));
+    const hit = downRay.intersectObject(d.obj, true)[0];
+    const y = hit ? hit.point.y : d.box.min.y;
+    d.floor = { key, y };
+    return y;
+  }
+  // Devant la porte : en face, sinon un peu de biais (le palmier de la berge, un objet…) ; null si bouché
+  function doorOf(d) {
+    const o = d.obj.position, out = d.obj.rotation.y;
+    const reach = Math.max(d.box.max.x - d.box.min.x, d.box.max.z - d.box.min.z) / 2 + 0.55;
+    for (const turn of [0, 0.45, -0.45, 0.8, -0.8]) {
+      for (const extra of [0, 0.5]) {
+        const r = reach + extra, p = { x: o.x + Math.sin(out + turn) * r, z: o.z + Math.cos(out + turn) * r };
+        if (walkMap && walkMap.walkable(p.x, p.z) && clearPath(walkMap, { x: pet.position.x, z: pet.position.z }, p)) return p;
+      }
+    }
+    return null;
+  }
+  // ---------- Arbres à chat (use "tree") : il saute sur un plateau pour y dormir ----------
+  const isTree = d => d.use === "tree";
+  // Le plateau du haut (rien au-dessus : couché, il n'a pas la place entre deux plateaux) : rayons vers
+  // le bas sur une grille, on garde les plus hauts et on se met au milieu d'eux
+  function treeTop(d) {
+    const o = d.obj.position, key = `${o.x},${o.z},${d.obj.rotation.y}`;
+    if (d.top?.key === key) return d.top.spot;
+    const b = d.box, h = b.max.y - b.min.y, hits = [];
+    for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) {
+      const x = b.min.x + (b.max.x - b.min.x) * i / 10, z = b.min.z + (b.max.z - b.min.z) * j / 10;
+      downRay.set(new THREE.Vector3(x, b.max.y + 1, z), new THREE.Vector3(0, -1, 0));
+      const hit = downRay.intersectObject(d.obj, true)[0];
+      if (hit && hit.point.y > b.min.y + h * 0.5) hits.push(hit.point);
+    }
+    const top = Math.max(...hits.map(p => p.y));
+    const on = hits.filter(p => p.y > top - 0.12);
+    const spot = on.length ? { x: on.reduce((s, p) => s + p.x, 0) / on.length, z: on.reduce((s, p) => s + p.z, 0) / on.length, y: top } : null;
+    d.top = { key, spot };
+    return spot;
+  }
+  // Où il se couche dans son couchage : au milieu du panier, au fond de la maison, sur le plateau
+  function restSpot(d) {
+    if (isTree(d)) return treeTop(d);
+    if (isHouse(d)) return d.obj.position;
+    return d.box.getCenter(new THREE.Vector3());
+  }
+  // Un saut en arc (monter sur l'arbre, en redescendre), puis then
+  const leap = (t, to, then) => ({ kind: "leap", start: t, until: t + 30, from: { x: pet.position.x, y: pet.position.y, z: pet.position.z }, to, then });
+
+  // Où il va dormir : son panier, son coussin, sa maison ou son arbre (au hasard s'il en a plusieurs)
+  function sleepPlace() {
+    const all = sleepSpots();
+    const d = all[Math.floor(Math.random() * all.length)];
+    const exit = d && (isHouse(d) ? doorOf(d) : frontOf(d));
+    return exit ? { bed: d, exit } : null;
+  }
 
   // ---------- Repas ----------
   // Bruitages du repas : la portion qui tombe (croquettes versées, ou fruit posé), puis la mastication
@@ -592,9 +659,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     // Couché, il s'endort souvent s'il va bien (presque toujours s'il est fatigué ou la nuit)
     const sleep = still === "lie" && Math.random() < sleepChance(mood, energy, night);
     // Pour dormir, il va souvent dans son panier (ou son coussin, son hamac…)
-    const bed = sleep && Math.random() < 0.8 && decor.find(d => d.use === "bed" && !d.tipped);
-    const exit = bed && frontOf(bed);
-    if (exit) return { kind: "walk", to: exit, then: null, bed, exit };
+    const place = sleep && Math.random() < 0.8 && sleepPlace();
+    if (place) return { kind: "walk", to: place.exit, then: null, bed: place.bed, exit: place.exit };
     // Sur place, il regarde autour de lui ; de temps en temps seulement, il nous jette un coup d'œil
     if (still === "idle") return { kind: "idle", until: t + durationOf("idle"), start: t, glance: Math.random() < 0.25 };
     return { kind: still, until: t + durationOf(sleep ? "nap" : still), from: heading, start: t, sleep };
@@ -610,6 +676,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       playSfx("huff");
       return { kind: "snub", stranger: true, start: t, until: t + 3, emoted: true };
     }
+    if (act.kind === "lie" && act.bed && isTree(act.bed) && !calm) // réveillé sur son arbre : il redescend d'un bond
+      return leap(t, { x: act.exit.x, y: floorY, z: act.exit.z }, { kind: "look", until: t + 3, from: heading, start: t + 0.8 });
     if (act.kind === "lie" && act.bed) return { kind: "walk", to: act.exit, then: null }; // réveillé dans son panier : il en sort
     if (act.kind === "lie" && act.sleep) return { kind: "look", until: t + 2.5, from: heading, start: t }; // il se réveille, regarde autour
     if (act.kind === "play" && act.bouts > 0) return playOn(t);
@@ -990,7 +1058,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
 
   // ---------- Taille ----------
   let camDist = 8.6, fullDist = 14; // vue normale ; vue d'ensemble pour aménager
-  let followX = 0, editK = 0;
+  let followX = 0, followY = 0, editK = 0;
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
@@ -1124,6 +1192,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         } else if (dist < 0.04 && act.trip === "back" && hungryOnReturn) {
           hungryOnReturn = false;
           serveMeal(t);
+        } else if (dist < 0.04 && act.bed && isTree(act.bed)) { // au pied de son arbre : il saute sur le plateau
+          const top = treeTop(act.bed);
+          const nap = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + 0.9 + durationOf("nap"), start: t + 0.9 };
+          act = top && !calm ? leap(t, top, nap) : nap;
+          playSfx("boing", { volume: 0.5 });
         } else if (dist < 0.04 && act.bed) {     // devant son panier : il s'y installe pour dormir
           act = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + durationOf("nap"), start: t };
         } else if (dist < 0.04 && act.bowl) {    // devant sa gamelle : il mange
@@ -1214,8 +1287,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "lie") {
         lieTarget = 1;
         if (act.sleep) sleepTarget = 1;
-        if (act.bed) { // il grimpe au milieu de son panier
-          const c = act.bed.box.getCenter(new THREE.Vector3());
+        if (act.bed && isHouse(act.bed)) { // il se glisse dans sa maison, puis se tourne vers la porte
+          const o = act.bed.obj.position;
+          pet.position.x = lerp(pet.position.x, o.x, Math.min(1, dt * 1.2));
+          pet.position.z = lerp(pet.position.z, o.z, Math.min(1, dt * 1.2));
+          if (t - act.start > 1.6) want = act.bed.obj.rotation.y;
+        } else if (act.bed) { // il grimpe au milieu de son panier (ou reste sur son plateau)
+          const c = restSpot(act.bed) ?? pet.position;
           pet.position.x = lerp(pet.position.x, c.x, Math.min(1, dt * 2));
           pet.position.z = lerp(pet.position.z, c.z, Math.min(1, dt * 2));
         }
@@ -1253,6 +1331,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         pitch = -0.35 + Math.abs(Math.sin((t - act.start) * 14)) * 0.2;
         yaw = Math.sin((t - act.start) * 9) * 0.4;
         if (!emotes.kind && t > urgentEmoteAt) { emotes.show(Math.random() < 0.6 ? "angry" : "bang", 1.2, t); urgentEmoteAt = t + 2 + Math.random() * 2; }
+      } else if (act.kind === "leap") { // saut en arc : sur l'arbre à chat, ou en bas
+        const k = Math.min(1, (t - act.start) / 0.8);
+        pet.position.x = lerp(act.from.x, act.to.x, k);
+        pet.position.z = lerp(act.from.z, act.to.z, k);
+        lift = lerp(act.from.y, act.to.y, k) + Math.sin(k * Math.PI) * 0.9;
+        want = headingTo(act.from.x, act.from.z, act.to.x, act.to.z);
+        if (k >= 1) { groundY = act.to.y; act = act.then; }
       } else if (act.kind === "drop") { // il saute du rideau sur le coussin
         const k = calm ? 1 : Math.min(1, (t - act.start) / 0.8);
         const to = cushion ? cushion.obj.position : perch.spot;
@@ -1331,11 +1416,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (lift !== null) { // accroché ou en l'air : l'ombre reste au sol, petite
         pet.position.y = lift;
         emotes.tick(t, pet.position.x, lift + ANIMAL_HEIGHT * shownGrowth * 1.05, pet.position.z + 0.3);
-        shadow.position.set(pet.position.x, floorY + 0.02, perch.spot.z - 0.6);
+        shadow.position.set(pet.position.x, floorY + 0.02, act.kind === "leap" || !perch ? pet.position.z : perch.spot.z - 0.6);
         shadow.scale.setScalar(shownGrowth * 0.6);
       } else {
         const onCushion = Boolean(cushion) && saved && Math.hypot(pet.position.x - cushion.obj.position.x, pet.position.z - cushion.obj.position.z) < 0.5;
-        const under = onCushion ? floorY + CUSHION_TOP : act.kind === "lie" && act.bed ? bedTop(act.bed) : walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY;
+        // perché sur son arbre à chat (touché, il se relève là-haut) : il reste sur le plateau tant qu'il n'en part pas
+        const perchedOn = groundY > floorY + 0.5 && decor.find(d => isTree(d) && treeTop(d) &&
+          Math.hypot(pet.position.x - treeTop(d).x, pet.position.z - treeTop(d).z) < 0.6);
+        const under = onCushion ? floorY + CUSHION_TOP : act.kind === "lie" && act.bed ? bedTop(act.bed)
+          : perchedOn ? treeTop(perchedOn).y : walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY;
         groundY = lerp(groundY || floorY, under, 0.2);
         const y = Math.max(step * 0.07, hop.y);
         // relevé de ce que la pose (pattes repliées, sur le flanc) ferait passer sous le sol
@@ -1403,6 +1492,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const goal = rainy() && shelter && !saved ? (pet.position.x + shelter.x) * 0.45
         : pinned() && cushion ? (perch.x + cushion.obj.position.x) * 0.3 : pet.position.x * 0.6;
       followX = lerp(followX, Math.max(-CAM_FOLLOW, Math.min(CAM_FOLLOW, goal)), Math.min(1, dt * 1.2));
+      // perché (en haut de son arbre à chat) : la vue monte avec lui, sinon il sort du cadre par le haut
+      followY = lerp(followY, Math.max(0, groundY - floorY - 0.3) * 0.8, Math.min(1, dt * 1.5));
     }
     editK = lerp(editK, editing ? 1 : 0, Math.min(1, dt * 3));
     // Déplacement au doigt (voir « Se déplacer dans la pièce ») : borné à la pièce, puis retour en douceur
@@ -1413,7 +1504,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     }
     pan.x = clamp(pan.x, -PAN_X - baseX, PAN_X - baseX);
     pan.z = clamp(pan.z, PAN_Z_MIN - baseZ, PAN_Z_MAX - baseZ);
-    target.set(baseX + pan.x, 0.55, baseZ + pan.z);
+    target.set(baseX + pan.x, 0.55 + followY * (1 - editK), baseZ + pan.z);
     camera.position.copy(target).addScaledVector(viewDir, lerp(camDist, fullDist, editK) * pan.k);
     renderer.render(scene, camera);
   };
@@ -1495,6 +1586,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           return { name: o.name, x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height, carried: Boolean(o.carried), flying: Boolean(o.flying) };
         }),
       };
+    },
+    /** Pour les aperçus : il va dormir tout de suite (dans sa maison ou son panier s'il en a un). */
+    nap() {
+      const place = pet && sleepPlace();
+      if (place) act = { kind: "walk", to: place.exit, then: null, bed: place.bed, exit: place.exit };
+      return Boolean(place);
     },
     setMood(next) { mood = { ...mood, ...next }; },
     setGrowth(g) { growth = g; },
