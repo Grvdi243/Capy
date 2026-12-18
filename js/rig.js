@@ -131,13 +131,17 @@ export function rigAnimal(group, species) {
    * walk : amplitude de la marche, phase : cycle des pattes ; headYaw / headPitch : regard (rad) ;
    * tail : battement de la queue (rad).
    */
-  function pose({ lie = 0, sit = 0, sleep = 0, walk = 0, phase = 0, headYaw = 0, headPitch = 0, tail: wag = 0 }) {
+  function pose({ lie = 0, sit = 0, sleep = 0, walk = 0, phase = 0, headYaw = 0, headPitch = 0, headRoll = 0, breath = 0, tail: wag = 0 }) {
     const down = Math.max(lie, sleep);
     // Corps : descend au sol couché ; assis, l'arrière descend et l'avant se redresse
     root.position.y = rootY - legLen * (0.9 * down + 0.45 * sit * (1 - down));
     root.rotation.x = -0.32 * sit * (1 - down);
     root.rotation.z = 0.12 * sleep;                         // en boule, un peu sur le côté
-    hips.rotation.y = 0.35 * sleep;                         // l'arrière s'enroule
+    const sway = Math.sin(phase) * walk * (1 - down) * .045;
+    hips.rotation.y = 0.35 * sleep + sway;
+    chest.rotation.y = -sway;
+    chest.scale.x = 1 + breath;
+    head.rotation.z = headRoll * (1 - down);
     // Pattes : la marche (diagonales opposées), repliées couché, arrière repliées assis
     const swing = Math.sin(phase) * 0.55 * walk;
     const foldBack = -1.25 * Math.max(down, sit), foldFront = -1.35 * down;

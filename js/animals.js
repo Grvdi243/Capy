@@ -38,7 +38,7 @@
 import * as THREE from "three";
 import { FETCH, TOYS, animalPath, decoPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
 import { CATALOG, DECOR_SPOTS } from "./catalog.js";
-import { BACK_Z, backLimit, createRoom } from "./rooms.js";
+import { BACK_Z, backLimit, contactShadow, createRoom } from "./rooms.js";
 import { stepThrown, throwVelocity } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { rigAnimal, ROLL } from "./rig.js";
@@ -160,14 +160,17 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const target = new THREE.Vector3(0, 0.55, 0);
   const viewDir = new THREE.Vector3(0, 3.5, 7.5).normalize();
 
-  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x8a6a4e, 1.5));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+  scene.add(new THREE.HemisphereLight(0xfff8ec, 0xc89271, 1.55));
+  const sun = new THREE.DirectionalLight(0xfff4df, 1.65);
   sun.position.set(3, 5, 4);
   scene.add(sun);
+  const rim = new THREE.DirectionalLight(0xffdc9a, 1.35);
+  rim.position.set(-3, 1, -5);
+  scene.add(rim);
 
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.85, 32),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })
+    new THREE.PlaneGeometry(2.35, 2.35),
+    new THREE.MeshBasicMaterial({ map: contactShadow(), transparent: true, opacity: 0.39, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
   scene.add(shadow);
@@ -535,7 +538,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let sitting = 0;        // 0 debout → 1 assis
   let sleeping = 0;       // 0 → 1 endormi en boule
   let walking = 0;        // amplitude des pas
-  let headYaw = 0, headPitch = 0;
+  let headYaw = 0, headPitch = 0, headRoll = 0, breathPhase = 0;
   let strokeStart = 0;    // début de la caresse en cours : au bout d'un moment, il se couche
   let gait = 0;           // phase de la démarche
   let groundY = 0;        // sol sous les pattes (lissé)
@@ -660,9 +663,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // Saut en trois temps : se tasser, s'étirer en l'air, s'écraser à l'atterrissage → { y, sy }
   function jump(b, height = 0.3) {
     if (b < 0 || b > 0.55) return { y: 0, sy: 1 };
-    if (b < 0.09) return { y: 0, sy: 1 - 0.2 * (b / 0.09) };
-    if (b < 0.43) { const p = (b - 0.09) / 0.34; return { y: Math.sin(p * Math.PI) * height, sy: 1 + 0.12 * Math.sin(p * Math.PI) }; }
-    return { y: 0, sy: 1 - 0.14 * Math.sin(((b - 0.43) / 0.12) * Math.PI) };
+    const power = height / 0.3;
+    if (b < 0.09) return { y: 0, sy: 1 - power * 0.15 * Math.sin(Math.PI * b / 0.09) ** 2 };
+    if (b < 0.43) {
+      const p = (b - 0.09) / 0.34;
+      return { y: 4 * p * (1 - p) * height, sy: 1 + power * 0.095 * Math.sin(2 * Math.PI * p) };
+    }
+    return { y: 0, sy: 1 - power * 0.12 * Math.sin(((b - 0.43) / 0.12) * Math.PI) ** 2 };
   }
 
   // Où se trouve la caméra, vue de dessus : pour se tourner vers nous
@@ -1118,7 +1125,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const loop = () => {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
-    habitat?.userData.tick?.(t); // l'eau coule, l'écume va et vient
+    if (!calm) habitat?.userData.tick?.(t);
     rain?.tick(dt, target.x, floorY);
     if (pet && wasps) wasps.tick(dt, t, pet.position.x, floorY, pet.position.z);
     if (waspy() && !saved && !buzzSound) buzzSound = playSfx("buzz", { volume: stranger ? 0.4 : 0.6, loop: true });
@@ -1424,13 +1431,14 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       // ----- Posture -----
       shownGrowth = lerp(shownGrowth, growth * (sad ? 0.95 : 1), 0.05);
       const slow = sad || lying > 0.5;
-      const breath = Math.sin(t * (slow ? 1.2 : 2.2)) * (slow ? 0.016 : 0.026);
+      const dog = shownSpecies === "chien", cat = shownSpecies === "chat";
+      breathPhase += dt * (slow ? 1.2 : dog ? 2.9 : cat ? 2.25 : 1.85);
+      const breath = calm ? 0 : Math.sin(breathPhase) * (slow ? 0.014 : 0.02);
       // Sauts : quand on le touche, en jouant, et de temps en temps s'il est heureux
-      let hop = jump(t - bounceStart);
-      if (happy && act.kind === "idle" && hop.sy === 1) hop = jump(t % 3.2, 0.16);
-      const step = moving ? Math.abs(Math.sin(gait)) : 0; // il sautille en marchant
-      const stretch = hop.sy * (1 + step * 0.05);
-      const sy = shownGrowth * (1 + breath) * stretch;
+      const hop = jump(calm ? -1 : t - bounceStart);
+      const step = walking * Math.sin(gait) ** 2;
+      const stretch = hop.sy * (1 + step * (dog ? 0.032 : 0.016));
+      const sy = shownGrowth * (1 + breath * 0.35) * stretch;
       const sxz = shownGrowth * (1 - breath * 0.5) / Math.sqrt(stretch);
       const puff = act.kind === "hiss" ? 1 + 0.14 * Math.min(1, (t - act.start) * 6) : 1;
       // dans sa maison, il se fait petit s'il ne tient pas (houseTuck) ; il reprend sa taille en sortant
@@ -1439,12 +1447,19 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       pet.rotation.y = heading;
       // Squelette : pattes, tête, queue (la queue bat s'il est heureux ou qu'on le caresse)
       const excited = act.kind === "watch" || act.kind === "fetch" || act.kind === "chase" || act.kind === "play";
-      const wag = happy || petting || excited ? Math.sin(t * 9) * 0.5 : Math.sin(t * 1.6) * 0.15;
-      rig?.pose({ lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait, headYaw, headPitch, tail: wag });
+      const eager = happy || petting || excited;
+      const wag = calm ? 0 : cat ? Math.sin(t * 2.3 + Math.sin(t * 1.6)) * (eager ? .44 : .22)
+        : eager ? Math.sin(t * 9) * (.44 + .13 * Math.sin(t * 3)) : Math.sin(t * 1.6) * .15;
       // Tête penchée, comme un chiot curieux, quand il nous regarde
       const curious = act.kind === "attention" || (act.kind === "idle" && Math.sin(t * 0.7) > 0.55);
+      const listen = dog ? .32 : cat ? -.21 : .14;
+      const inclination = petting ? .12 * Math.sin(t * 5) : curious ? listen : 0;
+      headRoll = lerp(headRoll, calm ? 0 : inclination, 1 - Math.exp(-dt * 6));
+      const nod = calm ? 0 : walking * Math.sin(2 * gait - .7) * (dog ? .06 : .032);
+      rig?.pose({ lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait,
+        headYaw, headPitch: headPitch + nod - breath, headRoll, breath, tail: wag });
       const roll = act.kind === "playdead" ? (t - act.start > 0.35 ? ROLL : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 :
-        act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 ? 0 : petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.07 : curious ? 0.16 : 0;
+        act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 || calm ? 0 : walking * Math.sin(gait) * (cat ? .018 : .04);
       pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving || ["hiss", "shake", "shiver"].includes(act.kind) ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
       // Accroché au rideau : debout contre lui, le nez en l'air ; il se redresse pendant le saut
       const tilt = act.kind === "cling" ? -1.2 : act.kind === "drop" ? -1.2 * (1 - dropK) : 0;
@@ -1464,7 +1479,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         const under = onCushion ? floorY + CUSHION_TOP : act.kind === "lie" && act.bed ? bedTop(act.bed)
           : perchedOn ? treeTop(perchedOn).y : walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY;
         groundY = lerp(groundY || floorY, under, 0.2);
-        const y = Math.max(step * 0.07, hop.y);
+        const y = Math.max(step * (dog ? .055 : cat ? .018 : .03), hop.y);
         // relevé de ce que la pose (pattes repliées, sur le flanc) ferait passer sous le sol
         const raise = rig && petModel ? rig.lift({ lie: lying, sit: sitting, sleep: sleeping }, pet.rotation.z) * pet.scale.y * petModel.scale.y : 0;
         pet.position.y = groundY + y + raise;

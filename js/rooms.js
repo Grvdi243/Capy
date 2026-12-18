@@ -153,6 +153,52 @@ const DRAW = {
     pagneDot(c, w * 0.75, h / 2, r, [SUN, TOMATO, SUN, FOREST]);
     c.fillStyle = INK; c.fillRect(0, 0, w, 5); c.fillRect(0, h - 5, w, 5);
   },
+  // Petite sérigraphie de la berge dans le salon.
+  print(c, w, h) {
+    c.fillStyle = INK; c.fillRect(0, 0, w, h);
+    c.fillStyle = CARD; c.fillRect(6, 6, w-12, h-12);
+    c.translate(21, 21);
+    c.beginPath(); c.rect(0, 0, w-42, h-42); c.clip();
+    c.fillStyle = SKY_TOP; c.fillRect(0, 0, w, h);
+    c.fillStyle = TOMATO; c.beginPath(); c.arc(143, 74, 52, 0, Math.PI*2); c.fill();
+    c.fillStyle = SUN; c.fillRect(0, 97, w, h);
+    for (let i=0; i<5; i++) {
+      c.fillStyle = CARD; c.fillRect(118 + 10*Math.sin(i*4), 103+i*9, 52-i*7, 3);
+    }
+    c.fillStyle = FOREST;
+    c.beginPath(); c.moveTo(0, 70); c.quadraticCurveTo(100, 80, 175, 200); c.lineTo(0,200); c.fill();
+    c.fillStyle = INK;
+    c.beginPath(); c.moveTo(0,165); c.quadraticCurveTo(170,170,220,105); c.lineTo(220,200); c.lineTo(0,200); c.fill();
+    c.translate(53,42);
+    c.fillRect(-3,0,6,75);
+    for (let i=0; i<7; i++) {
+      c.rotate(Math.PI*2/7); c.beginPath(); c.moveTo(0,0);
+      c.quadraticCurveTo(13,-27,44,0); c.quadraticCurveTo(26,-6,0,0); c.fill();
+    }
+  },
+  sail(c) {
+    c.lineJoin = "round"; c.strokeStyle = INK; c.lineWidth = 5;
+    c.fillStyle = INK; c.fillRect(107, 12, 6, 147);
+    c.beginPath(); c.moveTo(119, 17); c.quadraticCurveTo(192, 55, 206, 132);
+    c.lineTo(119, 132); c.closePath(); c.fillStyle = CARD; c.fill(); c.stroke();
+    c.save(); c.clip();
+    c.fillStyle = TOMATO; c.fillRect(115, 48, 96, 25);
+    pagneDot(c, 146, 104, 19, [SUN, FOREST, SUN]);
+    c.restore();
+    c.beginPath(); c.moveTo(100, 52); c.lineTo(100, 130); c.lineTo(37,130); c.closePath();
+    c.fillStyle = SUN; c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(8, 145); c.quadraticCurveTo(128, 164, 248, 145);
+    c.lineTo(214, 182); c.lineTo(46, 182); c.closePath(); c.fillStyle = TOMATO; c.fill(); c.stroke();
+    c.fillStyle = FOREST; c.fillRect(43, 168, 175, 9);
+  },
+  wing(c) {
+    c.fillStyle = INK;
+    c.beginPath(); c.moveTo(0, 112); c.bezierCurveTo(28, -40, 183, -12, 98, 71);
+    c.bezierCurveTo(127, 123, 51, 142, 0, 112); c.fill();
+    c.fillStyle = SUN;
+    c.beginPath(); c.ellipse(62, 54, 53, 18, -.75, 0, Math.PI*2); c.fill();
+    pagneDot(c, 73, 94, 20, [TOMATO, CARD, INK]);
+  },
   // Fenêtre : cadre d'encre, coucher de soleil, croisillons
   window(c, w, h) {
     const g = c.createLinearGradient(0, 0, 0, h);
@@ -160,7 +206,13 @@ const DRAW = {
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.beginPath(); c.arc(w * 0.66, h * 0.62, w * 0.18, 0, Math.PI * 2); c.fillStyle = "#fde4b4"; c.fill();
     c.beginPath(); c.arc(w * 0.66, h * 0.62, w * 0.11, 0, Math.PI * 2); c.fillStyle = "#fff3d6"; c.fill();
-    c.fillStyle = "#e7a77c"; c.fillRect(0, h * 0.8, w, h * 0.2); // toits au loin
+    for (let i=0; i<7; i++) {
+      const x = i*40, y = 206 + 20*Math.cos(i*4);
+      c.fillStyle = i%2 ? "#cf8057" : "#b9664b"; c.fillRect(x, y, 40, 110);
+      c.fillStyle = "#804736"; c.fillRect(x, y-5, 40, 6); c.fillRect(x+5,y-17,8,14);
+      c.fillStyle = CARD;
+      for (let j=0; j<3; j++) c.fillRect(x+14, y+9+j*24, 11, 13);
+    }
     c.fillStyle = CARD; c.fillRect(w / 2 - 6, 0, 12, h); c.fillRect(0, h * 0.45 - 6, w, 12);
     c.strokeStyle = INK; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
     c.lineWidth = 4; c.strokeRect(w / 2 - 6, 0, 12, h); c.strokeRect(0, h * 0.45 - 6, w, 12);
@@ -190,6 +242,46 @@ const DRAW = {
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.fillStyle = "rgba(196, 140, 80, .35)"; // ombre des croisillons de la fenêtre
     c.fillRect(w / 2 - 5, 0, 10, h); c.fillRect(0, h * 0.45 - 5, w, 10);
+  },
+  contact(c, w, h) {
+    const grad = c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+    grad.addColorStop(0, INK);
+    grad.addColorStop(.52, "rgba(28,42,34,.64)");
+    grad.addColorStop(.85, "rgba(28,42,34,.12)");
+    grad.addColorStop(1, "rgba(28,42,34,0)");
+    c.fillStyle = grad; c.fillRect(0,0,w,h);
+  },
+  canopy(c, w, h) {
+    c.translate(w/2,h/2); c.fillStyle = INK;
+    for (let i=0; i<8; i++) {
+      c.rotate(Math.PI/4);
+      const length = 99 + 18*Math.cos(3*i);
+      c.beginPath(); c.moveTo(-9,0);
+      c.quadraticCurveTo(35,-44,length,0);
+      c.lineTo(79,2); c.lineTo(61,-6); c.lineTo(72,7);
+      c.lineTo(46,8); c.lineTo(32,0); c.lineTo(37,13);
+      c.quadraticCurveTo(20,18,-9,0); c.fill();
+    }
+  },
+  garden(c, w, h) {
+    for (let i=0; i<38; i++) {
+      const x = 14 + (w-28)*i/37, y = h*(.53 + .18*Math.cos(i*.46) + .09*Math.sin(i*7));
+      c.strokeStyle = FOREST; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(x,h); c.lineTo(x,y); c.stroke();
+      for (const side of [-1,1]) {
+        c.fillStyle = i%2 ? "#568545" : "#86af50";
+        c.beginPath(); c.ellipse(x+side*7,y+24,6,16,side*.8,0,Math.PI*2); c.fill(); c.stroke();
+      }
+      if (i%3 === 1) continue;
+      c.fillStyle = [TOMATO, CARD, SUN, CARD][i%4];
+      c.beginPath();
+      for (let j=0; j<5; j++) {
+        const a = j*Math.PI*.4;
+        const px = x+7*Math.cos(a), py = y+7*Math.sin(a);
+        c.moveTo(px+6,py); c.arc(px,py,6,0,Math.PI*2);
+      }
+      c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(x,y,4,0,Math.PI*2); c.fill();
+    }
   },
   // Ombre douce (occlusion) : sombre en haut, transparente en bas
   shade(c, w, h) {
@@ -396,6 +488,7 @@ const DRAW = {
 };
 
 const tex = (name, w = 256, h = 256, repeat = true) => canvasTexture(name, w, h, DRAW[name], repeat);
+export const contactShadow = () => tex("contact", 128, 128, false);
 
 // ---------- Construction ----------
 // Le décor ajouté ne compte ni pour la hauteur du sol ni pour les touchers
@@ -492,15 +585,17 @@ function palmTree() {
   }
   const top = curve.getPoint(1);
   // Palmes : un ruban qui monte, s'élargit puis retombe (deux bords + une nervure un peu relevée)
+  const fronds = [];
   for (let f = 0; f < 8; f++) {
     const ang = (f / 8) * Math.PI * 2 + 0.3, L = 1.7 + (f % 3) * 0.2;
     const dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
-    const pos = [], idx = [], S = 10;
+    const pos = [], idx = [], S = 32;
     for (let i = 0; i <= S; i++) {
-      const s = i / S, w = Math.pow(Math.sin(Math.PI * s), 0.7) * 0.3;
+      const s = i / S, w = Math.pow(Math.sin(Math.PI * s), 0.7) * 0.35;
       const c = dir.clone().multiplyScalar(s * L).add(new THREE.Vector3(0, 0.45 * s - 1.25 * s * s, 0));
       for (const k of [-1, 0, 1]) {
-        const p = c.clone().addScaledVector(side, k * w);
+        const notch = k && i > 5 && (i + k) % 5 === 0;
+        const p = c.clone().addScaledVector(side, k * w * (notch ? .34 : 1));
         if (k === 0) p.y += 0.06;
         pos.push(p.x, p.y, p.z);
       }
@@ -515,6 +610,7 @@ function palmTree() {
     geo.computeVertexNormals();
     const leaf = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: PALM_GREENS[f % 2], side: THREE.DoubleSide, flatShading: true }));
     leaf.position.copy(top);
+    fronds.push(leaf);
     g.add(leaf);
   }
   const nut = new THREE.MeshLambertMaterial({ color: "#6e4a2e", flatShading: true });
@@ -524,12 +620,15 @@ function palmTree() {
     g.add(c);
   }
   // Ombre des palmes sur le sable : là où l'on est à l'abri
-  const shade = new THREE.Mesh(new THREE.CircleGeometry(1.35, 32),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.1, depthWrite: false }));
-  shade.rotation.x = -Math.PI / 2;
-  shade.position.set(top.x, 0.006, top.z);
-  shade.renderOrder = 1;
+  const shade = decal(tex("canopy", 256, 256, false), 3.8, 3.4, top.x, top.z, { y: .006, opacity: .16 });
   g.add(shade);
+  g.userData.breeze = t => {
+    shade.rotation.z = .045 * Math.sin(t * 1.6);
+    for (let i = 0; i < fronds.length; i++) {
+      fronds[i].rotation.z = .045 * Math.sin(t * 1.6 + i * .72) + .022 * Math.sin(t * 3);
+      fronds[i].rotation.x = .035 * Math.cos(t * 2 + i);
+    }
+  };
   g.position.set(PALM.x, 0, PALM.z);
   return scenery(g);
 }
@@ -561,6 +660,10 @@ const BUILD = {
     g.add(base);
     // Ombre au pied du mur, sur le sol : le coin de la pièce se creuse
     g.add(decal(tex("shade", 16, 64), SPAN, 1.4, 0, BACK_Z + 0.7));
+    const poster = plane(1.38, 1.08, tex("print", 256, 200, false), { flat: true });
+    poster.position.set(0, 1.94, BACK_Z + .03);
+    g.add(scenery(poster));
+    const curtains = [];
     // Deux grandes fenêtres, leurs rideaux, et leurs taches de soleil au sol
     for (const x of [-2.6, 2.6]) {
       const win = plane(1.9, 2.15, canvasTexture("window", 256, 290, DRAW.window, false), { flat: true });
@@ -572,6 +675,7 @@ const BUILD = {
       for (const side of [-1, 1]) {
         const cur = plane(0.7, 2.7, tex("curtain", 128, 512, false), { transparent: true, flat: true });
         cur.position.set(x + side * 1.2, 2.25, BACK_Z + 0.12);
+        curtains.push({ cur, anchor: cur.position.x });
         g.add(scenery(cur));
       }
       const patch = decal(tex("sunPatch", 128, 128, false), 1.9, 2.6, x * 1.15, BACK_Z + 2.6, { opacity: 0.5 });
@@ -579,6 +683,13 @@ const BUILD = {
       g.add(patch);
     }
     g.userData.perch = PERCH;
+    g.userData.tick = t => {
+      for (const { cur, anchor } of curtains) {
+        const angle = .028 * Math.sin(t * 1.55 + anchor) + .014 * Math.sin(t * 2.7);
+        cur.rotation.z = angle;
+        cur.position.x = anchor + 1.35 * Math.sin(angle);
+      }
+    };
   },
   chien(g) {
     g.add(floor(tex("grass"), 1.4, BACK_Z - 6));
@@ -594,6 +705,8 @@ const BUILD = {
     const fence = plane(SPAN, 1.5, tiled(canvasTexture("fence", 256, 256, DRAW.fence), SPAN / 1.6, 1), { transparent: true, flat: true });
     fence.position.set(0, 0.75, BACK_Z);
     g.add(fence);
+    const flowers = backdrop(tiled(tex("garden", 512, 128), SPAN / 4.2, 1), SPAN, 1.05, BACK_Z + .15);
+    g.add(flowers);
     // Au-delà : la haie, des arbres, des collines, des nuages
     // (hauteurs calculées pour laisser une bande de ciel dans le cadre de l'accueil)
     g.add(backdrop(tiled(tex("hedge", 512, 128), SPAN / 3, 1), SPAN, 2.6, BACK_Z - 0.7));
@@ -607,6 +720,26 @@ const BUILD = {
     g.add(crossed(tex("meadow", 128, 128, false), 0.8, 4.6, -2.6, 2));
     g.add(rock(5.2, -1.2, 0.5, "#a3a08f"));
     g.add(rock(-5.4, -3.2, 0.42, "#a3a08f"));
+    const butterfly = new THREE.Group();
+    const wings = [-1, 1].map(side => {
+      const wing = plane(.22, .22, tex("wing", 128, 128, false), { flat: true, transparent: true });
+      wing.material.side = THREE.DoubleSide;
+      wing.geometry.translate(.11, .08, 0);
+      wing.scale.x = side;
+      butterfly.add(wing);
+      return wing;
+    });
+    g.add(scenery(butterfly));
+    g.userData.tick = t => {
+      const a = t * .57;
+      flowers.position.x = .024 * Math.sin(t * 1.8);
+      butterfly.position.set(2.15 * Math.cos(a), 1.07 + .24 * Math.sin(t * 3.2) + .35 * Math.cos(2*a), -2.25 + .92 * Math.sin(2*a));
+      butterfly.rotation.z = .38 * Math.sin(t * 2);
+      butterfly.rotation.x = -.35;
+      wings[0].rotation.y = .74 + Math.sin(23*t) * .67;
+      wings[1].rotation.y = -wings[0].rotation.y;
+    };
+    g.userData.tick(0);
   },
   capybara(g) {
     const SHORE = BACK_Z + 0.5;     // bord de notre berge
@@ -662,11 +795,20 @@ const BUILD = {
     // Galets tout devant (visibles surtout dans le grand cadre, qui voit plus près)
     for (const [x, z, r] of [[-1.9, 3.9, 0.16], [-1.6, 4.1, 0.1], [2.1, 3.7, 0.13], [0.6, 4.4, 0.09]]) g.add(rock(x, z, r, "#c2b296", 0.5));
     // Le palmier de notre côté : l'abri quand il pleut (son tronc est réservé dans la carte de marche)
-    g.add(palmTree());
+    const palm = palmTree();
+    g.add(palm);
+    const boat = backdrop(tex("sail", 256, 192, false), 1.8, 1.35, -7.65, { x: -1.6, y: -.08 });
+    const wake = decal(tex("foam", 256, 32), 2.3, .24, -1.6, -7.52, { y: -.019, opacity: .8 });
+    g.add(boat, wake);
     g.userData.shelter = PALM;
 
     g.userData.tick = () => {
       const s = performance.now() / 1000; // horloge commune : la texture d'eau est partagée entre les scènes
+      palm.userData.breeze(s);
+      boat.position.x = wake.position.x = 5.4 * Math.sin(s * .085);
+      boat.position.y = .595 + .025 * Math.sin(s * 2.1);
+      boat.rotation.z = .04 * Math.sin(s * 1.7);
+      wake.scale.x = 1 + .1 * Math.sin(s * 2.8);
       waterMap.offset.set(s * 0.012, s * 0.02);
       const wave = Math.sin(s * 0.9);
       foam.position.z = SHORE + 0.12 + wave * 0.1;      // l'écume monte et redescend sur le sable
