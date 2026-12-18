@@ -1,6 +1,6 @@
-// Écrans de mise en place : profil manquant, liaison du couple, choix de l'animal, attente
-import { useState, type FormEvent } from 'react'
-import { Gift } from 'lucide-react'
+// Écrans de mise en place : profil manquant, choix de son animal, invitation (liaison, depuis l'accueil)
+import { useEffect, useState, type FormEvent } from 'react'
+import { Heart } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
 import type { Learning, Species } from '../lib/types'
@@ -8,6 +8,7 @@ import { SPECIES } from '../../js/animals.js'
 import { Button, Card, Field, Screen, Spacer, TopBar } from '../components/ui'
 import { PetStage } from '../components/PetStage'
 import { LearningChoice } from './Auth'
+import { PageHead } from './Games'
 import s from './screens.module.css'
 
 export function ProfileScreen() {
@@ -45,19 +46,23 @@ function Waiting({ text }: { text: string }) {
   )
 }
 
-export function PairScreen() {
-  const { t, state, route } = useApp()
+export function InviteScreen() {
+  const { t, state, route, setView, toast } = useApp()
   const create = useAction()
   const join = useAction()
   const [code, setCode] = useState('')
   const current = state?.pair?.code
   const expired = Boolean(state?.pair && !current)
+  const partner = state?.partner?.name
+
+  // L'autre a saisi mon code (ou j'ai saisi le sien) : retour à l'accueil
+  useEffect(() => {
+    if (partner) { toast(t.linked(partner)); setView(null) }
+  }, [partner, t, toast, setView])
 
   return (
     <Screen>
-      <TopBar />
-      <Spacer />
-      <h2 className={s.title}>{t.pairTitle}</h2>
+      <PageHead title={t.pairTitle} />
       <p className={s.help}>{t.pairHelp}</p>
       {current ? (
         <Card className={s.codeCard}>
@@ -84,14 +89,13 @@ export function PairScreen() {
 }
 
 export function ChooseScreen() {
-  const { t, lang, state, route } = useApp()
+  const { t, lang, route } = useApp()
   const { busy, run } = useAction()
   const [chosen, setChosen] = useState<Species>('capybara')
-  const partner = state!.partner!.name
   return (
     <Screen>
       <TopBar />
-      <h2 className={s.title}>{t.chooseTitle(partner)}</h2>
+      <h2 className={s.title}>{t.chooseTitle}</h2>
       <PetStage className={s.chooseStage} species={chosen} mood={{ hunger: 90, love: 90 }} />
       <div className={s.species} role="radiogroup">
         {(Object.entries(SPECIES) as [Species, { fr: string; es: string }][]).map(([key, sp]) => (
@@ -105,23 +109,8 @@ export function ChooseScreen() {
       </div>
       <p className={s.help}>{t.chooseHelp}</p>
       <Button loading={busy} onClick={() => run(async () => route(await api.choosePet(chosen)))}>
-        <Gift size={22} aria-hidden /> {t.give(partner, chosen)}
+        <Heart size={22} aria-hidden /> {t.adopt(chosen)}
       </Button>
-    </Screen>
-  )
-}
-
-export function WaitingScreen() {
-  const { t, state } = useApp()
-  return (
-    <Screen>
-      <TopBar />
-      <Spacer />
-      <div className={s.gift}>
-        <div className={s.giftBubble}><Gift size={58} strokeWidth={2.25} aria-hidden /></div>
-      </div>
-      <h2 className={s.title}>{t.waitingPet(state!.partner!.name)}</h2>
-      <Spacer />
     </Screen>
   )
 }

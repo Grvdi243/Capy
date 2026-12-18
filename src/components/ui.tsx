@@ -1,9 +1,10 @@
 // Composants de base, partagés par tous les écrans
 import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
 import { CapyLogo } from './Logo'
+import { LeaveSheet } from './LeaveSheet'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, MessageCircleHeart, MessageCircleOff, Volume2, VolumeX, X } from 'lucide-react'
+import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, MessageCircleHeart, MessageCircleOff, UserMinus, Volume2, VolumeX, X } from 'lucide-react'
 import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
 import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
@@ -65,6 +66,7 @@ export function Coins({ coins, label }: { coins: number; label: string }) {
 export function TopBar({ coins }: { coins?: number }) {
   const { t, state, screen } = useApp()
   const [open, setOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false) // fiche « Se délier »
   const withMenu = Boolean(state) && screen !== 'auth' // juste après la déconnexion, l'état n'est pas encore vidé
   return (
     <header className={s.topbar}>
@@ -77,13 +79,14 @@ export function TopBar({ coins }: { coins?: number }) {
         {coins !== undefined && <Coins coins={coins} label={t.coins} />}
         {!withMenu && <LangSwitch />}
       </div>
-      {withMenu && <SideMenu open={open} onClose={() => setOpen(false)} />}
+      {withMenu && <SideMenu open={open} onClose={() => setOpen(false)} onLeave={() => setLeaving(true)} />}
+      {withMenu && <LeaveSheet open={leaving} onClose={() => setLeaving(false)} />}
     </header>
   )
 }
 
 // Menu latéral : glisse depuis la gauche, par-dessus l'écran (portail : hors des transformations de l'écran)
-function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+function SideMenu({ open, onClose, onLeave }: { open: boolean; onClose: () => void; onLeave: () => void }) {
   const { t, state, logout } = useApp()
   const closeBtn = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -118,6 +121,11 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <SfxRow />
             <NotifyRow />
             <div className={s.spacer} />
+            {state?.partner && (
+              <button className={s.drawerItem} onClick={() => { onClose(); onLeave() }}>
+                <UserMinus size={20} strokeWidth={2.5} aria-hidden /> {t.leave(state.partner.name)}
+              </button>
+            )}
             <button className={s.drawerItem} onClick={() => { onClose(); logout() }}>
               <LogOut size={20} strokeWidth={2.5} aria-hidden /> {t.logout}
             </button>

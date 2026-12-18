@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, statusKey } from '../lib/game'
@@ -260,7 +260,7 @@ export function HomeScreen() {
   const st = state!
   const me = st.me!
   const op = st.partner_pet
-  const partner = st.partner!.name
+  const partner = st.partner?.name ?? ''
 
   // Les leçons : uniquement la langue qu'on apprend
   const course = COURSES[me.learning]
@@ -300,21 +300,34 @@ export function HomeScreen() {
       </button>
 
       <div className={s.tiles}>
-        <button className={cx(s.tile, s.gamesTile, invited && s.invited)} onClick={() => setView({ kind: 'games' })}>
-          <span className={s.tileIcon}><Gamepad2 size={26} strokeWidth={2.5} aria-hidden /></span>
-          <span className={s.tileTitle}>{t.gamesTitle}</span>
-          <span className={s.tileSub}>
-            {invited ? t.gamesInvite(partner) : t.gamesSub}
-          </span>
-          {partnerOnline && !invited && <span className={s.onlineDot} aria-hidden />}
-        </button>
-        {op && (
-          <button className={cx(s.tile, s.spyTile)} onClick={() => setView({ kind: 'spy' })}>
-            <span className={s.tileIcon}><Camera size={26} strokeWidth={2.5} aria-hidden /></span>
-            <span className={s.tileTitle}>{t.spy}</span>
-            <span className={s.tileSub}>{t.spyWho(op.species, partner, op.name)}</span>
-            {(needsCare(op) || st.partner_event) && <span className={s.alert} aria-hidden />}
+        {!st.partner ? (
+          <button className={cx(s.tile, s.wideTile, s.inviteTile)} onClick={() => setView({ kind: 'invite' })}>
+            <span className={s.tileIcon}><UserPlus size={26} strokeWidth={2.5} aria-hidden /></span>
+            <span className={s.tileTitle}>{t.inviteTitle}</span>
+            <span className={s.tileSub}>{t.inviteSub}</span>
           </button>
+        ) : !op ? (
+          <div className={cx(s.tile, s.wideTile, s.spyTile)}>
+            <span className={s.tileIcon}><Hourglass size={26} strokeWidth={2.5} aria-hidden /></span>
+            <span className={s.tileSub}>{t.partnerChoosing(partner)}</span>
+          </div>
+        ) : (
+          <>
+            <button className={cx(s.tile, s.gamesTile, invited && s.invited)} onClick={() => setView({ kind: 'games' })}>
+              <span className={s.tileIcon}><Gamepad2 size={26} strokeWidth={2.5} aria-hidden /></span>
+              <span className={s.tileTitle}>{t.gamesTitle}</span>
+              <span className={s.tileSub}>
+                {invited ? t.gamesInvite(partner) : t.gamesSub}
+              </span>
+              {partnerOnline && !invited && <span className={s.onlineDot} aria-hidden />}
+            </button>
+            <button className={cx(s.tile, s.spyTile)} onClick={() => setView({ kind: 'spy' })}>
+              <span className={s.tileIcon}><Camera size={26} strokeWidth={2.5} aria-hidden /></span>
+              <span className={s.tileTitle}>{t.spy}</span>
+              <span className={s.tileSub}>{t.spyWho(op.species, partner, op.name)}</span>
+              {(needsCare(op) || st.partner_event) && <span className={s.alert} aria-hidden />}
+            </button>
+          </>
         )}
       </div>
 
@@ -335,7 +348,7 @@ export function PetScreen() {
 export function SpyScreen() {
   const { t, state } = useApp()
   const op = state!.partner_pet
-  const partner = state!.partner!.name
+  const partner = state!.partner?.name ?? ''
   const ev = state!.partner_event // son urgence : on la voit, on ne peut rien faire (v1)
   return (
     <Screen>

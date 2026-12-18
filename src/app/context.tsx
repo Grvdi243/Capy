@@ -12,7 +12,7 @@ import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
 
-export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'pair' | 'choose' | 'waiting' | 'home'
+export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
 export type View =
   | { kind: 'lesson' }
   | { kind: 'quiz'; review?: boolean }   // review : révision mélangée des leçons réussies
@@ -23,6 +23,7 @@ export type View =
   | { kind: 'spy' }
   | { kind: 'pet' }
   | { kind: 'shop' }
+  | { kind: 'invite' }   // liaison : créer ou saisir un code
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
 
@@ -62,14 +63,12 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
   if (!loggedIn) return 'auth'
   if (!s) return 'loading'
   if (!s.me) return 'profile'
-  if (!s.partner) return 'pair'
-  if (!s.partner_pet) return 'choose'
-  if (!s.my_pet) return 'waiting'
+  if (!s.my_pet) return 'choose' // chacun choisit son propre animal, seul ou lié
   return 'home'
 }
 
 // Jeux, caméra, animal agrandi et boutique sont « passifs » : on y laisse arriver les duels et les rafraîchissements
-const PASSIVE = new Set<View['kind']>(['games', 'spy', 'pet', 'shop'])
+const PASSIVE = new Set<View['kind']>(['games', 'spy', 'pet', 'shop', 'invite'])
 const isBusy = (v: View | null) => Boolean(v && !PASSIVE.has(v.kind))
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -242,11 +241,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { stopped = true; clearTimeout(timer); window.removeEventListener('online', attempt); unsubscribe(); unRecovery() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Délié (ou l'autre n'a pas encore d'animal) : on ne reste pas sur un écran qui demande l'autre
+  const needsPartner = view?.kind === 'games' || view?.kind === 'spy' || view?.kind === 'duel'
+  useEffect(() => {
+    if (state && !state.partner_pet && needsPartner) setView(null)
+  }, [state, needsPartner, setView])
+
   const screen: ScreenName = recovering && loggedIn ? 'reset' : loggedIn === null ? 'loading' : screenOf(state, loggedIn)
   const endRecovery = useCallback(async () => { setRecovering(false); await afterLogin() }, [afterLogin])
 
   // Rafraîchir au retour dans l'app, et régulièrement (sauf pendant leçon / quiz / duel) :
-  // toutes les 5 s sur les écrans d'attente et avec une invitation en attente, toutes les 60 s sur l'accueil
+  // toutes les 5 s sur la vue Inviter et avec une invitation en attente, toutes les 60 s sur l'accueil
   const screenRef = useRef(screen)
   const stateRef = useRef(state)
   useEffect(() => { screenRef.current = screen; stateRef.current = state }, [screen, state])
@@ -256,8 +261,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const timer = window.setInterval(() => {
       const sc = screenRef.current
       if (document.hidden || !stateRef.current || isBusy(viewRef.current)) return
-      if (!['pair', 'waiting', 'home'].includes(sc)) return
-      const every = sc === 'home' && stateRef.current.duel?.status !== 'pending' ? 60_000 : 5_000
+      if (sc !== 'home') return
+      // 5 s sur la vue Inviter (on attend que l'autre saisisse le code) et avec une invitation de duel en attente
+      const every = viewRef.current?.kind !== 'invite' && stateRef.current.duel?.status !== 'pending' ? 60_000 : 5_000
       if (Date.now() - lastRefresh.current < every) return
       refresh()
     }, 5_000)

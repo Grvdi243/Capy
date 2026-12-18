@@ -112,6 +112,7 @@ export const api = {
   createPair: () => rpc('create_pair'),
   joinPair: (code: string) => rpc('join_pair', { p_code: code }),
   choosePet: (species: string) => rpc('choose_pet', { p_species: species }),
+  leavePair: () => rpc('leave_pair'),
   feed: (correct: number) => rpc('feed', { correct }),
   pet: () => rpc('pet'),
   eat: () => rpc('eat'),

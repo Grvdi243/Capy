@@ -165,6 +165,8 @@
 }
 .gamesTile { background: var(--forest); }
 .spyTile { background: var(--contrast); }
+.wideTile { grid-column: 1 / -1; }
+.inviteTile { background: var(--forest); }
 .invited { background: var(--tomato); }
 .tileIcon {
   width: 44px; height: 44px; margin-bottom: 4px; border-radius: 50%; display: grid; place-items: center;
