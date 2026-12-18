@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, Flame, Heart, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp } from '../app/context'
-import { api, COINS_PER_WORD } from '../lib/supabase'
+import { api } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
 import { loadPractice, savePractice } from '../lib/practice'
@@ -147,10 +147,17 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
       return
     }
     if (!lesson) return
-    setView({ kind: 'end', good, total, lessonId: lesson.id })
-    // Enregistrer la leçon, puis gagner les pièces sur 10 (l'économie ne dépend pas du nombre d'exercices)
-    api.completeLesson(lesson.id, good, total).then(setProgress, fail)
-      .then(() => api.feed(scoreOn10({ good, total }))).then(route, fail)
+    const id = lesson.id
+    setView({ kind: 'end', good, total, lessonId: id })
+    // Enregistrer la leçon, puis gagner les pièces sur 10 (l'économie ne dépend pas du nombre d'exercices).
+    // L'écran de fin affiche ce que le serveur a vraiment donné : plafond du jour ou anti-spam peuvent faire 0.
+    const before = state?.me?.coins ?? 0
+    api.completeLesson(id, good, total).then(setProgress, fail)
+      .then(() => api.feed(scoreOn10({ good, total }))).then(s => {
+        route(s)
+        const coins = Math.max(0, (s.me?.coins ?? before) - before)
+        setView(v => (v?.kind === 'end' && v.lessonId === id ? { ...v, coins } : v))
+      }, fail)
   }
   const next = (ok: boolean) => {
     const after = advance(run, ok, pool) as Run
@@ -346,7 +353,7 @@ function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: 
 }
 
 // ---------------- Fin du quiz ----------------
-export function EndScreen({ good, total, lessonId, review = false }: { good: number; total: number; lessonId: string; review?: boolean }) {
+export function EndScreen({ good, total, lessonId, review = false, coins }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number }) {
   const { t, passed, setView } = useApp()
   const { course } = useLesson()
   // Le verdict n'est connu qu'au retour du serveur (complete_lesson met à jour la progression)
@@ -358,8 +365,11 @@ export function EndScreen({ good, total, lessonId, review = false }: { good: num
   useEffect(() => {
     if (!settled) return
     playSfx(ok ? 'lesson_win' : 'lesson_fail')
-    if (good > 0 && !review) playSfx('coins', { delay: ok ? 1.6 : 1 })
   }, [settled]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Le bruit des pièces seulement si le serveur en a vraiment donné
+  useEffect(() => {
+    if (coins) playSfx('coins', { delay: 1.2 })
+  }, [coins])
   const next = currentLesson(course, passed)
   const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   return (
@@ -374,10 +384,14 @@ export function EndScreen({ good, total, lessonId, review = false }: { good: num
         </motion.div>
       </div>
       {!review && <div className={s.rewards}>
-        {good > 0 ? (
-          <span className={s.reward}><CoinIcon size={16} /> +{on10 * COINS_PER_WORD}</span>
-        ) : (
+        {good === 0 ? (
           <span className={s.reward}><Heart size={18} strokeWidth={2.5} aria-hidden /> {t.fed(0)}</span>
+        ) : coins === undefined ? (
+          <span className={s.reward}><CoinIcon size={16} /> …</span>
+        ) : coins > 0 ? (
+          <span className={s.reward}><CoinIcon size={16} /> +{coins}</span>
+        ) : (
+          <span className={s.reward}><CoinIcon size={16} /> {t.coinsCapped}</span>
         )}
       </div>}
       {settled && (

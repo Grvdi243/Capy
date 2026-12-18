@@ -16,7 +16,8 @@ export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'pair' | 'ch
 export type View =
   | { kind: 'lesson' }
   | { kind: 'quiz'; review?: boolean }   // review : révision mélangée des leçons réussies
-  | { kind: 'end'; good: number; total: number; lessonId: string; review?: boolean }
+  // coins : pièces vraiment reçues (réponse du serveur), absent tant qu'on ne la connaît pas
+  | { kind: 'end'; good: number; total: number; lessonId: string; review?: boolean; coins?: number }
   | { kind: 'duel'; duel: Duel }
   | { kind: 'games' }
   | { kind: 'spy' }
@@ -29,7 +30,7 @@ interface AppValue {
   state: GameState | null
   screen: ScreenName
   view: View | null
-  setView: (v: View | null) => void
+  setView: (v: View | null | ((current: View | null) => View | null)) => void
   lang: Lang
   t: Texts
   setLang: (l: Lang) => void
@@ -90,7 +91,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const langRef = useRef(lang)
   useEffect(() => { tRef.current = t; langRef.current = lang }, [t, lang])
 
-  const setView = useCallback((v: View | null) => { viewRef.current = v; setViewState(v) }, [])
+  // Une vue, ou une fonction de la vue actuelle (pour compléter une vue sans écraser celle où l'on est passé entre-temps)
+  const setView = useCallback((v: View | null | ((current: View | null) => View | null)) => {
+    const next = typeof v === 'function' ? v(viewRef.current) : v
+    viewRef.current = next; setViewState(next)
+  }, [])
 
   const toast = useCallback((msg: string) => {
     setToastMsg(msg)

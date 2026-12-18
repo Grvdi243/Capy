@@ -31,7 +31,7 @@ function Screens() {
         {home && !view && <HomeScreen key="home" />}
         {home && view?.kind === 'lesson' && <LessonScreen key="lesson" />}
         {home && view?.kind === 'quiz' && <QuizScreen key={view.review ? 'review' : 'quiz'} review={view.review} />}
-        {home && view?.kind === 'end' && <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} />}
+        {home && view?.kind === 'end' && <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} coins={view.coins} />}
         {home && view?.kind === 'games' && <GamesScreen key="games" />}
         {home && view?.kind === 'spy' && <SpyScreen key="spy" />}
         {home && view?.kind === 'pet' && <PetScreen key="pet" />}
