@@ -114,6 +114,12 @@ function play(url) {
   p.play().catch(() => {}); // fichier absent ou lecture refusée : silence, l'exercice continue
 }
 
+// Avancement (0 à 1) de la voix en cours, pour la forme d'onde d'une bulle de message vocal
+export function voiceProgress() {
+  if (!player || !player.duration || !isFinite(player.duration)) return 0;
+  return Math.min(1, player.currentTime / player.duration);
+}
+
 export function stopVoice() {
   cancel();
   player?.pause();

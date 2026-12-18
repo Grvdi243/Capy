@@ -14,14 +14,13 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Le matin, Abi passe devant chez Mbayo et s'arrête pour le saluer.",
+          where: "Le matin, Mbayo passe chez Abi avant d'aller au travail.",
           lines: [
-            { who: "abi", t: "Mbote", tr: "Bonjour" },
-            { who: "mbayo", t: "Mbote na yo", tr: "Bonjour à toi" },
-            { who: "abi", t: "Sango nini ?", tr: "Quoi de neuf ?" },
-            { who: "mbayo", t: "Sango te", tr: "Rien de neuf" },
-            { who: "abi", t: "Tikala malamu", tr: "Au revoir (à celui qui reste)" },
-            { who: "mbayo", t: "Kende malamu", tr: "Au revoir (à celui qui part)" },
+            { who: "mbayo", t: "Mbote, Abi !", tr: "Bonjour, Abi !" },
+            { who: "abi", t: "Mbote na yo, Mbayo. Olalaki malamu ?", tr: "Bonjour à toi, Mbayo. Tu as bien dormi ?" },
+            { who: "mbayo", t: "Oui, nalalaki malamu. Bongo yo ?", tr: "Oui, j'ai bien dormi. Et toi ?" },
+            { who: "abi", t: "Ngai malamu. Sango nini ?", tr: "Moi, ça va. Quoi de neuf ?" },
+            { who: "mbayo", t: "Sango te.", tr: "Rien de neuf." },
           ],
         },
         title: "Saluer",
@@ -51,13 +50,12 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Au marché, Mbayo cherche Abi dans la foule.",
+          where: "Mbayo attend Abi au marché ; il l'appelle, elle n'est pas là.",
           lines: [
-            { who: "mbayo", t: "Ozali wapi ?", tr: "Où es-tu ?" },
-            { who: "abi", t: "Nazali awa", tr: "Je suis ici" },
-            { who: "mbayo", t: "Ozali malamu ?", tr: "Tu vas bien ?" },
-            { who: "abi", t: "Nazali malamu", tr: "Je vais bien" },
-            { who: "mbayo", t: "Ozali kitoko", tr: "Tu es beau / belle" },
+            { who: "mbayo", t: "Allo, Abi ? Ozali wapi ?", tr: "Allô, Abi ? Où es-tu ?" },
+            { who: "abi", t: "Nazali na ndako. Ozali wapi ?", tr: "Je suis à la maison. Où es-tu ?" },
+            { who: "mbayo", t: "Nazali awa, na zando.", tr: "Je suis ici, au marché." },
+            { who: "abi", t: "Limbisa ngai !", tr: "Pardon !" },
           ],
         },
         title: "Être : -zala",
@@ -86,12 +84,13 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Abi parle très vite : Mbayo ne suit pas du premier coup.",
+          where: "Mbayo cherche son ami Yannick chez Abi.",
           lines: [
-            { who: "abi", t: "Sango nini ?", tr: "Quoi de neuf ?" },
-            { who: "mbayo", t: "Nayoki te", tr: "Je ne comprends pas" },
-            { who: "abi", t: "Sango nini ?", tr: "Quoi de neuf ?" },
-            { who: "mbayo", t: "Sango te", tr: "Rien de neuf" },
+            { who: "mbayo", t: "Mbote, Abi. Yannick azali awa ?", tr: "Bonjour, Abi. Yannick est ici ?" },
+            { who: "abi", t: "Te, azali awa te.", tr: "Non, il n'est pas ici." },
+            { who: "mbayo", t: "Azali wapi ?", tr: "Où est-il ?" },
+            { who: "abi", t: "Nayebi te.", tr: "Je ne sais pas." },
+            { who: "mbayo", t: "Malamu, matondo.", tr: "D'accord, merci." },
           ],
         },
         title: "Dire non : te",
@@ -119,13 +118,13 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Abi croise Mbayo dans la rue : il a l'air perdu.",
+          where: "Au marché, Abi achète des bananes plantains à Mbayo.",
           lines: [
-            { who: "abi", t: "Okei wapi ?", tr: "Où vas-tu ?" },
-            { who: "mbayo", t: "Nayebi te", tr: "Je ne sais pas" },
-            { who: "abi", t: "Outi wapi ?", tr: "D'où viens-tu ?" },
-            { who: "mbayo", t: "Nayebi te", tr: "Je ne sais pas" },
-            { who: "abi", t: "Nini ?", tr: "Quoi ?" },
+            { who: "abi", t: "Mbote, tata. Oyo ezali nini ?", tr: "Bonjour, monsieur. Qu'est-ce que c'est ?" },
+            { who: "mbayo", t: "Ezali makemba.", tr: "Ce sont des bananes plantains." },
+            { who: "abi", t: "Talo boni ?", tr: "Combien ça coûte ?" },
+            { who: "mbayo", t: "Nkoto moko.", tr: "Mille (francs)." },
+            { who: "abi", t: "Malamu. Matondo !", tr: "D'accord. Merci !" },
           ],
         },
         title: "Poser une question : wapi, nini, nani, boni",
@@ -153,13 +152,12 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Le soir, Abi et Mbayo se demandent quoi faire.",
+          where: "Le soir, Abi demande à Mbayo ce qu'il veut manger.",
           lines: [
-            { who: "abi", t: "Olingi nini ?", tr: "Qu'est-ce que tu veux ?" },
-            { who: "mbayo", t: "Nalingi kolia", tr: "Je veux manger" },
-            { who: "abi", t: "Nalingi kolala", tr: "Je veux dormir" },
-            { who: "mbayo", t: "Nalingi yo", tr: "Je t'aime" },
-            { who: "abi", t: "Nalingi yo mingi", tr: "Je t'aime beaucoup" },
+            { who: "abi", t: "Olingi kolia nini ?", tr: "Qu'est-ce que tu veux manger ?" },
+            { who: "mbayo", t: "Nalingi kolia pondu.", tr: "Je veux manger du pondu." },
+            { who: "abi", t: "Pondu ezali te. Olingi loso ?", tr: "Il n'y a pas de pondu. Tu veux du riz ?" },
+            { who: "mbayo", t: "Oui, nalingi loso.", tr: "Oui, je veux du riz." },
           ],
         },
         title: "Vouloir : -linga + ko-verbe",
@@ -187,12 +185,13 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Mbayo rentre du travail ; Abi l'attendait.",
+          where: "Mbayo rentre du travail ; Abi l'accueille.",
           lines: [
             { who: "abi", t: "Ozali na nzala ?", tr: "Tu as faim ?" },
-            { who: "mbayo", t: "Nazali na nzala", tr: "J'ai faim" },
-            { who: "abi", t: "Nazali na libonza mpo na yo", tr: "J'ai un cadeau pour toi" },
-            { who: "mbayo", t: "Matondo mingi", tr: "Merci beaucoup" },
+            { who: "mbayo", t: "Te, nazali na posa ya komela.", tr: "Non, j'ai soif." },
+            { who: "abi", t: "Mayi ezali awa.", tr: "Il y a de l'eau ici." },
+            { who: "mbayo", t: "Matondo. Nazali na libonza mpo na yo.", tr: "Merci. J'ai un cadeau pour toi." },
+            { who: "abi", t: "Mpo na ngai ? Matondo mingi !", tr: "Pour moi ? Merci beaucoup !" },
           ],
         },
         title: "Avoir : -zala na",
@@ -220,12 +219,12 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Abi appelle Mbayo au téléphone.",
+          where: "Abi attend Mbayo depuis longtemps ; elle l'appelle.",
           lines: [
             { who: "abi", t: "Ozali kosala nini ?", tr: "Qu'est-ce que tu fais ?" },
-            { who: "mbayo", t: "Nazali koyekola lingala", tr: "J'apprends le lingala" },
-            { who: "abi", t: "Nazali kozela yo", tr: "Je t'attends" },
-            { who: "mbayo", t: "Nazali koya", tr: "J'arrive" },
+            { who: "mbayo", t: "Nazali kolia.", tr: "Je suis en train de manger." },
+            { who: "abi", t: "Nazali kozela yo !", tr: "Je t'attends !" },
+            { who: "mbayo", t: "Limbisa ngai. Nazali koya.", tr: "Pardon. J'arrive." },
           ],
         },
         title: "Être en train de : -zali ko-",
@@ -253,14 +252,13 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Mbayo montre à Abi des photos sur son téléphone.",
+          where: "Abi montre une photo de sa famille à Mbayo.",
           lines: [
-            { who: "abi", t: "Ye nani ?", tr: "Qui est-ce ?" },
-            { who: "mbayo", t: "Moninga na ngai", tr: "Mon ami / mon amie" },
-            { who: "abi", t: "Ye nani ?", tr: "Qui est-ce ?" },
-            { who: "mbayo", t: "Libota na ngai", tr: "Ma famille" },
-            { who: "abi", t: "Ye nani ?", tr: "Qui est-ce ?" },
-            { who: "mbayo", t: "Bolingo na ngai", tr: "Mon amour" },
+            { who: "abi", t: "Tala, oyo libota na ngai.", tr: "Regarde, c'est ma famille." },
+            { who: "mbayo", t: "Ye nani ?", tr: "Qui est-ce ?" },
+            { who: "abi", t: "Ye mama na ngai.", tr: "C'est ma mère." },
+            { who: "mbayo", t: "Mama na yo azali kitoko !", tr: "Ta mère est belle !" },
+            { who: "abi", t: "Matondo !", tr: "Merci !" },
           ],
         },
         title: "Mon, ton : na ngai, na yo",
@@ -288,13 +286,12 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Abi rentre des courses, les bras chargés.",
+          where: "Mbayo arrive chez Abi après une longue marche.",
           lines: [
-            { who: "abi", t: "Salisa ngai", tr: "Aide-moi !" },
-            { who: "mbayo", t: "Nazali koya", tr: "J'arrive" },
-            { who: "abi", t: "Pesa ngai mayi", tr: "Donne-moi de l'eau" },
-            { who: "mbayo", t: "Vanda awa", tr: "Assieds-toi ici" },
-            { who: "abi", t: "Matondo mingi", tr: "Merci beaucoup" },
+            { who: "abi", t: "Yaka awa, vanda.", tr: "Viens ici, assieds-toi." },
+            { who: "mbayo", t: "Matondo. Pesa ngai mayi.", tr: "Merci. Donne-moi de l'eau." },
+            { who: "abi", t: "Zela moke… Tala.", tr: "Attends un peu… Tiens." },
+            { who: "mbayo", t: "Matondo mingi !", tr: "Merci beaucoup !" },
           ],
         },
         title: "Demander : l'impératif",
@@ -322,13 +319,13 @@ export const COURSES = {
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: false,
-          where: "Le soir, Mbayo rentre chez lui ; Abi reste.",
+          where: "Le soir, Mbayo s'en va ; ils prévoient de se revoir.",
           lines: [
-            { who: "mbayo", t: "Nakobenga yo lobi", tr: "Je t'appellerai demain" },
-            { who: "abi", t: "Nakozela yo", tr: "Je t'attendrai" },
-            { who: "mbayo", t: "Tokomonana", tr: "On se reverra" },
-            { who: "abi", t: "Kende malamu", tr: "Au revoir (à celui qui part)" },
-            { who: "mbayo", t: "Tikala malamu", tr: "Au revoir (à celui qui reste)" },
+            { who: "mbayo", t: "Nakokende sikoyo.", tr: "Je vais partir maintenant." },
+            { who: "abi", t: "Okoya lobi ?", tr: "Tu viendras demain ?" },
+            { who: "mbayo", t: "Oui, nakoya lobi. Nakobenga yo.", tr: "Oui, je viendrai demain. Je t'appellerai." },
+            { who: "abi", t: "Malamu, nakozela yo. Kende malamu !", tr: "D'accord, je t'attendrai. Au revoir !" },
+            { who: "mbayo", t: "Tikala malamu.", tr: "Au revoir." },
           ],
         },
         title: "Le futur : nako-",
