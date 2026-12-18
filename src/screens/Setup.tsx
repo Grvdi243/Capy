@@ -11,7 +11,7 @@ import { LearningChoice } from './Auth'
 import s from './screens.module.css'
 
 export function ProfileScreen() {
-  const { t, route, learningChoice } = useApp()
+  const { t, route } = useApp()
   const { busy, run } = useAction()
   const [name, setName] = useState('')
   const [learning, setLearning] = useState<Learning | null>(null)
@@ -29,7 +29,7 @@ export function ProfileScreen() {
       <h2 className={s.title}>{t.profileTitle}</h2>
       <form className={s.form} onSubmit={submit}>
         <Field label={t.name} value={name} onChange={e => setName(e.target.value)} maxLength={20} required />
-        <LearningChoice value={learning} onChange={l => { setLearning(l); learningChoice(l) }} />
+        <LearningChoice value={learning} onChange={setLearning} />
         <Button type="submit" loading={busy}>OK</Button>
       </form>
       <Spacer />

@@ -1,6 +1,7 @@
 // ============================================================
-//  Textes (français / espagnol). La langue suit le profil :
-//  qui apprend le lingala parle espagnol, et inversement.
+//  Textes (français / espagnol). Français pour tout le monde (les deux parlent français) :
+//  traductions et explications des leçons en français, quelle que soit la langue apprise.
+//  L'espagnol reste au choix dans le menu.
 //  Les icônes sont dans l'interface (SVG) : pas d'emoji-icône dans les libellés.
 // ============================================================
 import { PASS_SCORE } from '../../js/course.js'
@@ -390,8 +391,11 @@ const es: Texts = {
 
 export const TEXTS: Record<Lang, Texts> = { fr, es }
 
+// Choix fait dans le menu. Nouvelle clé : l'ancienne (« lang ») avait été mise d'office
+// en espagnol pour qui apprend le lingala ; on repart du français.
+export const LANG_KEY = 'ui_lang'
 export function initialLang(): Lang {
-  const saved = localStorage.getItem('lang')
-  if (saved === 'fr' || saved === 'es') return saved
-  return navigator.language?.startsWith('es') ? 'es' : 'fr'
+  localStorage.removeItem('lang')
+  const saved = localStorage.getItem(LANG_KEY)
+  return saved === 'es' ? 'es' : 'fr'
 }

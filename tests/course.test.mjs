@@ -288,7 +288,7 @@ test("explainMiss : QCM, étiquettes (variante la plus proche) et transformation
   const qcm = { kind: "qcm", reverse: true, prompt: it.tr, answer: it.t, choices: [], item: it };
   const e = explainMiss(qcm, other.t, c);
   assert.equal(e.answer, "Sango te");
-  assert.deepEqual(e.other, { says: "Matondo mingi", means: "Muchas gracias" });
+  assert.deepEqual(e.other, { says: "Matondo mingi", means: "Merci beaucoup" });
   const zala = c.lessons.find(l => l.id === "lin-zala");
   const nz = zala.items[0]; // Nazali malamu, alt : Ngai nazali malamu
   const tiles = { kind: "tiles", native: false, prompt: nz.tr, item: nz, tiles: [] };

@@ -51,7 +51,7 @@ const slide = {
 
 // recovery : arrivé par le lien « mot de passe oublié » (session de récupération ouverte)
 export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
-  const { t, toast, afterLogin, learningChoice, endRecovery } = useApp()
+  const { t, toast, afterLogin, endRecovery } = useApp()
   const { busy, run } = useAction()
   const [step, setStep] = useState<Step>(recovery ? 'reset' : 'login')
   const [dir, setDir] = useState(1)
@@ -76,7 +76,6 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
 
   const pick = (l: Learning) => {
     setLearning(l)
-    learningChoice(l)
     window.setTimeout(() => go('account'), 250) // le temps de voir la coche
   }
 

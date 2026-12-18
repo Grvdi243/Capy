@@ -6,7 +6,7 @@
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
-import { TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
+import { LANG_KEY, TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress } from '../lib/types'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
@@ -43,7 +43,6 @@ interface AppValue {
   toast: (msg: string) => void
   toastMsg: string | null
   fail: (e: unknown) => void
-  learningChoice: (learning: 'lingala' | 'espagnol') => void
   partnerOnline: boolean
   notify: (event: string, payload?: Record<string, unknown>) => void
   onDuelPoint: (fn: DuelListener | null) => void
@@ -106,13 +105,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [toast])
 
   const setLang = useCallback((l: Lang) => {
-    localStorage.setItem('lang', l)
+    localStorage.setItem(LANG_KEY, l)
     setLangState(l)
-  }, [])
-
-  // À l'inscription, avant tout choix explicite : qui apprend le lingala parle espagnol
-  const learningChoice = useCallback((learning: 'lingala' | 'espagnol') => {
-    if (!localStorage.getItem('lang')) setLangState(learning === 'lingala' ? 'es' : 'fr')
   }, [])
 
   const setProgress = useCallback((list: LessonProgress[]) => {
@@ -121,7 +115,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const route = useCallback(function routeTo(s: GameState) {
     if (s.duel && !s.duel.received_at) s.duel.received_at = Date.now() // pour corriger server_now plus tard
-    if (s.me && !localStorage.getItem('lang')) setLang(s.me.learning === 'lingala' ? 'es' : 'fr')
     if (!s.me) {
       // Compte créé mais profil pas encore enregistré
       const pending = JSON.parse(localStorage.getItem('pending_profile') || 'null')
@@ -285,9 +278,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppValue>(() => ({
     state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
-    toast, toastMsg, fail, learningChoice, partnerOnline, notify, onDuelPoint, leaveDuel,
+    toast, toastMsg, fail, partnerOnline, notify, onDuelPoint, leaveDuel,
   }), [state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
-    toast, toastMsg, fail, learningChoice, partnerOnline, notify, onDuelPoint, leaveDuel])
+    toast, toastMsg, fail, partnerOnline, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
