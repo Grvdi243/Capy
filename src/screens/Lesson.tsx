@@ -104,9 +104,8 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
 
   const finish = (done: Run) => {
     const { good, total } = runScore(done)
-    if (review) { // pas de progression de leçon : seulement les pièces (plafond et anti-spam du serveur)
+    if (review) { // pour le plaisir de réviser : ni progression, ni pièces, ni xp
       setView({ kind: 'end', good, total, lessonId: '', review: true })
-      api.feed(scoreOn10({ good, total })).then(route, fail)
       return
     }
     if (!lesson) return
@@ -254,7 +253,7 @@ export function EndScreen({ good, total, lessonId, review = false }: { good: num
   useEffect(() => {
     if (!settled) return
     playSfx(ok ? 'lesson_win' : 'lesson_fail')
-    if (good > 0) playSfx('coins', { delay: ok ? 1.6 : 1 })
+    if (good > 0 && !review) playSfx('coins', { delay: ok ? 1.6 : 1 })
   }, [settled]) // eslint-disable-line react-hooks/exhaustive-deps
   const next = currentLesson(course, passed)
   const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
@@ -269,13 +268,13 @@ export function EndScreen({ good, total, lessonId, review = false }: { good: num
           <span>{good}<small>/{total}</small></span>
         </motion.div>
       </div>
-      <div className={s.rewards}>
+      {!review && <div className={s.rewards}>
         {good > 0 ? (
           <span className={s.reward}><CoinIcon size={16} /> +{on10 * COINS_PER_WORD}</span>
         ) : (
           <span className={s.reward}><Heart size={18} strokeWidth={2.5} aria-hidden /> {t.fed(0)}</span>
         )}
-      </div>
+      </div>}
       {settled && (
         <motion.p className={s.verdict} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           {review ? t.reviewDone : ok ? t.passed(next && next.id !== lessonId ? next.title : undefined) : t.retry}

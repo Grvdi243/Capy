@@ -3,8 +3,10 @@
 //  Rien d'autre : si le fichier ne se charge pas, silence, et on réessaie au toucher suivant.
 //
 //  Préférence « musique coupée » : localStorage.music = 'off'. Sur iPhone, le son ne peut
-//  démarrer qu'après un toucher, et le bouton « silencieux » du téléphone la coupe aussi.
+//  démarrer qu'après un toucher ; il passe même en mode silencieux (playThroughSilentSwitch de
+//  js/sfx.js). Un contexte audio bloqué (iOS : « interrupted », ou reprise refusée) est recréé.
 // ============================================================
+import { playThroughSilentSwitch } from './sfx.js';
 
 // Le morceau (original : design/musique/). loop = durée musicale, résonance de la fin exclue :
 // « Calm Exploration » = 15 mesures à 84 bpm = 60 temps × 60/84 s (tempo et fin mesurés sur le
@@ -30,7 +32,7 @@ export function setMusicVolume(v) {
 }
 
 let ctx = null, master = null, out = null;
-let timer = 0, nextTime = 0, ducked = false;
+let timer = 0, nextTime = 0, ducked = false, broken = false;
 let track = null; // null : pas encore chargé (ou échec, on réessaiera) · 'loading' · AudioBuffer
 
 export function musicEnabled() {
@@ -40,6 +42,10 @@ export function musicEnabled() {
 function setup() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return false;
+  if (ctx) ctx.close().catch(() => {}); // contexte bloqué remplacé (le morceau décodé resservira)
+  clearInterval(timer);
+  timer = 0;
+  nextTime = 0;
   ctx = new AC();
   master = ctx.createGain();
   master.gain.value = 0;
@@ -88,8 +94,17 @@ function fadeTo(v, s = .8) {
 async function start() {
   if (!musicEnabled() || document.hidden) return;
   if (timer && ctx?.state === 'running') return; // déjà en train de jouer
-  if (!ctx && !setup()) return;
-  if (ctx.state !== 'running') { try { await ctx.resume(); } catch { return; } }
+  const dead = !ctx || ctx.state === 'closed' || ctx.state === 'interrupted';
+  // broken : le toucher d'avant n'a pas réussi à le relancer
+  if ((dead || (broken && ctx.state !== 'running')) && !setup()) return;
+  broken = false;
+  const c = ctx;
+  if (c.state !== 'running') {
+    // Sur iPhone, la promesse de resume() peut ne jamais se régler : on regarde l'état un peu après
+    setTimeout(() => { if (c === ctx && c.state !== 'running' && !document.hidden && musicEnabled()) broken = true; }, 600);
+    try { await c.resume(); } catch { return; }
+    if (c !== ctx || c.state !== 'running') return; // remplacé entre-temps, ou toujours bloqué
+  }
   if (track === null) loadTrack(); // start() est rappelé quand il est prêt
   if (!(track instanceof AudioBuffer)) return;
   if (!timer) {
@@ -121,7 +136,8 @@ export function duckMusic(on) {
 
 /** À appeler une fois au démarrage : la musique démarre au premier toucher, s'arrête en arrière-plan. */
 export function initMusic() {
+  playThroughSilentSwitch();
   const unlock = () => start();
-  for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, unlock, { passive: true });
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(ev, unlock, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else start(); });
 }

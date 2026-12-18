@@ -6,7 +6,7 @@
 //  Web Audio (latence faible, sons superposables), contexte séparé de la musique : couper la
 //  musique ne coupe pas les bruitages, et inversement. Préférence : localStorage.sfx = 'off'.
 //  Tout est téléchargé et décodé au premier toucher (~400 Ko) ; un son pas encore prêt est
-//  simplement sauté. Sur iPhone, le bouton silencieux les coupe aussi.
+//  simplement sauté. Sur iPhone, ils passent même en mode silencieux (playThroughSilentSwitch).
 //
 //  Niveaux : chaque fichier est ramené au même volume perçu (RMS) au décodage, puis multiplié
 //  par son gain ci-dessous (un clic d'interface doit rester discret). vary : léger changement de
@@ -70,7 +70,7 @@ export const sfxUrl = id => `audio/sfx/${id}.mp3`;
 const MASTER = 0.9; // à volume 100 %
 const TARGET_RMS = 0.18; // niveau commun avant le gain propre à chaque son
 
-let ctx = null, master = null, loading = false;
+let ctx = null, master = null, loading = false, broken = false;
 const buffers = new Map(); // id → { buffer, norm }
 const lastPlayed = new Map();
 
@@ -123,17 +123,33 @@ async function loadAll() {
   loading = false;
 }
 
+// Crée le contexte audio (ou le recrée : iOS peut le laisser « interrupted » ou muet après un
+// passage en arrière-plan ou un appel). Les sons déjà décodés (AudioBuffer) resservent tels quels.
+function createContext() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  if (ctx) ctx.close().catch(() => {});
+  ctx = new AC();
+  master = ctx.createGain();
+  master.gain.value = MASTER * sfxVolume();
+  master.connect(ctx.destination);
+  return true;
+}
+
+// À chaque toucher : démarre le son, ou le répare s'il est bloqué
 function unlock() {
   if (!sfxEnabled()) return;
-  if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    ctx = new AC();
-    master = ctx.createGain();
-    master.gain.value = MASTER * sfxVolume();
-    master.connect(ctx.destination);
+  const dead = !ctx || ctx.state === "closed" || ctx.state === "interrupted";
+  // broken : le toucher d'avant n'a pas réussi à le relancer
+  if ((dead || (broken && ctx.state !== "running")) && !createContext()) return;
+  broken = false;
+  if (ctx.state !== "running") {
+    const c = ctx;
+    // Sur iPhone, la promesse de resume() peut ne jamais se régler : on regarde l'état un peu après.
+    // Toujours pas parti : contexte cassé, on en refait un au toucher suivant.
+    c.resume().catch(() => {});
+    setTimeout(() => { if (c === ctx && c.state !== "running" && !document.hidden) broken = true; }, 600);
   }
-  if (ctx.state !== "running") ctx.resume().catch(() => {});
   if (!loading && buffers.size < Object.keys(SOUNDS).length) loadAll();
 }
 
@@ -161,9 +177,11 @@ export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false } =
   g.gain.value = entry.norm * def.gain * volume;
   src.connect(g).connect(master);
   src.start(now + delay);
+  const c = ctx; // le contexte peut être recréé entre-temps
   return {
     stop() {
-      const t = ctx.currentTime;
+      if (c.state === "closed") return;
+      const t = c.currentTime;
       g.gain.setValueAtTime(g.gain.value, t);
       g.gain.linearRampToValueAtTime(0, t + 0.15);
       src.stop(t + 0.2);
@@ -171,9 +189,20 @@ export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false } =
   };
 }
 
+/**
+ * iPhone : par défaut, Web Audio est un son « d'ambiance » que le bouton silencieux coupe (le
+ * téléphone de Christina, en silencieux, n'entendait rien). « playback » : les sons de l'app
+ * passent quand même ; contrepartie : la musique d'une autre app (Spotify…) se met en pause tant
+ * que Capy joue. Audio Session API : Safari seulement, ignorée ailleurs. Partagée avec js/music.js.
+ */
+export function playThroughSilentSwitch() {
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* non pris en charge */ }
+}
+
 /** À appeler une fois au démarrage : les sons se chargent au premier toucher (règle iPhone). */
 export function initSfx() {
-  for (const ev of ["pointerdown", "touchend", "keydown"]) window.addEventListener(ev, unlock, { passive: true });
+  playThroughSilentSwitch();
+  for (const ev of ["pointerdown", "touchend", "click", "keydown"]) window.addEventListener(ev, unlock, { passive: true });
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
     if (document.hidden) ctx.suspend(); else if (sfxEnabled()) ctx.resume().catch(() => {});
