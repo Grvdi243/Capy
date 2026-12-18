@@ -53,6 +53,7 @@
             o.geometry = g2; o.material = new THREE.MeshLambertMaterial({ vertexColors: true })
           })
           rig.pose(p)
+          animal.position.y = rig.lift(p) // relevé : rien sous le sol (rig.lift)
           animal.rotation.y = angle
           scene.add(animal)
           const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 100)

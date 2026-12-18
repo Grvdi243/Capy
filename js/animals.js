@@ -41,7 +41,7 @@ import { CATALOG, DECOR_SPOTS } from "./catalog.js";
 import { BACK_Z, backLimit, createRoom } from "./rooms.js";
 import { stepThrown, throwVelocity } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
-import { rigAnimal } from "./rig.js";
+import { rigAnimal, ROLL } from "./rig.js";
 import { buildWalkMap, chooseAction, durationOf, energyRate, headingTo, isNight, pickTarget, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
@@ -62,6 +62,26 @@ const CAM_FOLLOW = 2.4;      // écart maximal de la caméra par rapport au cent
 const WALK_RADIUS = 4.2;     // zone de balade (bornée devant et au fond)
 const WALK_FRONT = 2.4;
 const ANIMAL_HEIGHT = 1.7;   // taille adulte (× croissance)
+const CARRY_SCALE = 0.7;     // un jouet rapporté est un peu réduit dans la gueule
+
+// Le bout du museau au repos (repère du modèle) : le point le plus en avant, parmi ceux du haut du
+// corps (la tête), et sa hauteur. C'est là qu'il tient un jouet.
+function snoutOf(model) {
+  model.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
+  const v = new THREE.Vector3();
+  let best = null;
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      if (v.y > ANIMAL_HEIGHT * 0.3 && (!best || v.z > best.z)) best = { y: v.y, z: v.z };
+    }
+  });
+  return best;
+}
 const TOY_HEIGHT = 0.55;
 const toyBox = new THREE.Box3(); // le jouet en vol, pour qu'il ne passe pas sous le sol
 const FACING = 0.45;         // l'animal regarde la caméra de trois quarts
@@ -161,6 +181,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let toys = [];         // { obj, baseY, hopAt, spin }
   let walkMap = null;    // où il peut marcher (js/behavior.js)
   let rig = null;        // squelette de l'animal (js/rig.js)
+  let petModel = null;   // le modèle articulé (son échelle sert à relever l'animal : rig.lift)
+  let mouth = null;      // bout du museau au repos (repère du modèle) : où il tient un jouet
   let habitat = null;    // lieu de vie affiché
   let heightAt = null;   // hauteur du décor en (x, z), mise en cache
   let shownSpecies = null;
@@ -189,6 +211,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pet = new THREE.Group();
     pet.add(animal);
     rig = animalRig;
+    petModel = animal;
+    mouth = snoutOf(animal);
     pet.position.set(0, floorY, PET_Z);
     pet.rotation.y = FACING;
     pet.rotation.order = "YXZ"; // cap, puis inclinaison propre (accroché au rideau), puis roulis
@@ -1296,7 +1320,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       rig?.pose({ lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait, headYaw, headPitch, tail: wag });
       // Tête penchée, comme un chiot curieux, quand il nous regarde
       const curious = act.kind === "attention" || (act.kind === "idle" && Math.sin(t * 0.7) > 0.55);
-      const roll = act.kind === "playdead" ? (t - act.start > 0.35 ? 1.45 : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 :
+      const roll = act.kind === "playdead" ? (t - act.start > 0.35 ? ROLL : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 :
         act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 ? 0 : petting ? Math.sin(t * 10) * 0.07 : moving ? Math.sin(gait) * 0.07 : curious ? 0.16 : 0;
       pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving || ["hiss", "shake", "shiver"].includes(act.kind) ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
       // Accroché au rideau : debout contre lui, le nez en l'air ; il se redresse pendant le saut
@@ -1314,7 +1338,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         const under = onCushion ? floorY + CUSHION_TOP : act.kind === "lie" && act.bed ? bedTop(act.bed) : walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY;
         groundY = lerp(groundY || floorY, under, 0.2);
         const y = Math.max(step * 0.07, hop.y);
-        pet.position.y = groundY + y;
+        // relevé de ce que la pose (pattes repliées, sur le flanc) ferait passer sous le sol
+        const raise = rig && petModel ? rig.lift({ lie: lying, sit: sitting, sleep: sleeping }, pet.rotation.z) * pet.scale.y * petModel.scale.y : 0;
+        pet.position.y = groundY + y + raise;
         emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
         shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
         shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
@@ -1350,16 +1376,18 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         toy.spin = toy.obj.rotation.y;
         buildMap();
       }
-      if (toy.carried && pet) {        // dans la gueule de l'animal, devant sa tête
-        const k = shownGrowth;
+      if (toy.carried && pet) {        // dans la gueule de l'animal, au bout du museau (pas dans sa tête)
+        // le jouet (posé par sa base) est centré à hauteur de gueule, à moitié devant le museau
+        const sz = toy.size ?? (toy.size = new THREE.Box3().setFromObject(toy.obj).getSize(new THREE.Vector3()));
+        const ahead = (mouth?.z ?? 0.9) * pet.scale.z + Math.max(sz.x, sz.z) * CARRY_SCALE * 0.35;
         toy.obj.position.set(
-          pet.position.x + Math.sin(heading) * 0.9 * k,
-          pet.position.y + 0.5 * k,
-          pet.position.z + Math.cos(heading) * 0.9 * k,
+          pet.position.x + Math.sin(heading) * ahead,
+          pet.position.y + (mouth?.y ?? 0.5) * pet.scale.y - sz.y * CARRY_SCALE * 0.5,
+          pet.position.z + Math.cos(heading) * ahead,
         );
         toy.obj.rotation.set(0, heading, 0);
         toy.pivot.rotation.x = 0;
-        toy.obj.scale.setScalar(0.7);
+        toy.obj.scale.setScalar(CARRY_SCALE);
         continue;
       }
       const p = t - toy.hopAt;

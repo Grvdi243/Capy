@@ -23,6 +23,9 @@ export const ANATOMY = {
   capybara: { legTop: 0.13, backZ: 0.17, frontZ: 0.58, legX: 0.2, neck: [0.6, 0.46], tail: null },
 };
 
+// Couché sur le flanc (« faire le mort » : rotation du groupe autour de z, js/animals.js)
+export const ROLL = 1.45;
+
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Poids de chaque point (calculés une fois par géométrie : partagée entre toutes les scènes)
@@ -38,7 +41,10 @@ function skinWeights(geometry, a) {
   const midZ = (a.backZ + a.frontZ) / 2;
   for (let i = 0; i < n; i++) {
     const x = pos.getX(i), uy = (pos.getY(i) - min.y) / size.y, uz = (pos.getZ(i) - min.z) / size.z;
-    const leg = smooth(a.legTop + 0.05, a.legTop - 0.04, uy);                         // bas des pattes
+    // bas des pattes, et seulement près d'elles (d'avant en arrière) : le dessous du ventre, entre les
+    // pattes, suit le corps (sinon il basculait avec les pattes repliées et passait sous le sol)
+    const legZ = uz > (a.backZ + a.frontZ) / 2 ? a.frontZ : a.backZ;
+    const leg = smooth(a.legTop + 0.05, a.legTop - 0.04, uy) * smooth(0.18, 0.1, Math.abs(uz - legZ));
     const head = smooth(a.neck[0] - 0.05, a.neck[0] + 0.07, uz) * smooth(a.neck[1] - 0.08, a.neck[1] + 0.05, uy);
     const tail = a.tail ? smooth(a.tail[0] + 0.04, a.tail[0] - 0.04, uz) * smooth(a.tail[1] - 0.06, a.tail[1] + 0.04, uy) : 0;
     const front = smooth(midZ - 0.12, midZ + 0.12, uz);                                // avant / arrière du corps
@@ -148,5 +154,49 @@ export function rigAnimal(group, species) {
     tail.rotation.y = wag * (1 - sleep) + 0.9 * sleep;
     tail.rotation.x = -0.3 * sleep;
   }
-  return { pose };
+
+  // ----- Ne jamais passer sous le sol -----
+  // Les pattes avant repliées (couché) ou allongées (assis) descendent sous le niveau des pieds, et
+  // couché sur le flanc (« faire le mort »), la moitié du corps passait sous le sol (18/12/2026).
+  // On mesure une fois, par géométrie, de combien chaque pose s'enfonce (point le plus bas après
+  // déformation, dans le repère du groupe) ; lift() en déduit de combien relever l'animal.
+  function lowest(roll = 0) {
+    group.updateMatrixWorld(true);
+    skinned.skeleton.update();
+    const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+    const m = new THREE.Matrix4().multiplyMatrices(inv, skinned.matrixWorld);
+    const rot = new THREE.Matrix4().makeRotationZ(roll).multiply(m);
+    const pos = geo.attributes.position, v = new THREE.Vector3();
+    let low = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      skinned.applyBoneTransform(i, v);
+      v.applyMatrix4(rot);
+      if (v.y < low) low = v.y;
+    }
+    return low;
+  }
+  const key = `sink:${species}`;
+  if (!geo.userData[key]) {
+    const sink = p => { pose(p); return Math.max(0, -lowest()); };
+    geo.userData[key] = {
+      sit: sink({ sit: 1 }), lie: sink({ lie: 1 }), sleep: sink({ lie: 1, sleep: 1 }),
+      roll: (pose({}), Math.max(0, -lowest(ROLL))),
+    };
+    pose({});
+  }
+  const sink = geo.userData[key];
+
+  /**
+   * De combien relever l'animal (repère du groupe, avant son échelle) pour que la pose reste au-dessus
+   * du sol : p = mêmes valeurs que pose ; roll = rotation du groupe autour de z (couché sur le flanc).
+   */
+  function lift({ lie = 0, sit = 0, sleep = 0 }, roll = 0) {
+    const down = Math.max(lie, sleep);
+    const lying = down > 0 ? sink.lie + (sink.sleep - sink.lie) * Math.min(1, sleep / down) : 0;
+    const posed = down * lying + sit * (1 - down) * sink.sit;
+    const side = sink.roll * Math.min(1, Math.abs(Math.sin(roll)) / Math.sin(ROLL));
+    return Math.max(posed, side);
+  }
+  return { pose, lift };
 }
