@@ -10,9 +10,9 @@ import { duckMusic } from "./music.js";
 
 // Le seul endroit où l'on choisit les voix. Changer ici, puis :
 //   node tools/gen_audio.mjs --only <langue> --redo-all
-// Formule gratuite : seulement les voix « premade » par l'API (Mbayo et Joshua demandent un abonnement).
+// Formule Creator d'ElevenLabs (déc. 2026) : toutes les voix de la bibliothèque passent par l'API.
 export const VOICES = {
-  lingala: { voiceId: "Xb7hH8MSUJpSbSDYk0k2", name: "Alice", model: "eleven_v3", lang: "ln" },
+  lingala: { voiceId: "W7cPrdsmulsYkUzeQZYe", name: "Mbayo", model: "eleven_v3", lang: "ln" },
   espagnol: { voiceId: "XrExE9yKIg1WjnnlVkGX", name: "Matilda", model: "eleven_v4", lang: "es" },
 };
 

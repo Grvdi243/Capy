@@ -1,27 +1,6 @@
 [
  {
   "course": "lingala",
-  "id": "Xb7hH8MSUJpSbSDYk0k2",
-  "score": 9.5,
-  "lines": [
-   "Mbote na yo  →  Mbote nayo  (1)",
-   "Nazali malamu te  →  Nazali Malamu Tei  (1)",
-   "Talo boni ?  →  Tallow Bonnie?  (4)",
-   "Nazali na mbongo te  →  Nazali Nambongo, ten  (2)",
-   "Nazali kokanisa yo  →  Nazali Kokanisa yo  (0)",
-   "Ndako na yo ezali wapi ?  →  Ndako nayo ezali wapi?  (1)"
-  ],
-  "pick": [
-   "Mbote na yo",
-   "Nazali malamu te",
-   "Talo boni ?",
-   "Nazali na mbongo te",
-   "Nazali kokanisa yo",
-   "Ndako na yo ezali wapi ?"
-  ]
- },
- {
-  "course": "lingala",
   "id": "W7cPrdsmulsYkUzeQZYe",
   "score": 42.1,
   "lines": [
@@ -39,18 +18,68 @@
    "Nazali na mbongo te",
    "Nazali kokanisa yo",
    "Ndako na yo ezali wapi ?"
+  ],
+  "model": "eleven_v3",
+  "tag": "W7cPrdsmulsYkUzeQZYe"
+ },
+ {
+  "course": "lingala",
+  "id": "W7cPrdsmulsYkUzeQZYe",
+  "model": "eleven_v4",
+  "tag": "W7cPrdsmulsYkUzeQZYe-v4",
+  "score": 18.9,
+  "lines": [
+   "Mbote na yo  →  Mbote na yo  (0)",
+   "Nazali malamu te  →  Nazali malamu te  (0)",
+   "Talo boni ?  →  Talo boni?  (0)",
+   "Nazali na mbongo te  →  Nazali na mbongo te  (0)",
+   "Nazali kokanisa yo  →  Назалико камисаю  (18)",
+   "Ndako na yo ezali wapi ?  →  Ndako na yo ezali wapi?  (0)"
+  ],
+  "pick": [
+   "Mbote na yo",
+   "Nazali malamu te",
+   "Talo boni ?",
+   "Nazali na mbongo te",
+   "Nazali kokanisa yo",
+   "Ndako na yo ezali wapi ?"
   ]
  },
  {
   "course": "lingala",
-  "id": "MwWHF9548GPHAv7Fvg5i",
-  "score": 38.9,
+  "id": "W7gPf09CF58wFFfr22VS",
+  "model": "eleven_v3",
+  "tag": "W7gPf09CF58wFFfr22VS-v3",
+  "score": 14.7,
   "lines": [
-   "Mbote na yo  →  Боже найо!  (11)",
-   "Nazali malamu te  →  نزال ما لم mute  (12)",
-   "Talo boni ?  →  добрый день  (9)",
-   "Nazali na mbongo te  →  Nazali na mbongo tee  (1)",
-   "Nazali kokanisa yo  →  Nazari ko kanisa y  (3)",
+   "Mbote na yo  →  Bò tẹ náà  (5)",
+   "Nazali malamu te  →  Nazali malamute  (1)",
+   "Talo boni ?  →  Taloboni  (1)",
+   "Nazali na mbongo te  →  Nazali na mbongo te  (0)",
+   "Nazali kokanisa yo  →  Nazaliko kanisa yo  (2)",
+   "Ndako na yo ezali wapi ?  →  Dako nayo ezaliwa po  (5)"
+  ],
+  "pick": [
+   "Mbote na yo",
+   "Nazali malamu te",
+   "Talo boni ?",
+   "Nazali na mbongo te",
+   "Nazali kokanisa yo",
+   "Ndako na yo ezali wapi ?"
+  ]
+ },
+ {
+  "course": "lingala",
+  "id": "W7gPf09CF58wFFfr22VS",
+  "model": "eleven_v4",
+  "tag": "W7gPf09CF58wFFfr22VS-v4",
+  "score": 11.6,
+  "lines": [
+   "Mbote na yo  →  Mbote na yo  (0)",
+   "Nazali malamu te  →  Nazali malamu te  (0)",
+   "Talo boni ?  →  তালো বনি?  (9)",
+   "Nazali na mbongo te  →  Nazali na mbongo te  (0)",
+   "Nazali kokanisa yo  →  Nazali ko kanisa yo  (1)",
    "Ndako na yo ezali wapi ?  →  Ndako nayo ezali wapi?  (1)"
   ],
   "pick": [
@@ -64,15 +93,17 @@
  },
  {
   "course": "lingala",
-  "id": "YwEKgPNrswweXodAZi29",
-  "score": 71.6,
+  "id": "2mKBTbY0l488i1XZBHuM",
+  "model": "eleven_v3",
+  "tag": "2mKBTbY0l488i1XZBHuM-v3",
+  "score": 27.4,
   "lines": [
-   "Mbote na yo  →  But I know  (8)",
-   "Nazali malamu te  →  Назарий Маламуты  (16)",
-   "Talo boni ?  →  Taló Boni  (0)",
-   "Nazali na mbongo te  →  Назвали нам Бонготе  (19)",
-   "Nazali kokanisa yo  →  Назали куканисаё  (18)",
-   "Ndako na yo ezali wapi ?  →  Da, ko ne vezali vapi  (7)"
+   "Mbote na yo  →  ᱵᱚᱛᱤ ᱱᱟᱭᱳ  (11)",
+   "Nazali malamu te  →  Nazali malamute  (1)",
+   "Talo boni ?  →  Taloboni  (1)",
+   "Nazali na mbongo te  →  Nazali na bongo te  (1)",
+   "Nazali kokanisa yo  →  Nazaliku kenisayo  (5)",
+   "Ndako na yo ezali wapi ?  →  Nakuna iwe zali wapi?  (7)"
   ],
   "pick": [
    "Mbote na yo",
@@ -85,15 +116,17 @@
  },
  {
   "course": "lingala",
-  "id": "4SFJvuIUvxaPLgk8FoK3",
-  "score": 13.7,
+  "id": "XTAYpp1U7l1afYLNuHII",
+  "model": "eleven_v3",
+  "tag": "XTAYpp1U7l1afYLNuHII-v3",
+  "score": 16.8,
   "lines": [
-   "Mbote na yo  →  Mbote nayo  (1)",
-   "Nazali malamu te  →  Na za li malamuti  (4)",
-   "Talo boni ?  →  Ta lobo ñi?  (3)",
+   "Mbote na yo  →  Mbotena yo  (1)",
+   "Nazali malamu te  →  Nazali malamu te  (0)",
+   "Talo boni ?  →  T'as l'eau bonnie?  (9)",
    "Nazali na mbongo te  →  Nazali na mbongo te  (0)",
-   "Nazali kokanisa yo  →  Nazali koka nisayo  (2)",
-   "Ndako na yo ezali wapi ?  →  Ndako nayo eza li wadi?  (3)"
+   "Nazali kokanisa yo  →  Na zaliko kanisa yo  (3)",
+   "Ndako na yo ezali wapi ?  →  Ndaku na hiyo ezali wapi?  (3)"
   ],
   "pick": [
    "Mbote na yo",
@@ -102,132 +135,6 @@
    "Nazali na mbongo te",
    "Nazali kokanisa yo",
    "Ndako na yo ezali wapi ?"
-  ]
- },
- {
-  "course": "lingala",
-  "id": "LyP5UoOYPUqzd2tEP5jc",
-  "score": 35.8,
-  "lines": [
-   "Mbote na yo  →  boatenaio  (5)",
-   "Nazali malamu te  →  Nazvali malamute  (2)",
-   "Talo boni ?  →  Talo Boni  (0)",
-   "Nazali na mbongo te  →  নাজালি নাম্বোং গোটে  (19)",
-   "Nazali kokanisa yo  →  Nazali ko kani sayo  (3)",
-   "Ndako na yo ezali wapi ?  →  Ndako nawe zari wapi?  (5)"
-  ],
-  "pick": [
-   "Mbote na yo",
-   "Nazali malamu te",
-   "Talo boni ?",
-   "Nazali na mbongo te",
-   "Nazali kokanisa yo",
-   "Ndako na yo ezali wapi ?"
-  ]
- },
- {
-  "course": "espagnol",
-  "id": "XrExE9yKIg1WjnnlVkGX",
-  "score": 0,
-  "lines": [
-   "Muy bien, ¿y tú?  →  Muy bien. ¿Y tú?  (0)",
-   "¿De dónde eres?  →  ¿De dónde eres?  (0)",
-   "¿Cómo te llamas?  →  ¿Cómo te llamas?  (0)",
-   "Tengo que trabajar  →  Tengo que trabajar  (0)",
-   "Voy a estudiar español  →  Voy a estudiar español  (0)",
-   "¿Te gusta la comida?  →  ¿Te gusta la comida?  (0)"
-  ],
-  "pick": [
-   "Muy bien, ¿y tú?",
-   "¿De dónde eres?",
-   "¿Cómo te llamas?",
-   "Tengo que trabajar",
-   "Voy a estudiar español",
-   "¿Te gusta la comida?"
-  ]
- },
- {
-  "course": "espagnol",
-  "id": "A9OFofjAh6JEy1MNk5Mz",
-  "score": 0,
-  "lines": [
-   "Muy bien, ¿y tú?  →  Muy bien. ¿Y tú?  (0)",
-   "¿De dónde eres?  →  ¿De dónde eres?  (0)",
-   "¿Cómo te llamas?  →  ¿Cómo te llamas?  (0)",
-   "Tengo que trabajar  →  Tengo que trabajar  (0)",
-   "Voy a estudiar español  →  Voy a estudiar español  (0)",
-   "¿Te gusta la comida?  →  ¿Te gusta la comida?  (0)"
-  ],
-  "pick": [
-   "Muy bien, ¿y tú?",
-   "¿De dónde eres?",
-   "¿Cómo te llamas?",
-   "Tengo que trabajar",
-   "Voy a estudiar español",
-   "¿Te gusta la comida?"
-  ]
- },
- {
-  "course": "espagnol",
-  "id": "pUMGuUt2CdIr0gdKAupW",
-  "score": 0,
-  "lines": [
-   "Muy bien, ¿y tú?  →  Muy bien, ¿y tú?  (0)",
-   "¿De dónde eres?  →  ¿De dónde eres?  (0)",
-   "¿Cómo te llamas?  →  ¿Cómo te llamas?  (0)",
-   "Tengo que trabajar  →  Tengo que trabajar  (0)",
-   "Voy a estudiar español  →  Voy a estudiar español  (0)",
-   "¿Te gusta la comida?  →  ¿Te gusta la comida?  (0)"
-  ],
-  "pick": [
-   "Muy bien, ¿y tú?",
-   "¿De dónde eres?",
-   "¿Cómo te llamas?",
-   "Tengo que trabajar",
-   "Voy a estudiar español",
-   "¿Te gusta la comida?"
-  ]
- },
- {
-  "course": "espagnol",
-  "id": "vd5eFrNnNg7NspuqnpfP",
-  "score": 0,
-  "lines": [
-   "Muy bien, ¿y tú?  →  Muy bien, ¿y tú?  (0)",
-   "¿De dónde eres?  →  ¿De dónde eres?  (0)",
-   "¿Cómo te llamas?  →  ¿Cómo te llamas?  (0)",
-   "Tengo que trabajar  →  Tengo que trabajar  (0)",
-   "Voy a estudiar español  →  Voy a estudiar español  (0)",
-   "¿Te gusta la comida?  →  ¿Te gusta la comida?  (0)"
-  ],
-  "pick": [
-   "Muy bien, ¿y tú?",
-   "¿De dónde eres?",
-   "¿Cómo te llamas?",
-   "Tengo que trabajar",
-   "Voy a estudiar español",
-   "¿Te gusta la comida?"
-  ]
- },
- {
-  "course": "espagnol",
-  "id": "DZksvRcjbVkbnIwYVMEQ",
-  "score": 0,
-  "lines": [
-   "Muy bien, ¿y tú?  →  Muy bien, ¿y tú?  (0)",
-   "¿De dónde eres?  →  ¿De dónde eres?  (0)",
-   "¿Cómo te llamas?  →  ¿Cómo te llamas?  (0)",
-   "Tengo que trabajar  →  Tengo que trabajar  (0)",
-   "Voy a estudiar español  →  Voy a estudiar español  (0)",
-   "¿Te gusta la comida?  →  ¿Te gusta la comida?  (0)"
-  ],
-  "pick": [
-   "Muy bien, ¿y tú?",
-   "¿De dónde eres?",
-   "¿Cómo te llamas?",
-   "Tengo que trabajar",
-   "Voy a estudiar español",
-   "¿Te gusta la comida?"
   ]
  }
 ]

@@ -27,25 +27,18 @@
 <body>
 <main>
   <h1>Choisir les voix</h1>
-  <p class="note">Chaque voix lit les mêmes phrases de la leçon. « Tout écouter » enchaîne les 6 phrases. La note « netteté » indique combien la transcription automatique d'ElevenLabs s'écarte du texte (0 % = parfait). Pour l'espagnol, toutes les voix ont 0 % : seul ton oreille compte. Pour le lingala, ce n'est qu'un indice, car l'outil ne connaît pas vraiment le lingala.</p>
+  <p class="note">Chaque voix lit les mêmes phrases de la leçon. « Tout écouter » enchaîne les 6 phrases. La note « netteté » indique combien la transcription automatique d'ElevenLabs s'écarte du texte (0 % = parfait). Ce n'est qu'un indice : l'outil ne connaît pas vraiment le lingala, et quand il répond dans un autre alphabet (cyrillique…), l'écart s'envole sans que la voix soit mauvaise.</p>
   <div id="list"></div>
 </main>
 <script type="module">
 const VOICES = {
   lingala: [
-    ["Xb7hH8MSUJpSbSDYk0k2", "Alice", "femme", "Voix « premade » anglaise lue en lingala (la voix actuelle).", true],
-    ["W7cPrdsmulsYkUzeQZYe", "Mbayo", "homme, ~45 ans", "Accent français d'Afrique centrale, posé et chaleureux."],
-    ["MwWHF9548GPHAv7Fvg5i", "Ubiloko", "homme, jeune", "Français d'Afrique, chaleureux, style podcast."],
-    ["YwEKgPNrswweXodAZi29", "Jérôme", "homme, jeune", "Français d'Afrique, assuré et clair."],
-    ["4SFJvuIUvxaPLgk8FoK3", "Alimata", "femme, ~45 ans", "Français d'Afrique, accueillante, conversation."],
-    ["LyP5UoOYPUqzd2tEP5jc", "Steve", "homme, ~45 ans", "Accent camerounais, calme et naturel."],
-  ],
-  espagnol: [
-    ["XrExE9yKIg1WjnnlVkGX", "Matilda", "femme", "Voix « premade » anglaise lue en espagnol (la voix actuelle).", true],
-    ["A9OFofjAh6JEy1MNk5Mz", "Paulina", "femme, jeune", "Équatorienne, accent de la côte, chaleureuse."],
-    ["pUMGuUt2CdIr0gdKAupW", "Fausto Orellana", "homme, ~45 ans", "Équatorien, voix chaude, ton d'explication."],
-    ["vd5eFrNnNg7NspuqnpfP", "Andrea", "femme, jeune", "Équatorienne, conteuse naturelle."],
-    ["DZksvRcjbVkbnIwYVMEQ", "Esaú", "homme, jeune", "Équatorien (Carchi), expressif."],
+    ["W7cPrdsmulsYkUzeQZYe", "Mbayo (modèle v3)", "homme, ~45 ans", "Accent d'Afrique centrale, posé et chaleureux. La voix actuelle de l'app.", true],
+    ["W7cPrdsmulsYkUzeQZYe-v4", "Mbayo (modèle v4)", "homme, ~45 ans", "La même voix, lue par le nouveau modèle v4."],
+    ["W7gPf09CF58wFFfr22VS-v3", "Christian RDC (modèle v3)", "homme, ~45 ans", "Accent de la RDC (« Central African, DRC »), clair et posé."],
+    ["W7gPf09CF58wFFfr22VS-v4", "Christian RDC (modèle v4)", "homme, ~45 ans", "La même voix, lue par le nouveau modèle v4."],
+    ["XTAYpp1U7l1afYLNuHII-v3", "Abi", "femme, ~45 ans", "Intonation africaine, douce et expressive."],
+    ["2mKBTbY0l488i1XZBHuM-v3", "Sandra Madie", "femme, ~28 ans", "Accent africain doux, voix proche et calme."],
   ],
 };
 const report = await (await fetch("voix/essais/rapport.json")).json();
@@ -63,10 +56,10 @@ function play(src, btn) {
 }
 const list = document.getElementById("list");
 for (const [course, voices] of Object.entries(VOICES)) {
-  const h = document.createElement("h2"); h.textContent = course === "lingala" ? "Lingala (pour Christina)" : "Espagnol d'Équateur (pour Glady)";
+  const h = document.createElement("h2"); h.textContent = course === "lingala" ? "Lingala (pour Christina)" : course;
   list.append(h);
   for (const [id, name, who, desc, now] of voices) {
-    const r = report.find(x => x.course === course && x.id === id);
+    const r = report.find(x => x.course === course && (x.tag || x.id) === id);
     const card = document.createElement("div"); card.className = "voice";
     const head = document.createElement("div"); head.className = "head";
     const n = document.createElement("span"); n.className = "name"; n.textContent = name;

@@ -63,10 +63,10 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - Des variantes de couleur pour multiplier le catalogue à moindre coût.
 - Un seul accessoire équipé par emplacement.
 
-## 3. 🔊 Voix (livrée en version gratuite)
+## 3. 🔊 Voix (livrée)
 - ✅ **Livré** : voix IA ElevenLabs dans l'exercice « remets les mots en ordre ». Chaque mot est prononcé au tap, le 🔊 joue la phrase dès le début, la phrase est relue après « Vérifier », et un 🔇 coupe tout.
-- **Voix actuelles (gratuites, provisoires)** : Alice pour le lingala, Matilda pour l'espagnol.
-- **Pour la version finale** : Mbayo (accent d'Afrique centrale) pour le lingala et Joshua pour l'espagnol. Ces voix demandent la formule Starter : un mois (~6 $) suffit pour tout régénérer.
+- **Voix actuelles** (formule Creator depuis le 18/12/2026) : Mbayo (accent d'Afrique centrale) pour le lingala, Matilda pour l'espagnol (choix de Glady).
+- **Lingala, à trancher à l'écoute** (`design/apercu-voix.html`) : aucune voix native lingala dans la bibliothèque ElevenLabs. Le modèle `eleven_v4` lit bien mieux le lingala que `eleven_v3` (Mbayo : 5 phrases sur 6 retranscrites à l'identique contre 42 % d'écart). Autres pistes : Christian RDC (accent de la RDC), Abi, Sandra Madie ; ou, le mieux, **cloner la voix d'un vrai locuteur lingala** (avec son accord ; la formule Creator le permet).
   - Marche à suivre : changer `VOICES` dans `js/voice.js`, puis lancer `node tools/gen_audio.mjs --redo-all`.
 - **À rediscuter** : des voix dans le duel, aujourd'hui volontairement absentes (deux téléphones côte à côte, un point par seconde). Le duel a désormais des bruitages courts (`js/sfx.js`).
 - **Option** : la voix de Glady sur les mots lingala, enregistrée avec MediaRecorder et stockée dans un bucket Supabase privé.
