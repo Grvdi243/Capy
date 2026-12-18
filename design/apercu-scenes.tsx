@@ -8,8 +8,8 @@ import { COURSES } from '../js/lessons.js'
 import { visibleLessons } from '../js/course.js'
 import { Scene, type SceneData } from '../src/components/Scene'
 
-// La page défile (l'app, elle, a un body fixe)
-Object.assign(document.body.style, { position: 'static', overflow: 'auto', height: 'auto' })
+// La page défile à l'intérieur de #root : html et body restent figés (format téléphone de l'app, global.css)
+Object.assign(document.getElementById('root')!.style, { overflowY: 'auto', overscrollBehavior: 'contain' })
 
 type Lesson = { id: string; title: string; scene?: SceneData & { verified: boolean } }
 const lessons = (visibleLessons(COURSES.lingala) as Lesson[]).filter(l => l.scene)
