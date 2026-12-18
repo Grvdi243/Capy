@@ -1,20 +1,32 @@
 // ============================================================
-//  Voix : prononciation des mots et des phrases, dans l'exercice
-//  « remets les mots en ordre » du quiz seulement.
-//  Les MP3 sont générés hors ligne par tools/gen_audio.mjs dans audio/<langue>/.
+//  Voix : prononciation des mots et des phrases de la langue apprise.
+//  Les MP3 sont générés hors ligne par tools/gen_audio.mjs dans audio/<langue>/<voix>/ ;
+//  quand une langue a plusieurs voix, chaque écoute en tire une au hasard.
 //  Partie pure en haut (partagée avec le script et testée sous Node),
 //  partie navigateur en bas (rien n'est touché au chargement du module).
 // ============================================================
-import { normalize, tileWords, visibleLessons, canTile } from "./course.js";
+import { normalize, tileWords, visibleLessons, canTile, sceneOf } from "./course.js";
 import { duckMusic } from "./music.js";
 
 // Le seul endroit où l'on choisit les voix. Changer ici, puis :
 //   node tools/gen_audio.mjs --only <langue> --redo-all
 // Formule Creator d'ElevenLabs (déc. 2026) : toutes les voix de la bibliothèque passent par l'API.
+// `id` = nom du dossier des MP3 ; plusieurs voix : tirées au hasard à chaque écoute.
 export const VOICES = {
-  lingala: { voiceId: "W7cPrdsmulsYkUzeQZYe", name: "Mbayo", model: "eleven_v3", lang: "ln" },
-  espagnol: { voiceId: "XrExE9yKIg1WjnnlVkGX", name: "Matilda", model: "eleven_v4", lang: "es" },
+  lingala: [
+    { id: "mbayo", name: "Mbayo", voiceId: "W7cPrdsmulsYkUzeQZYe", model: "eleven_v4", lang: "ln" },
+    { id: "abi", name: "Abi", voiceId: "XTAYpp1U7l1afYLNuHII", model: "eleven_v4", lang: "ln" },
+  ],
+  espagnol: [
+    { id: "matilda", name: "Matilda", voiceId: "XrExE9yKIg1WjnnlVkGX", model: "eleven_v4", lang: "es" },
+  ],
 };
+const firstVoice = course => VOICES[course]?.[0]?.id;
+// Une voix de la langue, au hasard (rand injectable pour les tests)
+export function pickVoice(course, rand = Math.random) {
+  const list = VOICES[course] ?? [];
+  return list[Math.min(list.length - 1, Math.floor(rand() * list.length))]?.id;
+}
 
 // FNV-1a 32 bits, en 8 caractères hexadécimaux
 export function fnv1a(s) {
@@ -34,11 +46,15 @@ export const phraseKey = p => "p" + fnv1a(nfc(p).replace(/\s+/g, " ").trim());
 // Ce que la voix lit : « Malamu / bien » → « Malamu, bien »
 export const spoken = p => p.replace(/\s*\/\s*/g, ", ");
 
-export const wordUrl = (course, w) => `audio/${course}/${wordKey(w)}.mp3`;
-export const phraseUrl = (course, p) => `audio/${course}/${phraseKey(p)}.mp3`;
+export const wordUrl = (course, w, voice = firstVoice(course)) => `audio/${course}/${voice}/${wordKey(w)}.mp3`;
+export const phraseUrl = (course, p, voice = firstVoice(course)) => `audio/${course}/${voice}/${phraseKey(p)}.mp3`;
+// Le fichier de chaque voix (pour précharger)
+export const wordUrls = (course, w) => (VOICES[course] ?? []).map(v => wordUrl(course, w, v.id));
+export const phraseUrls = (course, p) => (VOICES[course] ?? []).map(v => phraseUrl(course, p, v.id));
 
-// Ce qui est réellement joué : les phrases qui peuvent devenir des étiquettes, et les mots
-// de toutes les phrases de la leçon (les leurres en viennent), en minuscules, sans « / »
+// Ce qui est réellement joué : les phrases qui peuvent devenir des étiquettes, les répliques
+// des scènes relues, et les mots de toutes les phrases de la leçon (les leurres en viennent),
+// en minuscules, sans « / »
 export function collectTexts(course) {
   const phrases = new Set(), words = new Set();
   for (const l of visibleLessons(course)) {
@@ -46,6 +62,8 @@ export function collectTexts(course) {
       if (canTile(it)) phrases.add(it.t);
       for (const w of tileWords(it.t)) if (w !== "/") words.add(normalize(nfc(w)));
     }
+    // Les répliques d'une scène relue : lues en entier (dans la voix de leur personnage)
+    for (const line of sceneOf(l)?.lines ?? []) phrases.add(line.t);
   }
   return { phrases: [...phrases], words: [...words].filter(Boolean) };
 }
@@ -73,8 +91,8 @@ function play(url) {
   player.src = url;
   player.play().catch(() => {}); // fichier absent ou lecture refusée : silence, l'exercice continue
 }
-export const sayWord = (course, w) => play(wordUrl(course, w));
-export const sayPhrase = (course, p) => play(phraseUrl(course, p));
+export const sayWord = (course, w) => play(wordUrl(course, w, pickVoice(course)));
+export const sayPhrase = (course, p) => play(phraseUrl(course, p, pickVoice(course)));
 
 // Remplit le cache HTTP à l'avance (preload est ignoré sur iPhone)
 const warmed = new Set();

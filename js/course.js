@@ -46,6 +46,19 @@ export function makeTiles(item, lessonItems, rnd = Math.random) {
 // Pas d'étiquettes pour « Malamu / bien » (deux façons de dire, pas une phrase)
 export const canTile = it => { const n = tileWords(it.t).length; return !it.t.includes("/") && n >= 2 && n <= MAX_TILES - 1; };
 
+// La phrase que le mot à mot d'une leçon découpe (« Na » + « zali » + « malamu » → « Nazali malamu »),
+// pour la faire écouter sur l'écran d'explication
+const glued = s => normalize(s.normalize("NFC")).replace(/[\s-]/g, "");
+export const breakdownItem = lesson => {
+  const g = glued(lesson.breakdown.map(([w]) => w).join(""));
+  return lesson.items.find(it => glued(it.t) === g);
+};
+
+// La scène Mbayo ↔ Abi d'une leçon (court dialogue en situation), seulement une fois relue (verified)
+export const sceneOf = lesson => (lesson?.scene?.verified && lesson.scene.lines?.length ? lesson.scene : null);
+// Celle d'une leçon visible, par son id (une étape de quiz ne garde que l'id) ; null si plus montrable
+export const sceneFor = (course, id) => sceneOf(visibleLessons(course).find(l => l.id === id));
+
 // ---------- Une leçon en escalier, du plus facile au plus dur (façon Duolingo) ----------
 // Les phrases de la leçon sont présentées en 2 paquets (toutes : ceil(n/2) puis le reste) :
 //   pour chaque paquet : cartes « Nouveau » (non notées, sautées en révision) → Reconnaître ×2
@@ -128,8 +141,10 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
     const p = pairsOf(shuffle(pack, rnd).sort((a, b) => seen.get(a) - seen.get(b)), rnd);
     if (p) { for (const it of p.items) seen.set(it, seen.get(it) + 1); steps.push(p); }
   }
+  // Toutes les phrases présentées : la scène montre quand on les emploie (non notée)
+  if (!review && sceneOf(lesson)) steps.push({ kind: "scene", lesson: lesson.id });
   // Le mélange, du plus facile au plus dur
-  const graded = () => steps.filter(s => s.kind !== "new").length;
+  const graded = () => steps.filter(isGraded).length;
   const native = pick(items.filter(canTileTr), 2).map(it => tilesNative(it, items, rnd));
   const drills = shuffle(lesson.drills || [], rnd).slice(0, 1).map(d => drillOf(d, rnd));
   const target = pick(items.filter(canTile), 2).map(it => tilesTarget(it, items, rnd));
@@ -205,7 +220,9 @@ export function notePractice(memory, items, ok, now = Date.now()) {
 }
 
 // ---------- Déroulé d'une session : la file, les rattrapages, la note ----------
-export const isGraded = step => step.kind !== "new";
+// Les cartes qu'on regarde sans répondre : ni notées, ni rattrapées
+export const UNGRADED = new Set(["new", "scene"]);
+export const isGraded = step => !UNGRADED.has(step.kind);
 export const createRun = steps => ({ queue: steps, pos: 0, first: {}, tries: {} });
 export const runDone = run => run.pos >= run.queue.length;
 export const currentStep = run => run.queue[run.pos] ?? null;
@@ -254,8 +271,11 @@ export function runFits(run, course) {
   const lessons = visibleLessons(course);
   const texts = new Set(lessons.flatMap(l => l.items.map(it => it.t)));
   const drills = new Set(lessons.flatMap(l => (l.drills || []).map(d => d.q)));
+  // Une scène repassée à non relue est sautée à l'affichage : la sauvegarde reste valable
   return run.queue.every(s =>
-    s && (s.kind === "drill" ? drills.has(s.drill?.q) : ["new", "qcm", "tiles", "pairs"].includes(s.kind) && stepItems(s).every(it => texts.has(it?.t))));
+    s && (s.kind === "scene" ? typeof s.lesson === "string"
+      : s.kind === "drill" ? drills.has(s.drill?.q)
+      : ["new", "qcm", "tiles", "pairs"].includes(s.kind) && stepItems(s).every(it => texts.has(it?.t))));
 }
 
 // ---------- La correction, après deux essais ratés ----------

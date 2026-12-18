@@ -1,7 +1,7 @@
 // tests/course.test.mjs : lancer avec `node --test tests/`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss } from "../js/course.js";
+import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss, breakdownItem, sceneOf, sceneFor } from "../js/course.js";
 import { COURSES } from "../js/lessons.js";
 
 const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -300,4 +300,60 @@ test("explainMiss : QCM, étiquettes (variante la plus proche) et transformation
   const dr = explainMiss({ kind: "drill", prompt: d.q, answer: d.a, choices: [], drill: d }, d.wrong[0], c);
   assert.equal(dr.answer, d.a);
   assert.equal(dr.rule, zala.explain);
+});
+
+test("breakdownItem : la phrase que le mot à mot découpe (morceaux collés, casse et ponctuation ignorées)", () => {
+  const lesson = {
+    breakdown: [["Na", "je"], ["zali", "suis"], ["malamu", "bien"]],
+    items: [{ t: "Mbote", tr: "Bonjour" }, { t: "Nazali malamu", tr: "Je vais bien" }],
+  };
+  assert.equal(breakdownItem(lesson)?.t, "Nazali malamu");
+  assert.equal(breakdownItem({ breakdown: [["x", "y"]], items: lesson.items }), undefined);
+});
+
+// ---------- Scènes Mbayo ↔ Abi ----------
+const lines = [{ who: "mbayo", t: "a mot0 fin", tr: "x" }, { who: "abi", t: "a mot1 fin", tr: "y" }];
+const withScene = verified => {
+  const l = { ...mk("s", true), scene: { verified, where: "Au marché", lines } };
+  return { course: { lessons: [l] }, l };
+};
+
+test("sceneOf : la scène seulement si elle est relue (verified)", () => {
+  assert.equal(sceneOf(withScene(false).l), null);
+  assert.equal(sceneOf(mk("x", true)), null);
+  assert.equal(sceneOf(withScene(true).l)?.where, "Au marché");
+});
+
+test("buildSession : une carte Scène après les cartes « Nouveau », non notée, sans changer le nombre d'exercices notés", () => {
+  for (let seed = 1; seed < 15; seed++) {
+    const { course: c, l } = withScene(true);
+    const steps = buildSession(c, l, new Set(), rng(seed));
+    const scenes = steps.filter(s => s.kind === "scene");
+    assert.equal(scenes.length, 1);
+    assert.equal(scenes[0].lesson, "s");
+    const at = steps.indexOf(scenes[0]);
+    assert.ok(steps.findLastIndex(s => s.kind === "new") < at, "après les cartes Nouveau");
+    assert.equal(isGraded(scenes[0]), false);
+    assert.equal(graded(steps).length, GRADED);
+    assert.equal(runScore(createRun(steps)).total, GRADED);
+  }
+});
+
+test("buildSession : pas de scène si elle n'est pas relue, ni si la leçon est déjà réussie", () => {
+  const a = withScene(false);
+  assert.ok(!buildSession(a.course, a.l, new Set(), rng(2)).some(s => s.kind === "scene"));
+  const b = withScene(true);
+  assert.ok(!buildSession(b.course, b.l, new Set(["s"]), rng(2)).some(s => s.kind === "scene"));
+});
+
+test("runFits : une étape Scène garde la sauvegarde valable, même si la scène n'est plus montrable", () => {
+  const { course: c, l } = withScene(true);
+  const run = createRun(buildSession(c, l, new Set(), rng(4)));
+  assert.ok(runFits(run, c));
+  l.scene.verified = false;
+  assert.ok(runFits(run, c));
+  assert.equal(sceneFor(c, "s"), null);
+  l.scene.verified = true;
+  assert.ok(sceneFor(c, "s"));
+  assert.equal(sceneFor(c, "inconnue"), null);
 });

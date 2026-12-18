@@ -3,86 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Capy : choisir les voix</title>
+<title>Capy : les voix, avant / après nettoyage</title>
 <style>
   body { margin: 0; padding: 24px 16px 60px; background: #f6efe0; color: #1f3d2b; font: 16px/1.45 system-ui, sans-serif; }
   main { max-width: 760px; margin: 0 auto; }
   h1 { font-size: 26px; margin: 0 0 4px; }
-  h2 { margin: 36px 0 4px; font-size: 21px; }
   p.note { margin: 0 0 14px; color: #4a5a4e; font-size: 14px; }
   .voice { border: 2px solid #1f3d2b; border-radius: 14px; background: #fffaf0; box-shadow: 3px 3px 0 #1f3d2b; padding: 14px 16px; margin: 14px 0; }
-  .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .name { font-weight: 700; font-size: 18px; }
-  .tag { font-size: 12px; border: 1.5px solid #1f3d2b; border-radius: 99px; padding: 1px 8px; }
-  .tag.now { background: #e8b84a; }
-  .desc { font-size: 14px; color: #4a5a4e; margin: 4px 0 10px; }
-  .score { margin-left: auto; font-size: 13px; color: #4a5a4e; }
-  .phrases { display: flex; flex-wrap: wrap; gap: 8px; }
-  button { font: inherit; font-size: 14px; border: 2px solid #1f3d2b; border-radius: 10px; background: #fff; padding: 5px 10px; cursor: pointer; box-shadow: 2px 2px 0 #1f3d2b; }
+  .desc { font-size: 14px; color: #4a5a4e; margin: 2px 0 10px; }
+  .row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px dashed #c9bfa8; }
+  .row:first-of-type { border-top: 0; }
+  button { font: inherit; font-size: 14px; border: 2px solid #1f3d2b; border-radius: 10px; background: #fff; padding: 4px 10px; cursor: pointer; box-shadow: 2px 2px 0 #1f3d2b; }
   button:active { transform: translate(2px, 2px); box-shadow: none; }
-  button.all { background: #1f3d2b; color: #fffaf0; }
+  button.after { background: #1f3d2b; color: #fffaf0; }
   button.playing { background: #d9573b; color: #fff; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Choisir les voix</h1>
-  <p class="note">Chaque voix lit les mêmes phrases de la leçon. « Tout écouter » enchaîne les 6 phrases. La note « netteté » indique combien la transcription automatique d'ElevenLabs s'écarte du texte (0 % = parfait). Ce n'est qu'un indice : l'outil ne connaît pas vraiment le lingala, et quand il répond dans un autre alphabet (cyrillique…), l'écart s'envole sans que la voix soit mauvaise.</p>
+  <h1>Les voix, avant / après nettoyage</h1>
+  <p class="note">« Avant » : ce que rend ElevenLabs (modèle v4, 64 kbit/s). « Après » : ce qui passe dans l'app (tools/clean_audio.mjs) : Matilda telle quelle, Mbayo avec une attaque à peine adoucie, Abi légèrement nettoyée. Dans l'app, Mbayo et Abi sont tirés au hasard à chaque écoute.</p>
   <div id="list"></div>
 </main>
-<script type="module">
-const VOICES = {
-  lingala: [
-    ["W7cPrdsmulsYkUzeQZYe", "Mbayo (modèle v3)", "homme, ~45 ans", "Accent d'Afrique centrale, posé et chaleureux. La voix actuelle de l'app.", true],
-    ["W7cPrdsmulsYkUzeQZYe-v4", "Mbayo (modèle v4)", "homme, ~45 ans", "La même voix, lue par le nouveau modèle v4."],
-    ["W7gPf09CF58wFFfr22VS-v3", "Christian RDC (modèle v3)", "homme, ~45 ans", "Accent de la RDC (« Central African, DRC »), clair et posé."],
-    ["W7gPf09CF58wFFfr22VS-v4", "Christian RDC (modèle v4)", "homme, ~45 ans", "La même voix, lue par le nouveau modèle v4."],
-    ["XTAYpp1U7l1afYLNuHII-v3", "Abi", "femme, ~45 ans", "Intonation africaine, douce et expressive."],
-    ["2mKBTbY0l488i1XZBHuM-v3", "Sandra Madie", "femme, ~28 ans", "Accent africain doux, voix proche et calme."],
-  ],
-};
-const report = await (await fetch("voix/essais/rapport.json")).json();
+<script>
+const VOICES = [
+  ["mbayo", "Mbayo", "Lingala, homme, accent d'Afrique centrale.", ["Mbote na yo", "Nazali malamu te", "Talo boni ?", "Ndako na yo ezali wapi ?", "lelo", "nakolinga"]],
+  ["abi", "Abi", "Lingala, femme, intonation africaine.", ["Mbote na yo", "Nazali malamu te", "Talo boni ?", "Ndako na yo ezali wapi ?", "lelo", "nakolinga"]],
+  ["matilda", "Matilda", "Espagnol, femme.", ["Muy bien, ¿y tú?", "¿De dónde eres?", "Voy a estudiar español", "trabajar"]],
+];
 let current = null;
-function stop() { if (current) { current.audio.pause(); current.btn.classList.remove("playing"); current = null; } }
 function play(src, btn) {
-  return new Promise(done => {
-    stop();
-    const audio = new Audio(src); current = { audio, btn };
-    btn.classList.add("playing");
-    audio.onended = () => { btn.classList.remove("playing"); current = null; done(true); };
-    audio.onpause = () => done(false);
-    audio.play();
-  });
+  if (current) { current.audio.pause(); current.btn.classList.remove("playing"); }
+  const audio = new Audio(src); current = { audio, btn };
+  btn.classList.add("playing");
+  audio.onended = () => btn.classList.remove("playing");
+  audio.play();
 }
 const list = document.getElementById("list");
-for (const [course, voices] of Object.entries(VOICES)) {
-  const h = document.createElement("h2"); h.textContent = course === "lingala" ? "Lingala (pour Christina)" : course;
-  list.append(h);
-  for (const [id, name, who, desc, now] of voices) {
-    const r = report.find(x => x.course === course && (x.tag || x.id) === id);
-    const card = document.createElement("div"); card.className = "voice";
-    const head = document.createElement("div"); head.className = "head";
-    const n = document.createElement("span"); n.className = "name"; n.textContent = name;
-    const t = document.createElement("span"); t.className = "tag"; t.textContent = who;
-    head.append(n, t);
-    if (now) { const c = document.createElement("span"); c.className = "tag now"; c.textContent = "actuelle"; head.append(c); }
-    const s = document.createElement("span"); s.className = "score"; s.textContent = `netteté : ${r.score} %`; head.append(s);
-    const d = document.createElement("div"); d.className = "desc"; d.textContent = desc;
-    const row = document.createElement("div"); row.className = "phrases";
-    const all = document.createElement("button"); all.className = "all"; all.textContent = "Tout écouter";
-    row.append(all);
-    const btns = r.pick.map((p, i) => {
-      const b = document.createElement("button"); b.textContent = p; b.title = r.lines[i];
-      const src = `voix/essais/${course}-${id}-${i}.mp3`;
-      b.onclick = () => play(src, b);
-      row.append(b); return [src, b];
-    });
-    all.onclick = async () => { for (const [src, b] of btns) { if (!(await play(src, b))) break; await new Promise(x => setTimeout(x, 350)); } };
-    card.append(head, d, row);
-    list.append(card);
-  }
+for (const [id, name, desc, texts] of VOICES) {
+  const card = document.createElement("div"); card.className = "voice";
+  const n = document.createElement("div"); n.className = "name"; n.textContent = name;
+  const d = document.createElement("div"); d.className = "desc"; d.textContent = desc;
+  card.append(n, d);
+  texts.forEach((t, i) => {
+    const row = document.createElement("div"); row.className = "row";
+    const label = document.createElement("span"); label.textContent = t;
+    row.append(label);
+    for (const [when, text] of [["avant", "Avant"], ["apres", "Après"]]) {
+      const b = document.createElement("button"); b.textContent = text;
+      if (when === "apres") b.className = "after";
+      b.onclick = () => play(`voix/essais/${id}-${when}-${i}.mp3`, b);
+      row.append(b);
+    }
+    card.append(row);
+  });
+  list.append(card);
 }
 </script>
-</main>
 </body>
 </html>

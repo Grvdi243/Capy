@@ -15,6 +15,10 @@
 .word:nth-child(3n) { transform: rotate(-1deg); background: var(--mint); }
 .word b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.45rem; line-height: 1.1; }
 .word small { display: block; margin-top: 4px; font-size: .85rem; font-weight: 700; color: var(--ink-soft); }
+/* Un mot qui a sa voix : toute la carte se touche */
+.wordVoice { all: unset; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.word:has(.wordVoice:active) { box-shadow: none; translate: 2px 2px; }
+.listenAll { align-self: center; max-width: 100%; }
 .explain {
   font-size: 1.08rem; line-height: 1.6; padding: 16px 18px;
   background: var(--card); border: var(--border); border-left-width: 8px; border-left-color: var(--tomato);

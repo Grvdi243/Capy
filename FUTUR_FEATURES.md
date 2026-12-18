@@ -65,9 +65,11 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 
 ## 3. 🔊 Voix (livrée)
 - ✅ **Livré** : voix IA ElevenLabs dans l'exercice « remets les mots en ordre ». Chaque mot est prononcé au tap, le 🔊 joue la phrase dès le début, la phrase est relue après « Vérifier », et un 🔇 coupe tout.
-- **Voix actuelles** (formule Creator depuis le 18/12/2026) : Mbayo (accent d'Afrique centrale) pour le lingala, Matilda pour l'espagnol (choix de Glady).
-- **Lingala, à trancher à l'écoute** (`design/apercu-voix.html`) : aucune voix native lingala dans la bibliothèque ElevenLabs. Le modèle `eleven_v4` lit bien mieux le lingala que `eleven_v3` (Mbayo : 5 phrases sur 6 retranscrites à l'identique contre 42 % d'écart). Autres pistes : Christian RDC (accent de la RDC), Abi, Sandra Madie ; ou, le mieux, **cloner la voix d'un vrai locuteur lingala** (avec son accord ; la formule Creator le permet).
+- **Voix actuelles** (formule Creator depuis le 18/12/2026, choix de Glady) : Mbayo et Abi pour le lingala (`eleven_v4`, tirés au hasard à chaque écoute), Matilda pour l'espagnol. Son retouché par voix (`tools/clean_audio.mjs`).
   - Marche à suivre : changer `VOICES` dans `js/voice.js`, puis lancer `node tools/gen_audio.mjs --redo-all`.
+- ✅ **Voix dans la théorie** : l'écran d'explication fait entendre les mots du mot à mot et la phrase entière.
+- **En cours : mini-scènes Mbayo ↔ Abi** (`docs/superpowers/specs/2026-12-18-scenes-design.md`) : un court dialogue en situation par leçon de lingala, après les cartes « Nouveau ».
+- **Piste** : cloner la voix d'un vrai locuteur lingala (avec son accord ; la formule Creator le permet).
 - **À rediscuter** : des voix dans le duel, aujourd'hui volontairement absentes (deux téléphones côte à côte, un point par seconde). Le duel a désormais des bruitages courts (`js/sfx.js`).
 - **Option** : la voix de Glady sur les mots lingala, enregistrée avec MediaRecorder et stockée dans un bucket Supabase privé.
 

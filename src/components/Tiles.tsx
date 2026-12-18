@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { isCorrectTiles } from '../../js/course.js'
-import { sayPhrase, sayWord, warm, wordUrl } from '../../js/voice.js'
+import { sayPhrase, sayWord, warm, wordUrls } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
 import { Button, cx } from './ui'
@@ -31,7 +31,7 @@ export function Tiles({ item, words, locked, onAnswer, voice, showSolution = tru
   const unlock = useRef<number | undefined>(undefined)
   useEffect(() => () => clearTimeout(unlock.current), [])
 
-  useEffect(() => { if (voice) warm(words.map(w => wordUrl(voice, w))) }, [voice, words])
+  useEffect(() => { if (voice) warm(words.flatMap(w => wordUrls(voice, w))) }, [voice, words])
 
   const busy = locked || result !== null
   const say = (w: string) => { playSfx('tile'); if (voice) sayWord(voice, w) }

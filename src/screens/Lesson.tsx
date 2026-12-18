@@ -6,10 +6,10 @@ import { Check, Flame, Heart, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'l
 import { useApp } from '../app/context'
 import { api, COINS_PER_WORD } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, buildReview, buildSession, canTile, createRun, currentLesson, currentStep, explainMiss, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
+import { advance, breakdownItem, buildReview, buildSession, canTile, createRun, currentLesson, currentStep, explainMiss, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
 import { loadPractice, savePractice } from '../lib/practice'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
-import { isMuted, phraseUrl, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
+import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
@@ -33,7 +33,11 @@ export function LessonScreen() {
   const { learning, course, lesson, index, total } = useLesson()
   // Leçon quittée en cours : on la reprend là où on s'était arrêté (src/lib/quizSave.ts)
   const [saved] = useState(() => (lesson ? loadRun(learning, lesson.id, course) !== null : false))
+  // Voix : chaque mot entier du mot à mot (pas les morceaux comme « zali »), et la phrase entière
+  const audible = useMemo(() => new Set(collectTexts(course).words), [course])
+  const example = lesson ? breakdownItem(lesson) : undefined
   if (!lesson) return null
+  const wordVoice = (w: string) => { const ws = tileWords(w); return ws.length === 1 && audible.has(normalize(ws[0])) }
   return (
     <Screen>
       <div className={s.head}>
@@ -49,10 +53,19 @@ export function LessonScreen() {
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
             transition={{ delay: .08 * i + .1, type: 'spring', stiffness: 300, damping: 22 }}
           >
-            <b>{word}</b><small>{gloss}</small>
+            {wordVoice(word) ? (
+              <button type="button" className={s.wordVoice} aria-label={`${t.listen} : ${word}`} onClick={() => sayWord(learning, word)}>
+                <b>{word}</b><small>{gloss}</small>
+              </button>
+            ) : (<><b>{word}</b><small>{gloss}</small></>)}
           </motion.div>
         ))}
       </div>
+      {example && canTile(example) && (
+        <Button variant="secondary" className={s.listenAll} onClick={() => sayPhrase(learning, example.t)}>
+          <Volume2 size={20} strokeWidth={2.5} /> {t.listen} : {example.t}
+        </Button>
+      )}
       <p className={s.explain}>{lesson.explain}</p>
       <Spacer />
       {saved ? (
@@ -116,8 +129,8 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
   const ex = currentStep(run) as Step | null
   useEffect(() => {
     if (!ex) return
-    if (ex.kind === 'new' && canTile(ex.item)) warm([phraseUrl(learning, ex.item.t)])
-    if (ex.kind === 'tiles' && !ex.native) warm([phraseUrl(learning, ex.item.t)])
+    if (ex.kind === 'new' && canTile(ex.item)) warm(phraseUrls(learning, ex.item.t))
+    if (ex.kind === 'tiles' && !ex.native) warm(phraseUrls(learning, ex.item.t))
   }, [ex, learning])
   if ((!lesson && !review) || !ex) return null
 

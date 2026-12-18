@@ -1,7 +1,7 @@
 // tests/voice.test.mjs : lancer avec `node --test tests/*.mjs`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fnv1a, wordKey, phraseKey, spoken, wordUrl, phraseUrl, collectTexts, VOICES } from "../js/voice.js";
+import { fnv1a, wordKey, phraseKey, spoken, wordUrl, phraseUrl, collectTexts, VOICES, pickVoice } from "../js/voice.js";
 import { COURSES } from "../js/lessons.js";
 
 test("fnv1a : valeurs de référence FNV-1a 32 bits", () => {
@@ -26,9 +26,25 @@ test("spoken : le « / » devient une pause", () => {
   assert.equal(spoken("Sango nini ?"), "Sango nini ?");
 });
 
-test("urls dans audio/<langue>/", () => {
-  assert.equal(wordUrl("lingala", "Mbote"), `audio/lingala/${wordKey("Mbote")}.mp3`);
-  assert.equal(phraseUrl("espagnol", "Hola"), `audio/espagnol/${phraseKey("Hola")}.mp3`);
+test("urls dans audio/<langue>/<voix>/, première voix par défaut", () => {
+  assert.equal(wordUrl("lingala", "Mbote", "abi"), `audio/lingala/abi/${wordKey("Mbote")}.mp3`);
+  assert.equal(wordUrl("lingala", "Mbote"), `audio/lingala/${VOICES.lingala[0].id}/${wordKey("Mbote")}.mp3`);
+  assert.equal(phraseUrl("espagnol", "Hola", "matilda"), `audio/espagnol/matilda/${phraseKey("Hola")}.mp3`);
+});
+
+test("chaque langue a au moins une voix, aux id distincts", () => {
+  for (const [key, list] of Object.entries(VOICES)) {
+    assert.ok(Array.isArray(list) && list.length > 0, key);
+    assert.equal(new Set(list.map(v => v.id)).size, list.length, key);
+    for (const v of list) assert.match(v.id, /^[a-z]+$/, `${key} : id de voix en minuscules (nom de dossier)`);
+  }
+});
+
+test("pickVoice : tirage parmi les voix de la langue", () => {
+  const ids = VOICES.lingala.map(v => v.id);
+  assert.equal(pickVoice("lingala", () => 0), ids[0]);
+  assert.equal(pickVoice("lingala", () => 0.999), ids.at(-1));
+  assert.equal(pickVoice("espagnol", () => 0.7), VOICES.espagnol[0].id);
 });
 
 test("collectTexts : phrases à étiquettes, mots de toute la leçon, leçons visibles seulement", () => {
@@ -51,6 +67,19 @@ test("aucune collision de clés dans le vrai contenu", () => {
     const { phrases, words } = collectTexts(COURSES[key]);
     const keys = [...phrases.map(phraseKey), ...words.map(wordKey)];
     assert.equal(new Set(keys).size, keys.length, key);
-    assert.ok(VOICES[key], `voix manquante pour ${key}`);
+    assert.ok(VOICES[key]?.length, `voix manquante pour ${key}`);
   }
+});
+
+test("collectTexts : les répliques des scènes relues sont des phrases à générer (pas celles non relues)", () => {
+  const course = { lessons: [
+    { id: "a", verified: true, items: [{ t: "Mbote na yo", tr: "x" }], drills: [],
+      scene: { verified: true, where: "w", lines: [{ who: "abi", t: "Mbote, tata !", tr: "y" }, { who: "mbayo", t: "Mbote na yo", tr: "x" }] } },
+    { id: "b", verified: true, items: [{ t: "Sango nini ?", tr: "x" }], drills: [],
+      scene: { verified: false, where: "w", lines: [{ who: "abi", t: "Pas relue ici", tr: "y" }] } },
+  ] };
+  const { phrases } = collectTexts(course);
+  assert.ok(phrases.includes("Mbote, tata !"));
+  assert.equal(phrases.filter(p => p === "Mbote na yo").length, 1);
+  assert.ok(!phrases.includes("Pas relue ici"));
 });
