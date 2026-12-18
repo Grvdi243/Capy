@@ -46,6 +46,30 @@
 .feedbackGood { background: var(--mint); color: var(--forest); }
 .feedbackBad { background: var(--tomato-soft); color: var(--tomato); }
 .feedback span { color: var(--ink); font-weight: 700; }
+.tryAgain {
+  justify-self: center; padding: 4px 14px; border-radius: 99px; border: 2px solid var(--ink);
+  background: var(--sun-soft); color: var(--ink); font-weight: 800; font-size: .95rem;
+}
+
+/* Correction après deux essais ratés : fiche en bas, la bonne réponse et pourquoi */
+.correction {
+  position: fixed; left: 0; right: 0; bottom: calc(100% - var(--app-h, 100%)); z-index: 30;
+  max-height: 78%; overflow-y: auto; display: grid; gap: 10px;
+  padding: 18px 20px calc(env(safe-area-inset-bottom) + 18px);
+  border-top: var(--border); background: var(--tomato-soft);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+}
+.corrTitle { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.08rem; color: var(--tomato); }
+.corrAnswerRow { display: flex; align-items: center; gap: 12px; }
+.corrAnswer { flex: 1; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
+.corrGiven { font-weight: 700; color: var(--ink-soft); }
+.corrGiven del { color: var(--tomato); text-decoration-thickness: 2px; }
+.corrList { display: grid; gap: 4px; padding-left: 20px; font-weight: 700; line-height: 1.4; }
+.corrRule {
+  display: grid; gap: 2px; padding: 10px 12px; line-height: 1.45;
+  background: var(--card); border: var(--border); border-left-width: 6px; border-left-color: var(--tomato); border-radius: var(--radius-m);
+}
+.corrRule b { font-size: .85rem; color: var(--ink-soft); }
 .credit { text-align: center; font-size: .75rem; color: var(--ink-soft); }
 
 /* ---------- Fin de leçon ---------- */

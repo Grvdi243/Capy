@@ -1,7 +1,7 @@
 // tests/course.test.mjs : lancer avec `node --test tests/`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS } from "../js/course.js";
+import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss } from "../js/course.js";
 import { COURSES } from "../js/lessons.js";
 
 const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -245,4 +245,59 @@ test("notePractice : vue maintenant, erreurs comptées puis effacées peu à peu
   m = notePractice(m, [it], true, 9);
   assert.deepEqual(m.x, { s: 9, m: 0 });
   assert.deepEqual(notePractice({}, [it], true, 1).x, { s: 1, m: 0 });
+});
+
+// ---------- Deux essais, correction, reprise ----------
+test("noteFirst : le 1er essai raté compte, même si le 2e est juste", () => {
+  const steps = buildSession(course, course.lessons[0], new Set(), rng(7));
+  const pool = sessionPool(course, course.lessons[0], new Set());
+  let run = createRun(steps);
+  while (!isGraded(currentStep(run))) run = advance(run, true, pool);
+  const root = currentStep(run).id;
+  run = noteFirst(run, false);
+  run = noteFirst(run, true); // déjà noté : ne change rien
+  run = advance(run, true, pool); // 2e essai juste
+  assert.equal(run.first[root], false);
+  assert.equal(run.queue.filter(s => s.retry).length, 0, "juste au 2e essai : pas de rattrapage");
+});
+
+test("runFits : un déroulé enregistré (JSON) ne reprend que si son contenu existe encore", () => {
+  const steps = buildSession(course, course.lessons[0], new Set(), rng(8));
+  const pool = sessionPool(course, course.lessons[0], new Set());
+  let run = advance(advance(createRun(steps), true, pool), false, pool);
+  const saved = JSON.parse(JSON.stringify(run));
+  assert.ok(runFits(saved, course));
+  const changed = { lessons: course.lessons.map(l => (l.id === "a" ? { ...l, items: l.items.slice(1) } : l)) };
+  const usesFirst = saved.queue.some(s => JSON.stringify(s).includes(course.lessons[0].items[0].t));
+  if (usesFirst) assert.ok(!runFits(saved, changed));
+  assert.ok(!runFits({ ...saved, pos: saved.queue.length }, course), "fini : rien à reprendre");
+  assert.ok(!runFits(null, course));
+});
+
+test("wordDiff : mots manquants, en trop, ou mauvais ordre", () => {
+  assert.deepEqual(wordDiff("Nazali", "Nazali malamu"), { missing: ["malamu"], extra: [], order: false });
+  assert.deepEqual(wordDiff("Nazali awa malamu", "Nazali malamu"), { missing: [], extra: ["awa"], order: false });
+  assert.deepEqual(wordDiff("malamu Nazali", "Nazali malamu"), { missing: [], extra: [], order: true });
+  assert.equal(wordDiff("¿Dónde estás?", "dónde estás").order, false);
+});
+
+test("explainMiss : QCM, étiquettes (variante la plus proche) et transformation", () => {
+  const c = COURSES.lingala;
+  const it = c.lessons[0].items.find(x => x.t === "Sango te");
+  const other = c.lessons[0].items.find(x => x.t === "Matondo mingi");
+  const qcm = { kind: "qcm", reverse: true, prompt: it.tr, answer: it.t, choices: [], item: it };
+  const e = explainMiss(qcm, other.t, c);
+  assert.equal(e.answer, "Sango te");
+  assert.deepEqual(e.other, { says: "Matondo mingi", means: "Muchas gracias" });
+  const zala = c.lessons.find(l => l.id === "lin-zala");
+  const nz = zala.items[0]; // Nazali malamu, alt : Ngai nazali malamu
+  const tiles = { kind: "tiles", native: false, prompt: nz.tr, item: nz, tiles: [] };
+  const t = explainMiss(tiles, "Ngai nazali", c);
+  assert.equal(t.answer, "Ngai nazali malamu");
+  assert.deepEqual(t.diff.missing, ["malamu"]);
+  assert.equal(t.rule, zala.explain);
+  const d = zala.drills[0];
+  const dr = explainMiss({ kind: "drill", prompt: d.q, answer: d.a, choices: [], drill: d }, d.wrong[0], c);
+  assert.equal(dr.answer, d.a);
+  assert.equal(dr.rule, zala.explain);
 });

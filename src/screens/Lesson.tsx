@@ -6,8 +6,9 @@ import { Check, Flame, Heart, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'l
 import { useApp } from '../app/context'
 import { api, COINS_PER_WORD } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, buildReview, buildSession, canTile, createRun, currentLesson, currentStep, notePractice, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
+import { advance, buildReview, buildSession, canTile, createRun, currentLesson, currentStep, explainMiss, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
 import { loadPractice, savePractice } from '../lib/practice'
+import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { isMuted, phraseUrl, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
@@ -29,7 +30,9 @@ function useLesson() {
 // ---------------- Explication ----------------
 export function LessonScreen() {
   const { t, setView } = useApp()
-  const { learning, lesson, index, total } = useLesson()
+  const { learning, course, lesson, index, total } = useLesson()
+  // Leçon quittée en cours : on la reprend là où on s'était arrêté (src/lib/quizSave.ts)
+  const [saved] = useState(() => (lesson ? loadRun(learning, lesson.id, course) !== null : false))
   if (!lesson) return null
   return (
     <Screen>
@@ -52,15 +55,25 @@ export function LessonScreen() {
       </div>
       <p className={s.explain}>{lesson.explain}</p>
       <Spacer />
-      <Button onClick={() => setView({ kind: 'quiz' })}>{t.start}</Button>
+      {saved ? (
+        <>
+          <Button onClick={() => setView({ kind: 'quiz' })}>{t.resume}</Button>
+          <Button variant="secondary" onClick={() => { clearRun(learning, lesson.id); setView({ kind: 'quiz' }) }}>{t.restart}</Button>
+        </>
+      ) : (
+        <Button onClick={() => setView({ kind: 'quiz' })}>{t.start}</Button>
+      )}
     </Screen>
   )
 }
 
 // ---------------- Quiz : une leçon en escalier (js/course.js buildSession) ----------------
 // Cartes « Nouveau » (non notées) → reconnaître → comment dit-on → associer les paires →
-// construire dans sa langue → transformer → construire dans la langue apprise. Les erreurs
-// reviennent à la fin (au plus 2 fois) ; la note ne compte que la première tentative.
+// construire dans sa langue → transformer → construire dans la langue apprise. Deux essais par
+// exercice (QCM : le mauvais choix reste rouge ; étiquettes : les mots restent, à corriger), puis la
+// correction expliquée (explainMiss) ; raté deux fois, l'exercice revient une fois à la fin.
+// La note ne compte que le premier essai. Le déroulé est gardé à chaque exercice (quizSave) :
+// une leçon quittée reprend là où on s'était arrêté.
 type Step =
   | { id: number; retry?: boolean; kind: 'new'; item: TileItem }
   | { id: number; retry?: boolean; kind: 'qcm'; reverse: boolean; prompt: string; answer: string; choices: string[]; item: TileItem }
@@ -82,12 +95,18 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
   const rival = state?.partner_pet?.species // son animal vient narguer quand on se trompe
   // Révision : toutes les leçons réussies, les phrases ratées ou pas vues depuis longtemps d'abord
   const pool = useMemo(() => (review ? reviewPool(course, passed) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
-  const [run, setRun] = useState<Run>(() => createRun(
+  const saveId = review ? 'review' : lesson?.id ?? ''
+  const [run, setRun] = useState<Run>(() => loadRun<Run>(learning, saveId, course) ?? createRun(
     review ? buildReview(course, passed, loadPractice(learning)) : lesson ? buildSession(course, lesson, passed) : [],
   ) as Run)
   const [streak, setStreak] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
-  const [feedback, setFeedback] = useState<{ ok: boolean; answer: string } | null>(null)
+  const [feedback, setFeedback] = useState<{ ok: boolean } | null>(null)
+  const [missed, setMissed] = useState(false)            // 1er essai raté : il en reste un
+  const [wrongPicks, setWrongPicks] = useState<string[]>([]) // QCM : les choix déjà ratés
+  const [correction, setCorrection] = useState<Miss | null>(null) // 2e essai raté : la correction
+  // Rien n'est gardé tant qu'aucune réponse n'est donnée (ouvrir puis quitter ne laisse pas de leçon « en cours »)
+  useEffect(() => { if (saveId && (run.pos > 0 || Object.keys(run.first).length)) saveRun(learning, saveId, run) }, [run, learning, saveId])
   const [muted, setMutedState] = useState(isMuted())
   const timer = useRef<number | undefined>(undefined)
   const taunt = useRef<TauntHandle>(null)
@@ -103,6 +122,7 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
   if ((!lesson && !review) || !ex) return null
 
   const finish = (done: Run) => {
+    clearRun(learning, saveId)
     const { good, total } = runScore(done)
     if (review) { // pour le plaisir de réviser : ni progression, ni pièces, ni xp
       setView({ kind: 'end', good, total, lessonId: '', review: true })
@@ -117,14 +137,14 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
   const next = (ok: boolean) => {
     const after = advance(run, ok, pool) as Run
     if (runDone(after)) return finish(after)
-    setRun(after); setPicked(null); setFeedback(null)
+    setRun(after); setPicked(null); setFeedback(null); setMissed(false); setWrongPicks([]); setCorrection(null)
   }
 
-  const answer = (ok: boolean, correct: string, choice: string | null, slow: boolean) => {
-    if (feedback) return
-    if (review && ex.kind !== 'new') savePractice(learning, notePractice(loadPractice(learning), stepItems(ex), ok))
-    setPicked(choice)
-    setFeedback({ ok, answer: correct })
+  // Une réponse. final : plus d'essai après celui-ci (2e essai, ou associer les paires) ;
+  // given : ce qu'on a répondu (pour la correction) ; slow : le temps d'entendre la phrase relue.
+  const answer = (ok: boolean, given: string, final: boolean, slow = false) => {
+    if (feedback || correction) return
+    if (review && !missed && ex.kind !== 'new') savePractice(learning, notePractice(loadPractice(learning), stepItems(ex), ok))
     if (ok) setStreak(n => n + 1); else setStreak(0)
     // L'animal de l'autre vient narguer (à la 2e erreur, puis de temps en temps : js/course.js tauntDue)
     if (!ok) {
@@ -137,9 +157,24 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
     }
     // Bruitage : carillon (un plus riche toutes les 3 bonnes réponses d'affilée), ou deux notes graves
     playSfx(ok ? ((streak + 1) % 3 === 0 ? 'streak' : 'good') : 'bad')
-    // Étiquettes : le temps d'entendre la phrase relue
-    const wait = ok ? (slow ? 1800 : 700) : slow ? 2500 : 1600
-    timer.current = window.setTimeout(() => next(ok), wait)
+    if (ok) { // étiquettes : le temps d'entendre la phrase relue
+      setFeedback({ ok: true })
+      timer.current = window.setTimeout(() => next(true), slow ? 1800 : 700)
+    } else if (!final && !missed) { // encore un essai ; le 1er raté compte déjà dans la note
+      setMissed(true)
+      setRun(noteFirst(run, false) as Run)
+    } else if (ex.kind === 'pairs') { // les paires se corrigent sur place : bandeau, puis la suite
+      setFeedback({ ok: false })
+      timer.current = window.setTimeout(() => next(false), 1600)
+    } else {
+      setCorrection(explainMiss(ex, given, course) as Miss) // « Continuer » passe à la suite
+    }
+  }
+  const pick = (c: string) => {
+    if (feedback || correction || (ex.kind !== 'qcm' && ex.kind !== 'drill')) return
+    setPicked(c)
+    if (c !== ex.answer) setWrongPicks(w => [...w, c])
+    answer(c === ex.answer, c, missed)
   }
 
   const label = ex.kind === 'new' ? t.newLabel
@@ -152,6 +187,9 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
   const spoken: TileItem | null = ex.kind === 'new' ? ex.item
     : ex.kind === 'tiles' ? (ex.native ? ex.source ?? null : ex.item)
     : ex.kind === 'qcm' && !ex.reverse ? ex.item : null
+  // La bonne réponse de la correction, si elle est dans la langue apprise et a sa voix
+  const answerItem = ex.kind === 'tiles' && !ex.native ? ex.item : ex.kind === 'qcm' && ex.reverse ? ex.item : null
+  const correctionVoice = answerItem && correction?.answer === answerItem.t && hasVoice(answerItem) ? answerItem : null
 
   return (
     <Screen>
@@ -191,18 +229,19 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
               )}
             </div>
           )}
-          {streak >= 2 && ex.kind !== 'new' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
+          {missed && !correction && <span className={s.tryAgain} role="status">{t.tryAgain}</span>}
+          {!missed && streak >= 2 && ex.kind !== 'new' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
 
           {ex.kind === 'new' ? (
             <Button onClick={() => next(true)}>{t.next}</Button>
           ) : ex.kind === 'pairs' ? (
             // Une erreur de paire est permise ; au-delà, l'exercice revient à la fin
             <Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning}
-              onDone={m => answer(m <= 1, '', null, false)} />
+              onDone={m => answer(m <= 1, '', true)} />
           ) : ex.kind === 'tiles' ? (
             <>
-              <Tiles item={ex.item} words={ex.tiles} locked={Boolean(feedback)} voice={ex.native ? undefined : learning} showSolution={false}
-                onAnswer={ok => answer(ok, ex.item.t, null, !ex.native)} />
+              <Tiles item={ex.item} words={ex.tiles} locked={Boolean(feedback || correction)} voice={ex.native ? undefined : learning} showSolution={false}
+                tries={2} onAnswer={(ok, built, final) => answer(ok, built, final, !ex.native)} />
               {!ex.native && <p className={s.credit}>Voix : ElevenLabs</p>}
             </>
           ) : (
@@ -210,9 +249,9 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
               {ex.choices.map(c => (
                 <Button
                   key={c} variant="secondary"
-                  className={cx(s.choice, feedback && c === ex.answer && s.choiceGood, feedback && picked === c && c !== ex.answer && s.choiceBad)}
-                  onClick={() => answer(c === ex.answer, ex.answer, c, false)}
-                  disabled={Boolean(feedback) && c !== ex.answer && picked !== c}
+                  className={cx(s.choice, (feedback || correction) && c === ex.answer && s.choiceGood, wrongPicks.includes(c) && s.choiceBad)}
+                  onClick={() => pick(c)}
+                  disabled={wrongPicks.includes(c) || (Boolean(feedback || correction) && c !== ex.answer && picked !== c)}
                 >
                   {c}
                 </Button>
@@ -231,12 +270,55 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
             role="status"
           >
             {feedback.ok ? <Check size={24} strokeWidth={3} aria-hidden /> : <X size={24} strokeWidth={3} aria-hidden />}
-            {feedback.ok ? t.good : feedback.answer ? <>{t.answerWas} <span>{feedback.answer}</span></> : t.pairsAgain}
+            {feedback.ok ? t.good : t.pairsAgain}
           </motion.div>
         )}
       </AnimatePresence>
+      <AnimatePresence>
+        {correction && <Correction miss={correction} learning={learning} spoken={correctionVoice} onNext={() => next(false)} />}
+      </AnimatePresence>
       {rival && <Taunt ref={taunt} species={rival} />}
     </Screen>
+  )
+}
+
+// ---------------- La correction, après deux essais ratés ----------------
+// Tout vient du contenu des leçons (js/course.js explainMiss) : la bonne réponse, ce qu'on a
+// répondu, ce qui cloche (mots manquants / en trop / ordre, ou le sens du mauvais choix), la règle.
+interface Miss {
+  answer: string; given: string
+  means: [string, string] | null
+  other: { says: string; means: string } | null
+  diff: { missing: string[]; extra: string[]; order: boolean } | null
+  rule: string | null
+}
+function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: string; spoken: TileItem | null; onNext: () => void }) {
+  const { t } = useApp()
+  const { answer, given, means, other, diff, rule } = miss
+  // QCM : le mauvais choix était un sens (« ça se dit ») ou une phrase apprise (« ça veut dire »)
+  const otherLine = other && (other.says === given ? t.otherMeans(given, other.means) : t.otherSays(given, other.says))
+  return (
+    <motion.div
+      className={s.correction} role="dialog" aria-label={t.correction}
+      initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+    >
+      <p className={s.corrTitle}><X size={22} strokeWidth={3} aria-hidden /> {t.correction}</p>
+      <div className={s.corrAnswerRow}>
+        <p className={s.corrAnswer}>{answer}</p>
+        {spoken && <IconButton label={t.listen} onClick={() => speak(learning, spoken)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>}
+      </div>
+      {given && <p className={s.corrGiven}>{t.yourAnswer} <del>{given}</del></p>}
+      <ul className={s.corrList}>
+        {diff?.missing.length ? <li>{t.missing(diff.missing.join(', '))}</li> : null}
+        {diff?.extra.length ? <li>{t.extra(diff.extra.join(', '))}</li> : null}
+        {diff?.order && <li>{t.wrongOrder}</li>}
+        {otherLine && <li>{otherLine}</li>}
+        {means && <li>{t.means(means[0], means[1])}</li>}
+      </ul>
+      {rule && <p className={s.corrRule}><b>{t.rule}</b>{rule}</p>}
+      <Button onClick={onNext}>{t.goOn}</Button>
+    </motion.div>
   )
 }
 

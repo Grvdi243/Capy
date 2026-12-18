@@ -8,8 +8,8 @@
   transition: background-color .2s;
 }
 .line.good .tile { background: var(--forest); color: var(--on-accent); }
-.line.bad .tile { background: var(--tomato); color: var(--on-accent); }
-.line.bad { animation: shake .4s; }
+.line.bad .tile, .line.retry .tile { background: var(--tomato); color: var(--on-accent); }
+.line.bad, .line.retry { animation: shake .4s; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
 .pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }

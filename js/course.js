@@ -57,7 +57,9 @@ export const canTile = it => { const n = tileWords(it.t).length; return !it.t.in
 export const GRADED = 15;        // exercices notés par session (les cartes « Nouveau » en plus)
 export const REVIEW_COUNT = 2;   // phrases des leçons déjà réussies
 export const PAIRS_MAX = 5;
-export const MAX_RETRIES = 2;
+// Chaque exercice laisse 2 essais sur place (puis la correction) ; raté deux fois, il revient
+// encore une fois à la fin de la leçon.
+export const MAX_RETRIES = 1;
 export const SESSION_SIZE = GRADED; // ancien nom
 
 // Étiquettes dans SA langue : pas de « ( » (précision), ni de « / » (deux façons), 2 à 6 mots
@@ -232,6 +234,71 @@ export function advance(run, ok, pool, rnd = Math.random) {
     }
   }
   return { queue, pos: run.pos + 1, first, tries };
+}
+
+// Premier essai de l'étape en cours, noté tout de suite (un 1er essai raté compte même si on
+// quitte la leçon avant le 2e : on ne peut pas « rejouer » une question en revenant)
+export function noteFirst(run, ok) {
+  const step = currentStep(run);
+  if (!step || !isGraded(step)) return run;
+  const root = step.root ?? step.id;
+  if (root in run.first) return run;
+  return { ...run, first: { ...run.first, [root]: Boolean(ok) } };
+}
+
+// ---------- Reprendre une leçon quittée en cours ----------
+// Un déroulé enregistré (JSON) ne sert que si toutes ses phrases et transformations existent
+// encore dans les leçons visibles (le contenu a pu changer entre-temps) et s'il n'est pas fini.
+export function runFits(run, course) {
+  if (!run || !Array.isArray(run.queue) || typeof run.pos !== "number" || run.pos >= run.queue.length) return false;
+  const lessons = visibleLessons(course);
+  const texts = new Set(lessons.flatMap(l => l.items.map(it => it.t)));
+  const drills = new Set(lessons.flatMap(l => (l.drills || []).map(d => d.q)));
+  return run.queue.every(s =>
+    s && (s.kind === "drill" ? drills.has(s.drill?.q) : ["new", "qcm", "tiles", "pairs"].includes(s.kind) && stepItems(s).every(it => texts.has(it?.t))));
+}
+
+// ---------- La correction, après deux essais ratés ----------
+// Les mots donnés face aux mots attendus (sans casse ni ponctuation) : ceux qui manquent,
+// ceux en trop, ou les bons mots dans le mauvais ordre. Les mots rendus gardent leur écriture.
+export function wordDiff(given, correct) {
+  const left = tileWords(correct), extra = [];
+  for (const w of tileWords(given)) {
+    const i = left.findIndex(x => normalize(x) === normalize(w));
+    if (i >= 0) left.splice(i, 1); else extra.push(w);
+  }
+  return { missing: left, extra, order: !left.length && !extra.length && normalize(given) !== normalize(correct) };
+}
+
+const lessonWith = (course, pred) => visibleLessons(course).find(pred) || null;
+
+// De quoi expliquer l'erreur, à partir du contenu seulement (rien d'inventé) :
+//   answer : la bonne réponse ; given : ce qu'on a répondu ;
+//   means : [phrase apprise, son sens] ; other : le sens (ou la traduction) du mauvais choix ;
+//   diff : mots manquants / en trop / ordre (étiquettes) ; rule : l'explication de la leçon.
+export function explainMiss(step, given, course) {
+  const all = visibleLessons(course).flatMap(l => l.items);
+  const out = { answer: "", given: given || "", means: null, other: null, diff: null, rule: null };
+  if (step.kind === "qcm") {
+    out.answer = step.answer;
+    out.means = [step.item.t, step.item.tr];
+    // reverse : on a choisi une phrase de la langue apprise → ce qu'elle veut dire ; sinon un sens → comment il se dit
+    const hit = all.find(it => (step.reverse ? it.t : it.tr) === given);
+    if (hit) out.other = { says: hit.t, means: hit.tr };
+  } else if (step.kind === "tiles") {
+    const learned = step.native ? step.source : step.item;
+    const accepted = step.native ? [step.item.t] : [step.item.t, ...(step.item.alt || [])];
+    const cost = d => d.missing.length + d.extra.length;
+    const best = accepted.map(a => ({ a, d: wordDiff(given || "", a) })).sort((x, y) => cost(x.d) - cost(y.d))[0];
+    out.answer = best.a;
+    out.diff = best.d;
+    out.means = step.native ? [learned.t, best.a] : [best.a, learned.tr];
+    out.rule = lessonWith(course, l => l.items.some(it => it.t === learned.t))?.explain || null;
+  } else if (step.kind === "drill") {
+    out.answer = step.answer;
+    out.rule = lessonWith(course, l => (l.drills || []).some(d => d.q === step.drill.q))?.explain || null;
+  }
+  return out;
 }
 
 // Note sur la première tentative : { good, total } (total = exercices notés de la session)

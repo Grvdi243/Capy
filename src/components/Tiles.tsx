@@ -1,7 +1,7 @@
 // Étiquettes : toucher = placer, retoucher (dans la phrase) = retirer.
 // Partagé par le quiz et le duel. Le parent remonte le composant à chaque phrase (key).
 // La voix (quiz seulement) est jouée directement dans le geste : obligatoire sur iPhone.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { isCorrectTiles } from '../../js/course.js'
 import { sayPhrase, sayWord, warm, wordUrl } from '../../js/voice.js'
@@ -16,15 +16,20 @@ interface Props {
   item: TileItem
   words: string[]
   locked: boolean
-  onAnswer: (ok: boolean) => void
+  // final = dernier essai (ou juste) ; built = la phrase construite
+  onAnswer: (ok: boolean, built: string, final: boolean) => void
   voice?: string // langue apprise = dossier audio/<langue> ; absent : pas de voix (duel)
   showSolution?: boolean // false quand l'écran affiche déjà la correction ailleurs
+  tries?: number // essais avant la réponse définitive (quiz : 2 ; duel : 1). Raté avant : les mots restent, à corriger
 }
 
-export function Tiles({ item, words, locked, onAnswer, voice, showSolution = true }: Props) {
+export function Tiles({ item, words, locked, onAnswer, voice, showSolution = true, tries = 1 }: Props) {
   const { t } = useApp()
   const [placed, setPlaced] = useState<number[]>([]) // indices dans words, dans l'ordre de la phrase
-  const [result, setResult] = useState<'good' | 'bad' | null>(null)
+  const [result, setResult] = useState<'good' | 'bad' | 'retry' | null>(null) // retry : raté, encore un essai
+  const [attempt, setAttempt] = useState(0)
+  const unlock = useRef<number | undefined>(undefined)
+  useEffect(() => () => clearTimeout(unlock.current), [])
 
   useEffect(() => { if (voice) warm(words.map(w => wordUrl(voice, w))) }, [voice, words])
 
@@ -34,10 +39,13 @@ export function Tiles({ item, words, locked, onAnswer, voice, showSolution = tru
   const remove = (i: number) => { if (busy) return; say(words[i]); setPlaced(p => p.filter(k => k !== i)) }
   const check = () => {
     if (busy) return
-    const ok = isCorrectTiles(placed.map(i => words[i]).join(' '), item)
-    setResult(ok ? 'good' : 'bad')
-    if (voice) sayPhrase(voice, item.t) // la bonne phrase, relue
-    onAnswer(ok)
+    const built = placed.map(i => words[i]).join(' ')
+    const ok = isCorrectTiles(built, item)
+    const final = ok || attempt + 1 >= tries
+    setResult(ok ? 'good' : final ? 'bad' : 'retry')
+    if (final) { if (voice) sayPhrase(voice, item.t) } // la bonne phrase, relue (pas avant le dernier essai : elle donnerait la réponse)
+    else { setAttempt(a => a + 1); unlock.current = window.setTimeout(() => setResult(null), 700) } // on corrige ses mots
+    onAnswer(ok, built, final)
   }
 
   return (

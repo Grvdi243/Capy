@@ -11,6 +11,7 @@ import type { EventKind, GameState, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, visibleLessons } from '../../js/course.js'
 import { FOOD, decorLayout, ownedToys } from '../../js/catalog.js'
+import { loadRun } from '../lib/quizSave'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
@@ -266,6 +267,7 @@ export function HomeScreen() {
   const lesson = currentLesson(course, passed)
   const vis = visibleLessons(course)
   const lessonNo = lesson ? vis.indexOf(lesson) + 1 : 0
+  const started = lesson ? loadRun(me.learning, lesson.id, course) !== null : false // quittée en cours : elle reprend
   const canReview = vis.some((l: { id: string }) => passed.has(l.id)) // révision mélangée : au moins une leçon réussie
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
 
@@ -291,7 +293,7 @@ export function HomeScreen() {
           {lesson && <span className={s.stubNum}>{lessonNo}</span>}
         </span>
         <span className={s.ticketBody}>
-          <span className={s.ticketKicker}>{lesson ? t.lessonOf(lessonNo, vis.length) : ''}</span>
+          <span className={s.ticketKicker}>{lesson ? t.lessonOf(lessonNo, vis.length) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
           <span className={s.ticketTitle}>{lesson ? lesson.title : t.noLessons}</span>
         </span>
         {lesson && <span className={s.ticketGo}><ArrowRight size={22} strokeWidth={2.75} aria-hidden /></span>}
