@@ -31,7 +31,8 @@
 //  salon (PERCH) : on glisse le coussin (fourni) sous lui, il saute dessus, puis onDone().
 //  « wasps » = des guêpes tournent autour du chien : on les tape une par une (js/urgences.js
 //  createWasps) ; la dernière partie, il est soulagé, puis onDone().
-//  Chez l'autre (stranger) : on regarde seulement.
+//  Chez l'autre (stranger) : on regarde seulement, mais on peut lui lancer son jouet ; il le
+//  rapporte… ou pas (strangerFetch de js/behavior.js : rapporter, garder, narguer, bouder).
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
@@ -41,7 +42,7 @@ import { BACK_Z, backLimit, createRoom } from "./rooms.js";
 import { stepThrown, throwVelocity } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { rigAnimal } from "./rig.js";
-import { buildWalkMap, chooseAction, durationOf, energyRate, headingTo, isNight, pickTarget, planStroll, shortestAngle, sleepChance, spotNear, strangerReaction } from "./behavior.js";
+import { buildWalkMap, chooseAction, durationOf, energyRate, headingTo, isNight, pickTarget, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
 import { CUSHION_TOP, createCushion, createRain, createWasps } from "./urgences.js";
@@ -580,6 +581,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
 
   // Une activité est finie : la suite
   function afterActivity(t) {
+    if (act.after === "snub") { // il a regardé le jouet voler… et n'ira pas le chercher
+      emotes.show("huff", 1.5, t);
+      playSfx("huff");
+      return { kind: "snub", stranger: true, start: t, until: t + 3, emoted: true };
+    }
     if (act.kind === "lie" && act.bed) return { kind: "walk", to: act.exit, then: null }; // réveillé dans son panier : il en sort
     if (act.kind === "lie" && act.sleep) return { kind: "look", until: t + 2.5, from: heading, start: t }; // il se réveille, regarde autour
     if (act.kind === "play" && act.bouts > 0) return playOn(t);
@@ -689,7 +695,14 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (fingers.size && startPan(e)) return; // deuxième doigt pendant qu'on se déplace : pincer
     if (editing) { grabDecor(e); return; }
     if (stranger) { // l'animal de l'autre : il réagit, ou se laisse caresser s'il a accepté
-      if (!pet || urgency || !hitsPet(e)) return; // pendant son urgence, on regarde seulement
+      if (!pet || urgency) return; // pendant son urgence, on regarde seulement
+      const toy = hitToy(e);
+      if (toy && toy.fetch && !toy.flying && !toy.carried && act.kind !== "fetch") { // son jouet : on peut le lui lancer
+        held = { toy, x: e.clientX, y: e.clientY, moved: false, samples: [] };
+        el.setPointerCapture?.(e.pointerId);
+        return;
+      }
+      if (!hitsPet(e)) return;
       const t = clock.getElapsedTime();
       if (t < trustUntil) startStroke(t, e); else poked(t, e);
       return;
@@ -781,8 +794,23 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     playSfx("throw");
     const o = toy.obj.position;
     toy.flying = { x: o.x, y: o.y, z: o.z, spin: toy.obj.rotation.y, ...throwVelocity(samples) };
-    act = { kind: "fetch", toy, phase: "chase" };
+    if (!stranger) { act = { kind: "fetch", toy, phase: "chase" }; return; }
+    // Lancé par un inconnu : il le rapporte… s'il en a envie
+    const kind = strangerFetch({ last: lastFetch, calm, mood });
+    lastFetch = kind;
+    emotes.clear();
+    if (kind === "ignore") { // il le regarde voler, puis nous tourne le dos
+      act = { kind: "watch", toy, until: t + 1.3, stranger: true, emoted: true, after: "snub" };
+      return;
+    }
+    act = { kind: "fetch", toy, phase: "chase", stranger: true, keep: kind === "keep", tease: kind === "tease" };
   }
+  let lastFetch = null;
+  // Un endroit loin de nous où il part garder le jouet
+  const farSpot = () => {
+    const from = { x: pet.position.x, z: pet.position.z };
+    return (walkMap && pickTarget(walkMap, from, Math.random, { min: 2.2, max: 4 })) || { x: from.x > 0 ? -1.5 : 1.5, z: from.z - 1 };
+  };
   const stop = () => { stroking = false; if (held) releaseToy(); if (sel?.dragging) dropDecor(); if (cushion?.drag) dropCushion(); };
 
   // ---------- Aménager : déplacer et tourner la déco ----------
@@ -1091,14 +1119,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "fetch") {
         // Il court vers le jouet (même en vol, même hors du cadre), le prend, puis le rapporte devant nous
         const o = act.toy.obj.position;
-        const back = act.phase === "return";
-        const to = back ? { x: target.x, z: PET_Z + 0.6 } : { x: o.x, z: o.z }; // rapporté devant nous
+        const back = act.phase === "return" || act.phase === "away";
+        const to = act.phase === "away" ? act.away // il part le garder pour lui
+          : back ? { x: target.x, z: PET_Z + 0.6 } : { x: o.x, z: o.z }; // rapporté devant nous
         const dx = to.x - pet.position.x, dz = to.z - pet.position.z;
         const dist = Math.hypot(dx, dz);
         const reach = back ? 0.05 : 0.75 * shownGrowth;
         want = headingTo(pet.position.x, pet.position.z, to.x, to.z);
         if (dist > reach && Math.abs(shortestAngle(heading, want)) < 0.6) {
-          const step = Math.min(dist - reach * 0.9, (back ? 1 : 1.5) * dt);
+          const step = Math.min(dist - reach * 0.9, (act.phase === "away" ? 1.4 : back ? 1 : 1.5) * dt); // il file avec le jouet
           pet.position.x += (dx / (dist || 1)) * step;
           pet.position.z += (dz / (dist || 1)) * step;
           moving = step > 0;
@@ -1106,8 +1135,25 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         }
         if (!back && dist <= reach && !act.toy.flying) { // attrapé
           act.toy.carried = true;
-          act.phase = "return";
-          emotes.show("star", 1.2, t);
+          act.phase = act.keep ? "away" : "return";
+          if (act.keep) { act.away = farSpot(); emotes.show("note", 1.4, t); } // « c'est à moi »
+          else emotes.show("star", 1.2, t);
+        } else if (act.phase === "return" && act.tease && dist <= 1.3) { // presque rendu… et non !
+          act.phase = "away";
+          act.away = farSpot();
+          emotes.show("haha", 1.6, t);
+          playSfx(`stranger_${shownSpecies}`, { volume: 0.5 });
+          bounceStart = t;
+        } else if (act.phase === "away" && dist <= 0.06) { // gardé pour lui : il le pose et joue tout seul
+          const toy = act.toy;
+          toy.carried = false;
+          toy.obj.scale.setScalar(1);
+          toy.obj.position.y = toy.baseY = floorY;
+          toy.spin = toy.obj.rotation.y;
+          buildMap();
+          act = { kind: "play", toy, until: t + 1.6, start: t, bouts: calm ? 0 : 1, stranger: true };
+          toy.hopAt = t + 0.25;
+          bounceStart = t + 0.12;
         } else if (back && dist <= 0.06) {               // rapporté : il le pose devant nous
           const toy = act.toy;
           toy.carried = false;
@@ -1297,6 +1343,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         if (rest) { toy.flying = null; toy.pivot.rotation.x = 0; toy.obj.position.y = floorY; toy.baseY = floorY; buildMap(); } // sa nouvelle place est réservée
         continue;
       }
+      if (toy.carried && (act.kind !== "fetch" || act.toy !== toy)) { // interrompu : il le lâche là
+        toy.carried = false;
+        toy.obj.scale.setScalar(1);
+        toy.obj.position.y = toy.baseY = floorY;
+        toy.spin = toy.obj.rotation.y;
+        buildMap();
+      }
       if (toy.carried && pet) {        // dans la gueule de l'animal, devant sa tête
         const k = shownGrowth;
         toy.obj.position.set(
@@ -1404,6 +1457,17 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   }
 
   return {
+    /** Pour les aperçus et les tests : ce que fait l'animal, et où est chaque jouet dans le cadre (px). */
+    inspect() {
+      const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3();
+      return {
+        act: act.kind, phase: act.phase ?? null, after: act.after ?? null,
+        toys: toys.map(o => {
+          v.copy(o.obj.position).project(camera);
+          return { name: o.name, x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height, carried: Boolean(o.carried), flying: Boolean(o.flying) };
+        }),
+      };
+    },
     setMood(next) { mood = { ...mood, ...next }; },
     setGrowth(g) { growth = g; },
     /** Le bazar : null, ou { item } (déco renversée, ou null pour seulement la boue). */

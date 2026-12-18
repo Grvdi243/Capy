@@ -175,3 +175,28 @@ export function strangerReaction({ last = null, calm = false, poked = false, moo
   for (const k of kinds) { r -= w[k]; if (r < 0) return k; }
   return kinds[kinds.length - 1];
 }
+
+// ---------- Un inconnu lui lance son jouet (Espionner) : il le rapporte… s'il en a envie ----------
+// bring : il court le chercher et le rapporte, comme à son maître · keep : il le prend et part le
+// garder à l'autre bout de la pièce · tease : il revient presque jusqu'à nous, se moque, et repart
+// avec · ignore : il le regarde voler, puis nous tourne le dos. Heureux : il le rapporte plus
+// souvent ; malheureux : il boude. Jamais deux fois la même chose de suite. Mouvements réduits
+// (calm) : il ne se déplace pas, il boude seulement.
+export const STRANGER_FETCH = { bring: 30, keep: 25, tease: 20, ignore: 25 };
+
+export function strangerFetchWeights({ hunger = 70, love = 70 } = {}) {
+  const w = { ...STRANGER_FETCH };
+  if (hunger > 75 && love > 75) { w.bring *= 2.2; w.ignore *= 0.5; }      // heureux : joueur
+  else if (hunger < 35 || love < 35) { w.bring *= 0.3; w.ignore *= 1.8; } // malheureux : boudeur
+  return w;
+}
+
+export function strangerFetch({ last = null, calm = false, mood } = {}, rnd = Math.random) {
+  if (calm) return "ignore";
+  const w = strangerFetchWeights(mood);
+  const kinds = Object.keys(w).filter(k => k !== last);
+  const total = kinds.reduce((s, k) => s + w[k], 0);
+  let r = rnd() * total;
+  for (const k of kinds) { r -= w[k]; if (r < 0) return k; }
+  return kinds[kinds.length - 1];
+}

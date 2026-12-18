@@ -162,3 +162,27 @@ test("balade : 2 à 4 étapes praticables, chacune joignable depuis la précéde
     for (const p of route) { assert.ok(map.walkable(p.x, p.z)); assert.ok(clearPath(map, prev, p)); prev = p; }
   }
 });
+
+// ---------- Un inconnu lance son jouet ----------
+import { strangerFetch, strangerFetchWeights, STRANGER_FETCH } from "../js/behavior.js";
+
+test("strangerFetch : jamais deux fois la même réaction de suite", () => {
+  let last = null;
+  for (let i = 0; i < 200; i++) {
+    const k = strangerFetch({ last });
+    assert.ok(Object.keys(STRANGER_FETCH).includes(k));
+    assert.notEqual(k, last);
+    last = k;
+  }
+});
+
+test("strangerFetch : heureux, il le rapporte plus souvent ; malheureux, il boude plus", () => {
+  const share = (mood, k) => { const w = strangerFetchWeights(mood); return w[k] / Object.values(w).reduce((a, b) => a + b, 0); };
+  assert.ok(share({ hunger: 90, love: 90 }, "bring") > share({}, "bring"));
+  assert.ok(share({ hunger: 20, love: 90 }, "bring") < share({}, "bring"));
+  assert.ok(share({ hunger: 90, love: 20 }, "ignore") > share({}, "ignore"));
+});
+
+test("strangerFetch : mouvements réduits, il ne bouge pas (il boude)", () => {
+  for (let i = 0; i < 50; i++) assert.equal(strangerFetch({ calm: true }), "ignore");
+});

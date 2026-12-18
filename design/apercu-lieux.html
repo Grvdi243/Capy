@@ -25,6 +25,7 @@
 <body>
   <script type="module">
     import { createAnimal } from '../js/animals.js'
+    import { FETCH } from '../js/models3d.js'
     import { createArena } from '../js/arena.js'
 
     const box = (label, cls) => {
@@ -47,10 +48,12 @@
       a.setMood({ hunger: 90, love: 90 })
       window.scenes[species] = withUrgency(a, species)
     }
-    // Le cadre agrandi (mode « s'occuper ») : caméra rapprochée, plus de hauteur
+    // Le cadre agrandi (mode « s'occuper ») : caméra rapprochée, plus de hauteur.
+    // &inconnu=1 : c'est l'animal de l'autre (Espionner), avec ses jouets à lancer
     const big = q.get('grand')
     if (big) {
-      const a = createAnimal(box(`${big} agrandi`, 'big'), { species: big, shiftUp: -0.07, zoom: 1.35, onStroke: urgence ? () => {} : undefined })
+      const stranger = q.has('inconnu')
+      const a = createAnimal(box(`${big} agrandi`, 'big'), { species: big, shiftUp: -0.07, zoom: 1.35, stranger, toys: stranger ? FETCH[big] : [], onStroke: urgence ? () => {} : undefined })
       a.setMood({ hunger: 90, love: 90 })
       window.scenes.big = withUrgency(a, big)
     }
