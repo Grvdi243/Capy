@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">
+  <path id="oiseau" d="M0 4Q13 1 21 11Q29-2 44 1Q29 4 22 17Q12 6 0 4"/>
+  <use href="#oiseau" x="30" y="5"/>
+  <use href="#oiseau" transform="translate(66 22) scale(.75)"/>
+  <use href="#oiseau" transform="translate(17 33) scale(.6)"/>
+</svg>

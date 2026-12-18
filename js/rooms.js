@@ -335,10 +335,17 @@ const DRAW = {
   // Rivière : rides claires (la couleur vient du dégradé de profondeur, voir capybara)
   water(c, w, h, rnd) {
     c.fillStyle = "#ffffff"; c.fillRect(0, 0, w, h);
-    c.strokeStyle = "rgba(170, 225, 245, 1)"; c.lineWidth = 5; c.lineCap = "round";
+    c.strokeStyle = "rgba(90, 190, 216, .65)"; c.lineCap = "round";
     for (let i = 0; i < 14; i++) {
-      const x = rnd() * w, y = rnd() * h;
-      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 14, y - 6, x + 28, y); c.stroke();
+      const length = w * (0.08 + (i % 4) * 0.035);
+      const x = 4 + rnd() * (w - length - 8), y = 10 + rnd() * (h - 24);
+      c.lineWidth = i % 3 ? 5 : 8;
+      c.beginPath(); c.moveTo(x, y);
+      c.quadraticCurveTo(x + length * .45, y - 9, x + length, y); c.stroke();
+      if (i % 3 === 0) {
+        c.lineWidth = 4;
+        c.beginPath(); c.moveTo(x + length * .4, y + 9); c.lineTo(x + length * .85, y + 9); c.stroke();
+      }
     }
   },
   // Rive d'en face : herbe, roseaux, contour d'encre ; transparente au-dessus

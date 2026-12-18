@@ -120,6 +120,14 @@
 }
 .ticket:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
 .ticket:disabled { opacity: .55; cursor: default; }
+.ticketGo, .tileIcon { transition: transform .32s var(--spring); }
+@media (hover: hover) and (pointer: fine) {
+  :is(.tile, .ticket, .reviewBtn):enabled:hover:not(:active) { transform: translateY(-2px); box-shadow: var(--lift); }
+  .tile:enabled:hover .tileIcon { transform: rotate(-10deg) scale(1.08); }
+  .ticket:enabled:hover .ticketGo { transform: translateX(4px); }
+}
+.tile:active .tileIcon { transform: scale(.9); }
+.ticket:active .ticketGo { transform: translateX(4px); }
 .stub {
   width: 74px; flex: none; display: grid; place-items: center; gap: 4px; padding: 12px 0;
   border-right: 2px dashed var(--ink); background: var(--sun-soft); color: var(--ink);

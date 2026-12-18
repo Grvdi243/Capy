@@ -88,8 +88,17 @@
   font-size: 1.05rem; /* ≥ 16 px : pas de zoom automatique sur iPhone */
   box-shadow: inset 2px 2px 0 var(--paper-deep);
 }
-.input:focus { outline: none; box-shadow: var(--shadow); }
-.input::placeholder { color: #1c2a2266; }
+.input { transition: box-shadow .18s, border-color .18s; }
+.input:focus { outline: none; border-color: var(--forest); box-shadow: var(--focus-ring); }
+.input::placeholder { color: var(--ink-soft); opacity: 1; }
+.segment button { transition: background-color .18s, color .18s; }
+.segment button:focus-visible { outline-offset: -4px; }
+@media (hover: hover) and (pointer: fine) {
+  :is(.btn, .iconBtn):enabled:hover:not(:active) {
+    transform: translate(-1px,-2px); box-shadow: var(--lift);
+  }
+  .eye:hover { background: var(--paper-deep); }
+}
 /* Mot de passe : l'œil dans le champ, à droite */
 .inputWrap { position: relative; }
 .inputSecret { padding-right: 58px; }

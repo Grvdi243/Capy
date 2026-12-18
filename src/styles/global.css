@@ -15,6 +15,7 @@
   --forest-deep: #123a2b;
   --mint: #d8eadf;
   --tomato: #d9472f;
+  --tomato-deep: #ab3422;
   --tomato-soft: #fbe0d8;
   --sun: #f2b53c;
   --sun-soft: #fdf0cf;
@@ -31,6 +32,10 @@
   --border: 2px solid var(--ink);
   --shadow: 3px 3px 0 var(--shadow-ink);
   --shadow-lg: 5px 5px 0 var(--shadow-ink);
+  --lift: 4px 6px 0 var(--shadow-ink);
+  --focus-ring: 0 0 0 4px var(--sun);
+  --stripe: repeating-linear-gradient(115deg, var(--tomato) 0 12px, var(--card) 12px 19px, var(--forest) 19px 31px, var(--card) 31px 38px);
+  --gleam: color-mix(in srgb, var(--card) 18%, transparent);
   --radius-s: 12px;
   --radius-m: 16px;
   --radius-l: 24px;
@@ -110,6 +115,19 @@ body::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 #root { height: 100%; }
+@media (min-width: 700px) {
+  body {
+    background: radial-gradient(circle, var(--paper-rule) .8px, transparent 1px) center / 20px 20px;
+  }
+  #root::before, #root::after {
+    content: ''; position: fixed; pointer-events: none; z-index: -1;
+    width: min(27vw, 390px); aspect-ratio: 3/4;
+    mask: url('./palmes.svg') center / contain no-repeat;
+    background: var(--forest); opacity: .13;
+  }
+  #root::before { left: 0; bottom: 0; }
+  #root::after { right: 0; top: 0; rotate: 180deg; }
+}
 .loading { height: 100%; display: grid; place-items: center; }
 
 button, input { font: inherit; color: inherit; }
@@ -120,5 +138,5 @@ h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: -.01em; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

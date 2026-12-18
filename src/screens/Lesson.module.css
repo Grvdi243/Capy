@@ -37,7 +37,7 @@
 .choices { display: grid; gap: 12px; }
 .choice { justify-content: flex-start; text-align: left; font-weight: 700; font-size: 1.1rem; }
 .choiceGood { background: var(--forest) !important; color: var(--on-accent) !important; }
-.choiceBad { background: var(--tomato) !important; color: var(--on-accent) !important; animation: shake .4s; }
+.choiceBad { background: var(--tomato-deep) !important; color: var(--card) !important; animation: shake .4s; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
 /* Bandeau de correction, en bas */
@@ -95,7 +95,10 @@
 /* ---------- Quiz en escalier ---------- */
 /* Barre de progression continue (la file s'allonge quand une erreur revient) */
 .bar { flex: 1; height: 16px; border: var(--border); border-radius: 99px; background: var(--card); overflow: hidden; }
-.barFill { display: block; height: 100%; background: var(--forest); border-right: 2px solid var(--ink); }
+.barFill {
+  display: block; height: 100%; border-right: 2px solid var(--ink);
+  background: repeating-linear-gradient(115deg, transparent 0 9px, var(--gleam) 9px 13px), var(--forest);
+}
 .retryTag {
   display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; margin-right: 4px;
   border: var(--border); border-radius: 99px; background: var(--sun-soft); color: var(--ink); font-size: .8rem;
