@@ -40,11 +40,14 @@ test("chaque langue a au moins une voix, aux id distincts", () => {
   }
 });
 
-test("pickVoice : tirage parmi les voix de la langue", () => {
-  const ids = VOICES.lingala.map(v => v.id);
-  assert.equal(pickVoice("lingala", () => 0), ids[0]);
-  assert.equal(pickVoice("lingala", () => 0.999), ids.at(-1));
-  assert.equal(pickVoice("espagnol", () => 0.7), VOICES.espagnol[0].id);
+test("pickVoice : tirage parmi les voix de la langue, chacune avec la même chance", () => {
+  for (const [course, list] of Object.entries(VOICES)) {
+    const ids = list.map(v => v.id);
+    assert.equal(pickVoice(course, () => 0), ids[0], course);
+    assert.equal(pickVoice(course, () => 0.999), ids.at(-1), course);
+    // Chaque voix a sa part égale de [0, 1)
+    ids.forEach((id, i) => assert.equal(pickVoice(course, () => (i + 0.5) / ids.length), id, `${course} : ${id}`));
+  }
 });
 
 test("collectTexts : phrases à étiquettes, mots de toute la leçon, leçons visibles seulement", () => {

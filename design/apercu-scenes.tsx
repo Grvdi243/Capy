@@ -1,4 +1,4 @@
-// Page de relecture des scènes (design/apercu-scenes.html) : chaque scène de lingala, relue ou non,
+// Page de relecture des scènes (design/apercu-scenes.html) : chaque scène (lingala ou espagnol), relue ou non,
 // telle que l'app l'affiche, avec la leçon dont elle vient et son état de relecture.
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -13,11 +13,20 @@ import { Scene, type SceneData, type SceneLook } from '../src/components/Scene'
 Object.assign(document.getElementById('root')!.style, { overflowY: 'auto', overscrollBehavior: 'contain' })
 
 type Lesson = { id: string; title: string; scene?: SceneData & { verified: boolean } }
-const lessons = (visibleLessons(COURSES.lingala) as Lesson[]).filter(l => l.scene)
+type Course = 'lingala' | 'espagnol'
+const scenesOf = (course: Course) => (visibleLessons(COURSES[course]) as Lesson[]).filter(l => l.scene)
 const labels = { badge: 'Scène', next: 'Suivant' }
 
 function Page() {
   const [look, setLook] = useState<SceneLook>('voice')
+  const [course, setCourse] = useState<Course>(() => (new URLSearchParams(location.search).get('langue') === 'espagnol' ? 'espagnol' : 'lingala'))
+  const lessons = scenesOf(course)
+  const tab = (v: Course, text: string) => (
+    <button type="button" onClick={() => setCourse(v)} style={{
+      font: 'inherit', fontWeight: 800, padding: '6px 14px', borderRadius: 99, border: 'var(--border)', cursor: 'pointer',
+      background: course === v ? 'var(--forest)' : 'var(--card)', color: course === v ? 'var(--on-accent)' : 'var(--ink)',
+    }}>{text}</button>
+  )
   const pill = (v: SceneLook, text: string) => (
     <button type="button" onClick={() => setLook(v)} style={{
       font: 'inherit', fontWeight: 800, padding: '6px 14px', borderRadius: 99, border: 'var(--border)', cursor: 'pointer',
@@ -29,22 +38,25 @@ function Page() {
       <header style={{ display: 'grid', gap: 10 }}>
         <h1 style={{ color: 'var(--forest)', fontSize: '1.9rem' }}>Les scènes à relire</h1>
         <p style={{ color: 'var(--ink-soft)', fontWeight: 700 }}>
-          Une scène par leçon de lingala, après les cartes « Nouveau ». Une scène n'apparaît dans l'app
+          Une scène par leçon, après les cartes « Nouveau » : Mbayo et Abi en lingala, Matilda et Esaú en espagnol. Une scène n'apparaît dans l'app
           qu'une fois relue (verified: true dans js/lessons.js). Chaque message se joue avec son bouton lecture.
         </p>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <b style={{ color: 'var(--ink-soft)' }}>Langue :</b> {tab('lingala', 'Lingala')} {tab('espagnol', 'Espagnol')}
+        </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <b style={{ color: 'var(--ink-soft)' }}>Présentation :</b> {pill('voice', 'Vocal')} {pill('text', 'Texte')}
         </div>
       </header>
       {lessons.map((l, i) => (
-        <section key={l.id} style={{ display: 'grid', gap: 22 }}>
+        <section key={course + l.id} style={{ display: 'grid', gap: 22 }}>
           <h2 style={{ fontSize: '1.15rem', color: 'var(--ink)' }}>
             {i + 1}. {l.title}{' '}
             <small style={{ color: l.scene!.verified ? 'var(--forest)' : 'var(--tomato)', fontFamily: 'var(--font-body)', fontWeight: 800 }}>
               {l.scene!.verified ? '· relue' : '· à relire'}
             </small>
           </h2>
-          <Scene scene={l.scene!} course="lingala" muted={false} look={look} labels={labels} onNext={() => {}} />
+          <Scene scene={l.scene!} course={course} muted={false} look={look} labels={labels} onNext={() => {}} />
         </section>
       ))}
     </main>

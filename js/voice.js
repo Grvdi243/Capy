@@ -19,6 +19,7 @@ export const VOICES = {
   ],
   espagnol: [
     { id: "matilda", name: "Matilda", voiceId: "XrExE9yKIg1WjnnlVkGX", model: "eleven_v4", lang: "es" },
+    { id: "esau", name: "Esaú", voiceId: "DZksvRcjbVkbnIwYVMEQ", model: "eleven_v4", lang: "es" }, // équatorien (Carchi), choisi par Glady
   ],
 };
 const firstVoice = course => VOICES[course]?.[0]?.id;

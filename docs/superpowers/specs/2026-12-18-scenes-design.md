@@ -40,6 +40,8 @@ Carte de quiz `kind: 'scene'` dans `QuizScreen` ; bulles aux couleurs du carnet 
 ## Contenu et relecture
 Claude écrit une scène par leçon de lingala visible (`verified: false`) ; Glady relit le lingala avec son sens français (page `design/apercu-scenes.html` : toutes les scènes, écoutables) et passe chaque scène relue à `verified: true`. Puis `gen_audio` + `check_lessons`.
 
+## Espagnol (ajouté le 18/12)
+Même chose en espagnol : 2e voix Esaú (choisie par Glady), 11 scènes Matilda ↔ Esaú en espagnol d'Équateur, écrites et vérifiées par Claude (Glady ne relit pas l'espagnol), `verified: true` d'emblée.
+
 ## Hors champ (pour plus tard)
-- Scènes en espagnol : il faudrait une 2e voix espagnole.
 - Exercice « complète la réplique d'Abi ».

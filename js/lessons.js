@@ -357,6 +357,18 @@ export const COURSES = {
     lessons: [
       {
         id: "es-saludos", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Le matin, Esaú croise Matilda, qui part au travail en courant.",
+          lines: [
+            { who: "esau", t: "¡Buenos días, Matilda!", tr: "Bonjour, Matilda !" },
+            { who: "matilda", t: "Hola, Esaú. ¿Qué tal?", tr: "Salut, Esaú. Ça va ?" },
+            { who: "esau", t: "Muy bien, ¿y tú?", tr: "Très bien, et toi ?" },
+            { who: "matilda", t: "Bien, gracias. ¡Hasta luego!", tr: "Bien, merci. À plus tard !" },
+            { who: "esau", t: "¡Hasta luego!", tr: "À plus tard !" },
+          ],
+        },
         title: "Saluer",
         explain: "La salutation dépend du moment : buenos días (matin), buenas tardes (après-midi), buenas noches (soir). ¿Qué tal? est la façon la plus courante de demander si ça va.",
         breakdown: [["Buenos", "bons"], ["días", "jours"]],
@@ -380,6 +392,18 @@ export const COURSES = {
       },
       {
         id: "es-estar", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Matilda n'est pas venue ; Esaú l'appelle pour avoir des nouvelles.",
+          lines: [
+            { who: "esau", t: "Hola, ¿dónde estás?", tr: "Salut, où es-tu ?" },
+            { who: "matilda", t: "Estoy en casa. Estoy un poco enferma.", tr: "Je suis à la maison. Je suis un peu malade." },
+            { who: "esau", t: "¿Cómo estás ahora?", tr: "Comment tu vas maintenant ?" },
+            { who: "matilda", t: "Estoy cansada, pero estoy bien.", tr: "Je suis fatiguée, mais ça va." },
+            { who: "esau", t: "Descansa, Matilda.", tr: "Repose-toi, Matilda." },
+          ],
+        },
         title: "Être (état, lieu) : estar",
         explain: "Estar sert pour un état qui peut changer (fatigué, content, malade) et pour dire où l'on est. Estoy, estás, está, estamos, estáis, están. Le « je » (yo) est souvent omis : la terminaison suffit.",
         breakdown: [["Estoy", "je suis"], ["cansado", "fatigué"]],
@@ -402,6 +426,18 @@ export const COURSES = {
       },
       {
         id: "es-ser", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "À une fête, Esaú et Matilda se rencontrent pour la première fois.",
+          lines: [
+            { who: "esau", t: "Hola, soy Esaú. ¿Y tú?", tr: "Salut, je suis Esaú. Et toi ?" },
+            { who: "matilda", t: "Soy Matilda. ¿De dónde eres?", tr: "Je suis Matilda. D'où viens-tu ?" },
+            { who: "esau", t: "Soy de Tulcán. ¿Y tú?", tr: "Je suis de Tulcán. Et toi ?" },
+            { who: "matilda", t: "Soy de Quito.", tr: "Je suis de Quito." },
+            { who: "esau", t: "¡Somos casi vecinos!", tr: "On est presque voisins !" },
+          ],
+        },
         title: "Être (identité) : ser",
         explain: "Ser sert pour ce qui te définit : nom, origine, caractère, l'heure. Soy, eres, es, somos, sois, son. Astuce : ce qui peut changer d'ici demain → estar ; ce qui te définit → ser.",
         breakdown: [["Eres", "tu es"], ["muy", "très"], ["guapa", "belle"]],
@@ -425,6 +461,18 @@ export const COURSES = {
       },
       {
         id: "es-no", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Esaú propose à Matilda d'aller au cinéma.",
+          lines: [
+            { who: "esau", t: "¿Vamos al cine hoy?", tr: "On va au cinéma aujourd'hui ?" },
+            { who: "matilda", t: "Hoy no puedo. No tengo tiempo.", tr: "Aujourd'hui, je ne peux pas. Je n'ai pas le temps." },
+            { who: "esau", t: "¿Y mañana?", tr: "Et demain ?" },
+            { who: "matilda", t: "Todavía no sé.", tr: "Je ne sais pas encore." },
+            { who: "esau", t: "No pasa nada.", tr: "Ce n'est pas grave." },
+          ],
+        },
         title: "Dire non : no",
         explain: "Pour mettre une phrase au négatif, on place simplement no devant le verbe : entiendo → no entiendo. Il n'y a pas de « pas » à ajouter.",
         breakdown: [["No", "ne… pas"], ["entiendo", "je comprends"]],
@@ -447,6 +495,18 @@ export const COURSES = {
       },
       {
         id: "es-preguntas", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Au marché, Matilda achète des mangues à Esaú.",
+          lines: [
+            { who: "matilda", t: "Buenas tardes. ¿Cuánto cuesta el mango?", tr: "Bonjour. Combien coûte la mangue ?" },
+            { who: "esau", t: "Un dólar.", tr: "Un dollar." },
+            { who: "matilda", t: "¿Por qué tan caro?", tr: "Pourquoi si cher ?" },
+            { who: "esau", t: "¡Porque está muy rico!", tr: "Parce qu'elle est délicieuse !" },
+            { who: "matilda", t: "Bueno, deme dos.", tr: "Bon, donnez-m'en deux." },
+          ],
+        },
         title: "Poser une question",
         explain: "Les mots interrogatifs portent un accent : qué (quoi), dónde (où), cuándo (quand), quién (qui), cómo (comment), cuánto (combien), por qué (pourquoi). Le point d'interrogation s'ouvre aussi au début : ¿…?",
         breakdown: [["¿Qué", "que"], ["haces?", "fais-tu"]],
@@ -469,6 +529,18 @@ export const COURSES = {
       },
       {
         id: "es-quiero", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Le soir, Esaú et Matilda se demandent quoi faire.",
+          lines: [
+            { who: "esau", t: "¿Qué quieres hacer?", tr: "Qu'est-ce que tu veux faire ?" },
+            { who: "matilda", t: "Quiero comer algo.", tr: "Je veux manger quelque chose." },
+            { who: "esau", t: "¿Qué quieres comer?", tr: "Qu'est-ce que tu veux manger ?" },
+            { who: "matilda", t: "Quiero comer un encebollado.", tr: "Je veux manger un encebollado (soupe de poisson)." },
+            { who: "esau", t: "Yo también quiero.", tr: "Moi aussi, j'en veux." },
+          ],
+        },
         title: "Vouloir : quiero + infinitif",
         explain: "Quiero = je veux, suivi d'un verbe à l'infinitif (-ar, -er, -ir) : quiero comer. Quiero, quieres, quiere, queremos, queréis, quieren. Te quiero = je t'aime.",
         breakdown: [["Quiero", "je veux"], ["comer", "manger"]],
@@ -491,6 +563,18 @@ export const COURSES = {
       },
       {
         id: "es-tengo", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Esaú rentre du travail ; Matilda l'accueille.",
+          lines: [
+            { who: "matilda", t: "¿Tienes hambre?", tr: "Tu as faim ?" },
+            { who: "esau", t: "No, pero tengo sed.", tr: "Non, mais j'ai soif." },
+            { who: "matilda", t: "Hay agua en la cocina.", tr: "Il y a de l'eau dans la cuisine." },
+            { who: "esau", t: "Gracias. Tengo que trabajar un poco más.", tr: "Merci. Je dois encore travailler un peu." },
+            { who: "matilda", t: "¿Todavía? Tienes que descansar.", tr: "Encore ? Tu dois te reposer." },
+          ],
+        },
         title: "Avoir : tengo",
         explain: "Tener = avoir : tengo, tienes, tiene, tenemos, tenéis, tienen. La faim, la soif, le froid, la peur et l'âge se disent avec tener : tengo hambre (j'ai faim). Tengo que + infinitif = je dois.",
         breakdown: [["Tengo", "j'ai"], ["hambre", "faim"]],
@@ -513,6 +597,18 @@ export const COURSES = {
       },
       {
         id: "es-voy-a", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Il est tard : Esaú rentre chez lui, ils parlent de demain.",
+          lines: [
+            { who: "esau", t: "Es tarde. Voy a casa.", tr: "Il est tard. Je rentre à la maison." },
+            { who: "matilda", t: "¿Qué vas a hacer mañana?", tr: "Qu'est-ce que tu vas faire demain ?" },
+            { who: "esau", t: "Voy a estudiar. ¿Y tú?", tr: "Je vais étudier. Et toi ?" },
+            { who: "matilda", t: "Voy a visitar a mi madre.", tr: "Je vais rendre visite à ma mère." },
+            { who: "esau", t: "Bueno, voy a llamarte. ¡Hasta mañana!", tr: "Bon, je vais t'appeler. À demain !" },
+          ],
+        },
         title: "Futur proche : voy a + infinitif",
         explain: "Ir = aller : voy, vas, va, vamos, vais, van. Voy a + infinitif = je vais (faire) : voy a comer. C'est le futur le plus utilisé à l'oral. ¡Vamos! = allons-y.",
         breakdown: [["Voy", "je vais"], ["a", "(à)"], ["llamarte", "t'appeler"]],
@@ -535,6 +631,18 @@ export const COURSES = {
       },
       {
         id: "es-gustar", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Matilda a cuisiné pour Esaú.",
+          lines: [
+            { who: "matilda", t: "¿Te gusta la comida?", tr: "Tu aimes le repas ?" },
+            { who: "esau", t: "¡Me encanta! ¿Qué es?", tr: "J'adore ! Qu'est-ce que c'est ?" },
+            { who: "matilda", t: "Es locro de papa.", tr: "C'est un locro (soupe de pommes de terre)." },
+            { who: "esau", t: "Me gusta mucho. ¿Te gusta cocinar?", tr: "Ça me plaît beaucoup. Tu aimes cuisiner ?" },
+            { who: "matilda", t: "Sí, me gusta cocinar para ti.", tr: "Oui, j'aime cuisiner pour toi." },
+          ],
+        },
         title: "Aimer : me gusta",
         explain: "Gustar fonctionne à l'envers : la chose « plaît » à quelqu'un. Me gusta = ça me plaît. Avec un pluriel : me gustan. Me (à moi), te (à toi), le (à lui / elle), nos (à nous).",
         breakdown: [["Me", "à moi"], ["gusta", "plaît"], ["bailar", "danser"]],
@@ -557,6 +665,18 @@ export const COURSES = {
       },
       {
         id: "es-mi-tu", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Matilda cherche son téléphone avant de partir.",
+          lines: [
+            { who: "matilda", t: "¿Dónde está mi teléfono?", tr: "Où est mon téléphone ?" },
+            { who: "esau", t: "¿Tu teléfono? No sé.", tr: "Ton téléphone ? Je ne sais pas." },
+            { who: "matilda", t: "Tengo que llamar a mi madre.", tr: "Je dois appeler ma mère." },
+            { who: "esau", t: "¡Mira! Está en tu bolso.", tr: "Regarde ! Il est dans ton sac." },
+            { who: "matilda", t: "¡Gracias, mi amor!", tr: "Merci, mon amour !" },
+          ],
+        },
         title: "Mon, ton : mi, tu",
         explain: "Le possessif se met devant : mi casa (ma maison), tu casa (ta maison), su casa (sa maison), nuestra casa (notre maison). Au pluriel : mis, tus, sus.",
         breakdown: [["Mi", "mon"], ["amor", "amour"]],
@@ -579,6 +699,18 @@ export const COURSES = {
       },
       {
         id: "es-imperativo", verified: true,
+        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        scene: {
+          verified: true,
+          where: "Matilda rentre des courses avec un sac très lourd.",
+          lines: [
+            { who: "matilda", t: "Esaú, ¡ayúdame, por favor!", tr: "Esaú, aide-moi, s'il te plaît !" },
+            { who: "esau", t: "Espera un momento… ¡Ya voy!", tr: "Attends un moment… J'arrive !" },
+            { who: "matilda", t: "Ten cuidado, es pesado.", tr: "Fais attention, c'est lourd." },
+            { who: "esau", t: "¡Uf! ¿Qué hay aquí?", tr: "Ouf ! Qu'est-ce qu'il y a là-dedans ?" },
+            { who: "matilda", t: "¡Papas para el locro!", tr: "Des pommes de terre pour le locro !" },
+          ],
+        },
         title: "Demander : l'impératif",
         explain: "Pour demander à quelqu'un (tú) : verbes en -ar → -a (¡habla!), en -er / -ir → -e (¡come!). Irréguliers fréquents : ven (viens), di (dis), ten (aie). Les pronoms se collent à la fin : llámame (appelle-moi).",
         breakdown: [["Ven", "viens"], ["aquí", "ici"]],
