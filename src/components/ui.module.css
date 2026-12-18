@@ -54,6 +54,7 @@
 .primary { background: var(--forest); color: var(--on-accent); }
 .secondary { background: var(--card); color: var(--ink); }
 .accent { background: var(--sun); color: var(--on-sun); }
+.danger { background: var(--tomato); color: var(--on-accent); } /* action qu'on ne défait pas (se délier) */
 .ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-soft); font-weight: 700; min-height: 48px; text-decoration: underline; text-underline-offset: 4px; }
 .ghost:active:not(:disabled) { transform: none; }
 .selected { background: var(--mint); }

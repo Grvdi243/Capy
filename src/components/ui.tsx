@@ -247,7 +247,7 @@ function NotifyRow() {
 }
 
 type BtnProps =ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'accent' | 'ghost'
+  variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'danger'
   loading?: boolean
   selected?: boolean
 }
