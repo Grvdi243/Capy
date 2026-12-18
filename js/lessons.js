@@ -144,7 +144,7 @@ export const COURSES = {
         ],
         drills: [
           { q: "Demande : où est-elle ?", a: "Azali wapi ?", wrong: ["Azali nani ?", "Azali boni ?"] },
-          { q: "Demande : d'où viens-tu ?", a: "Owuti wapi ?", wrong: ["Okei wapi ?", "Owuti nini ?"] },
+          { q: "Demande : d'où viens-tu ?", a: "Owuti wapi ?", wrong: ["Okei wapi ?", "Olingi nini ?"] },
         ],
       },
       {
