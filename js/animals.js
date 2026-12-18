@@ -384,6 +384,38 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     d.floor = { key, y };
     return y;
   }
+  // L'intérieur, mesuré par des rayons depuis le milieu, au-dessus du sol : demi-largeur, hauteur sous
+  // le toit, distance du fond (repère de la maison : out = vers la porte)
+  function houseInside(d) {
+    const o = d.obj.position, r = d.obj.rotation.y, key = `${o.x},${o.z},${r}`;
+    if (d.inside?.key === key) return d.inside;
+    const y0 = houseFloor(d) + 0.35, from = new THREE.Vector3(o.x, y0, o.z);
+    const ray = dir => { downRay.set(from, dir); return downRay.intersectObject(d.obj, true)[0]?.distance ?? 9; };
+    const side = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), out = new THREE.Vector3(Math.sin(r), 0, Math.cos(r));
+    d.inside = {
+      key,
+      half: Math.min(ray(side), ray(side.clone().negate())),
+      roof: ray(new THREE.Vector3(0, 1, 0)) + 0.35,
+      back: ray(out.clone().negate()),
+    };
+    return d.inside;
+  }
+  // Ce qu'il doit se tasser pour tenir dans sa maison (1 : il tient ; un grand adulte se fait un peu petit)
+  function houseTuck(d) {
+    const c = rig?.curled, ins = houseInside(d);
+    if (!c) return 1;
+    const g = shownGrowth;
+    return Math.max(0.7, Math.min(1, (ins.half * 2 - 0.12) / (c.w * g), (ins.roof - 0.08) / (c.h * g)));
+  }
+  // Où il se couche dans sa maison : la tête vers la porte, l'arrière au plus contre le fond
+  function houseSpot(d) {
+    const o = d.obj.position, r = d.obj.rotation.y, ins = houseInside(d);
+    const back = (rig?.curled?.back ?? 1) * shownGrowth * houseTuck(d);
+    // décalage vers la porte depuis le milieu ; jamais plus au fond que le milieu (dans une grande hutte,
+    // collé au fond, on ne le voyait plus)
+    const k = Math.max(0, back + 0.06 - ins.back);
+    return { x: o.x + Math.sin(r) * k, z: o.z + Math.cos(r) * k };
+  }
   // Devant la porte : en face, sinon un peu de biais (le palmier de la berge, un objet…) ; null si bouché
   function doorOf(d) {
     const o = d.obj.position, out = d.obj.rotation.y;
@@ -419,7 +451,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // Où il se couche dans son couchage : au milieu du panier, au fond de la maison, sur le plateau
   function restSpot(d) {
     if (isTree(d)) return treeTop(d);
-    if (isHouse(d)) return d.obj.position;
+    if (isHouse(d)) return houseSpot(d);
     return d.box.getCenter(new THREE.Vector3());
   }
   // Un saut en arc (monter sur l'arbre, en redescendre), puis then
@@ -1059,6 +1091,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // ---------- Taille ----------
   let camDist = 8.6, fullDist = 14; // vue normale ; vue d'ensemble pour aménager
   let followX = 0, followY = 0, editK = 0;
+  let tuck = 1;           // tassé dans sa maison (houseTuck)
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
@@ -1287,11 +1320,14 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "lie") {
         lieTarget = 1;
         if (act.sleep) sleepTarget = 1;
-        if (act.bed && isHouse(act.bed)) { // il se glisse dans sa maison, puis se tourne vers la porte
-          const o = act.bed.obj.position;
-          pet.position.x = lerp(pet.position.x, o.x, Math.min(1, dt * 1.2));
-          pet.position.z = lerp(pet.position.z, o.z, Math.min(1, dt * 1.2));
-          if (t - act.start > 1.6) want = act.bed.obj.rotation.y;
+        if (act.bed && isHouse(act.bed)) { // il se retourne devant la porte, puis recule dedans en rampant
+          // (se retourner à l'intérieur lui faisait traverser les murs)
+          want = act.bed.obj.rotation.y;
+          if (Math.abs(shortestAngle(heading, want)) < 0.3) {
+            const o = houseSpot(act.bed);
+            pet.position.x = lerp(pet.position.x, o.x, Math.min(1, dt * 1.2));
+            pet.position.z = lerp(pet.position.z, o.z, Math.min(1, dt * 1.2));
+          }
         } else if (act.bed) { // il grimpe au milieu de son panier (ou reste sur son plateau)
           const c = restSpot(act.bed) ?? pet.position;
           pet.position.x = lerp(pet.position.x, c.x, Math.min(1, dt * 2));
@@ -1397,7 +1433,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const sy = shownGrowth * (1 + breath) * stretch;
       const sxz = shownGrowth * (1 - breath * 0.5) / Math.sqrt(stretch);
       const puff = act.kind === "hiss" ? 1 + 0.14 * Math.min(1, (t - act.start) * 6) : 1;
-      pet.scale.set(sxz * puff, sy * (1 + (puff - 1) * 0.5), sxz * puff);
+      // dans sa maison, il se fait petit s'il ne tient pas (houseTuck) ; il reprend sa taille en sortant
+      tuck = lerp(tuck, act.kind === "lie" && act.bed && isHouse(act.bed) ? houseTuck(act.bed) : 1, Math.min(1, dt * 2));
+      pet.scale.set(sxz * puff * tuck, sy * (1 + (puff - 1) * 0.5) * tuck, sxz * puff * tuck);
       pet.rotation.y = heading;
       // Squelette : pattes, tête, queue (la queue bat s'il est heureux ou qu'on le caresse)
       const excited = act.kind === "watch" || act.kind === "fetch" || act.kind === "chase" || act.kind === "play";

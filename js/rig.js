@@ -187,6 +187,27 @@ export function rigAnimal(group, species) {
   }
   const sink = geo.userData[key];
 
+  // Encombrement couché en boule (repère du groupe, avant son échelle) : pour savoir s'il tient dans sa maison
+  const sizeKey = `curl:${species}`;
+  if (!geo.userData[sizeKey]) {
+    pose({ lie: 1, sleep: 1 });
+    group.updateMatrixWorld(true);
+    skinned.skeleton.update();
+    const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+    const m = new THREE.Matrix4().multiplyMatrices(inv, skinned.matrixWorld);
+    const pos = geo.attributes.position, v = new THREE.Vector3(), box = new THREE.Box3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      skinned.applyBoneTransform(i, v);
+      box.expandByPoint(v.applyMatrix4(m));
+    }
+    const lift = Math.max(0, -box.min.y);
+    geo.userData[sizeKey] = { w: box.max.x - box.min.x, h: box.max.y + lift, back: -box.min.z, front: box.max.z };
+    pose({});
+  }
+  /** Couché en boule : largeur, hauteur (posé au sol), et longueur derrière / devant son centre. */
+  const curled = geo.userData[sizeKey];
+
   /**
    * De combien relever l'animal (repère du groupe, avant son échelle) pour que la pose reste au-dessus
    * du sol : p = mêmes valeurs que pose ; roll = rotation du groupe autour de z (couché sur le flanc).
@@ -198,5 +219,5 @@ export function rigAnimal(group, species) {
     const side = sink.roll * Math.min(1, Math.abs(Math.sin(roll)) / Math.sin(ROLL));
     return Math.max(posed, side);
   }
-  return { pose, lift };
+  return { pose, lift, curled };
 }
