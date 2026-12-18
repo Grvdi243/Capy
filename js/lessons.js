@@ -13,7 +13,7 @@ export const COURSES = {
         id: "lin-saludos", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Le matin, Mbayo passe chez Abi avant d'aller au travail.",
           lines: [
             { who: "mbayo", t: "Mbote, Abi !", tr: "Bonjour, Abi !" },
@@ -49,7 +49,7 @@ export const COURSES = {
         id: "lin-zala", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Mbayo attend Abi au marché ; il l'appelle, elle n'est pas là.",
           lines: [
             { who: "mbayo", t: "Allo, Abi ? Ozali wapi ?", tr: "Allô, Abi ? Où es-tu ?" },
@@ -83,7 +83,7 @@ export const COURSES = {
         id: "lin-te", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Mbayo cherche son ami Yannick chez Abi.",
           lines: [
             { who: "mbayo", t: "Mbote, Abi. Yannick azali awa ?", tr: "Bonjour, Abi. Yannick est ici ?" },
@@ -117,7 +117,7 @@ export const COURSES = {
         id: "lin-preguntas", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Au marché, Abi achète des bananes plantains à Mbayo.",
           lines: [
             { who: "abi", t: "Mbote, tata. Oyo ezali nini ?", tr: "Bonjour, monsieur. Qu'est-ce que c'est ?" },
@@ -151,7 +151,7 @@ export const COURSES = {
         id: "lin-linga", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Le soir, Abi demande à Mbayo ce qu'il veut manger.",
           lines: [
             { who: "abi", t: "Olingi kolia nini ?", tr: "Qu'est-ce que tu veux manger ?" },
@@ -184,7 +184,7 @@ export const COURSES = {
         id: "lin-zala-na", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Mbayo rentre du travail ; Abi l'accueille.",
           lines: [
             { who: "abi", t: "Ozali na nzala ?", tr: "Tu as faim ?" },
@@ -218,7 +218,7 @@ export const COURSES = {
         id: "lin-ko", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Abi attend Mbayo depuis longtemps ; elle l'appelle.",
           lines: [
             { who: "abi", t: "Ozali kosala nini ?", tr: "Qu'est-ce que tu fais ?" },
@@ -251,7 +251,7 @@ export const COURSES = {
         id: "lin-na-ngai", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Abi montre une photo de sa famille à Mbayo.",
           lines: [
             { who: "abi", t: "Tala, oyo libota na ngai.", tr: "Regarde, c'est ma famille." },
@@ -285,7 +285,7 @@ export const COURSES = {
         id: "lin-imperativo", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Mbayo arrive chez Abi après une longue marche.",
           lines: [
             { who: "abi", t: "Yaka awa, vanda.", tr: "Viens ici, assieds-toi." },
@@ -318,7 +318,7 @@ export const COURSES = {
         id: "lin-futuro", verified: true,
         // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 18/12/2026
           where: "Le soir, Mbayo s'en va ; ils prévoient de se revoir.",
           lines: [
             { who: "mbayo", t: "Nakokende sikoyo.", tr: "Je vais partir maintenant." },

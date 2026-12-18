@@ -68,7 +68,7 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - **Voix actuelles** (formule Creator depuis le 18/12/2026, choix de Glady) : Mbayo et Abi pour le lingala (`eleven_v4`, tirés au hasard à chaque écoute), Matilda pour l'espagnol. Son retouché par voix (`tools/clean_audio.mjs`).
   - Marche à suivre : changer `VOICES` dans `js/voice.js`, puis lancer `node tools/gen_audio.mjs --redo-all`.
 - ✅ **Voix dans la théorie** : l'écran d'explication fait entendre les mots du mot à mot et la phrase entière.
-- ✅ **Mini-scènes Mbayo ↔ Abi** (`docs/superpowers/specs/2026-12-18-scenes-design.md`) : un court dialogue en situation par leçon de lingala, après les cartes « Nouveau ». Les 10 scènes sont écrites, **en attente de relecture par Glady** (`design/apercu-scenes.html`, puis `verified: true`).
+- ✅ **Mini-scènes Mbayo ↔ Abi** (`docs/superpowers/specs/2026-12-18-scenes-design.md`) : un court dialogue en situation par leçon de lingala, après les cartes « Nouveau ». Les 10 scènes sont écrites et **relues par Glady (18/12/2026)** : visibles dans les leçons. Nouvelle scène : `verified: false`, relecture sur `design/apercu-scenes.html`, puis `verified: true`.
 - **Plus tard** : scènes en espagnol (il faudrait une 2e voix espagnole) ; exercice « complète la réplique d'Abi ».
 - **Piste** : cloner la voix d'un vrai locuteur lingala (avec son accord ; la formule Creator le permet).
 - **À rediscuter** : des voix dans le duel, aujourd'hui volontairement absentes (deux téléphones côte à côte, un point par seconde). Le duel a désormais des bruitages courts (`js/sfx.js`).
