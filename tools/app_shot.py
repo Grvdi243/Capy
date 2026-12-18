@@ -1,6 +1,6 @@
 # Se connecter à l'app locale avec un compte de test de Claude (tools/test_accounts.mjs) et prendre
 # une capture au format iPhone, pour vérifier un changement à l'écran.
-#   python tools/app_shot.py [--as a|b] [--menu] [--wait 3] [--out capture.png] [--url http://127.0.0.1:5173/Capy/]
+#   python tools/app_shot.py [--as a|b|c] [--menu] [--wait 3] [--out capture.png] [--url http://127.0.0.1:5173/Capy/]
 # Le serveur local doit tourner (npm run dev). Demande Playwright pour Python (pip install playwright).
 import argparse, pathlib, re, sys
 from playwright.sync_api import sync_playwright
@@ -13,7 +13,7 @@ for line in (root / ".env").read_text(encoding="utf-8").splitlines():
         env[k.strip()] = v.strip()
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--as", dest="who", choices=["a", "b"], default="a")
+ap.add_argument("--as", dest="who", choices=["a", "b", "c"], default="a")
 ap.add_argument("--menu", action="store_true", help="ouvrir le menu latéral avant la capture")
 ap.add_argument("--wait", type=float, default=3, help="secondes d'attente avant la capture")
 ap.add_argument("--out", default="capture.png")

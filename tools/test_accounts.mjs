@@ -1,6 +1,6 @@
 // Comptes de test de Claude, pour se connecter à l'app et vérifier ses changements à l'écran.
 // `node tools/test_accounts.mjs` : crée une fois deux comptes reliés (A apprend l'espagnol, B le lingala,
-// chacun avec un animal) et écrit leurs identifiants dans .env (ignoré par git) :
+// chacun avec un animal), puis un compte C seul (CAPY_TEST_C_EMAIL) et écrit leurs identifiants dans .env (ignoré par git) :
 //   CAPY_TEST_A_EMAIL, CAPY_TEST_B_EMAIL, CAPY_TEST_PASSWORD
 // Déjà présents dans .env : vérifie seulement qu'on peut encore se connecter.
 // Ce sont de vrais comptes du projet Supabase (Authentication → Users) : à garder, pas à supprimer.
@@ -37,11 +37,21 @@ function rpcAs(token) {
   };
 }
 
+// Compte C, seul (mode solo) : inscrit, sans animal ni lien, pour voir le parcours d'un nouveau venu
+if (env.CAPY_TEST_PASSWORD && !env.CAPY_TEST_C_EMAIL) {
+  const email = "claude.capy.test.c@example.com";
+  const C = rpcAs(await auth("signup", email, env.CAPY_TEST_PASSWORD));
+  await C("register", { p_name: "Solo", p_learning: "espagnol" });
+  appendFileSync(ENV, `CAPY_TEST_C_EMAIL=${email}\n`);
+  env.CAPY_TEST_C_EMAIL = email;
+  console.log(`Créé : ${email} (seul, sans animal)`);
+}
+
 if (env.CAPY_TEST_A_EMAIL && env.CAPY_TEST_PASSWORD) {
-  for (const email of [env.CAPY_TEST_A_EMAIL, env.CAPY_TEST_B_EMAIL]) {
+  for (const email of [env.CAPY_TEST_A_EMAIL, env.CAPY_TEST_B_EMAIL, env.CAPY_TEST_C_EMAIL].filter(Boolean)) {
     const rpc = rpcAs(await auth("token?grant_type=password", email, env.CAPY_TEST_PASSWORD));
     const s = await rpc("get_state");
-    if (!s.my_pet?.name) await rpc("name_pet", { p_name: email.includes(".a@") ? "Biscuit" : "Mango" }).catch(() => {});
+    if (s.my_pet && !s.my_pet.name) await rpc("name_pet", { p_name: email.includes(".a@") ? "Biscuit" : "Mango" }).catch(() => {});
     console.log(`${email} : connexion ok (${s.me?.name}, ${s.me?.coins} pièces)`);
   }
   process.exit(0);

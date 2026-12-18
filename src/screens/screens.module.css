@@ -49,13 +49,7 @@
 .species { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .speciesBtn { padding: 12px 6px; font-size: 1rem; }
 
-/* ---------- Attente ---------- */
-.gift { display: grid; place-items: center; }
-.giftBubble {
-  width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--sun); border: var(--border); box-shadow: var(--shadow-lg); color: var(--on-sun);
-  transform: rotate(-6deg);
-}
+/* ---------- Attente (points animés de la vue Inviter) ---------- */
 .dots { display: inline-flex; gap: 4px; }
 .dots span { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: hop 1.2s ease-in-out infinite; }
 .dots span:nth-child(2) { animation-delay: .15s; }
