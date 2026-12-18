@@ -143,11 +143,11 @@ function mudMap() {
  * @param {HTMLElement} container
  * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
  *           decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
- *           roam?: boolean, onAway?: (away: boolean) => void, stranger?: boolean, memory?: string }} [options]
+ *           roam?: boolean, onAway?: (away: boolean) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean }} [options]
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
  * memory : clé de sa mémoire (MEMORY) : il reprend ce qu'il faisait dans le cadre précédent.
  */
-export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false, memory = null } = {}) {
+export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -160,13 +160,30 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const target = new THREE.Vector3(0, 0.55, 0);
   const viewDir = new THREE.Vector3(0, 3.5, 7.5).normalize();
 
-  scene.add(new THREE.HemisphereLight(0xfff8ec, 0xc89271, 1.55));
+  const ambient = new THREE.HemisphereLight(0xfff8ec, 0xc89271, 1.55);
+  scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xfff4df, 1.65);
   sun.position.set(3, 5, 4);
   scene.add(sun);
   const rim = new THREE.DirectionalLight(0xffdc9a, 1.35);
   rim.position.set(-3, 1, -5);
   scene.add(rim);
+
+  let night = false, nextLightCheck = 0;
+  function lightRoom(dark) {
+    night = dark;
+    const outside = dark && shownSpecies !== "chat";
+    ambient.color.setHex(outside ? 0x94bbef : 0xfff8ec);
+    ambient.groundColor.setHex(outside ? 0x8c7081 : 0xc89271);
+    sun.color.setHex(outside ? 0xf2d6ae : dark ? 0xffdbac : 0xfff4df);
+    sun.intensity = outside ? 1.12 : 1.65;
+    rim.color.setHex(dark ? 0x94dfff : 0xffdc9a);
+    if (scene.fog) scene.fog.color.setHex(outside ? 0x26476a : habitat.userData.fog.color);
+    renderer.domElement.style.background = outside
+      ? "radial-gradient(circle at 28% 7%, #fff8cc 0 11px, #fff4bc30 12px 19px, transparent 20px), linear-gradient(#142e54, #60869e)"
+      : "";
+    habitat.userData.setNight(dark);
+  }
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(2.35, 2.35),
@@ -185,7 +202,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let walkMap = null;    // où il peut marcher (js/behavior.js)
   let rig = null;        // squelette de l'animal (js/rig.js)
   let petModel = null;   // le modèle articulé (son échelle sert à relever l'animal : rig.lift)
-  let mouth = null;      // bout du museau au repos (repère du modèle) : où il tient un jouet
+  const mouth = new THREE.Vector3(); // position du museau dans le repère de la tête
   let habitat = null;    // lieu de vie affiché
   let heightAt = null;   // hauteur du décor en (x, z), mise en cache
   let shownSpecies = null;
@@ -210,12 +227,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     // Brume d'horizon propre au lieu (null dans le salon) : ce qui est loin pâlit
     const f = hab.userData.fog;
     scene.fog = f ? new THREE.Fog(f.color, f.near, f.far) : null;
+    lightRoom(nightAt());
     floorY = groundAt(habitat, 0, PET_Z);
     pet = new THREE.Group();
     pet.add(animal);
     rig = animalRig;
     petModel = animal;
-    mouth = snoutOf(animal);
+    const tip = snoutOf(animal);
+    mouth.set(0, tip?.y ?? .5, tip?.z ?? .9);
+    if (rig) rig.head.worldToLocal(animal.localToWorld(mouth));
     pet.position.set(0, floorY, PET_Z);
     pet.rotation.y = FACING;
     pet.rotation.order = "YXZ"; // cap, puis inclinaison propre (accroché au rideau), puis roulis
@@ -679,7 +699,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   function nextAction(t) {
     if (urgency) return urgentAct(t);
     const from = { x: pet.position.x, z: pet.position.z };
-    const night = isNight();
+    const night = nightAt();
     const kind = walkMap ? chooseAction(mood, { hasToys: toys.length > 0, calm, canRoam: roam, energy, night }) : "idle";
     if (kind === "roam") { // il part d'un côté du cadre ; il disparaît une fois sorti
       const to = offstage(Math.random() < 0.5 ? -1 : 1);
@@ -1125,6 +1145,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const loop = () => {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
+    if (habitat && t >= nextLightCheck) {
+      nextLightCheck = t + 15;
+      const dark = nightAt();
+      if (dark !== night) lightRoom(dark);
+    }
     if (!calm) habitat?.userData.tick?.(t);
     rain?.tick(dt, target.x, floorY);
     if (pet && wasps) wasps.tick(dt, t, pet.position.x, floorY, pet.position.z);
@@ -1521,12 +1546,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (toy.carried && pet) {        // dans la gueule de l'animal, au bout du museau (pas dans sa tête)
         // le jouet (posé par sa base) est centré à hauteur de gueule, à moitié devant le museau
         const sz = toy.size ?? (toy.size = new THREE.Box3().setFromObject(toy.obj).getSize(new THREE.Vector3()));
-        const ahead = (mouth?.z ?? 0.9) * pet.scale.z + Math.max(sz.x, sz.z) * CARRY_SCALE * 0.35;
-        toy.obj.position.set(
-          pet.position.x + Math.sin(heading) * ahead,
-          pet.position.y + (mouth?.y ?? 0.5) * pet.scale.y - sz.y * CARRY_SCALE * 0.5,
-          pet.position.z + Math.cos(heading) * ahead,
-        );
+        const ahead = Math.max(sz.x, sz.z) * CARRY_SCALE * 0.35;
+        const anchor = rig?.head ?? petModel;
+        const pos = toy.obj.position.copy(mouth);
+        world.worldToLocal(anchor.localToWorld(pos));
+        pos.x += Math.sin(heading) * ahead;
+        pos.y -= sz.y * CARRY_SCALE * 0.5;
+        pos.z += Math.cos(heading) * ahead;
         toy.obj.rotation.set(0, heading, 0);
         toy.pivot.rotation.x = 0;
         toy.obj.scale.setScalar(CARRY_SCALE);

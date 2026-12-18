@@ -9,8 +9,8 @@
 //                                  └─ poitrine ┬─ patte avant gauche / droite
 //                                              └─ tête (pivot au cou)
 //  Repère du modèle : face vers +z, y vers le haut, x sur le côté.
-//  API : rigAnimal(group, species) → { pose(p) } ou null (modèle sans maillage)
-//        p = { lie, sit, sleep, walk, phase, headYaw, headPitch, tail } (voir pose)
+//  API : rigAnimal(group, species) → { pose, lift, curled, head } ou null (modèle sans maillage)
+//        p = { lie, sit, sleep, walk, phase, headYaw, headPitch, headRoll, breath, tail }
 // ============================================================
 import * as THREE from "three";
 
@@ -223,5 +223,5 @@ export function rigAnimal(group, species) {
     const side = sink.roll * Math.min(1, Math.abs(Math.sin(roll)) / Math.sin(ROLL));
     return Math.max(posed, side);
   }
-  return { pose, lift, curled };
+  return { pose, lift, curled, head };
 }

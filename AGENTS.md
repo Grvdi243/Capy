@@ -8,4 +8,6 @@ La connexion passe en deux colonnes à partir de 860 × 540 px. Vérifier aussi 
 
 Les trois animaux utilisent le squelette procédural de js/rig.js. js/animals.js pilote la démarche, la respiration, les sauts et la lumière. Les décors animés passent par userData.tick dans js/rooms.js, désactivé en mouvement réduit. Utiliser scenery pour exclure les objets décoratifs des interactions. Vérifier les trois lieux sur /Capy/design/apercu-lieux.html avec le serveur Vite.
 
+L’éclairage suit isNight (22 h à 7 h locales) et se recale en cours de session. Dans l’aperçu des lieux, ajouter ?nuit=1 ou ?nuit=0 pour comparer les ambiances. La teinte nocturne ne doit pas modifier les textures partagées. Le point de prise des jouets est exprimé dans le repère de la tête.
+
 Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels pour une vérification visuelle.

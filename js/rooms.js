@@ -200,17 +200,20 @@ const DRAW = {
     pagneDot(c, 73, 94, 20, [TOMATO, CARD, INK]);
   },
   // Fenêtre : cadre d'encre, coucher de soleil, croisillons
-  window(c, w, h) {
+  window(c, w, h, _rnd, night = false) {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, SKY_TOP); g.addColorStop(1, SKY_BOTTOM);
+    g.addColorStop(0, night ? "#102943" : SKY_TOP); g.addColorStop(1, night ? "#477594" : SKY_BOTTOM);
     c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.beginPath(); c.arc(w * 0.66, h * 0.62, w * 0.18, 0, Math.PI * 2); c.fillStyle = "#fde4b4"; c.fill();
+    c.beginPath(); c.arc(w * 0.66, h * 0.62, w * 0.18, 0, Math.PI * 2); c.fillStyle = night ? "#ffffff22" : "#fde4b4"; c.fill();
     c.beginPath(); c.arc(w * 0.66, h * 0.62, w * 0.11, 0, Math.PI * 2); c.fillStyle = "#fff3d6"; c.fill();
+    if (night) {
+      for (let i=0; i<24; i++) c.fillRect((73*i)%w, (37*i)%165, 3, 3);
+    }
     for (let i=0; i<7; i++) {
       const x = i*40, y = 206 + 20*Math.cos(i*4);
-      c.fillStyle = i%2 ? "#cf8057" : "#b9664b"; c.fillRect(x, y, 40, 110);
+      c.fillStyle = night ? "#28354b" : i%2 ? "#cf8057" : "#b9664b"; c.fillRect(x, y, 40, 110);
       c.fillStyle = "#804736"; c.fillRect(x, y-5, 40, 6); c.fillRect(x+5,y-17,8,14);
-      c.fillStyle = CARD;
+      c.fillStyle = night ? "#ffd578" : CARD;
       for (let j=0; j<3; j++) c.fillRect(x+14, y+9+j*24, 11, 13);
     }
     c.fillStyle = CARD; c.fillRect(w / 2 - 6, 0, 12, h); c.fillRect(0, h * 0.45 - 6, w, 12);
@@ -242,6 +245,12 @@ const DRAW = {
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.fillStyle = "rgba(196, 140, 80, .35)"; // ombre des croisillons de la fenêtre
     c.fillRect(w / 2 - 5, 0, 10, h); c.fillRect(0, h * 0.45 - 5, w, 10);
+  },
+  firefly(c, w, h) {
+    const glow = c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+    glow.addColorStop(0, CARD); glow.addColorStop(.21, "#fff599");
+    glow.addColorStop(.32, "#ffd74880"); glow.addColorStop(1, "#ffc32a00");
+    c.fillStyle = glow; c.fillRect(0,0,w,h);
   },
   contact(c, w, h) {
     const grad = c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
@@ -730,6 +739,7 @@ const BUILD = {
       return wing;
     });
     g.add(scenery(butterfly));
+    g.userData.butterfly = butterfly;
     g.userData.tick = t => {
       const a = t * .57;
       flowers.position.x = .024 * Math.sin(t * 1.8);
@@ -819,12 +829,60 @@ const BUILD = {
 
 const FOGS = { chien: FOG, capybara: FOG, chat: null }; // le salon est fermé : pas de brume
 
+// Un seul lot de points pour toute la berge ou le jardin.
+function fireflies(g) {
+  const positions = new THREE.Float32BufferAttribute(new Float32Array(24 * 3), 3);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", positions);
+  const lights = new THREE.Points(geometry, new THREE.PointsMaterial({
+    size: .38, map: tex("firefly", 64, 64, false), transparent: true, depthWrite: false,
+  }));
+  lights.frustumCulled = false;
+  g.add(scenery(lights));
+  const drift = t => {
+    for (let i = 0; i < positions.count; i++) {
+      const a = i * 2.4 + t * .63;
+      positions.setXYZ(i, (i * 3.71) % 12 - 6 + .42*Math.cos(a),
+        .84 + .57*Math.sin(a*1.35) + .18*Math.cos(3*a), -4 + (i*1.71)%3 + .33*Math.sin(a));
+    }
+    positions.needsUpdate = true;
+  };
+  drift(0);
+  return { lights, drift };
+}
+
 export function createRoom(species) {
   const g = new THREE.Group();
   const sp = BUILD[species] ? species : "capybara";
   BUILD[sp](g);
   g.userData.room = species;
   g.userData.fog = FOGS[sp];
+  // Les matériaux appartiennent à cette pièce. Les textures, elles, sont en cache commun.
+  const original = new Map();
+  g.traverse(o => {
+    const m = o.material;
+    if (m?.isMeshBasicMaterial && !original.has(m)) original.set(m, m.color.clone());
+  });
+  let swarm;
+  const animate = g.userData.tick;
+  g.userData.tick = t => {
+    animate(t);
+    if (swarm?.lights.visible) swarm.drift(t);
+  };
+  g.userData.setNight = night => {
+    if (sp !== "chat" && night) swarm ??= fireflies(g);
+    if (swarm) swarm.lights.visible = night;
+    if (g.userData.butterfly) g.userData.butterfly.visible = !night;
+    const tint = new THREE.Color(sp === "chat" ? 0xf2bc90 : 0x7393cc);
+    for (const [m, color] of original) {
+      if (sp === "chat" && (m.map === textures.get("window") || m.map === textures.get("moon"))) {
+        m.map = night ? canvasTexture("moon", 256, 290, (c,w,h) => DRAW.window(c,w,h,null,true), false) : textures.get("window");
+        continue;
+      }
+      m.color.copy(color);
+      if (night) m.color.multiply(tint);
+    }
+  };
   return g;
 }
 
