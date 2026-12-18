@@ -1,5 +1,6 @@
 // Composants de base, partagés par tous les écrans
 import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
+import { CapyLogo } from './Logo'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, MessageCircleHeart, MessageCircleOff, Volume2, VolumeX, X } from 'lucide-react'
@@ -29,7 +30,7 @@ export function Screen({ children, className }: { children: ReactNode; className
 export const Spacer = () => <div className={s.spacer} />
 
 export function Brand() {
-  return <span className={s.brand}>Ca<span>py</span></span>
+  return <CapyLogo className={s.brand} />
 }
 
 export function LangSwitch() {

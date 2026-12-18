@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capy : pistes de logo</title>
+<!-- Aperçu seulement : la police retenue sera auto-hébergée (Fontsource) dans l'app. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=DynaPuff:wght@600;700&family=Fredoka:wght@600;700&family=Grandstander:wght@700;800&family=Sniglet:wght@800&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#f4ecdc; --paper-deep:#eadfc8; --ink:#1c2a22; --soft:#4f5c54; --c:#1f5a44; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.4 system-ui, sans-serif; padding:28px; }
+  h1 { font:400 26px 'Young Serif', serif; margin:0 0 4px; }
+  p.lead { margin:0 0 18px; color:var(--soft); }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:22px; }
+  .bar span { color:var(--soft); margin-right:4px; }
+  .bar button { font:inherit; border:2px solid var(--ink); border-radius:999px; padding:6px 14px 6px 8px; background:#fffaf0; display:flex; gap:8px; align-items:center; cursor:pointer; box-shadow:2px 2px 0 var(--ink); }
+  .bar button[aria-pressed=true] { background:var(--ink); color:var(--paper); }
+  .bar i { width:18px; height:18px; border-radius:50%; border:2px solid var(--ink); display:inline-block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:18px; }
+  .card { background:#fffaf0; border:2px solid var(--ink); border-radius:18px; box-shadow:4px 4px 0 var(--ink); overflow:hidden; }
+  .card header { display:flex; justify-content:space-between; padding:10px 14px; border-bottom:2px solid var(--ink); font-weight:600; }
+  .card header small { color:var(--soft); font-weight:400; }
+  .big { height:150px; display:grid; place-items:center; font-size:84px; line-height:1; color:var(--c); background:var(--paper); }
+  .ctx { display:flex; gap:10px; padding:12px; align-items:center; }
+  .top { flex:1; display:flex; align-items:center; gap:10px; background:var(--paper); border:2px solid var(--ink); border-radius:12px; padding:8px 12px; }
+  .top b { width:26px; height:26px; border-radius:8px; border:2px solid var(--ink); }
+  .top .w { font-size:26px; line-height:1; color:var(--c); }
+  .chip { width:64px; height:64px; border-radius:16px; display:grid; place-items:center; background:var(--c); color:var(--paper); font-size:30px; border:2px solid var(--ink); }
+  .old .big { opacity:.9; }
+</style>
+</head>
+<body>
+<h1>Capy : pistes de logo</h1>
+<p class="lead">Polices rondes, un seul ton. Choisis une police et une couleur ; en bas de chaque carte, le logo en haut d'écran et en icône.</p>
+
+<div class="bar" id="colors"><span>Couleur</span></div>
+<div class="bar" id="cases"><span>Écriture</span></div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+const FONTS = [
+  { id: 'A', name: 'Fredoka', css: "'Fredoka'", w: 600, note: 'rond, net, très lisible' },
+  { id: 'B', name: 'DynaPuff', css: "'DynaPuff'", w: 600, note: 'gonflé, le plus mignon' },
+  { id: 'C', name: 'Baloo 2', css: "'Baloo 2'", w: 800, note: 'dodu, chaleureux' },
+  { id: 'D', name: 'Sniglet', css: "'Sniglet'", w: 800, note: 'bonbon, très doux' },
+  { id: 'E', name: 'Grandstander', css: "'Grandstander'", w: 800, note: 'enfantin, joueur' },
+  { id: 'old', name: 'Actuel (Young Serif)', css: "'Young Serif'", w: 400, note: 'pour comparer' },
+]
+const COLORS = [
+  { name: 'Vert forêt', v: '#1f5a44', note: 'suit le thème' },
+  { name: 'Brun capybara', v: '#7b4a2b' },
+  { name: 'Tomate', v: '#d9472f' },
+  { name: 'Encre', v: '#1c2a22' },
+]
+const CASES = [['Capy', 'Capy'], ['capy', 'capy']]
+const params = new URLSearchParams(location.search)
+let color = Number(params.get('c') ?? 0), word = params.get('mot') ?? 'Capy'
+
+const el = (tag, props = {}, kids = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
+
+function bar(id, items, isOn, pick) {
+  const box = document.getElementById(id); box.querySelectorAll('button').forEach(b => b.remove())
+  items.forEach((it, i) => {
+    const b = el('button', { onclick: () => { pick(i); render() } })
+    b.setAttribute('aria-pressed', isOn(i))
+    if (it.v) b.append(el('i', { style: `background:${it.v}` }))
+    b.append(it.label)
+    box.append(b)
+  })
+}
+
+function render() {
+  document.documentElement.style.setProperty('--c', COLORS[color].v)
+  bar('colors', COLORS.map(c => ({ v: c.v, label: c.name })), i => i === color, i => (color = i))
+  bar('cases', CASES.map(c => ({ label: c[1] })), i => CASES[i][0] === word, i => (word = CASES[i][0]))
+  const grid = document.getElementById('grid'); grid.textContent = ''
+  for (const f of FONTS) {
+    const font = `font-family:${f.css};font-weight:${f.w}`
+    grid.append(el('section', { className: 'card' + (f.id === 'old' ? ' old' : '') }, [
+      el('header', {}, [el('span', { textContent: (f.id === 'old' ? '' : f.id + ' · ') + f.name }), el('small', { textContent: f.note })]),
+      el('div', { className: 'big', style: font, textContent: word }),
+      el('div', { className: 'ctx' }, [
+        el('div', { className: 'top' }, [el('b'), el('span', { className: 'w', style: font, textContent: word })]),
+        el('div', { className: 'chip', style: font, textContent: word.slice(0, 1) }),
+      ]),
+    ]))
+  }
+}
+render()
+</script>
+</body>
+</html>
