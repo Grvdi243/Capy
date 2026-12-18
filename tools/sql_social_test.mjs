@@ -7,9 +7,10 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 
-const ROOT = new URL("../supabase/", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1");
+const ROOT = fileURLToPath(new URL("../supabase/", import.meta.url));
 const db = new PGlite();
 const A = "11111111-1111-1111-1111-111111111111", B = "22222222-2222-2222-2222-222222222222";
 
@@ -40,8 +41,8 @@ before(async () => {
   await as(B, "select public.register('Christina', 'lingala')");
   const code = (await as(A, "select public.create_pair()")).pair.code;
   await as(B, "select public.join_pair($1)", [code]);
-  await as(A, "select public.choose_pet('chat')");
-  await as(B, "select public.choose_pet('capybara')");
+  await as(A, "select public.choose_pet('capybara')");
+  await as(B, "select public.choose_pet('chat')");
 });
 
 test("jetons : un par leçon toutes les 12 h, réserve de 3 ; bouclier", async () => {

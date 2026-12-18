@@ -56,8 +56,8 @@ before(async () => {
   await as(B, "select public.register('Christina', 'lingala')");
   const code = (await as(A, "select public.create_pair()")).pair.code;
   await as(B, "select public.join_pair($1)", [code]);
-  await as(A, "select public.choose_pet('chat')");      // le chat de Christina
-  await as(B, "select public.choose_pet('capybara')");  // le capybara de Glady
+  await as(A, "select public.choose_pet('capybara')");      // (choisi pour soi depuis 020) le capybara de Glady
+  await as(B, "select public.choose_pet('chat')");  // le chat de Christina
   await db.query(`update public.pets set name = 'Biscuit' where owner_id = '${B}'`);
   await db.query("update public.profiles set tz = 'UTC'");
   await as(A, "select public.save_push('https://push.example/a', 'p', 'a', 'fr', 'UTC')");
