@@ -10,8 +10,14 @@
 --  Le secret est dédié au cron (pas la clé secrète de Supabase) : s'il fuit, il ne permet que de
 --  déclencher un passage (qui n'envoie que ce qui est dû).
 --
+--  ⚠️ Remplacer TOUT le texte <la valeur…> (chevrons compris), sans espace ni retour à la ligne : un
+--  secret qui ne correspond pas fait répondre la fonction 401 « refusé » et AUCUNE notification ne part
+--  (panne du 18/12/2026). Corriger : select vault.update_secret(
+--    (select id from vault.secrets where name = 'capy_cron_secret'), '<la valeur de CRON_SECRET>');
+--
 --  Vérifier : select * from cron.job_run_details order by start_time desc limit 5;
---             select status_code, content from net._http_response order by created desc limit 5;
+--             select status_code, content, error_msg from net._http_response order by created desc limit 5;
+--             (attendu : 200 et {"due":…,"sent":…} ; 401 « refusé » = secret du Vault ≠ CRON_SECRET)
 --  Arrêter :  select cron.unschedule('capy-notify');
 -- ============================================================
 create extension if not exists pg_cron;
@@ -29,7 +35,9 @@ select cron.schedule(
       'Content-Type', 'application/json',
       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'capy_cron_secret')
     ),
-    body    := '{"kind": "tick"}'::jsonb
+    body    := '{"kind": "tick"}'::jsonb,
+    -- 5 s par défaut : trop court pour un démarrage à froid de la fonction (le cron abandonnait sans réponse)
+    timeout_milliseconds := 30000
   );
   $$
 );
