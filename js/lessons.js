@@ -99,8 +99,8 @@ export const COURSES = {
         items: [
           { t: "Nayebi", tr: "Je sais" },
           { t: "Nayebi te", tr: "Je ne sais pas" },
-          { t: "Nayoki", tr: "Je comprends" },
-          { t: "Nayoki te", tr: "Je ne comprends pas" },
+          { t: "Nayoki", tr: "J'ai compris" },
+          { t: "Nayoki te", tr: "Je n'ai pas compris" },
           { t: "Nazali malamu te", tr: "Je ne vais pas bien" },
           { t: "Ezali malamu te", tr: "Ce n'est pas bien" },
           { t: "Azali awa te", tr: "Il / elle n'est pas ici" },
@@ -310,7 +310,7 @@ export const COURSES = {
           { t: "Okoki koloba malembe ?", tr: "Tu peux parler plus lentement ?" },
         ],
         drills: [
-          { q: "Demande : écoute-moi !", a: "Yoka ngai", wrong: ["Nayoki ngai", "Ngai yoka"] },
+          { q: "Demande : écoute-moi !", a: "Yoka ngai", wrong: ["Nayokaki", "Ngai yoka"] },
           { q: "Demande : viens ici !", a: "Yaka awa", wrong: ["Nayei awa", "Awa yaka"] },
         ],
       },
@@ -345,7 +345,7 @@ export const COURSES = {
         ],
         drills: [
           { q: "Pour « nous » : Nakokende", a: "Tokokende", wrong: ["Nakokende", "Okokende"] },
-          { q: "Dis « je t'attendrai »", a: "Nakozela yo", wrong: ["Nazali kozela yo", "Zela yo"] },
+          { q: "Dis « je t'attendrai »", a: "Nakozela yo", wrong: ["Nazali kozela yo", "Nakobenga yo"] },
         ],
       },
     ],
