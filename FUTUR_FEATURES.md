@@ -4,6 +4,16 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 
 ---
 
+## 🌍 Vers une vraie app publique (direction décidée le 18/12/2026)
+Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ordre :
+1. **Mode solo** (en cours de conception) : on peut s'inscrire et tout utiliser seul ; on se lie quand on veut.
+2. **Groupes jusqu'à 4** : couple, amis, famille (aujourd'hui un lien = 2 personnes).
+3. **Obligations App Store / RGPD** : supprimer son compte (chacun le sien), se délier, signaler / bloquer (mots doux), politique de confidentialité et CGU.
+4. **Relecture du contenu** : outil pour relecteurs (valider / refuser phrases et mots) + correction plus souple des réponses de l'élève.
+5. Plus tard : anti-triche côté serveur (duel, réparations), vrai service d'envoi d'emails (domaine), nouvelles langues, modèle économique (freemium ou achat unique, à trancher).
+
+---
+
 ## ✅ ⚔️ Duels : Tir à la corde
 - Défi en direct quand l'autre a l'app ouverte, mise 10/15/20 🪙, 60 s de phrases à reconstruire, le gagnant prend le pot.
 - ✅ Les deux animaux tirent à la corde sur un terrain 3D (chaque point = un coup de corde, le foulard rouge glisse vers celui qui mène, le gagnant saute de joie, le perdant finit dans la boue).
