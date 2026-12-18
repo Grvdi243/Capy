@@ -187,3 +187,53 @@
   background: var(--ink); color: var(--paper); font-size: .8rem; font-weight: 800;
 }
 .recDot { width: 9px; height: 9px; border-radius: 50%; background: var(--tomato); animation: blink 1.2s ease-in-out infinite; }
+
+/* ============================================================
+   Tailles d'écran (le format de base est le téléphone en portrait)
+   ============================================================ */
+/* Écran bas (iPhone SE…) : l'accueil tient sans défiler */
+@media (max-height: 720px) {
+  .myStage, .spyStage { min-height: 200px; }
+  .tiles { gap: 12px; }
+  .tile { padding: 10px 12px; }
+  .tileIcon { width: 36px; height: 36px; margin-bottom: 2px; }
+  .tileIcon svg { width: 22px; height: 22px; }
+  .tileTitle { font-size: 1.15rem; }
+  .stub { width: 64px; padding: 8px 0; }
+  .ticketBody { padding: 10px 10px 10px 14px; }
+  .ticketTitle { font-size: 1.2rem; }
+}
+
+/* Écran large et couché (ordinateur, iPad à l'horizontale, téléphone à l'horizontale) :
+   l'accueil passe en deux colonnes, l'animal à gauche sur toute la hauteur, la leçon et les tuiles à droite */
+@media (orientation: landscape) and (min-width: 640px) {
+  main.home {
+    display: grid; max-width: 1180px;
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+    grid-template-rows: auto repeat(4, auto) 1fr;
+    column-gap: 24px; align-content: start;
+  }
+  .home > * { grid-column: 2; }
+  .home > :first-child { grid-column: 1 / -1; }   /* barre du haut */
+  .home > .myStage { grid-column: 1; grid-row: 2 / -1; min-height: 0; }
+  .home .sectionRow { margin-top: 0; }
+  /* Mon animal agrandi et la caméra : le cadre profite de la largeur */
+  main.bigScreen, main.spyScreen { max-width: 1180px; }
+}
+/* Téléphone à l'horizontale : très peu de hauteur */
+@media (orientation: landscape) and (max-height: 500px) {
+  main.home { grid-template-columns: minmax(0, 1.2fr) minmax(260px, 1fr); column-gap: 16px; }
+  .tile { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 10px; }
+  .tileIcon { width: 34px; height: 34px; margin: 0; }
+  .tileIcon svg { width: 20px; height: 20px; }
+  .tiles { grid-template-columns: 1fr; gap: 10px; }   /* l'une sous l'autre : la colonne est étroite */
+  .tileTitle { font-size: 1.05rem; }
+  .onlineDot, .alert { top: 6px; right: 6px; width: 12px; height: 12px; }
+  .tileSub { display: none; }
+  .wideTile .tileSub, .spyTile:not(button) .tileSub { display: block; }
+  /* Mon animal agrandi : colonne de boutons resserrée */
+  .actions { gap: 6px; }
+  .actionIcon { width: 46px; height: 46px; }
+  .actionIcon svg { width: 22px; height: 22px; }
+  .bubble { font-size: .88rem; }
+}

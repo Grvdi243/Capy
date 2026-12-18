@@ -166,3 +166,27 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .drawerItem:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+
+/* ============================================================
+   Tailles d'écran (en plus du téléphone en portrait, le format de base) :
+   - iPad / ordinateur : la colonne s'élargit (plus une colonne de téléphone perdue au milieu) ;
+   - écran bas (iPhone SE, téléphone à l'horizontale) : espacements resserrés.
+   La mise en page de l'accueil en deux colonnes est dans Home.module.css.
+   ============================================================ */
+@media (min-width: 700px) {
+  .screen { max-width: 640px; padding-left: 24px; padding-right: 24px; }
+  .toast { max-width: 520px; }
+}
+@media (max-height: 720px) {
+  .screen { gap: 12px; padding-top: calc(env(safe-area-inset-top) + 10px); padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+}
+/* Téléphone à l'horizontale : la colonne prend toute la largeur, encoche comprise */
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen {
+    max-width: none;
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
+  }
+  .topbar { min-height: 44px; }
+  .btn { min-height: 48px; padding: 10px 18px; }
+}

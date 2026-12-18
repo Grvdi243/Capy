@@ -272,7 +272,7 @@ export function HomeScreen() {
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
 
   return (
-    <Screen>
+    <Screen className={s.home}>
       <TopBar coins={me.coins} />
 
       <MyPetStage />
@@ -351,7 +351,7 @@ export function SpyScreen() {
   const partner = state!.partner?.name ?? ''
   const ev = state!.partner_event // son urgence : on la voit, on ne peut rien faire (v1)
   return (
-    <Screen>
+    <Screen className={s.spyScreen}>
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (

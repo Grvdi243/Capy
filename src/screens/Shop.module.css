@@ -64,3 +64,9 @@
 }
 .locked { border: 2px dashed var(--ink-soft); color: var(--ink-soft); }
 .owned { background: var(--mint); color: var(--forest); border: var(--border); }
+
+/* Grand écran : plus d'objets par ligne */
+@media (min-width: 560px) {
+  .grid { grid-template-columns: repeat(3, 1fr); }
+  .grid3 { grid-template-columns: repeat(4, 1fr); }
+}

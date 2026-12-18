@@ -1,6 +1,8 @@
 # Se connecter à l'app locale avec un compte de test de Claude (tools/test_accounts.mjs) et prendre
 # une capture au format iPhone, pour vérifier un changement à l'écran.
 #   python tools/app_shot.py [--as a|b|c] [--menu] [--wait 3] [--out capture.png] [--url http://127.0.0.1:5173/Capy/]
+#   --size 375x667 : taille de l'écran (défaut : iPhone 14, 390x844) ; --click "Boutique" : ouvre un écran avant
+#   la capture (texte d'un bouton, expression régulière ; répétable : un clic après l'autre)
 # Le serveur local doit tourner (npm run dev). Demande Playwright pour Python (pip install playwright).
 import argparse, pathlib, re, sys
 from playwright.sync_api import sync_playwright
@@ -18,6 +20,8 @@ ap.add_argument("--menu", action="store_true", help="ouvrir le menu latéral ava
 ap.add_argument("--wait", type=float, default=3, help="secondes d'attente avant la capture")
 ap.add_argument("--out", default="capture.png")
 ap.add_argument("--theme", choices=["carnet", "rose", "argile"], help="thème de couleur (localStorage.theme)")
+ap.add_argument("--size", default="390x844", help="largeur x hauteur de l'écran, ex. 768x1024")
+ap.add_argument("--click", action="append", default=[], help="bouton à toucher avant la capture (regex, répétable)")
 ap.add_argument("--url", default="http://127.0.0.1:5173/Capy/")
 a = ap.parse_args()
 
@@ -26,11 +30,12 @@ password = env.get("CAPY_TEST_PASSWORD")
 if not email or not password:
     sys.exit("Pas de compte de test dans .env : lancer d'abord node tools/test_accounts.mjs")
 
+W, H = (int(n) for n in a.size.lower().split("x"))
 MENU = re.compile(r"^Men[uú]$")  # « Menú » : l'interface est en espagnol pour qui apprend le lingala (compte B)
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
-    context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="fr-FR", permissions=["notifications"])
+    context = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, locale="fr-FR", permissions=["notifications"])
     if a.theme:
         context.add_init_script(f"localStorage.setItem('theme', '{a.theme}')")
     page = context.new_page()
@@ -49,6 +54,9 @@ with sync_playwright() as p:
             break
         backdrop.first.click(position={"x": 20, "y": 20})
         page.wait_for_timeout(600)
+    for name in a.click:
+        page.get_by_role("button", name=re.compile(name, re.I)).first.click()
+        page.wait_for_timeout(1200)
     if a.menu:
         page.get_by_role("button", name=MENU).click()
     page.wait_for_timeout(a.wait * 1000)

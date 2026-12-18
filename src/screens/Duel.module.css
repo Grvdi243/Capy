@@ -56,3 +56,9 @@
   padding: 8px 16px; border-radius: var(--radius-m); border: var(--border); box-shadow: var(--shadow);
   background: var(--mint); font-weight: 800;
 }
+
+/* Téléphone à l'horizontale : le terrain garde de la place pour les questions */
+@media (orientation: landscape) and (max-height: 500px) {
+  .arena { height: 38dvh; min-height: 130px; }
+  .sideScore { font-size: 1.8rem; }
+}
