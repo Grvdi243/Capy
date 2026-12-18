@@ -76,13 +76,16 @@ test("fuseau : un nom valide est gardé, un faux ignoré", async () => {
   await as(A, "select public.set_tz('Europe/Brussels')");
 });
 
-test("014, 015 : l'averse pour le capybara, le rideau pour le chat", async () => {
+test("014 à 016 : averse (capybara), rideau (chat), guêpes (chien)", async () => {
   await db.exec(readFileSync(ROOT + "migrations/014_urgence_averse.sql", "utf8"));
   assert.deepEqual(await one(`select public._event_kinds('capybara', false, 0)`), ["rain"]);
   assert.deepEqual(await one(`select public._event_kinds('chat', true, 5)`), []);
   await db.exec(readFileSync(ROOT + "migrations/015_urgence_rideau.sql", "utf8"));
   assert.deepEqual(await one(`select public._event_kinds('chat', true, 5)`), ["curtain"]);
   assert.deepEqual(await one(`select public._event_kinds('chien', true, 5)`), []);
+  await db.exec(readFileSync(ROOT + "migrations/016_urgence_guepes.sql", "utf8"));
+  assert.deepEqual(await one(`select public._event_kinds('chien', true, 5)`), ["wasps"]);
+  assert.deepEqual(await one(`select public._event_kinds('capybara', true, 5)`), ["rain"]);
   // la suite repart de 013 : aucune urgence mise en scène
   await db.exec(`create or replace function public._event_kinds(p_species text, p_has_toy boolean, p_lessons int)
                    returns text[] language sql immutable as $$ select array[]::text[] $$;`);

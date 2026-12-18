@@ -29,6 +29,8 @@
 //  il court s'abriter dessous et s'ébroue, puis onDone() prévient l'écran (qui règle l'urgence côté
 //  serveur) ; il reste à l'abri tant que la pluie dure. « curtain » = le chat coincé en haut du rideau du
 //  salon (PERCH) : on glisse le coussin (fourni) sous lui, il saute dessus, puis onDone().
+//  « wasps » = des guêpes tournent autour du chien : on les tape une par une (js/urgences.js
+//  createWasps) ; la dernière partie, il est soulagé, puis onDone().
 //  Chez l'autre (stranger) : on regarde seulement.
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
@@ -42,7 +44,7 @@ import { rigAnimal } from "./rig.js";
 import { buildWalkMap, chooseAction, durationOf, energyRate, headingTo, isNight, pickTarget, planStroll, shortestAngle, sleepChance, spotNear, strangerReaction } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
-import { CUSHION_TOP, createCushion, createRain } from "./urgences.js";
+import { CUSHION_TOP, createCushion, createRain, createWasps } from "./urgences.js";
 
 export const SPECIES = {
   capybara: { fr: "Capybara", es: "Capibara" },
@@ -434,6 +436,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // Pendant l'averse : à l'abri, il reste assis sous les palmes ; sinon il frissonne sur place
   const rainy = () => urgency?.kind === "rain";
   const curtainy = () => urgency?.kind === "curtain";
+  const waspy = () => urgency?.kind === "wasps";
+  let wasps = null;       // les guêpes (js/urgences.js), créées à la première
+  let buzzSound = null;   // leur bourdonnement, en boucle tant qu'il en reste
   const pinned = () => curtainy() && !saved && Boolean(perch); // accroché au rideau : il ne bouge plus
   function urgentAct(t) {
     if (pinned()) { // en haut du rideau (il y était déjà quand on arrive : même revenu de promenade)
@@ -443,6 +448,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       return { kind: "cling", urgent: true, until: t + 4, start: t };
     }
     if (saved) return { kind: "sit", urgent: true, until: t + 4 + Math.random() * 3, start: t, from: heading };
+    if (waspy()) { // il se retourne d'un coup, claque des mâchoires, saute après elles
+      if (!calm && Math.random() < 0.5) bounceStart = t + 0.1;
+      return { kind: "swat", urgent: true, until: t + 0.8 + Math.random() * 0.8, start: t, to: heading + (Math.random() - 0.5) * 2.6 };
+    }
     return { kind: "shiver", urgent: true, until: t + 3, start: t };
   }
   // Ce qu'il peut faire pendant une urgence sans y être ramené : revenir, manger, se faire caresser
@@ -479,6 +488,17 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     act = { kind: "drop", urgent: true, start: t, until: t + 30, from: pet.position.clone(), emoted: true };
     emotes.show("bang", 0.8, t);
     playSfx("hello_chat");
+  }
+  // Guêpes : la dernière est partie, il est soulagé
+  function waspsGone(t) {
+    saved = true;
+    buzzSound?.stop();
+    buzzSound = null;
+    act = { kind: "attention", urgent: true, until: t + 2.5, emoted: true };
+    bounceStart = t;
+    emotes.show("heart", 1.6, t);
+    playSfx(`hello_${shownSpecies}`);
+    urgency?.onDone?.();
   }
   function landOnCushion(t) {
     saved = true;
@@ -677,6 +697,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (!onStroke || !pet || act.kind === "away") { startPan(e); return; } // scène décorative, ou il est hors du cadre
     const t = clock.getElapsedTime();
     if (rainy() && !saved && hitsPalm(e)) { goShelter(t); return; }
+    if (waspy() && !saved && wasps?.left && wasps.hit(e.clientX, e.clientY, camera, el.getBoundingClientRect())) {
+      playSfx("swat");
+      if (wasps.left === 0) waspsGone(t);
+      return;
+    }
     if (pinned() && act.kind === "cling") {
       if (cushion && hitsCushion(e)) { // on prend le coussin
         const hit = floorHit(e);
@@ -942,6 +967,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const t = clock.elapsedTime;
     habitat?.userData.tick?.(t); // l'eau coule, l'écume va et vient
     rain?.tick(dt, target.x, floorY);
+    if (pet && wasps) wasps.tick(dt, t, pet.position.x, floorY, pet.position.z);
+    if (waspy() && !saved && !buzzSound) buzzSound = playSfx("buzz", { volume: stranger ? 0.4 : 0.6, loop: true });
     // La pluie s'entend dès que les bruitages sont prêts (premier toucher sur iPhone)
     if (rainy() && !rainSound) rainSound = playSfx("rain", { volume: stranger ? 0.5 : 0.8, loop: true });
     // Urgence : il laisse tout tomber (s'il est parti se promener, il revient en vitesse)
@@ -1151,6 +1178,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         lift = perch.y + Math.sin(t * 2.3) * 0.03;
         if (!emotes.kind && t > urgentEmoteAt) { emotes.show(Math.random() < 0.5 ? "bang" : "sad", 1.6, t); urgentEmoteAt = t + 3 + Math.random() * 2; }
         if (!stranger) playSfx("hello_chat", { every: 7, volume: 0.6 });
+      } else if (act.kind === "swat") { // il se retourne vers une guêpe, tête levée, et claque des mâchoires
+        want = act.to;
+        pitch = -0.35 + Math.abs(Math.sin((t - act.start) * 14)) * 0.2;
+        yaw = Math.sin((t - act.start) * 9) * 0.4;
+        if (!emotes.kind && t > urgentEmoteAt) { emotes.show(Math.random() < 0.6 ? "angry" : "bang", 1.2, t); urgentEmoteAt = t + 2 + Math.random() * 2; }
       } else if (act.kind === "drop") { // il saute du rideau sur le coussin
         const k = calm ? 1 : Math.min(1, (t - act.start) / 0.8);
         const to = cushion ? cushion.obj.position : perch.spot;
@@ -1391,6 +1423,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       rain?.set(kind === "rain");
       rainSound?.stop();
       rainSound = null;
+      buzzSound?.stop();
+      buzzSound = null;
+      if (kind !== "wasps") wasps?.clear();
       if (kind === "rain") {
         rain ??= createRain(scene, camera);
         rain.set(true);
@@ -1399,6 +1434,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         emotes.show("bang", 1.2, t);
       } else if (kind === "curtain") {
         emotes.clear();
+        if (pet) act = urgentAct(t);
+      } else if (kind === "wasps") {
+        wasps ??= createWasps(scene, { calm });
+        wasps.start();
+        emotes.clear();
+        emotes.show("bang", 1, t);
         if (pet) act = urgentAct(t);
       } else if (pet && act.urgent) act = { kind: "idle", until: t + 1, start: t };
     },
@@ -1444,6 +1485,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     // Libère tout quand l'écran disparaît (l'iPhone limite le nombre de contextes WebGL)
     dispose() {
       rainSound?.stop();
+      buzzSound?.stop();
       if (memory && pet && !pending) MEMORY.set(memory, snapshot()); // pas encore restauré : on garde l'ancien
       loadId++;
       renderer.setAnimationLoop(null);

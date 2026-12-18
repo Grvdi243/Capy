@@ -2,6 +2,7 @@
 //  Urgences : mise en scène (migration 013, docs/superpowers/specs/2026-12-18-urgences-design.md).
 //  createRain(scene, camera) → { set(on), tick(dt, cx, floorY), on }
 //  createCushion() → THREE.Group (coussin à glisser sous le chat coincé en haut du rideau)
+//  createWasps(scene, { calm }) → les guêpes autour du chien, à taper une par une
 //    Averse (capybara) : gouttes qui tombent en biais autour de la caméra, ronds dans les flaques,
 //    voile gris-bleu devant la caméra (le ciel s'assombrit) ; tout apparaît et disparaît en fondu.
 //    Rien n'est alloué par image. Libéré avec la scène (disposeScene).
@@ -111,4 +112,107 @@ export function createCushion() {
   button.position.y = 0.27;
   g.add(body, top, rim, button);
   return g;
+}
+
+// ---------- Les guêpes (urgence « guêpes », chien) : elles tournent autour de lui, on les tape ----------
+// createWasps(scene, { calm }) → { start(), tick(dt, t, cx, cy, cz), hit(px, py, camera, rect) → bool, left, clear() }
+// Guêpes de dessin animé : abdomen rayé (moutarde / encre), tête noire, deux ailes qui battent.
+// Elles tournent sur des orbites différentes autour de l'animal ; touchée, une guêpe file en
+// tourbillonnant et disparaît. Touche généreuse (HIT_PX autour de son image) : on joue au doigt.
+const WASPS = 6;
+const HIT_PX = 42;
+let stripes = null; // texture partagée, jamais libérée
+function stripeMap() {
+  if (stripes) return stripes;
+  const c = document.createElement("canvas");
+  c.width = 8; c.height = 64;
+  const g = c.getContext("2d");
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#1c2a22" : "#f2b53c"; g.fillRect(0, i * 8, 8, 8); }
+  stripes = new THREE.CanvasTexture(c);
+  stripes.colorSpace = THREE.SRGBColorSpace;
+  return stripes;
+}
+function wasp() {
+  const g = new THREE.Group();
+  const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 12), new THREE.MeshLambertMaterial({ map: stripeMap() }));
+  abdomen.rotation.x = Math.PI / 2; // les rayures font le tour du corps
+  abdomen.scale.set(1, 1.6, 1);
+  abdomen.position.z = -0.08;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), new THREE.MeshLambertMaterial({ color: "#1c2a22" }));
+  head.position.z = 0.1;
+  const wingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false });
+  const wings = [-1, 1].map(side => {
+    const w = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), wingMat);
+    w.scale.set(0.55, 1, 1);
+    w.position.set(side * 0.08, 0.07, 0.02);
+    w.rotation.x = -Math.PI / 2;
+    g.add(w);
+    return { w, side };
+  });
+  g.add(abdomen, head);
+  g.scale.setScalar(1.5);
+  return { g, wings };
+}
+
+// Une guêpe partie : ses géométries et matériaux (pas la texture des rayures, partagée)
+function free(g) {
+  g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+}
+
+export function createWasps(scene, { calm = false } = {}) {
+  const list = []; // { g, wings, a, r, h, speed, phase, flee: { vx, vy, vz, t0 } | null }
+  const v = new THREE.Vector3();
+  let center = { x: 0, y: 0, z: 0 };
+  let now = 0; // horloge de tick
+  return {
+    get left() { return list.filter(w => !w.flee).length; },
+    start() {
+      this.clear();
+      for (let i = 0; i < WASPS; i++) {
+        const { g, wings } = wasp();
+        scene.add(g);
+        list.push({ g, wings, a: (i / WASPS) * Math.PI * 2, r: 1.15 + (i % 3) * 0.3, h: 1.0 + (i % 2) * 0.6 + i * 0.07,
+          speed: (1.5 + (i % 3) * 0.45) * (i % 2 ? 1 : -1) * (calm ? 0.35 : 1), phase: i * 1.7, flee: null });
+      }
+    },
+    /** @param {number} dt @param {number} t @param {number} cx @param {number} cy sol sous l'animal @param {number} cz */
+    tick(dt, t, cx, cy, cz) {
+      center = { x: cx, y: cy, z: cz };
+      now = t;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const w = list[i];
+        for (const { w: m, side } of w.wings) m.rotation.y = side * Math.sin(t * 70 + w.phase) * 0.8;
+        if (w.flee) { // touchée : elle file en tournoyant, puis disparaît
+          const k = t - w.flee.t0;
+          w.g.position.x += w.flee.vx * dt; w.g.position.y += w.flee.vy * dt; w.g.position.z += w.flee.vz * dt;
+          w.g.rotation.y += dt * 18;
+          w.g.scale.setScalar(1.5 * Math.max(0, 1 - k / 1.2));
+          if (k > 1.2) { scene.remove(w.g); free(w.g); list.splice(i, 1); }
+          continue;
+        }
+        w.a += w.speed * dt;
+        const wob = Math.sin(t * 3.1 + w.phase) * 0.18;
+        const x = cx + Math.cos(w.a) * (w.r + wob), z = cz + Math.sin(w.a) * (w.r + wob) * 0.8;
+        const y = cy + w.h + Math.sin(t * 4.3 + w.phase) * 0.15;
+        w.g.lookAt(v.set(x + (x - w.g.position.x), y, z + (z - w.g.position.z))); // regarde où elle va
+        w.g.position.set(x, y, z);
+      }
+    },
+    /** Un toucher (px, py dans la page) en touche une ? Elle s'enfuit. */
+    hit(px, py, camera, rect) {
+      let best = null, bestD = HIT_PX;
+      for (const w of list) {
+        if (w.flee) continue;
+        v.copy(w.g.position).project(camera);
+        const sx = rect.left + (v.x + 1) / 2 * rect.width, sy = rect.top + (1 - v.y) / 2 * rect.height;
+        const d = Math.hypot(sx - px, sy - py);
+        if (d < bestD) { bestD = d; best = w; }
+      }
+      if (!best) return false;
+      const dx = best.g.position.x - center.x || 0.5, dz = best.g.position.z - center.z || 0.5, n = Math.hypot(dx, dz);
+      best.flee = { vx: (dx / n) * 6, vy: 2.5, vz: (dz / n) * 6 - 2, t0: now };
+      return true;
+    },
+    clear() { for (const w of list) { scene.remove(w.g); free(w.g); } list.length = 0; },
+  };
 }

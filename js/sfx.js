@@ -61,6 +61,8 @@ export const SOUNDS = {
   // Urgences : la pluie (en boucle, loop) et l'animal qui s'ébroue
   rain: { gain: 0.45 },
   shake: { gain: 0.7, vary: 0.05 },
+  buzz: { gain: 0.4 },
+  swat: { gain: 0.7, vary: 0.12 },
 };
 
 export const sfxUrl = id => `audio/sfx/${id}.mp3`;

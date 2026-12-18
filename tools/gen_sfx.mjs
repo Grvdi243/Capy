@@ -62,6 +62,9 @@ export const PROMPTS = {
   // Urgences (migration 013) : l'averse sur la berge, joue en boucle ; l'animal s'ébroue à l'abri
   rain: { d: 8, p: 0.7, text: "Steady tropical rain shower falling on sand and on a river, constant patter, no thunder, no music, seamless ambience" },
   shake: { d: 1.2, p: 0.75, text: "A small furry animal shaking water off its wet fur, quick spray of droplets flapping, short" },
+  // Les guêpes autour du chien : bourdonnement en boucle, et le coup qui en chasse une
+  buzz: { d: 6, p: 0.7, text: "A few wasps buzzing angrily around close by, continuous buzzing, cartoonish, no music" },
+  swat: { d: 0.6, p: 0.75, text: "Quick cartoon swat, a whoosh and a tiny pop, short and playful" },
 };
 
 const SRC = "design/sons", OUT = "public/audio/sfx";

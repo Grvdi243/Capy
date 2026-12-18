@@ -28,7 +28,7 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - ✅ Étape 1 (18/12/2026) : serveur (`migrations/013_urgences.sql`, testé sous PGlite), fuseau envoyé par l'app, urgences ratées dans « Pendant ton absence ».
 - ✅ Étape 2 (18/12/2026) : l'averse (capybara) : pluie, palmier de la berge à toucher pour l'abriter, bulle et compte à rebours sur l'accueil, Espionner (`migrations/014_urgence_averse.sql`).
 - ✅ Étape 3 (18/12/2026) : le rideau (chat) : accroché en haut du rideau, on glisse le coussin sous lui (`migrations/015_urgence_rideau.sql`).
-- Étape 4 : les guêpes (chien).
+- ✅ Étape 4 (18/12/2026) : les guêpes (chien) : six guêpes autour de lui, à taper une par une (`migrations/016_urgence_guepes.sql`).
 - Étape 5 : les autres, une par une (caïman, pelote, évasion, jouets perdus avec exercice).
 - Étape 6 (avec l'étape 3 des notifications) : prévenir au début, fenêtre ramenée à 1 h, bouton « Prévenir » chez l'autre.
 
