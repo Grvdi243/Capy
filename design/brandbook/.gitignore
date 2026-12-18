@@ -1,0 +1,5 @@
+work/package/
+work/*.zip
+work/dist/pages/
+work/dist/*.html
+work/dist/build-report.json

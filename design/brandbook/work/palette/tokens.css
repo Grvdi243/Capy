@@ -1,0 +1,14 @@
+:root {
+  --colour-1-papier: #F4ECDC;
+  --colour-2-encre: #1C2A22;
+  --colour-3-forêt: #1F5A44;
+  --colour-4-tomate: #D9472F;
+  --colour-5-moutarde: #F2B53C;
+  --colour-6-carte: #FFFAF0;
+  --paper: #F4ECDC;
+  --ink: #1C2A22;
+  --primary: #1F5A44;
+  --accent: #D9472F;
+  --on-primary: #F4ECDC;
+  --on-accent: #F4ECDC;
+}

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 420" width="1800" height="420" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="300" height="300" fill="#F4ECDC"/>
+<text x="20" y="40" font-size="20" font-weight="700" fill="#1C2A22">Papier</text><text x="20" y="66" font-size="15" fill="#1C2A22">#F4ECDC · paper</text>
+<rect x="0.0" y="300" width="75.0" height="60" fill="#EBE4D5"/>
+<rect x="75.0" y="300" width="75.0" height="60" fill="#E3DCCD"/>
+<rect x="150.0" y="300" width="75.0" height="60" fill="#D6D1C2"/>
+<rect x="225.0" y="300" width="75.0" height="60" fill="#C4C1B3"/>
+<text x="20" y="390" font-size="13" fill="#222">RGB 244 236 220 · CMYK approx 0 3 10 4</text>
+<rect x="300" y="0" width="300" height="300" fill="#1C2A22"/>
+<text x="320" y="40" font-size="20" font-weight="700" fill="#F4ECDC">Encre</text><text x="320" y="66" font-size="15" fill="#F4ECDC">#1C2A22 · ink</text>
+<rect x="300.0" y="300" width="75.0" height="60" fill="#DED9C9"/>
+<rect x="375.0" y="300" width="75.0" height="60" fill="#BEBCAE"/>
+<rect x="450.0" y="300" width="75.0" height="60" fill="#888B7F"/>
+<rect x="525.0" y="300" width="75.0" height="60" fill="#525A50"/>
+<text x="320" y="390" font-size="13" fill="#222">RGB 28 42 34 · CMYK approx 33 0 19 84</text>
+<rect x="600" y="0" width="300" height="300" fill="#1F5A44"/>
+<text x="620" y="40" font-size="20" font-weight="700" fill="#F4ECDC">Forêt</text><text x="620" y="66" font-size="15" fill="#F4ECDC">#1F5A44 · primary</text>
+<rect x="600.0" y="300" width="75.0" height="60" fill="#DFDDCD"/>
+<rect x="675.0" y="300" width="75.0" height="60" fill="#BFC8B6"/>
+<rect x="750.0" y="300" width="75.0" height="60" fill="#8AA390"/>
+<rect x="825.0" y="300" width="75.0" height="60" fill="#547E6A"/>
+<text x="620" y="390" font-size="13" fill="#222">RGB 31 90 68 · CMYK approx 66 0 24 65</text>
+<rect x="900" y="0" width="300" height="300" fill="#D9472F"/>
+<text x="920" y="40" font-size="20" font-weight="700" fill="#F4ECDC">Tomate</text><text x="920" y="66" font-size="15" fill="#F4ECDC">#D9472F · accent</text>
+<rect x="900.0" y="300" width="75.0" height="60" fill="#F1DCCB"/>
+<rect x="975.0" y="300" width="75.0" height="60" fill="#EDC3B1"/>
+<rect x="1050.0" y="300" width="75.0" height="60" fill="#E69A86"/>
+<rect x="1125.0" y="300" width="75.0" height="60" fill="#E0705A"/>
+<text x="920" y="390" font-size="13" fill="#222">RGB 217 71 47 · CMYK approx 0 67 78 15</text>
+<rect x="1200" y="0" width="300" height="300" fill="#F2B53C"/>
+<text x="1220" y="40" font-size="20" font-weight="700" fill="#1C2A22">Moutarde</text><text x="1220" y="66" font-size="15" fill="#1C2A22">#F2B53C · support</text>
+<rect x="1200.0" y="300" width="75.0" height="60" fill="#F4E6CC"/>
+<rect x="1275.0" y="300" width="75.0" height="60" fill="#F4DEB4"/>
+<rect x="1350.0" y="300" width="75.0" height="60" fill="#F3D08C"/>
+<rect x="1425.0" y="300" width="75.0" height="60" fill="#F2C364"/>
+<text x="1220" y="390" font-size="13" fill="#222">RGB 242 181 60 · CMYK approx 0 25 75 5</text>
+<rect x="1500" y="0" width="300" height="300" fill="#FFFAF0"/>
+<text x="1520" y="40" font-size="20" font-weight="700" fill="#1C2A22">Carte</text><text x="1520" y="66" font-size="15" fill="#1C2A22">#FFFAF0 · neutral</text>
+<rect x="1500.0" y="300" width="75.0" height="60" fill="#F5EDDE"/>
+<rect x="1575.0" y="300" width="75.0" height="60" fill="#F7F0E1"/>
+<rect x="1650.0" y="300" width="75.0" height="60" fill="#FAF3E6"/>
+<rect x="1725.0" y="300" width="75.0" height="60" fill="#FCF6EB"/>
+<text x="1520" y="390" font-size="13" fill="#222">RGB 255 250 240 · CMYK approx 0 2 6 0</text>
+</svg>

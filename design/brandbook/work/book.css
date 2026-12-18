@@ -1,0 +1,154 @@
+/* Higgsfield Brandbook Skill: the page system of the book.
+   One page is 1920 x 1080 px. Load order in book.html: fonts/fonts.css, book.css, then brand.css LAST, so the brand's tokens win.
+   brand.css sets on :root  --paper --ink --primary --accent --on-primary --on-accent (from palette/tokens.css) and --display --text --mono.
+   It may also set: --display-weight --display-track --display-case --display-lead --radius --mute --line --paper-2
+   --ink-ground (the ground of dark pages, default the ink) --on-dark (text on dark pages, default the paper) --cross (the stroke on wrong examples, default the accent).
+   Markup switches: data-bleed on a block that may leave the page on purpose; data-small-ok on a specimen of small type (both silence the build's warnings). */
+
+@page { size: 1920px 1080px; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { background: #2a2a2a; font-family: var(--text), sans-serif; color: var(--ink); font-size: 24px; line-height: 1.42; font-kerning: normal; text-rendering: geometricPrecision; }
+
+:root {
+  --primary: var(--accent); --on-primary: var(--on-accent, var(--ink));
+  --paper-2: color-mix(in srgb, var(--paper) 92%, var(--ink));
+  --line: color-mix(in srgb, var(--ink) 22%, var(--paper));
+  --mute: color-mix(in srgb, var(--ink) 74%, var(--paper));
+  --radius: 0px; --display-weight: 600; --display-track: -0.02em; --display-case: none; --display-lead: 0.95;
+  --mx: 96px; --mt: 96px; --mb: 88px; --gut: 24px;
+  --t-xs: 16px; --t-s: 20px; --t-m: 24px; --t-l: 32px; --t-xl: 44px;
+  --d1: 56px; --d2: 84px; --d3: 132px; --d4: 216px; --d5: 360px;
+}
+
+.page { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink); padding: var(--mt) var(--mx) var(--mb); display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: auto 1fr; column-gap: var(--gut); break-after: page; page-break-after: always; margin: 0 auto 24px; }
+@media print { body { background: none; } .page { margin: 0; } }
+.page.dark { background: var(--ink-ground, var(--ink)); color: var(--on-dark, var(--paper)); --line: color-mix(in srgb, currentColor 28%, transparent); --mute: color-mix(in srgb, currentColor 78%, transparent); }
+.page.tint { background: var(--paper-2); --mute: color-mix(in srgb, var(--ink) 82%, var(--paper)); }
+.page.colour { background: var(--primary); color: var(--on-primary); --line: color-mix(in srgb, currentColor 30%, transparent); --mute: color-mix(in srgb, currentColor 84%, transparent); }
+
+/* running lines: brand left, chapter right, version and folio at the foot */
+.run { position: absolute; left: var(--mx); right: var(--mx); display: flex; justify-content: space-between; font-family: var(--mono), var(--text), monospace; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.run.top { top: 40px; } .run.foot { bottom: 36px; }
+.run b { font-weight: 500; color: inherit; }
+
+/* grid helpers */
+.c1 { grid-column-end: span 1; } .c2 { grid-column-end: span 2; } .c3 { grid-column-end: span 3; } .c4 { grid-column-end: span 4; } .c5 { grid-column-end: span 5; } .c6 { grid-column-end: span 6; }
+.c7 { grid-column-end: span 7; } .c8 { grid-column-end: span 8; } .c9 { grid-column-end: span 9; } .c10 { grid-column-end: span 10; } .c12 { grid-column: 1 / -1; }
+.s1 { grid-column-start: 1; } .s2 { grid-column-start: 2; } .s3 { grid-column-start: 3; } .s4 { grid-column-start: 4; } .s5 { grid-column-start: 5; } .s6 { grid-column-start: 6; } .s7 { grid-column-start: 7; } .s8 { grid-column-start: 8; } .s9 { grid-column-start: 9; } .s10 { grid-column-start: 10; }
+.body { grid-column: 1 / -1; grid-row: 2; align-self: stretch; min-height: 0; margin-top: 44px; display: grid; grid-auto-rows: minmax(0, 1fr); }
+.rows2 { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } .full { grid-row: 1 / span 2; }
+.row2 { grid-row: 2; } .end { align-self: end; } .mid { align-self: center; } .top { align-self: start; }
+.stack > * + * { margin-top: 22px; } .stack-l > * + * { margin-top: 44px; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px var(--gut); } .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px var(--gut); } .cols4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px var(--gut); }
+
+/* type */
+.display, h1, h2 { font-family: var(--display), var(--text), sans-serif; font-weight: var(--display-weight); letter-spacing: var(--display-track); text-transform: var(--display-case); line-height: var(--display-lead); text-wrap: balance; }
+h1 { font-size: var(--d2); grid-column: 1 / span 9; grid-row: 1; align-self: start; }
+h2 { font-size: var(--d1); line-height: 1.02; }
+h3 { font-family: var(--text), sans-serif; font-size: var(--t-l); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+.d3 { font-size: var(--d3); } .d4 { font-size: var(--d4); } .d5 { font-size: var(--d5); line-height: 0.84; }
+p { max-width: 58ch; text-wrap: pretty; } .lead { font-size: var(--t-l); line-height: 1.28; max-width: 34ch; } .big { font-size: var(--t-xl); line-height: 1.18; max-width: 28ch; letter-spacing: -0.015em; }
+.label { font-family: var(--mono), var(--text), monospace; font-size: var(--t-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+.note { font-size: var(--t-s); line-height: 1.4; color: var(--mute); max-width: 52ch; } .num { font-variant-numeric: tabular-nums lining-nums; }
+.rule { border: 0; border-top: 1px solid var(--line); grid-column: 1 / -1; align-self: start; }
+.vrule { border-left: 1px solid var(--line); padding-left: var(--gut); }
+
+/* specification lists: a term and its value on one hairline row */
+.spec { display: grid; grid-template-columns: minmax(200px, 0.7fr) 2fr; column-gap: var(--gut); border-top: 1px solid var(--line); align-content: start; }
+.spec dt, .spec dd { padding: 16px 0 17px; border-bottom: 1px solid var(--line); font-size: var(--t-s); line-height: 1.35; }
+.spec dt { font-family: var(--mono), var(--text), monospace; letter-spacing: 0.05em; text-transform: uppercase; font-size: var(--t-xs); color: var(--mute); padding-top: 20px; }
+
+/* logo stages and tiles */
+.stage { display: grid; place-items: center; background: var(--ground, var(--paper-2)); color: var(--on, var(--ink)); border-radius: var(--radius); min-height: 0; min-width: 0; position: relative; overflow: hidden; }
+.stage > img, .stage > svg { position: absolute; left: 19%; top: 22%; width: 62%; height: 56%; object-fit: contain; }
+.stage.roomy > img, .stage.roomy > svg { left: 7%; top: 10%; width: 86%; height: 80%; }
+.stage.tight > img, .stage.tight > svg { left: 30%; top: 30%; width: 40%; height: 40%; }
+.stage > img.over, .stage > svg.over { z-index: 1; }
+.stage.line { outline: 1px solid var(--line); outline-offset: -1px; }
+.tile { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; min-height: 0; min-width: 0; }
+.tile figcaption, .cap { font-size: var(--t-s); line-height: 1.3; min-height: 2.6em; } .tile figcaption b, .cap b { display: block; font-weight: 600; } .tile figcaption span, .cap span { color: var(--mute); }
+.pin { position: absolute; left: var(--mx); bottom: 84px; max-width: 520px; z-index: 2; }
+
+/* clear space: the logo inside its protected field, the field measured in X */
+.clear { --x: 64px; position: relative; display: inline-grid; padding: var(--x); outline: 1px dashed var(--mute); outline-offset: -1px; }
+.clear::before, .clear::after { content: attr(data-x); position: absolute; font-family: var(--mono), monospace; font-size: var(--t-xs); color: var(--accent-ink, var(--mute)); }
+.clear::before { top: calc(var(--x) / 2 - 9px); left: 50%; transform: translateX(-50%); } .clear::after { left: 10px; top: 50%; transform: translateY(-50%); }
+.clear > * { outline: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); display: block; position: static; }
+.sizes { display: flex; align-items: flex-end; gap: 56px; } .sizes figure { display: grid; gap: 12px; justify-items: start; }
+
+/* misuse: an example with a stroke through it */
+.wrong { position: relative; } .wrong::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right,  transparent calc(50% - 2px), var(--cross, var(--accent)) calc(50% - 2px), var(--cross, var(--accent)) calc(50% + 2px), transparent calc(50% + 2px)); pointer-events: none; }
+
+/* colour */
+.swatches { display: flex; grid-column: 1 / -1; grid-row: 2; align-self: stretch; min-height: 0; margin: 44px calc(var(--mx) * -1) 0; }
+.swatch { flex: 1; background: var(--c); color: var(--on, var(--ink)); padding: 32px 32px 40px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; min-width: 0; box-shadow: inset 0 1px 0 var(--line); }
+.swatch h3 { font-size: var(--t-xl); letter-spacing: -0.015em; margin-top: 8px; } .swatch .label { color: inherit; opacity: 0.8; }
+.swatch dl { font-family: var(--mono), var(--text), monospace; font-size: var(--t-s); line-height: 1.5; } .swatch dl div { display: flex; gap: 16px; } .swatch dt { width: 150px; opacity: 0.78; }
+.share { display: flex; height: 132px; outline: 1px solid var(--line); outline-offset: -1px; } .share > i { display: block; background: var(--c); flex-grow: var(--w); flex-basis: 0; }
+.pair { display: flex; align-items: center; justify-content: space-between; padding: 26px 28px; background: var(--bg); color: var(--fg); font-size: var(--t-l); outline: 1px solid var(--line); outline-offset: -1px; } .pair small { font-family: var(--mono), monospace; font-size: var(--t-s); letter-spacing: 0.04em; }
+.tints { display: flex; height: 28px; } .tints i { flex: 1; background: var(--c); }
+
+/* typography specimens */
+.glyph { font-family: var(--display), sans-serif; font-weight: var(--display-weight); font-size: var(--d5); line-height: 0.8; letter-spacing: var(--display-track); }
+.alphabet { font-size: var(--d1); line-height: 1.08; max-width: none; }
+.scale { display: grid; grid-template-columns: 150px 1fr; align-items: baseline; row-gap: 18px; } .scale .label { align-self: center; }
+.weights span { display: block; font-size: var(--t-xl); line-height: 1.2; letter-spacing: -0.01em; }
+
+/* pictures */
+.shots { display: grid; gap: var(--gut); grid-column: 1 / -1; min-height: 0; } .shots.n3 { grid-template-columns: repeat(3, 1fr); } .shots.n4 { grid-template-columns: repeat(4, 1fr); } .shots.n2 { grid-template-columns: 1fr 1fr; } .shots.mix { grid-template-columns: 2fr 1fr 1fr; }
+.shot { position: relative; overflow: hidden; background: var(--paper-2); border-radius: var(--radius); min-height: 0; } .shot img { width: 100%; height: 100%; object-fit: cover; display: block; } .shot.contain img { object-fit: contain; }
+.shot figcaption { position: absolute; left: 16px; bottom: 16px; font-family: var(--mono), monospace; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; background: var(--paper); color: var(--ink); padding: 4px 8px; }
+.fill { position: absolute; inset: 0; } .fill img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.over { position: relative; z-index: 1; }
+
+/* applications: plain frames drawn with lines, the brand's layout goes inside */
+.browser { border: 1px solid var(--line); background: var(--paper); display: grid; grid-template-rows: 34px 1fr; min-height: 0; overflow: hidden; } .browser::before { content: ""; border-bottom: 1px solid var(--line); background: radial-gradient(circle at 20px 17px, var(--line) 5px, transparent 6px), radial-gradient(circle at 38px 17px, var(--line) 5px, transparent 6px), radial-gradient(circle at 56px 17px, var(--line) 5px, transparent 6px); }
+.phone { border: 1px solid var(--line); border-radius: 36px; overflow: hidden; aspect-ratio: 9 / 19; background: var(--paper); position: relative; }
+.card-sq { aspect-ratio: 1; position: relative; overflow: hidden; } .card-tall { aspect-ratio: 9 / 16; position: relative; overflow: hidden; } .tag { aspect-ratio: 5 / 9; position: relative; border: 1px solid var(--line); background: var(--paper); }
+.do, .dont { font-family: var(--mono), monospace; font-size: var(--t-xs); letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+.do::before, .dont::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; flex: none; } .do::before { background: currentColor; }
+.pattern { background-image: var(--tile); background-size: var(--tile-size, 240px); }
+
+/* contents */
+.toc { display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(var(--gut) * 4); align-content: start; } .toc { align-self: end; } .toc a, .toc div { display: flex; justify-content: space-between; align-items: baseline; padding: 15px 0 16px; border-bottom: 1px solid var(--line); font-size: var(--t-l); line-height: 1.15; color: inherit; text-decoration: none; }
+.toc small { font-family: var(--mono), monospace; font-size: var(--t-s); color: var(--mute); }
+.toc { grid-auto-flow: column; grid-template-rows: repeat(var(--toc-rows, 8), auto); }
+
+/* editions: one switch on <body data-edition="..."> changes how the same pages carry themselves */
+body[data-edition="grid"] h1 { font-size: 64px; line-height: 1; } body[data-edition="grid"] .page { --mt: 124px; }
+body[data-edition="grid"] .page::after { content: ""; position: absolute; left: var(--mx); right: var(--mx); top: 84px; border-top: 1px solid var(--line); }
+body[data-edition="editorial"] h1 { font-size: var(--d3); grid-column: 1 / span 10; } body[data-edition="editorial"] .lead { max-width: 30ch; }
+body[data-edition="poster"] h1 { font-size: var(--d3); line-height: 0.88; grid-column: 1 / -1; } body[data-edition="poster"] .run { font-weight: 600; } body[data-edition="poster"] .label { font-weight: 600; }
+
+
+/* Art-directed page families. Pick these by page content; they do not prescribe
+   a palette, niche, logo treatment or a single look for the whole book.
+   data-layout="wordmark": a complete approved mark, generous scale and spare metadata.
+   data-layout="logo": a full-bleed logo field with a compact caption.
+   data-layout="split": a type specimen on a colour field with rules on paper.
+   --field / --on-field may be set per page to any verified palette pair. */
+.page[data-layout] { --field: var(--primary); --on-field: var(--on-primary); }
+.page[data-layout="wordmark"] { grid-template-rows: 1fr auto; }
+.cover-lockup { grid-column: 1 / -1; grid-row: 1; display: grid; align-items: center; min-height: 0; padding: 64px 0 32px; }
+.cover-lockup img, .cover-lockup svg { display: block; width: 100%; height: 100%; max-height: 560px; object-fit: contain; object-position: left center; }
+.cover-details { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--gut); align-items: end; padding-top: 32px; border-top: 1px solid var(--line); }
+.cover-details .cover-name { font-family: var(--display), var(--text), sans-serif; font-size: var(--d1); line-height: 1; letter-spacing: var(--display-track); }
+.cover-details p { color: inherit; }
+.page[data-layout="logo"] { background: var(--field); color: var(--on-field); --mute: color-mix(in srgb, var(--on-field) 82%, transparent); --line: color-mix(in srgb, var(--on-field) 28%, transparent); }
+.logo-hero { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; place-items: center; padding: 80px 0 190px; min-height: 0; }
+.logo-hero img, .logo-hero svg { display: block; width: 90%; height: 100%; max-height: 540px; object-fit: contain; }
+.logo-caption { position: absolute; left: var(--mx); right: var(--mx); bottom: 108px; display: grid; grid-template-columns: 1fr 3fr; gap: var(--gut); align-items: baseline; padding-top: 24px; border-top: 1px solid var(--line); }
+.logo-caption .note { max-width: 50ch; color: inherit; font-size: var(--t-m); }
+.page[data-layout="split"]::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 62.5%; background: var(--field); }
+.page[data-layout="split"] .type-specimen { position: relative; z-index: 1; color: var(--on-field); --mute: color-mix(in srgb, var(--on-field) 85%, transparent); padding-right: 40px; }
+.page[data-layout="split"] .type-rules { position: relative; z-index: 1; }
+.page[data-layout="split"] .run.top b, .page[data-layout="split"] .run.foot > span:first-child { color: var(--on-field); }
+.page[data-layout="split"] .run.top > span, .page[data-layout="split"] .run.foot > span:last-child { color: var(--ink); }
+/* Running labels stay restrained. Do not let an edition's global rule divide a hero. */
+body[data-edition="grid"] .page[data-layout]::after { display: none; }
+body[data-edition="poster"] .cover-details .cover-name { font-size: var(--d2); }
+body[data-edition="poster"] .page[data-layout="split"] .type-specimen .display { font-size: var(--d4); line-height: .9; }
+body[data-edition="editorial"] .cover-lockup { padding-right: 12%; }
+/* Optional image crops are art-direction choices. The approved logo itself is never cropped. */
+.shot img { object-position: var(--crop-x, 50%) var(--crop-y, 50%); }

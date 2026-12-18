@@ -1,0 +1,45 @@
+{
+ "Young Serif": {
+  "source": "Google Fonts",
+  "files": [
+   "young-serif-latin-ext-400-normal.woff2",
+   "young-serif-latin-400-normal.woff2"
+  ],
+  "licenses": [
+   "young-serif-LICENSE.txt"
+  ],
+  "license_source": "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/youngserif/OFL.txt"
+ },
+ "Atkinson Hyperlegible Next": {
+  "source": "Google Fonts",
+  "files": [
+   "atkinson-hyperlegible-next-latin-ext-400-italic.woff2",
+   "atkinson-hyperlegible-next-latin-400-italic.woff2",
+   "atkinson-hyperlegible-next-latin-ext-400-normal.woff2",
+   "atkinson-hyperlegible-next-latin-400-normal.woff2",
+   "atkinson-hyperlegible-next-latin-ext-500-normal.woff2",
+   "atkinson-hyperlegible-next-latin-500-normal.woff2",
+   "atkinson-hyperlegible-next-latin-ext-700-normal.woff2",
+   "atkinson-hyperlegible-next-latin-700-normal.woff2"
+  ],
+  "licenses": [
+   "atkinson-hyperlegible-next-LICENSE.txt"
+  ],
+  "license_source": "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/atkinsonhyperlegiblenext/OFL.txt"
+ },
+ "Caveat": {
+  "source": "Google Fonts",
+  "files": [
+   "caveat-latin-ext-400-normal.woff2",
+   "caveat-latin-400-normal.woff2",
+   "caveat-latin-ext-500-normal.woff2",
+   "caveat-latin-500-normal.woff2",
+   "caveat-latin-ext-700-normal.woff2",
+   "caveat-latin-700-normal.woff2"
+  ],
+  "licenses": [
+   "caveat-LICENSE.txt"
+  ],
+  "license_source": "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/caveat/OFL.txt"
+ }
+}

@@ -1,0 +1,87 @@
+/* Capy : la marque dans le livre. Valeurs de palette/tokens.css (vérifiées par palette.py),
+   identiques à src/styles/global.css de l'app. */
+:root {
+  --paper: #F4ECDC;
+  --ink: #1C2A22;
+  --primary: #1F5A44;
+  --accent: #D9472F;
+  --on-primary: #F4ECDC;
+  --on-accent: #F4ECDC;
+  --sun: #F2B53C;
+  --card: #FFFAF0;
+  --paper-deep: #EADFC8;
+  --ink-soft: #4F5C54;
+  --mint: #D8EADF;
+  --tomato-soft: #FBE0D8;
+  --sun-soft: #FDF0CF;
+
+  --display: 'Young Serif';
+  --text: 'Atkinson Hyperlegible Next';
+  --hand: 'Caveat';
+  --mono: 'Atkinson Hyperlegible Next';
+  --display-weight: 400;
+  --display-track: -0.01em;
+  --display-lead: 1.02;
+  --display-case: none;
+
+  --radius: 24px;
+  --paper-2: #EADFC8;
+  --mute: #4F5C54;
+  --line: color-mix(in srgb, var(--ink) 30%, var(--paper));
+  --ink-ground: #1C2A22;
+  --cross: #D9472F;
+  --border: 3px solid var(--ink);
+  --shadow: 6px 6px 0 var(--ink);
+}
+
+/* Pas de labels en majuscules espacées (règle de la D.A.) : étiquettes en gras, casse normale */
+.label, .run, .spec dt, .do, .dont, .shot figcaption {
+  text-transform: none; letter-spacing: 0; font-weight: 700;
+}
+.run { font-size: 18px; }
+.run b { font-family: var(--display); font-weight: 400; font-size: 22px; color: var(--primary); }
+.page.dark .run b { color: var(--paper); }
+.spec dt { font-size: var(--t-s); color: var(--ink); }
+.page.dark .spec dt { color: var(--paper); }
+h1 { color: var(--primary); }
+.page.dark h1 { color: var(--paper); }
+h3 { font-weight: 700; }
+
+/* Grain du papier, comme dans l'app */
+.page::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image: url(img/grain.png); background-size: 240px;
+}
+.page > * { position: relative; z-index: 1; }
+.page > .run, .page > .logo-caption, .page > .pagne-band { position: absolute; }
+
+/* Autocollant : bord d'encre + ombre décalée, la signature de Capy */
+.sticker { border: var(--border); box-shadow: var(--shadow); border-radius: var(--radius); background: var(--card); overflow: hidden; }
+.stage.sticker { background: var(--ground, var(--card)); }
+.tile .stage { border: var(--border); box-shadow: var(--shadow); }
+.tile .stage.wrong { box-shadow: none; }
+.tile { gap: 20px; }
+
+/* Téléphone : une vraie capture de l'app dans un cadre d'encre */
+.phone-shot { border: 4px solid var(--ink); border-radius: 44px; overflow: hidden; box-shadow: var(--shadow); background: var(--paper); aspect-ratio: 390 / 844; }
+.phone-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.phones { display: grid; gap: 40px; align-items: end; min-height: 0; }
+.phones figure { display: grid; gap: 16px; min-height: 0; justify-items: center; }
+.phones figcaption { font-size: var(--t-s); line-height: 1.3; text-align: center; }
+.phones figcaption b { display: block; }
+.phones figcaption span { color: var(--mute); }
+
+/* Bande de pagne */
+.pagne-band { position: absolute; left: 0; right: 0; height: 56px; background: url(shapes/frise.svg) repeat-x; background-size: auto 56px; z-index: 1; }
+
+/* Bulle de BD dans le texte */
+.bubble { position: relative; display: inline-block; background: var(--card); border: var(--border); border-radius: 22px; box-shadow: var(--shadow); padding: 20px 28px; font-family: var(--display); font-size: var(--t-l); line-height: 1.2; color: var(--ink); }
+.bubble::after { content: ''; position: absolute; left: 44px; bottom: -22px; width: 26px; height: 26px; background: var(--card); border-right: var(--border); border-bottom: var(--border); transform: skewY(40deg) rotate(15deg); }
+
+.hand { font-family: var(--hand), cursive; }
+.swatch { box-shadow: inset 0 0 0 0 transparent; border-left: 3px solid var(--ink); }
+.swatch:first-child { border-left: 0; }
+.swatches { border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); }
+.pair { outline: 3px solid var(--ink); outline-offset: -3px; border-radius: 16px; font-family: var(--text); font-weight: 700; }
+.share { outline: 3px solid var(--ink); outline-offset: -3px; border-radius: 16px; overflow: hidden; }
+.share > i + i { border-left: 3px solid var(--ink); }
