@@ -5,12 +5,15 @@ import { readFileSync, existsSync } from "node:fs";
 import { CATALOG, DECOR_SPOTS, FOOD, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
 const SPECIES = ["capybara", "chat", "chien"];
 
-const sql = ["004_shop.sql", "005_deco.sql"]
+// 004 et 005 : le catalogue ; 019 : la balle du capybara ajoutée, ses pierres retirées
+const sql = ["004_shop.sql", "005_deco.sql", "019_prix_balle.sql"]
   .map(f => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8")).join("\n");
+const removed = new Set([...sql.matchAll(/delete from public\.shop_items where id = '([a-z0-9-]+)'/g)].map(m => m[1]));
 const rows = [...sql.matchAll(/\('([a-z0-9-]+)',\s+(null|'[a-z]+'),\s+'([a-z]+)',\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+)\)/g)]
   .map(([, id, species, kind, price, need, max]) => ({
     id, species: species === "null" ? null : species.slice(1, -1), kind, price: +price, need: +need, max: +max,
-  }));
+  }))
+  .filter(r => !removed.has(r.id));
 
 test("le catalogue SQL et le catalogue JS ont les mêmes objets", () => {
   assert.ok(rows.length > 0);

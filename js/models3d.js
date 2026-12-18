@@ -11,14 +11,14 @@ const BASE = `${import.meta.env.BASE_URL}models/`;
 
 // Jouets de chaque espèce (public/models/jouets/<espèce>-<jouet>.glb)
 export const TOYS = {
-  capybara: ["bateau", "pasteque", "ballon-pagne", "pierres"],
+  capybara: ["bateau", "pasteque", "ballon-pagne", "balle"],
   chat: ["balle-grelot", "poisson", "ressort", "tunnel"],
   chien: ["mandarine", "ballon-pagne", "poulet", "baton"],
 };
 
 // Jouets qu'on peut lancer et que l'animal rapporte (les petits ; les gros restent à leur place)
 export const FETCH = {
-  capybara: ["ballon-pagne", "pasteque"],
+  capybara: ["balle", "ballon-pagne", "pasteque"],
   chat: ["balle-grelot", "poisson"],
   chien: ["baton", "ballon-pagne", "mandarine", "poulet"],
 };

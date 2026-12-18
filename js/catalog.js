@@ -23,7 +23,7 @@ export const DECOR_SPOTS = [
 
 export const CATALOG = Object.fromEntries([
   [FOOD, { kind: "food", species: null, fr: "Croquettes", es: "Croquetas" }],
-  toy("capybara", "pierres", "Pierres à empiler", "Piedras para apilar"),
+  toy("capybara", "balle", "Balle", "Pelota"),
   toy("capybara", "pasteque", "Pastèque", "Sandía"),
   toy("capybara", "ballon-pagne", "Ballon en pagne", "Pelota de tela africana"),
   toy("capybara", "bateau", "Petit bateau", "Barquito"),
