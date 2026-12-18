@@ -3,11 +3,11 @@
 // son personnage ; rien ne se joue tout seul : chaque message se joue par son propre bouton
 // (re-toucher : pause), il n'y a pas de « tout écouter » (choix de Glady).
 // Deux présentations : « vocal » (bulle de message vocal : lecture, forme d'onde, durée ; le texte
-// et son sens sont cachés, le petit bouton « Aa » les montre juste en dessous : on écoute
+// et son sens sont cachés, le petit œil les montre juste en dessous : on écoute
 // d'abord) ou « texte » (bulle de BD).
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { ALargeSmall, MessagesSquare, Pause, Play } from 'lucide-react'
+import { Eye, EyeOff, MessagesSquare, Pause, Play } from 'lucide-react'
 import { VOICES, fnv1a, phraseUrl, playSequence, stopVoice, voiceProgress, warm } from '../../js/voice.js'
 import { Button, cx } from './ui'
 import s from './Scene.module.css'
@@ -115,7 +115,7 @@ export function Scene({ scene, course, muted, look = 'voice', labels, onNext, te
                   <span className={s.time}>{durations[i] ? clock(durations[i]) : '0:0·'}</span>
                   <button type="button" className={cx(s.textToggle, shown.has(i) && s.textOn)} aria-expanded={shown.has(i)}
                     aria-label={shown.has(i) ? labels.hideText : labels.showText} onClick={() => toggleText(i)}>
-                    <ALargeSmall size={18} strokeWidth={2.5} aria-hidden />
+                    {shown.has(i) ? <EyeOff size={18} strokeWidth={2.5} aria-hidden /> : <Eye size={18} strokeWidth={2.5} aria-hidden />}
                   </button>
                   {shown.has(i) && (
                     <motion.span className={s.caption} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .15 }}>

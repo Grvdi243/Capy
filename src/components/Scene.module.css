@@ -51,7 +51,7 @@
 .wave i { flex: 1; min-width: 2px; max-width: 4px; border-radius: 2px; background: var(--ink-soft); opacity: .45; transition: opacity .1s, background-color .1s; }
 .wave i.done { background: var(--forest); opacity: 1; }
 .time { font-size: .74rem; font-weight: 800; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-/* Petit bouton « Aa » : montre le texte et son sens sous le vocal */
+/* Petit œil : montre le texte et son sens sous le vocal */
 .textToggle {
   all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent;
   width: 30px; height: 30px; margin-left: -2px; border-radius: 8px; display: grid; place-items: center;
