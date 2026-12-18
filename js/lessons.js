@@ -7,17 +7,18 @@
 export const COURSES = {
   // Qui apprend le lingala lit les sens et les explications en français (tous deux parlent français)
   lingala: {
+    cast: { mbayo: "Junior", abi: "Merveille" }, // personnages des scènes (voix → prénom)
     flag: "🇨🇩",
     lessons: [
       {
         id: "lin-saludos", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Le matin, Mbayo passe chez Abi avant d'aller au travail.",
+          where: "Le matin, Junior passe chez Merveille avant d'aller au travail.",
           lines: [
-            { who: "mbayo", t: "Mbote, Abi !", tr: "Bonjour, Abi !" },
-            { who: "abi", t: "Mbote na yo, Mbayo. Olalaki malamu ?", tr: "Bonjour à toi, Mbayo. Tu as bien dormi ?" },
+            { who: "mbayo", t: "Mbote, Merveille !", tr: "Bonjour, Merveille !" },
+            { who: "abi", t: "Mbote na yo, Junior. Olalaki malamu ?", tr: "Bonjour à toi, Junior. Tu as bien dormi ?" },
             { who: "mbayo", t: "Oui, nalalaki malamu. Bongo yo ?", tr: "Oui, j'ai bien dormi. Et toi ?" },
             { who: "abi", t: "Ngai malamu. Sango nini ?", tr: "Moi, ça va. Quoi de neuf ?" },
             { who: "mbayo", t: "Sango te.", tr: "Rien de neuf." },
@@ -47,12 +48,12 @@ export const COURSES = {
       },
       {
         id: "lin-zala", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Mbayo attend Abi au marché ; il l'appelle, elle n'est pas là.",
+          where: "Junior attend Merveille au marché ; il l'appelle, elle n'est pas là.",
           lines: [
-            { who: "mbayo", t: "Allo, Abi ? Ozali wapi ?", tr: "Allô, Abi ? Où es-tu ?" },
+            { who: "mbayo", t: "Allo, Merveille ? Ozali wapi ?", tr: "Allô, Merveille ? Où es-tu ?" },
             { who: "abi", t: "Nazali na ndako. Ozali wapi ?", tr: "Je suis à la maison. Où es-tu ?" },
             { who: "mbayo", t: "Nazali awa, na zando.", tr: "Je suis ici, au marché." },
             { who: "abi", t: "Limbisa ngai !", tr: "Pardon !" },
@@ -81,12 +82,12 @@ export const COURSES = {
       },
       {
         id: "lin-te", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Mbayo cherche son ami Yannick chez Abi.",
+          where: "Junior cherche son ami Yannick chez Merveille.",
           lines: [
-            { who: "mbayo", t: "Mbote, Abi. Yannick azali awa ?", tr: "Bonjour, Abi. Yannick est ici ?" },
+            { who: "mbayo", t: "Mbote, Merveille. Yannick azali awa ?", tr: "Bonjour, Merveille. Yannick est ici ?" },
             { who: "abi", t: "Te, azali awa te.", tr: "Non, il n'est pas ici." },
             { who: "mbayo", t: "Azali wapi ?", tr: "Où est-il ?" },
             { who: "abi", t: "Nayebi te.", tr: "Je ne sais pas." },
@@ -115,10 +116,10 @@ export const COURSES = {
       },
       {
         id: "lin-preguntas", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Au marché, Abi achète des bananes plantains à Mbayo.",
+          where: "Au marché, Merveille achète des bananes plantains à Junior.",
           lines: [
             { who: "abi", t: "Mbote, tata. Oyo ezali nini ?", tr: "Bonjour, monsieur. Qu'est-ce que c'est ?" },
             { who: "mbayo", t: "Ezali makemba.", tr: "Ce sont des bananes plantains." },
@@ -149,10 +150,10 @@ export const COURSES = {
       },
       {
         id: "lin-linga", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Le soir, Abi demande à Mbayo ce qu'il veut manger.",
+          where: "Le soir, Merveille demande à Junior ce qu'il veut manger.",
           lines: [
             { who: "abi", t: "Olingi kolia nini ?", tr: "Qu'est-ce que tu veux manger ?" },
             { who: "mbayo", t: "Nalingi kolia pondu.", tr: "Je veux manger du pondu." },
@@ -182,10 +183,10 @@ export const COURSES = {
       },
       {
         id: "lin-zala-na", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Mbayo rentre du travail ; Abi l'accueille.",
+          where: "Junior rentre du travail ; Merveille l'accueille.",
           lines: [
             { who: "abi", t: "Ozali na nzala ?", tr: "Tu as faim ?" },
             { who: "mbayo", t: "Te, nazali na posa ya komela.", tr: "Non, j'ai soif." },
@@ -216,10 +217,10 @@ export const COURSES = {
       },
       {
         id: "lin-ko", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Abi attend Mbayo depuis longtemps ; elle l'appelle.",
+          where: "Merveille attend Junior depuis longtemps ; elle l'appelle.",
           lines: [
             { who: "abi", t: "Ozali kosala nini ?", tr: "Qu'est-ce que tu fais ?" },
             { who: "mbayo", t: "Nazali kolia.", tr: "Je suis en train de manger." },
@@ -249,10 +250,10 @@ export const COURSES = {
       },
       {
         id: "lin-na-ngai", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Abi montre une photo de sa famille à Mbayo.",
+          where: "Merveille montre une photo de sa famille à Junior.",
           lines: [
             { who: "abi", t: "Tala, oyo libota na ngai.", tr: "Regarde, c'est ma famille." },
             { who: "mbayo", t: "Ye nani ?", tr: "Qui est-ce ?" },
@@ -283,10 +284,10 @@ export const COURSES = {
       },
       {
         id: "lin-imperativo", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Mbayo arrive chez Abi après une longue marche.",
+          where: "Junior arrive chez Merveille après une longue marche.",
           lines: [
             { who: "abi", t: "Yaka awa, vanda.", tr: "Viens ici, assieds-toi." },
             { who: "mbayo", t: "Matondo. Pesa ngai mayi.", tr: "Merci. Donne-moi de l'eau." },
@@ -316,10 +317,10 @@ export const COURSES = {
       },
       {
         id: "lin-futuro", verified: true,
-        // Scène Mbayo ↔ Abi : visible seulement une fois relue par Glady (verified: true)
+        // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
-          where: "Le soir, Mbayo s'en va ; ils prévoient de se revoir.",
+          where: "Le soir, Junior s'en va ; ils prévoient de se revoir.",
           lines: [
             { who: "mbayo", t: "Nakokende sikoyo.", tr: "Je vais partir maintenant." },
             { who: "abi", t: "Okoya lobi ?", tr: "Tu viendras demain ?" },
@@ -353,17 +354,18 @@ export const COURSES = {
 
   // Glady apprend l'espagnol : explications en français
   espagnol: {
+    cast: { esau: "Andrés", matilda: "Gabriela" }, // personnages des scènes (voix → prénom)
     flag: "🇪🇨", // Christina est équatorienne
     lessons: [
       {
         id: "es-saludos", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Le matin, Esaú croise Matilda, qui part au travail en courant.",
+          where: "Le matin, Andrés croise Gabriela, qui part au travail en courant.",
           lines: [
-            { who: "esau", t: "¡Buenos días, Matilda!", tr: "Bonjour, Matilda !" },
-            { who: "matilda", t: "Hola, Esaú. ¿Qué tal?", tr: "Salut, Esaú. Ça va ?" },
+            { who: "esau", t: "¡Buenos días, Gabriela!", tr: "Bonjour, Gabriela !" },
+            { who: "matilda", t: "Hola, Andrés. ¿Qué tal?", tr: "Salut, Andrés. Ça va ?" },
             { who: "esau", t: "Muy bien, ¿y tú?", tr: "Très bien, et toi ?" },
             { who: "matilda", t: "Bien, gracias. ¡Hasta luego!", tr: "Bien, merci. À plus tard !" },
             { who: "esau", t: "¡Hasta luego!", tr: "À plus tard !" },
@@ -392,16 +394,16 @@ export const COURSES = {
       },
       {
         id: "es-estar", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Matilda n'est pas venue ; Esaú l'appelle pour avoir des nouvelles.",
+          where: "Gabriela n'est pas venue ; Andrés l'appelle pour avoir des nouvelles.",
           lines: [
             { who: "esau", t: "Hola, ¿dónde estás?", tr: "Salut, où es-tu ?" },
             { who: "matilda", t: "Estoy en casa. Estoy un poco enferma.", tr: "Je suis à la maison. Je suis un peu malade." },
             { who: "esau", t: "¿Cómo estás ahora?", tr: "Comment tu vas maintenant ?" },
             { who: "matilda", t: "Estoy cansada, pero estoy bien.", tr: "Je suis fatiguée, mais ça va." },
-            { who: "esau", t: "Descansa, Matilda.", tr: "Repose-toi, Matilda." },
+            { who: "esau", t: "Descansa, Gabriela.", tr: "Repose-toi, Gabriela." },
           ],
         },
         title: "Être (état, lieu) : estar",
@@ -426,13 +428,13 @@ export const COURSES = {
       },
       {
         id: "es-ser", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "À une fête, Esaú et Matilda se rencontrent pour la première fois.",
+          where: "À une fête, Andrés et Gabriela se rencontrent pour la première fois.",
           lines: [
-            { who: "esau", t: "Hola, soy Esaú. ¿Y tú?", tr: "Salut, je suis Esaú. Et toi ?" },
-            { who: "matilda", t: "Soy Matilda. ¿De dónde eres?", tr: "Je suis Matilda. D'où viens-tu ?" },
+            { who: "esau", t: "Hola, soy Andrés. ¿Y tú?", tr: "Salut, je suis Andrés. Et toi ?" },
+            { who: "matilda", t: "Soy Gabriela. ¿De dónde eres?", tr: "Je suis Gabriela. D'où viens-tu ?" },
             { who: "esau", t: "Soy de Tulcán. ¿Y tú?", tr: "Je suis de Tulcán. Et toi ?" },
             { who: "matilda", t: "Soy de Quito.", tr: "Je suis de Quito." },
             { who: "esau", t: "¡Somos casi vecinos!", tr: "On est presque voisins !" },
@@ -442,7 +444,7 @@ export const COURSES = {
         explain: "Ser sert pour ce qui te définit : nom, origine, caractère, l'heure. Soy, eres, es, somos, sois, son. Astuce : ce qui peut changer d'ici demain → estar ; ce qui te définit → ser.",
         breakdown: [["Eres", "tu es"], ["muy", "très"], ["guapa", "belle"]],
         items: [
-          { t: "Soy Glady", tr: "Je suis Glady", alt: ["Yo soy Glady"] },
+          { t: "Soy estudiante", tr: "Je suis étudiant", alt: ["Yo soy estudiante"] },
           { t: "Eres muy guapa", tr: "Tu es très belle" },
           { t: "Eres muy amable", tr: "Tu es très gentille" },
           { t: "Es mi novia", tr: "C'est ma copine" },
@@ -461,10 +463,10 @@ export const COURSES = {
       },
       {
         id: "es-no", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Esaú propose à Matilda d'aller au cinéma.",
+          where: "Andrés propose à Gabriela d'aller au cinéma.",
           lines: [
             { who: "esau", t: "¿Vamos al cine hoy?", tr: "On va au cinéma aujourd'hui ?" },
             { who: "matilda", t: "Hoy no puedo. No tengo tiempo.", tr: "Aujourd'hui, je ne peux pas. Je n'ai pas le temps." },
@@ -495,10 +497,10 @@ export const COURSES = {
       },
       {
         id: "es-preguntas", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Au marché, Matilda achète des mangues à Esaú.",
+          where: "Au marché, Gabriela achète des mangues à Andrés.",
           lines: [
             { who: "matilda", t: "Buenas tardes. ¿Cuánto cuesta el mango?", tr: "Bonjour. Combien coûte la mangue ?" },
             { who: "esau", t: "Un dólar.", tr: "Un dollar." },
@@ -529,10 +531,10 @@ export const COURSES = {
       },
       {
         id: "es-quiero", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Le soir, Esaú et Matilda se demandent quoi faire.",
+          where: "Le soir, Andrés et Gabriela se demandent quoi faire.",
           lines: [
             { who: "esau", t: "¿Qué quieres hacer?", tr: "Qu'est-ce que tu veux faire ?" },
             { who: "matilda", t: "Quiero comer algo.", tr: "Je veux manger quelque chose." },
@@ -563,10 +565,10 @@ export const COURSES = {
       },
       {
         id: "es-tengo", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Esaú rentre du travail ; Matilda l'accueille.",
+          where: "Andrés rentre du travail ; Gabriela l'accueille.",
           lines: [
             { who: "matilda", t: "¿Tienes hambre?", tr: "Tu as faim ?" },
             { who: "esau", t: "No, pero tengo sed.", tr: "Non, mais j'ai soif." },
@@ -597,10 +599,10 @@ export const COURSES = {
       },
       {
         id: "es-voy-a", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Il est tard : Esaú rentre chez lui, ils parlent de demain.",
+          where: "Il est tard : Andrés rentre chez lui, ils parlent de demain.",
           lines: [
             { who: "esau", t: "Es tarde. Voy a casa.", tr: "Il est tard. Je rentre à la maison." },
             { who: "matilda", t: "¿Qué vas a hacer mañana?", tr: "Qu'est-ce que tu vas faire demain ?" },
@@ -631,10 +633,10 @@ export const COURSES = {
       },
       {
         id: "es-gustar", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Matilda a cuisiné pour Esaú.",
+          where: "Gabriela a cuisiné pour Andrés.",
           lines: [
             { who: "matilda", t: "¿Te gusta la comida?", tr: "Tu aimes le repas ?" },
             { who: "esau", t: "¡Me encanta! ¿Qué es?", tr: "J'adore ! Qu'est-ce que c'est ?" },
@@ -665,10 +667,10 @@ export const COURSES = {
       },
       {
         id: "es-mi-tu", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Matilda cherche son téléphone avant de partir.",
+          where: "Gabriela cherche son téléphone avant de partir.",
           lines: [
             { who: "matilda", t: "¿Dónde está mi teléfono?", tr: "Où est mon téléphone ?" },
             { who: "esau", t: "¿Tu teléfono? No sé.", tr: "Ton téléphone ? Je ne sais pas." },
@@ -699,12 +701,12 @@ export const COURSES = {
       },
       {
         id: "es-imperativo", verified: true,
-        // Scène Matilda ↔ Esaú (espagnol d'Équateur, vérifié par Claude)
+        // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
-          where: "Matilda rentre des courses avec un sac très lourd.",
+          where: "Gabriela rentre des courses avec un sac très lourd.",
           lines: [
-            { who: "matilda", t: "Esaú, ¡ayúdame, por favor!", tr: "Esaú, aide-moi, s'il te plaît !" },
+            { who: "matilda", t: "Andrés, ¡ayúdame, por favor!", tr: "Andrés, aide-moi, s'il te plaît !" },
             { who: "esau", t: "Espera un momento… ¡Ya voy!", tr: "Attends un moment… J'arrive !" },
             { who: "matilda", t: "Ten cuidado, es pesado.", tr: "Fais attention, c'est lourd." },
             { who: "esau", t: "¡Uf! ¿Qué hay aquí?", tr: "Ouf ! Qu'est-ce qu'il y a là-dedans ?" },

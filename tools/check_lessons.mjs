@@ -49,6 +49,7 @@ for (const [key, course] of Object.entries(COURSES)) {
     const per = {};
     lines.forEach((ln, i) => {
       if (!voices.has(ln.who)) errors.push(`${where} : personnage « ${ln.who} » inconnu (voix de ${key} : ${[...voices].join(", ")})`);
+      else if (!course.cast?.[ln.who]) errors.push(`${key} : pas de prénom pour la voix « ${ln.who} » (cast)`);
       if (!ln.t?.trim() || !ln.tr?.trim()) errors.push(`${where} : réplique ${i + 1} sans texte ou sans sens`);
       if (i > 0 && lines[i - 1].who === ln.who) errors.push(`${where} : ${ln.who} parle deux fois de suite (réplique ${i + 1})`);
       per[ln.who] = (per[ln.who] ?? 0) + 1;

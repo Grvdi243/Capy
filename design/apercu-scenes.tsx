@@ -64,7 +64,7 @@ function Page() {
               {l.scene!.verified ? '· relue' : '· à relire'}
             </small>
           </h2>
-          <Scene scene={l.scene!} course={course} muted={false} look={look} labels={labels} textOpen={textOpen} onNext={() => {}} />
+          <Scene scene={l.scene!} course={course} cast={(COURSES[course] as { cast?: Record<string, string> }).cast} muted={false} look={look} labels={labels} textOpen={textOpen} onNext={() => {}} />
         </section>
       ))}
     </main>

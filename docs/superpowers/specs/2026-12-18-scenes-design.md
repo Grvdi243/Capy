@@ -43,5 +43,8 @@ Claude écrit une scène par leçon de lingala visible (`verified: false`) ; Gla
 ## Espagnol (ajouté le 18/12)
 Même chose en espagnol : 2e voix Esaú (choisie par Glady), 11 scènes Matilda ↔ Esaú en espagnol d'Équateur, écrites et vérifiées par Claude (Glady ne relit pas l'espagnol), `verified: true` d'emblée.
 
+## Prénoms des personnages (18/12)
+Les personnages ne portent ni le nom des voix ni celui de vraies personnes (demande de Glady) : `cast` par langue dans `js/lessons.js` (voix → prénom). Lingala : Junior (voix Mbayo), Merveille (voix Abi) ; espagnol : Andrés (voix Esaú), Gabriela (voix Matilda). Pas de vrai prénom non plus dans les exercices (« Soy Glady » → « Soy estudiante »).
+
 ## Hors champ (pour plus tard)
 - Exercice « complète la réplique d'Abi ».

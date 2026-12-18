@@ -24,6 +24,7 @@ interface Props {
   labels: { badge: string; next: string; showText: string; hideText: string }
   onNext?: () => void      // sans : pas de bouton « Suivant » (page de relecture)
   textOpen?: boolean       // texte des vocaux affiché d'emblée (page de relecture) ; caché par défaut
+  cast?: Record<string, string> // prénom du personnage de chaque voix (COURSES[langue].cast) ; jamais le nom de la voix
 }
 
 // La forme d'onde : des barres tirées du texte (toujours les mêmes pour une réplique)
@@ -40,14 +41,14 @@ function bars(text: string) {
 const fr = (text: string) => text.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 const clock = (sec: number) => `0:${String(Math.max(1, Math.round(sec))).padStart(2, '0')}`
 
-export function Scene({ scene, course, muted, look = 'voice', labels, onNext, textOpen = false }: Props) {
+export function Scene({ scene, course, muted, look = 'voice', labels, onNext, textOpen = false, cast = {} }: Props) {
   const [speaking, setSpeaking] = useState(-1)
   const [progress, setProgress] = useState(0)
   const [durations, setDurations] = useState<number[]>([])
   const [shown, setShown] = useState<Set<number>>(() => new Set(textOpen ? scene.lines.map((_, i) => i) : [])) // bulles dont on a affiché le texte
   const toggleText = (i: number) => setShown(prev => { const n = new Set(prev); if (n.has(i)) n.delete(i); else n.add(i); return n })
   const voices: { id: string; name: string }[] = VOICES[course as keyof typeof VOICES] ?? []
-  const nameOf = (who: string) => voices.find(v => v.id === who)?.name ?? who
+  const nameOf = (who: string) => cast[who] ?? voices.find(v => v.id === who)?.name ?? who
   const first = scene.lines[0]?.who        // le premier à parler est à gauche
   const urls = scene.lines.map(l => phraseUrl(course, l.t, l.who))
 
