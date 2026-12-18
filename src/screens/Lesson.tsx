@@ -234,7 +234,7 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
 
           {ex.kind === 'scene' ? (scene && (
             <Scene scene={scene} course={learning} muted={muted} onNext={() => next(true)}
-              labels={{ badge: t.sceneBadge, next: t.next }} />
+              labels={{ badge: t.sceneBadge, next: t.next, showText: t.sceneShowText, hideText: t.sceneHideText }} />
           )) : ex.kind === 'new' ? (
             <motion.div className={s.newCard} initial={{ scale: .9, rotate: -2 }} animate={{ scale: 1, rotate: -1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
               <span className={s.newBadge}><Sparkles size={14} strokeWidth={2.75} aria-hidden /> {t.newBadge}</span>

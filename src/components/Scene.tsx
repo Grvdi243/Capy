@@ -2,11 +2,12 @@
 // situation, après les cartes « Nouveau » d'une leçon. Non notée. Chaque réplique dans la voix de
 // son personnage ; rien ne se joue tout seul : chaque message se joue par son propre bouton
 // (re-toucher : pause), il n'y a pas de « tout écouter » (choix de Glady).
-// Deux présentations : « vocal » (bulle de message vocal : lecture, forme d'onde, durée, puis le
-// texte et son sens) ou « texte » (bulle de BD).
+// Deux présentations : « vocal » (bulle de message vocal : lecture, forme d'onde, durée ; le texte
+// et son sens sont cachés, le petit bouton « Aa » les montre juste en dessous : on écoute
+// d'abord) ou « texte » (bulle de BD).
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { MessagesSquare, Pause, Play } from 'lucide-react'
+import { ALargeSmall, MessagesSquare, Pause, Play } from 'lucide-react'
 import { VOICES, fnv1a, phraseUrl, playSequence, stopVoice, voiceProgress, warm } from '../../js/voice.js'
 import { Button, cx } from './ui'
 import s from './Scene.module.css'
@@ -20,8 +21,9 @@ interface Props {
   course: string           // la langue apprise (dossier des voix)
   muted: boolean
   look?: SceneLook
-  labels: { badge: string; next: string }
+  labels: { badge: string; next: string; showText: string; hideText: string }
   onNext?: () => void      // sans : pas de bouton « Suivant » (page de relecture)
+  textOpen?: boolean       // texte des vocaux affiché d'emblée (page de relecture) ; caché par défaut
 }
 
 // La forme d'onde : des barres tirées du texte (toujours les mêmes pour une réplique)
@@ -38,10 +40,12 @@ function bars(text: string) {
 const fr = (text: string) => text.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 const clock = (sec: number) => `0:${String(Math.max(1, Math.round(sec))).padStart(2, '0')}`
 
-export function Scene({ scene, course, muted, look = 'voice', labels, onNext }: Props) {
+export function Scene({ scene, course, muted, look = 'voice', labels, onNext, textOpen = false }: Props) {
   const [speaking, setSpeaking] = useState(-1)
   const [progress, setProgress] = useState(0)
   const [durations, setDurations] = useState<number[]>([])
+  const [shown, setShown] = useState<Set<number>>(() => new Set(textOpen ? scene.lines.map((_, i) => i) : [])) // bulles dont on a affiché le texte
+  const toggleText = (i: number) => setShown(prev => { const n = new Set(prev); if (n.has(i)) n.delete(i); else n.add(i); return n })
   const voices: { id: string; name: string }[] = VOICES[course as keyof typeof VOICES] ?? []
   const nameOf = (who: string) => voices.find(v => v.id === who)?.name ?? who
   const first = scene.lines[0]?.who        // le premier à parler est à gauche
@@ -109,10 +113,16 @@ export function Scene({ scene, course, muted, look = 'voice', labels, onNext }: 
                     ))}
                   </span>
                   <span className={s.time}>{durations[i] ? clock(durations[i]) : '0:0·'}</span>
-                  <span className={s.caption}>
-                    <span className={s.target}>{fr(l.t)}</span>
-                    <span className={s.meaning}>{fr(l.tr)}</span>
-                  </span>
+                  <button type="button" className={cx(s.textToggle, shown.has(i) && s.textOn)} aria-expanded={shown.has(i)}
+                    aria-label={shown.has(i) ? labels.hideText : labels.showText} onClick={() => toggleText(i)}>
+                    <ALargeSmall size={18} strokeWidth={2.5} aria-hidden />
+                  </button>
+                  {shown.has(i) && (
+                    <motion.span className={s.caption} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .15 }}>
+                      <span className={s.target}>{fr(l.t)}</span>
+                      <span className={s.meaning}>{fr(l.tr)}</span>
+                    </motion.span>
+                  )}
                 </div>
               ) : (
                 <button

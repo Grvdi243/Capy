@@ -15,10 +15,11 @@ Object.assign(document.getElementById('root')!.style, { overflowY: 'auto', overs
 type Lesson = { id: string; title: string; scene?: SceneData & { verified: boolean } }
 type Course = 'lingala' | 'espagnol'
 const scenesOf = (course: Course) => (visibleLessons(COURSES[course]) as Lesson[]).filter(l => l.scene)
-const labels = { badge: 'Scène', next: 'Suivant' }
+const labels = { badge: 'Scène', next: 'Suivant', showText: 'Afficher le texte', hideText: 'Masquer le texte' }
 
 function Page() {
   const [look, setLook] = useState<SceneLook>('voice')
+  const [textOpen, setTextOpen] = useState(true) // relecture : le texte affiché d'emblée
   const [course, setCourse] = useState<Course>(() => (new URLSearchParams(location.search).get('langue') === 'espagnol' ? 'espagnol' : 'lingala'))
   const lessons = scenesOf(course)
   const tab = (v: Course, text: string) => (
@@ -45,18 +46,25 @@ function Page() {
           <b style={{ color: 'var(--ink-soft)' }}>Langue :</b> {tab('lingala', 'Lingala')} {tab('espagnol', 'Espagnol')}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <b style={{ color: 'var(--ink-soft)' }}>Texte des vocaux :</b>
+          <button type="button" onClick={() => setTextOpen(v => !v)} style={{
+            font: 'inherit', fontWeight: 800, padding: '6px 14px', borderRadius: 99, border: 'var(--border)', cursor: 'pointer',
+            background: textOpen ? 'var(--forest)' : 'var(--card)', color: textOpen ? 'var(--on-accent)' : 'var(--ink)',
+          }}>{textOpen ? 'Affiché' : 'Caché (comme dans l\'app)'}</button>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <b style={{ color: 'var(--ink-soft)' }}>Présentation :</b> {pill('voice', 'Vocal')} {pill('text', 'Texte')}
         </div>
       </header>
       {lessons.map((l, i) => (
-        <section key={course + l.id} style={{ display: 'grid', gap: 22 }}>
+        <section key={course + l.id + textOpen} style={{ display: 'grid', gap: 22 }}>
           <h2 style={{ fontSize: '1.15rem', color: 'var(--ink)' }}>
             {i + 1}. {l.title}{' '}
             <small style={{ color: l.scene!.verified ? 'var(--forest)' : 'var(--tomato)', fontFamily: 'var(--font-body)', fontWeight: 800 }}>
               {l.scene!.verified ? '· relue' : '· à relire'}
             </small>
           </h2>
-          <Scene scene={l.scene!} course={course} muted={false} look={look} labels={labels} onNext={() => {}} />
+          <Scene scene={l.scene!} course={course} muted={false} look={look} labels={labels} textOpen={textOpen} onNext={() => {}} />
         </section>
       ))}
     </main>
