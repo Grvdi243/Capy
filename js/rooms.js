@@ -191,6 +191,27 @@ const DRAW = {
     c.lineTo(214, 182); c.lineTo(46, 182); c.closePath(); c.fillStyle = TOMATO; c.fill(); c.stroke();
     c.fillStyle = FOREST; c.fillRect(43, 168, 175, 9);
   },
+  fish(c) {
+    c.lineWidth = 5; c.strokeStyle = INK; c.lineJoin = "round";
+    c.beginPath(); c.moveTo(53, 48); c.lineTo(9, 15); c.lineTo(17, 48);
+    c.lineTo(9, 81); c.closePath(); c.fillStyle = TOMATO; c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(108, 48, 69, 37, 0, 0, 2*Math.PI);
+    c.fillStyle = SUN; c.fill(); c.stroke();
+    for (const x of [72, 94]) {
+      c.beginPath(); c.moveTo(x, 23); c.quadraticCurveTo(x-17, 46, x, 72);
+      c.lineWidth = 10; c.strokeStyle = TOMATO; c.stroke();
+    }
+    pagneDot(c, 145, 41, 14, [CARD, INK]);
+  },
+  feather(c) {
+    c.beginPath(); c.moveTo(14, 74);
+    c.quadraticCurveTo(37, 5, 85, 23); c.lineTo(79, 32);
+    c.quadraticCurveTo(144, 2, 184, 17); c.quadraticCurveTo(146, 68, 96, 71);
+    c.lineTo(104, 60); c.quadraticCurveTo(74, 90, 14, 74);
+    c.fillStyle = "#69bfa7"; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.moveTo(3, 88); c.quadraticCurveTo(53, 55, 155, 27);
+    c.strokeStyle = CARD; c.stroke();
+  },
   wing(c) {
     c.fillStyle = INK;
     c.beginPath(); c.moveTo(0, 112); c.bezierCurveTo(28, -40, 183, -12, 98, 71);
@@ -653,6 +674,62 @@ function nearShade(g) {
   g.add(d);
 }
 
+// La trajectoire reste dans le lit de la rivière. Deux ondes marquent la sortie et le retour.
+function riverJump(g) {
+  const fish = backdrop(tex("fish", 192, 96, false), .76, .38, -6.3);
+  fish.visible = false;
+  const drops = new THREE.Float32BufferAttribute(new Float32Array(9 * 3), 3);
+  const spray = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
+    size: .095, color: 0xe7fbff, transparent: true, depthWrite: false,
+  }));
+  spray.geometry.setAttribute("position", drops);
+  spray.frustumCulled = false;
+  spray.visible = false;
+  g.add(scenery(spray));
+  const rings = [0, 1].map(() => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.88, 1, 32),
+      new THREE.MeshBasicMaterial({ color: CARD, transparent: true, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.visible = false;
+    g.add(scenery(ring));
+    return ring;
+  });
+  g.add(fish);
+  return t => {
+    const phase = t % 8.5;
+    const dir = Math.floor(t / 8.5) % 2 ? -1 : 1;
+    const p = phase / .86;
+    fish.visible = p < 1;
+    if (fish.visible) {
+      fish.position.set(dir * (-2.85 + 2.3*p), 4.2*p*(1-p) - .29, -6.3);
+      fish.rotation.z = dir * Math.atan2(4.2*(1-2*p), 2.3);
+      fish.scale.x = dir;
+    }
+    for (let i=0; i<2; i++) {
+      const age = phase - (.06 + i*.74);
+      const ring = rings[i];
+      ring.visible = age >= 0 && age < 1;
+      if (!ring.visible) continue;
+      ring.position.set(dir * (-2.7 + 2*i), -.016, -6.3);
+      ring.scale.setScalar(.12 + .66 * Math.sqrt(age));
+      ring.material.opacity = .94 * (1-age);
+    }
+    const landing = phase >= .8;
+    const u = (phase - (landing ? .8 : .06)) / .46;
+    spray.visible = u >= 0 && u < 1;
+    if (spray.visible) {
+      spray.position.set(dir * (landing ? -.7 : -2.7), 0, -6.3);
+      for (let i=0; i<drops.count; i++) {
+        const a = i * 2.4;
+        drops.setXYZ(i, u*.73*Math.cos(a), u*(1-u)*(1.2 + .55*(i%3)), u*.5*Math.sin(a));
+      }
+      drops.needsUpdate = true;
+      spray.material.opacity = 1-u*u;
+    }
+    return fish.visible ? fish.position : null;
+  };
+}
+
 const BUILD = {
   chat(g) {
     // Lames dans le sens de la profondeur : leurs lignes fuient vers le fond
@@ -692,7 +769,21 @@ const BUILD = {
       g.add(patch);
     }
     g.userData.perch = PERCH;
+    const plume = backdrop(tex("feather", 192, 96, false), .58, .29, -2);
+    plume.visible = false;
+    g.add(plume);
     g.userData.tick = t => {
+      // Une plume portée par le courant d'air traverse le salon puis se pose.
+      const p = (t % 13) / 6;
+      plume.visible = p < 1;
+      if (plume.visible) {
+        const side = Math.floor(t / 13) % 2 ? -1 : 1;
+        const sway = Math.sin(t * 3);
+        plume.position.set(side * (2.6 - 4.3*p + .55*sway), 2.5*(1-p) + .1 + .14*sway*(1-p), -5 + 6*p);
+        plume.rotation.z = Math.cos(t * 3) * .58;
+        plume.scale.setScalar(Math.min(1, p*8, (1-p)*9));
+      }
+      g.userData.interest = plume.visible ? plume.position : null;
       for (const { cur, anchor } of curtains) {
         const angle = .028 * Math.sin(t * 1.55 + anchor) + .014 * Math.sin(t * 2.7);
         cur.rotation.z = angle;
@@ -743,7 +834,9 @@ const BUILD = {
     g.userData.tick = t => {
       const a = t * .57;
       flowers.position.x = .024 * Math.sin(t * 1.8);
-      butterfly.position.set(2.15 * Math.cos(a), 1.07 + .24 * Math.sin(t * 3.2) + .35 * Math.cos(2*a), -2.25 + .92 * Math.sin(2*a));
+      const visit = (.5 + .5*Math.sin(a)) ** 3;
+      butterfly.position.set(2.15 * Math.cos(a), 1.07 + .24 * Math.sin(t * 3.2) + .35 * Math.cos(2*a) + 1.5*visit, -2.25 + .92 * Math.sin(2*a) + 3.45*visit);
+      g.userData.interest = butterfly.visible && visit > .25 ? butterfly.position : null;
       butterfly.rotation.z = .38 * Math.sin(t * 2);
       butterfly.rotation.x = -.35;
       wings[0].rotation.y = .74 + Math.sin(23*t) * .67;
@@ -812,7 +905,9 @@ const BUILD = {
     g.add(boat, wake);
     g.userData.shelter = PALM;
 
-    g.userData.tick = () => {
+    const jump = riverJump(g);
+    g.userData.tick = t => {
+      g.userData.interest = jump(t);
       const s = performance.now() / 1000; // horloge commune : la texture d'eau est partagée entre les scènes
       palm.userData.breeze(s);
       boat.position.x = wake.position.x = 5.4 * Math.sin(s * .085);
@@ -832,20 +927,31 @@ const FOGS = { chien: FOG, capybara: FOG, chat: null }; // le salon est fermé :
 // Un seul lot de points pour toute la berge ou le jardin.
 function fireflies(g) {
   const positions = new THREE.Float32BufferAttribute(new Float32Array(24 * 3), 3);
+  const colors = new THREE.Float32BufferAttribute(new Float32Array(positions.count * 3), 3);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", positions);
+  geometry.setAttribute("color", colors);
   const lights = new THREE.Points(geometry, new THREE.PointsMaterial({
-    size: .38, map: tex("firefly", 64, 64, false), transparent: true, depthWrite: false,
+    size: .46, map: tex("firefly", 64, 64, false), transparent: true, depthWrite: false,
+    vertexColors: true, blending: THREE.AdditiveBlending,
   }));
   lights.frustumCulled = false;
   g.add(scenery(lights));
+  const visitor = new THREE.Vector3();
   const drift = t => {
+    const near = (.5 + .5*Math.sin(t*.51)) ** 4;
+    visitor.set(1.95*Math.cos(t*.8), 1.65 + .45*Math.sin(t*2), -2 + 3.4*near);
     for (let i = 0; i < positions.count; i++) {
       const a = i * 2.4 + t * .63;
-      positions.setXYZ(i, (i * 3.71) % 12 - 6 + .42*Math.cos(a),
+      const glow = i ? .07 + .82*(.5 + .5*Math.sin(a*3 + i*.12*t)) ** 2 : .95;
+      colors.setXYZ(i, glow, glow, glow);
+      if (!i) positions.setXYZ(i, visitor.x, visitor.y, visitor.z);
+      else positions.setXYZ(i, (i * 3.71) % 12 - 6 + .42*Math.cos(a),
         .84 + .57*Math.sin(a*1.35) + .18*Math.cos(3*a), -4 + (i*1.71)%3 + .33*Math.sin(a));
     }
+    colors.needsUpdate = true;
     positions.needsUpdate = true;
+    return near > .42 ? visitor : null;
   };
   drift(0);
   return { lights, drift };
@@ -867,7 +973,10 @@ export function createRoom(species) {
   const animate = g.userData.tick;
   g.userData.tick = t => {
     animate(t);
-    if (swarm?.lights.visible) swarm.drift(t);
+    if (swarm?.lights.visible) {
+      const visitor = swarm.drift(t);
+      g.userData.interest ??= visitor;
+    }
   };
   g.userData.setNight = night => {
     if (sp !== "chat" && night) swarm ??= fireflies(g);

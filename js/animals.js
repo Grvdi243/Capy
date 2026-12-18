@@ -1444,6 +1444,17 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else { // idle : il regarde autour de lui, dans sa vie, sans se tourner vers nous
         yaw = Math.sin(t * 0.8) * 0.4;
       }
+      // Un détail dans son champ de vision attire son regard, sans détourner ses pas.
+      const interest = habitat.userData.interest;
+      if (interest && !calm && !sad && !petting && !urgency && !act.glance && (act.kind === "idle" || act.kind === "sit")) {
+        const dx = interest.x - pet.position.x, dz = interest.z - pet.position.z;
+        const angle = shortestAngle(heading, Math.atan2(dx, dz));
+        if (Math.abs(angle) < 1.75) {
+          yaw = clamp(angle, -.64, .64);
+          const eyeY = pet.position.y + ANIMAL_HEIGHT * shownGrowth * .77;
+          pitch = clamp(Math.atan2(eyeY - interest.y, Math.hypot(dx, dz)), -.4, .34);
+        }
+      }
       heading += shortestAngle(heading, want) * Math.min(1, dt * 5);
       energy = Math.min(1, Math.max(0, energy + energyRate(act.kind, Boolean(act.sleep) && sleeping > 0.5) * dt));
       lying = lerp(lying, lieTarget, Math.min(1, dt * (lieTarget ? 2 : 4)));
