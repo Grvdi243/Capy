@@ -13,7 +13,8 @@ import { playThroughSilentSwitch } from './sfx.js';
 // fichier). Chaque tour repart à loop, la résonance du précédent se fond dedans : ni blanc ni
 // décalage. gain : ramène le fichier, assez fort, à un niveau de musique de fond.
 // Changer de morceau = remplacer le fichier, puis url, loop (en secondes) et gain.
-export const TRACK = { url: 'audio/musique/calm-exploration.m4a', loop: 60 * 60 / 84, gain: 0.33 };
+// En MP3 : Safari sur iPhone ne décode pas l'Opus (le .m4a de Suno en contenait) → pas de musique chez les autres.
+export const TRACK = { url: 'audio/musique/calm-exploration.mp3', loop: 60 * 60 / 84, gain: 0.33 };
 
 const DUCK = 0.28; // part du volume gardée pendant que les voix des leçons parlent
 
@@ -99,13 +100,15 @@ async function start() {
   if ((dead || (broken && ctx.state !== 'running')) && !setup()) return;
   broken = false;
   const c = ctx;
+  // Télécharger tout de suite, sans attendre resume() (sur iPhone sa promesse peut ne jamais se régler) :
+  // loadTrack rappelle start() quand le morceau est prêt
+  if (track === null) loadTrack();
   if (c.state !== 'running') {
     // Sur iPhone, la promesse de resume() peut ne jamais se régler : on regarde l'état un peu après
     setTimeout(() => { if (c === ctx && c.state !== 'running' && !document.hidden && musicEnabled()) broken = true; }, 600);
     try { await c.resume(); } catch { return; }
     if (c !== ctx || c.state !== 'running') return; // remplacé entre-temps, ou toujours bloqué
   }
-  if (track === null) loadTrack(); // start() est rappelé quand il est prêt
   if (!(track instanceof AudioBuffer)) return;
   if (!timer) {
     nextTime = Math.max(nextTime, ctx.currentTime + .1);
