@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {steps,restore,recognizedText,proceed,coins} from './arrival.js'
-import {course,exercises,fieldOptions,practiceInVillage} from './exercises.js'
+import {course,exercises,fieldOptions,practiceInVillage,encounter} from './exercises.js'
 import {classroom} from './conversations.js'
 import {store} from './store.js'
 import {meetingAt,waterTurns,helpLina,waterAnswer} from './lina.js'
@@ -9,6 +9,28 @@ import {chapterStep,drawSituations,orderAtShop,optionFor,target,normalize} from 
 
 const start=n=>({look:0,stage:'market',situations:drawSituations({},()=>n)})
 const field=(p,unit)=>({...p,school:{unit,step:'field',done:[]}})
+test('Alma présente les différentes réponses possibles avant le panier, les pommes et la commande',()=>{
+ for(const [id,expected] of [['deliver',['deliver','hers']],['twoApples',['oneApple','twoApples','threeApples']],['askWater',['askWater','askSoup']]]){
+  const answers=new Set()
+  for(const n of [0,.5,.99]){
+   const p=restore(field(start(n),id))
+   const unit=course(p).field
+   const answer=target(p,unit)
+   answers.add(answer.id)
+   assert.ok(unit.options.includes(answer),answer.id+' doit être entendu en classe')
+   const next=practiceInVillage(p,unit.model,unit.turn,answer.id)
+   assert.deepEqual(next.school.done,[id])
+  }
+  assert.deepEqual([...answers],expected)
+ }
+})
+test('quand Junior cherche son propre panier, il ne renvoie pas à celui de Merveille',()=>{
+ const p=field({...start(.99),stage:'basket'},'deliver')
+ const visit=encounter(p,'Market')
+ assert.equal(visit.line.id,'basketAgain')
+ assert.notEqual(visit.again?.id,'ownerHint')
+ assert.equal(target(p,course(p).field).id,'deliver')
+})
 test('les consignes ne contiennent ni la réponse espagnole ni sa traduction',()=>{
  const turns=[...exercises,...Object.values(steps),...Object.values(waterTurns),...Object.values(store),...Object.values(classroom)]
  for(const p of [start(0),start(.5),start(.99)]){
@@ -16,10 +38,11 @@ test('les consignes ne contiennent ni la réponse espagnole ni sa traduction',()
   for(const unit of exercises)turns.push({...unit,options:fieldOptions[unit.turn]})
   for(const key of Object.keys(waterTurns))turns.push(meetingAt(key,p))
  }
- for(const {goal,options=[],answer,accept} of turns){
+ for(const {goal,listenFor='',options=[],answer,accept} of turns){
   for(const line of [...options,answer,accept].filter(Boolean)){
    for(const phrase of [line.t,line.fr]){
-    assert.ok(!normalize(goal).includes(normalize(phrase)),line.id+' · '+goal)
+    for(const text of [goal,listenFor])
+     assert.ok(!normalize(text).includes(normalize(phrase)),line.id+' · '+text)
    }
   }
  }

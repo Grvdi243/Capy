@@ -168,19 +168,27 @@ export function createPractice(progress,save,exit,talk,log){
    assemble({...unit,answer},phrase=>advance(phrase,'field'))
   }else{
    const active=course(progress()).field===unit
-   page(active?'À toi de jouer':'Révision terminée',answer.t,answer.fr,answer)
+   if(active){
+    // L’exemple de classe n’est pas forcément la réponse attendue dehors.
+    page('À toi de jouer',place,goal)
+    $('practiceIndex').hidden=false
+   }else{
+    page('Révision terminée',answer.t,answer.fr,answer)
+    listen(answer)
+   }
    const task=document.createElement('p')
-   task.textContent=active?goal:'Tu as déjà pratiqué cette phrase dans le village.'
+   task.textContent=active?unit.listenFor:'Tu as déjà pratiqué cette phrase dans le village.'
    options.append(task)
-   options.append(button('Réécouter l’exemple',()=>{
+   const example=button('Réécouter l’exemple du cours',()=>{
+    if(promptActive){help.replay();listen(prompt);return}
     result.lang='es'
     listenPrompt(prompt,result)
-   }))
+   })
+   options.append(example)
    if(active){
     options.append(button('Revoir la leçon',()=>lesson(i,'discover')))
     onward('Sortir · '+place,()=>{close();exit()})
    }else onward('Mes leçons',()=>index(Math.floor(i/3)))
-   listen(answer)
   }
  }
  function assemble(unit,done){

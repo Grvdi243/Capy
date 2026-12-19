@@ -75,6 +75,10 @@ Repères Git · espagnol `4b0f6c3`, école `12197f2`, neuf leçons `75bf60e`.
 | C2 · Aider par étapes | Réécoute, texte espagnol, mots expliqués et traduction à la demande. | `0e470c3` |
 | C3 · Observer les essais | Le joueur peut copier son journal local avec ses jours de visite, ses erreurs et ses aides. | `8e5d5bc` |
 
-La version est prête pour une première observation. Les cinq essais restent à faire. La question ouverte est simple. Que comprend une personne qui revient le lendemain, sans qu’on lui souffle la réponse ?
+**19 décembre 2026 · Dernière vérification en paysage.** Un journal laissé ouvert pouvait encore afficher la date de la veille. Il se met maintenant à jour au réveil et signale les données incomplètes si le navigateur bloque le stockage (`4abaea0`).
+
+En rejouant les neuf leçons, on a constaté que l’école pouvait souffler « Agua, por favor » juste avant une visite où Lina avait faim. Les [exemples de commande et la sortie de classe](../03-presentation-du-jeu/README.md#exemple-de-la-leçon-8) montrent le changement. Alma présente plusieurs possibilités et le joueur écoute le vendeur pour choisir. La commande personnelle et la livraison de Lina restent distinctes.
+
+Les cinq essais restent à faire. Que comprend une personne qui revient le lendemain sans qu’on lui souffle la réponse ?
 
 Pour retrouver une décision, la commande `git show --stat 12197f2` affiche par exemple le passage du carnet à l’école. Pour la suite, ajouter ici la date, le problème rencontré, le changement joué et son repère Git.

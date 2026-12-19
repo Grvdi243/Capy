@@ -600,9 +600,10 @@ function respond({id,next}){
  const {waterTurn,shop,site}=conversation
  if(shop==='welcome'&&next==='water'){
   conversation.soup=id==='askSoup'
-  conversation.forLina=progress.water==='asked'&&id===progress.situations.meal
+  conversation.forLina=progress.water==='asked'&&conversation.task?.answer.id===id
  }
- applyLesson(waterTurn??shop,id)
+ // Un achat personnel ne donne aucun crédit pour la commande de Lina.
+ if(shop!=='welcome'||conversation.task)applyLesson(waterTurn??shop,id)
  const updated=shop==='water'&&!conversation.forLina?progress:helpLina(progress,site.model,waterTurn??shop,id)
  if(updated!==progress){
   progress=updated
@@ -741,6 +742,14 @@ function exchange(mode='quest'){
    const {t,next,action}=option
    if(next==='purchased')replyButton(t,confirmChair,true,action)
    else replyButton(t,()=>respond(option),false,collecting&&option.id==='takeWater'?'Prendre pour Lina':action,option)
+  }
+  if(conversation.shop==='welcome'&&conversation.browse){
+   $('context').textContent='Le vendeur met la commande de Lina de côté. Tu peux demander quelque chose pour toi.'
+   replyButton('Commande de Lina',()=>{
+    conversation.browse=false
+    shopTurn('welcome')
+    play()
+   })
   }
   if(!shop.options.length){
    if(conversation.shop==='packed')replyButton('Vers Lina',followLina,true)

@@ -40,6 +40,16 @@ Trois semaines plus tard, tu traverses le pont avec une clé et un carnet vide. 
 
 La classe et le récit ont chacun leur progression. La mise en pratique ouvre la leçon suivante. Tu peux explorer les lieux et poursuivre l’histoire entre deux passages à l’école.
 
+### Exemple de la leçon 8
+
+Alma te fait écouter trois commandes possibles. Tu apprends comment dire que quelqu’un a faim ou soif et comment demander poliment ce qu’il lui faut.
+
+![Les trois commandes à écouter chez Alma](commandes.png)
+
+À la sortie, le carnet indique la boutique. Tu peux réécouter l’exemple du cours ou partir directement. Cette fois, c’est le vendeur qui te donne les indices pour choisir. Si tu préfères acheter quelque chose pour toi, touche **Autre demande**. Tu peux ensuite reprendre la **Commande de Lina** avec le vendeur.
+
+![La sortie de classe invite à écouter le vendeur aux Bruyères](sortie-de-classe.png)
+
 ## Ce qu’on peut essayer aujourd’hui
 
 La démo comprend quatre personnages jouables, huit destinations dont six bâtiments accessibles, neuf leçons, un chapitre avec deux décisions finales possibles, un épilogue et la rencontre facultative de Lina. Elle se joue en solo, à la troisième personne, avec sauvegarde dans le navigateur. Sur téléphone, tourne l’écran en paysage.

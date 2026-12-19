@@ -61,6 +61,9 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les attributio
 
 ## Compréhension en situation
 
+- Dans les neuf leçons, l’écran de départ affiche le lieu, la situation et la piste d’écoute `listenFor`. L’exemple de classe reste facultatif. Aux leçons 5, 6 et 8, présenter toutes les réponses possibles à la découverte sans caler l’exemple sur le tirage. Garder les identifiants de progression `deliver`, `twoApples` et `askWater` quelle que soit la réponse de terrain.
+- À la boutique, « Autre demande » permet une commande personnelle. Elle ne valide jamais la leçon 8 et ne prépare aucune livraison pour Lina. Tester « Commande de Lina » pour reprendre la demande et confirmer que la bonne commande puis les remerciements permettent de repartir avec la bouteille.
+
 - `situations.js` gère les variantes C1 du panier, de la personne qui a fait la tarte ou traversé le pont, des pommes manquantes et de la commande de Lina. Le tirage `situations` persiste avec la partie. Les anciennes commandes en cours conservent l’eau. La soupe voyage dans une bouteille isotherme. Préserver le cadeau unique, le solde et les choix du récit.
 - Distinguer les identifiants de leçons (stables) de la réponse attendue dans la scène. Les choix sont mélangés et les variantes écrites dépendent de la question. Aucun objectif ne doit donner la réponse. Vérifier `situations.test.mjs` et tester la correction orale après une mauvaise commande.
 
