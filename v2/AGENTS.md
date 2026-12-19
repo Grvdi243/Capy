@@ -24,6 +24,8 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les attributio
 
 ## Organisation
 
+- `lumiere.js` dessine le ciel et module la brume de fin de journée. Un seul soleil projette les ombres. Les grains de lumière près du pont, des rives et des bosquets forment un seul lot de points et restent fixes en mouvement réduit.
+
 - `creatures.js` crée les six animaux de la vallée. `faune.js` ne place dans le monde que la tortue, les oiseaux-lettres et le capybara. Pas de sauvegarde ni de collision pour ces figurants. En mouvement réduit, ils restent au repos. `apercu-creatures.html` et son module sont une deuxième entrée Vite, accessible sur `/Capy/v2/apercu-creatures.html`. La galerie permet de tourner les figurines. Les trois compagnons ne sont présents que dans l’aperçu.
 
 - Les douze planches de `Desgin/concepts/` guident la direction artistique. `palette.js` réunit les tons communs, `atelier.js` les primitives, les cordons et les visages. `part` fusionne les couleurs par sommet à chaque articulation. Vérifier la géométrie des mains, des vêtements, du panier et de la gourde avec `portraits.test.mjs`.

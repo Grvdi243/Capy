@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {createTraveler} from './traveler.js'
+import {afternoon,fireflies} from './lumiere.js'
 import {wildlife} from './faune.js'
 import {createActors,indoorActors,createMaker} from './actors.js'
 import {buildInterior,entranceZ,insideRoom} from './interiors.js'
@@ -28,23 +29,8 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const canvas=$('view')
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
- scene.background=new T.Color(0xffedc4)
- scene.fog=new T.FogExp2(0xfff0cc,.021)
- scene.add(new T.HemisphereLight(0xfff6df,0xe3c8ac,1.73))
- const sun=new T.DirectionalLight(0xfff2d5,2.1)
- sun.position.set(-16,26,12)
- sun.castShadow=true
- Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:68})
- sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.mapSize.set(1536,1536)
- sun.shadow.bias=-.0004
- sun.shadow.normalBias=.035
- renderer.shadowMap.enabled=true
- renderer.shadowMap.type=T.PCFSoftShadowMap
- scene.add(sun,sun.target)
- const fill=new T.DirectionalLight(0xffefd7,1.5)
- fill.position.set(6,4,5)
- scene.add(fill)
+ const {sun,fill}=afternoon(scene,renderer)
+ const glow=fireflies(scene)
  const {obstacles,ground,animate,clearSight}=await buildWorld(scene)
  const actors=createActors(scene)
  const fauna=wildlife(scene)
@@ -207,7 +193,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  function lighting(x,y,z){
   const px=Math.round(x),pz=Math.round(z)
   sun.target.position.set(px,y,pz)
-  sun.position.set(px-16,y+26,pz+12)
+  sun.position.set(px-19,y+26,pz+14)
  }
  // Plans fixes du carnet, indépendants du déplacement et de la sauvegarde.
  function frameStory(shot){
@@ -238,7 +224,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   last=now
   if(paused()||$('rotate').offsetWidth||!syncView()){reset();return}
   time+=dt
-  if(!room&&!reduce.matches)animate(time)
+  if(!room&&!reduce.matches){animate(time);glow(time)}
   const selection=preview()
   if(!room)fauna(time,dt,selection.open?spawn:pos,reduce.matches)
   if(look!==selection.look){
