@@ -31,12 +31,21 @@ Compare toi-même `v2/apercu-creatures.html` (onglets Voyageurs, Habitants, Comp
 
 Le jeu reste dans le navigateur, avec **Three.js 0.170**. Ce qui change, c'est **d'où viennent les objets** : de **vrais modèles 3D texturés (GLB)**, fabriqués et préparés dans **Blender 4.5**, installé sur le PC (`C:/Program Files/Blender Foundation/Blender 4.5/`, utilisable sans interface avec `blender -b --factory-startup -P script.py`).
 
+### Les ressources prêtes pour toi
+
+| Dossier | Contenu |
+|---|---|
+| `v2/Desgin/concepts/` | les 12 planches de référence (section 3) |
+| `v2/Desgin/decoupes/` | **un sujet par image**, sur fond uni : les 8 personnages (face, et dos pour les habitants), les 6 créatures (`faon`, `loutre`, `chouette-chat`, `tortue`, `oiseaux-lettres`, `capybara-mare`), les 6 bâtiments (`verger`, `treille`, `halles`, `bruyeres`, `terrasses`, `beffroi`), les ponts, la source et la place (`pont-fanions`, `pont-lanternes`, `source`, `place-cerfs-volants`). Le kit de chemins (`09`) et la végétation (`10`) restent en planches entières : découpe ce dont tu as besoin. |
+| `v2/Desgin/textures/` | **24 textures raccordables de 1024 px** dans le style des planches (bois, tuiles, chaume, crépi, pierre, pavés, chemin, herbe, eau, écorce, feuillage, stores, mosaïque, mousse, osier, lin, laine, tricot, toile, cuir, motif du foulard, fourrure). **Lis `v2/Desgin/textures/README.md`** : quelle texture pour quoi, à quelle taille réelle, et comment la brancher dans un matériau Blender par script. |
+| `v2/Desgin/glb-bruts/merveille-meshy.glb` | le niveau de fidélité à atteindre pour un personnage (hors Git, sur ce PC) |
+
 **Décision de Glady : c'est toi qui fais tout le jeu dans Blender** : les 8 personnages, les 6 créatures et le village entier (bâtiments, ponts, place, source, chemins, végétation, objets, intérieurs). Aucune génération payante d'image ni de 3D.
 
 ### 2.1 Personnages et créatures : modélisés par toi dans Blender, textures projetées depuis les planches
 
 **Ce qui est déjà prêt** :
-- les découpes des personnages, dans `v2/Desgin/decoupes/` : un personnage par image, sur fond uni. Face pour Néo, Iris, Yara et Malo ; face et dos pour Merveille, Junior, Alma et Lina. **Découpe toi-même les six créatures** des planches `04` et `05` de la même façon ;
+- les découpes des personnages, dans `v2/Desgin/decoupes/` : un personnage par image, sur fond uni. Face pour Néo, Iris, Yara et Malo ; face et dos pour Merveille, Junior, Alma et Lina. les six créatures sont aussi découpées dans ce dossier ;
 - un modèle de Merveille généré pendant un essai : `v2/Desgin/glb-bruts/merveille-meshy.glb`, hors Git, sur ce PC. Ouvre-le dans Blender pour voir le niveau attendu (proportions, volumes, fidélité de la texture). **C'est la barre à atteindre, pas un fichier à livrer.**
 - La fiche `v2/Desgin/decoupes/A-GENERER.md` résume l'essai.
 
@@ -51,7 +60,7 @@ Pour chaque personnage ou créature, un script relançable `v2/tools/personnages
    - **cheveux** : mèches, tresses, chignon ou boucles, modelés en volumes qui suivent la silhouette de la planche, jamais des sphères empilées ;
    - **accessoires** en objets séparés : lunettes de Néo et d'Alma, crayon d'Iris, cape et boussole de Yara, chapeau à plume de Malo, foulard noué et créoles de Merveille, tablier de Junior, broche et montre d'Alma, rubans et ceinture à outils de Lina ;
    - les objets tenus en main (panier de Merveille, caisse de pommes de Junior, ardoise d'Alma, cerf-volant de Lina) sont des objets séparés, accrochés à l'os de la main.
-4. **Textures : projection des planches** (c'est ce qui donne « les mêmes textures »). Projette la découpe de face depuis la caméra de face, et celle de dos depuis la caméra de dos, sur le modèle déplié en UV, puis **cuis le résultat dans une texture 1024 px** avec Cycles. Les côtés, que la planche ne montre pas, reçoivent la couleur du tissu voisin. **Le visage vient de la planche** : yeux, sourcils, joues roses, sourire. Ne les redessine pas en géométrie.
+4. **Textures : projection des planches** (c'est ce qui donne « les mêmes textures »). Pour les zones sans détail propre (côtés, dessous des manches, dos des créatures), utilise les textures de tissu, de cuir et de fourrure de `v2/Desgin/textures/`, teintées à la couleur voisine. Projette la découpe de face depuis la caméra de face, et celle de dos depuis la caméra de dos, sur le modèle déplié en UV, puis **cuis le résultat dans une texture 1024 px** avec Cycles. Les côtés, que la planche ne montre pas, reçoivent la couleur du tissu voisin. **Le visage vient de la planche** : yeux, sourcils, joues roses, sourire. Ne les redessine pas en géométrie.
 5. **Contrôle automatique de la silhouette** : rends le modèle en vue orthographique de face (et de dos) sur fond uni, puis compare son masque à celui de la découpe. Le recouvrement (intersection sur union) doit atteindre **au moins 0,9**. Écris ce contrôle dans le script et refuse l'export s'il échoue.
 6. **Squelette et animations** par script : un squelette Blender (bassin, colonne, cou, tête, épaules, bras, avant-bras, mains, cuisses, jambes, pieds), avec poids automatiques corrigés là où ça plie mal, puis les animations `idle` (respiration), `walk`, `run`, `talk` (gestes de la parole, bouche) et `wave`. Les vêtements et les cheveux suivent sans traverser le corps.
 7. **Contraintes de jeu** : la taille exacte du personnage actuel (hauteur, empreinte au sol), l'origine aux pieds, la face tournée vers −Z comme aujourd'hui, environ **10 000 triangles** et une texture de 1024 px par personnage. Export GLB avec les animations dans `v2/public/modeles/<nom>.glb`.
@@ -71,10 +80,10 @@ C'est la technique de **bruno-simon.com** : la lumière est calculée une fois d
 
 1. **Un script Blender par famille**, relançable, dans `v2/tools/` : `batiments.py`, `ponts.py`, `vegetation.py`, `chemins.py`, `objets.py`. Ce ne sont plus des primitives collées : **vraie modélisation** (biseaux, subdivision, toits en tuiles ou en chaume avec du relief, colombages en saillie, planches de bois séparées, pierres irrégulières, tissu des stores avec un léger creux).
 2. **La planche comme référence de chaque objet**, comme pour les personnages :
-   - découpe chaque bâtiment, pont ou objet de sa planche (`06` à `10`) dans `v2/Desgin/decoupes/` ;
+   - les bâtiments, les ponts, la source et la place sont déjà découpés dans `v2/Desgin/decoupes/` ; découpe toi-même ce qu'il te faut des planches `09` et `10` ;
    - place dans Blender une caméra qui reproduit **l'angle de trois quarts de la planche** et charge la découpe en fond ;
    - modélise jusqu'à ce que la silhouette rendue depuis cette caméra recouvre celle de la découpe à **au moins 0,85** (intersection sur union), contrôlé par le script.
-3. **Matières dans Blender** avec des nœuds de shader procéduraux : grain du bois, joints des pierres, tuiles, crépi, rayures des stores, herbe. Couleurs tirées de la planche correspondante (pipette sur `06`, `07`, `08`, `09`, `10`) et rassemblées dans `v2/palette.js` et dans un fichier commun aux scripts Blender. Là où un motif compte (enseigne, mosaïque de la place, tissu des fanions, broderies), **projette la planche depuis la caméra de référence** et cuis-la dans la texture, comme pour les personnages.
+3. **Matières dans Blender** à partir des **textures de `v2/Desgin/textures/`** (projection Box, échelle à la taille réelle, relief léger : voir le README), complétées par des nœuds procéduraux si besoin (usure, variation de teinte d'une planche à l'autre). Couleurs tirées de la planche correspondante (pipette sur `06`, `07`, `08`, `09`, `10`) et rassemblées dans `v2/palette.js` et dans un fichier commun aux scripts Blender. Là où un motif compte (enseigne, mosaïque de la place, tissu des fanions, broderies), **projette la planche depuis la caméra de référence** et cuis-la dans la texture, comme pour les personnages.
 4. **Cuisson avec Cycles** : lumière chaude de fin d'après-midi, ciel doux, **occlusion ambiante** et lumière qui rebondit, cuites dans une texture par objet (ou un atlas par famille), avec les UV dépliées par le script. Dans le jeu, ces objets utilisent un matériau qui affiche la texture telle quelle, sans recalculer la lumière.
 5. **Respecte les données du jeu** : dimensions de base (12 × 9,6 m, plateau de 11 m), `door`, `forecourt`, `porchCorners`, `solidSites`, positions et orientations de `valley.js`. Chaque modèle a une **boîte cible** lue dans ces données, et un test vérifie que le GLB tient dedans.
 6. **Remplace l'existant pièce par pièce** : `architecture.js`, `world.js`, `square.js`, `sentiers.js`, `bosquets.js`, `marche.js` et `interiors.js` chargent les GLB cuits. Les collisions restent calculées comme aujourd'hui. Reprends `marche.glb` avec la même méthode, cuisson comprise.
