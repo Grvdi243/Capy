@@ -1,146 +1,135 @@
-# Prompt pour Codex : le style graphique de la vallée
+# Prompt pour Codex : refaire le rendu de la vallée en vraie 3D
 
 > Copie tout ce qui suit dans Codex, depuis la racine du dépôt, sur la branche `capy-v2`.
+> Ce prompt **remplace** la version précédente. Elle imposait de tout construire en code avec des primitives et interdisait les modèles 3D : c'était une erreur, et c'est la cause du résultat actuel.
 
 ---
 
-Tu travailles sur **Capy V2**, dans le dossier `v2/`. Lis d'abord `v2/AGENTS.md`, `v2/VISION.md` et `v2/BRIEF-CODEUR.md`. Leurs règles techniques restent valables : tout reste dans `v2/`, aucune modification de la V1, et les tests passent.
+Tu travailles sur **Capy V2**, dans `v2/`. Lis d'abord `v2/AGENTS.md`, `v2/VISION.md` et `v2/BRIEF-CODEUR.md`. Leurs règles techniques restent valables : tout reste dans `v2/`, aucune modification de la V1, et les tests passent. **Seule exception** : la règle « pas de nouveau GLB » de l'ancien prompt est **levée**.
 
-Ta mission : **donner au jeu son style graphique**, à partir du moodboard de Glady et des images de référence ci-dessous. C'est un chantier visuel à part, décidé par Glady. Il ne change ni l'histoire, ni les leçons, ni les règles du jeu.
+## 0. La mission, en une phrase
 
-## 1. L'univers voulu (texte de Glady, `v2/Desgin/Ref/Refs.md`)
+**Le jeu doit ressembler aux planches de `v2/Desgin/concepts/` : même rendu de film d'animation 3D, mêmes visages, mêmes matières, même lumière.** Pas « inspiré de » : **reconnaissable au premier coup d'œil**, sur les personnages, les créatures, les bâtiments, les chemins et la végétation. Tu travailles sur **tout le jeu**, pas sur un seul élément.
 
-- Des **personnages atypiques**.
-- Des **animaux fantastiques**.
-- Une **ambiance d'exploration**.
-- Un univers **presque magique**.
-- L'esprit d'un mélange : la vie de village douce et les habitants attachants d'une simulation de vie, la bienveillance et la clarté d'une app de langue, les créatures à découvrir d'un jeu de collection, l'émerveillement d'un film de créatures magiques.
+## 1. Ce qui ne va pas aujourd'hui
 
-**Prends un peu de chaque référence pour créer un univers à part entière.** Ne recopie aucun jeu ni aucun film : pas de personnage, de créature, de logo ni de décor reconnaissable. Ces œuvres donnent une humeur, pas un modèle à reproduire.
+Compare toi-même `v2/apercu-creatures.html` (onglets Voyageurs, Habitants, Compagnons, Faune) aux planches `01` à `05`. Glady a relevé ces écarts, et il a raison :
 
-### Les deux sites de référence
+- **Personnages** :
+  - **un seul gabarit pour tous** : même hauteur, même corps carré, mêmes bras collés au corps, mêmes mains en moufle, même visage. Sur les planches, on reconnaît chacun à sa silhouette seule (Merveille fine dans sa robe longue, Junior trapu et rieur, Alma posée, Lina vive) ;
+  - **visages vides** : ni sourcils expressifs, ni joues roses, ni nez modelé, ni vrai sourire ;
+  - **cheveux en boules d'argile empilées**, comme un casque, au lieu de mèches, de tresses, d'un chignon ou de boucles ;
+  - **détails mal traduits** : la farine de Junior ressemble à des taches de rousseur, le foulard noué de Merveille est devenu un bandeau ;
+  - **poses figées**, bras le long du corps, alors que les planches montrent des gestes (le panier tenu à deux mains, le cerf-volant sous le bras) ;
+  - **aucune matière** : ni tissu tissé, ni maille, ni cuir, seulement des aplats avec un grain.
+- **Créatures** : il manque la **fourrure douce**. Les ailes de la loutre sont des triangles plats au lieu d'être translucides et lumineuses. Les fleurs du faon ne brillent pas. Le capybara est une masse sans forme au lieu d'un animal endormi et paisible.
+- **Partout** : la **lumière est plate**, éclairée de face, sans ombres douces, sans lumière de contour et sans tone mapping. C'est ce qui donne l'aspect « plastique ».
 
-- **https://bruno-simon.com/** : un monde-jouet en Three.js qu'on parcourt en temps réel. À retenir : des volumes simples et ronds qui ressemblent à des jouets, des matériaux mats, une lumière douce et chaude, et un monde qui réagit quand on le touche (objets qui bougent, petits rebonds). C'est un monde qu'on a envie de toucher.
-- **https://www.cybear.it/world/** : une prairie qu'on parcourt avec une caméra derrière le personnage (troisième personne), un pont, un village de petites maisons, des amis à trouver et des pièces à ramasser. À retenir : une mascotte attachante, de l'exploration à pied, des découvertes cachées, un ton amical.
+**La cause** : tout est construit avec des sphères, des cylindres et des boîtes écrits en code, et coloré en aplats. Ces briques ne permettent pas de sculpter un visage, une mèche, un pli de tissu ou une fourrure. **N'essaie pas d'améliorer cette méthode : remplace-la.**
 
-Ouvre-les dans un navigateur si tu le peux. Sinon, fie-toi à ce résumé et aux images ci-dessous.
+## 2. La nouvelle méthode
 
-## 2. Les images de référence (`v2/Desgin/concepts/`)
+Le jeu reste dans le navigateur, avec **Three.js 0.170**. Ce qui change, c'est **d'où viennent les objets** : de **vrais modèles 3D texturés (GLB)**, fabriqués et préparés dans **Blender 4.5**, installé sur le PC (`C:/Program Files/Blender Foundation/Blender 4.5/`, utilisable sans interface avec `blender -b --factory-startup -P script.py`).
 
-Générées pour ce chantier. **Elles servent de cible de style, pas de plan exact** : les positions, les identifiants et les distances de `valley.js` restent la seule source de vérité.
+### 2.1 Personnages et créatures : modèles tirés directement des planches
 
-| Fichier | Ce qu'il montre | Ce qu'il faut en tirer |
-|---|---|---|
-| `00-vallee.jpg` | La vallée vue de haut | L'humeur générale : rivière turquoise, sentiers beiges sinueux, bosquets ronds, lumière dorée, lucioles. |
-| `01-voyageurs.jpg` | Néo, Iris, Yara et Malo | Leurs accessoires distinctifs (voir 3.3). |
-| `02-merveille-junior.jpg` | Merveille et Junior, de face et de dos | Leurs tenues et leurs accessoires. |
-| `03-alma-lina.jpg` | Alma et Lina, de face et de dos | Leurs tenues et leurs accessoires. |
-| `04-compagnons.jpg` | 3 créatures compagnons | Faon moussu, loutre planeuse, chouette-chat à queue-clé. |
-| `05-creatures-sauvages.jpg` | 3 créatures sauvages | Tortue-jardin, oiseaux-lettres, capybara à mare. |
-| `06-batiments-a.jpg` | Le verger, la treille, les halles | Leurs silhouettes, toits et détails. |
-| `07-batiments-b.jpg` | Les bruyères, les terrasses, le beffroi | Leurs silhouettes, toits et détails. |
-| `08-ponts-source-place.jpg` | Pont à fanions, pont à lanternes, la source, la place des Cerfs-Volants | La forme des ponts, de la source et de la place. |
-| `09-chemins-kit.jpg` | Le kit de chemins | Tronçons, carrefours, pas japonais, marches, berge, clôture, poteau, banc, lampadaire. |
-| `10-vegetation-objets.jpg` | La végétation et les objets | Pommier, pin, glycine, bruyère, roseaux, fleurs, rochers moussus, champignons qui luisent ; caisse, panier, cerf-volant, gourde, tarte. |
-| `11-ecran-de-jeu.jpg` | Une maquette d'écran de jeu | La cible d'ambiance en jeu : caméra derrière le personnage, compagnon à côté, interface ronde et discrète. |
+C'est la seule façon d'avoir **les mêmes textures** que les planches : on transforme l'image en modèle 3D, et la texture vient de l'image elle-même.
 
-**Important : ces images sont peintes.** On ne les atteindra pas pixel pour pixel en temps réel sur un téléphone. Vise **la même sensation** (formes rondes, couleurs, lumière chaude, petites touches magiques) avec des moyens légers.
+1. **Découpe** chaque personnage et chaque créature de sa planche : **un seul sujet par image**, vu de face, sur fond uni, sans le reste de la planche. Les planches `02` et `03` montrent aussi le dos : découpe aussi la vue de dos, elle sert à la génération multi-vues. Enregistre les découpes dans `v2/Desgin/decoupes/<nom>-face.png` (et `-dos.png`) avec un script Node ou Python. `sharp` est déjà installé ; la V1 l'a fait dans `tools/deco_decoupes.mjs`.
+2. **Génération image → 3D** : elle se fait avec Higgsfield (Meshy v7 pour les humains, avec squelette ; Hunyuan multi-vues quand on a la face et le dos). **Tu n'as pas accès à ce service et ça coûte des crédits** : ne l'appelle pas et n'invente pas de modèle. Écris la liste à générer dans `v2/Desgin/decoupes/A-GENERER.md` (fichier, sujet, humain ou créature, squelette oui ou non, budget de triangles). Glady la fera générer par Claude, puis les GLB bruts arriveront dans `v2/Desgin/glb-bruts/`, hors Git, comme `design/*/glb-originaux/` pour la V1. **Pendant ce temps, avance sur les étapes qui ne dépendent pas des GLB** (sections 2.2, 2.3 et 4).
+3. **Préparation dans Blender**, par un script relançable `v2/tools/preparer_modele.py`, pour chaque GLB brut :
+   - mise à l'échelle à la **taille exacte du personnage actuel** (hauteur, empreinte au sol), pour que caméra, collisions et dialogues ne bougent pas ;
+   - origine aux pieds, face tournée vers −Z comme aujourd'hui ;
+   - nettoyage (sommets en double, faces cachées) ;
+   - réduction du maillage : environ **10 000 triangles** par personnage, **6 000** par créature ;
+   - texture ramenée à **1024 px** ;
+   - **squelette et animations** :
+     - **humains** : `idle` (respiration), `walk`, `run`, `talk` (gestes de la parole), `wave`. Garde le squelette fourni par la génération s'il est propre ; sinon fais un squelette Blender avec poids automatiques ;
+     - **créatures** : `idle`, `walk` et une animation propre à chacune (le faon qui gambade, la loutre qui plane, la chouette-chat qui tourne la tête, la tortue qui avance lentement, les oiseaux qui s'envolent, le capybara qui respire en dormant). Pour les quadrupèdes, tu peux t'inspirer du squelette de la V1, `js/rig.js` à la racine, en lecture seule ;
+   - export GLB dans `v2/public/modeles/<nom>.glb`.
+4. **Allègement** : adapte `tools/optimize_models.mjs` de la V1 (`@gltf-transform/core`, `@gltf-transform/functions` et `sharp` sont déjà dans `package.json`) en un script `v2/tools/alleger_modeles.mjs`, sans modifier celui de la V1.
+5. **Dans le jeu** : `traveler.js`, `actors.js`, `creatures.js` et `faune.js` chargent ces GLB au lieu de construire des primitives, et jouent les animations avec `AnimationMixer`. **Garde exactement leurs interfaces publiques** (fonctions exportées, `root`, `pose`, positions, tailles, mouvement réduit, bouche et geste pendant la parole) pour que le reste du jeu ne voie pas la différence. Tant qu'un GLB manque, l'ancienne version en primitives sert de repli : le jeu ne casse jamais.
 
-## 3. Les règles du style
+### 2.2 Bâtiments, ponts, décor et végétation : modélisés dans Blender, lumière cuite
 
-### 3.1 Formes et matériaux
-- **Des formes de jouet** : volumes simples, bords arrondis ou biseautés, proportions un peu trapues. Pas d'angles vifs ni de détail fin qu'on ne lirait pas sur un téléphone.
-- **Des matériaux mats**, comme de l'argile ou du vinyle : très rugueux, presque pas de reflet. Pas de métal brillant ni de verre réaliste. Les vitres et l'eau restent des aplats légèrement translucides.
-- **La couleur portée par la géométrie** (couleur par sommet ou par matériau, comme aujourd'hui), pas par des textures lourdes. Une texture se justifie seulement pour un motif, comme la mosaïque ou les rayures des stores, et elle est dessinée au canvas.
-- **Des silhouettes lisibles de loin** : chaque bâtiment se reconnaît à sa forme seule, sans enseigne (toit prune des bruyères, tour du beffroi, stores rayés des halles, verrière de la treille, parasols des terrasses, colombages du verger).
+C'est la technique de **bruno-simon.com** : la lumière est calculée une fois dans Blender, puis « cuite » dans la texture. Le téléphone n'a plus rien à calculer et le rendu ressemble à un film.
 
-### 3.2 Couleurs
-Garde la palette déjà présente dans le code et étends-la. Centralise toutes les couleurs dans **un seul module** (par exemple `v2/palette.js`), puis remplace peu à peu les valeurs écrites en dur.
+1. **Un script Blender par famille**, relançable, dans `v2/tools/` : `batiments.py`, `ponts.py`, `vegetation.py`, `chemins.py`, `objets.py`. Ce ne sont plus des primitives collées : **vraie modélisation** (biseaux, subdivision, toits en tuiles ou en chaume avec du relief, colombages en saillie, planches de bois séparées, pierres irrégulières, tissu des stores avec un léger creux).
+2. **Matières dans Blender** avec des nœuds de shader procéduraux : grain du bois, joints des pierres, tuiles, crépi, rayures des stores, herbe. Couleurs tirées de la planche correspondante (pipette sur `06`, `07`, `08`, `09`, `10`) et rassemblées dans `v2/palette.js` et dans un fichier commun aux scripts Blender.
+3. **Cuisson avec Cycles** : lumière chaude de fin d'après-midi, ciel doux, **occlusion ambiante** et lumière qui rebondit, cuites dans une texture par objet (ou un atlas par famille), avec les UV dépliées par le script. Dans le jeu, ces objets utilisent un matériau qui affiche la texture telle quelle, sans recalculer la lumière.
+4. **Respecte les données du jeu** : dimensions de base (12 × 9,6 m, plateau de 11 m), `door`, `forecourt`, `porchCorners`, `solidSites`, positions et orientations de `valley.js`. Chaque modèle a une **boîte cible** lue dans ces données, et un test vérifie que le GLB tient dedans.
+5. **Remplace l'existant pièce par pièce** : `architecture.js`, `world.js`, `square.js`, `sentiers.js`, `bosquets.js`, `marche.js` et `interiors.js` chargent les GLB cuits. Les collisions restent calculées comme aujourd'hui. Reprends `marche.glb` avec la même méthode, cuisson comprise.
 
-| Rôle | Valeurs déjà utilisées dans `world.js`, `characters.js` et `actors.js` |
-|---|---|
-| Crème (lumière, papier, ciel bas) | `0xfff0cc`, `0xffe6bc` |
-| Herbe | `0x618539`, `0x96af50` |
-| Pins, ombres vertes | `0x678441` |
-| Rivière | `0x50b9b4`, écume `0x9cdbcd` |
-| Sarcelle | `0x296961`, `0x1b9991` |
-| Tomate | `0xb54d32`, `0xbc4d30` |
-| Moutarde, lanternes | `0xf5bd4a`, `0xffd675`, `0xffcb69` |
-| Prune | `0x744578`, `0x803e70` |
-| Bois | `0x754533`, `0xb97844`, `0xd08b4c` |
-| Encre (traits, bouches) | `0x493627` |
+### 2.3 Lumière en temps réel (pour ce qui bouge)
 
-Pas de noir pur, pas de blanc pur, pas de dégradé violet néon. Le magique se marque par des **touches** (lucioles, fleurs qui luisent, lanternes), jamais par une teinte générale.
+Les personnages et les créatures ne sont pas cuits. Fais-les baigner dans la même lumière que le décor cuit :
 
-### 3.3 Personnages (`traveler.js`, `actors.js`, `characters.js`)
-- **Garde les proportions, les tailles et les couleurs actuelles.** Les collisions, la caméra et les animations en dépendent. Les couleurs du code l'emportent sur les images (par exemple, Junior a la peau brune dans le code).
-- Ajoute à chacun **un accessoire distinctif**, pour le côté atypique :
-  - **Néo** : grosses lunettes d'aviateur rondes en laiton, relevées sur le front.
-  - **Iris** : chignon défait avec un crayon planté dedans, chaussettes dépareillées.
-  - **Yara** : longues tresses, petite cape en patchwork, collier boussole.
-  - **Malo** : grand chapeau mou à plume.
-  - **Merveille** : foulard à motifs sur la tête, bracelets dorés, brin de glycine sur la robe.
-  - **Junior** : farine dans les cheveux et sur la joue, tablier crème.
-  - **Alma** : lunettes rondes, gilet prune, broche en forme de hibou, montre à gousset.
-  - **Lina** : salopette sarcelle, rubans de couleur dans les cheveux, ceinture à outils.
-- Ces accessoires suivent le geste et la parole déjà animés, et respectent le mouvement réduit.
+- tone mapping filmique (`ACESFilmicToneMapping` ou `AgXToneMapping`) et espace de couleur de sortie sRGB ;
+- un environnement doux pour l'éclairage d'ambiance (`RoomEnvironment` passé par `PMREMGenerator`, ou une petite image d'environnement chaude) ;
+- un soleil doré, une seule ombre portée douce, et une **lumière de contour** chaude venant de l'arrière.
 
-### 3.4 Créatures (nouveau module, par exemple `v2/creatures.js`)
-- **Les créatures sauvages** (`05`) donnent de la vie à l'exploration :
-  - des oiseaux-lettres qui s'envolent quand on approche ;
-  - une tortue-jardin qui se promène lentement près de la source ;
-  - un capybara à mare qui somnole au bord de la rivière.
-  Ce sont des figurants : pas de quête, pas de dialogue, pas de sauvegarde. Ils évitent les sentiers et les seuils des bâtiments.
-- **Les compagnons** (`04`) : l'adoption n'est pas encore décidée (voir `VISION.md`). **Construis-les seulement dans une page d'aperçu** (par exemple `v2/apercu-creatures.html`), sans les brancher sur la partie. Glady choisira.
-- Tout est en code, avec des formes simples (sphères, capsules, cônes) : même famille que les personnages.
+**Vérifie chaque nom de classe et chaque option dans la documentation de Three.js 0.170 avant de l'utiliser.** N'invente rien.
 
-### 3.5 Bâtiments, chemins et décor (`architecture.js`, `world.js`, `square.js`, `interiors.js`)
-- Rapproche chaque bâtiment de sa silhouette dans `06` et `07`, **sans changer ses dimensions de base** (12 × 9,6 m, `door`, `forecourt`, plateau de 11 m) ni ses collisions.
-- Ponts (`08`) : le pont du sud garde ses fanions, celui du nord ses lanternes, qui s'allument doucement le soir si un cycle de lumière existe.
-- Chemins (`09`) : un sentier beige avec des bords irréguliers et doux, quelques pas japonais aux carrefours, des marches en bois sur les pentes. Les poteaux restent hors du passage, comme le demandent les tests.
-- Végétation (`10`) : pommiers ronds, pins arrondis, bruyère prune, glycine en grappes, roseaux au bord de l'eau, champignons qui luisent à l'ombre des bosquets.
-- Les intérieurs reprennent les mêmes matériaux, les mêmes couleurs et le même mobilier arrondi.
+## 3. Tout ce qu'il faut refaire
 
-### 3.6 Lumière et ambiance (`game.js`)
-- Une lumière **chaude de fin d'après-midi** : un soleil doré, une lumière d'ambiance ciel / sol (déjà là), des ombres douces et courtes.
-- Une brume d'horizon crème (déjà là) et un ciel en léger dégradé.
-- Des **lucioles et des grains de lumière** qui flottent près de l'eau et des bosquets : quelques dizaines de points, pas des milliers.
-- Le monde réagit au passage du joueur : herbes et fleurs qui se couchent un peu, oiseaux qui s'envolent, petit rebond d'un objet touché. **Tout s'arrête en mouvement réduit.**
-- Interface : garde les boutons ronds et discrets de `11-ecran-de-jeu.jpg`. Les bulles de dialogue restent crème avec un bord d'encre.
+| Élément | Planche | Méthode | Remplace |
+|---|---|---|---|
+| Néo, Iris, Yara, Malo | `01` | image → 3D, squelette, animations | `traveler.js` |
+| Merveille, Junior | `02` (face + dos) | image → 3D multi-vues, squelette, animations | `actors.js`, `habitants.js` |
+| Alma, Lina | `03` (face + dos) | image → 3D multi-vues, squelette, animations | `actors.js`, `habitants.js` |
+| Faon moussu, loutre planeuse, chouette-chat | `04` | image → 3D, squelette, animations | `creatures.js` |
+| Tortue-jardin, oiseaux-lettres, capybara à mare | `05` | image → 3D, animations | `faune.js` |
+| Verger, treille, halles | `06` | Blender + cuisson | `architecture.js`, `marche.js` |
+| Bruyères, terrasses, beffroi | `07` | Blender + cuisson | `architecture.js` |
+| Pont à fanions, pont à lanternes, source, place des Cerfs-Volants | `08` | Blender + cuisson | `world.js`, `square.js` |
+| Chemins, marches, berges, clôtures, poteaux, bancs, lampadaires | `09` | Blender + cuisson (kit modulaire) | `sentiers.js`, `world.js` |
+| Arbres, pins, glycine, bruyère, roseaux, fleurs, rochers, champignons, objets de quête | `10` | Blender + cuisson, instanciés | `bosquets.js`, `world.js`, `traveler.js` (panier, gourde) |
+| Intérieurs des six lieux | `06` et `07` | Blender + cuisson | `interiors.js` |
+| Ambiance d'ensemble, écran de jeu | `00`, `11` | lumière, tone mapping, brume, lucioles | `lumiere.js`, `game.js` |
 
-## 4. Contraintes techniques
+Les couleurs de peau, de cheveux et de vêtements de `characters.js` et `actors.js` **passent avant les planches** quand elles diffèrent (Junior a la peau brune dans le jeu). Dans ce cas, corrige la texture dans Blender, ou fais retoucher l'image avant la génération.
 
-- **Three.js 0.170**, tout construit en code comme aujourd'hui (volumes instanciés). **Vérifie dans la documentation de Three.js 0.170** chaque classe que tu ajoutes : matériaux, géométries arrondies, ombres. N'invente aucune option.
-- **Pas de nouveau GLB** et pas de génération 3D. Seule la fontaine réutilise un modèle existant.
-- **Sur téléphone, le jeu doit rester fluide**, en paysage, sur un téléphone moyen :
-  - regroupe les objets répétés (`InstancedMesh`) ;
-  - garde une seule lumière qui projette des ombres ;
-  - pas de post-traitement lourd (flou, bloom) ;
-  - un rapport de pixels plafonné comme aujourd'hui.
-  Mesure le nombre d'appels de dessin (`renderer.info.render.calls`) avant et après chaque étape, et note-le dans ton compte rendu.
-- **Ne touche pas aux données de jeu** : coordonnées, identifiants, `solidSites`, zones `atDoor`, étapes de quête, sauvegardes `capy.v2.*`.
-- **Le mouvement réduit** coupe toute animation décorative.
-- Respecte les tirages déjà en place (végétation, plantation) : le reste de la vallée ne doit pas changer de place.
+## 4. Contraintes
+
+- **Poids** : au plus **12 Mo** de modèles en tout, textures comprises, et **chargement progressif** : d'abord ce qui est autour du joueur et le personnage choisi, le reste ensuite. Un écran de chargement aux couleurs du jeu, jamais d'écran blanc.
+- **Fluidité** sur un téléphone moyen en paysage : objets répétés instanciés, une seule ombre portée, rapport de pixels plafonné comme aujourd'hui, pas de post-traitement lourd. Note `renderer.info.render.calls` et le nombre de triangles avant et après chaque étape.
+- **Données de jeu intouchables** : coordonnées, identifiants, `solidSites`, `atDoor`, étapes de quête, sauvegardes `capy.v2.*`, voix.
+- **Mouvement réduit** : toutes les animations décoratives s'arrêtent. Les personnages restent en pose `idle` immobile.
+- **Pas de service externe au moment du jeu** : tout est livré avec le jeu dans `v2/public/`.
+- Les GLB bruts et les `.blend` de travail lourds restent **hors Git** (ajoute-les à `.gitignore`). Seuls les scripts et les GLB allégés sont suivis.
 
 ## 5. Ordre de travail
 
-Une étape à la fois. Après chacune :
+Une étape = un commit. Après chacune :
 1. lance `node --test v2/*.test.mjs` et `npm test` ;
 2. compile avec `npm run build -- --config v2/vite.config.js` ;
-3. prends des captures en **844 × 390** et **664 × 320** (paysage), au même endroit avant et après ;
-4. montre-les à Glady et attends son accord avant l'étape suivante.
+3. **fais une planche de comparaison** : la capture du jeu à côté de la planche de référence, **au même angle**, enregistrée dans `v2/Desgin/comparaisons/<étape>.jpg` ;
+4. montre-la à Glady et attends son accord.
 
-1. **La lumière et la palette** : le module de couleurs, le soleil doré, le ciel, la brume, les lucioles. C'est le plus grand effet pour le moindre travail.
-2. **Les bâtiments et les ponts**, d'après `06`, `07` et `08`.
-3. **Les chemins, la végétation et les objets**, d'après `09` et `10`.
-4. **Les accessoires des personnages**, d'après `01`, `02` et `03`.
-5. **Les créatures sauvages** dans la vallée, puis **la page d'aperçu des compagnons**.
+1. **Lumière et tone mapping** (section 2.3), appliqués à l'existant. C'est le gain le plus rapide.
+2. **Découpes et liste à générer** (section 2.1, points 1 et 2). Glady lance la génération en parallèle.
+3. **Bâtiments et ponts** cuits dans Blender (`06`, `07`, `08`).
+4. **Chemins, végétation et objets** cuits (`09`, `10`).
+5. **Personnages et créatures** à partir des GLB générés : préparation, squelette, animations, branchement dans le jeu.
+6. **Intérieurs** cuits.
+7. **Poids, chargement progressif et passe finale** sur téléphone.
 
-## 6. À ne pas faire
+## 6. Critère de réussite
 
-- Recopier un personnage, une créature ou un décor d'un jeu ou d'un film existant.
-- Changer l'histoire, les dialogues, les leçons ou les règles pour servir le décor.
-- Ajouter une texture photo, un modèle téléchargé ou un service externe.
-- Sacrifier la fluidité sur téléphone pour un effet.
-- Tout refaire d'un coup : chaque étape doit être montrable et réversible, dans un commit à elle.
-- Mettre à jour `v2/AGENTS.md` sans y noter les nouveaux modules (palette, créatures) et la page d'aperçu.
+Une étape n'est **terminée** que si, sur la planche de comparaison :
+- **chaque personnage se reconnaît à sa seule silhouette**, sans couleur ;
+- les visages ont **les mêmes expressions** que sur la planche ;
+- **les matières se lisent** : bois, pierre, tuile, tissu, maille, fourrure ;
+- la lumière est **chaude, douce, avec des ombres de contact** ;
+- quelqu'un qui n'a jamais vu le projet dirait que la capture et la planche **viennent du même jeu**.
+
+Sinon, recommence l'étape. Ne déclare jamais une étape terminée sans la planche de comparaison.
+
+## 7. À ne pas faire
+
+- Revenir aux sphères, cylindres et boîtes pour les personnages, les créatures ou les bâtiments.
+- Recopier un personnage, une créature ou un décor d'un jeu ou d'un film existant : les planches de Capy sont la seule référence.
+- Appeler un service de génération payant, ou écrire un faux GLB pour « tenir la place ».
+- Changer l'histoire, les dialogues, les leçons, les règles ou les sauvegardes.
+- Tout remplacer d'un coup : l'ancienne version reste le repli tant que la nouvelle n'est pas validée.
+- Oublier de mettre à jour `v2/AGENTS.md` : nouveaux scripts Blender, dossiers `modeles/`, `decoupes/`, `glb-bruts/`, `comparaisons/`, et la méthode de cuisson.
