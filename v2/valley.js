@@ -5,6 +5,27 @@ export const river = z => 9 * Math.sin(z * Math.PI / 48)
 export const spawn = { x: -5, z: 24, yaw: -Math.PI / 2 }
 export const windmill = { x:34, z:-12, r:3.85 }
 
+// Le point d’arrivée se trouve sur le sentier existant, entre (-11,16) et (-14,3).
+const center = [-11-30/13,6]
+export const square = {
+  model:'KiteSquare', name:'Place des Cerfs-Volants', x:center[0], z:center[1], door:center,
+  yaw:-1.04, description:'Sous les cerfs-volants, une mosaïque longe la rivière. Les bancs à l’ombre de la pergola donnent sur les deux rives.'
+}
+export const pillars=[-20,-18].flatMap(x=>[3,7,11].map(z=>({x,z,r:.55})))
+export const benches=[
+  {x:-19.1,z:5,yaw:Math.PI/2,r:1.55}, {x:-19.1,z:9,yaw:Math.PI/2,r:1.55},
+  {x:-10.7,z:.4,yaw:0,r:1.55}, {x:-8.5,z:11.8,yaw:Math.PI,r:1.55}
+]
+export const anchors=[
+  {x:-8.65,z:1,r:.64}, {x:-6.85,z:5,r:.64}, {x:-5.8,z:10.5,r:.64}
+]
+export const furnishings=[...pillars,...benches,...anchors]
+
+// Écarter les arbres et les herbes du dallage et de ses abords.
+export function inClearing(x,z) {
+  return x>=-23 && x<=-3 && z>=-3 && z<=15
+}
+
 function landmark(model, name, x, z, degrees, description, scene) {
   const yaw = degrees * Math.PI / 180
   const gap = model === 'Fountain' ? 3.8 : 5
@@ -20,8 +41,10 @@ export const sites = [
   landmark('Shop', 'Les bruyères', -34, -35, 18, 'Le toit prune se cache entre les grands pins.'),
   landmark('Cafe', 'Les terrasses', 64, 39, -123, 'La dernière maison du coteau, au-dessus des prés.', 'lin-linga'),
   landmark('School', 'Le beffroi', 57, -38, -30, 'L’horloge domine la vallée depuis la rive est.'),
-  landmark('Fountain', 'La source', -67, -39, 45, 'Une sculpture de bronze dans une clairière à l’écart du village.')
+  landmark('Fountain', 'La source', -67, -39, 45, 'Une sculpture de bronze dans une clairière à l’écart du village.'),
+  square
 ]
+export const solidSites = sites.filter(s=>s!==square)
 const [home, porch, market, shop, cafe, tower, spring] = sites.map(s => s.door)
 const orchard = [-17, 26], oak = [-45, 12], pines = [-38, -24]
 const quay = [23, 24], mill = [28, -7], bend = [8, -23]
@@ -36,7 +59,7 @@ export const trails = [
   [mill, [37,-5], [43,-12], [46,-25], tower],
   [quay, [35,27], [42,33], [51,34], cafe],
   [cafe, [57,26], [49,15], [47,4], [37,-2], mill],
-  [orchard, [-11,16], [-14,3], [-25,-6], [-29,-17], pines]
+  [orchard, [-11,16], square.door, [-14,3], [-25,-6], [-29,-17], pines]
 ]
 
 const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2*t)
@@ -47,8 +70,9 @@ function slope(x,z) {
 export function terrain(x,z) {
   const bank = Math.abs(x-river(z))
   if (bank < 6) return -1.6 * smooth((6-bank)/2.4)
-  const base = slope(x,z)
-  for (const site of sites) {
+  // Raccorder le dallage horizontal à la pente à l'ouest.
+  const base = slope(x,z)*smooth(Math.max(-20.9-x,Math.abs(z-6)-7.2)/3)
+  for (const site of solidSites) {
     const d2 = (site.x-x)**2 + (site.z-z)**2
     if (d2 < 144) {
       const h = slope(site.x, site.z)
@@ -102,34 +126,41 @@ const routes=new Map(sites.map(s=>[s.door,pathsTo(s.door)]))
 function post(x,z,fork,...destinations) {
   const boards=destinations.map(door=>{
     const [tx,tz]=routes.get(door).get(fork).next
-    const {name}=sites.find(s=>s.door===door)
-    return {name,yaw:Math.atan2(fork[1]-tz,tx-fork[0])}
+    const site=sites.find(s=>s.door===door)
+    return {name:site===square?'La place':site.name,yaw:Math.atan2(fork[1]-tz,tx-fork[0])}
   })
   return {x,z,r:.68,boards}
 }
 export const posts=[
-  post(-15,28.5,orchard,home,porch,shop),
+  post(-15,28.5,orchard,home,porch,square.door),
   post(-41.4,12,oak,porch,home,spring),
-  post(-40,-27,pines,spring,shop,home),
+  post(-40,-27,pines,spring,shop,square.door),
   post(20.7,27.1,quay,market,cafe,tower),
   post(30,-9,mill,tower,market,cafe),
   post(7,-26,bend,tower,shop,market),
 ]
 
-function nearest(x,z,forWalking) {
-  let best=Infinity, edge, point
+const trailRadius=1.65
+function nearest(x,z,paths) {
+  let best=Infinity, edge, point, remaining=Infinity
   const side=Math.sign(x-river(z))
   const crossing=onBridge(x,z)
   for (const segment of edges) {
     const {a,b,length,bridge}=segment
-    if (forWalking && !bridge && (crossing || bank(a)!==side)) continue
+    if (paths && !bridge && (crossing || bank(a)!==side)) continue
     const dx=b[0]-a[0], dz=b[1]-a[1]
     let t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(length*length)))
     // Hors du pont, rejoindre une extrémité et jamais le milieu de la rambarde.
-    if (forWalking && bridge && !crossing) t=side===bank(a)?0:1
+    if (paths && bridge && !crossing) t=side===bank(a)?0:1
     const px=a[0]+t*dx,pz=a[1]+t*dz
     const d=(px-x)**2+(pz-z)**2
-    if (d>=best)continue
+    // Au croisement de deux sentiers, éviter de renvoyer le joueur vers la branche
+    // qu'il vient de quitter quand il tourne avec les huit directions du clavier.
+    if (paths && d<=trailRadius**2) {
+      const cost=Math.min(paths.get(a).distance+t*length,paths.get(b).distance+(1-t)*length)
+      if(cost>=remaining)continue
+      remaining=cost
+    }else if(d>=best)continue
     best=d
     edge=segment
     point=[px,pz]
@@ -138,12 +169,12 @@ function nearest(x,z,forWalking) {
 }
 
 export function pathDistance(x,z) {
-  return nearest(x,z,false).offset
+  return nearest(x,z).offset
 }
 
 export function itinerary(x,z,site) {
   const paths=routes.get(site.door)
-  const {edge:{a,b},point,offset}=nearest(x,z,true)
+  const {edge:{a,b},point,offset}=nearest(x,z,paths)
   const cost=p=>distance(point,p)+paths.get(p).distance
   let node=cost(a)<cost(b)?a:b
   const length=offset+cost(node)
@@ -157,7 +188,7 @@ export function itinerary(x,z,site) {
 
 export function bearing(x,z,site) {
   const {points,length}=itinerary(x,z,site)
-  const next=points.slice(1).find(p=>distance(points[0],p)>1.65) ?? site.door
+  const next=points.slice(1).find(p=>distance(points[0],p)>trailRadius) ?? site.door
   const bridge=bridges.find(b=>next[1]===b && Math.abs(next[0]-river(b))===8)
   const name=bridge ? (bridge>0?'Pont du sud':'Pont du nord') : site.name
   return {x:next[0],z:next[1],name,length}

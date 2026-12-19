@@ -1,6 +1,8 @@
 ﻿import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {bearing, bridges, floor, itinerary, pathDistance, posts, river, sites, spawn, terrain, trails, walkable, windmill} from './valley.js'
+import {bearing, bridges, floor, furnishings, itinerary, pathDistance, posts, river, sites, solidSites, spawn, square, terrain, trails, walkable, windmill} from './valley.js'
+
+const obstacles=[...solidSites,windmill,...posts,...furnishings]
 
 test('le réseau relie le départ à toutes les portes sans entrer dans un obstacle', () => {
   const edges = new Map()
@@ -16,7 +18,7 @@ test('le réseau relie le départ à toutes les portes sans entrer dans un obsta
       for(let j=0;j<=100;j++){
         const [x,z]=a.map((v,k)=>v+(b[k]-v)*j/100)
         assert.ok(walkable(x,z), 'sentier impraticable en '+[x,z])
-        for (const obstacle of [...sites,windmill]) {
+        for (const obstacle of obstacles) {
           assert.ok(Math.hypot(x-obstacle.x,z-obstacle.z)>obstacle.r, 'collision en '+[x,z])
         }
       }
@@ -56,7 +58,7 @@ test('la boussole guide vers la sortie du pont avant de viser le bâtiment', () 
   }
 })
 
-test('suivre la flèche depuis le départ et entre les sept lieux mène à chaque porte', () => {
+test('suivre la flèche depuis le départ et entre les huit lieux mène à chaque arrivée', () => {
   const starts=[[spawn.x,spawn.z],...sites.map(s=>s.door)]
   for(const site of sites)for(const start of starts){
     let [x,z]=start
@@ -73,8 +75,34 @@ test('suivre la flèche depuis le départ et entre les sept lieux mène à chaqu
       walked+=step
       assert.ok(walked<=route.length+1, 'boucle vers '+site.name)
       assert.ok(walkable(x,z), 'sortie du terrain vers '+site.name)
-      assert.ok([windmill,...sites,...posts].every(p=>Math.hypot(x-p.x,z-p.z)>p.r))
+      assert.ok(obstacles.every(p=>Math.hypot(x-p.x,z-p.z)>p.r))
     }
+  }
+})
+
+test('la place se traverse librement et ses bancs laissent le chemin dégagé', () => {
+  assert.equal(sites.at(-1),square)
+  assert.equal(solidSites.includes(square),false)
+  assert.equal(trails.filter(line=>line.includes(square.door)).length,1)
+  for(const p of furnishings){
+    assert.ok(walkable(p.x,p.z))
+    assert.ok(pathDistance(p.x,p.z)>p.r+1.6)
+    assert.ok(Math.hypot(p.x-square.x,p.z-square.z)>p.r+3)
+  }
+})
+
+test('au clavier, le guidage vers la place sort du virage du verger sans demi-tour', () => {
+  for(const step of [.1,.16,.22,.33]){
+    let {x,z}=spawn
+    for(let d=0;d<42 && Math.hypot(x-square.x,z-square.z)>=2.5;d+=step){
+      const aim=bearing(x,z,square)
+      const angle=Math.round(Math.atan2(aim.z-z,aim.x-x)*4/Math.PI)*Math.PI/4
+      x+=step*Math.cos(angle)
+      z+=step*Math.sin(angle)
+      assert.ok(walkable(x,z))
+      assert.ok(obstacles.every(p=>Math.hypot(x-p.x,z-p.z)>p.r))
+    }
+    assert.ok(Math.hypot(x-square.x,z-square.z)<2.5, 'pas de '+step+' m')
   }
 })
 

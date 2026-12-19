@@ -1,6 +1,7 @@
 ﻿import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
-import {sites, bridges, river, terrain, trails, pathDistance, windmill, posts} from './valley.js'
+import {solidSites, bridges, river, terrain, trails, pathDistance, windmill, posts, inClearing, furnishings} from './valley.js'
+import {buildSquare} from './square.js'
 
 // Les deux faces d'une pancarte restent lisibles depuis les deux sens de marche.
 function paintedBoard(text, direction, paint) {
@@ -57,7 +58,7 @@ function meadow(scene, random) {
     ctx.fillRect(x-r,z-r,2*r,2*r)
   }
   for(let i=0;i<320;i++)patch(180*random()-90,140*random()-70,4+10*random(),i%2?'#d5d86a98':'#467f5977')
-  for(const s of sites)patch(s.x,s.z,23,s.z>0?'#eada7775':'#3e79548c')
+  for(const s of solidSites)patch(s.x,s.z,23,s.z>0?'#eada7775':'#3e79548c')
   ctx.lineJoin=ctx.lineCap='round'
   ctx.beginPath()
   for(let z=-96;z<=96;z++)ctx.lineTo(river(z),z)
@@ -71,7 +72,7 @@ function meadow(scene, random) {
     ctx.moveTo(...line[0])
     for(const p of line.slice(1))ctx.lineTo(...p)
   }
-  for(const {x,z,door} of sites){
+  for(const {x,z,door} of solidSites){
     ctx.moveTo(...door)
     ctx.lineTo(x,z)
   }
@@ -84,7 +85,7 @@ function meadow(scene, random) {
     ctx.fillStyle=i%2?'#79512c25':'#fffbdd35'
     ctx.fillRect(random()*168-84,random()*124-62,random()*.42,.12)
   }
-  for(const s of sites)patch(s.x,s.z,5.5,'#4e3426c4')
+  for(const s of solidSites)patch(s.x,s.z,5.5,'#4e3426c4')
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
   const land=new T.PlaneGeometry(size,size,224,224).rotateX(-Math.PI/2)
@@ -112,10 +113,11 @@ export async function buildWorld(scene) {
  const leaf=new T.IcosahedronGeometry(.5,0), pine=new T.ConeGeometry(.5,1,7)
  const batches=new Map(), outlines=[], matrix=new T.Matrix4(), point=new T.Vector3()
  const crowns=[]
- let crown=null
+ let crown=null,skipPlant=false
  const ink=0x493627, timber=0x754533
  let parent=new T.Matrix4()
  function add(shape,x,y,z,w,h,d,color,angle=0,edge=false){
+  if(skipPlant)return
   matrix.makeRotationZ(angle).scale(new T.Vector3(w,h,d)).setPosition(x,y,z).premultiply(parent)
   if(!batches.has(shape)) batches.set(shape,[])
   batches.get(shape).push([matrix.clone(),color,crown])
@@ -148,7 +150,7 @@ export async function buildWorld(scene) {
   mesh.add(new T.LineSegments(new T.EdgesGeometry(mesh.geometry,52),contour))
   scene.add(mesh)
  }
- for(const site of sites){
+ for(const site of solidSites){
   const {name,model,x,z,yaw}=site
   frame(x,z,yaw)
   place(model,x,z,yaw)
@@ -299,30 +301,35 @@ export async function buildWorld(scene) {
   const x=rand()*154-77,z=rand()*106-53
   if(Math.abs(x-river(z))<8 || pathDistance(x,z)<4 || obstacles.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+2.6))continue
   const rocky=i%5===0
+  // Effectuer les mêmes tirages et garder les mêmes distances entre arbres hors de la place.
+  skipPlant=inClearing(x,z)
   if(rocky){
    frame(x,z,rand()*3)
    add(leaf,0,.2,0,2.2,2,2.3,i%2?0xa89878:0x968670)
   }else{
    const type= z<-8?'fir':x<-32?'blossom':x<0?'apple':i%3?'oak':'fir'
-   tree(x,z,4.2+rand()*3.2,type,true)
+   tree(x,z,4.2+rand()*3.2,type,!skipPlant)
   }
-  obstacles.push({x,z,r:rocky?1.38:.88})
+  obstacles.push({x,z,r:rocky?1.38:.88,removed:skipPlant})
  }
+ skipPlant=false
  for(let i=0;i<3400;i++){
   const x=rand()*158-79,z=rand()*110-55
   if(Math.abs(x-river(z))<5.7||pathDistance(x,z)<1.9)continue
   frame(x,z,rand()*6)
+  if(inClearing(x,z))continue
   add(pine,0,.15,0,.16,.41,.16,0x668d40,.29)
   add(pine,.14,.13,0,.15,.37,.15,0x769a45,-.35)
   if(i%2===0)add(leaf,0,.37,0,.26,.23,.26,z<0?0xc1a1cb:i%4?0xffcd48:0xfff8ea)
  }
+ const fly=buildSquare(scene,{frame,block,add,leaf,round})
  const arc=new T.QuadraticBezierCurve3(
   new T.Vector3(0,1.42,.74),new T.Vector3(0,1.54,1.03),new T.Vector3(0,.56,1.32)
  )
  const stream=new T.TubeGeometry(arc,14,.029,6,false)
  const ripple=new T.InstancedMesh(new T.RingGeometry(.9,1,24).rotateX(-Math.PI/2),
   new T.MeshBasicMaterial({color:0xd9fff8}),6)
- const source=sites.find(s=>s.model==='Fountain')
+ const source=solidSites.find(s=>s.model==='Fountain')
  ripple.position.set(source.x,terrain(source.x,source.z),source.z)
  scene.add(ripple)
  for(let i=0;i<6;i++){
@@ -331,6 +338,7 @@ export async function buildWorld(scene) {
   add(leaf,0,.575,1.32,.19,.075,.19,0xb7ecdb)
  }
  function animate(time){
+  fly(time)
   wheel.rotation.z=.55-time*.25
   for(let i=0;i<6;i++){
    const a=i*Math.PI/3,r=.075+.15*((time*1.35+i*.37)%1)
@@ -339,7 +347,7 @@ export async function buildWorld(scene) {
   ripple.instanceMatrix.needsUpdate=true
  }
  animate(0)
- obstacles.push(...posts)
+ obstacles.push(...posts,...furnishings)
  const material=new T.MeshLambertMaterial()
  for(const [geometry,instances] of batches){
   const mesh=new T.InstancedMesh(geometry,material,instances.length)
@@ -377,5 +385,5 @@ export async function buildWorld(scene) {
    edges.needsUpdate=true
   }
  }
- return {obstacles,ground,animate,clearSight}
+ return {obstacles:obstacles.filter(p=>!p.removed),ground,animate,clearSight}
 }

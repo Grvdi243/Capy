@@ -1,5 +1,5 @@
 ﻿import {startVillage} from './game.js'
-import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill} from './valley.js'
+import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill,square} from './valley.js'
 import {COURSES} from '../js/lessons.js'
 import {phraseUrl} from '../js/voice.js'
 
@@ -40,9 +40,14 @@ function drawMap(){
  $('land').innerHTML=layer
  $('places').innerHTML=sites.map(({name,x,z},i)=>`
   <g class="place" transform="translate(${5*x} ${5*z})" tabindex="0" role="button" aria-label="${name}">
+   ${sites[i]===square?`
+   <circle r="21" fill="#fff5df"/><path d="M0-15L13-3 0 16 -13-3Z" fill="#ad6944"/>
+   <path d="M0-15V16M-13-3H13" stroke-width="2"/>
+   <rect x="-179" y="-22" width="154" height="44" rx="15" fill="#fff7df"/>
+   <text x="-102" y="8">La place</text>`:`
    <circle r="20" fill="#fff5df"/><path d="M-11 10V-2L0-13 11-2V10Z" fill="#ad6944"/>
    <rect x="-78" y="${z<0? -61:20}" width="156" height="40" rx="15" fill="#fff7df"/>
-   <text y="${z<0? -34:47}">${name}</text>
+   <text y="${z<0? -34:47}">${name}</text>`}
   </g>`).join('')
  Array.from($('places').children).forEach((el,i)=>{
   el.onclick=()=>visit(i)
@@ -81,7 +86,7 @@ function update(pos,yaw,near){
  const {name,x:tx,z:tz,length}=bearing(x,z,site)
  const direction=Math.atan2(tx-x,z-tz)+yaw
  $('bearing').firstElementChild.style.transform='rotate('+direction+'rad)'
- const text=name+' · '+Math.round(name===site.name?length:Math.hypot(tx-x,tz-z))+' m'
+ const text=(name===square.name?'La place':name)+' · '+Math.round(name===site.name?length:Math.hypot(tx-x,tz-z))+' m'
  if($('bearing').lastElementChild.textContent!==text)$('bearing').lastElementChild.textContent=text
 }
 
