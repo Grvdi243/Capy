@@ -33,6 +33,15 @@
   <button class="primary" id="start" disabled>Chargement…</button>
  </div>
 </section>
+<section id="placement" hidden aria-labelledby="prompt">
+ <div class="paper">
+  <small id="probeStep"></small>
+  <h2 tabindex="-1" id="prompt"></h2>
+  <p id="probeInfo"></p>
+  <div id="probeChoices"></div>
+  <button id="skip">Passer</button>
+ </div>
+</section>
 <section id="book" hidden aria-labelledby="chapter">
  <div class="paper">
   <small id="status"></small>
@@ -43,6 +52,7 @@
    <button id="follow" class="primary">Suivre la quête</button>
    <button id="resume">Reprendre</button>
    <button id="changeLook">Changer de personnage</button>
+   <button id="adjust">Ajuster les indices</button>
   </div>
  </div>
 </section>
@@ -77,9 +87,14 @@
    <strong id="utterance"></strong>
    <span id="gloss" hidden></span>
    <button id="reveal">Traduire</button>
+   <button id="writeMode">Écrire</button>
    <p id="feedback" role="status"></p>
   </div>
   <div id="replies"></div>
+  <form id="written" hidden>
+   <input id="answer" aria-label="Ta réponse en lingala" placeholder="En lingala…" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" required>
+   <button class="primary" type="submit">Dire</button>
+  </form>
  </div>
  <div id="subtitles">
   <button id="prev" aria-label="Réplique précédente">←</button>

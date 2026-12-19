@@ -1,4 +1,4 @@
-import {steps,looks,coins,saveKey,restore,proceed,clue} from './arrival.js'
+import {steps,looks,coins,saveKey,restore,proceed,clue,probes,guidance} from './arrival.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill,square} from './valley.js'
 import {actors,cast,dialogue} from './conversations.js'
@@ -42,6 +42,7 @@ function journal(){
  $('goal').textContent=step.goal
  $('summary').textContent=(step.site==='Market'?'Panier de Merveille  ·  ':'')+count+' pièce'+(count===1?'':'s')
  $('follow').hidden=!step.site
+ $('adjust').hidden=!step.site
 }
 function showChooser(){
  selection.open=true
@@ -50,7 +51,7 @@ function showChooser(){
  document.body.classList.add('choosing')
  describeLook()
 }
-function finishChoice(){
+function finishChoice(aid){
  if($('start').disabled)return
  if(!progress){
   progress={look:selection.look,stage:'observe'}
@@ -58,14 +59,63 @@ function finishChoice(){
   $('notice').textContent='Le panier de Merveille · Rejoins la Treille'
   noticeUntil=performance.now()+5000
  }else progress.look=selection.look
+ if(aid)progress.aid=aid
  selection.open=false
  $('arrival').hidden=true
+ $('placement').hidden=true
  document.body.classList.remove('choosing')
  $('world').inert=false
  save()
  journal()
 }
-$('start').onclick=finishChoice
+function checkIn(){
+ selection.open=true
+ $('world').inert=true
+ document.body.classList.add('choosing')
+ $('arrival').hidden=true
+ $('placement').hidden=false
+ let familiarity
+ const answers=[]
+ function question(label,title,info,options,choose){
+  $('probeStep').textContent=label
+  $('prompt').textContent=title
+  $('probeInfo').textContent=info
+  $('probeChoices').replaceChildren()
+  options.forEach((text,i)=>{
+   const b=document.createElement('button')
+   b.textContent=text
+   if(options.length===1)b.className='primary'
+   b.onclick=()=>choose(i)
+   $('probeChoices').append(b)
+  })
+  $('skip').hidden=options.length===1
+  $('prompt').focus({preventScroll:true})
+ }
+ function ask(i){
+  const probe=probes[i]
+  if(!probe){
+   const aid=guidance(familiarity,answers)
+   const note=Object.values(aid).some(Boolean)
+    ?'Des indices t’accompagneront sur les expressions à découvrir.'
+    :'Tu pourras répondre sans indice et afficher la traduction quand tu veux.'
+   question('Lingala · Salutations','Tes repères',
+    probes.map(({phrase})=>phrase.t+' — '+phrase.tr).join('\n')+'\n\n'+note,
+    [progress?'Reprendre':'Entrer au village'],()=>finishChoice(aid))
+   return
+  }
+  question('Lingala · '+(i+1)+' / '+probes.length,probe.phrase.t,'Que veut dire cette expression ?',
+   [...probe.options.map(p=>p.tr),'Je ne sais pas'],index=>{
+    answers.push(probe.options[index]?.t)
+    ask(i+1)
+   })
+ }
+ question('Avant la rencontre','Et ton lingala ?',
+  'Deux questions pour ajuster les indices de ta première quête. Tu peux aussi passer.',
+  ['Je débute','J’ai déjà des bases'],i=>{familiarity=i;ask(0)})
+}
+$('start').onclick=()=>progress?finishChoice():checkIn()
+$('skip').onclick=()=>finishChoice()
+$('adjust').onclick=()=>{closeBook();checkIn()}
 if(progress){
  destination=goalIndex()
  journal()
@@ -291,11 +341,11 @@ function play(){
  }
  clip.play().catch(clip.onerror)
 }
-function advance(answer){
+function advance(answer,written=false){
  const {stage}=progress
  const next=proceed(stage,conversation.site.model,answer)
  if(stage===next){
-  $('feedback').textContent=clue(stage,answer)
+  $('feedback').textContent=written?'Essaie une phrase de la scène ou affiche les choix.':clue(stage,answer)
   return
  }
  progress.stage=next
@@ -321,10 +371,13 @@ function exchange(){
  $('exchange').hidden=false
  $('feedback').textContent=''
  $('utterance').textContent=step.line?step.line.t:'Le panier de Merveille'
- $('gloss').hidden=true
+ const guided=step.options&&progress.aid?.[progress.stage]
+ $('gloss').hidden=!guided
  $('gloss').textContent=step.line?.tr??''
  $('reveal').hidden=!step.line
- $('reveal').textContent='Traduire'
+ $('reveal').textContent=guided?'Masquer':'Traduire'
+ $('writeMode').hidden=!step.options
+ setWriting(false)
  $('replies').replaceChildren()
  updateButtons()
  for(const answer of step.options??[step.action??'Reprendre ma route']){
@@ -340,6 +393,26 @@ function exchange(){
  }
  const focus=conversation.buttons[step.line?.who]??$('replies').firstElementChild
  focus.focus({preventScroll:true})
+}
+function setWriting(enabled){
+ $('written').hidden=!enabled
+ $('replies').hidden=enabled
+ $('writeMode').textContent=enabled?'Voir les choix':'Écrire'
+ $('answer').value=''
+ $('feedback').textContent=''
+ if(enabled)$('answer').focus()
+}
+$('writeMode').onclick=()=>setWriting($('written').hidden)
+// Le clavier tactile peut recouvrir une partie du paysage sans redimensionner la page.
+window.visualViewport?.addEventListener('resize',()=>{
+ const covered=innerHeight-visualViewport.height-visualViewport.offsetTop
+ $('exchange').style.setProperty('--keyboard',Math.max(0,covered)+'px')
+})
+$('written').onsubmit=e=>{
+ e.preventDefault()
+ if(!conversation?.exchange||$('written').hidden)return
+ stop()
+ advance($('answer').value,true)
 }
 $('reveal').onclick=()=>{
  $('gloss').hidden=!$('gloss').hidden
@@ -367,6 +440,7 @@ function show(n){
 }
 function leave(){
  stop()
+ setWriting(false)
  conversation=null
  $('scene').hidden=true
  document.body.classList.remove('listening')
@@ -402,13 +476,18 @@ $('bearing').onclick=()=>openMap(destination)
 $('closeMap').onclick=closeMap
 window.addEventListener('keydown',e=>{
  if(selection.open){
+  if(!$('placement').hidden){
+   if(e.key==='Escape')finishChoice()
+   return
+  }
   if(e.key==='ArrowRight')changeLook(1)
   if(e.key==='ArrowLeft')changeLook(-1)
   if(e.key==='Escape'&&progress){selection.look=progress.look;finishChoice()}
   return
  }
  if(e.key!=='Escape')return
- if(conversation)leave()
+ if(!$('written').hidden)setWriting(false)
+ else if(conversation)leave()
  else if(!$('book').hidden)closeBook()
  else closeMap()
 })
@@ -416,7 +495,7 @@ startVillage({enter,enterLabel,preview:()=>selection,listening:()=>conversation,
  paused:()=>!panel.hidden||!$('book').hidden,update}).then(fn=>{
  travel=fn
  $('start').disabled=false
- $('start').textContent='Entrer au village'
+ $('start').textContent='Continuer'
 }).catch(error=>{
  console.error(error)
  $('start').textContent='Chargement impossible · Recharge la page'
