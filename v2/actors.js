@@ -2,6 +2,9 @@ import * as T from 'three'
 import {createBasket} from './traveler.js'
 import {actors,depth,stages,dialogue} from './conversations.js'
 import {terrain} from './valley.js'
+import {character} from './habitants.js'
+import {bead,cloth,part,soft} from './atelier.js'
+export {character}
 
 const ball=new T.SphereGeometry(1,16,12)
 const drum=new T.CylinderGeometry(1,1,1,20)
@@ -26,135 +29,26 @@ function piece(parent,shape,color,x,y,z,w,h,d){
  return m
 }
 
-function character(parent,{who,x,maker=false},vendor=false){
- const junior=who==='mbayo'
- const teacher=who==='alma'
- const skin=teacher?0xbd754e:maker?0x783c28:junior?0x85432e:0xa55235
- const cloth=teacher?0x4266a1:maker?0x197e86:vendor?0x744578:junior?jade:red
- const root=group(parent,x,0,depth)
- const facing=junior?1:-1
- const torso=group(root,0,.76,0)
- const head=group(torso,0,.77,0)
- const eyes=[],arms=[],features=[]
- for(const side of [-1,1]){
-  piece(root,ball,ink,side*.14,.095,.044,.126,.094,.185)
-  piece(root,drum,junior?0x334156:skin,side*.14,.44,0,.107,.63,.11)
-  const arm=group(torso,side*.285,.405,0)
-  arm.rotation.z=.16*side
-  piece(arm,ball,skin,0,-.32,0,.081,.303,.088)
-  piece(arm,ball,skin,0,-.59,.05,.094,.124,.105)
-  piece(arm,ball,cloth,0,-.08,0,.123,.196,.146)
-  piece(arm,drum,cream,0,-.195,0,.108,.036,.122)
-  if(!junior)piece(arm,drum,gold,0,-.48,0,.092,.04,.098)
-  arms.push(arm)
-  piece(head,ball,skin,side*.342,.058,0,.09,.107,.074)
-  if(!junior)piece(head,ball,gold,side*.367,-.03,.04,.045,.055,.046)
- }
- piece(root,flare,teacher?0x68334a:maker?0x33496d:junior?0x334156:jade,0,junior ? .725 : .56,0,junior ? .18 : .55,junior ? .29 : .406,.266)
- if(!junior)piece(root,drum,gold,0,.34,0,.398,.042,.267)
- piece(torso,ball,cloth,0,.238,0,.32,.361,.226)
- piece(torso,drum,cloth,0,.128,0,.29,.26,.206)
- piece(torso,drum,junior?cream:gold,0,.045,0,.295,.042,.211)
- piece(torso,drum,skin,0,.58,0,.134,.24,.135)
- piece(torso,ball,cream,0,.503,0,.19,.075,.16)
- for(let i=0;i<3;i++)piece(torso,box,gold,(i-1)*.119,.303,.221-Math.abs(i-1)*.016,.063,.063,.023).rotation.z=.785
- piece(head,ball,skin,0,.095,0,.371,.36,.346)
- piece(head,ball,skin,0,.028,.34,.052,.045,.048)
- const hair=teacher?0xd4cdbe:ink
- piece(head,ball,hair,0,.238,-.078,.404,.337,.367)
- for(const side of [-1,1]){
-  const eye=group(head,side*.148,.095,.314)
-  eye.rotation.y=.4*side
-  piece(eye,ball,ink,0,0,0,.034,.054,.022)
-  piece(eye,ball,cream,.008,.018,.02,.01,.012,.007)
-  const brow=piece(head,ball,ink,side*.152,.196,.293,.074,.018,.02)
-  const corner=piece(head,ball,ink,side*.063,-.052,.309,.031,.011,.014)
-  features.push({side,brow,corner})
-  eyes.push(eye)
- }
- const mouth=piece(head,ball,ink,0,-.061,.312,.074,.014,.017)
- for(let i=0;i<10;i++){
-  const a=i*Math.PI/5
-  piece(head,ball,hair,.29*Math.cos(a),.362+.035*Math.cos(3*a),.259*Math.sin(a)-.04,.138,.147,.147)
- }
- if(maker){
-  // Foulard croisé, boucles et tablier à poche de l’artisane.
-  piece(head,ball,gold,0,.445,-.071,.462,.274,.434)
-  const hoop=new T.TorusGeometry(.081,.015,6,16)
-  for(const s of [-1,1]){
-   piece(head,ball,0xffcc48,.145*s,.416,.194,.343,.111,.193).rotation.z=s*.33
-   piece(head,hoop,gold,.391*s,-.104,.061,1,1,1).rotation.y=s*.52
-   piece(head,ball,0xffcc48,.258+.094*s,.667,.107,.166,.094,.118).rotation.z=.73*s
-   piece(torso,box,cream,s*.159,.228,.201,.054,.491,.049).rotation.z=-.16*s
-  }
-  piece(head,ball,0xe8683d,.262,.63,.171,.089,.092,.084)
-  piece(torso,box,0xd8603c,0,.035,.231,.39,.45,.05)
-  piece(torso,box,cream,0,-.045,.266,.258,.169,.028)
-  piece(torso,box,jade,0,-.039,.288,.091,.091,.018).rotation.z=Math.PI/4
- }else if(teacher){
-  const rim=new T.TorusGeometry(.098,.014,6,24)
-  for(const s of [-1,1]){
-   piece(head,rim,0x792333,s*.144,.091,.349,1,1,1).rotation.y=.34*s
-   piece(head,ball,hair,s*.332,.234,-.107,.11,.203,.19)
-   piece(torso,ball,cream,s*.105,.44,.155,.137,.055,.059).rotation.z=s*.36
-  }
-  piece(head,box,0x792333,0,.11,.384,.112,.02,.018)
-  piece(head,ball,hair,0,.432,-.336,.261,.191,.2)
-  piece(head,drum,0x75334b,0,.508,-.235,.19,.038,.15).rotation.z=.15
-  piece(torso,ball,gold,0,.424,.21,.062,.062,.038)
- }else if(!junior){
-  piece(head,ball,gold,0,.502,-.143,.256,.1,.24)
-  piece(head,ball,ink,0,.663,-.179,.327,.258,.304)
-  piece(head,ball,gold,.206,.523,.047,.118,.066,.06).rotation.z=.58
- }
- if(vendor){
-  const rim=new T.TorusGeometry(.09,.012,6,22)
-  for(const s of [-1,1]){
-   piece(head,rim,gold,s*.146,.096,.338,1,1,1).rotation.y=.38*s
-   piece(head,ball,ink,s*.067,-.014,.343,.084,.027,.02).rotation.z=-.23*s
-  }
-  piece(head,box,gold,0,.104,.369,.13,.018,.02)
-  piece(head,ball,0x32776b,0,.464,-.048,.445,.142,.402)
-  piece(head,ball,0x164c43,0,.412,.192,.426,.04,.32)
-  piece(torso,box,0xb86a31,0,.16,.22,.418,.49,.038)
-  piece(torso,box,cream,0,.26,.245,.21,.091,.015)
- }
- function pose(time,speaking,reduced,solo,mood){
-  root.rotation.y=vendor||maker||teacher?0:facing*(solo ? .35 : .84)
-  const cool=mood==='cool',warm=mood==='warm'
-  for(const {side,brow,corner} of features){
-   brow.rotation.z=side*(cool ? .4 : warm ? -.1 : .09)
-   brow.position.y=cool ? .18 : .196
-   corner.rotation.z=side*(cool ? -.54 : warm ? .76 : .49)
-   corner.position.y=cool ? -.072 : warm ? -.043 : -.052
-  }
-  const t=time+(junior?0:1.75)
-  const beat=reduced?0:Math.sin(t*3)
-  const talk=speaking&&!reduced
-  torso.position.y=.76+beat*.009
-  head.rotation.x=talk ? .065*Math.sin(t*6) : .022*beat
-  head.rotation.y=facing*(talk?-.14:.07)
-  mouth.scale.y=talk ? .019+.045*Math.abs(Math.sin(t*13)) : .014
-  for(const eye of eyes)eye.scale.y=!reduced&&t%4.8<.12 ? .09 : 1
-  arms[0].rotation.x=-.13-(talk&&!cool ? .43+.24*beat : 0)
-  arms[1].rotation.x=warm ? -2.74+.12*beat : -.08-(talk ? .78-.2*beat : 0)
-  arms[1].rotation.z=warm ? .75+.18*beat : .16
- }
- return {who,pose,root}
-}
-
 function props(parent){
  const market=group(parent,0,0,3.98)
- piece(market,box,0x70412a,0,.414,0,1.04,.81,.65)
- for(let i=0;i<4;i++)piece(market,box,0x9e5931,0,.195+i*.19,.33,1.12,.165,.04)
- piece(market,box,0x583625,0,.85,0,1.23,.078,.75)
- for(let i=-2;i<=2;i++){
-  const fruit=group(market,i*.187,.967,0)
-  fruit.rotation.z=-i*.26
-  fruit.rotation.y=-i*.14
-  piece(fruit,ball,i%2?0xf9b735:0xe9c143,0,0,0,.096,.088,.334)
-  piece(fruit,drum,0x696328,0,.069,-.287,.033,.125,.032).rotation.x=-.44
- }
+ const caisse=new T.Mesh(part(add=>{
+  add(box,0x70412a,0,.414,0,1.04,.81,.65)
+  for(let i=0;i<4;i++)add(soft,0x9e5931,0,.195+i*.19,.33,1.12,.165,.04)
+  add(soft,0x583625,0,.85,0,1.23,.078,.75)
+  for(const s of [-1,1]){
+   add(soft,0xc4854d,0,.956,s*.331,1.14,.127,.046)
+   add(soft,0xc4854d,s*.542,.956,0,.056,.127,.673)
+   for(const t of [-1,1])add(soft,0x8e532e,t*.483,.976,s*.276,.079,.183,.076)
+  }
+  for(let i=-2;i<=2;i++)for(const j of [-1,1]){
+   const x=i*.193,z=.12*j
+   add(bead,i%3?0xd33c22:0xea5e2e,x,.991,z,.104,.107,.099)
+   add(bead,0x593d24,x,1.107,z,.012,.046,.012,i*.26)
+   add(bead,0x678441,x+.032,1.108,z,.044,.017,.024,.35)
+  }
+ }),cloth)
+ caisse.castShadow=true
+ market.add(caisse)
  const cafe=group(parent,0,0,3.98)
  piece(cafe,drum,ink,0,.406,0,.089,.812,.089)
  piece(cafe,drum,ink,0,.06,0,.312,.12,.312)

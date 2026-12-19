@@ -24,6 +24,9 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les attributio
 
 ## Organisation
 
+- Les douze planches de `Desgin/concepts/` guident la direction artistique. `palette.js` réunit les tons communs, `atelier.js` les primitives, les cordons et les visages. `part` fusionne les couleurs par sommet à chaque articulation. Vérifier la géométrie des mains, des vêtements, du panier et de la gourde avec `portraits.test.mjs`.
+- `habitants.js` construit les cinq silhouettes, dont la boulangère au foulard, Junior en tablier, Alma à la broche et Lina aux rubans. `actors.js` garde les emplacements et les interactions. Les PNJ partagent leurs géométries entre les intérieurs et les parvis. `traveler.js` conserve les quatre squelettes jouables et leurs accessoires. Ne pas modifier les identifiants de voix pour distinguer deux costumes.
+
 - `valley.js` définit le relief, les adresses, les seuils, les trajets et les ponts. Les coordonnées sont en mètres. Le plan et la 3D partagent ces données.
 - Les carrefours des sentiers partagent les mêmes tableaux de coordonnées. Réutiliser ces points aux jonctions pour garder le réseau connecté. Les six poteaux, le tracé en pointillés sur la carte et la boussole utilisent les mêmes itinéraires. La flèche est facultative et vise le prochain tronçon. À proximité des ponts, elle indique la distance au seuil du pont visé. Ailleurs, elle donne la longueur restante du trajet. Hors sentier, elle oriente vers le réseau le plus proche sur la même rive, sans contourner les obstacles isolés.
 - Le pont du sud se reconnaît aux fanions et celui du nord aux lanternes. Les deux faces des panneaux s’orientent selon les chemins. Conserver les poteaux hors du passage et vérifier les trajets entre les huit lieux avec les tests V2.

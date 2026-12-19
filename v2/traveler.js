@@ -1,135 +1,199 @@
 import * as T from 'three'
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {looks} from './characters.js'
+import {palette} from './palette.js'
+import {ball,bead,drum,box,soft,ring,cloth,part,cordon,visage} from './atelier.js'
 
-const ink=0x291e28,cream=0xffecc4,gold=0xffb52b,leather=0x743c2b
-const ball=new T.SphereGeometry(1,14,10)
-const drum=new T.CylinderGeometry(1,1,1,16)
-const box=new T.BoxGeometry()
-const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.89})
-
-// Une géométrie par partie mobile, y compris pour les détails du visage et du sac.
-function part(draw){
- const pieces=[]
- const pivot=new T.Object3D()
- draw((shape,color,x,y,z,w,h,d,turn=0)=>{
-  pivot.position.set(x,y,z)
-  pivot.scale.set(w,h,d)
-  pivot.rotation.z=turn
-  pivot.updateMatrix()
-  const piece=shape.clone().applyMatrix4(pivot.matrix)
-  const rgb=new T.Color(color)
-  const colors=new Float32Array(3*piece.attributes.position.count)
-  for(let i=0;i<colors.length;i+=3)rgb.toArray(colors,i)
-  piece.setAttribute('color',new T.BufferAttribute(colors,3))
-  pieces.push(piece)
- })
- return mergeGeometries(pieces)
-}
-
-function face({skin,hair,scarf},index){
+const {coffee:ink,parchment:cream,brass:gold,leather}=palette
+const sides=[-1,1]
+const round=(count,fn)=>Array.from({length:count},(_,i)=>fn(i*2*Math.PI/count,i))
+const cone=new T.CylinderGeometry(.76,1,1,22)
+const pencil=new T.CylinderGeometry(.1,1,1,9)
+const brim=new T.TorusGeometry(1,.057,7,32)
+const curl=new T.SphereGeometry(1,7,5)
+function face({skin,hair,id}){
+ const shine=new T.Color(hair).multiplyScalar(1.48)
  return part(add=>{
-  add(ball,skin,0,0,0,.346,.326,.317)
-  add(ball,skin,0,-.045,.313,.045,.036,.034)
-  add(ball,ink,0,-.118,.295,.052,.012,.012)
-  for(const s of [-1,1]){
-   add(ball,skin,s*.329,-.016,0,.072,.089,.057)
-   add(ball,ink,s*.135,.011,.293,.034,.051,.021)
-   add(ball,cream,s*.135+.008,.03,.312,.011,.013,.007)
-   add(ball,hair,s*.14,.102,.276,.061,.014,.017,s*.09)
-   add(ball,ink,s*.049,-.11,.292,.027,.011,.01,s*.46)
-  }
-  add(ball,hair,0,.093,-.064,.375,.327,.348)
-  if(index===0){
-   for(let i=0;i<11;i++){
-    const a=2*Math.PI*i/11
-    add(ball,hair,.274*Math.sin(a),.219+.029*Math.cos(3*a),.247*Math.cos(a)-.042,.125,.139,.126)
+  add(visage(skin,hair,id),null)
+  add(ball,hair,0,.108,-.079,.369,.309,.347)
+  const lock=(points,width,c=hair)=>add(cordon(points,width,9),c)
+  if(id==='neo'){
+   // Mèches serrées et bandeau en cuir, verres enchâssés dans deux cercles de laiton.
+   for(let j=0;j<5;j++){
+    const r=[.308,.337,.307,.236,.123][j]
+    round([14,18,17,14,8][j],(a,i)=>{
+     a+=j*.81
+     const f=Math.cos(a)
+     add(curl,i%3?hair:shine,r*Math.sin(a),.024+j*.097+.152*f/(1+j*.42)+.016*Math.sin(i*9),r*f-.049,.082,.099,.085)
+    })
    }
-   add(ball,hair,0,.312,-.04,.271,.162,.277)
-  }else if(index===1){
-   add(ball,hair,0,-.029,-.19,.374,.361,.216)
-   for(const s of [-1,1]){
-    add(ball,hair,s*.313,-.05,-.012,.094,.291,.181,s*.1)
-    add(ball,hair,s*.164,.235,.176,.208,.088,.137,-s*.44)
-    add(ball,scarf,s*.312,.143,.195,.065,.016,.025,-s*.61)
+   add(ball,hair,0,.396,-.04,.159,.117,.146)
+   add(drum,0x552d22,0,.165,-.035,.407,.071,.392,0,-.153)
+   add(soft,leather,0,.247,.367,.12,.061,.036)
+   for(const s of sides){
+    add(bead,hair,.327*s,.097,.083,.045,.112,.069,-s*.18)
+    add(soft,gold,.324*s,.211,.218,.048,.095,.086,.05*s,0,.71*s)
+    add(soft,leather,.333*s,.212,.226,.03,.067,.077,.05*s,0,.71*s)
+    add(ball,0x4f2c20,.172*s,.244,.326,.156,.132,.068,s*-.2,-.25,s*.44)
+    add(ring,gold,.19*s,.266,.374,.121,.106,.112,s*-.2,-.31,s*.44)
+    add(ball,0x664627,.19*s,.266,.373,.122,.103,.033,s*-.2,-.31,s*.44)
+    add(ball,0x9d7347,.198*s,.273,.388,.096,.082,.026,s*-.2,-.31,s*.44)
+    add(bead,cream,.165*s-.016,.304,.415,.017,.032,.009,-.61,-.3,s*.39)
+    add(bead,gold,.049*s,.263,.386,.011,.011,.011)
    }
-  }else if(index===2){
-   add(ball,hair,0,.204,.223,.227,.072,.108,.32)
-   add(ball,scarf,0,.296,-.201,.169,.065,.164)
-   add(ball,hair,0,.393,-.238,.197,.155,.184)
-   add(ball,scarf,.15,.317,-.213,.094,.049,.061,.44)
+  }else if(id==='iris'){
+   add(ball,hair,0,.033,-.194,.367,.353,.249)
+   const auburn=0xc3491e
+   round(10,(a,i)=>add(bead,i%3?hair:auburn,.13+.096*Math.sin(a),.373+.104*Math.cos(a),-.206,.104,.11,.15,-a))
+   add(ball,hair,.13,.376,-.263,.132,.122,.13)
+   add(drum,0xeca341,.114,.444,-.026,.021,.757,.021,1.31)
+   for(const s of sides){
+    add(pencil,0xfcc879,.114+s*.39,.444-s*.104,-.026,.021,.053,.021,-s*1.57-.26)
+    add(pencil,ink,.114+s*.42,.444-s*.112,-.026,.011,.026,.011,-s*1.57-.26)
+    for(let i=0;i<4;i++){
+     const y=i*.033
+     lock([[-.05,.263+y,.237],[s*.078,.27+y,.255],[s*.181,.21+y,.22],[s*.265,.14+y,.146],[s*.362,.073+y,.093],[s*.434,.126+y,.083]],[.053,.073,.075,.062,.047,.001],i===2?auburn:hair)
+    }
+    lock([[s*.296,.177,.081],[s*.327,.048,.112],[s*.324,-.08,.12],[s*.29,-.18,.103],[s*.333,-.252,.103],[s*.321,-.295,.114]],[.056,.045,.026,.017,.012,.002],hair)
+    lock([[.128,.48,-.193],[.13+s*.15,.532,-.183],[.13+s*.21,.473,-.129],[.13+s*.171,.451,-.129]],[.014,.009,.006,.001],auburn)
+   }
+   lock([[-.044,.269,.229],[-.086,.217,.279],[-.15,.161,.289]],[.054,.031,.003])
+  }else if(id==='yara'){
+   // Doubles brins torsadés qui encadrent le visage et retombent sur la cape.
+   for(const s of sides){
+    for(let j=0;j<5;j++){
+     for(let i=0;i<11;i++){
+      const a=i/10*1.52
+      add(bead,(i+j)%3?hair:shine,s*(.317*Math.sin(a)+.03*j/4),.334-.296*a/1.52+.049*Math.cos(3*a)+.014*(i%2),.231-j*.108-.121*Math.sin(a),.071,.066,.079,s*-.52)
+     }
+    }
+    for(let j=0;j<4;j++){
+     const end=-.59-.053*(j%3),x=s*(.308-j*.031),z=.045-j*.127
+     for(let i=0;i<15;i++){
+      const a=i/14
+      add(curl,i%2?hair:shine,x+s*.098*a+.019*Math.sin(i*2.7),.125+(end-.125)*a,z+.015*Math.cos(i*2.7),.063-.021*a,.071,.06-.017*a,s*.26)
+     }
+     add(drum,gold,x+s*.097,end,z,.049,.04,.05)
+     add(bead,hair,x+s*.098,end-.068,z,.048,.069,.049)
+    }
+   }
+   add(ball,gold,0,.431,.135,.047,.049,.047)
   }else{
-   const rim=new T.TorusGeometry(.093,.012,6,24)
-   for(const s of [-1,1]){
-    add(rim,ink,s*.137,.011,.327,1,1,1)
-    add(box,ink,s*.243,.014,.235,.024,.021,.19)
-    add(ball,hair,s*.304,.116,.018,.062,.105,.112)
+   add(ball,hair,0,-.039,-.188,.388,.328,.271)
+   round(14,(a,i)=>{
+    if(Math.cos(a)>.42)return
+    add(bead,i%3?hair:shine,.314*Math.sin(a),-.081,.272*Math.cos(a)-.082,.106,.223,.118,.24*Math.sin(i))
+   })
+   for(const s of sides){
+    add(bead,hair,s*.308,.086,.064,.043,.177,.071)
+    for(let j=0;j<3;j++)
+     lock([[-.124+j*.094,.318,.08],[s*.097,.236+j*.035,.234],[s*.19,.178+j*.026,.204],[s*.26,.154,.189],[s*.365,.146,.099]],[.06,.067,.043,.025,.002],j===1?shine:hair)
    }
-   add(box,ink,0,.03,.327,.102,.018,.018)
-   add(ball,scarf,0,.27,-.052,.408,.206,.39)
-   add(ball,scarf,0,.18,.224,.391,.038,.277)
-   add(ball,cream,0,.468,-.052,.043,.023,.043)
-   add(ball,cream,0,.299,.323,.064,.06,.021)
-   add(ball,gold,0,.3,.342,.034,.033,.011)
+   const hat=0x57352c
+   add(drum,hat,0,.232,-.01,.578,.045,.513,-.118,-.106)
+   add(brim,0x724532,0,.232,-.01,.561,.497,.428,-.12,1.46,0)
+   add(cone,hat,.01,.367,-.03,.389,.286,.336,-.1,-.04)
+   add(ball,hat,.023,.499,-.036,.3,.065,.258,-.104)
+   add(drum,0x392020,0,.3,-.03,.382,.074,.334,-.103,-.041)
+   add(ball,gold,.279,.302,.211,.052,.052,.028)
+   add(bead,leather,.279,.302,.234,.032,.032,.012)
+   for(let i=0;i<12;i++){
+    const l=.017+.049*Math.sin(i*.26)
+    add(bead,i%2?0xa35b34:0xb9794c,.291+.017*i,.321+.018*i,.204,l,.017,.016,.3)
+   }
+   lock([[.278,.297,.221],[.378,.419,.221],[.483,.53,.221]],[.007,.006,.002],cream)
   }
  })
 }
-
-function jacket({skin,coat,scarf,bag}){
+function jacket({skin,coat,scarf,bag,id}){
+ const dark=new T.Color(coat).multiplyScalar(.62)
+ const trim=id==='neo'?leather:dark
  return part(add=>{
-  add(ball,coat,0,.244,0,.278,.303,.208)
-  add(drum,coat,0,.141,0,.259,.261,.191)
-  add(drum,scarf,0,.028,0,.265,.054,.197)
-  add(drum,skin,0,.544,0,.092,.17,.089)
-  add(ball,scarf,0,.471,0,.235,.087,.211)
-  add(ball,scarf,.047,.404,.2,.059,.114,.035,.43)
-  for(let i=0;i<3;i++)add(ball,cream,0,.12+i*.078,.205,.019,.018,.012)
-
-  // Sac de randonnée, rabat contrasté, écusson capybara et carte roulée.
-  add(ball,bag,0,.229,-.205,.265,.263,.164)
-  add(drum,bag,0,.209,-.214,.239,.275,.159)
-  add(ball,leather,0,.333,-.271,.245,.124,.121)
-  add(ball,cream,0,.189,-.365,.098,.079,.02)
-  add(ball,leather,0,.157,-.385,.035,.019,.008)
-  add(drum,cream,0,.428,-.238,.059,.572,.059,Math.PI/2)
-  for(const s of [-1,1]){
-   add(ball,leather,s*.174,.317,.113,.043,.194,.058,-s*.195)
-   add(box,leather,s*.148,.244,-.349,.047,.199,.051)
-   add(box,gold,s*.148,.245,-.382,.056,.046,.017)
-   add(drum,bag,s*.157,.428,-.238,.065,.049,.064,Math.PI/2)
-   add(ball,cream,s*.063,.25,-.363,.028,.027,.018)
-   add(ball,ink,s*.046,.202,-.383,.01,.014,.006)
+  add(ball,coat,0,.235,0,.252,.296,.183)
+  add(cone,coat,0,.113,0,.263,.361,.196)
+  add(cone,dark,0,-.074,0,.263,.02,.196)
+  add(drum,skin,0,.536,0,.096,.17,.092)
+  add(soft,cream,0,.301,.153,.245,.31,.095)
+  add(soft,leather,0,.149,.182,.201,.058,.039)
+  for(const s of sides){
+   add(soft,coat,s*.154,.19,.129,.171,.517,.142,s*.105)
+   add(soft,trim,s*.216,.059,.168,.104,.123,.039,-s*.238,0,s*.412)
+   add(soft,coat,s*.217,.043,.177,.104,.104,.027,-s*.238,0,s*.412)
+   for(let i=0;i<3;i++)add(bead,i===1?gold:trim,s*.113,.074+i*.111,.204,.016,.017,.007)
   }
+  const side=id==='neo'?-1:1
+  add(soft,bag,side*.039,.248,.221,.042,.577,.026,side*.74)
+  add(soft,leather,side*.288,.034,.058,.174,.194,.184,-side*.12)
+  add(soft,bag,side*.292,.041,.067,.166,.183,.193,-side*.12)
+  add(soft,leather,side*.291,.091,.169,.154,.094,.022,-side*.12)
+  add(bead,gold,side*.292,.058,.183,.014,.014,.009)
+  // Sac en toile doublé, carte roulée et deux boucles en laiton.
+  add(soft,bag,0,.245,-.217,.42,.394,.219)
+  add(soft,leather,0,.309,-.313,.402,.163,.082)
+  add(soft,bag,0,.161,-.323,.316,.154,.102)
+  add(soft,new T.Color(bag).multiplyScalar(1.3),0,.193,-.372,.285,.071,.019)
+  add(bead,gold,0,.165,-.385,.016,.015,.009)
+  add(drum,0xecc086,0,.419,-.274,.079,.525,.079,Math.PI/2)
+  for(const s of sides){
+   add(soft,leather,s*.126,.316,-.342,.038,.199,.051)
+   add(soft,gold,s*.126,.292,-.37,.057,.046,.017)
+   add(soft,leather,s*.126,.292,-.38,.034,.027,.005)
+   add(drum,leather,s*.125,.419,-.274,.083,.045,.083,Math.PI/2)
+   for(let j=0;j<3;j++)add(ring,0x985e3a,s*.264,.419,-.274,.018+j*.023,.018+j*.023,.032,0,0,Math.PI/2)
+  }
+  if(id==='yara'){
+   // Rangées incurvées de pièces de tissu sur les épaules.
+   const colors=[0xc86537,0x427b79,0xd8a352,0x663729]
+   for(let j=0;j<3;j++)for(let i=0;i<16;i++){
+    const a=2*Math.PI*i/16
+    if(Math.cos(a)>.91||Math.cos(a)<-.74)continue
+    add(soft,colors[(i+3*j)%4],(.282+.054*j)*Math.sin(a),.413-j*.08,(.186+j*.04)*Math.cos(a),.158,.115,.057,0,-.462,a)
+   }
+   for(const s of sides)add(soft,leather,s*.054,.38,.244,.017,.239,.014,-s*.523)
+   add(ball,0x633824,0,.261,.246,.089,.092,.03)
+   add(ball,cream,0,.261,.261,.076,.077,.023)
+   add(ring,gold,0,.261,.274,.078,.078,.076)
+   for(const s of sides)add(pencil,s<0?0xc04527:ink,s*.017,.261+s*.028,.29,.012,.072,.012,-.51+(s<0?Math.PI:0))
+  }else{
+   add(soft,scarf,-.116,.313,.244,.118,.296,.049,-.074)
+   for(let i=-3;i<=3;i++)add(drum,scarf,-.126+i*.016,.15,.247,.006,.064,.006)
+  }
+  add(ball,scarf,0,.484,0,.258,.108,.233,.121)
+  add(ball,new T.Color(scarf).multiplyScalar(.85),0,.459,.026,.267,.082,.241,-.172)
  })
 }
 
 const costumes=[]
 function costume(index){
  const look=looks[index]
- return {
-  head:face(look,index),
-  jacket:jacket(look),
-  arm:part(add=>{
-   add(ball,look.coat,0,-.131,0,.099,.232,.115)
-   add(drum,look.coat,0,-.23,0,.086,.158,.092)
-   add(drum,cream,0,-.311,0,.091,.053,.098)
-   add(ball,look.skin,0,-.402,.024,.081,.099,.089)
-  }),
+ const arm=part(add=>{
+  add(ball,look.coat,0,-.116,0,.107,.223,.118)
+  add(drum,look.coat,0,-.215,.024,.094,.138,.102,0,-.207)
+  const cuff=index===0?leather:new T.Color(look.coat).multiplyScalar(.65)
+  add(drum,cuff,0,-.296,.047,.097,.083,.103,0,-.239)
+  add(bead,gold,0,-.295,.148,.014,.014,.009)
+  add(ball,look.skin,0,-.382,.074,.074,.096,.077)
+  add(bead,look.skin,0,-.375,.136,.041,.051,.041,.25)
+ })
+ const shape={head:face(look),jacket:jacket(look),arm,
   thigh:part(add=>{
    add(drum,look.pants,0,-.105,0,.102,.263,.109)
    add(ball,look.pants,0,-.23,0,.102,.092,.108)
   }),
-  shin:part(add=>{
-   add(drum,look.pants,0,-.079,0,.093,.198,.101)
-   add(drum,leather,0,-.176,0,.097,.128,.109)
-   add(drum,cream,0,-.127,0,.099,.034,.112)
-  }),
   boot:part(add=>{
-   add(ball,leather,0,-.006,.038,.113,.082,.158)
-   add(drum,ink,0,-.074,.039,.115,.032,.158)
-   add(ball,look.scarf,0,.033,.116,.087,.017,.024)
+   add(ball,leather,0,-.012,.045,.112,.081,.162)
+   add(drum,0x432622,0,-.073,.047,.113,.034,.165)
+   for(let i=0;i<3;i++)add(bead,0x3c2020,0,.021+i*.022,.135-i*.011,.063,.007,.013,.1*(i%2?1:-1))
   })
  }
+ for(const s of sides)shape['shin'+s]=part(add=>{
+  add(drum,look.pants,0,-.034,0,.095,.102,.104)
+  add(drum,new T.Color(look.pants).multiplyScalar(1.34),0,-.076,0,.107,.066,.114)
+  const sock=index===1?(s===1?0x278077:0xe9a03b):cream
+  add(drum,sock,0,-.137,0,.081,.074,.083)
+  add(drum,index===1?look.pants:leather,0,-.132,0,.083,.012,.085)
+  add(drum,leather,0,-.212,0,.097,.105,.109)
+ })
+ return shape
 }
 
 // Origine sur la poignée pour suivre la main sans glisser pendant la marche.
@@ -173,12 +237,12 @@ export function createTraveler(){
  const torso=attach(hips,'jacket',0,0,0)
  const head=attach(torso,'head',0,.82,0)
  const mouth=new T.Mesh(ball,new T.MeshStandardMaterial({color:ink}))
- mouth.position.set(0,-.119,.299)
+ mouth.position.set(0,-.135,.292)
  head.add(mouth)
  const limbs=[-1,1].map(side=>{
   const arm=attach(torso,'arm',side*.248,.382,0)
   const thigh=attach(hips,'thigh',side*.116,0,0)
-  const shin=attach(thigh,'shin',0,-.23,0)
+  const shin=attach(thigh,'shin'+side,0,-.23,0)
   const boot=attach(shin,'boot',0,-.23,0)
   return {side,arm,thigh,shin,boot}
  })
@@ -189,7 +253,7 @@ export function createTraveler(){
  }
  const basket=createBasket()
  limbs[1].arm.add(basket)
- basket.position.set(0,-.404,.028)
+ basket.position.set(0,-.404,.079)
  // Bouteille dans la poche latérale du sac, même si les mains portent le panier.
  const bottle=new T.Mesh(part(add=>{
   add(drum,0x218b96,0,0,0,.079,.26,.079)
@@ -199,8 +263,8 @@ export function createTraveler(){
   add(drum,cream,0,.035,0,.082,.08,.082)
  }),cloth)
  torso.add(bottle)
- bottle.position.set(.267,.24,-.305)
- bottle.scale.setScalar(1.28)
+ bottle.position.set(.238,.248,-.232)
+ bottle.scale.setScalar(.96)
  function pose({walk=0,phase=0,breath=0,jump=0,carrying=false,water,speech=0}={}){
   mouth.visible=speech>0
   mouth.scale.set(.05,.013+speech*.035,.015)
