@@ -31,7 +31,9 @@ Si elle accepte de partager son journal, elle ouvre **Carnet → Journal de test
 
 Le premier jour est la première ouverture observée par cette version du journal. Le retour correspond au jour civil suivant sur l’appareil, y compris si l’onglet est rouvert. Une ouverture à 23 h 55 puis une autre à 8 h comptent comme deux jours. Un onglet laissé au premier plan toute la nuit ne suffit pas.
 
-Pour connaître le retour, il faut un export actualisé après la période observée. Un export du premier jour indique « en attente ». Sans nouvel export, le retour reste **inconnu**. Si la personne revient sur demande, noter que la visite a été sollicitée.
+**Attendre le surlendemain pour demander le journal actualisé.** Par exemple, après un essai le lundi, laisser le mardi libre et demander le bilan le mercredi. Ouvrir le jeu le mardi pour envoyer le journal suffirait à compter une visite. Si la personne revient sur demande, noter que la visite a été sollicitée.
+
+Un export du premier jour indique « en attente ». Au retour dans un onglet laissé en arrière-plan, le journal se met à jour même si le panneau était déjà ouvert. Copier le bilan ne crée aucune visite supplémentaire. Sans nouvel export, le retour reste **inconnu**. Si le jeu indique « Journal incomplet », conserver seulement les observations disponibles. Les aides et les erreurs peuvent disparaître à la fermeture de l’onglet. Proposer au joueur de copier le texte avant de quitter s’il souhaite le partager.
 
 | Testeur | Dernière étape | Retour spontané, sollicité ou inconnu | Réplique traduite ou obstacle rencontré | Ce que la personne a compris |
 | --- | --- | --- | --- | --- |

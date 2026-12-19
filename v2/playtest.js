@@ -1,6 +1,6 @@
 import {lines} from './es.js'
 import {exercises} from './exercises.js'
-import {readHelp,helpLevels} from './help.js'
+import {readHelp,helpLevels,helpSaved} from './help.js'
 
 export const journalKey='capy.v2.essai'
 const labels=new Map()
@@ -30,35 +30,58 @@ export function cleanJournal(raw){
  return {days:[...new Set(days)].sort(),steps}
 }
 export function createJournal(storage){
- let log
- try{log=cleanJournal(JSON.parse(storage.getItem(journalKey)))}catch{log=cleanJournal()}
- let saved=!!storage
+ // Un autre onglet peut avoir progressé depuis la mise en veille.
+ // Relire sa version et n’ajouter que ce qui reste à écrire ici.
+ let last=cleanJournal(),pending=cleanJournal(),readable=!!storage
+ function refresh(){
+  try{
+   const raw=storage.getItem(journalKey)
+   readable=true
+   try{last=cleanJournal(JSON.parse(raw??null))}catch{last=cleanJournal()}
+  }catch{readable=false}
+ }
+ function snapshot(){
+  const steps={...last.steps}
+  for(const [id,count] of Object.entries(pending.steps))steps[id]=(steps[id]??0)+count
+  return cleanJournal({days:[...last.days,...pending.days],steps})
+ }
+ function saved(){
+  return readable&&!pending.days.length&&!Object.keys(pending.steps).length
+ }
  function save(){
-  try{storage.setItem(journalKey,JSON.stringify(log));saved=true}catch{saved=false}
+  if(!readable||saved())return
+  const log=snapshot()
+  try{
+   storage.setItem(journalKey,JSON.stringify(log))
+   last=log
+   pending=cleanJournal()
+  }catch{ /* Conserver les changements de cet onglet pour le prochain essai. */ }
  }
  function open(date=new Date()){
   const day=localDay(date)
-  if(log.days.includes(day))return
-  log.days.push(day)
+  refresh()
+  if(!last.days.includes(day)&&!pending.days.includes(day))pending.days.push(day)
   save()
  }
  function reach(id,error=false){
-  if(!labels.has(id)||(!error&&Object.hasOwn(log.steps,id)))return
-  log.steps[id]=(log.steps[id]??0)+(error?1:0)
+  if(!labels.has(id))return
+  refresh()
+  if(error||!Object.hasOwn(last.steps,id))pending.steps[id]=(pending.steps[id]??0)+(error?1:0)
   save()
  }
- return {open,reach,get data(){return cleanJournal(log)},get saved(){return saved}}
+ return {open,reach,get data(){refresh();return snapshot()},get saved(){return saved()}}
 }
 
-export function formatReport(raw,levels,number='',today=localDay(new Date())){
+export function formatReport(raw,levels,number='',today=localDay(new Date()),complete=true){
  const {days,steps}=cleanJournal(raw)
  const next=days.length?tomorrow(days[0]):null
- const returned=!next?'inconnu':days.includes(next)?'oui':today<=next?'en attente':'non observé'
+ const returned=!next||!complete?'inconnu':days.includes(next)?'oui':today<=next?'en attente':'non observé'
  const tester=typeof number==='string'&&/^[1-5]$/.test(number)?' · Testeur '+number:''
  const rows=['Capy V2 · Essai local'+tester,
   'Jours d’ouverture — '+(days.join(', ')||'aucun'),
   'Retour le lendemain'+(next?' ('+next+')':'')+' — '+returned,'',
   'Étapes atteintes · erreurs']
+ if(!complete)rows.splice(1,0,'Journal incomplet · Stockage indisponible. Des données peuvent manquer.')
  for(const [id,count] of Object.entries(steps))rows.push(labels.get(id)+' — '+count)
  if(!Object.keys(steps).length)rows.push('Aucune étape enregistrée.')
  rows.push('','Aide maximale demandée par réplique')
@@ -76,16 +99,25 @@ export function initPlaytest(){
  let storage
  try{storage=window.localStorage}catch{}
  const journal=createJournal(storage)
- const opened=()=>{if(!document.hidden)journal.open()}
+ const $=id=>document.getElementById(id)
+ const area=$('reportText'),status=$('reportStatus'),info=$('reportInfo')
+ const description=info.textContent
+ function preview(){
+  const data=journal.data,levels=readHelp()
+  const complete=journal.saved&&helpSaved()
+  info.textContent=complete?description:'Stockage indisponible. Le journal est incomplet. Tu peux le copier avant de fermer cet onglet.'
+  const report=formatReport(data,levels,$('testerNumber').value,localDay(new Date()),complete)
+  if(area.value!==report)area.value=report
+  status.textContent=''
+ }
+ function opened(){
+  if(document.hidden)return
+  journal.open()
+  if(!$('report').hidden)preview()
+ }
  opened()
  window.addEventListener('pageshow',opened)
  document.addEventListener('visibilitychange',opened)
- const $=id=>document.getElementById(id)
- const area=$('reportText'),status=$('reportStatus')
- function preview(){
-  area.value=formatReport(journal.data,readHelp(),$('testerNumber').value)
-  status.textContent=journal.saved?'':'Stockage indisponible. Ce journal ne couvre que cette session.'
- }
  $('testerNumber').onchange=preview
  $('openReport').onclick=()=>{
   preview()
@@ -101,6 +133,7 @@ export function initPlaytest(){
   $('openReport').focus({preventScroll:true})
  }
  $('copyReport').onclick=async()=>{
+  preview()
   area.focus()
   area.select()
   area.setSelectionRange(0,area.value.length)

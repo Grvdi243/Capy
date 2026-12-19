@@ -1,6 +1,48 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {cleanJournal,createJournal,formatReport,journalKey,localDay} from './playtest.js'
+import {rememberHelp,readHelp,helpKey} from './help.js'
+
+test('reprendre un ancien onglet conserve les ouvertures et les erreurs des deux onglets',()=>{
+ const values=new Map()
+ const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}
+ const a=createJournal(storage)
+ a.open(new Date(2026,11,19))
+ const b=createJournal(storage)
+ a.reach('scene.ownBasket',true)
+ b.open(new Date(2026,11,20))
+ b.reach('scene.ownBasket',true)
+ b.reach('helloBack.build')
+ assert.equal(a.data.steps['scene.ownBasket'],2)
+ a.open(new Date(2026,11,21))
+ a.reach('scene.ownBasket',true)
+ const latest=createJournal(storage).data
+ assert.deepEqual(latest.days,['2026-12-19','2026-12-20','2026-12-21'])
+ assert.deepEqual(latest.steps,{'scene.ownBasket':3,'helloBack.build':0})
+ assert.match(formatReport(latest,{}),/2026-12-20\) — oui/)
+})
+
+test('les aides restent exportables quand le téléphone refuse les écritures',()=>{
+ const previous=globalThis.localStorage
+ const values=new Map([[helpKey,JSON.stringify({market:3})]])
+ globalThis.localStorage={getItem:k=>values.get(k),setItem(){throw Error('quota')}}
+ try{
+  rememberHelp('ownBasket',4)
+  rememberHelp('ownBasket',1)
+  rememberHelp('saisie privée',4)
+  assert.deepEqual(readHelp(),{market:3,ownBasket:4})
+  const report=formatReport({days:['2026-12-19']},readHelp(),'4','2026-12-21',false)
+  assert.match(report,/Journal incomplet/)
+  assert.match(report,/Traduction · Junior · ownBasket/)
+  assert.match(report,/2026-12-20\) — inconnu/)
+  globalThis.localStorage.setItem=(k,v)=>values.set(k,v)
+  rememberHelp('market',4)
+  assert.deepEqual(JSON.parse(values.get(helpKey)),{market:4,ownBasket:4})
+ }finally{
+  if(previous===undefined)delete globalThis.localStorage
+  else globalThis.localStorage=previous
+ }
+})
 
 test('les réouvertures comptent par jour local, même autour du changement d’année',()=>{
  const values=new Map()
@@ -41,4 +83,24 @@ test('sans stockage persistant le journal reste lisible pour la session',()=>{
  log.reach('scene.question',true)
  assert.equal(log.saved,false)
  assert.match(formatReport(log.data,{}),/question — 1/)
+})
+
+test('une erreur en attente est ajoutée une seule fois après le retour du stockage',()=>{
+ const values=new Map()
+ const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}
+ const a=createJournal(storage)
+ const limited={...storage,setItem(){throw Error('quota')}}
+ const b=createJournal(limited)
+ a.open(new Date(2026,11,19))
+ b.reach('scene.ownBasket',true)
+ a.reach('scene.ownBasket',true)
+ assert.equal(b.saved,false)
+ assert.equal(b.data.steps['scene.ownBasket'],2)
+ assert.equal(a.data.steps['scene.ownBasket'],1)
+ limited.setItem=storage.setItem
+ b.open(new Date(2026,11,20))
+ b.open(new Date(2026,11,20))
+ assert.equal(b.saved,true)
+ assert.equal(a.data.steps['scene.ownBasket'],2)
+ assert.deepEqual(a.data.days,['2026-12-19','2026-12-20'])
 })

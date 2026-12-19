@@ -8,14 +8,29 @@ export function helpLevels(data){
  }
  return levels
 }
+// Garder les aides de la session si le stockage est bloqué ou plein.
+let last={},pending={},readable=true
+export function helpSaved(){return readable&&!Object.keys(pending).length}
 export function readHelp(){
- try{return helpLevels(JSON.parse(localStorage.getItem(helpKey)))}catch{return {}}
+ try{
+  const raw=localStorage.getItem(helpKey)
+  readable=true
+  try{last=helpLevels(JSON.parse(raw??null))}catch{last={}}
+ }catch{readable=false}
+ const levels={...last}
+ for(const [id,level] of Object.entries(pending))levels[id]=Math.max(level,levels[id]??0)
+ return levels
 }
 export function rememberHelp(id,level){
+ if(!Object.hasOwn(lines,id)||lines[id].lang!=='es'||![1,2,3,4].includes(level))return
  const levels=readHelp()
- if(!Object.hasOwn(lines,id)||lines[id].lang!=='es'||![1,2,3,4].includes(level)||level<=(levels[id]??0))return
- levels[id]=level
- try{localStorage.setItem(helpKey,JSON.stringify(levels))}catch{}
+ if(level>(levels[id]??0))pending[id]=levels[id]=level
+ if(!readable||helpSaved())return
+ try{
+  localStorage.setItem(helpKey,JSON.stringify(levels))
+  last=levels
+  pending={}
+ }catch{ /* Le journal reste consultable jusqu’à la fermeture de l’onglet. */ }
 }
 
 // Les sens sont attachés à la réplique. Un même mot peut avoir un sens
