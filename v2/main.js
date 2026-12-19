@@ -1,6 +1,6 @@
 import {steps,looks,saveKey,restore,proceed,clue,probes,guidance,memory,replies,remember,recognizedText} from './arrival.js'
 import {startVillage} from './game.js'
-import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill,square} from './valley.js'
+import {sites,trails,river,bridges,spawn,atDoor,bearing,itinerary,windmill,square} from './valley.js'
 import {actors,cast,dialogue} from './conversations.js'
 import {store,clipPath,otherVoice,shopAnswer,balance,chairPrice,chairOffer,buyChair} from './store.js'
 
@@ -244,16 +244,16 @@ function action(label,fn,primary=false){
 function visit(i){
  current=i
  $('actions').replaceChildren()
- const {name,description,door}=sites[i]
+ const {name,description}=sites[i]
  const visited=discovered.has(i)
  Array.from($('places').children).forEach((el,j)=>el.classList.toggle('chosen',i===j))
  $('title').textContent=name
  const route=itinerary(player.x,player.z,sites[i])
  $('route').setAttribute('points',path(route.points))
- const dist=Math.hypot(player.x-door[0],player.z-door[1])
+ const nearby=atDoor(player,sites[i])
  $('info').textContent=(i===goalIndex()?steps[progress.stage].goal:description)+' '+(visited?'Déjà visité.':'À découvrir à pied.')+
-  (dist>=2.5?' Environ '+Math.round(route.length)+' m par les sentiers.':'')
- if(dist>=2.5){
+  (!nearby?' Environ '+Math.round(route.length)+' m par les sentiers.':'')
+ if(!nearby){
   action(destination===i?'Retirer le repère':'Indiquer la direction',()=>{
    destination=destination===i?-1:i
    closeMap()
@@ -264,7 +264,7 @@ function visit(i){
    closeMap()
   })
  }
- if(visited&&dist<2.5){
+ if(visited&&nearby){
   if(i===goalIndex())action('Continuer la quête',()=>enter(i),true)
   else if(memory(progress,sites[i].model))action('Parler à '+(sites[i].model==='Porch'?'Merveille':'Junior'),()=>enter(i))
   if(dialogue(sites[i]))action('Écouter la conversation',()=>enter(i,false),i!==goalIndex())

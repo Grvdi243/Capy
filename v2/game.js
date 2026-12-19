@@ -4,7 +4,8 @@ import {createActors,indoorActors} from './actors.js'
 import {buildInterior,entranceZ,insideRoom} from './interiors.js'
 import {stageObstacles} from './conversations.js'
 import {buildWorld} from './world.js'
-import {sites, spawn, floor, walkable} from './valley.js'
+import {bindAction, bindGesture} from './controls.js'
+import {sites, spawn, floor, walkable, atDoor} from './valley.js'
 
 const $=id=>document.getElementById(id)
 const clamp=T.MathUtils.clamp
@@ -53,7 +54,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  let pos=outside,room=null,returnHeading
  const rooms=new Map()
  let yaw=spawn.yaw,pitch=.23,phase=0,jump=0,vy=0,running=false,near=-1
- let destination=null
+ let destination=null,reach=null
  const ray=new T.Raycaster()
  const marker=new T.Mesh(new T.RingGeometry(.28,.36,28),new T.MeshBasicMaterial({color:0xfff7dc}))
  marker.rotation.x=-Math.PI/2
@@ -64,25 +65,34 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   marker.visible=false
  }
  let heading=Math.PI+yaw
- function resize(){
-  camera.aspect=innerWidth/innerHeight
-  camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
-  renderer.setSize(innerWidth,innerHeight,false)
+ // La barre du navigateur et la rotation peuvent modifier la surface visible
+ // après l'événement resize de la fenêtre. Toujours projeter sur le cadre CSS réel.
+ let width=0,height=0,pixelRatio=0
+ function syncView(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(1.6,devicePixelRatio)
+  if(!w||!h)return false
+  if(w!==width||h!==height||ratio!==pixelRatio){
+   width=w;height=h
+   camera.aspect=w/h
+   camera.updateProjectionMatrix()
+   if(ratio!==pixelRatio)renderer.setPixelRatio(ratio)
+   pixelRatio=ratio
+   renderer.setSize(w,h,false)
+  }
+  return true
  }
- resize()
- window.addEventListener('resize',resize)
  const keys=new Set(),stick=$('stick'),knob=stick.firstElementChild
  let sx=0,sz=0
  function reset(){
   cancelWalk()
-  keys.clear();sx=sz=0
-  knob.style.transform=''
+  keys.clear()
+  for(const cancel of controls)cancel()
  }
  function hop(){if(!jump&&!vy)vy=5.6}
- function run(){running=!running;$('run').classList.toggle('active',running)}
- $('run').onclick=run
- $('jump').onclick=hop
+ function run(){
+  running=!running
+  $('run').setAttribute('aria-pressed',String(running))
+ }
  function openDoor(){
   if(near<0||room||!roomTitles[sites[near].model])return
   const site=sites[near]
@@ -127,10 +137,11 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   const dest=sites[index]
   const [x,z]=dest.door
   pos.set(x,floor(x,z)+.012,z)
-  yaw=dest.yaw;pitch=.25;heading=Math.PI+yaw
+  yaw=dest.yaw;pitch=.25;heading=Math.PI+yaw;reach=null
   jump=vy=0;reset()
  }
  window.addEventListener('blur',reset)
+ document.addEventListener('visibilitychange',reset)
  window.addEventListener('keydown',e=>{
   if(paused()||preview().open||listening()||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.code==='KeyM'&&!room)$('plan').click()
@@ -141,39 +152,21 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   keys.add(e.code)
  })
  window.addEventListener('keyup',e=>keys.delete(e.code))
- function drag(element,move,release){
-  let active=null,x,y
-  element.onpointerdown=e=>{
-   if(active!==null)return
-   active=e.pointerId
-   element.setPointerCapture(active)
-   x=e.clientX;y=e.clientY
-   move(e,0,0)
-  }
-  element.onpointermove=e=>{
-   if(active!==e.pointerId||listening()||paused())return
-   move(e,e.clientX-x,e.clientY-y)
-   x=e.clientX;y=e.clientY
-  }
-  element.onlostpointercapture=e=>{
-   if(active===e.pointerId){active=null;release?.()}
-  }
- }
- drag(stick,e=>{
+ function steer(e){
   const r=stick.getBoundingClientRect(),radius=r.width*.33
   const dx=e.clientX-r.left-r.width/2,dz=e.clientY-r.top-r.height/2
   const scale=Math.max(radius,Math.hypot(dx,dz))
   sx=dx/scale;sz=dz/scale
   knob.style.transform='translate('+sx*radius+'px,'+sz*radius+'px)'
- },reset)
- let start
+ }
  function allowed(x,z){
   return room?insideRoom(x,z):walkable(x,z)
  }
- canvas.addEventListener('pointerdown',e=>{start={x:e.clientX,y:e.clientY,id:e.pointerId}})
- canvas.addEventListener('pointerup',e=>{
-  if(listening()||paused()||start?.id!==e.pointerId||Math.hypot(start.x-e.clientX,start.y-e.clientY)>5)return
-  ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera)
+ function pick(e){
+  if(listening()||paused()||preview().open||sx||sz||!syncView())return
+  const rect=canvas.getBoundingClientRect()
+  const u=(e.clientX-rect.left)/rect.width,v=(e.clientY-rect.top)/rect.height
+  ray.setFromCamera(new T.Vector2(2*u-1,1-2*v),camera)
   const who=(room?room.people:actors).pick(ray)
   if(who&&near>=0){interact(who);return}
   const hit=ray.intersectObject(room?room.ground:ground,false)[0]?.point
@@ -181,14 +174,23 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   destination=hit
   marker.position.set(hit.x,room ? .06 : floor(hit.x,hit.z)+.08,hit.z)
   marker.visible=true
- })
- drag(canvas,(_,dx,dy)=>{
-  if(room)return
+ }
+ function orbit(_,dx,dy){
+  if(room||paused()||listening())return
   yaw+=dx*.006
   pitch=clamp(pitch-dy*.004,.08,.92)
- })
+ }
+ const controls=[
+  bindGesture(stick,{press:steer,move:steer,release(){
+   sx=sz=0
+   knob.style.transform=''
+  }}),
+  bindGesture(canvas,{move:orbit,tap:pick}),
+  bindAction($('run'),run),
+  bindAction($('jump'),hop)
+ ]
  const help=$('help')
- help.textContent=matchMedia('(pointer:coarse)').matches?'Pouce gauche pour marcher · Glisse à droite pour regarder':'ZQSD / WASD ou flèches · Glisse pour regarder · R pour courir · Espace pour sauter'
+ help.textContent=matchMedia('(pointer:coarse)').matches?'Glisse à droite pour regarder · Touche Courir une fois pour garder la course':'ZQSD / WASD ou flèches · Glisse pour regarder · R pour courir · Espace pour sauter'
  const pressed=(...codes)=>Number(codes.some(c=>keys.has(c)))
  let last=performance.now(),time=0
  let framed=null,frameAspect,look=-1
@@ -200,7 +202,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  function frame(now){
   const dt=Math.min(.05,(now-last)/1000)
   last=now
-  if(paused()||$('rotate').offsetWidth){reset();return}
+  if(paused()||$('rotate').offsetWidth||!syncView()){reset();return}
   time+=dt
   if(!room&&!reduce.matches)animate(time)
   const selection=preview()
@@ -232,10 +234,10 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   if(room)room.people.update(time,reduce.matches,conversation,quest)
   else actors.update(pos,time,reduce.matches,conversation,quest)
   if(conversation){
+   reset()
    if(room){
     room.people.frame(camera,conversation)
    }else if(framed!==conversation || camera.aspect!==frameAspect){
-    reset()
     actors.frame(camera,conversation.buttons)
     clearSight(pos,camera.position)
     framed=conversation
@@ -289,6 +291,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    const x=clamp(pos.x*.84+1.5,-9.6,9.6)
    camera.position.set(x,3.98,pos.z+5.9)
    camera.lookAt(x*.88,1.05,pos.z-1.6)
+   room.people.clearSight(pos,camera.position)
    $('enter').hidden=!room.people.occupied
    const label=sites[near].model==='Shop'?'Parler au vendeur':enterLabel(near)
    if($('enter').textContent!==label)$('enter').textContent=label
@@ -301,24 +304,29 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   for(const site of sites){
    if(!roomTitles[site.model])continue
    const d=Math.hypot(pos.x-site.door[0],pos.z-site.door[1])
-   const weight=1-T.MathUtils.smoothstep(d,2,12)
+   const facing=Math.max(0,Math.cos(yaw-site.yaw))
+   const weight=facing*(1-T.MathUtils.smoothstep(d,2,12))
    approach=Math.max(approach,weight)
-   if(site.model==='School')clock=weight*Math.max(0,Math.cos(yaw-site.yaw))
+   if(site.model==='School')clock=weight
   }
-  const length=5.2+3.6*approach
-  let boom=length
+  const length=5.2+1.85*approach+1.75*clock
+  const ideal=length*Math.cos(pitch)
+  let limit=ideal
   for(const ob of obstacles){
    const x=ob.x-pos.x,z=ob.z-pos.z,along=x*s+z*c,across=x*c-z*s
    if(along>0&&Math.abs(across)<ob.r)
-    boom=Math.min(boom,Math.max(.1,along-Math.sqrt(ob.r**2-across**2)))
+    limit=Math.min(limit,Math.max(.1,along-Math.sqrt(ob.r**2-across**2)))
   }
-  const clear=boom/length
-  const reach=boom*Math.cos(pitch)
-  const high=level+1.48+jump*.35+length*Math.sin(pitch)+(length-boom)*.32
+  // S'arrêter avant le mur, puis reprendre progressivement la distance de suivi.
+  if(reach===null||limit<=reach||reduce.matches)reach=limit
+  else reach+=(limit-reach)*(1-Math.exp(-dt*9))
+  const clear=reach/ideal
+  const high=level+1.48+jump*.35+length*Math.sin(pitch)+(ideal-reach)*.42
   camera.position.set(pos.x+s*reach,high,pos.z+c*reach)
   clearSight(pos,camera.position)
-  camera.lookAt(pos.x-s*.4,level+(1.38+1.15*approach+.46*clock)*clear+.35*jump,pos.z-c*.4)
-  near=sites.findIndex(({door:[x,z]})=>Math.hypot(x-pos.x,z-pos.z)<2.5)
+  actors.clearSight(pos,camera.position)
+  camera.lookAt(pos.x-s*.4,level+1.05+(.33+.65*approach+.96*clock)*clear+.35*jump,pos.z-c*.4)
+  near=sites.findIndex(site=>atDoor(pos,site))
   update(pos,yaw,near)
   const title=near<0?null:roomTitles[sites[near].model]
   $('door').hidden=!title

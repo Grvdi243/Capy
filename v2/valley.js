@@ -58,6 +58,16 @@ export const porchCorners=solidSites.filter(s=>['Porch','Market','Cafe','Shop'].
    x:x+u*Math.cos(yaw)+6.36*Math.sin(yaw),
    z:z-u*Math.sin(yaw)+6.36*Math.cos(yaw),r:.91
  })))
+// Les PNJ se tiennent de part et d'autre du chemin. Inclure les deux côtés
+// du perron, sans déclencher la découverte plus tôt en arrivant de face.
+export function atDoor(pos,site){
+ const x=pos.x-site.door[0],z=pos.z-site.door[1]
+ if(!site.forecourt||site.model==='Fountain')return Math.hypot(x,z)<2.5
+ const s=Math.sin(site.yaw),c=Math.cos(site.yaw)
+ const depth=x*s+z*c
+ return Math.abs(x*c-z*s)<3.35&&depth>=-3&&depth<2.5
+}
+
 const [home, porch, market, shop, cafe, tower, spring] = sites.map(s => s.door)
 const orchard = [-17, 26], oak = [-45, 12], pines = [-38, -24]
 const quay = [23, 24], mill = [28, -7], bend = [8, -23]

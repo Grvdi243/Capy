@@ -194,7 +194,25 @@ export function createActors(scene){
  function pick(ray){
   if(stage.visible)return pickPerson(ray,pair)
  }
- return {update,frame,pick}
+ return {update,frame,pick,clearSight:clearPeople(pair)}
+}
+
+// En exploration seulement, dégager la vue sur le buste si on passe derrière
+// un habitant. update rétablit sa visibilité de quête dès l'image suivante.
+function clearPeople(people){
+ const direction=new T.Vector3(),offset=new T.Vector3()
+ return (pos,eye)=>{
+  direction.subVectors(eye,pos)
+  direction.y-=.94
+  for(const {root} of people){
+   if(!root.visible||!root.parent.visible)continue
+   root.getWorldPosition(offset).sub(pos)
+   offset.y+=.61
+   const t=offset.dot(direction)/direction.lengthSq()
+   if(t>0&&t<1&&offset.addScaledVector(direction,-t).lengthSq()<.58**2)
+    root.visible=false
+  }
+ }
 }
 
 function pickPerson(ray,people){
@@ -251,5 +269,5 @@ export function indoorActors({scene,obstacles,counterZ},site){
    button.style.top=(1-p.y)*50+'%'
   }
  }
- return {update,frame,pick:ray=>pickPerson(ray,people),occupied:people.length>0}
+ return {update,frame,clearSight:clearPeople(people),pick:ray=>pickPerson(ray,people),occupied:people.length>0}
 }

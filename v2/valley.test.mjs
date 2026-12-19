@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {bearing, bridges, floor, porchCorners, furnishings, itinerary, pathDistance, posts, river, sites, solidSites, spawn, square, terrain, trails, walkable, windmill} from './valley.js'
+import {atDoor, bearing, bridges, floor, porchCorners, furnishings, itinerary, pathDistance, posts, river, sites, solidSites, spawn, square, terrain, trails, walkable, windmill} from './valley.js'
 
 import {actors,cast,dialogue,stageObstacles,stages} from './conversations.js'
 
@@ -34,6 +34,19 @@ test('le réseau relie le départ à toutes les portes sans entrer dans un obsta
     assert.ok(seen.has(site.door),site.name)
     assert.equal(floor(...site.door),terrain(site.x,site.z))
   }
+})
+
+test('les deux côtés de la table du café restent accessibles à pied',()=>{
+  const cafe=sites.find(s=>s.model==='Cafe')
+  const [x,z]=cafe.door,c=Math.cos(cafe.yaw),s=Math.sin(cafe.yaw)
+  const local=(u,v)=>({x:x+c*u+s*v,z:z-s*u+c*v})
+  for(const side of [-1,1]){
+    assert.ok(atDoor(local(2.6*side,-2.05),cafe))
+    assert.ok(!atDoor(local(4*side,-2.05),cafe))
+  }
+  assert.ok(!atDoor(local(0,2.6),cafe))
+  assert.ok(!atDoor(local(0,-10),cafe))
+  assert.ok(!atDoor({x:square.x+2.6,z:square.z},square))
 })
 
 test('les six bâtiments agrandis laissent les parvis et les chemins dégagés',()=>{
