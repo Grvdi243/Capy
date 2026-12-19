@@ -104,15 +104,16 @@ function speak(learning: string, it: TileItem) {
   else if (tileWords(it.t).length === 1) sayWord(learning, it.t)
 }
 
-export function QuizScreen({ review = false }: { review?: boolean }) {
+export function QuizScreen({ review = false, reviewOf }: { review?: boolean; reviewOf?: string }) {
   const { t, state, passed, setView, setProgress, route, fail } = useApp()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.species // son animal vient narguer quand on se trompe
-  // Révision : toutes les leçons réussies, les phrases ratées ou pas vues depuis longtemps d'abord
-  const pool = useMemo(() => (review ? reviewPool(course, passed) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
-  const saveId = review ? 'review' : lesson?.id ?? ''
+  // Révision : les leçons réussies (ou celle choisie), les phrases ratées ou pas vues depuis longtemps d'abord
+  const scope = useMemo(() => (reviewOf && passed.has(reviewOf) ? new Set([reviewOf]) : passed), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const pool = useMemo(() => (review ? reviewPool(course, scope) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const saveId = review ? (reviewOf ? `review:${reviewOf}` : 'review') : lesson?.id ?? ''
   const [run, setRun] = useState<Run>(() => loadRun<Run>(learning, saveId, course) ?? createRun(
-    review ? buildReview(course, passed, loadPractice(learning)) : lesson ? buildSession(course, lesson, passed) : [],
+    review ? buildReview(course, scope, loadPractice(learning)) : lesson ? buildSession(course, lesson, passed) : [],
   ) as Run)
   const [streak, setStreak] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
@@ -142,22 +143,23 @@ export function QuizScreen({ review = false }: { review?: boolean }) {
   const finish = (done: Run) => {
     clearRun(learning, saveId)
     const { good, total } = runScore(done)
-    if (review) { // pour le plaisir de réviser : ni progression, ni pièces, ni xp
+    const before = state?.me?.coins ?? 0
+    // Les pièces sur 10 (l'économie ne dépend pas du nombre d'exercices) : 20 au plus, leçon ou révision.
+    // L'écran de fin affiche ce que le serveur a vraiment donné : l'anti-spam (20 s) peut faire 0.
+    const pay = (id: string) => api.feed(scoreOn10({ good, total })).then(s => {
+      route(s)
+      const coins = Math.max(0, (s.me?.coins ?? before) - before)
+      setView(v => (v?.kind === 'end' && v.lessonId === id ? { ...v, coins } : v))
+    }, fail)
+    if (review) { // une révision : des pièces (et de l'xp), ni progression ni jeton
       setView({ kind: 'end', good, total, lessonId: '', review: true })
+      if (good > 0) pay('')
       return
     }
     if (!lesson) return
     const id = lesson.id
     setView({ kind: 'end', good, total, lessonId: id })
-    // Enregistrer la leçon, puis gagner les pièces sur 10 (l'économie ne dépend pas du nombre d'exercices).
-    // L'écran de fin affiche ce que le serveur a vraiment donné : plafond du jour ou anti-spam peuvent faire 0.
-    const before = state?.me?.coins ?? 0
-    api.completeLesson(id, good, total).then(setProgress, fail)
-      .then(() => api.feed(scoreOn10({ good, total }))).then(s => {
-        route(s)
-        const coins = Math.max(0, (s.me?.coins ?? before) - before)
-        setView(v => (v?.kind === 'end' && v.lessonId === id ? { ...v, coins } : v))
-      }, fail)
+    api.completeLesson(id, good, total).then(setProgress, fail).then(() => pay(id))
   }
   const next = (ok: boolean) => {
     const after = advance(run, ok, pool) as Run
@@ -383,7 +385,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins }: { go
           <span>{good}<small>/{total}</small></span>
         </motion.div>
       </div>
-      {!review && <div className={s.rewards}>
+      <div className={s.rewards}>
         {good === 0 ? (
           <span className={s.reward}><Heart size={18} strokeWidth={2.5} aria-hidden /> {t.fed(0)}</span>
         ) : coins === undefined ? (
@@ -393,7 +395,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins }: { go
         ) : (
           <span className={s.reward}><CoinIcon size={16} /> {t.coinsCapped}</span>
         )}
-      </div>}
+      </div>
       {settled && (
         <motion.p className={s.verdict} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           {review ? t.reviewDone : ok ? t.passed(next && next.id !== lessonId ? next.title : undefined) : t.retry}

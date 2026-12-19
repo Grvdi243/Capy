@@ -15,7 +15,7 @@ import { refreshPush } from '../lib/push'
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
 export type View =
   | { kind: 'lesson' }
-  | { kind: 'quiz'; review?: boolean }   // review : révision mélangée des leçons réussies
+  | { kind: 'quiz'; review?: boolean; reviewOf?: string }   // review : révision des leçons réussies (reviewOf : une seule)
   // coins : pièces vraiment reçues (réponse du serveur), absent tant qu'on ne la connaît pas
   | { kind: 'end'; good: number; total: number; lessonId: string; review?: boolean; coins?: number }
   | { kind: 'duel'; duel: Duel }
