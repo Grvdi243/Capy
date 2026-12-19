@@ -1,9 +1,10 @@
-import {steps,looks,saveKey,restore,proceed,clue,followBell,finishChapter,endings,memory,replies,remember,recognizedText,normalize} from './arrival.js'
-import {waterTurns,waterJournal,greeting,waterAnswer,helpLina} from './lina.js'
+import {steps,looks,saveKey,restore,proceed,followBell,finishChapter,endings,memory,replies,remember,recognizedText,normalize} from './arrival.js'
+import {chapterStep,drawSituations,mix,optionFor,situationFor} from './situations.js'
+import {meetingAt,waterJournal,greeting,waterAnswer,helpLina} from './lina.js'
 import {lines as es} from './es.js'
 import {createStory} from './story.js'
 import {forLook} from './characters.js'
-import {exercises,course,practiceInVillage,encounter} from './exercises.js'
+import {exercises,course,practiceInVillage,encounter,fieldOptions} from './exercises.js'
 import {createPractice} from './practice.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,atDoor,bearing,itinerary,windmill,square} from './valley.js'
@@ -173,7 +174,7 @@ function finishChoice(){
  stopSample()
  const first=!progress
  if(first){
-  progress={look:selection.look,stage:'observe'}
+  progress={look:selection.look,stage:'observe',situations:drawSituations({})}
   destination=courseTarget()
  }else progress.look=selection.look
  selection.open=false
@@ -195,6 +196,10 @@ $('readIntro').onclick=()=>tell('intro')
 $('readEnding').onclick=()=>tell('ending')
 $('readChime').onclick=()=>tell('chime')
 if(progress){
+ if(!progress.situations){
+  progress.situations=drawSituations(progress)
+  save()
+ }
  destination=courseTarget()
  journal()
 }else showChooser()
@@ -511,16 +516,14 @@ function say(line,action){
 
 function advance(answer){
  const {stage}=progress
- const next=proceed(stage,conversation.site.model,answer)
+ const next=proceed(stage,conversation.site.model,answer,progress)
  if(stage===next){
-  $('feedback').textContent=clue(stage,answer)
-  return
+  return retry({hello:es.greetHint,market:es.ownerHint}[stage])
  }
- progress.stage=next
- if(!applyLesson(stage,answer)){
-  save()
-  journal()
- }
+ const updated=practiceInVillage(progress,conversation.site.model,stage,answer)
+ if(updated!==progress)conversation.credit='Leçon '+(course(progress).index+1)+' pratiquée'
+ recordCourse({...updated,stage:next})
+ if(conversation.credit)destination=courseTarget()
  if(next==='market'){
   destination=course(progress).task?courseTarget():goalIndex()
   leave()
@@ -580,8 +583,12 @@ function respond({id,next}){
   return exchange('lesson')
  }
  const {waterTurn,shop,site}=conversation
+ if(shop==='welcome'&&next==='water'){
+  conversation.soup=id==='askSoup'
+  conversation.forLina=progress.water==='asked'&&id===progress.situations.meal
+ }
  applyLesson(waterTurn??shop,id)
- const updated=helpLina(progress,site.model,waterTurn??shop,id)
+ const updated=shop==='water'&&!conversation.forLina?progress:helpLina(progress,site.model,waterTurn??shop,id)
  if(updated!==progress){
   progress=updated
   save()
@@ -600,25 +607,31 @@ function confirmChair(){
  journal()
  say(es.buy,()=>shopTurn('purchased'))
 }
+// Relancer l’écoute sans changer la réponse attendue ni les souvenirs.
+function retry(again){
+ const original=conversation.prompt
+ const line=again&&conversation.lines[0]?.id!==again.id?{...again,who:original.who}:original
+ conversation.lines=[line]
+ $('utterance').textContent=line.t
+ $('context').textContent=conversation.context
+ prepareTranslation()
+ $('feedback').textContent='Écoute encore. Tu peux modifier ta réponse.'
+}
 function respondToVisit(option){
  const {field}=course(progress)
- if(field.turn==='name'&&option.id==='hiLina'){
-  $('feedback').textContent='Tu as bien salué Lina. Maintenant, dis-lui ton prénom.'
-  return
- }
  if(field.turn==='coffee'&&option.id==='repeat'){
   exchange('practice')
-  $('feedback').textContent='Junior répète. Demande-lui maintenant de ralentir.'
+  $('feedback').textContent='Junior répète. Son débit reste le même.'
   return
  }
- if(!applyLesson(field.turn,option.id)){
-  $('feedback').textContent=field.turn==='apples'
-   ?'Tu as demandé '+(option.id==='oneApple'?'une pomme':'trois pommes')+'. Il en faut deux pour la tarte.'
-   :'« '+option.t+' » signifie « '+option.fr+' ». '+field.tip
-  return
- }
+ if(!applyLesson(field.turn,option.id))return retry(conversation.visit.again)
  conversation.slow=conversation.visit.slow
  exchange('practiced')
+}
+function respondToSituation(option){
+ const task=conversation.task
+ if(option.id!==task.answer.id)return retry(task.again)
+ respond({id:option.id,next:task.next})
 }
 function exchange(mode='quest'){
  stop()
@@ -626,37 +639,34 @@ function exchange(mode='quest'){
  const stage=progress.stage
  const recollection=mode==='reunion'||stage==='basket'?memory(progress,conversation.site.model,mode==='reaction'):null
  const shop=mode==='shop'?store[conversation.shop]:null
- const meeting=waterTurns[conversation.waterTurn]
+ const meeting=meetingAt(conversation.waterTurn,progress)
  const lesson=classroom[conversation.lesson]
  const bell=mode==='bell'?{
-  line:es.belfrySeven,goal:'La soupe est chaude. Le quartier attend de savoir quand venir.',
+  line:es.belfrySeven,goal:'Merveille reprend son souffle au milieu du récit.',
   hint:'Il faut que tout le monde vienne tout de suite.',options:[es.yesterday,es.now,es.tomorrow]
  }:null
  const {field}=course(progress)
  const {visit,site}=conversation
- const practiceTurn=mode==='practice'?{...field,line:visit.line,hint:field.tip}:
+ const practiceTurn=mode==='practice'?{...field,line:visit.line,options:fieldOptions[field.turn]}:
   mode==='practiced'?{line:visit.reply,goal:visit.result}:null
- const base=practiceTurn??bell??lesson??meeting??shop??recollection??steps[stage]
- // Les premières demandes restent courtes. L’échange libre conserve le récit complet.
- let step=base
- if(field?.model===site.model){
-  if(conversation.waterTurn==='meet')step={...base,line:es.littleHelp}
-  if(conversation.shop==='welcome')step={...base,line:es.shopRequest}
-  if(conversation.shop==='chair')step={...base,line:es.greenChair}
- }
- if(conversation.credit&&conversation.waterTurn==='request')
-  step={...base,line:es.needWater,goal:'Retiens le mot « agua » pour la boutique. Tu peux proposer ton aide à Lina.'}
+ const task=situationFor(progress,field,fieldOptions,conversation)
+ conversation.task=task
+ let step=task??practiceTurn??bell??lesson??meeting??shop??recollection??chapterStep(steps,stage,progress)
+ if(conversation.shop==='water'&&conversation.soup)step={...step,line:es.soup,goal:'Le vendeur pose une bouteille isotherme sur le comptoir.'}
+ if(conversation.waterTurn==='request'&&conversation.credit&&progress.situations.meal==='askWater')
+  step={...step,line:es.needWater}
  conversation.mood=step.mood
  // Le vendeur et Lina partagent le squelette des personnages de la vallée.
  const line={...step.line,who:shop?'mbayo':site===square?'abi':step.line?.who}
+ conversation.prompt=line
  conversation.lines=step.line?[line]:[]
  conversation.index=0
- const collecting=progress.water==='asked'&&conversation.shop==='water'
+ const collecting=conversation.forLina&&conversation.shop==='water'
  const taskHere=field?.model===site.model&&(
   field.turn===stage||field.turn===conversation.waterTurn||conversation.waterTurn==='thirst'||
   shop&&(conversation.shop==='welcome'||conversation.shop==='chair'&&field.turn==='chair'))
- const hint=taskHere?field.tip:step.hint
- $('context').textContent=collecting?'Le vendeur pose la bouteille sur le comptoir. Remercie-le pour l’emporter à Lina.':taskHere?field.goal:step.goal
+ const hint=step.hint
+ $('context').textContent=collecting?'Le vendeur pose la bouteille sur le comptoir. Remercie-le pour l’emporter à Lina.':task?task.goal:taskHere?field.goal:step.goal
  if(conversation.credit)$('location').textContent=conversation.credit
  $('subtitles').hidden=true
  $('exchange').hidden=false
@@ -671,19 +681,23 @@ function exchange(mode='quest'){
  setWriting(false)
  $('replies').replaceChildren()
  updateButtons()
- if(mode==='practice'){
-  for(const choice of step.options){
+ if(mode==='practice'||task){
+  for(const choice of mix(step.options)){
    const option=forLook(choice,progress.look)
-   replyButton(option.t,()=>respondToVisit(option),false,'',option)
+   replyButton(option.t,()=>task?respondToSituation(option):respondToVisit(option),false,'',option)
   }
+  if(task&&shop)replyButton('Autre demande',()=>{
+   conversation.browse=true
+   shopTurn('welcome')
+   play()
+  })
  }else if(mode==='practiced'){
   replyButton(visit.line===es.firstHello?'Découvrir le panier':'Continuer à discuter',()=>enter(current,true,null,conversation.inside))
   replyButton('Repartir',leave,true)
  }else if(bell){
-  for(const option of bell.options)replyButton(option.t,()=>{
+  for(const option of mix(bell.options))replyButton(option.t,()=>{
    if(option!==es.now){
-    $('feedback').textContent=option===es.yesterday?'« Ayer » veut dire hier. Le repas serait déjà passé.':'« Mañana » veut dire demain. La soupe sera froide.'
-    return
+    return retry()
    }
    conversation.exchange=false
    conversation.lines=[es.belfryEight,es.belfryNine]
@@ -748,7 +762,7 @@ function exchange(mode='quest'){
    },false,'',option)
   }
  }else{
-  for(const answer of step.options)replyButton(answer.t,()=>advance(answer.id),false,'',answer)
+  for(const answer of mix(step.options))replyButton(answer.t,()=>advance(answer.id),false,'',answer)
  }
  $('utterance').lang=mode==='decline'?'fr':'es'
  prepareTranslation()
@@ -769,42 +783,28 @@ window.visualViewport?.addEventListener('resize',()=>{
  const covered=innerHeight-visualViewport.height-visualViewport.offsetTop
  $('exchange').style.setProperty('--keyboard',Math.max(0,covered)+'px')
 })
-function visitAnswer(field,value){
- const input=normalize(value)
- const variants={
-  name:['soy '+looks[progress.look].name,'yo me llamo '+looks[progress.look].name],
-  coffee:['más despacio','más lento por favor'],
-  offer:['no muchas gracias'],
-  apples:['dos','dos manzanas','quiero dos manzanas'],
-  meet:['qué te hace falta']
- }
- const match=field.options.map(o=>forLook(o,progress.look)).find(o=>normalize(o.t)===input)
- if(match)return match
- if(variants[field.turn]?.some(t=>normalize(t)===input))return forLook(field.answer,progress.look)
- return recognizedText(field.turn,value)
-}
 $('written').onsubmit=e=>{
  e.preventDefault()
  if(!conversation?.exchange||$('written').hidden)return
  stop()
- if(conversation.visit){
-  const {field}=course(progress),value=$('answer').value
-  const option=visitAnswer(field,value)
-  if(option)say(option,()=>respondToVisit(option))
-  else $('feedback').textContent='Essaie en espagnol ou consulte les choix.'
+ if(conversation.visit||conversation.task){
+  const {task}=conversation
+  const option=optionFor(task?.options??fieldOptions[course(progress).field.turn],$('answer').value,progress.look)
+  if(option)say(option,()=>task?respondToSituation(option):respondToVisit(option))
+  else{retry(task?.again??conversation.visit?.again);play()}
   return
  }
  if(conversation.shop||conversation.waterTurn||conversation.lesson){
   const value=$('answer').value
   const choice=conversation.lesson?classroom[conversation.lesson].options.find(o=>normalize(o.t)===normalize(value)):
-   conversation.shop?shopAnswer(conversation.shop,value):waterAnswer(conversation.waterTurn,value)
+   conversation.shop?shopAnswer(conversation.shop,value):waterAnswer(conversation.waterTurn,value,progress)
   if(choice)say(choice,()=>respond(choice))
   else $('feedback').textContent='Essaie en espagnol ou consulte les choix.'
   return
  }
- const answer=recognizedText(progress.stage,$('answer').value)
+ const answer=recognizedText(progress.stage,$('answer').value,progress)
  if(answer)say(answer,()=>advance(answer.id))
- else $('feedback').textContent='Essaie en espagnol ou consulte les choix.'
+ else{retry();play()}
 }
 $('reveal').onclick=()=>{
  $('gloss').hidden=!$('gloss').hidden

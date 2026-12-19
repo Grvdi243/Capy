@@ -6,12 +6,11 @@ export {looks}
 export const saveKey='capy.v2.arrivee'
 export const reward=12
 
-// Tolérer un clavier sans accents aigus. Garder la distinction entre ñ et n.
-export const normalize=t=>t.toLowerCase().normalize('NFD').replace(/\u0301/gu,'').normalize('NFC')
- .replace(/[¡¿.!?…,]/gu,' ').replace(/\s+/gu,' ').trim()
-export function recognizedText(stage,text){
+import {normalize,chapterStep,readSituations} from './situations.js'
+export {normalize}
+export function recognizedText(stage,text,progress){
  if(typeof text!=='string')return
- const step=steps[stage]
+ const step=chapterStep(steps,stage,progress)
  if(!step?.options)return
  if(step.accepts?.some(t=>normalize(t)===normalize(text)))return step.answer
  return step.options?.find(option=>normalize(option.t)===normalize(text))
@@ -19,11 +18,11 @@ export function recognizedText(stage,text){
 
 // Les étapes et les décisions sont indépendantes des mots de la langue jouée.
 export const steps={
- observe:{site:'Porch',goal:'Retrouve Merveille à la Treille. Écoute comment elle dit bonjour à Junior. Tu pourras la saluer à ton tour.',next:'hello'},
+ observe:{site:'Porch',goal:'À la Treille, deux voix s’élèvent sous les glycines. Quelqu’un semble reconnaître ta clé.',next:'hello'},
  hello:{
-  site:'Porch',goal:'Junior file aux halles. Merveille reconnaît ta clé et s’approche.',
-  line:es.hello,options:[es.thankYou,es.helloBack,es.farewellNow],
-  answer:es.helloBack,accepts:['Hola','Buenos días','Buenas tardes','Buenas'],hint:'« Hola » sert à saluer quelqu’un.',next:'basket'
+  site:'Porch',goal:'La personne près de la table reconnaît ta clé et s’approche.',
+  line:es.hello,options:[es.hiLina,es.helloBack,es.hiJunior],
+  answer:es.helloBack,accepts:['Hola','Buenos días','Buenas tardes','Buenas'],hint:'Écoute le prénom après « soy ».',next:'basket'
  },
  basket:{
   site:'Porch',goal:'Un torchon à carreaux recouvre le panier. Ça sent la pomme chaude.',
@@ -31,9 +30,9 @@ export const steps={
  },
  market:{
   site:'Market',goal:'Retrouve Junior aux halles, sous le store rayé. Une fourchette tinte dans le panier.',
-  line:es.market,options:[es.deliver,es.sell,es.denial],
-  answer:es.deliver,accepts:['Sí','Aquí está','Sí, es de Merveille','Sí, aquí tienes','Aquí tienes la canasta','Es la canasta de Merveille'],
-  hint:'« La canasta » veut dire « le panier ». « Aquí está » permet de le tendre.',next:'news'
+  line:es.market,options:[es.deliver,es.yours,es.denial],
+  answer:es.deliver,accepts:['Sí','Aquí está','Sí, es de Merveille','Es de Merveille','Sí, aquí tienes','Aquí tienes la canasta','Es la canasta de Merveille'],
+  hint:'Écoute à qui Junior attribue le panier.',next:'news'
  },
  news:{
   site:'Market',goal:'Junior soulève le torchon et sourit. Deux fourchettes brillent au fond du panier.',
@@ -98,6 +97,8 @@ export function restore(save){
  if(!Number.isInteger(save?.look)||!looks[save.look])return null
  const known=typeof save.stage==='string'&&Object.hasOwn(steps,save.stage)
  const result={look:save.look,stage:known?save.stage:'observe'}
+ const situations=readSituations(save.situations)
+ if(situations)result.situations=situations
  const school=restoreSchool(save.school)
  if(school)result.school=school
  const spanish=learned(save.spanish)
@@ -113,14 +114,14 @@ export function restore(save){
  return result
 }
 
-export function proceed(stage,site,action){
- const step=steps[stage]
+export function proceed(stage,site,action,progress){
+ const step=chapterStep(steps,stage,progress)
  if(!step?.next||step.site!==site)return stage
  const expected=step.answer??step.accept
  return action===(expected?.id??'observe')?step.next:stage
 }
 export function clue(stage,answer){
- const wrong=steps[stage].options?.find(o=>o.id===answer)
+ const wrong=steps[stage].options?.find(o=>o.id===answer)??(es[answer]?.who==='player'?es[answer]:null)
  return (wrong?'« '+wrong.t+' » signifie « '+wrong.fr+' ». ':'')+steps[stage].hint
 }
 export function coins(stage){

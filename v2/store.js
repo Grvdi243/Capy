@@ -1,5 +1,6 @@
 import {choice} from './conversations.js'
-import {normalize,coins} from './arrival.js'
+import {optionFor} from './situations.js'
+import {coins} from './arrival.js'
 import {lines as es} from './es.js'
 import {recordingId} from './characters.js'
 
@@ -44,17 +45,7 @@ export const store={
 
 export function shopAnswer(key,text){
  if(key==='price')return
- const input=normalize(text)
- const option=store[key].options.find(({t})=>normalize(t)===input)
- if(option)return option
- const terms={
-  welcome:[['agua','un poco de agua','una botella de agua','quiero agua','quisiera agua','quisiera agua por favor','me da agua por favor','una botella de agua por favor'],
-   ['el sillón','un sillón','sillón','un sillón verde','el sillón verde por favor','quiero el sillón verde','quisiera un sillón']],
-  chair:[['el precio','cuánto vale','cuánto es','cuánto cuesta el sillón']],
-  water:[['gracias','muchas gracias']]
- }
- const i=terms[key]?.findIndex(group=>group.some(variant=>normalize(variant)===input))
- if(i>=0)return store[key].options[i]
+ return optionFor(store[key].options,text)
 }
 
 export function clipPath(line,look){

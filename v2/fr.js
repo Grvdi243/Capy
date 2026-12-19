@@ -31,6 +31,9 @@ role('narrator',{
 
 // À la Treille, la personne qui écoute ignore encore à qui est destinée la part.
 role('abi',{
+ newOffer:"Il ne reste que la part du pont. Tu la veux quand même ?",
+ greetHint:"Moi, c’est Merveille. Et Junior est parti.",
+ leaveHint:"J’aimerais en garder pour la prochaine personne.",
  firstHello:"Bonjour ! Je suis Merveille.",
  welcomeHere:"Ça me fait plaisir de te rencontrer !",
  offerSlice:"Tu veux une part de tarte ?",
@@ -65,6 +68,17 @@ role('abi',{
 })
 
 role('mbayo',{
+ ownBasket:"Bonjour ! C’est ton panier ?",
+ baker:"Qui a préparé cette tarte, toi, moi ou la personne qui est restée à la Treille ?",
+ bakerReply:"Elle t’a gardé cette part ! Pourquoi crois-tu qu’il y a deux fourchettes ?",
+ appleOne:"Il en faut trois. J’en ai déjà deux. Combien en manque-t-il ?",
+ appleTwo:"J’en ai une. Il en faut trois pour la tarte. Combien en manque-t-il ?",
+ appleThree:"Il faut trois pommes pour la tarte. Le panier est vide. Combien en manque-t-il ?",
+ countOne:"En voilà une. On a tout !",
+ countThree:"Une, deux et trois. Merci !",
+ missingHint:"Compte uniquement celles qui manquent.",
+ ownerHint:"C’est le panier de la personne qui a fait la tarte.",
+ listenerHint:"Écoute bien. Je parle trop vite ?",
  firstCoffee:"Bonjour, je suis Junior. Tu veux un café ?",
  howMany:"Combien de pommes veux-tu ?",
  countTwo:"Une, deux. Les voilà !",
@@ -95,6 +109,10 @@ role('mbayo',{
 
 // L'atelier de la place et les Bruyères sont accessibles dès le premier jour.
 role('lina',{
+ needSoup:"J’ai faim, je n’ai pas soif. Tu me rapportes de la soupe de la boutique ?",
+ soupHint:"Je n’ai rien mangé. Quelque chose de chaud, s’il te plaît.",
+ nameHint:"Je connais mon prénom. Et toi, comment t’appelles-tu ?",
+ helpHint:"Je ne peux pas lâcher les fils. Tu veux savoir ce qu’il me faut ?",
  askName:"Bonjour ! Je m’appelle Lina. Et toi ?",
  writeName:"Quel nom dois-je écrire ici ?",
  signKite:"Merci ! Ton nom va voler !",
@@ -115,6 +133,12 @@ role('lina',{
  friendEnd:"Passe quand tu veux. La prochaine fois, je t’apprendrai à faire les nœuds."
 })
 role('seller',{
+ soup:"Voici la soupe chaude, dans une bouteille isotherme.",
+ askDrink:"Lina a déjà mangé, elle a soif. Elle ne veut rien de sucré. Qu’est-ce que je te sers ?",
+ askMeal:"Lina a déjà bu. Elle a faim et veut quelque chose de chaud. Qu’est-ce que je te sers ?",
+ priceHint:"Le fauteuil vert ? Tu veux connaître le prix avant de décider ?",
+ drinkHint:"Quelque chose de frais, sans sucre.",
+ mealHint:"Quelque chose de chaud à manger.",
  shopRequest:"Bonjour ! Qu’est-ce qu’il te faut ?",
  greenChair:"Le fauteuil vert ?",
  eightCoins:"Il coûte huit pièces.",
@@ -137,6 +161,21 @@ role('alma',{
  lessonEnd:"Merci à toi ! Tu sais, ma première semaine ici, je ne savais dire que « plus lentement ». Ça m’a bien servi."
 })
 role('player',{
+ hiJunior:"Bonjour, Junior !",
+ yourName:"Tu t’appelles Lina.",
+ hisName:"Il s’appelle Junior.",
+ faster:"Plus vite, s’il vous plaît.",
+ morePie:"Encore un peu, merci.",
+ hers:"Non, il est à Merveille.",
+ mine:"Oui, il est à moi.",
+ yours:"Non, il est à toi.",
+ howHeavy:"Combien pèse-t-il ?",
+ howManyLeft:"Combien en reste-t-il ?",
+ askSoup:"De la soupe, s’il vous plaît.",
+ askJuice:"Du jus, s’il vous plaît.",
+ bringSoup:"Voilà ta soupe.",
+ whereLive:"Où habites-tu ?",
+ whatSell:"Que vends-tu ?",
  myName:"Je m’appelle Iris.",
  yesPlease:"Oui, s’il vous plaît.",
  oneApple:"Une pomme, s’il vous plaît.",

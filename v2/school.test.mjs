@@ -76,7 +76,7 @@ test('les anciens habitants ont un autre échange et Junior peut ralentir son hi
   ['deliver','Market',es.basketAgain,es.basketThanks],
   ['slower','Cafe',es.firstCoffee,es.firstCoffee],
   ['myName','KiteSquare',es.writeName,es.signKite],
-  ['noThanks','Porch',es.offerSlice,es.saveSlice],
+  ['noThanks','Porch',es.newOffer,es.saveSlice],
   ['twoApples','Market',es.howMany,es.countTwo],
   ['need','KiteSquare',es.knot,es.knotHelp]
  ]){

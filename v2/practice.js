@@ -1,15 +1,8 @@
 import {clipPath} from './store.js'
+import {mix as shuffled} from './situations.js'
 import {forLook} from './characters.js'
 import {chapters,exercises,course,study} from './exercises.js'
 
-function shuffled(items){
- const copy=[...items]
- for(let i=copy.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1))
-  ;[copy[i],copy[j]]=[copy[j],copy[i]]
- }
- return copy
-}
 function button(label,action,detail){
  const b=document.createElement('button')
  b.textContent=label

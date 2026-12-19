@@ -454,6 +454,108 @@ Sur le tableau, des générations d’élèves ont écrit leur premier mot. Tout
 
 **Lina** — Tiens ce fil, s’il te plaît. Voilà ! Merci.
 
+## Quand les habitants reformulent
+
+*Les variantes sont choisies une fois par partie. La tarte, la course et les souvenirs restent les mêmes.*
+
+**Merveille** — Moi, c’est Merveille. Et Junior est parti.
+
+**Moi** — Bonjour, Junior !
+
+**Merveille** — Il ne reste que la part du pont. Tu la veux quand même ?
+
+**Moi** — Encore un peu, merci.
+
+**Merveille** — J’aimerais en garder pour la prochaine personne.
+
+**Lina** — Je connais mon prénom. Et toi, comment t’appelles-tu ?
+
+**Moi** — Tu t’appelles Lina.
+
+**Moi** — Il s’appelle Junior.
+
+**Junior** — Écoute bien. Je parle trop vite ?
+
+**Moi** — Plus vite, s’il vous plaît.
+
+**Junior** — Bonjour ! C’est ton panier ?
+
+**Moi** — Non, il est à Merveille.
+
+**Moi** — Oui, il est à moi.
+
+**Moi** — Non, il est à toi.
+
+**Junior** — C’est le panier de la personne qui a fait la tarte.
+
+**Junior** — Qui a préparé cette tarte, toi, moi ou la personne qui est restée à la Treille ?
+
+**Moi** — C’est Merveille.
+
+**Junior** — Elle t’a gardé cette part ! Pourquoi crois-tu qu’il y a deux fourchettes ?
+
+*Junior compte les pommes qui lui restent. Je complète son panier.*
+
+**Junior** — Il en faut trois. J’en ai déjà deux. Combien en manque-t-il ?
+
+**Moi** — Une pomme, s’il vous plaît.
+
+**Junior** — En voilà une. On a tout !
+
+**Junior** — J’en ai une. Il en faut trois pour la tarte. Combien en manque-t-il ?
+
+**Moi** — Deux pommes, s’il vous plaît.
+
+**Junior** — Une, deux. Les voilà !
+
+**Junior** — Il faut trois pommes pour la tarte. Le panier est vide. Combien en manque-t-il ?
+
+**Moi** — Trois pommes, s’il vous plaît.
+
+**Junior** — Une, deux et trois. Merci !
+
+**Junior** — Compte uniquement celles qui manquent.
+
+*Lina tient les fils. Selon sa journée, elle a faim ou soif.*
+
+**Lina** — Je ne peux pas lâcher les fils. Tu veux savoir ce qu’il me faut ?
+
+**Moi** — Où habites-tu ?
+
+**Moi** — Que vends-tu ?
+
+**Lina** — J’ai faim, je n’ai pas soif. Tu me rapportes de la soupe de la boutique ?
+
+**Lina** — Je n’ai rien mangé. Quelque chose de chaud, s’il te plaît.
+
+**Le vendeur** — Lina a déjà bu. Elle a faim et veut quelque chose de chaud. Qu’est-ce que je te sers ?
+
+**Le vendeur** — Quelque chose de chaud à manger.
+
+**Moi** — De la soupe, s’il vous plaît.
+
+**Le vendeur** — Voici la soupe chaude, dans une bouteille isotherme.
+
+**Moi** — Voilà ta soupe.
+
+**Le vendeur** — Lina a déjà mangé, elle a soif. Elle ne veut rien de sucré. Qu’est-ce que je te sers ?
+
+**Le vendeur** — Quelque chose de frais, sans sucre.
+
+**Moi** — Du jus, s’il vous plaît.
+
+**Moi** — De l’eau, s’il vous plaît.
+
+**Le vendeur** — Une bouteille d’eau fraîche. Tiens, je viens de la remplir.
+
+**Le vendeur** — Le fauteuil vert ? Tu veux connaître le prix avant de décider ?
+
+**Moi** — Combien pèse-t-il ?
+
+**Moi** — Combien en reste-t-il ?
+
+**Moi** — Combien ça coûte ?
+
 ## Autres réponses possibles
 
 *Les essais laissent le temps de réfléchir et de reformuler. Merveille se souvient seulement des décisions prises à propos du panier.*

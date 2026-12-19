@@ -55,6 +55,11 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les attributio
 - La génération consomme des crédits. Utiliser uniquement sur demande `node v2/tools/eleven.mjs --es --render --limit N` où N est le plafond de caractères autorisé. Ajouter `--preview` pour limiter les prises aux neuf échantillons espagnols. Sans `--es`, les commandes de génération et d’installation concernent uniquement la version française. La clé `ELEVENLABS_API_KEY` reste dans l’environnement de Node ou le fichier local `.env` à la racine. Ne jamais la copier dans le navigateur, les journaux ou Git.
 - Après contrôle des prises, `node v2/tools/eleven.mjs --es --install` vérifie les fichiers, équilibre les niveaux et remplace les voix de la V2 en WAV mono 24 kHz. La cloche reste intacte. La commande Windows facultative `powershell.exe -NoProfile -File v2/tools/voix.ps1` produit les voix de travail dans `v2/voix-test/windows/` sans écraser celles du jeu.
 
+## Compréhension en situation
+
+- `situations.js` gère les variantes C1 du panier, de la personne qui a fait la tarte ou traversé le pont, des pommes manquantes et de la commande de Lina. Le tirage `situations` persiste avec la partie. Les anciennes commandes en cours conservent l’eau. La soupe voyage dans une bouteille isotherme. Préserver le cadeau unique, le solde et les choix du récit.
+- Distinguer les identifiants de leçons (stables) de la réponse attendue dans la scène. Les choix sont mélangés et les variantes écrites dépendent de la question. Aucun objectif ne doit donner la réponse. Vérifier `situations.test.mjs` et tester la correction orale après une mauvaise commande.
+
 ## Vérification depuis la racine
 
 - `npm run dev` puis `http://localhost:5173/Capy/v2/`. Tester le tactile en 664 × 320 et 844 × 390, l’invite de rotation en 320 × 664, la traversée des deux ponts, le suivi de caméra entre les arbres et les retours rapides.
