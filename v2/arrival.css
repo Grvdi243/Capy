@@ -24,6 +24,11 @@
 #book .paper{width:min(500px,92vw)}
 #book h2{font-size:35px}
 #summary{font-weight:bold;color:#934022;margin-bottom:12px}
+#sideStory{position:relative;display:flex;align-items:center;gap:12px;padding:14px 0 14px 40px;margin-bottom:14px;border-block:1px dashed #aa8b61}
+#sideStory:before{content:"";position:absolute;left:5px;top:24px;width:21px;height:21px;background:conic-gradient(#2c867c 25%,#ffdc89 25% 50%,#ce5131 50% 75%,#ffe8be 75%);transform:rotate(38deg) skew(-8deg,-8deg);border:2px solid #402b21;box-shadow:2px 2px #b68756}
+#sideStory h3{font:bold 23px/1.1 Georgia;color:#174f43;margin:4px 0}
+#sideStory p{font-size:15px;margin:0}
+#sideFollow{margin:0;flex-shrink:0;background:#ffe5a0;font-size:14px}
 #bookActions{display:flex;gap:9px;flex-wrap:wrap}
 #bookActions button{margin:0}
 #changeLook,#adjust,#skip{background:none;box-shadow:none;border:0;text-decoration:underline;text-underline-offset:4px;font-size:14px}
@@ -56,6 +61,14 @@
 #replies button.primary span{color:#fff3cb}
 #priceTag{position:absolute;top:31%;left:30%;transform:translateX(-50%) rotate(-3deg);border:2px solid #392e23;border-radius:12px;padding:8px 13px;background:#ffda77;box-shadow:2px 3px #392e23;font:bold clamp(13px,2.1vh,18px) system-ui;pointer-events:none}
 @media(max-height:560px),(max-width:780px){
+ #book:has(#sideStory:not([hidden])) .paper{width:min(650px,92vw);padding:12px 19px}
+ #sideStory{padding-block:7px;gap:8px;margin-bottom:8px}
+ #sideStory h3{font-size:19px;margin:1px 0}
+ #sideStory p{font-size:13px;margin:0}
+ #book #chapter{font-size:24px}
+ #book #bookActions{gap:4px}
+ #book #bookActions button{font-size:13px;padding:8px 10px}
+ #book #summary{margin-bottom:6px;font-size:14px}
  #arrival,#placement{padding-inline:max(4vw,env(safe-area-inset-left))}
  .paper{padding:18px 22px;width:min(380px,47vw);border-bottom-right-radius:34px;font-size:15px}
  .paper:before{display:none}

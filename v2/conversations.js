@@ -18,3 +18,13 @@ export const stageObstacles=stages.flatMap(site=>{
  if(site.model!=='Porch')parts.push({x:0,z:3.98,r:.97})
  return parts.map(({x,z,r})=>({x:site.forecourt.x+c*x+s*z,z:site.forecourt.z-s*x+c*z,r}))
 })
+
+const phrases=course.lessons.filter(l=>l.verified).flatMap(l=>[
+ ...l.items,...(l.scene?.verified?l.scene.lines:[])
+])
+export function phrase(t){
+ const entry=phrases.find(p=>p.t===t)
+ if(!entry)throw new Error('Réplique à relire : '+t)
+ return {t,tr:entry.tr}
+}
+export const choice=(t,next,action)=>({...phrase(t),next,action})

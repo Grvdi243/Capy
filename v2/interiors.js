@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {makeKite} from './actors.js'
 
 const box=new T.BoxGeometry()
 const round=new T.CylinderGeometry(.5,.5,1,18)
@@ -613,5 +614,14 @@ export function buildInterior(model){
   furnish()
   delivered=true
  }
- return {scene,ground,obstacles,deliverChair,counterZ}
+ let gift
+ function hangKite(){
+  if(model!=='Home'||gift)return
+  gift=makeKite()
+  gift.position.set(-6.48,3.55,-8.05)
+  gift.rotation.z=-.19
+  gift.scale.setScalar(1.82)
+  scene.add(gift)
+ }
+ return {scene,ground,obstacles,deliverChair,counterZ,hangKite}
 }

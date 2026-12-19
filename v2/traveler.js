@@ -176,7 +176,19 @@ export function createTraveler(){
  const basket=createBasket()
  limbs[1].arm.add(basket)
  basket.position.set(0,-.404,.028)
- function pose({walk=0,phase=0,breath=0,jump=0,carrying=false}={}){
+ // Bouteille dans la poche latérale du sac, même si les mains portent le panier.
+ const bottle=new T.Mesh(part(add=>{
+  add(drum,0x218b96,0,0,0,.079,.26,.079)
+  add(ball,0x53c9c6,0,.125,0,.079,.053,.079)
+  add(drum,0x218b96,0,.17,0,.04,.08,.04)
+  add(drum,0xffbb4a,0,.21,0,.051,.041,.051)
+  add(drum,cream,0,.035,0,.082,.08,.082)
+ }),cloth)
+ torso.add(bottle)
+ bottle.position.set(.267,.24,-.305)
+ bottle.scale.setScalar(1.28)
+ function pose({walk=0,phase=0,breath=0,jump=0,carrying=false,water}={}){
+  bottle.visible=water==='carrying'
   basket.visible=carrying
   const air=Math.min(1,jump*3)
   const step=Math.sin(phase)*walk*(1-air)

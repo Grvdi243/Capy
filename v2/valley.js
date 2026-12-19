@@ -9,7 +9,16 @@ export const windmill = { x:34, z:-12, r:3.85 }
 const center = [-11-30/13,6]
 export const square = {
   model:'KiteSquare', name:'Place des Cerfs-Volants', x:center[0], z:center[1], door:center,
-  yaw:-1.04, description:'Sous les cerfs-volants, une mosaïque longe la rivière. Les bancs à l’ombre de la pergola donnent sur les deux rives.'
+  yaw:-1.04, description:'Sur la mosaïque au bord de la rivière, Lina prépare ses cerfs-volants. Approche-toi de son établi pour lui parler.'
+}
+// Lina se tient à l'écart de la traversée, face à la mosaïque centrale.
+export const makerSpot={
+ x:square.x-2.7*Math.sin(square.yaw)+2.15*Math.cos(square.yaw),
+ z:square.z-2.7*Math.cos(square.yaw)-2.15*Math.sin(square.yaw),
+ yaw:square.yaw,r:.77
+}
+export const kiteStand={
+ x:makerSpot.x-1.05*Math.cos(square.yaw),z:makerSpot.z+1.05*Math.sin(square.yaw),r:.58
 }
 export const pillars=[-20,-18].flatMap(x=>[3,7,11].map(z=>({x,z,r:.55})))
 export const benches=[
@@ -62,7 +71,8 @@ export const porchCorners=solidSites.filter(s=>['Porch','Market','Cafe','Shop'].
 // du perron, sans déclencher la découverte plus tôt en arrivant de face.
 export function atDoor(pos,site){
  const x=pos.x-site.door[0],z=pos.z-site.door[1]
- if(!site.forecourt||site.model==='Fountain')return Math.hypot(x,z)<2.5
+ if(site===square)return Math.hypot(x,z)<2.5||Math.hypot(pos.x-makerSpot.x,pos.z-makerSpot.z)<2.7
+ if(site.model==='Fountain')return Math.hypot(x,z)<2.5
  const s=Math.sin(site.yaw),c=Math.cos(site.yaw)
  const depth=x*s+z*c
  return Math.abs(x*c-z*s)<3.35&&depth>=-3&&depth<2.5

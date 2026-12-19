@@ -1,19 +1,10 @@
-import {COURSES} from '../js/lessons.js'
+import {phrase,choice} from './conversations.js'
+import {waterTurns} from './lina.js'
 import {wordUrl,phraseUrl} from '../js/voice.js'
 import {steps,replies,questLines,normalize,coins} from './arrival.js'
 
 // Chaque phrase correspond à un extrait relu. Les deux interlocuteurs ont des voix distinctes.
-const course=COURSES.lingala
-const phrases=course.lessons.filter(l=>l.verified).flatMap(l=>[
- ...l.items,...(l.scene?.verified?l.scene.lines:[])
-])
-function phrase(t){
- const entry=phrases.find(p=>p.t===t)
- if(!entry)throw new Error('Réplique à relire : '+t)
- return {t,tr:entry.tr}
-}
 const seller=t=>({...phrase(t),who:'mbayo'})
-const choice=(t,next,action)=>({...phrase(t),next,action})
 const decline=choice('Te, matondo','goodbye')
 const end=[choice('Matondo mingi','goodbye'),decline]
 
@@ -40,6 +31,10 @@ export const store={
  water:{
   goal:'Le vendeur pose une bouteille sur le comptoir. Comment lui réponds-tu ?',
   line:seller('Mayi ezali awa.'),options:end
+ },
+ packed:{
+  goal:'La bouteille est dans ton sac. Lina t’attend sur la place des Cerfs-Volants.',
+  line:seller('Kende malamu'),options:[]
  },
  chair:{
   goal:'Tu montres le fauteuil. Le vendeur t’invite à l’essayer.',
@@ -87,7 +82,7 @@ export function recordedLines(){
   }
  }
  for(const {t} of Object.values(replies))lines.push({who:'mbayo',t})
- for(const {line,options,variants=[]} of Object.values(store)){
+ for(const {line,options,variants=[]} of [...Object.values(store),...Object.values(waterTurns)]){
   lines.push(line)
   for(const {t} of [...options,...variants])lines.push({who:otherVoice(line.who),t})
  }

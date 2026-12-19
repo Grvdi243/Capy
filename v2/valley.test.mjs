@@ -1,10 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {atDoor, bearing, bridges, floor, porchCorners, furnishings, itinerary, pathDistance, posts, river, sites, solidSites, spawn, square, terrain, trails, walkable, windmill} from './valley.js'
+import {atDoor, bearing, bridges, floor, makerSpot, kiteStand, porchCorners, furnishings, itinerary, pathDistance, posts, river, sites, solidSites, spawn, square, terrain, trails, walkable, windmill} from './valley.js'
 
 import {actors,cast,dialogue,stageObstacles,stages} from './conversations.js'
 
-const obstacles=[...stageObstacles,...porchCorners,...solidSites,windmill,...posts,...furnishings]
+const obstacles=[makerSpot,kiteStand,...stageObstacles,...porchCorners,...solidSites,windmill,...posts,...furnishings]
 
 test('le réseau relie le départ à toutes les portes sans entrer dans un obstacle', () => {
   const edges = new Map()
@@ -46,7 +46,13 @@ test('les deux côtés de la table du café restent accessibles à pied',()=>{
   }
   assert.ok(!atDoor(local(0,2.6),cafe))
   assert.ok(!atDoor(local(0,-10),cafe))
-  assert.ok(!atDoor({x:square.x+2.6,z:square.z},square))
+  assert.ok(!atDoor({x:square.x-2.6,z:square.z},square))
+  assert.ok(atDoor(makerSpot,square))
+  for(const spot of [makerSpot,kiteStand]){
+    assert.equal(floor(spot.x,spot.z),0)
+    assert.ok(pathDistance(spot.x,spot.z)>spot.r+1.5)
+    assert.ok(furnishings.every(p=>Math.hypot(p.x-spot.x,p.z-spot.z)>p.r+spot.r))
+  }
 })
 
 test('les six bâtiments agrandis laissent les parvis et les chemins dégagés',()=>{

@@ -26,9 +26,10 @@ function piece(parent,shape,color,x,y,z,w,h,d){
  return m
 }
 
-function character(parent,{who,x},vendor=false){
+function character(parent,{who,x,maker=false},vendor=false){
  const junior=who==='mbayo'
- const skin=junior?0x85432e:0xa55235,cloth=vendor?0x744578:junior?jade:red
+ const skin=maker?0x783c28:junior?0x85432e:0xa55235
+ const cloth=maker?0x197e86:vendor?0x744578:junior?jade:red
  const root=group(parent,x,0,depth)
  const facing=junior?1:-1
  const torso=group(root,0,.76,0)
@@ -48,7 +49,7 @@ function character(parent,{who,x},vendor=false){
   piece(head,ball,skin,side*.342,.058,0,.09,.107,.074)
   if(!junior)piece(head,ball,gold,side*.367,-.03,.04,.045,.055,.046)
  }
- piece(root,flare,junior?0x334156:jade,0,junior ? .725 : .56,0,junior ? .18 : .55,junior ? .29 : .406,.266)
+ piece(root,flare,maker?0x33496d:junior?0x334156:jade,0,junior ? .725 : .56,0,junior ? .18 : .55,junior ? .29 : .406,.266)
  if(!junior)piece(root,drum,gold,0,.34,0,.398,.042,.267)
  piece(torso,ball,cloth,0,.238,0,.32,.361,.226)
  piece(torso,drum,cloth,0,.128,0,.29,.26,.206)
@@ -74,7 +75,21 @@ function character(parent,{who,x},vendor=false){
   const a=i*Math.PI/5
   piece(head,ball,ink,.29*Math.cos(a),.362+.035*Math.cos(3*a),.259*Math.sin(a)-.04,.138,.147,.147)
  }
- if(!junior){
+ if(maker){
+  // Foulard croisé, boucles et tablier à poche de l’artisane.
+  piece(head,ball,gold,0,.445,-.071,.462,.274,.434)
+  const hoop=new T.TorusGeometry(.081,.015,6,16)
+  for(const s of [-1,1]){
+   piece(head,ball,0xffcc48,.145*s,.416,.194,.343,.111,.193).rotation.z=s*.33
+   piece(head,hoop,gold,.391*s,-.104,.061,1,1,1).rotation.y=s*.52
+   piece(head,ball,0xffcc48,.258+.094*s,.667,.107,.166,.094,.118).rotation.z=.73*s
+   piece(torso,box,cream,s*.159,.228,.201,.054,.491,.049).rotation.z=-.16*s
+  }
+  piece(head,ball,0xe8683d,.262,.63,.171,.089,.092,.084)
+  piece(torso,box,0xd8603c,0,.035,.231,.39,.45,.05)
+  piece(torso,box,cream,0,-.045,.266,.258,.169,.028)
+  piece(torso,box,jade,0,-.039,.288,.091,.091,.018).rotation.z=Math.PI/4
+ }else if(!junior){
   piece(head,ball,gold,0,.502,-.143,.256,.1,.24)
   piece(head,ball,ink,0,.663,-.179,.327,.258,.304)
   piece(head,ball,gold,.206,.523,.047,.118,.066,.06).rotation.z=.58
@@ -92,7 +107,7 @@ function character(parent,{who,x},vendor=false){
   piece(torso,box,cream,0,.26,.245,.21,.091,.015)
  }
  function pose(time,speaking,reduced,solo,mood){
-  root.rotation.y=vendor?0:facing*(solo ? .35 : .84)
+  root.rotation.y=vendor||maker?0:facing*(solo ? .35 : .84)
   const cool=mood==='cool',warm=mood==='warm'
   for(const {side,brow,corner} of features){
    brow.rotation.z=side*(cool ? .4 : warm ? -.1 : .09)
@@ -219,6 +234,103 @@ function pickPerson(ray,people){
  return people.find(p=>p.root.visible&&ray.intersectObject(p.root,true).length)?.who
 }
 
+// La même voile se retrouve sur le mur du Verger. L'origine est au centre du losange.
+export function makeKite(){
+ const kite=new T.Group()
+ const coral=0xf15f40,blue=0x1e80b1
+ const edges=[],faces=[],colors=[]
+ function triangle(a,b,c,paint){
+  faces.push(...a,...b,...c)
+  const {r,g,b:azur}=new T.Color(paint)
+  for(let i=0;i<3;i++)colors.push(r,g,azur)
+ }
+ const corners=[[0,.64,0],[.5,.105,-.054],[0,-.64,0],[-.5,.105,-.054]]
+ const center=[0,.105,.068]
+ for(let i=0;i<4;i++){
+  const a=corners[i],b=corners[(i+1)%4]
+  triangle(a,b,center,i%2?blue:coral)
+  edges.push(...a,...b,...a,...center)
+ }
+ const diamond=[[0,.364,.103],[.194,.105,.103],[0,-.178,.103],[-.194,.105,.103]]
+ for(let i=0;i<4;i++)triangle(diamond[i],diamond[(i+1)%4],[0,.105,.114],i%2?gold:cream)
+ let tip=corners[2]
+ for(let i=1;i<=12;i++){
+  const [x,y,z]=[.106*Math.sin(.53*i),-.64-.066*i,i*.018]
+  edges.push(...tip,x,y,z)
+  tip=[x,y,z]
+  if(i%4!==3)continue
+  for(const s of [-1,1])triangle(tip,[x+s*.117,y+.062,z],[x+s*.111,y-.061,z],i===7?blue:coral)
+ }
+ const fabric=new T.BufferGeometry(),lines=new T.BufferGeometry()
+ fabric.setAttribute('position',new T.Float32BufferAttribute(faces,3))
+ fabric.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ lines.setAttribute('position',new T.Float32BufferAttribute(edges,3))
+ const sail=new T.Mesh(fabric,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+ sail.castShadow=true
+ kite.add(sail,new T.LineSegments(lines,new T.LineBasicMaterial({color:ink})))
+ return kite
+}
+
+function waterBottle(parent,x,y,z){
+ const bottle=group(parent,x,y,z)
+ piece(bottle,drum,0x267d89,0,.196,0,.122,.39,.122)
+ piece(bottle,ball,0x267d89,0,.391,0,.122,.08,.122)
+ piece(bottle,drum,0x267d89,0,.48,0,.061,.16,.061)
+ piece(bottle,drum,gold,0,.567,0,.066,.049,.066)
+ piece(bottle,drum,cream,0,.21,0,.126,.181,.126)
+ piece(bottle,ball,jade,0,.21,.125,.043,.063,.01)
+ return bottle
+}
+
+export function createMaker(scene,spot){
+ const stage=group(scene,spot.x,0,spot.z)
+ stage.rotation.y=spot.yaw
+ const lina=character(stage,{who:'abi',x:0,maker:true})
+ lina.root.position.z=0
+ const people=[lina]
+ // Petit établi, bobine de fil et support de la voile.
+ const desk=group(stage,-1.05,0,0)
+ for(const x of [-.29,.29])for(const z of [-.19,.19])
+  piece(desk,box,0x77412c,x,.386,z,.077,.754,.077)
+ piece(desk,box,0xac6733,0,.763,0,.92,.108,.61)
+ for(const y of [.849,1.123])piece(desk,drum,cream,-.266,y,.057,.118,.043,.118)
+ piece(desk,drum,red,-.266,.986,.057,.099,.26,.099)
+ const kite=makeKite()
+ desk.add(kite)
+ kite.position.set(0,1.557,.236)
+ kite.rotation.z=.12
+ const bottle=waterBottle(desk,.126,.817,.091)
+ const sign=group(stage,0,2.77,0)
+ piece(sign,ball,0xae432b,0,0,0,.241,.247,.097)
+ piece(sign,ball,cream,0,.043,.092,.032,.105,.028)
+ piece(sign,ball,cream,0,-.103,.092,.033,.033,.026)
+ function update(time,reduced,conversation,water){
+  const talking=conversation?.waterTurn
+  const given=water==='given'
+  lina.root.visible=true
+  kite.visible=!given
+  bottle.visible=given
+  sign.visible=!conversation&&!given
+  sign.position.y=2.77+(reduced?0:Math.sin(time*2.7)*.044)
+  lina.pose(time,talking&&conversation.speaking==='abi',reduced,true,
+   talking?conversation.mood:given?'warm':null)
+ }
+ function frame(camera,buttons){
+  const distance=Math.max(3.66,3.54/camera.aspect)
+  camera.position.copy(stage.localToWorld(new T.Vector3(-.44,1.63,distance)))
+  camera.lookAt(stage.localToWorld(new T.Vector3(-.44,1.18,0)))
+  camera.updateMatrixWorld()
+  const p=lina.root.localToWorld(new T.Vector3(0,.84,0)).project(camera)
+  buttons.abi.style.left=(1+p.x)*50+'%'
+  buttons.abi.style.top=(1-p.y)*50+'%'
+ }
+ function pick(ray){
+  if(pickPerson(ray,people)||ray.intersectObject(desk,true).some(hit=>hit.object.parent.visible)
+    ||sign.visible&&ray.intersectObject(sign,true).length)return 'abi'
+ }
+ return {update,frame,pick,clearSight:clearPeople(people)}
+}
+
 export function indoorActors({scene,obstacles,counterZ},site){
  const shop=site.model==='Shop',counter=shop||site.model==='Market'
  const z=counter?counterZ-.85:-6.1
@@ -234,16 +346,7 @@ export function indoorActors({scene,obstacles,counterZ},site){
   basket.scale.setScalar(1.38)
   basket.position.set(0,counter?1.22:.45,counter?counterZ:z)
  }
- let bottle
- if(shop){
-  bottle=group(scene,.64,.78,counterZ+.03)
-  piece(bottle,drum,0x267d89,0,.196,0,.122,.39,.122)
-  piece(bottle,ball,0x267d89,0,.391,0,.122,.08,.122)
-  piece(bottle,drum,0x267d89,0,.48,0,.061,.16,.061)
-  piece(bottle,drum,gold,0,.567,0,.066,.049,.066)
-  piece(bottle,drum,cream,0,.21,0,.126,.181,.126)
-  piece(bottle,ball,jade,0,.21,.125,.043,.063,.01)
- }
+ const bottle=shop?waterBottle(scene,.64,.78,counterZ+.03):null
  function update(time,reduced,conversation,quest){
   if(bottle)bottle.visible=conversation?.shop==='water'
   if(basket)basket.visible=(!conversation||conversation.exchange)&&(counter?quest==='done':quest==='hello'||quest==='basket')

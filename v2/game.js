@@ -1,11 +1,11 @@
 import * as T from 'three'
 import {createTraveler} from './traveler.js'
-import {createActors,indoorActors} from './actors.js'
+import {createActors,indoorActors,createMaker} from './actors.js'
 import {buildInterior,entranceZ,insideRoom} from './interiors.js'
 import {stageObstacles} from './conversations.js'
 import {buildWorld} from './world.js'
 import {bindAction, bindGesture} from './controls.js'
-import {sites, spawn, floor, walkable, atDoor} from './valley.js'
+import {sites, spawn, floor, walkable, atDoor, square, makerSpot, kiteStand} from './valley.js'
 
 const $=id=>document.getElementById(id)
 const clamp=T.MathUtils.clamp
@@ -23,7 +23,7 @@ async function fullscreen(){
 }
 $('full').onclick=$('landscape').onclick=fullscreen
 
-export async function startVillage({enter,paused,update,listening,preview,enterLabel,questStage,hasChair}){
+export async function startVillage({enter,paused,update,listening,preview,enterLabel,progress}){
  const canvas=$('view')
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
@@ -46,7 +46,8 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  scene.add(fill)
  const {obstacles,ground,animate,clearSight}=await buildWorld(scene)
  const actors=createActors(scene)
- const collisions=obstacles.concat(stageObstacles)
+ const maker=createMaker(scene,makerSpot)
+ const collisions=obstacles.concat(stageObstacles,makerSpot,kiteStand)
  const traveler=createTraveler()
  const hero=traveler.root
  scene.add(hero)
@@ -104,7 +105,10 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   reset()
   jump=vy=0
   room=rooms.get(site)
-  if(site.model==='Home'&&hasChair())room.deliverChair()
+  if(site.model==='Home'){
+   if(progress().chair)room.deliverChair()
+   if(progress().water==='given')room.hangKite()
+  }
   returnHeading=heading
   heading=Math.PI
   pos=new T.Vector3(0,0,entranceZ)
@@ -167,7 +171,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   const rect=canvas.getBoundingClientRect()
   const u=(e.clientX-rect.left)/rect.width,v=(e.clientY-rect.top)/rect.height
   ray.setFromCamera(new T.Vector2(2*u-1,1-2*v),camera)
-  const who=(room?room.people:actors).pick(ray)
+  const who=(room?room.people:sites[near]===square?maker:actors).pick(ray)
   if(who&&near>=0){interact(who);return}
   const hit=ray.intersectObject(room?room.ground:ground,false)[0]?.point
   if(!hit||!allowed(hit.x,hit.z))return
@@ -218,7 +222,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    hero.visible=true
    hero.position.set(x,y+.012,z)
    hero.rotation.y=Math.PI/2-.68
-   traveler.pose({walk:0,phase:0,breath,jump:0})
+   traveler.pose({walk:0,phase:0,breath,jump:0,water:progress()?.water})
    actors.update(spawn,time,reduce.matches,null)
    const left=z+.66*camera.aspect
    camera.position.set(x+2.56,y+1.29,left)
@@ -230,15 +234,19 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   }
   const conversation=listening()
   hero.visible=!conversation
-  const quest=questStage()
+  const {stage:quest,water}=progress()
   if(room)room.people.update(time,reduce.matches,conversation,quest)
-  else actors.update(pos,time,reduce.matches,conversation,quest)
+  else{
+   actors.update(pos,time,reduce.matches,conversation?.waterTurn?null:conversation,quest)
+   maker.update(time,reduce.matches,conversation,water)
+  }
   if(conversation){
    reset()
    if(room){
     room.people.frame(camera,conversation)
    }else if(framed!==conversation || camera.aspect!==frameAspect){
-    actors.frame(camera,conversation.buttons)
+    const people=conversation.waterTurn?maker:actors
+    people.frame(camera,conversation.buttons)
     clearSight(pos,camera.position)
     framed=conversation
     frameAspect=camera.aspect
@@ -286,7 +294,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   if(!room)lighting(pos.x,level,pos.z)
   hero.position.copy(pos)
   hero.rotation.y=heading
-  traveler.pose({walk:Math.min(1,distance/Math.max(.001,dt*2)),phase,breath,jump,carrying:quest==='market'||quest==='news'})
+  traveler.pose({walk:Math.min(1,distance/Math.max(.001,dt*2)),phase,breath,jump,water,carrying:quest==='market'||quest==='news'})
   if(room){
    const x=clamp(pos.x*.84+1.5,-9.6,9.6)
    camera.position.set(x,3.98,pos.z+5.9)
@@ -325,6 +333,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   camera.position.set(pos.x+s*reach,high,pos.z+c*reach)
   clearSight(pos,camera.position)
   actors.clearSight(pos,camera.position)
+  maker.clearSight(pos,camera.position)
   camera.lookAt(pos.x-s*.4,level+1.05+(.33+.65*approach+.96*clock)*clear+.35*jump,pos.z-c*.4)
   near=sites.findIndex(site=>atDoor(pos,site))
   update(pos,yaw,near)

@@ -1,4 +1,5 @@
 import {steps,looks,saveKey,restore,proceed,clue,probes,guidance,memory,replies,remember,recognizedText} from './arrival.js'
+import {waterTurns,waterJournal,greeting,waterAnswer,helpLina} from './lina.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,atDoor,bearing,itinerary,windmill,square} from './valley.js'
 import {actors,cast,dialogue} from './conversations.js'
@@ -46,6 +47,12 @@ function journal(){
  $('summary').textContent=(item?item+'  ·  ':'')+count+' pièce'+(count===1?'':'s')
  $('follow').textContent=step.site?'Suivre la quête':progress.chair?'Retrouver ma maison':'Trouver la boutique'
  $('adjust').hidden=!step.site
+ const side=waterJournal(progress)
+ $('sideStory').hidden=!side
+ if(side){
+  $('sideGoal').textContent=side.goal
+  $('sideFollow').textContent=side.label
+ }
 }
 function showChooser(){
  selection.open=true
@@ -137,6 +144,17 @@ $('follow').onclick=()=>{
  destination=progress.stage==='done'?sites.findIndex(s=>s.model===(progress.chair?'Home':'Shop')):goalIndex()
  closeBook()
 }
+function followLina(){
+ const next=waterJournal(progress)
+ if(!next)return
+ destination=sites.findIndex(s=>s.model===next.model)
+ if(conversation){
+  const inside=conversation.inside
+  leave()
+  if(inside)$('exit').click()
+ }else closeBook()
+}
+$('sideFollow').onclick=followLina
 $('changeLook').onclick=()=>{
  closeBook()
  $('welcome').textContent='Ton personnage'
@@ -265,6 +283,7 @@ function visit(i){
   })
  }
  if(visited&&nearby){
+  if(sites[i]===square)action('Parler à Lina',()=>enter(i),true)
   if(i===goalIndex())action('Continuer la quête',()=>enter(i),true)
   else if(memory(progress,sites[i].model))action('Parler à '+(sites[i].model==='Porch'?'Merveille':'Junior'),()=>enter(i))
   if(dialogue(sites[i]))action('Écouter la conversation',()=>enter(i,false),i!==goalIndex())
@@ -273,6 +292,7 @@ function visit(i){
 }
 
 function enterLabel(i){
+ if(sites[i]===square)return progress.water==='carrying'?'Retrouver Lina':'Parler à Lina'
  if(i===goalIndex())return (progress.stage==='observe'?'Écouter · ':'Parler · ')+sites[i].name
  if(progress.stage==='done'&&sites[i].model==='Porch')return 'Parler à Merveille'
  if(progress.stage==='done'&&sites[i].model==='Market')return 'Parler à Junior'
@@ -281,7 +301,7 @@ function enterLabel(i){
 function enter(i,quest=true,who=null,inside=false){
  const site=sites[i],scene=dialogue(site)
  const shopping=inside&&site.model==='Shop'
- if(!scene&&!shopping)return openMap(i)
+ if(!scene&&!shopping&&site!==square)return openMap(i)
  stop()
  $('back').textContent=inside?'Retour dans la pièce':'Retour au village'
  current=i
@@ -289,7 +309,7 @@ function enter(i,quest=true,who=null,inside=false){
  $('world').inert=true
  $('scene').hidden=false
  document.body.classList.add('listening')
- $('location').textContent=site.name
+ $('location').textContent=site===square?'Lina':site.name
  $('priceTag').hidden=true
  $('context').textContent=scene?.where??''
  $('actors').replaceChildren()
@@ -309,7 +329,10 @@ function enter(i,quest=true,who=null,inside=false){
  }
  const mission=quest&&i===goalIndex()
  conversation={site,lines:scene?.lines??[],index:0,buttons,speaking:null,mission,inside}
- if(shopping)shopTurn('welcome')
+ if(site===square){
+  conversation.waterTurn=greeting(progress.water)
+  exchange('lina')
+ }else if(shopping)shopTurn('welcome')
  else if(quest&&progress.stage==='done'&&memory(progress,site.model))exchange('reunion')
  else if(mission&&progress.stage!=='observe')exchange()
  else show(who?scene.lines.findIndex(line=>line.who===who):0)
@@ -319,7 +342,7 @@ function updateButtons(){
  const {lines,index,buttons}=conversation
  for(const [who,b] of Object.entries(buttons)){
   const active=who===lines[index]?.who
-  const name=conversation.shop?'Vendeur':cast[who]
+  const name=conversation.waterTurn?'Lina':conversation.shop?'Vendeur':cast[who]
   b.hidden=!!conversation.exchange&&!active
   b.disabled=b.hidden||!!audio?.answer
   const playing=active&&audio&&!audio.answer
@@ -436,6 +459,20 @@ function shopTurn(key){
  conversation.shop=key==='price'?chairOffer(progress):key
  exchange('shop')
 }
+// Le choix et la saisie empruntent la même voie, après la voix du joueur.
+function respond({t,next}){
+ const {waterTurn,shop,site}=conversation
+ const updated=helpLina(progress,site.model,waterTurn??shop,t)
+ if(updated!==progress){
+  progress=updated
+  save()
+  journal()
+  if(shop)return shopTurn('packed')
+ }
+ if(shop)return shopTurn(next)
+ conversation.waterTurn=next
+ exchange('lina')
+}
 function confirmChair(){
  if(conversation?.shop!=='price'||chairOffer(progress)!=='price')return
  // Seul le bouton de confirmation valide l’achat, indépendamment du lecteur.
@@ -450,16 +487,18 @@ function exchange(mode='quest'){
  const stage=progress.stage
  const recollection=mode==='reunion'||stage==='basket'?memory(progress,conversation.site.model,mode==='reaction'):null
  const shop=mode==='shop'?store[conversation.shop]:null
- const step=shop??recollection??steps[stage]
+ const meeting=waterTurns[conversation.waterTurn]
+ const step=meeting??shop??recollection??steps[stage]
  conversation.mood=step.mood
  conversation.lines=step.line?[step.line]:[]
  conversation.index=0
- $('context').textContent=step.goal
+ const collecting=progress.water==='asked'&&conversation.shop==='water'
+ $('context').textContent=collecting?'Le vendeur pose la bouteille sur le comptoir. Remercie-le pour l’emporter à Lina.':step.goal
  $('subtitles').hidden=true
  $('exchange').hidden=false
  $('feedback').textContent=''
  $('utterance').textContent=step.line?step.line.t:'Le panier de Merveille'
- const guided=mode==='reaction'||(!shop&&step.options&&progress.aid?.[stage])
+ const guided=mode==='reaction'||(!shop&&!meeting&&step.options&&progress.aid?.[stage])
  $('gloss').hidden=!guided
  $('gloss').textContent=step.line?.tr??''
  $('reveal').hidden=!step.line
@@ -468,23 +507,35 @@ function exchange(mode='quest'){
  setWriting(false)
  $('replies').replaceChildren()
  updateButtons()
- if(shop){
+ if(meeting){
+  for(const option of meeting.options){
+   const {t,action,tr}=option
+   replyButton(t,()=>respond(option),false,action??(progress.aid?.hello?tr:''),t)
+  }
+  if(!meeting.options.length){
+   if(['promise','farewell'].includes(conversation.waterTurn))
+    replyButton(waterJournal(progress).label,followLina,true)
+   replyButton('Reprendre ma route',leave)
+  }
+ }else if(shop){
   const quote=['price','short'].includes(conversation.shop)
   const delivered=['owned','purchased'].includes(conversation.shop)
   $('priceTag').hidden=!quote&&!delivered
   $('priceTag').textContent=(quote?'Fauteuil · '+chairPrice+' pièces':'Livré au Verger')+'  ·  Solde '+balance(progress)
-  for(const {t,next,action} of shop.options){
+  for(const option of shop.options){
+   const {t,next,action}=option
    if(next==='purchased')replyButton(t,confirmChair,true,action)
-   else replyButton(t,()=>shopTurn(next),false,action,t)
+   else replyButton(t,()=>respond(option),false,collecting&&t==='Matondo mingi'?'Prendre pour Lina':action,t)
   }
   if(!shop.options.length){
+   if(conversation.shop==='packed')replyButton('Vers Lina',followLina,true)
    if(delivered)replyButton('Me guider au Verger',()=>{
     destination=sites.findIndex(s=>s.model==='Home')
     leave()
     $('exit').click()
    },true)
    replyButton('Autre demande',()=>{shopTurn('welcome');play()})
-   if(!delivered)replyButton('Repartir',leave,true)
+   if(!delivered)replyButton('Repartir',leave,conversation.shop!=='packed')
   }
  }else if(mode==='reunion'){
   replyButton('Réécouter la scène',()=>enter(current,false,null,conversation.inside))
@@ -531,9 +582,10 @@ $('written').onsubmit=e=>{
  e.preventDefault()
  if(!conversation?.exchange||$('written').hidden)return
  stop()
- if(conversation.shop){
-  const choice=shopAnswer(conversation.shop,$('answer').value)
-  if(choice)say(choice.t,()=>shopTurn(choice.next))
+ if(conversation.shop||conversation.waterTurn){
+  const value=$('answer').value
+  const choice=conversation.shop?shopAnswer(conversation.shop,value):waterAnswer(conversation.waterTurn,value)
+  if(choice)say(choice.t,()=>respond(choice))
   else $('feedback').textContent='Essaie une des phrases proposées.'
   return
  }
@@ -618,7 +670,7 @@ window.addEventListener('keydown',e=>{
  else if($('world').classList.contains('indoor'))$('exit').click()
  else closeMap()
 })
-startVillage({enter,enterLabel,preview:()=>selection,listening:()=>conversation,questStage:()=>progress.stage,hasChair:()=>progress.chair,
+startVillage({enter,enterLabel,preview:()=>selection,listening:()=>conversation,progress:()=>progress,
  paused:()=>!panel.hidden||!$('book').hidden,update}).then(fn=>{
  travel=fn
  $('start').disabled=false

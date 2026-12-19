@@ -112,6 +112,7 @@ export function restore(save){
  if(!Number.isInteger(save?.look)||!looks[save.look])return null
  const known=typeof save.stage==='string'&&Object.hasOwn(steps,save.stage)
  const result={look:save.look,stage:known?save.stage:'observe'}
+ if(['asked','carrying','given'].includes(save.water))result.water=save.water
  if(result.stage==='done'&&save.chair===true)result.chair=true
  if(!['observe','hello'].includes(result.stage)&&typeof save.reply==='string'&&Object.hasOwn(replies,save.reply))
   result.reply=save.reply
