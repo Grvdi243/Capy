@@ -1,12 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import {Raycaster,Vector3} from 'three'
 import {solidSites} from './valley.js'
 import {buildInterior,insideRoom,entranceZ} from './interiors.js'
 import {indoorActors} from './actors.js'
-import {clipPath,otherVoice,recordedLines,store,shopAnswer,balance,chairOffer,buyChair} from './store.js'
-import {steps,replies,restore} from './arrival.js'
+import {clipPath,store,shopAnswer,balance,chairOffer,buyChair} from './store.js'
+import {lines as fr} from './fr.js'
+import {pages} from './story.js'
+import {restore} from './arrival.js'
 
 test('les six intérieurs ont un accès libre et un sol cliquable',()=>{
  const buildings=solidSites.filter(s=>s.model!=='Fountain')
@@ -39,26 +41,26 @@ test('les six intérieurs ont un accès libre et un sol cliquable',()=>{
  }
 })
 test('la demande écrite désigne le bon objet au bon moment',()=>{
- assert.equal(shopAnswer('welcome','  Pesa ngai MAYI !').next,'water')
- assert.equal(shopAnswer('welcome','Tala oyo').next,'chair')
- assert.equal(shopAnswer('chair','Pesa ngai mayi'),undefined)
+ assert.equal(shopAnswer('welcome','  Je voudrais de L’EAU !').next,'water')
+ assert.equal(shopAnswer('welcome','Le fauteuil vert').next,'chair')
+ assert.equal(shopAnswer('chair','De l’eau'),undefined)
  assert.equal(shopAnswer('welcome','inconnu'),undefined)
 })
-test('les réponses du joueur et les répliques du vendeur ont un MP3 livré dans la démo',()=>{
- const paths=new Set(recordedLines().map(clipPath))
- for(const path of paths)assert.ok(existsSync('public/'+path),path)
- for(const step of Object.values(steps)){
-  if(!step.options)continue
-  for(const t of [...step.options,...step.accepts])
-   assert.ok(paths.has(clipPath({who:otherVoice(step.line.who),t})),t)
+test('chaque réplique française et la cloche ont un enregistrement WAV local',()=>{
+ for(const line of [...Object.values(fr),pages('chime')[0][1]]){
+  assert.ok(line.id&&line.t)
+  assert.equal(clipPath(line),'/Capy/v2/voix-fr/'+line.id+'.wav')
+  const wav=readFileSync(new URL('./public/voix-fr/'+line.id+'.wav',import.meta.url))
+  assert.equal(wav.toString('ascii',0,4),'RIFF')
+  assert.equal(wav.toString('ascii',8,12),'WAVE')
+  assert.ok(wav.length>1000,line.id)
  }
- for(const {t} of [...Object.values(replies),steps.basket.accept])
-  assert.ok(paths.has(clipPath({who:'mbayo',t})),t)
- for(const {line,options,variants=[]} of Object.values(store)){
-  assert.ok(paths.has(clipPath(line)))
-  for(const {t,next} of [...options,...variants]){
+ for(const {line,options} of Object.values(store)){
+  assert.equal(fr[line.id],line)
+  for(const {id,t,next} of options){
    assert.ok(store[next]?.line.t)
-   assert.ok(paths.has(clipPath({t,who:otherVoice(line.who)})))
+   assert.equal(fr[id].t,t)
+   assert.equal(fr[id].who,'player')
   }
  }
 })
@@ -72,7 +74,7 @@ test('le prix et la saisie ne débitent rien, la confirmation dépense une seule
  assert.equal(balance(eligible),12)
  assert.equal(chairOffer(eligible),'price')
  assert.equal(shopAnswer('price','Oui'),undefined)
- assert.equal(shopAnswer('chair','Talo boni ?').next,'price')
+ assert.equal(shopAnswer('chair','Combien ça coûte ?').next,'price')
  const bought=restore(buyChair(eligible))
  assert.equal(chairOffer(bought),'owned')
  assert.equal(buyChair(bought),bought)

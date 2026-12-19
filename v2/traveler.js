@@ -136,9 +136,11 @@ export function createBasket(){
    const a=Math.PI*i/12
    add(ball,leather,.19*Math.cos(a),.154*Math.sin(a)-.15,0,.018,.036,.018,a)
   }
-  for(const s of [-1,1]){
-   add(ball,0xb93822,.084*s,-.133,.06*s,.08,.08,.08)
-   add(ball,0x497a34,.095*s,-.056,.06*s,.04,.016,.02,s*.48)
+  // Le torchon de Merveille recouvre la part et les deux fourchettes.
+  for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++){
+   if(Math.abs(i)+Math.abs(j)>4)continue
+   const color=i%2&&j%2?0xa82d27:i%2||j%2?0xef8d76:cream
+   add(box,color,i*.052,-.121-.002*(i*i+j*j),j*.056,.053,.038,.057)
   }
  })
  const basket=new T.Mesh(woven,cloth)

@@ -1,9 +1,11 @@
-import {steps,looks,saveKey,restore,proceed,clue,probes,guidance,memory,replies,remember,recognizedText} from './arrival.js'
+import {steps,looks,saveKey,restore,proceed,clue,followBell,finishChapter,endings,memory,replies,remember,recognizedText} from './arrival.js'
 import {waterTurns,waterJournal,greeting,waterAnswer,helpLina} from './lina.js'
+import {lines as fr} from './fr.js'
+import {createStory} from './story.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,atDoor,bearing,itinerary,windmill,square} from './valley.js'
 import {actors,cast,dialogue} from './conversations.js'
-import {store,clipPath,otherVoice,shopAnswer,balance,chairPrice,chairOffer,buyChair} from './store.js'
+import {store,clipPath,shopAnswer,balance,chairPrice,chairOffer,buyChair} from './store.js'
 
 const $=id=>document.getElementById(id)
 const panel=document.querySelector('main')
@@ -13,7 +15,44 @@ let player=spawn, angle=spawn.yaw
 let progress=null
 try{progress=restore(JSON.parse(localStorage.getItem(saveKey)))}catch{}
 const selection={open:!progress,look:progress?.look??0}
-const goalIndex=()=>sites.findIndex(s=>s.model===steps[progress.stage].site)
+const pendingEnding=()=>progress.stage==='done'&&!progress.ending
+const goalIndex=()=>sites.findIndex(s=>s.model===(pendingEnding()?'Market':steps[progress.stage].site))
+const clues={
+ start:{site:'School',label:'Vers le beffroi',goal:'Une page du carnet porte le dessin du beffroi. Entre dans l’école pour examiner l’horloge.'},
+ read:{site:'Cafe',label:'Vers les Terrasses',goal:'Merveille te laisse un mot au dos du dessin. Retrouve-la avec Junior au café des Terrasses pour connaître l’histoire de la cloche.'},
+ told:{site:'Shop',label:'Vers les Bruyères',goal:'Le maître d’école a ouvert une boutique. Pousse la porte des Bruyères pour entendre la cloche.'},
+ heard:{goal:'Deux fourchettes et une cloche dans mon carnet. Je connais enfin le mot qui a fait venir tout le quartier à table.'}
+}
+const epilogue=()=>clues[progress.bell??'start']
+const storyTarget=()=>progress.ending?sites.findIndex(s=>s.model===epilogue().site):goalIndex()
+function guide(){
+ const {site}=epilogue()
+ destination=storyTarget()
+ $('notice').textContent=site?epilogue().label:'La part du pont · Fin de l’histoire'
+ noticeUntil=performance.now()+4000
+}
+function continueBell(event){
+ const next=followBell(progress,event)
+ if(next===progress)return
+ progress=next
+ save()
+ journal()
+ guide()
+}
+const story=createStory((chapter,complete)=>{
+ if(chapter==='intro'&&!progress.intro){
+  progress.intro=true
+  save()
+ }
+ if(chapter==='ending'&&!progress.bell)guide()
+ if(complete)continueBell(chapter)
+})
+function tell(chapter,play=true){
+ if(conversation)leave()
+ if(!panel.hidden)closeMap()
+ if(!$('book').hidden)closeBook()
+ story.open(chapter,progress.ending,play)
+}
 function describeLook(){
  $('look').textContent=looks[selection.look]
  $('dots').replaceChildren(...looks.map((_,i)=>{
@@ -37,16 +76,21 @@ function save(){
 function journal(){
  const {stage}=progress,step=steps[stage]
  const count=balance(progress)
- $('objective').textContent=step.site?'Ma quête':'Carnet'
+ $('objective').textContent=progress.ending?'Carnet':'Ma quête'
  $('purse').textContent=count
- $('status').textContent=step.site?'Quête principale · '+(step.site==='Porch'?'1':'2')+' / 2':'Quête terminée'
+ $('status').textContent=progress.ending?(progress.bell==='heard'?'La part du pont · Fin':'Épilogue · La cloche'):'Chapitre 1 · '+(step.site==='Porch'?'La Treille':'Les halles')
  $('goal').textContent=stage==='basket'&&progress.reply
   ?memory(progress,'Porch').goal+' Tu peux revenir à la Treille pour lui apporter ton aide.'
-  :step.goal
+  :progress.ending?epilogue().goal:
+   pendingEnding()?'Aux halles, Junior attend ta décision. Que vas-tu faire de la part du pont ?':step.goal
  const item=progress.chair?'Fauteuil vert au Verger':step.site==='Market'?'Panier de Merveille':''
  $('summary').textContent=(item?item+'  ·  ':'')+count+' pièce'+(count===1?'':'s')
- $('follow').textContent=step.site?'Suivre la quête':progress.chair?'Retrouver ma maison':'Trouver la boutique'
+ $('follow').hidden=progress.bell==='heard'
+ $('follow').textContent=progress.ending?epilogue().label??'':'Suivre le récit'
+ $('readEnding').hidden=!progress.ending
+ $('readChime').hidden=progress.bell!=='heard'
  $('adjust').hidden=!step.site
+ $('adjust').textContent=progress.aid?.hello?'Masquer les indices':'Afficher les indices'
  const side=waterJournal(progress)
  $('sideStory').hidden=!side
  if(side){
@@ -61,73 +105,33 @@ function showChooser(){
  document.body.classList.add('choosing')
  describeLook()
 }
-function finishChoice(aid){
+function finishChoice(){
  if($('start').disabled)return
- if(!progress){
+ const first=!progress
+ if(first){
   progress={look:selection.look,stage:'observe'}
   destination=goalIndex()
-  $('notice').textContent='Le panier de Merveille · Rejoins la Treille'
-  noticeUntil=performance.now()+5000
  }else progress.look=selection.look
- if(aid)progress.aid=aid
  selection.open=false
  $('arrival').hidden=true
- $('placement').hidden=true
  document.body.classList.remove('choosing')
  $('world').inert=false
  save()
  journal()
+ if(first)tell('intro')
 }
-function checkIn(){
- selection.open=true
- $('world').inert=true
- document.body.classList.add('choosing')
- $('arrival').hidden=true
- $('placement').hidden=false
- let familiarity
- const answers=[]
- function question(label,title,info,options,choose){
-  $('probeStep').textContent=label
-  $('prompt').textContent=title
-  $('probeInfo').textContent=info
-  $('probeChoices').replaceChildren()
-  options.forEach((text,i)=>{
-   const b=document.createElement('button')
-   b.textContent=text
-   if(options.length===1)b.className='primary'
-   b.onclick=()=>choose(i)
-   $('probeChoices').append(b)
-  })
-  $('skip').hidden=options.length===1
-  $('prompt').focus({preventScroll:true})
- }
- function ask(i){
-  const probe=probes[i]
-  if(!probe){
-   const aid=guidance(familiarity,answers)
-   const note=Object.values(aid).some(Boolean)
-    ?'Des indices t’accompagneront sur les expressions à découvrir.'
-    :'Tu pourras répondre sans indice et afficher la traduction quand tu veux.'
-   question('Lingala · Salutations','Tes repères',
-    probes.map(({phrase})=>phrase.t+' — '+phrase.tr).join('\n')+'\n\n'+note,
-    [progress?'Reprendre':'Entrer au village'],()=>finishChoice(aid))
-   return
-  }
-  question('Lingala · '+(i+1)+' / '+probes.length,probe.phrase.t,'Que veut dire cette expression ?',
-   [...probe.options.map(p=>p.tr),'Je ne sais pas'],index=>{
-    answers.push(probe.options[index]?.t)
-    ask(i+1)
-   })
- }
- question('Avant la rencontre','Et ton lingala ?',
-  'Deux questions pour ajuster les indices de ta première quête. Tu peux aussi passer.',
-  ['Je débute','J’ai déjà des bases'],i=>{familiarity=i;ask(0)})
+$('start').onclick=finishChoice
+$('adjust').onclick=()=>{
+ const enabled=!progress.aid?.hello
+ progress.aid={hello:enabled,market:enabled,news:enabled}
+ save()
+ journal()
 }
-$('start').onclick=()=>progress?finishChoice():checkIn()
-$('skip').onclick=()=>finishChoice()
-$('adjust').onclick=()=>{closeBook();checkIn()}
+$('readIntro').onclick=()=>tell('intro')
+$('readEnding').onclick=()=>tell('ending')
+$('readChime').onclick=()=>tell('chime')
 if(progress){
- destination=goalIndex()
+ destination=storyTarget()
  journal()
 }else showChooser()
 $('journal').onclick=()=>{
@@ -141,7 +145,7 @@ function closeBook(){
 }
 $('resume').onclick=closeBook
 $('follow').onclick=()=>{
- destination=progress.stage==='done'?sites.findIndex(s=>s.model===(progress.chair?'Home':'Shop')):goalIndex()
+ destination=storyTarget()
  closeBook()
 }
 function followLina(){
@@ -269,7 +273,7 @@ function visit(i){
  const route=itinerary(player.x,player.z,sites[i])
  $('route').setAttribute('points',path(route.points))
  const nearby=atDoor(player,sites[i])
- $('info').textContent=(i===goalIndex()?steps[progress.stage].goal:description)+' '+(visited?'Déjà visité.':'À découvrir à pied.')+
+ $('info').textContent=(i===storyTarget()?$('goal').textContent:description)+' '+(visited?'Déjà visité.':'À découvrir à pied.')+
   (!nearby?' Environ '+Math.round(route.length)+' m par les sentiers.':'')
  if(!nearby){
   action(destination===i?'Retirer le repère':'Indiquer la direction',()=>{
@@ -292,14 +296,21 @@ function visit(i){
 }
 
 function enterLabel(i){
+ const model=sites[i].model
+ if(model==='Home')return 'Ouvrir mon carnet'
+ if(model==='School')return progress.ending?'Examiner l’horloge':'Lire le tableau'
+ if(model==='Fountain')return 'Lire la gravure'
  if(sites[i]===square)return progress.water==='carrying'?'Retrouver Lina':'Parler à Lina'
+ if(model==='Cafe'&&progress.bell==='read')return 'Écouter l’histoire de la cloche'
  if(i===goalIndex())return (progress.stage==='observe'?'Écouter · ':'Parler · ')+sites[i].name
  if(progress.stage==='done'&&sites[i].model==='Porch')return 'Parler à Merveille'
  if(progress.stage==='done'&&sites[i].model==='Market')return 'Parler à Junior'
  return (dialogue(sites[i])?'Écouter · ':'')+sites[i].name
 }
 function enter(i,quest=true,who=null,inside=false){
- const site=sites[i],scene=dialogue(site)
+ const site=sites[i],scene=dialogue(site,progress.ending,quest?progress.bell:null)
+ if(site.model==='Fountain')return tell('spring')
+ if(inside&&['School','Home'].includes(site.model))return tell(site.model.toLowerCase())
  const shopping=inside&&site.model==='Shop'
  if(!scene&&!shopping&&site!==square)return openMap(i)
  stop()
@@ -333,6 +344,7 @@ function enter(i,quest=true,who=null,inside=false){
   conversation.waterTurn=greeting(progress.water)
   exchange('lina')
  }else if(shopping)shopTurn('welcome')
+ else if(mission&&pendingEnding())exchange()
  else if(quest&&progress.stage==='done'&&memory(progress,site.model))exchange('reunion')
  else if(mission&&progress.stage!=='observe')exchange()
  else show(who?scene.lines.findIndex(line=>line.who===who):0)
@@ -398,8 +410,8 @@ function voice(line,after){
  }
  speaker.onended=()=>{if(speaker.ended)finish(false)}
  speaker.onerror=()=>finish(true)
- clip.timeout=setTimeout(()=>finish(true),8000)
- speaker.src=import.meta.env.BASE_URL+clipPath(line)
+ clip.timeout=setTimeout(()=>finish(true),20000)
+ speaker.src=clipPath(line)
  speaker.play().catch(()=>finish(true))
 }
 function play(){
@@ -407,20 +419,19 @@ function play(){
  const line=conversation.lines[conversation.index]
  if(line)voice(line)
 }
-function say(t,action){
- const who=otherVoice(conversation.lines[0]?.who??'abi')
+function say(line,action){
  const before=conversation.lines
- voice({who,t},()=>{
+ voice(line,()=>{
   action()
   if(conversation&&conversation.lines!==before&&conversation.lines.length)play()
  })
 }
 
-function advance(answer,written=false){
+function advance(answer){
  const {stage}=progress
  const next=proceed(stage,conversation.site.model,answer)
  if(stage===next){
-  $('feedback').textContent=written?'Essaie une phrase de la scène ou affiche les choix.':clue(stage,answer)
+  $('feedback').textContent=clue(stage,answer)
   return
  }
  progress.stage=next
@@ -429,40 +440,39 @@ function advance(answer,written=false){
  if(next==='market'){
   destination=goalIndex()
   leave()
-  $('notice').textContent='Panier en main · Rejoins Junior aux halles'
-  noticeUntil=performance.now()+4500
+  tell('road')
  }else exchange()
 }
 
-function replyButton(label,fn,primary=false,translation='',spoken=null){
+function replyButton(label,fn,primary=false,detail='',spoken=null){
  const b=document.createElement('button')
  b.textContent=label
  if(primary)b.className='primary'
- if(translation){
+ if(detail){
   const meaning=document.createElement('span')
-  meaning.textContent=translation
+  meaning.textContent=detail
   b.append(meaning)
  }
  b.onclick=()=>{stop();if(spoken)say(spoken,fn);else fn()}
  $('replies').append(b)
 }
 function chooseReply(key){
- const {t,tr}=replies[key]
- replyButton(t,()=>{
+ const line=replies[key]
+ replyButton(line.t,()=>{
   progress=remember(progress,conversation.site.model,key)
   save()
   journal()
   exchange('reaction')
- },false,tr,t)
+ },false,'',line)
 }
 function shopTurn(key){
  conversation.shop=key==='price'?chairOffer(progress):key
  exchange('shop')
 }
 // Le choix et la saisie empruntent la même voie, après la voix du joueur.
-function respond({t,next}){
+function respond({id,next}){
  const {waterTurn,shop,site}=conversation
- const updated=helpLina(progress,site.model,waterTurn??shop,t)
+ const updated=helpLina(progress,site.model,waterTurn??shop,id)
  if(updated!==progress){
   progress=updated
   save()
@@ -479,7 +489,7 @@ function confirmChair(){
  progress=buyChair(progress)
  save()
  journal()
- say('Oui',()=>shopTurn('purchased'))
+ say(fr.buy,()=>shopTurn('purchased'))
 }
 function exchange(mode='quest'){
  stop()
@@ -488,29 +498,45 @@ function exchange(mode='quest'){
  const recollection=mode==='reunion'||stage==='basket'?memory(progress,conversation.site.model,mode==='reaction'):null
  const shop=mode==='shop'?store[conversation.shop]:null
  const meeting=waterTurns[conversation.waterTurn]
- const step=meeting??shop??recollection??steps[stage]
+ const bell=mode==='bell'?{
+  line:fr.belfrySeven,goal:'La soupe est chaude. Le quartier attend de savoir quand venir.',
+  hint:'Il faut que tout le monde vienne tout de suite.',options:[fr.yesterday,fr.now,fr.tomorrow]
+ }:null
+ const step=bell??meeting??shop??recollection??steps[stage]
  conversation.mood=step.mood
- conversation.lines=step.line?[step.line]:[]
+ // Le vendeur et Lina partagent le squelette des personnages de la vallée.
+ const line={...step.line,who:shop?'mbayo':meeting?'abi':step.line?.who}
+ conversation.lines=step.line?[line]:[]
  conversation.index=0
  const collecting=progress.water==='asked'&&conversation.shop==='water'
  $('context').textContent=collecting?'Le vendeur pose la bouteille sur le comptoir. Remercie-le pour l’emporter à Lina.':step.goal
  $('subtitles').hidden=true
  $('exchange').hidden=false
  $('feedback').textContent=''
- $('utterance').textContent=step.line?step.line.t:'Le panier de Merveille'
- const guided=mode==='reaction'||(!shop&&!meeting&&step.options&&progress.aid?.[stage])
+ $('utterance').textContent=step.line.t
+ const guided=step.hint&&progress.aid?.[stage]
  $('gloss').hidden=!guided
- $('gloss').textContent=step.line?.tr??''
- $('reveal').hidden=!step.line
- $('reveal').textContent=guided?'Masquer':'Traduire'
- $('writeMode').hidden=!step.options?.length||conversation.shop==='price'
+ $('gloss').textContent=step.hint??''
+ $('reveal').hidden=!step.hint
+ $('reveal').textContent=guided?'Masquer':'Indice'
+ $('writeMode').hidden=!!bell||!step.options?.length||conversation.shop==='price'
  setWriting(false)
  $('replies').replaceChildren()
  updateButtons()
- if(meeting){
+ if(bell){
+  for(const option of bell.options)replyButton(option.t,()=>{
+   if(option!==fr.now){
+    $('feedback').textContent=option===fr.yesterday?'Hier, le repas serait déjà passé.':'Demain, la soupe sera froide.'
+    return
+   }
+   conversation.exchange=false
+   conversation.lines=[fr.belfryEight,fr.belfryNine]
+   $('context').textContent='Merveille se lève et fait mine de pousser la brouette.'
+   show(0)
+  },false,'',option)
+ }else if(meeting){
   for(const option of meeting.options){
-   const {t,action,tr}=option
-   replyButton(t,()=>respond(option),false,action??(progress.aid?.hello?tr:''),t)
+   replyButton(option.t,()=>respond(option),false,option.action,option)
   }
   if(!meeting.options.length){
    if(['promise','farewell'].includes(conversation.waterTurn))
@@ -525,7 +551,7 @@ function exchange(mode='quest'){
   for(const option of shop.options){
    const {t,next,action}=option
    if(next==='purchased')replyButton(t,confirmChair,true,action)
-   else replyButton(t,()=>respond(option),false,collecting&&t==='Matondo mingi'?'Prendre pour Lina':action,t)
+   else replyButton(t,()=>respond(option),false,collecting&&option.id==='takeWater'?'Prendre pour Lina':action,option)
   }
   if(!shop.options.length){
    if(conversation.shop==='packed')replyButton('Vers Lina',followLina,true)
@@ -546,22 +572,29 @@ function exchange(mode='quest'){
   $('reveal').hidden=true
   $('context').textContent='Comment veux-tu refuser ? Tu pourras changer d’avis plus tard.'
   $('utterance').textContent='Dire non'
-  $('feedback').textContent='« Te » exprime ici la négation.'
+  $('feedback').textContent='La façon de dire non peut changer la réaction de Merveille.'
   chooseReply('polite')
   chooseReply('direct')
   replyButton('Retour',()=>exchange())
  }else if(stage==='basket'){
-  const take=steps.basket.action
+  const take=steps.basket.accept
   if(mode==='reaction')replyButton('Repartir',leave,true)
-  else replyButton(take,()=>advance(take),true,'',steps.basket.accept.t)
+  else replyButton(take.t,()=>advance(take.id),true,'Prendre le panier',take)
   if(!progress.reply)replyButton('Refuser…',()=>exchange('decline'))
   if(progress.reply==='direct')chooseReply('apology')
  }else if(stage==='done'){
-  replyButton('Reprendre ma route',leave,true)
+  for(const [decision,option] of Object.entries(endings)){
+   replyButton(option.t,()=>{
+    progress=finishChapter(progress,decision)
+    save()
+    journal()
+    tell('ending')
+   },false,'',option)
+  }
  }else{
-  for(const answer of step.options)replyButton(answer,()=>advance(answer),false,'',answer)
+  for(const answer of step.options)replyButton(answer.t,()=>advance(answer.id),false,'',answer)
  }
- const focus=conversation.buttons[step.line?.who]??$('replies').firstElementChild
+ const focus=conversation.buttons[line.who]??$('replies').firstElementChild
  focus.focus({preventScroll:true})
 }
 function setWriting(enabled){
@@ -585,17 +618,17 @@ $('written').onsubmit=e=>{
  if(conversation.shop||conversation.waterTurn){
   const value=$('answer').value
   const choice=conversation.shop?shopAnswer(conversation.shop,value):waterAnswer(conversation.waterTurn,value)
-  if(choice)say(choice.t,()=>respond(choice))
+  if(choice)say(choice,()=>respond(choice))
   else $('feedback').textContent='Essaie une des phrases proposées.'
   return
  }
- const text=recognizedText(progress.stage,$('answer').value)
- if(text)say(text,()=>advance(text,true))
- else advance($('answer').value,true)
+ const answer=recognizedText(progress.stage,$('answer').value)
+ if(answer)say(answer,()=>advance(answer.id))
+ else $('feedback').textContent='Essaie une des phrases proposées ou affiche les choix.'
 }
 $('reveal').onclick=()=>{
  $('gloss').hidden=!$('gloss').hidden
- $('reveal').textContent=$('gloss').hidden?'Traduire':'Masquer'
+ $('reveal').textContent=$('gloss').hidden?'Indice':'Masquer'
 }
 function show(n){
  $('subtitles').hidden=false
@@ -608,12 +641,9 @@ function show(n){
  $('speaker').textContent=cast[line.who]
  $('counter').textContent=(n+1)+' / '+lines.length
  $('caption').textContent=line.t
- $('meaning').hidden=true
- $('meaning').textContent=line.tr
- $('translate').textContent='Traduire'
  $('hint').hidden=true
  $('prev').disabled=n===0
- $('next').textContent=n===lines.length-1?(conversation.mission?'À toi':'Terminer'):'Suivante'
+ $('next').textContent=n===lines.length-1?(conversation.mission||line===fr.belfrySeven?'À toi':'Terminer'):'Suivante'
  buttons[line.who].focus({preventScroll:true})
 }
 function leave(){
@@ -625,13 +655,11 @@ function leave(){
  $('world').inert=false
  $('enter').focus({preventScroll:true})
 }
-$('translate').onclick=()=>{
- $('meaning').hidden=!$('meaning').hidden
- $('translate').textContent=$('meaning').hidden?'Traduire':'Masquer'
-}
 $('prev').onclick=()=>{show(conversation.index-1);play()}
 $('next').onclick=()=>{
  if(conversation.index+1<conversation.lines.length){show(conversation.index+1);play()}
+ else if(conversation.lines.at(-1)===fr.belfrySeven)exchange('bell')
+ else if(conversation.lines.at(-1)===fr.belfryNine){continueBell('cafe');leave()}
  else if(conversation.mission){advance('observe');play()}
  else leave()
 }
@@ -653,11 +681,11 @@ $('plan').onclick=()=>openMap(destination<0?current:destination)
 $('bearing').onclick=()=>openMap(destination)
 $('closeMap').onclick=closeMap
 window.addEventListener('keydown',e=>{
+ if(story.page()){
+  if(e.key==='Escape')story.exit()
+  return
+ }
  if(selection.open){
-  if(!$('placement').hidden){
-   if(e.key==='Escape')finishChoice()
-   return
-  }
   if(e.key==='ArrowRight')changeLook(1)
   if(e.key==='ArrowLeft')changeLook(-1)
   if(e.key==='Escape'&&progress){selection.look=progress.look;finishChoice()}
@@ -670,11 +698,12 @@ window.addEventListener('keydown',e=>{
  else if($('world').classList.contains('indoor'))$('exit').click()
  else closeMap()
 })
-startVillage({enter,enterLabel,preview:()=>selection,listening:()=>conversation,progress:()=>progress,
+startVillage({enter,enterLabel,tell,preview:()=>selection,listening:()=>conversation,progress:()=>progress,story:story.page,
  paused:()=>!panel.hidden||!$('book').hidden,update}).then(fn=>{
  travel=fn
  $('start').disabled=false
- $('start').textContent='Continuer'
+ $('start').textContent=progress?'Continuer':'Ouvrir la lettre'
+ if(progress&&!progress.intro)tell('intro',false)
 }).catch(error=>{
  console.error(error)
  $('start').textContent='Chargement impossible · Recharge la page'

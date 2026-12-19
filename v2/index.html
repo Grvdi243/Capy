@@ -28,8 +28,8 @@
 <section id="arrival" hidden aria-labelledby="welcome">
  <div class="paper">
   <small>Capy · La vallée des deux ponts</small>
-  <h1 id="welcome">Bienvenue au village</h1>
-  <p>Ici, on parle lingala. Choisis ton personnage et va faire connaissance avec Merveille.</p>
+  <h1 id="welcome">La part du pont</h1>
+  <p>Une lettre, une clé et un carnet vide. Qui va traverser le pont ?</p>
   <div id="looks">
    <button id="beforeLook" aria-label="Personnage précédent">←</button>
    <div aria-live="polite"><strong id="look"></strong><span id="dots"></span></div>
@@ -38,19 +38,23 @@
   <button class="primary" id="start" disabled>Chargement…</button>
  </div>
 </section>
-<section id="placement" hidden aria-labelledby="prompt">
- <div class="paper">
-  <small id="probeStep"></small>
-  <h2 tabindex="-1" id="prompt"></h2>
-  <p id="probeInfo"></p>
-  <div id="probeChoices"></div>
-  <button id="skip">Passer</button>
+<section id="story" hidden aria-labelledby="storyTitle">
+ <button id="storySkip">Passer</button>
+ <div class="page">
+  <small id="storyCount"></small>
+  <h2 id="storyTitle"></h2>
+  <p id="storyText" aria-live="polite"></p>
+  <div class="pageActions">
+   <button id="storyPrev" aria-label="Page précédente">←</button>
+   <button id="listenStory">Écouter</button>
+   <button class="primary" id="storyNext">Suite</button>
+  </div>
  </div>
 </section>
 <section id="book" hidden aria-labelledby="chapter">
  <div class="paper">
   <small id="status"></small>
-  <h2 id="chapter">Le panier de Merveille</h2>
+  <h2 id="chapter">La part du pont</h2>
   <p id="goal"></p>
   <div id="summary"></div>
   <section id="sideStory" hidden>
@@ -64,7 +68,10 @@
    <button id="follow" class="primary">Suivre la quête</button>
    <button id="resume">Reprendre</button>
    <button id="changeLook">Changer de personnage</button>
-   <button id="adjust">Ajuster les indices</button>
+   <button id="readIntro">Relire le prologue</button>
+   <button id="readEnding" hidden>Relire la fin</button>
+   <button id="readChime" hidden>Relire l’épilogue</button>
+   <button id="adjust">Afficher les indices</button>
   </div>
  </div>
 </section>
@@ -100,13 +107,13 @@
   <div>
    <strong id="utterance"></strong>
    <span id="gloss" hidden></span>
-   <button id="reveal">Traduire</button>
+   <button id="reveal">Indice</button>
    <button id="writeMode">Écrire</button>
    <p id="feedback" role="status"></p>
   </div>
   <div id="replies"></div>
   <form id="written" hidden>
-   <input id="answer" aria-label="Ta réponse en lingala" placeholder="En lingala…" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" required>
+   <input id="answer" aria-label="Ta réponse en français" placeholder="Ta réponse…" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" required>
    <button class="primary" type="submit">Dire</button>
   </form>
  </div>
@@ -115,10 +122,8 @@
   <div>
    <div id="lineInfo"><strong id="speaker"></strong> <span id="counter"></span></div>
    <p id="caption" aria-live="polite"></p>
-   <p id="meaning" hidden></p>
    <p id="hint" role="status" hidden></p>
   </div>
-  <button id="translate" aria-controls="meaning">Traduire</button>
   <button id="next" class="primary">Suivante</button>
  </div>
 </section>

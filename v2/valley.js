@@ -49,13 +49,13 @@ function landmark(model, name, x, z, degrees, description, scene) {
   return { model, name, x, z, yaw, door, forecourt, description, scene, r:building?8.3:2.35 }
 }
 
-// Les noms décrivent le paysage. Les dialogues sont des extraits de démonstration.
+// Les noms décrivent le paysage. Les clés de scène restent les mêmes dans toutes les langues.
 export const sites = [
   landmark('Home', 'Le verger', -25, 39, 141, 'La maison à colombages et aux volets verts, au bout du chemin des pommiers.'),
-  landmark('Porch', 'La treille', -57, 8, 73, 'Des grappes de glycine sous la grande verrière du coteau.', 'lin-saludos'),
-  landmark('Market', 'Les halles', 32, 17, -48, 'Les stores rayés se voient depuis le pont du sud.', 'lin-preguntas'),
+  landmark('Porch', 'La treille', -57, 8, 73, 'Des grappes de glycine sous la grande verrière du coteau.', 'treille'),
+  landmark('Market', 'Les halles', 32, 17, -48, 'Les stores rayés se voient depuis le pont du sud.', 'halles'),
   landmark('Shop', 'Les bruyères', -34, -35, 18, 'Sous le toit prune, entre les grands pins, le vendeur de la boutique t’accueille.'),
-  landmark('Cafe', 'Les terrasses', 64, 39, -123, 'Les parasols du café surplombent les prés, au bout du chemin.', 'lin-linga'),
+  landmark('Cafe', 'Les terrasses', 64, 39, -123, 'Les parasols du café surplombent les prés, au bout du chemin.', 'terrasses'),
   landmark('School', 'Le beffroi', 57, -38, -30, 'L’horloge domine la vallée depuis la rive est.'),
   landmark('Fountain', 'La source', -67, -39, 45, 'Une sculpture de bronze dans une clairière à l’écart du village.'),
   square

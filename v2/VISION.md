@@ -105,7 +105,7 @@ Chaque habitant a son caractère et sa propre histoire avec toi. L’un te recon
 
 Les habitants se souviennent de tes **choix volontaires**. Une faute de langue, une demande de traduction, un dialogue interrompu ou du temps passé hors du jeu ne comptent jamais comme un mauvais comportement. Dire non peut être une très bonne décision.
 
-Dans la première quête, tu peux décliner la demande de Merveille. « Te, matondo » signifie « Non, merci ». « Nalingi te » signifie « Je ne veux pas ». Merveille, qui comptait sur toi, peut prendre cette deuxième réponse un peu sèchement. C’est sa réaction dans cette situation précise. Lors de la prochaine rencontre, tu retrouves la trace de cet échange. Tu peux t’excuser ou accepter de l’aider. Après la livraison, Junior te reconnaît aux halles et Merveille se souvient du chemin parcouru.
+Dans la première quête, tu peux décliner la demande de Merveille. Tu peux lui dire « Non, merci » ou « Je ne veux pas ». Merveille, qui comptait sur toi, peut prendre cette deuxième réponse un peu sèchement. C’est sa réaction dans cette situation précise. Lors de la prochaine rencontre, tu retrouves la trace de cet échange. Tu peux t’excuser ou accepter de l’aider. Après la livraison, Junior te reconnaît aux halles et Merveille se souvient du chemin parcouru.
 
 ### Piste narrative — Le banquier et le gage
 

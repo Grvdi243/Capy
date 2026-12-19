@@ -352,7 +352,7 @@ export function indoorActors({scene,obstacles,counterZ},site){
   if(basket)basket.visible=(!conversation||conversation.exchange)&&(counter?quest==='done':quest==='hello'||quest==='basket')
   for(const person of people){
    const {who,root}=person
-   const alone=conversation?.exchange||(!conversation&&(
+   const alone=(conversation?.exchange&&site.model!=='Cafe')||(!conversation&&(
     site.model==='Porch'&&quest!=='observe'||site.model==='Market'&&['market','news','done'].includes(quest)))
    root.visible=shop||!alone||who===(site.model==='Porch'?'abi':'mbayo')
    person.pose(time,conversation?.speaking===who,reduced,alone,conversation?.mood)

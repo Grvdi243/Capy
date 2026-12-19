@@ -23,7 +23,7 @@ async function fullscreen(){
 }
 $('full').onclick=$('landscape').onclick=fullscreen
 
-export async function startVillage({enter,paused,update,listening,preview,enterLabel,progress}){
+export async function startVillage({enter,paused,update,listening,preview,enterLabel,progress,story,tell}){
  const canvas=$('view')
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
@@ -116,6 +116,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   $('roomName').textContent=roomTitles[site.model]
   $('world').classList.add('indoor')
   $('exit').focus({preventScroll:true})
+  if(site.model==='Shop'&&progress().bell==='told')tell('chime')
  }
  function exitRoom(){
   if(!room)return
@@ -132,7 +133,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   if(near<0)return
   reset()
   if(!room&&!sites[near].scene&&roomTitles[sites[near].model])return openDoor()
-  if(!room||room.people.occupied)enter(near,true,who,!!room)
+  if(!room||room.people.occupied||['Home','School'].includes(sites[near].model))enter(near,true,who,!!room)
  }
  $('door').onclick=openDoor
  $('exit').onclick=exitRoom
@@ -147,7 +148,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  window.addEventListener('blur',reset)
  document.addEventListener('visibilitychange',reset)
  window.addEventListener('keydown',e=>{
-  if(paused()||preview().open||listening()||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+  if(paused()||preview().open||listening()||story()||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.code==='KeyM'&&!room)$('plan').click()
   if(e.code==='KeyF'&&!room)openDoor()
   if(e.code==='Space'){e.preventDefault();hop()}
@@ -203,6 +204,30 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   sun.target.position.set(px,y,pz)
   sun.position.set(px-16,y+26,pz+12)
  }
+ // Plans fixes du carnet, indépendants du déplacement et de la sauvegarde.
+ function frameStory(shot){
+  const site=sites.find(s=>s.model.toLowerCase()===shot)
+  hero.visible=false
+  if(site){
+   const {x,z,yaw}=site,y=floor(x,z),s=Math.sin(yaw),c=Math.cos(yaw)
+   const tower=shot==='school'
+   const distance=tower?24:19
+   const side=shot==='home'?4:-3
+   camera.position.set(x+s*distance+c*side,y+(tower?10:6.5),z+c*distance-s*side)
+   camera.lookAt(x,y+(tower?3:1.55),z)
+   actors.update(site,time,reduce.matches,null,progress().stage)
+   lighting(x,y,z)
+   clearSight(new T.Vector3(x,y,z),camera.position)
+  }else{
+   const bridge=shot==='bridge'
+   camera.position.set(bridge?-.5:8,bridge?3.5:13,bridge?17:38)
+   const target=bridge?new T.Vector3(8,.42,24):new T.Vector3(-6,1,1)
+   camera.lookAt(target)
+   lighting(target.x,target.y,target.z)
+   clearSight(target,camera.position)
+  }
+  renderer.render(scene,camera)
+ }
  function frame(now){
   const dt=Math.min(.05,(now-last)/1000)
   last=now
@@ -213,6 +238,15 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   if(look!==selection.look){
    look=selection.look
    traveler.select(look)
+  }
+  const page=story()
+  if(page){
+   reset()
+   if(page[2]){
+    fill.visible=false
+    frameStory(page[2])
+    return
+   }
   }
   const breath=reduce.matches?0:Math.sin(time*3)*.016
   fill.visible=selection.open
@@ -300,7 +334,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    camera.position.set(x,3.98,pos.z+5.9)
    camera.lookAt(x*.88,1.05,pos.z-1.6)
    room.people.clearSight(pos,camera.position)
-   $('enter').hidden=!room.people.occupied
+   $('enter').hidden=!room.people.occupied&&!['Home','School'].includes(sites[near].model)
    const label=sites[near].model==='Shop'?'Parler au vendeur':enterLabel(near)
    if($('enter').textContent!==label)$('enter').textContent=label
    renderer.render(room.scene,camera)

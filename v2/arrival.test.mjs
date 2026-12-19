@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync} from 'node:fs'
-import {phraseUrl} from '../js/voice.js'
-import {clue,coins,looks,proceed,questLines,restore,reward,steps,guidance,probes,remember,memory} from './arrival.js'
-import {stages} from './conversations.js'
+import {clue,coins,looks,proceed,restore,reward,steps,recognizedText,remember,memory,finishChapter,followBell} from './arrival.js'
+import {stages,dialogue} from './conversations.js'
+import {pages} from './story.js'
+import {lines as fr} from './fr.js'
 import {createTraveler} from './traveler.js'
 
 test('les trois personnages gardent une pose valide au repos, en marche et en saut',()=>{
@@ -25,36 +25,33 @@ test('les trois personnages gardent une pose valide au repos, en marche et en sa
 
 test('le parcours ne se valide ni par visite ni dans le désordre',()=>{
  assert.equal(proceed('observe','Market','observe'),'observe')
- assert.equal(proceed('observe','Porch','Mbote'),'observe')
+ assert.equal(proceed('observe','Porch','helloBack'),'observe')
  assert.equal(proceed('observe','Porch','observe'),'hello')
- assert.equal(proceed('hello','Porch','Tikala malamu'),'hello')
- assert.match(clue('hello','Tikala malamu'),/Au revoir/)
- assert.equal(proceed('market','Porch','Mbote na yo'),'market')
- assert.equal(proceed('news','Market','Mbote na yo'),'news')
+ assert.equal(proceed('hello','Porch','farewellNow'),'hello')
+ assert.match(clue('hello','farewellNow'),/Au revoir/)
+ assert.equal(proceed('market','Porch','deliver'),'market')
+ assert.equal(proceed('news','Market','deliver'),'news')
 })
-test('les repères adaptent chaque indice et laissent les anciennes sauvegardes lisibles',()=>{
- const known=probes.map(p=>p.phrase.t)
- assert.deepEqual(guidance(0,known),{hello:true,market:false,news:false})
- assert.deepEqual(guidance(1,known),{hello:false,market:false,news:false})
- assert.deepEqual(guidance(1,[undefined,known[1]]),{hello:true,market:true,news:false})
- const aid=guidance(1,[known[0],undefined])
- assert.deepEqual(aid,{hello:false,market:false,news:true})
- const before={look:2,stage:'market'}
- assert.deepEqual(restore(before),before)
- assert.deepEqual(restore({...before,aid,answer:'texte'}),{...before,aid})
+test('les anciennes sauvegardes conservent leurs objets et leurs indices, jamais le texte saisi',()=>{
+ const old={look:2,stage:'done',chair:true,water:'given',reply:'polite',aid:{hello:true,market:false,news:true}}
+ assert.deepEqual(restore({...old,answer:'texte'}),old)
+ const current=restore({...old,ending:'constructor',bell:'heard'})
+ assert.deepEqual(current,old)
+ assert.equal(finishChapter(current,'shared').chair,true)
 })
-test('la saisie accepte les variantes relues sans changer le sens de la réponse',()=>{
- assert.equal(proceed('hello','Porch','  MBOTE  na yo ! '),'basket')
- assert.equal(proceed('market','Market','mbote.'),'news')
- assert.equal(proceed('news','Market',' Sango   te…'),'done')
- for(const t of ['Sango nini ?', 'Sango', '', 'Sango te puis autre chose'])
-  assert.equal(proceed('news','Market',t),'news')
+test('la saisie reconnaît les variantes françaises et les réponses incorrectes proposées',()=>{
+ assert.equal(recognizedText('hello','  BONJOUR  Merveille ! '),fr.helloBack)
+ assert.equal(recognizedText('market','Voici le panier.'),fr.deliver)
+ assert.equal(recognizedText('news'," C'est   moi…"),fr.me)
+ assert.equal(recognizedText('news','C’est Merveille'),fr.her)
+ for(const t of ['C’est moi ou toi ?', 'Je', '', 'C’est moi puis autre chose'])
+  assert.equal(recognizedText('news',t),undefined)
 })
 test('un seul chemin complet avec reprise à chaque étape et récompense unique',()=>{
  let stage='observe'
  for(const [site,action,next] of [
-  ['Porch','observe','hello'],['Porch','Mbote','basket'],['Porch','Prendre le panier','market'],
-  ['Market','Mbote na yo','news'],['Market','Sango te','done']
+  ['Porch','observe','hello'],['Porch','helloBack','basket'],['Porch','take','market'],
+  ['Market','deliver','news'],['Market','me','done']
  ]){
   assert.equal(coins(stage),0)
   stage=proceed(stage,site,action)
@@ -62,7 +59,7 @@ test('un seul chemin complet avec reprise à chaque étape et récompense unique
   for(const look of looks.keys())assert.deepEqual(restore({stage,look}),{stage,look})
  }
  assert.equal(coins(stage),reward)
- assert.equal(coins(proceed(stage,'Market','Sango te')),reward)
+ assert.equal(coins(proceed(stage,'Market','me')),reward)
 })
 test('une sauvegarde locale invalide ne donne aucun gain',()=>{
  for(const bad of [null,{}, {look:-1},{look:'0'},{look:3}])assert.equal(restore(bad),null)
@@ -71,7 +68,7 @@ test('une sauvegarde locale invalide ne donne aucun gain',()=>{
 })
 test('seule une décision de dialogue explicite laisse un souvenir à la Treille',()=>{
  const offered={look:0,stage:'basket'}
- for(const reply of ['Limbisa ngai','apology','',undefined,'Nalingi te'])
+ for(const reply of ['Pardon','apology','',undefined,'Non'])
   assert.equal(remember(offered,'Porch',reply),offered)
  assert.equal(remember(offered,'Market','direct'),offered)
  const hello={look:1,stage:'hello'}
@@ -79,14 +76,14 @@ test('seule une décision de dialogue explicite laisse un souvenir à la Treille
  assert.deepEqual(restore({...hello,reply:'direct'}),hello)
  assert.deepEqual(restore({...offered,reply:'n’importe quoi'}),offered)
  const polite=restore(remember(offered,'Porch','polite'))
- assert.equal(memory(polite,'Porch',true).line.t,'Kende malamu')
+ assert.equal(memory(polite,'Porch',true).line,fr.polite)
  assert.notEqual(memory(polite,'Porch').mood,'cool')
  assert.equal(memory(polite,'Market'),null)
- assert.equal(proceed(polite.stage,'Porch',steps.basket.action),'market')
+ assert.equal(proceed(polite.stage,'Porch',steps.basket.accept.id),'market')
 })
 test('les excuses apaisent Merveille et Junior ne connaît que la livraison',()=>{
  const refused=restore(remember({look:1,stage:'basket'},'Porch','direct'))
- assert.equal(memory(refused,'Porch',true).line.t,'Ezali malamu te')
+ assert.equal(memory(refused,'Porch',true).line,fr.blunt)
  assert.equal(memory(refused,'Porch').mood,'cool')
  assert.equal(coins(refused.stage),0)
  const forgiven=restore(remember(refused,'Porch','apology'))
@@ -98,16 +95,44 @@ test('les excuses apaisent Merveille et Junior ne connaît que la livraison',()=
  assert.equal(remember(delivered,'Porch','direct'),delivered)
  assert.equal(coins(delivered.stage),reward)
 })
-test('chaque étape se joue avec les scènes, choix et voix de la démo',()=>{
+test('les choix proposés et leurs formulations écrites donnent les mêmes réponses',()=>{
  for(const [stage,step] of Object.entries(steps)){
   if(step.site)assert.ok(stages.some(s=>s.model===step.site))
   if(step.options){
-   assert.ok(step.options.some(t=>step.accepts.includes(t)))
-   for(const option of step.options)assert.ok(clue(stage,option).includes('«'))
+   assert.ok(step.options.includes(step.answer))
+   for(const option of step.options){
+    assert.equal(recognizedText(stage,option.t),option)
+    assert.ok(clue(stage,option.id).includes('«'))
+   }
   }
  }
- for(const {who,t,tr} of questLines){
-  assert.ok(t&&tr)
-  assert.ok(existsSync('public/'+phraseUrl('lingala',t,who)))
+})
+test('le carnet et les habitants gardent la trace de chaque fin sans révéler la cloche avant le beffroi',()=>{
+ const cafe=stages.find(s=>s.model==='Cafe')
+ const early={stage:'basket',look:1}
+ assert.equal(finishChapter(early,'shared'),early)
+ assert.equal(followBell(early,'school'),early)
+ assert.deepEqual(pages('intro').map(p=>p[1]),[fr.ad,fr.doubt,fr.bridge,fr.directions])
+ assert.equal(pages('school')[0][1],fr.schoolEarly)
+ for(const [ending,first,market,cup] of [
+  ['shared',fr.together,fr.rememberedShare,fr.cafeTogether],
+  ['passed',fr.passItOn,fr.rememberedBench,fr.cafeBench]
+ ]){
+  let p=restore(finishChapter({stage:'done',look:1,intro:true},ending))
+  assert.equal(p.ending,ending)
+  assert.equal(finishChapter(p,'shared'),p)
+  assert.equal(pages('ending',ending)[0][1],first)
+  assert.equal(memory(p,'Market').line,market)
+  assert.equal(dialogue(cafe,ending).lines.at(-2),cup)
+  assert.equal(pages('school',ending).at(-1)[1],fr.schoolNote)
+  assert.equal(followBell(p,'cafe'),p)
+  assert.equal(followBell(p,'chime'),p)
+  for(const [event,status] of [['school','read'],['cafe','told'],['chime','heard']]){
+   p=restore(followBell(p,event))
+   assert.equal(p.bell,status)
+   assert.equal(followBell(p,'school'),p)
+   assert.equal(dialogue(cafe,ending,p.bell).lines.at(-1),fr.belfrySeven)
+   assert.equal(coins(p.stage),reward)
+  }
  }
 })

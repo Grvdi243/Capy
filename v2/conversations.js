@@ -1,17 +1,29 @@
-import {COURSES} from '../js/lessons.js'
+import {lines as fr} from './fr.js'
 import {sites} from './valley.js'
 
-const course=COURSES.lingala
-export const cast=course.cast
-const scenes=new Map(course.lessons
- .filter(lesson=>lesson.verified&&lesson.scene?.verified)
- .map(lesson=>[lesson.id,lesson.scene]))
-export const dialogue=site=>scenes.get(site.scene)
+export const cast={abi:'Merveille',mbayo:'Junior'}
+const scenes={
+ treille:{where:'Sous les glycines, Junior se penche au-dessus d’une tarte encore chaude.',
+  lines:[fr.porchOne,fr.porchTwo,fr.porchThree,fr.porchFour,fr.porchFive]},
+ halles:{where:'En rangeant les pommes, Junior en glisse une sous le comptoir.',
+  lines:[fr.hallOne,fr.hallTwo,fr.hallThree,fr.hallFour,fr.hallFive]},
+ terrasses:{where:'Junior a fait servir deux cafés. Merveille passe devant sa table.',
+  lines:[fr.cafeOne,fr.cafeTwo,fr.cafeThree,fr.cafeFour,fr.cafeFive,fr.cafeSix]}
+}
+export function dialogue(site,ending,bell){
+ const scene=scenes[site.scene]
+ if(site.scene!=='terrasses'||!ending)return scene
+ const after=ending==='shared'?[fr.cafeTogether,fr.cafeSplit]:[fr.cafeBench,fr.cafeHand]
+ if(!bell)return {...scene,lines:[...scene.lines,...after]}
+ return {where:'Je pose le dessin de l’horloge entre les deux tasses.',lines:[
+  ...after,fr.cafeBell,fr.cafeSecret,fr.belfryTwo,fr.belfryThree,fr.belfryFour,fr.belfryFive,fr.belfrySix,fr.belfrySeven
+ ]}
+}
 
 // Dans le repère de la façade, +Z pointe vers le chemin.
 export const actors=[{who:'mbayo',x:-1.12},{who:'abi',x:1.12}]
 export const depth=4.05
-export const stages=sites.filter(dialogue)
+export const stages=sites.filter(site=>dialogue(site))
 export const stageObstacles=stages.flatMap(site=>{
  const s=Math.sin(site.yaw),c=Math.cos(site.yaw)
  const parts=actors.map(({x})=>({x,z:depth,r:.81}))
@@ -19,12 +31,5 @@ export const stageObstacles=stages.flatMap(site=>{
  return parts.map(({x,z,r})=>({x:site.forecourt.x+c*x+s*z,z:site.forecourt.z-s*x+c*z,r}))
 })
 
-const phrases=course.lessons.filter(l=>l.verified).flatMap(l=>[
- ...l.items,...(l.scene?.verified?l.scene.lines:[])
-])
-export function phrase(t){
- const entry=phrases.find(p=>p.t===t)
- if(!entry)throw new Error('Réplique à relire : '+t)
- return {t,tr:entry.tr}
-}
-export const choice=(t,next,action)=>({...phrase(t),next,action})
+
+export const choice=(line,next,action)=>({...line,next,action})

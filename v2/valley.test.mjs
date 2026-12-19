@@ -158,6 +158,6 @@ test('les conversations sont relues et chaque voix a un personnage sur place',()
     const {where,lines}=dialogue(site)
     assert.ok(where && lines.length)
     assert.deepEqual(new Set(lines.map(l=>l.who)),new Set(actors.map(a=>a.who)))
-    for(const line of lines)assert.ok(cast[line.who] && line.t && line.tr)
+    for(const line of lines)assert.ok(cast[line.who] && line.t && line.id)
   }
 })
