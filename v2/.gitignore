@@ -1,2 +1,5 @@
-# Modèles 3D bruts téléchargés de Higgsfield (lourds) : seuls les GLB allégés de public/modeles/ sont suivis.
+# Sources de travail locales. Suivre les scripts et les GLB allégés.
 Desgin/glb-bruts/
+*.blend
+*.blend[0-9]*
+Desgin/textures/brut/

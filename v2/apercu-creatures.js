@@ -2,16 +2,15 @@ import * as T from 'three'
 import {createCreature} from './creatures.js'
 import {createTraveler} from './traveler.js'
 import {character} from './habitants.js'
+import {mesurer} from './mesures.js'
+import {studioLight} from './lumiere.js'
 
 const canvas=document.querySelector('canvas'),tabs=[...document.querySelectorAll('nav button')]
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-3,3,1,-1,.1,30)
+mesurer(scene)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const light=new T.DirectionalLight(0xffedcd,2.1)
-light.position.set(-4,6,5)
-const rim=new T.DirectionalLight(0xffdfae,3)
-rim.position.set(1,2,-3)
-scene.add(light,rim,new T.HemisphereLight(0xfff8e9,0xffdbcd,1.66))
+studioLight(scene,renderer)
 
 const canvasShadow=document.createElement('canvas')
 canvasShadow.width=canvasShadow.height=128

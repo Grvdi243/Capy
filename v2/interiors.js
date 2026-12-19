@@ -33,7 +33,7 @@ export function buildInterior(model){
  scene.background=new T.Color(wall)
  const ground=new T.Mesh(floor,parquet)
  ground.receiveShadow=true
- const sun=new T.DirectionalLight(model==='Cafe'?0xffcdab:0xffeed0,1.98)
+ const sun=new T.DirectionalLight(model==='Cafe'?0xffcdab:0xffeed0,1.3)
  sun.position.set(-6,18,8)
  sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.1,far:41})
@@ -41,9 +41,9 @@ export function buildInterior(model){
  sun.shadow.mapSize.set(1024,1024)
  sun.shadow.bias=-.0003
  sun.shadow.normalBias=.018
- const fill=new T.DirectionalLight(0xffe9cb,.7)
- fill.position.set(6,4,3)
- scene.add(ground,sun,sun.target,fill,new T.HemisphereLight(0xfff9ea,0xffdbbb,1.72))
+ const rim=new T.DirectionalLight(0xffd69a,.8)
+ rim.position.set(5,3,-6)
+ scene.add(ground,sun,sun.target,rim,new T.HemisphereLight(0xfff9ea,0xffdbbb,1.15))
 
  // Les dimensions sont des largeurs totales, y compris pour les formes arrondies.
  const batches=new Map(),pivot=new T.Object3D()

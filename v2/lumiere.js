@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
 import {terrain,river,floor,onBridge} from './valley.js'
 
 function paint(width,height,draw){
@@ -88,24 +89,61 @@ export function contactShade(scene,size=1){
  return patch
 }
 
+// Une seule préparation par contexte WebGL. Les pièces réutilisent la texture
+// de la vallée et gardent leurs propres sources et leur propre ombre portée.
+export function film(scene,renderer){
+ renderer.outputColorSpace=T.SRGBColorSpace
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.toneMappingExposure=1.08
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=T.PCFSoftShadowMap
+ const room=new RoomEnvironment()
+ const generator=new T.PMREMGenerator(renderer)
+ try{
+  scene.environment=generator.fromScene(room,.04).texture
+  scene.environmentIntensity=.35
+ }finally{
+  room.dispose()
+  generator.dispose()
+ }
+}
+
+export function studioLight(scene,renderer){
+ film(scene,renderer)
+ const key=new T.DirectionalLight(0xffe6c6,1.3)
+ key.position.set(-2.4,8,4)
+ key.castShadow=true
+ Object.assign(key.shadow.camera,{left:-3.6,right:3.6,top:2.8,bottom:-2.8,near:.5,far:16})
+ key.shadow.camera.updateProjectionMatrix()
+ key.shadow.mapSize.set(256,256)
+ key.shadow.normalBias=.007
+ key.shadow.bias=-.0003
+ const rim=new T.DirectionalLight(0xffd69a,.8)
+ rim.position.set(2,2,-4)
+ const floor=new T.Mesh(new T.PlaneGeometry(10,8).rotateX(-Math.PI/2),
+  new T.ShadowMaterial({opacity:.11,color:0x653d27,depthWrite:false}))
+ floor.receiveShadow=true
+ scene.add(key,rim,floor,new T.HemisphereLight(0xfff7e9,0xffd7b4,.65))
+}
+
 export function afternoon(scene,renderer){
+ film(scene,renderer)
  scene.background=horizon()
  scene.fog=new T.FogExp2(0xfdeac6,.0145)
- scene.add(new T.HemisphereLight(0xfff8f2,0xf1ba9c,1.46))
- const bounce=new T.DirectionalLight(0xffeed6,.95)
- bounce.position.set(-6,2,-3)
- scene.add(bounce)
- const sun=new T.DirectionalLight(0xffe4ae,2.26)
+ // Les décors Lambert ont besoin de lumière diffuse même en présence du PMREM.
+ scene.add(new T.HemisphereLight(0xfff9f5,0xe9c9b9,1.26))
+ const rim=new T.DirectionalLight(0xffd29b,.8)
+ rim.position.set(4,2,-5)
+ scene.add(rim)
+ const sun=new T.DirectionalLight(0xffe4b7,1.3)
  sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:80})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.mapSize.set(1536,1536)
  sun.shadow.bias=-.00035
  sun.shadow.normalBias=.027
- renderer.shadowMap.enabled=true
- renderer.shadowMap.type=T.PCFSoftShadowMap
  scene.add(sun,sun.target)
- const fill=new T.DirectionalLight(0xfff0df,1.08)
+ const fill=new T.DirectionalLight(0xfff0df,.62)
  fill.position.set(6,4,5)
  scene.add(fill)
  return {sun,fill}

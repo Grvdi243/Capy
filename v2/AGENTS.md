@@ -2,6 +2,14 @@
 
 Glady a gelé la V1. La branche locale `capy-v2` part de `3a95fcf`. Tous les changements V2, y compris les tests, les ressources nouvelles et la configuration, restent dans `v2/`. Ne modifier ni l’accueil existant ni le prototype de `design/`. Ne pas déployer sur la V1.
 
+## Rendu de la vallée
+
+Suivre [le brief de rendu](Desgin/Ref/PROMPT-CODEX.md). Chaque étape a son commit local et sa planche dans `Desgin/comparaisons/`. Attendre la validation de Glady avant de poursuivre. La [première comparaison](Desgin/comparaisons/01-lumiere.jpg) garde les modèles existants.
+
+- `lumiere.js` applique ACES, une exposition de 1,08 et la sortie sRGB. La vallée et les intérieurs partagent la texture PMREM de RoomEnvironment à 0,35. Soleil à 1,3, contour à 0,8 et une seule source d’ombres PCF douces par scène. La galerie a son propre contexte WebGL et un sol transparent qui reçoit les ombres.
+- En développement, ajouter `?mesures=1` au jeu ou à la galerie. Lire `canvas.dataset.rendu` sur le canevas WebGL pour relever les appels et triangles de la passe principale, hors ombres. Comparer à cadrage et résolution constants. Ces compteurs ne mesurent pas la durée d’une image.
+- Prochaine étape prévue avec Blender 4.5, Néo seul. Les scripts de `tools/personnages/` puis `tools/creatures/` devront projeter les vues de `Desgin/decoupes/` sur les UV et cuire la couleur dans Cycles à 1024 px. Garder la lumière dynamique sur les personnages et cuire aussi la lumière pour le décor fixe. Conserver les sources Blender et `Desgin/glb-bruts/` hors Git. Livrer les GLB allégés dans `public/modeles/` avec le repli existant.
+
 ## Documentation du projet
 
 Le [sommaire illustré](documentation/README.md) relie trois dossiers. Mettre à jour [le parcours](documentation/01-parcours/README.md) pour les changements de direction, [les références](documentation/02-recherches-et-inspirations/README.md) pour les sources et hypothèses, [la présentation](documentation/03-presentation-du-jeu/README.md) pour les fonctions jouables. La [fiche des cinq essais](documentation/03-presentation-du-jeu/essais.md) distingue les vérifications simulées des retours de joueurs. Ne jamais déposer de journal individuel réel dans le dépôt.

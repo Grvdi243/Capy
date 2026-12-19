@@ -4,6 +4,7 @@ import {afternoon,fireflies,contactShade} from './lumiere.js'
 import {createCreature} from './creatures.js'
 import {beside} from './promenade.js'
 import {installMarket} from './marche.js'
+import {mesurer} from './mesures.js'
 import {wildlife} from './faune.js'
 import {createActors,indoorActors,createMaker} from './actors.js'
 import {buildInterior,entranceZ,insideRoom} from './interiors.js'
@@ -32,6 +33,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const canvas=$('view')
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
+ mesurer(scene)
  const {sun,fill}=afternoon(scene,renderer)
  const glow=fireflies(scene)
  const [{obstacles,ground,animate,clearSight},market]=await Promise.all([buildWorld(scene),installMarket(scene,$('greeting'))])
@@ -97,6 +99,9 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   const site=sites[near]
   if(!rooms.has(site)){
    const interior=buildInterior(site.model)
+   interior.scene.environment=scene.environment
+   interior.scene.environmentIntensity=scene.environmentIntensity
+   mesurer(interior.scene)
    interior.people=indoorActors(interior,site)
    rooms.set(site,interior)
   }
