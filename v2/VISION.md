@@ -97,6 +97,28 @@ Si tu reviens avec du fil bleu, la couturière le pose contre la toile et te mon
 
 Cette histoire illustre le ton recherché. Elle laisse libres les rôles définitifs de la place, des halles et des habitants.
 
+## Les habitants se souviennent de toi
+
+Chaque habitant a son caractère et sa propre histoire avec toi. L’un te reconnaît parce que tu l’as dépanné, une autre hésite à te confier quelque chose après une promesse oubliée. Au détour d’une rue, un geste, une réplique ou une nouvelle demande peut rappeler cette histoire commune. Tu peux aussi revenir sur une décision, présenter des excuses et regagner la confiance de quelqu’un.
+
+Les habitants se souviennent de tes **choix volontaires**. Une faute de langue, une demande de traduction, un dialogue interrompu ou du temps passé hors du jeu ne comptent jamais comme un mauvais comportement. Dire non peut être une très bonne décision.
+
+Dans la première quête, tu peux décliner la demande de Merveille. « Te, matondo » signifie « Non, merci ». « Nalingi te » signifie « Je ne veux pas ». Merveille, qui comptait sur toi, peut prendre cette deuxième réponse un peu sèchement. C’est sa réaction dans cette situation précise. Lors de la prochaine rencontre, tu retrouves la trace de cet échange. Tu peux t’excuser ou accepter de l’aider. Après la livraison, Junior te reconnaît aux halles et Merveille se souvient du chemin parcouru.
+
+### Piste narrative — Le banquier et le gage
+
+Le banquier du village est aimable tant que tu ne poses pas trop de questions. Il te propose des pièces pour aménager ta maison. Au moment de signer, il désigne le fauteuil que tu viens de restaurer. Il voudrait le garder en gage. Dans une version plus avancée de l’histoire, il pourrait même convoiter ta maison.
+
+Pour comprendre ce que tu risques, tu peux demander ce qu’il compte garder et à quelles conditions il te le rendrait. Tu peux aussi lui dire « Je n’ai pas compris », « Je ne suis pas d’accord » ou « Non, merci ». À ton retour, il pourrait te reconnaître comme la personne qui a repéré sa petite clause. La scène permet de travailler la négation, la méfiance, la négociation et le refus. Toute mise en gage dans le jeu devrait être comprise et confirmée explicitement par le joueur.
+
+### Piste narrative — Le compagnon disparu
+
+Après l’adoption, une enquête pourrait commencer pendant ton absence. Avec ton accord, une notification de Capy te préviendrait qu’un habitant a vu quelqu’un emmener ton compagnon. La même nouvelle t’attendrait au village si tu préfères jouer sans notifications.
+
+Sur place, tu interroges les témoins. Un commerçant dit ne rien avoir vu. Une voisine affirme que l’animal n’a pas traversé le pont. Quelqu’un ment peut-être. Tu compares leurs versions, tu élimines des pistes et tu découvres où ton compagnon est retenu pour aller le libérer. Comprendre ce qui **ne s’est pas passé** devient aussi utile que comprendre ce qui s’est passé.
+
+L’enquête attend ton retour. Tu peux retrouver ton animal quel que soit ton délai de connexion. Le banquier, le gage, l’enlèvement et les notifications restent des propositions pour de futures histoires.
+
 ## Avoir une vie à soi
 
 Tu incarnes le personnage que tu as choisi. Tu as besoin de manger, de boire et de dormir. Tu as une maison où rentrer et que tu peux aménager à ton goût. Les pièces gagnées en réussissant des quêtes te permettent d’acheter de quoi vivre, de quoi décorer ton intérieur et de quoi prendre soin de ton animal.

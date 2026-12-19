@@ -1,4 +1,4 @@
-import {steps,looks,coins,saveKey,restore,proceed,clue,probes,guidance} from './arrival.js'
+import {steps,looks,coins,saveKey,restore,proceed,clue,probes,guidance,memory,replies,remember} from './arrival.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill,square} from './valley.js'
 import {actors,cast,dialogue} from './conversations.js'
@@ -39,7 +39,9 @@ function journal(){
  $('objective').textContent=step.site?'Ma quête':'Carnet'
  $('purse').textContent=count
  $('status').textContent=step.site?'Quête principale · '+(step.site==='Porch'?'1':'2')+' / 2':'Quête terminée'
- $('goal').textContent=step.goal
+ $('goal').textContent=stage==='basket'&&progress.reply
+  ?memory(progress,'Porch').goal+' Tu peux revenir à la Treille pour lui apporter ton aide.'
+  :step.goal
  $('summary').textContent=(step.site==='Market'?'Panier de Merveille  ·  ':'')+count+' pièce'+(count===1?'':'s')
  $('follow').hidden=!step.site
  $('adjust').hidden=!step.site
@@ -254,6 +256,7 @@ function visit(i){
  }
  if(visited&&dist<2.5){
   if(i===goalIndex())action('Continuer la quête',()=>enter(i),true)
+  else if(memory(progress,sites[i].model))action('Parler à '+(sites[i].model==='Porch'?'Merveille':'Junior'),()=>enter(i))
   if(dialogue(sites[i]))action('Écouter la conversation',()=>enter(i,false),i!==goalIndex())
   action('Continuer à explorer',closeMap)
  }
@@ -261,6 +264,8 @@ function visit(i){
 
 function enterLabel(i){
  if(i===goalIndex())return (progress.stage==='observe'?'Écouter · ':'Parler · ')+sites[i].name
+ if(progress.stage==='done'&&sites[i].model==='Porch')return 'Parler à Merveille'
+ if(progress.stage==='done'&&sites[i].model==='Market')return 'Parler à Junior'
  return (dialogue(sites[i])?'Écouter · ':'')+sites[i].name
 }
 function enter(i,quest=true){
@@ -286,7 +291,8 @@ function enter(i,quest=true){
  }
  const mission=quest&&i===goalIndex()
  conversation={site,lines:scene.lines,index:0,buttons,speaking:null,mission}
- if(mission&&progress.stage!=='observe')exchange()
+ if(quest&&progress.stage==='done'&&memory(progress,site.model))exchange('reunion')
+ else if(mission&&progress.stage!=='observe')exchange()
  else show(0)
 }
 function updateButtons(){
@@ -359,10 +365,34 @@ function advance(answer,written=false){
  }else exchange()
 }
 
-function exchange(){
+function replyButton(label,fn,primary=false,translation=''){
+ const b=document.createElement('button')
+ b.textContent=label
+ if(primary)b.className='primary'
+ if(translation){
+  const meaning=document.createElement('span')
+  meaning.textContent=translation
+  b.append(meaning)
+ }
+ b.onclick=()=>{stop();fn()}
+ $('replies').append(b)
+}
+function chooseReply(key){
+ const {t,tr}=replies[key]
+ replyButton(t,()=>{
+  progress=remember(progress,conversation.site.model,key)
+  save()
+  journal()
+  exchange('reaction')
+ },false,tr)
+}
+function exchange(mode='quest'){
  stop()
  conversation.exchange=true
- const step=steps[progress.stage]
+ const stage=progress.stage
+ const recollection=mode==='reunion'||stage==='basket'?memory(progress,conversation.site.model,mode==='reaction'):null
+ const step=recollection??steps[stage]
+ conversation.mood=step.mood
  conversation.lines=step.line?[step.line]:[]
  conversation.index=0
  conversation.heard=false
@@ -371,7 +401,7 @@ function exchange(){
  $('exchange').hidden=false
  $('feedback').textContent=''
  $('utterance').textContent=step.line?step.line.t:'Le panier de Merveille'
- const guided=step.options&&progress.aid?.[progress.stage]
+ const guided=mode==='reaction'||(step.options&&progress.aid?.[stage])
  $('gloss').hidden=!guided
  $('gloss').textContent=step.line?.tr??''
  $('reveal').hidden=!step.line
@@ -380,16 +410,26 @@ function exchange(){
  setWriting(false)
  $('replies').replaceChildren()
  updateButtons()
- for(const answer of step.options??[step.action??'Reprendre ma route']){
-  const b=document.createElement('button')
-  b.textContent=answer
-  if(!step.options)b.className='primary'
-  b.onclick=()=>{
-   stop()
-   if(progress.stage==='done')leave()
-   else advance(answer)
-  }
-  $('replies').append(b)
+ if(mode==='reunion'){
+  replyButton('Réécouter la scène',()=>enter(current,false))
+  replyButton('Repartir',leave,true)
+ }else if(mode==='decline'){
+  $('context').textContent='Comment veux-tu refuser ? Tu pourras changer d’avis plus tard.'
+  $('utterance').textContent='Dire non'
+  $('feedback').textContent='« Te » exprime ici la négation.'
+  chooseReply('polite')
+  chooseReply('direct')
+  replyButton('Retour',()=>exchange())
+ }else if(stage==='basket'){
+  const take=steps.basket.action
+  if(mode==='reaction')replyButton('Repartir',leave,true)
+  else replyButton(take,()=>advance(take),true)
+  if(!progress.reply)replyButton('Refuser…',()=>exchange('decline'))
+  if(progress.reply==='direct')chooseReply('apology')
+ }else if(stage==='done'){
+  replyButton('Reprendre ma route',leave,true)
+ }else{
+  for(const answer of step.options)replyButton(answer,()=>advance(answer))
  }
  const focus=conversation.buttons[step.line?.who]??$('replies').firstElementChild
  focus.focus({preventScroll:true})

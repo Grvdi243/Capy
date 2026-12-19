@@ -33,7 +33,7 @@ function character(parent,{who,x}){
  const facing=junior?1:-1
  const torso=group(root,0,.76,0)
  const head=group(torso,0,.77,0)
- const eyes=[],arms=[]
+ const eyes=[],arms=[],features=[]
  for(const side of [-1,1]){
   piece(root,ball,ink,side*.14,.095,.044,.126,.094,.185)
   piece(root,drum,junior?0x334156:skin,side*.14,.44,0,.107,.63,.11)
@@ -64,8 +64,9 @@ function character(parent,{who,x}){
   eye.rotation.y=.4*side
   piece(eye,ball,ink,0,0,0,.034,.054,.022)
   piece(eye,ball,cream,.008,.018,.02,.01,.012,.007)
-  piece(head,ball,ink,side*.152,.196,.293,.074,.018,.02).rotation.z=side*.09
-  piece(head,ball,ink,side*.063,-.052,.309,.031,.011,.014).rotation.z=side*.49
+  const brow=piece(head,ball,ink,side*.152,.196,.293,.074,.018,.02)
+  const corner=piece(head,ball,ink,side*.063,-.052,.309,.031,.011,.014)
+  features.push({side,brow,corner})
   eyes.push(eye)
  }
  const mouth=piece(head,ball,ink,0,-.061,.312,.074,.014,.017)
@@ -78,8 +79,15 @@ function character(parent,{who,x}){
   piece(head,ball,ink,0,.663,-.179,.327,.258,.304)
   piece(head,ball,gold,.206,.523,.047,.118,.066,.06).rotation.z=.58
  }
- function pose(time,speaking,reduced,solo){
+ function pose(time,speaking,reduced,solo,mood){
   root.rotation.y=facing*(solo ? .35 : .84)
+  const cool=mood==='cool',warm=mood==='warm'
+  for(const {side,brow,corner} of features){
+   brow.rotation.z=side*(cool ? .4 : warm ? -.1 : .09)
+   brow.position.y=cool ? .18 : .196
+   corner.rotation.z=side*(cool ? -.54 : warm ? .76 : .49)
+   corner.position.y=cool ? -.072 : warm ? -.043 : -.052
+  }
   const t=time+(junior?0:1.75)
   const beat=reduced?0:Math.sin(t*3)
   const talk=speaking&&!reduced
@@ -88,8 +96,9 @@ function character(parent,{who,x}){
   head.rotation.y=facing*(talk?-.14:.07)
   mouth.scale.y=talk ? .019+.045*Math.abs(Math.sin(t*13)) : .014
   for(const eye of eyes)eye.scale.y=!reduced&&t%4.8<.12 ? .09 : 1
-  arms[0].rotation.x=-.13-(talk ? .43+.24*beat : 0)
-  arms[1].rotation.x=-.08-(talk ? .78-.2*beat : 0)
+  arms[0].rotation.x=-.13-(talk&&!cool ? .43+.24*beat : 0)
+  arms[1].rotation.x=warm ? -2.74+.12*beat : -.08-(talk ? .78-.2*beat : 0)
+  arms[1].rotation.z=warm ? .75+.18*beat : .16
  }
  return {who,pose,root}
 }
@@ -155,7 +164,7 @@ export function createActors(scene){
   }
   for(const actor of pair){
    actor.root.visible=!!replay||!(actor.who==='mbayo'?departed:delivering)
-   actor.pose(time,conversation?.speaking===actor.who,reduced,!replay&&(departed||delivering))
+   actor.pose(time,conversation?.speaking===actor.who,reduced,!replay&&(departed||delivering),conversation?.mood)
   }
  }
  function frame(camera,buttons){

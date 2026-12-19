@@ -54,11 +54,65 @@ export const steps={
   line:line('mbayo','Matondo mingi')
  }
 }
-export const questLines=Object.values(steps).map(s=>s.line).filter(Boolean)
+
+// Seule une décision explicite à la Treille peut changer ce souvenir.
+const expression=(id,t)=>COURSES.lingala.lessons.find(l=>l.id===id&&l.verified).items.find(i=>i.t===t)
+export const replies={
+ polite:expression('lin-te','Te, matondo'),
+ direct:expression('lin-linga','Nalingi te'),
+ apology:item('Limbisa ngai')
+}
+const reactions={
+ farewell:line('abi','Kende malamu'),
+ displeased:{who:'abi',...expression('lin-te','Ezali malamu te')},
+ thanks:line('abi','Matondo mingi'),
+ welcome:line('mbayo','Mbote na yo')
+}
+export function remember(progress,site,reply){
+ if(progress.stage!=='basket'||site!=='Porch')return progress
+ if(!progress.reply&&(reply==='polite'||reply==='direct'))return {...progress,reply}
+ if(progress.reply==='direct'&&reply==='apology')return {...progress,reply}
+ return progress
+}
+export function memory({stage,reply},site,immediate=false){
+ if(stage==='done'&&site==='Market')return {
+  goal:'Junior te reconnaît. Il te montre le panier que tu lui as rapporté et te salue de loin.',
+  line:reactions.welcome,mood:'warm'
+ }
+ if(site!=='Porch')return null
+ if(stage==='done')return {
+  goal:reply==='apology'?'Merveille se souvient de tes excuses et du panier livré. Elle te remercie avec un sourire.':
+   reply?'Merveille se souvient que tu as changé d’avis pour l’aider. Junior lui a bien confirmé la livraison.':
+    'Junior a raconté à Merveille comment tu lui as rapporté son panier. Elle tient à te remercier.',
+  line:reactions.thanks,mood:'warm'
+ }
+ if(stage!=='basket')return null
+ switch(reply){
+  case 'polite':return {
+   goal:immediate?'Merveille accepte ton refus. Elle met le panier de côté et te dit au revoir.':
+    'Merveille se souvient que tu as décliné sa demande. Elle te montre le panier, toujours à la même place.',
+   line:immediate?reactions.farewell:steps.hello.line
+  }
+  case 'direct':return {
+   goal:immediate?'Merveille a trouvé ta réponse un peu sèche. Elle fronce les sourcils.':
+    'Merveille se rappelle ton « Nalingi te ». Elle te salue avec réserve.',
+   line:immediate?reactions.displeased:steps.hello.line,mood:'cool'
+  }
+  case 'apology':return {
+   goal:immediate?'Merveille accepte tes excuses. Elle te remercie. Le panier peut attendre.':
+    'Merveille se souvient que tu as pris le temps de t’excuser. Elle te sourit en te voyant revenir.',
+   line:immediate?reactions.thanks:steps.hello.line,mood:'warm'
+  }
+  default:return null
+ }
+}
+export const questLines=[...Object.values(steps).map(s=>s.line).filter(Boolean),...Object.values(reactions)]
 export function restore(save){
  if(!Number.isInteger(save?.look)||!looks[save.look])return null
  const known=typeof save.stage==='string'&&Object.hasOwn(steps,save.stage)
  const result={look:save.look,stage:known?save.stage:'observe'}
+ if(!['observe','hello'].includes(result.stage)&&typeof save.reply==='string'&&Object.hasOwn(replies,save.reply))
+  result.reply=save.reply
  if(save.aid)result.aid={hello:!!save.aid.hello,market:!!save.aid.market,news:!!save.aid.news}
  return result
 }

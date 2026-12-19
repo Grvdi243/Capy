@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {phraseUrl} from '../js/voice.js'
-import {clue,coins,looks,proceed,questLines,restore,reward,steps,guidance,probes} from './arrival.js'
+import {clue,coins,looks,proceed,questLines,restore,reward,steps,guidance,probes,remember,memory} from './arrival.js'
 import {stages} from './conversations.js'
 import {createTraveler} from './traveler.js'
 
@@ -68,6 +68,35 @@ test('une sauvegarde locale invalide ne donne aucun gain',()=>{
  for(const bad of [null,{}, {look:-1},{look:'0'},{look:3}])assert.equal(restore(bad),null)
  assert.deepEqual(restore({look:0,stage:'constructor'}),{look:0,stage:'observe'})
  assert.deepEqual(restore({look:0,stage:['done']}),{look:0,stage:'observe'})
+})
+test('seule une décision de dialogue explicite laisse un souvenir à la Treille',()=>{
+ const offered={look:0,stage:'basket'}
+ for(const reply of ['Limbisa ngai','apology','',undefined,'Nalingi te'])
+  assert.equal(remember(offered,'Porch',reply),offered)
+ assert.equal(remember(offered,'Market','direct'),offered)
+ const hello={look:1,stage:'hello'}
+ assert.equal(remember(hello,'Porch','direct'),hello)
+ assert.deepEqual(restore({...hello,reply:'direct'}),hello)
+ assert.deepEqual(restore({...offered,reply:'n’importe quoi'}),offered)
+ const polite=restore(remember(offered,'Porch','polite'))
+ assert.equal(memory(polite,'Porch',true).line.t,'Kende malamu')
+ assert.notEqual(memory(polite,'Porch').mood,'cool')
+ assert.equal(memory(polite,'Market'),null)
+ assert.equal(proceed(polite.stage,'Porch',steps.basket.action),'market')
+})
+test('les excuses apaisent Merveille et Junior ne connaît que la livraison',()=>{
+ const refused=restore(remember({look:1,stage:'basket'},'Porch','direct'))
+ assert.equal(memory(refused,'Porch',true).line.t,'Ezali malamu te')
+ assert.equal(memory(refused,'Porch').mood,'cool')
+ assert.equal(coins(refused.stage),0)
+ const forgiven=restore(remember(refused,'Porch','apology'))
+ assert.equal(memory(forgiven,'Porch').mood,'warm')
+ const delivered=restore({...forgiven,stage:'done'})
+ assert.match(memory(delivered,'Porch').goal,/excuses/)
+ assert.deepEqual(memory(delivered,'Market'),memory({stage:'done'},'Market'))
+ assert.equal(memory(delivered,'Cafe'),null)
+ assert.equal(remember(delivered,'Porch','direct'),delivered)
+ assert.equal(coins(delivered.stage),reward)
 })
 test('chaque étape se joue avec les scènes, choix et voix de la démo',()=>{
  for(const [stage,step] of Object.entries(steps)){
