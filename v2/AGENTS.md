@@ -8,6 +8,8 @@ Lire [la vision de Capy V2](VISION.md) avant toute décision produit. Le joueur 
 
 L’exploration est libre et la progression linguistique est guidée. L’histoire principale donne le prochain objectif et introduit les acquis nécessaires dans un ordre cohérent, selon le niveau du joueur. Les quêtes secondaires ponctuelles approfondissent les personnages et font réutiliser les acquis. Vérifier que le parcours principal reste réalisable sans elles.
 
+Une quête secondaire peut naître d’une rencontre pendant la promenade. Les questions choisies révèlent des indices et du vocabulaire. Si le joueur hésite, le compagnon adopté peut suggérer une piste. Préserver une façon d’avancer sans lui. La quête se termine quand le problème de l’habitant est résolu. Après les remerciements et la récompense, laisser le joueur reprendre son activité.
+
 La V2 repose sur la mise en pratique de la langue en contexte. Pour chaque apprentissage, prévoir où le joueur en aura besoin et comment sa demande changera la situation. À la boutique, il passera commande dans la langue cible. Les modes envisagés sont la voix, le texte libre et le choix de réplique. Les jeux à deux pourront être coopératifs ou compétitifs.
 
 Le capybara jouable est provisoire. Le choix du personnage, le test initial, les dialogues adaptatifs, les réponses du joueur, les quêtes, la maison à aménager, les besoins quotidiens, l’adoption et le multijoueur relèvent encore de la vision. Les exemples de `VISION.md` sont des propositions.

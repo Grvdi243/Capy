@@ -59,6 +59,26 @@ Un lieu dédié aux exercices te permet de voir où tu en es, de retravailler ce
 
 Les habitants ont leurs habitudes, leurs projets et des liens entre eux. Une quête naît de quelque chose qui compte pour l’un d’eux. Pour l’aider, tu dois comprendre ce qu’il essaie de te dire, aller à la rencontre de quelqu’un ou trouver les mots pour demander un service. Lorsque tu reviens, tu peux voir ce que ton intervention a changé.
 
+### Exemple de quête secondaire — L’enfant près du pont
+
+Tu rentres chez toi par le sentier qui longe la rivière. Près du pont, un enfant en larmes regarde les passants. Tu peux t’arrêter et lui parler. C’est en l’écoutant que tu découvres ce dont il a besoin.
+
+Cette rencontre pourrait apparaître quand tu sais déjà poser des questions simples sur les personnes et les lieux. Tu choisis tes questions dans la langue du village. Les répliques sont données ici en français pour illustrer la scène.
+
+> **Toi** — Qu’est-ce qui se passe ?
+>
+> **L’enfant** — Je ne trouve plus ma maman. On regardait les cerfs-volants et puis… je ne l’ai plus vue.
+
+Tu peux lui demander « Comment elle est habillée ? », « Où est-ce que tu l’as vue pour la dernière fois ? » ou « Où est-ce que tu habites ? ». Plusieurs questions peuvent aider, dans l’ordre qui te vient.
+
+- Si tu demandes comment sa mère est habillée, il répond « Elle porte un foulard jaune. » Il montre le foulard d’une passante pour t’aider à comprendre ce mot.
+- Si tu demandes où il l’a vue, il répond « Près du marchand de fruits, sous le store rayé. » Tu as maintenant un endroit où chercher.
+- Si tu lui demandes où il habite, il répond « De l’autre côté du pont… Mais maman était ici, avec moi. » Si tu as adopté un compagnon, il peut te souffler « On sait où il habite. Essaie de lui demander où il a vu sa maman. » Tu peux réécouter la réponse de l’enfant et choisir une autre question, même sans compagnon.
+
+Le marchand de fruits vous aide à chercher. Sous le store, l’enfant reconnaît le foulard jaune et sa mère vient le retrouver. Il te remercie et t’offre un petit cerf-volant en papier. Tu reprends le chemin de ta maison, avec ta quête principale là où tu l’avais laissée.
+
+Ce qui termine la quête, c’est d’avoir aidé l’enfant à retrouver sa mère. Les questions t’ont permis de comprendre la situation, de découvrir un mot et d’apprendre à demander où quelqu’un a été vu pour la dernière fois. Selon la rencontre, le village peut te remercier par un cadeau ou quelques pièces.
+
 ### Exemple de quête possible — Le cerf-volant recousu
 
 Sur la place, une couturière replie un grand cerf-volant déchiré. Elle l’avait fabriqué avec son frère avant son départ. Il revient demain et elle aimerait qu’il le voie voler depuis le pont. Il lui manque du fil.
