@@ -31,6 +31,8 @@ Si tu visites la boutique dès ton arrivée, tu peux déjà saluer la commerçan
 
 ### À la boutique, c’est toi qui passes commande
 
+Tu peux franchir la porte de la boutique, passer entre les meubles et t’approcher du comptoir. Quand tu touches le vendeur, tu l’entends te parler. Quand tu choisis une phrase, tu entends ton personnage la prononcer avant que le vendeur te réponde. Tu peux ainsi écouter les deux côtés de l’échange et entendre comment se prononcent les mots que tu viens de lire.
+
 Hier, tu as entendu une habitante dire « Je voudrais deux pommes, s’il vous plaît ». Aujourd’hui, tu prépares un pique-nique. Il te manque deux bouteilles d’eau. La commerçante te demande ce qu’il te faut. À toi de reprendre la tournure que tu as entendue et de l’adapter à ta liste.
 
 Trois façons de répondre dans la langue que tu apprends sont envisagées.

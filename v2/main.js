@@ -1,8 +1,8 @@
-import {steps,looks,coins,saveKey,restore,proceed,clue,probes,guidance,memory,replies,remember} from './arrival.js'
+import {steps,looks,coins,saveKey,restore,proceed,clue,probes,guidance,memory,replies,remember,recognizedText} from './arrival.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill,square} from './valley.js'
 import {actors,cast,dialogue} from './conversations.js'
-import {phraseUrl} from '../js/voice.js'
+import {store,clipPath,otherVoice,shopAnswer} from './store.js'
 
 const $=id=>document.getElementById(id)
 const panel=document.querySelector('main')
@@ -268,85 +268,120 @@ function enterLabel(i){
  if(progress.stage==='done'&&sites[i].model==='Market')return 'Parler à Junior'
  return (dialogue(sites[i])?'Écouter · ':'')+sites[i].name
 }
-function enter(i,quest=true){
+function enter(i,quest=true,who=null,inside=false){
  const site=sites[i],scene=dialogue(site)
- if(!scene)return openMap(i)
+ const shopping=inside&&site.model==='Shop'
+ if(!scene&&!shopping)return openMap(i)
+ stop()
+ $('back').textContent=inside?'Retour dans la pièce':'Retour au village'
  current=i
  panel.hidden=true
  $('world').inert=true
  $('scene').hidden=false
  document.body.classList.add('listening')
  $('location').textContent=site.name
- $('context').textContent=scene.where
+ $('context').textContent=scene?.where??''
  $('actors').replaceChildren()
  const buttons={}
  for(const {who} of actors){
   const button=document.createElement('button')
   button.onclick=()=>{
-   if(conversation.lines[conversation.index].who!==who)show(conversation.index+1)
+   if(conversation.lines[conversation.index]?.who!==who){
+    const {lines,index}=conversation
+    const next=lines.findIndex((line,n)=>n>index&&line.who===who)
+    show(next<0?lines.findIndex(line=>line.who===who):next)
+   }
    play()
   }
   $('actors').append(button)
   buttons[who]=button
  }
  const mission=quest&&i===goalIndex()
- conversation={site,lines:scene.lines,index:0,buttons,speaking:null,mission}
- if(quest&&progress.stage==='done'&&memory(progress,site.model))exchange('reunion')
+ conversation={site,lines:scene?.lines??[],index:0,buttons,speaking:null,mission,inside}
+ if(shopping)shopTurn('welcome')
+ else if(quest&&progress.stage==='done'&&memory(progress,site.model))exchange('reunion')
  else if(mission&&progress.stage!=='observe')exchange()
- else show(0)
+ else show(who?scene.lines.findIndex(line=>line.who===who):0)
+ if(conversation.lines.length)play()
 }
 function updateButtons(){
  const {lines,index,buttons}=conversation
  for(const [who,b] of Object.entries(buttons)){
-  const reply=conversation.heard&&!audio&&who!==lines[index].who&&who===lines[index+1]?.who
-  b.hidden=conversation.exchange&&who!==lines[index]?.who
-  b.disabled=who!==lines[index]?.who&&!reply
-  b.textContent=(b.disabled?'':audio?'■  ':'▶  ')+cast[who]
-  b.setAttribute('aria-label',(b.disabled?'':reply?'Écouter la réponse de ':audio?'Arrêter ':'Écouter ')+cast[who])
-  b.classList.toggle('reply',reply)
+  const active=who===lines[index]?.who
+  const name=conversation.shop?'Vendeur':cast[who]
+  b.hidden=!!conversation.exchange&&!active
+  b.disabled=b.hidden||!!audio?.answer
+  const playing=active&&audio&&!audio.answer
+  b.textContent=(playing?'■  ':'▶  ')+name
+  b.setAttribute('aria-label',(playing?'Arrêter ':'Écouter ')+name)
+  b.classList.toggle('reply',!active)
   b.classList.toggle('speaking',conversation.speaking===who)
  }
 }
+
+// Réutiliser le lecteur déverrouillé par le geste pour enchaîner les deux voix.
+const speaker=new Audio()
 function stop(){
  if(!audio)return
- audio.pause()
+ clearTimeout(audio.timeout)
  audio=null
+ speaker.pause()
  conversation.speaking=null
+ $('said').hidden=true
+ $('exchange').inert=false
  updateButtons()
 }
-function play(){
- if(audio)return stop()
- const {lines,index}=conversation
- const {t,who}=lines[index]
- const clip=new Audio(import.meta.env.BASE_URL+phraseUrl('lingala',t,who))
+function voice(line,after){
+ stop()
+ const clip={answer:!!after}
  audio=clip
  $('hint').hidden=true
+ if(after){
+  $('said').textContent='Toi · '+line.t
+  $('said').hidden=false
+  $('exchange').inert=true
+ }
  updateButtons()
- // Un ancien chargement peut aboutir après le passage à la réplique suivante.
- clip.onplaying=()=>{
+ function finish(failed){
   if(audio!==clip)return
-  conversation.speaking=who
+  stop()
+  if(after)after()
+  else if(failed){
+   const hint=$('exchange').hidden?$('hint'):$('feedback')
+   hint.textContent='Audio indisponible. Tu peux lire le sous-titre.'
+   hint.hidden=false
+  }
+ }
+ speaker.onplaying=()=>{
+  if(audio!==clip)return
+  conversation.speaking=after?null:line.who
   updateButtons()
  }
- clip.onwaiting=()=>{
+ speaker.onwaiting=()=>{
   if(audio!==clip)return
   conversation.speaking=null
   updateButtons()
  }
- clip.onpause=clip.onended=()=>{
-  if(audio!==clip)return
-  if(clip.ended)conversation.heard=true
-  stop()
- }
- clip.onerror=()=>{
-  if(audio!==clip)return
-  stop()
-  const hint=$('exchange').hidden?$('hint'):$('feedback')
-  hint.textContent='Audio indisponible. Tu peux lire le sous-titre.'
-  hint.hidden=false
- }
- clip.play().catch(clip.onerror)
+ speaker.onended=()=>{if(speaker.ended)finish(false)}
+ speaker.onerror=()=>finish(true)
+ clip.timeout=setTimeout(()=>finish(true),8000)
+ speaker.src=import.meta.env.BASE_URL+clipPath(line)
+ speaker.play().catch(()=>finish(true))
 }
+function play(){
+ if(audio)return stop()
+ const line=conversation.lines[conversation.index]
+ if(line)voice(line)
+}
+function say(t,action){
+ const who=otherVoice(conversation.lines[0]?.who??'abi')
+ const before=conversation.lines
+ voice({who,t},()=>{
+  action()
+  if(conversation&&conversation.lines!==before&&conversation.lines.length)play()
+ })
+}
+
 function advance(answer,written=false){
  const {stage}=progress
  const next=proceed(stage,conversation.site.model,answer)
@@ -365,7 +400,7 @@ function advance(answer,written=false){
  }else exchange()
 }
 
-function replyButton(label,fn,primary=false,translation=''){
+function replyButton(label,fn,primary=false,translation='',spoken=null){
  const b=document.createElement('button')
  b.textContent=label
  if(primary)b.className='primary'
@@ -374,7 +409,7 @@ function replyButton(label,fn,primary=false,translation=''){
   meaning.textContent=translation
   b.append(meaning)
  }
- b.onclick=()=>{stop();fn()}
+ b.onclick=()=>{stop();if(spoken)say(spoken,fn);else fn()}
  $('replies').append(b)
 }
 function chooseReply(key){
@@ -384,36 +419,49 @@ function chooseReply(key){
   save()
   journal()
   exchange('reaction')
- },false,tr)
+ },false,tr,t)
+}
+function shopTurn(key){
+ conversation.shop=key
+ exchange('shop')
 }
 function exchange(mode='quest'){
  stop()
  conversation.exchange=true
  const stage=progress.stage
  const recollection=mode==='reunion'||stage==='basket'?memory(progress,conversation.site.model,mode==='reaction'):null
- const step=recollection??steps[stage]
+ const shop=mode==='shop'?store[conversation.shop]:null
+ const step=shop??recollection??steps[stage]
  conversation.mood=step.mood
  conversation.lines=step.line?[step.line]:[]
  conversation.index=0
- conversation.heard=false
  $('context').textContent=step.goal
  $('subtitles').hidden=true
  $('exchange').hidden=false
  $('feedback').textContent=''
  $('utterance').textContent=step.line?step.line.t:'Le panier de Merveille'
- const guided=mode==='reaction'||(step.options&&progress.aid?.[stage])
+ const guided=mode==='reaction'||(!shop&&step.options&&progress.aid?.[stage])
  $('gloss').hidden=!guided
  $('gloss').textContent=step.line?.tr??''
  $('reveal').hidden=!step.line
  $('reveal').textContent=guided?'Masquer':'Traduire'
- $('writeMode').hidden=!step.options
+ $('writeMode').hidden=!step.options?.length
  setWriting(false)
  $('replies').replaceChildren()
  updateButtons()
- if(mode==='reunion'){
-  replyButton('Réécouter la scène',()=>enter(current,false))
+ if(shop){
+  for(const {t,next,action} of shop.options)replyButton(t,()=>shopTurn(next),false,action,t)
+  if(!shop.options.length){
+   replyButton('Autre demande',()=>{shopTurn('welcome');play()})
+   replyButton('Repartir',leave,true)
+  }
+ }else if(mode==='reunion'){
+  replyButton('Réécouter la scène',()=>enter(current,false,null,conversation.inside))
   replyButton('Repartir',leave,true)
  }else if(mode==='decline'){
+  conversation.lines=[]
+  updateButtons()
+  $('reveal').hidden=true
   $('context').textContent='Comment veux-tu refuser ? Tu pourras changer d’avis plus tard.'
   $('utterance').textContent='Dire non'
   $('feedback').textContent='« Te » exprime ici la négation.'
@@ -423,13 +471,13 @@ function exchange(mode='quest'){
  }else if(stage==='basket'){
   const take=steps.basket.action
   if(mode==='reaction')replyButton('Repartir',leave,true)
-  else replyButton(take,()=>advance(take),true)
+  else replyButton(take,()=>advance(take),true,'',steps.basket.accept.t)
   if(!progress.reply)replyButton('Refuser…',()=>exchange('decline'))
   if(progress.reply==='direct')chooseReply('apology')
  }else if(stage==='done'){
   replyButton('Reprendre ma route',leave,true)
  }else{
-  for(const answer of step.options)replyButton(answer,()=>advance(answer))
+  for(const answer of step.options)replyButton(answer,()=>advance(answer),false,'',answer)
  }
  const focus=conversation.buttons[step.line?.who]??$('replies').firstElementChild
  focus.focus({preventScroll:true})
@@ -452,7 +500,15 @@ $('written').onsubmit=e=>{
  e.preventDefault()
  if(!conversation?.exchange||$('written').hidden)return
  stop()
- advance($('answer').value,true)
+ if(conversation.shop){
+  const choice=shopAnswer(conversation.shop,$('answer').value)
+  if(choice)say(choice.t,()=>shopTurn(choice.next))
+  else $('feedback').textContent='Essaie une des phrases proposées.'
+  return
+ }
+ const text=recognizedText(progress.stage,$('answer').value)
+ if(text)say(text,()=>advance(text,true))
+ else advance($('answer').value,true)
 }
 $('reveal').onclick=()=>{
  $('gloss').hidden=!$('gloss').hidden
@@ -464,7 +520,6 @@ function show(n){
  stop()
  const {lines,buttons}=conversation
  conversation.index=n
- conversation.heard=false
  const line=lines[n]
  updateButtons()
  $('speaker').textContent=cast[line.who]
@@ -491,10 +546,10 @@ $('translate').onclick=()=>{
  $('meaning').hidden=!$('meaning').hidden
  $('translate').textContent=$('meaning').hidden?'Traduire':'Masquer'
 }
-$('prev').onclick=()=>show(conversation.index-1)
+$('prev').onclick=()=>{show(conversation.index-1);play()}
 $('next').onclick=()=>{
- if(conversation.index+1<conversation.lines.length)show(conversation.index+1)
- else if(conversation.mission)advance('observe')
+ if(conversation.index+1<conversation.lines.length){show(conversation.index+1);play()}
+ else if(conversation.mission){advance('observe');play()}
  else leave()
 }
 $('back').onclick=leave
@@ -529,6 +584,7 @@ window.addEventListener('keydown',e=>{
  if(!$('written').hidden)setWriting(false)
  else if(conversation)leave()
  else if(!$('book').hidden)closeBook()
+ else if($('world').classList.contains('indoor'))$('exit').click()
  else closeMap()
 })
 startVillage({enter,enterLabel,preview:()=>selection,listening:()=>conversation,questStage:()=>progress.stage,

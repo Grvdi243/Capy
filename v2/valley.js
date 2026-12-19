@@ -38,7 +38,7 @@ export const sites = [
   landmark('Home', 'Le verger', -25, 39, 141, 'La petite maison aux volets verts, au bout du chemin des pommiers.'),
   landmark('Porch', 'La treille', -57, 8, 73, 'Une galerie de bois au pied de la colline fleurie.', 'lin-saludos'),
   landmark('Market', 'Les halles', 32, 17, -48, 'Les stores rayés se voient depuis le pont du sud.', 'lin-preguntas'),
-  landmark('Shop', 'Les bruyères', -34, -35, 18, 'Le toit prune se cache entre les grands pins.'),
+  landmark('Shop', 'Les bruyères', -34, -35, 18, 'Sous le toit prune, entre les grands pins, le vendeur de la boutique t’accueille.'),
   landmark('Cafe', 'Les terrasses', 64, 39, -123, 'La dernière maison du coteau, au-dessus des prés.', 'lin-linga'),
   landmark('School', 'Le beffroi', 57, -38, -30, 'L’horloge domine la vallée depuis la rive est.'),
   landmark('Fountain', 'La source', -67, -39, 45, 'Une sculpture de bronze dans une clairière à l’écart du village.'),

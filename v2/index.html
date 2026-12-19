@@ -13,10 +13,15 @@
  <button id="plan">Carte</button>
  <button id="journal" aria-label="Ouvrir mon carnet"><span id="objective"></span><span id="purse"></span></button>
  <button id="full" aria-label="Plein écran">⛶</button>
+ <button id="exit">Sortir</button>
+ <strong id="roomName"></strong>
  <div id="stick" aria-label="Déplacement"><i></i></div>
  <button id="run">Courir</button>
  <button id="jump">Sauter</button>
- <button id="enter" hidden></button>
+ <div id="nearby">
+  <button id="enter" hidden></button>
+  <button id="door" hidden></button>
+ </div>
  <div id="help">Chargement du village…</div>
 </div>
 <div id="rotate">Tourne ton téléphone pour jouer en paysage.<button id="landscape">Plein écran</button></div>
@@ -82,6 +87,7 @@
   <button id="back">Retour au village</button>
  </header>
  <div id="actors"></div>
+ <div id="said" hidden aria-live="polite"></div>
  <div id="exchange" hidden>
   <div>
    <strong id="utterance"></strong>

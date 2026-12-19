@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {createBasket} from './traveler.js'
-import {actors,depth,stages} from './conversations.js'
+import {actors,depth,stages,dialogue} from './conversations.js'
 import {terrain} from './valley.js'
 
 const ball=new T.SphereGeometry(1,16,12)
@@ -26,9 +26,9 @@ function piece(parent,shape,color,x,y,z,w,h,d){
  return m
 }
 
-function character(parent,{who,x}){
+function character(parent,{who,x},vendor=false){
  const junior=who==='mbayo'
- const skin=junior?0x85432e:0xa55235,cloth=junior?jade:red
+ const skin=junior?0x85432e:0xa55235,cloth=vendor?0x744578:junior?jade:red
  const root=group(parent,x,0,depth)
  const facing=junior?1:-1
  const torso=group(root,0,.76,0)
@@ -79,8 +79,20 @@ function character(parent,{who,x}){
   piece(head,ball,ink,0,.663,-.179,.327,.258,.304)
   piece(head,ball,gold,.206,.523,.047,.118,.066,.06).rotation.z=.58
  }
+ if(vendor){
+  const rim=new T.TorusGeometry(.09,.012,6,22)
+  for(const s of [-1,1]){
+   piece(head,rim,gold,s*.146,.096,.338,1,1,1).rotation.y=.38*s
+   piece(head,ball,ink,s*.067,-.014,.343,.084,.027,.02).rotation.z=-.23*s
+  }
+  piece(head,box,gold,0,.104,.369,.13,.018,.02)
+  piece(head,ball,0x32776b,0,.464,-.048,.445,.142,.402)
+  piece(head,ball,0x164c43,0,.412,.192,.426,.04,.32)
+  piece(torso,box,0xb86a31,0,.16,.22,.418,.49,.038)
+  piece(torso,box,cream,0,.26,.245,.21,.091,.015)
+ }
  function pose(time,speaking,reduced,solo,mood){
-  root.rotation.y=facing*(solo ? .35 : .84)
+  root.rotation.y=vendor?0:facing*(solo ? .35 : .84)
   const cool=mood==='cool',warm=mood==='warm'
   for(const {side,brow,corner} of features){
    brow.rotation.z=side*(cool ? .4 : warm ? -.1 : .09)
@@ -179,5 +191,65 @@ export function createActors(scene){
    buttons[who].style.top=(1-p.y)*50+'%'
   }
  }
- return {update,frame}
+ function pick(ray){
+  if(stage.visible)return pickPerson(ray,pair)
+ }
+ return {update,frame,pick}
+}
+
+function pickPerson(ray,people){
+ return people.find(p=>p.root.visible&&ray.intersectObject(p.root,true).length)?.who
+}
+
+export function indoorActors({scene,obstacles},site){
+ const shop=site.model==='Shop',counter=shop||site.model==='Market'
+ const z=counter?-2.35:-1.6
+ const people=shop?[character(scene,{who:'mbayo',x:0},true)]:
+  dialogue(site)?actors.map(a=>character(scene,a)):[]
+ for(const {root} of people){
+  root.position.z=z
+  if(!shop)obstacles.push({x:root.position.x,z,r:.78})
+ }
+ const basket=site.model==='Porch'||site.model==='Market'?createBasket():null
+ if(basket){
+  scene.add(basket)
+  basket.scale.setScalar(1.38)
+  basket.position.set(0,counter?1.22:.45,counter?-1.5:z)
+ }
+ let bottle
+ if(shop){
+  bottle=group(scene,.64,.78,-1.47)
+  piece(bottle,drum,0x267d89,0,.196,0,.122,.39,.122)
+  piece(bottle,ball,0x267d89,0,.391,0,.122,.08,.122)
+  piece(bottle,drum,0x267d89,0,.48,0,.061,.16,.061)
+  piece(bottle,drum,gold,0,.567,0,.066,.049,.066)
+  piece(bottle,drum,cream,0,.21,0,.126,.181,.126)
+  piece(bottle,ball,jade,0,.21,.125,.043,.063,.01)
+ }
+ function update(time,reduced,conversation,quest){
+  if(bottle)bottle.visible=conversation?.shop==='water'
+  if(basket)basket.visible=(!conversation||conversation.exchange)&&(counter?quest==='done':quest==='hello'||quest==='basket')
+  for(const person of people){
+   const {who,root}=person
+   const alone=conversation?.exchange||(!conversation&&(
+    site.model==='Porch'&&quest!=='observe'||site.model==='Market'&&['market','news','done'].includes(quest)))
+   root.visible=shop||!alone||who===(site.model==='Porch'?'abi':'mbayo')
+   person.pose(time,conversation?.speaking===who,reduced,alone,conversation?.mood)
+  }
+ }
+ function frame(camera,conversation){
+  const chair=conversation.shop==='chair'
+  const x=chair?-1.42:0
+  const distance=chair?Math.max(4.75,5.1/camera.aspect):shop?3.22:Math.max(3.8,3.9/camera.aspect)
+  camera.position.set(x,1.76,z+distance)
+  camera.lookAt(x,shop&&!chair?1.18:1.04,z)
+  camera.updateMatrixWorld()
+  for(const {who,root} of people){
+   const p=root.localToWorld(new T.Vector3(0,counter ? .88 : .63,0)).project(camera)
+   const button=conversation.buttons[who]
+   button.style.left=(1+p.x)*50+'%'
+   button.style.top=(1-p.y)*50+'%'
+  }
+ }
+ return {update,frame,pick:ray=>pickPerson(ray,people),occupied:people.length>0}
 }

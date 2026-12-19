@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {createTraveler} from './traveler.js'
-import {createActors} from './actors.js'
+import {createActors,indoorActors} from './actors.js'
+import {buildInterior} from './interiors.js'
 import {stageObstacles} from './conversations.js'
 import {buildWorld} from './world.js'
 import {sites, spawn, floor, walkable} from './valley.js'
@@ -8,6 +9,7 @@ import {sites, spawn, floor, walkable} from './valley.js'
 const $=id=>document.getElementById(id)
 const clamp=T.MathUtils.clamp
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const roomTitles={Shop:'La boutique',Market:'Les halles',Cafe:'Les terrasses',Porch:'La treille',School:'Le beffroi',Home:'Le verger'}
 
 async function fullscreen(){
  try{
@@ -47,7 +49,9 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const traveler=createTraveler()
  const hero=traveler.root
  scene.add(hero)
- const pos=new T.Vector3(spawn.x,floor(spawn.x,spawn.z),spawn.z)
+ const outside=new T.Vector3(spawn.x,floor(spawn.x,spawn.z),spawn.z)
+ let pos=outside,room=null,returnHeading
+ const rooms=new Map()
  let yaw=spawn.yaw,pitch=.23,phase=0,jump=0,vy=0,running=false,near=-1
  let destination=null
  const ray=new T.Raycaster()
@@ -79,7 +83,45 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  function run(){running=!running;$('run').classList.toggle('active',running)}
  $('run').onclick=run
  $('jump').onclick=hop
- $('enter').onclick=()=>{if(near>=0){reset();enter(near)}}
+ function openDoor(){
+  if(near<0||room||!roomTitles[sites[near].model])return
+  const site=sites[near]
+  if(!rooms.has(site)){
+   const interior=buildInterior(site.model)
+   interior.people=indoorActors(interior,site)
+   rooms.set(site,interior)
+  }
+  reset()
+  jump=vy=0
+  room=rooms.get(site)
+  returnHeading=heading
+  heading=Math.PI
+  pos=new T.Vector3(0,0,2.4)
+  room.scene.add(hero,marker)
+  $('roomName').textContent=roomTitles[site.model]
+  $('world').classList.add('indoor')
+  $('exit').focus({preventScroll:true})
+ }
+ function exitRoom(){
+  if(!room)return
+  reset()
+  jump=vy=0
+  scene.add(hero,marker)
+  pos=outside
+  heading=returnHeading
+  room=null
+  $('world').classList.remove('indoor')
+  $('door').focus({preventScroll:true})
+ }
+ function interact(who){
+  if(near<0)return
+  reset()
+  if(!room&&!sites[near].scene&&roomTitles[sites[near].model])return openDoor()
+  if(!room||room.people.occupied)enter(near,true,who,!!room)
+ }
+ $('door').onclick=openDoor
+ $('exit').onclick=exitRoom
+ $('enter').onclick=()=>interact()
  function travel(index){
   const dest=sites[index]
   const [x,z]=dest.door
@@ -90,7 +132,8 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  window.addEventListener('blur',reset)
  window.addEventListener('keydown',e=>{
   if(paused()||preview().open||listening()||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
-  if(e.code==='KeyM')$('plan').click()
+  if(e.code==='KeyM'&&!room)$('plan').click()
+  if(e.code==='KeyF'&&!room)openDoor()
   if(e.code==='Space'){e.preventDefault();hop()}
   if(e.code==='KeyR')run()
   if(e.code==='KeyE')$('enter').click()
@@ -123,17 +166,23 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   knob.style.transform='translate('+sx*radius+'px,'+sz*radius+'px)'
  },reset)
  let start
+ function allowed(x,z){
+  return room?Math.abs(x)<=5&&Math.abs(z)<=3.98:walkable(x,z)
+ }
  canvas.addEventListener('pointerdown',e=>{start={x:e.clientX,y:e.clientY,id:e.pointerId}})
  canvas.addEventListener('pointerup',e=>{
   if(listening()||paused()||start?.id!==e.pointerId||Math.hypot(start.x-e.clientX,start.y-e.clientY)>5)return
   ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera)
-  const hit=ray.intersectObject(ground,false)[0]?.point
-  if(!hit||!walkable(hit.x,hit.z))return
+  const who=(room?room.people:actors).pick(ray)
+  if(who&&near>=0){interact(who);return}
+  const hit=ray.intersectObject(room?room.ground:ground,false)[0]?.point
+  if(!hit||!allowed(hit.x,hit.z))return
   destination=hit
-  marker.position.set(hit.x,floor(hit.x,hit.z)+.08,hit.z)
+  marker.position.set(hit.x,room ? .06 : floor(hit.x,hit.z)+.08,hit.z)
   marker.visible=true
  })
  drag(canvas,(_,dx,dy)=>{
+  if(room)return
   yaw+=dx*.006
   pitch=clamp(pitch-dy*.004,.08,.92)
  })
@@ -152,7 +201,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   last=now
   if(paused()||$('rotate').offsetWidth){reset();return}
   time+=dt
-  if(!reduce.matches)animate(time)
+  if(!room&&!reduce.matches)animate(time)
   const selection=preview()
   if(look!==selection.look){
    look=selection.look
@@ -179,16 +228,19 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   const conversation=listening()
   hero.visible=!conversation
   const quest=questStage()
-  actors.update(pos,time,reduce.matches,conversation,quest)
+  if(room)room.people.update(time,reduce.matches,conversation,quest)
+  else actors.update(pos,time,reduce.matches,conversation,quest)
   if(conversation){
-   if(framed!==conversation || camera.aspect!==frameAspect){
+   if(room){
+    room.people.frame(camera,conversation)
+   }else if(framed!==conversation || camera.aspect!==frameAspect){
     reset()
     actors.frame(camera,conversation.buttons)
     clearSight(pos,camera.position)
     framed=conversation
     frameAspect=camera.aspect
    }
-   renderer.render(scene,camera)
+   renderer.render(room?room.scene:scene,camera)
    return
   }
   framed=null
@@ -196,7 +248,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   const side=sx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')
   const forward=-sz+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')
   const len=Math.hypot(side,forward),speed=(running||pressed('ShiftLeft','ShiftRight')?6.6:3.6)
-  const c=Math.cos(yaw),s=Math.sin(yaw)
+  const c=room?1:Math.cos(yaw),s=room?0:Math.sin(yaw)
   const step=dt*speed/Math.max(1,len)
   let dx=(side*c-forward*s)*step,dz=(-forward*c-side*s)*step
   if(len>.03)cancelWalk()
@@ -210,13 +262,13 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   }
   const oldX=pos.x,oldZ=pos.z
   // Glisser le long de la berge sans pouvoir couper la rivière.
-  if(walkable(pos.x+dx,pos.z))pos.x+=dx
-  if(walkable(pos.x,pos.z+dz))pos.z+=dz
-  for(const ob of collisions){
+  if(allowed(pos.x+dx,pos.z))pos.x+=dx
+  if(allowed(pos.x,pos.z+dz))pos.z+=dz
+  for(const ob of room?room.obstacles:collisions){
    const x=pos.x-ob.x,z=pos.z-ob.z,r=Math.hypot(x,z)
    if(r>0&&r<ob.r){pos.x=ob.x+x*ob.r/r;pos.z=ob.z+z*ob.r/r}
   }
-  if(!walkable(pos.x,pos.z)){pos.x=oldX;pos.z=oldZ}
+  if(!allowed(pos.x,pos.z)){pos.x=oldX;pos.z=oldZ}
   if(len>.03||destination){
    const delta=Math.atan2(dx,dz)-heading
    heading+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*15)
@@ -226,12 +278,22 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   phase+=distance*7
   vy-=15*dt;jump=Math.max(0,jump+vy*dt)
   if(!jump)vy=0
-  const level=floor(pos.x,pos.z)
+  const level=room?0:floor(pos.x,pos.z)
   pos.y=level+.012+jump
-  lighting(pos.x,level,pos.z)
+  if(!room)lighting(pos.x,level,pos.z)
   hero.position.copy(pos)
   hero.rotation.y=heading
   traveler.pose({walk:Math.min(1,distance/Math.max(.001,dt*2)),phase,breath,jump,carrying:quest==='market'||quest==='news'})
+  if(room){
+   const x=clamp(pos.x*.79+1.04+.24*clamp(2.4-pos.z,0,3),-4.1,4.1)
+   camera.position.set(x,2.86,pos.z+4.18)
+   camera.lookAt(x*.85,1.03,pos.z-.8)
+   $('enter').hidden=!room.people.occupied
+   const label=sites[near].model==='Shop'?'Parler au vendeur':enterLabel(near)
+   if($('enter').textContent!==label)$('enter').textContent=label
+   renderer.render(room.scene,camera)
+   return
+  }
   // Raccourcir la perche avant un mur, en gardant la cible au centre.
   let boom=5.2
   for(const ob of obstacles){
@@ -247,7 +309,13 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   camera.lookAt(pos.x-s*.4,level+1.38*clear+.35*jump,pos.z-c*.4)
   near=sites.findIndex(({door:[x,z]})=>Math.hypot(x-pos.x,z-pos.z)<2.5)
   update(pos,yaw,near)
-  $('enter').hidden=near<0
+  const title=near<0?null:roomTitles[sites[near].model]
+  $('door').hidden=!title
+  $('enter').hidden=near<0||!!title&&!sites[near].scene
+  if(title){
+   const label=sites[near].scene?'Entrer':'Entrer · '+title
+   if($('door').textContent!==label)$('door').textContent=label
+  }
   if(near>=0){
    const label=enterLabel(near)
    if($('enter').textContent!==label)$('enter').textContent=label

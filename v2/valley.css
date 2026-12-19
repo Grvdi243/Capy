@@ -31,10 +31,25 @@ body [hidden]{display:none!important}
 #world #jump,#world #run{right:var(--right);bottom:var(--bottom);border-radius:50%;width:73px;height:73px;padding:0}
 #world #jump,#world #run.active{background:#34271f;color:#fff9e8}
 #world #run{bottom:calc(var(--bottom) + 82px);height:62px;width:62px}
-#enter,#help{bottom:var(--bottom);left:50%;transform:translateX(-50%)}
+#nearby,#help{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%)}
 #help{background:#fff7e2e8;border-radius:16px;text-align:center;padding:8px 14px;font-size:14px;max-width:48%;pointer-events:none}
-#world #enter{background:#fff1b7;margin:0}
-#enter:not([hidden])+#help{display:none}
+#nearby{display:flex;align-items:center;gap:8px;max-width:60%}
+#world #nearby button{position:relative;margin:0;white-space:nowrap}
+#world #enter{background:#fff1b7}
+#world #door{color:#fff8e6;background:#174f43}
+#nearby:has(button:not([hidden]))+#help{display:none}
+#world:not(.indoor) #exit,#world:not(.indoor) #roomName,
+#world.indoor :is(#door,#bearing,#notice,#plan,#journal,#help){display:none}
+#exit{top:10px;left:var(--left)}
+#roomName,#said{position:absolute;left:50%;transform:translateX(-50%);background:#174f43;color:#fff8e6;border:2px solid #392e23;border-radius:22px;padding:8px 16px}
+#roomName{top:14px;font:bold 20px Georgia}
+#said{bottom:35%;font-weight:bold;max-width:75%;text-align:center;pointer-events:none}
+#scene:has(#said:not([hidden])) #actors{visibility:hidden}
+#exchange[inert]{opacity:.85}
+@media(max-height:460px),(max-width:780px){
+ #world #nearby button{font-size:14px;padding:10px 12px}
+ #said{font-size:14px;padding:5px 12px}
+}
 body main{position:fixed;inset:0;min-height:0;background:#f9efd6;overflow:auto;grid-template-columns:55% 45%}
 #closeMap{position:fixed;top:8px;left:16px;z-index:2}
 body main aside{padding:16px 24px;max-height:100dvh;overflow:auto}

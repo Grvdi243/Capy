@@ -8,6 +8,7 @@ const item=t=>lesson.items.find(i=>i.t===t)
 const line=(who,t)=>({who,...item(t)})
 const greetings=['Mbote','Mbote na yo']
 const news=lesson.drills[0]
+const expression=(id,t)=>COURSES.lingala.lessons.find(l=>l.id===id&&l.verified).items.find(i=>i.t===t)
 
 // Repères pour cette rencontre seulement. Ne conserver ni les réponses ni le texte saisi.
 export const probes=[
@@ -22,9 +23,9 @@ export function guidance(familiarity,answers){
   news:!knows(1)
  }
 }
-const normalize=t=>t.trim().toLowerCase().replace(/\s+/gu,' ').replace(/[.!?…]+$/u,'').trim()
-function recognizes(stage,text){
- return typeof text==='string'&&steps[stage].accepts.some(t=>normalize(t)===normalize(text))
+export const normalize=t=>t.trim().toLowerCase().replace(/\s+/gu,' ').replace(/[.!?…]+$/u,'').trim()
+export function recognizedText(stage,text){
+ if(typeof text==='string')return steps[stage].accepts?.find(t=>normalize(t)===normalize(text))
 }
 
 // Chaque étape nommée est un point de reprise. Les visites seules ne font rien avancer.
@@ -37,6 +38,7 @@ export const steps={
  },
  basket:{
   site:'Porch',goal:'Junior a oublié le panier que Merveille lui avait préparé. Elle te propose de le lui apporter aux halles.',
+  line:{who:'abi',...expression('lin-imperativo','Salisa ngai')},accept:expression('lin-te','Nayoki'),
   action:'Prendre le panier',next:'market'
  },
  market:{
@@ -56,7 +58,6 @@ export const steps={
 }
 
 // Seule une décision explicite à la Treille peut changer ce souvenir.
-const expression=(id,t)=>COURSES.lingala.lessons.find(l=>l.id===id&&l.verified).items.find(i=>i.t===t)
 export const replies={
  polite:expression('lin-te','Te, matondo'),
  direct:expression('lin-linga','Nalingi te'),
@@ -119,7 +120,7 @@ export function restore(save){
 export function proceed(stage,site,action){
  const step=steps[stage]
  if(!step?.next||step.site!==site)return stage
- if(step.options)return recognizes(stage,action)?step.next:stage
+ if(step.options)return recognizedText(stage,action)?step.next:stage
  return action===(step.action??'observe')?step.next:stage
 }
 export function clue(stage,answer){
