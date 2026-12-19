@@ -1,6 +1,9 @@
 import * as T from 'three'
 import {createTraveler} from './traveler.js'
-import {afternoon,fireflies} from './lumiere.js'
+import {afternoon,fireflies,contactShade} from './lumiere.js'
+import {createCreature} from './creatures.js'
+import {beside} from './promenade.js'
+import {installMarket} from './marche.js'
 import {wildlife} from './faune.js'
 import {createActors,indoorActors,createMaker} from './actors.js'
 import {buildInterior,entranceZ,insideRoom} from './interiors.js'
@@ -31,7 +34,8 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
  const {sun,fill}=afternoon(scene,renderer)
  const glow=fireflies(scene)
- const {obstacles,ground,animate,clearSight}=await buildWorld(scene)
+ const [{obstacles,ground,animate,clearSight},market]=await Promise.all([buildWorld(scene),installMarket(scene)])
+ obstacles.push(...market.stalls)
  const actors=createActors(scene)
  const fauna=wildlife(scene)
  const maker=createMaker(scene,makerSpot)
@@ -39,10 +43,14 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const traveler=createTraveler()
  const hero=traveler.root
  scene.add(hero)
+ const deer=createCreature('faon',1)
+ const shadow=contactShade(scene),hoofShadow=contactShade(scene,.68)
+ scene.add(deer.root)
+ let trot=0
  const outside=new T.Vector3(spawn.x,floor(spawn.x,spawn.z),spawn.z)
  let pos=outside,room=null,returnHeading
  const rooms=new Map()
- let yaw=spawn.yaw,pitch=.23,phase=0,jump=0,vy=0,running=false,near=-1
+ let yaw=spawn.yaw-Math.PI-.075,pitch=.225,phase=0,jump=0,vy=0,running=false,near=-1
  let destination=null,reach=null
  const ray=new T.Raycaster()
  const marker=new T.Mesh(new T.RingGeometry(.28,.36,28),new T.MeshBasicMaterial({color:0xfff7dc}))
@@ -186,7 +194,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   bindAction($('jump'),hop)
  ]
  const help=$('help')
- help.textContent=matchMedia('(pointer:coarse)').matches?'Glisse à droite pour regarder · Touche Courir une fois pour garder la course':'ZQSD / WASD ou flèches · Glisse pour regarder · R pour courir · Espace pour sauter'
+ help.textContent=matchMedia('(pointer:coarse)').matches?'Glisse pour regarder · Touche la botte pour courir':'Flèches pour marcher · R pour courir · Espace pour sauter'
  const pressed=(...codes)=>Number(codes.some(c=>keys.has(c)))
  let last=performance.now(),time=0
  let framed=null,frameAspect,look=-1
@@ -224,7 +232,8 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   last=now
   if(paused()||$('rotate').offsetWidth||!syncView()){reset();return}
   time+=dt
-  if(!room&&!reduce.matches){animate(time);glow(time)}
+  shadow.visible=hoofShadow.visible=deer.root.visible=false
+  if(!room&&!reduce.matches){animate(time);glow(time);market.light(time)}
   const selection=preview()
   if(!room)fauna(time,dt,selection.open?spawn:pos,reduce.matches)
   if(look!==selection.look){
@@ -282,7 +291,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    return
   }
   framed=null
-  help.hidden=time>6||Math.abs(sx)+Math.abs(sz)>.03||keys.size>0
+  help.hidden=time>5||Math.abs(sx)+Math.abs(sz)>.03||keys.size>0
   const side=sx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')
   const forward=-sz+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')
   const len=Math.hypot(side,forward),speed=(running||pressed('ShiftLeft','ShiftRight')?6.6:3.6)
@@ -344,7 +353,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    approach=Math.max(approach,weight)
    if(site.model==='School')clock=weight
   }
-  const length=5.2+1.85*approach+1.75*clock
+  const length=3.45+3.6*approach+1.75*clock
   const ideal=length*Math.cos(pitch)
   let limit=ideal
   for(const ob of obstacles){
@@ -361,7 +370,21 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   clearSight(pos,camera.position)
   actors.clearSight(pos,camera.position)
   maker.clearSight(pos,camera.position)
-  camera.lookAt(pos.x-s*.4,level+1.05+(.33+.65*approach+.96*clock)*clear+.35*jump,pos.z-c*.4)
+  camera.lookAt(pos.x-s*.4,level+1.05+(.47+.51*approach+.96*clock)*clear+.35*jump,pos.z-c*.4)
+  shadow.visible=true
+  shadow.place(pos.x,pos.z)
+  const spot=beside(pos,c,s,collisions)
+  if(spot&&!page){
+   const {x,z,side}=spot
+   const feet=deer.root.position
+   const stride=Math.hypot(feet.x-x,feet.z-z)
+   trot+=Math.min(.4,stride)*5.24
+   deer.root.visible=hoofShadow.visible=true
+   feet.set(x,floor(x,z)+.012,z)
+   hoofShadow.place(x,z)
+   deer.root.rotation.y=heading+side*.36
+   deer.pose(time,reduce.matches,Math.min(1,stride/Math.max(.001,dt*2)),trot)
+  }
   near=sites.findIndex(site=>atDoor(pos,site))
   update(pos,yaw,near)
   const title=near<0?null:roomTitles[sites[near].model]

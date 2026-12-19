@@ -24,9 +24,17 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les attributio
 
 ## Organisation
 
+- Les six façades de `architecture.js` utilisent des tuiles biseautées et une verrière translucide qui ne projette pas d’ombre. Dans `world.js`, conserver le tablier à hauteur de marche, les fanions sur le pont de bois au sud, les lanternes sur le pont en pierre au nord et la bordure de rochers de la source. La rosace de la place est peinte par `square.js`.
+
 - `lumiere.js` dessine le ciel et module la brume de fin de journée. Un seul soleil projette les ombres. Les grains de lumière près du pont, des rives et des bosquets forment un seul lot de points et restent fixes en mouvement réduit.
 
-- `creatures.js` crée les six animaux de la vallée. `faune.js` ne place dans le monde que la tortue, les oiseaux-lettres et le capybara. Pas de sauvegarde ni de collision pour ces figurants. En mouvement réduit, ils restent au repos. `apercu-creatures.html` et son module sont une deuxième entrée Vite, accessible sur `/Capy/v2/apercu-creatures.html`. La galerie permet de tourner les figurines. Les trois compagnons ne sont présents que dans l’aperçu.
+- `creatures.js` crée les six animaux de la vallée. `faune.js` place la tortue, les oiseaux-lettres et le capybara. La galerie interactive `/Capy/v2/apercu-creatures.html` conserve le faon turquoise, la loutre et la chouette-chat. Le faon fauve de la planche 11 accompagne la promenade en extérieur. `promenade.js` choisit son côté selon les obstacles et la berge. Aucun effet sur les quêtes, l’adoption ou la sauvegarde. Vérifier son trot et ses appuis sur les deux ponts.
+
+- `vallee-peinte.css` habille les commandes et les feuillets. Garder la première balise du joystick pour le pouce, la botte pour la course, la flèche pour le saut et la boussole au-dessus du guidage. La caméra de départ regarde vers le pont sud. `bosquets.js` et `sentiers.js` regroupent les plantations et les lisières. Les reflets, les lanternes et les herbes respectent le mouvement réduit.
+
+- `marche.js` charge les quatre maillages de `marche.glb` au pont sud. Le maraîcher est un figurant. Depuis la racine, `blender -b --factory-startup --python-exit-code 1 -P v2/tools/marche.py` régénère le GLB et `marche.blend` avec Blender 4.5 en remplaçant les retouches manuelles.
+
+- `figurines.blend` est une copie de travail des 17 modèles et variantes au repos avec leurs pivots. Le jeu anime les originaux JavaScript et ajoute la trame textile dans `atelier.js`. Pour recréer la copie, lancer `node v2/tools/figurines.mjs figurines.glb` puis `blender -b --factory-startup --python-exit-code 1 -P v2/tools/figurines.py -- figurines.glb` depuis la racine en choisissant un chemin temporaire pour le GLB. Les fichiers Blender restent hors du build.
 
 - Les douze planches de `Desgin/concepts/` guident la direction artistique. `palette.js` réunit les tons communs, `atelier.js` les primitives, les cordons et les visages. `part` fusionne les couleurs par sommet à chaque articulation. Vérifier la géométrie des mains, des vêtements, du panier et de la gourde avec `portraits.test.mjs`.
 - `habitants.js` construit les cinq silhouettes, dont la boulangère au foulard, Junior en tablier, Alma à la broche et Lina aux rubans. `actors.js` garde les emplacements et les interactions. Les PNJ partagent leurs géométries entre les intérieurs et les parvis. `traveler.js` conserve les quatre squelettes jouables et leurs accessoires. Ne pas modifier les identifiants de voix pour distinguer deux costumes.

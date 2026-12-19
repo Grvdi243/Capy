@@ -4,7 +4,9 @@
 
 **Capy est un jeu d’aventure en 3D pour apprendre une langue en habitant un village.** À l’école, tu découvres les mots. Dehors, tu t’en sers pour rencontrer tes voisins, leur rendre service et comprendre l’histoire qui les relie.
 
-![Le joueur arrive dans la vallée et peut choisir son chemin](vallee.png)
+![Néo et le faon devant les fanions du pont sud, près du marché](pont-sud.png)
+
+Le faon marche à tes côtés pendant la promenade. Touche la botte pour courir et la flèche pour sauter. La carte et le carnet restent accessibles en haut de l’écran. La [galerie 3D](../../apercu-creatures.html) permet d’observer les voyageurs, les habitants et les animaux sous tous les angles avec le serveur Vite.
 
 ## L’histoire commence par une annonce
 

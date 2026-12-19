@@ -1,7 +1,11 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
-import {solidSites, porchCorners, bridges, river, terrain, trails, pathDistance, windmill, posts, inClearing, furnishings} from './valley.js'
+import {solidSites, porchCorners, bridges, river, terrain, pathDistance, windmill, posts, inClearing, furnishings} from './valley.js'
+import {buildGroves} from './bosquets.js'
+import {paintTrails} from './sentiers.js'
 import {buildLandmark,paintForecourt} from './architecture.js'
+import {palette} from './palette.js'
+import {soft} from './atelier.js'
 import {buildSquare} from './square.js'
 
 // Les deux faces d'une pancarte restent lisibles depuis les deux sens de marche.
@@ -42,6 +46,36 @@ function paintedBoard(text, direction, paint) {
  return new T.MeshBasicMaterial({map,alphaTest:.5})
 }
 
+// Deux petites tuiles peintes au chargement, sans toucher à la graine des plantations.
+function brushwork(water=false){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=256
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle=water?'#'+palette.river.toString(16).padStart(6,'0'):'#fffefb'
+ ctx.fillRect(0,0,256,256)
+ const ripples=['#21677527','#dbfff525','#b0e8ce37','#fff3c568']
+ for(let i=1;i<=900;i++){
+  const x=256*((i*.75487766)%1),y=256*((i*.56984029)%1)
+  const w=(water?1:4)*(1+Math.sin(i*31)**2)
+  const h=water?4+14*Math.cos(i*13)**2:.7+Math.sin(i)**2
+  ctx.fillStyle=water?ripples[i%4]:'#74442312'
+  const radius=Math.max(w,h)
+  for(const u of [x,x<128?x+256:x-256]){
+   for(const v of [y,y<128?y+256:y-256]){
+    if(u+radius<0||u-radius>256||v+radius<0||v-radius>256)continue
+    ctx.beginPath()
+    ctx.ellipse(u,v,w,h,.12*Math.sin(i),0,2*Math.PI)
+    ctx.fill()
+   }
+  }
+ }
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ if(water)map.repeat.set(3,16)
+ return map
+}
+
 function meadow(scene, random) {
   const size=192
   const canvas=document.createElement('canvas')
@@ -68,20 +102,7 @@ function meadow(scene, random) {
     ctx.lineWidth=width
     ctx.stroke()
   }
-  ctx.beginPath()
-  for(const line of trails){
-    ctx.moveTo(...line[0])
-    for(const p of line.slice(1))ctx.lineTo(...p)
-  }
-  for(const {x,z,door} of solidSites){
-    ctx.moveTo(...door)
-    ctx.lineTo(x,z)
-  }
-  for(const [color,width] of [['#c6c574',3.95],['#d8b576',3.48],['#efd19a',3.16]]){
-    ctx.strokeStyle=color
-    ctx.lineWidth=width
-    ctx.stroke()
-  }
+  paintTrails(ctx)
   for(const s of solidSites)paintForecourt(ctx,s)
   for(let i=0;i<36000;i++){
     ctx.fillStyle=i%2?'#79512c25':'#fffbdd35'
@@ -97,12 +118,13 @@ function meadow(scene, random) {
   const ground=new T.Mesh(land,new T.MeshLambertMaterial({map}))
   ground.receiveShadow=true
   scene.add(ground)
+  const current=brushwork(true)
   const water=new T.Mesh(new T.PlaneGeometry(34,192).rotateX(-Math.PI/2),
-    new T.MeshLambertMaterial({color:0x50b9b4}))
+    new T.MeshLambertMaterial({map:current}))
   water.position.y=-.58
   water.receiveShadow=true
   scene.add(water)
-  return ground
+  return {ground,current}
 }
 
 export async function buildWorld(scene) {
@@ -110,13 +132,13 @@ export async function buildWorld(scene) {
  const obstacles=[]
  let seed=942
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
- const ground=meadow(scene,rand)
+ const {ground,current}=meadow(scene,rand)
  const box=new T.BoxGeometry(), round=new T.CylinderGeometry(.5,.5,1,24)
  const leaf=new T.IcosahedronGeometry(.5,0), pine=new T.ConeGeometry(.5,1,7)
  const batches=new Map(), outlines=[], matrix=new T.Matrix4(), point=new T.Vector3()
  const crowns=[]
  let crown=null,skipPlant=false
- const ink=0x493627, timber=0x754533
+ const ink=palette.ink, timber=palette.wood
  let parent=new T.Matrix4()
  function add(shape,x,y,z,w,h,d,color,angle=0,edge=false){
   if(skipPlant)return
@@ -138,7 +160,7 @@ export async function buildWorld(scene) {
   ctx.strokeStyle='#e6bb7c';ctx.lineWidth=5;ctx.strokeRect(10,10,492,108)
   ctx.font='bold 62px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff4d8';ctx.fillText(siteName,256,84,465)
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
-  const sign=new T.Mesh(new T.PlaneGeometry(3.43,.86),new T.MeshBasicMaterial({map}))
+  const sign=new T.Mesh(new T.PlaneGeometry(2.65,.66),new T.MeshBasicMaterial({map}))
   sign.position.set(0,y,z);sign.applyMatrix4(parent);scene.add(sign)
  }
  const painted=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
@@ -187,46 +209,73 @@ export async function buildWorld(scene) {
   })
  }
 
- // Les deux rives ont des ponts de couleurs différentes. Les passerelles sont au niveau du chemin.
+ // Le tablier reste au niveau de la marche. Les arches et les parapets dessinent la courbe.
+ const pennant=new T.ConeGeometry(.5,1,4).rotateZ(Math.PI)
+ const lamp=new T.SphereGeometry(.5,10,7)
+ const stones=[0x998770,0xb7a88e,0xbb9671,0xc0ad8e]
  for(const b of bridges){
-  const paint=b>0?0xb54d32:0x296961
+  const south=b>0
   frame(river(b),b,0,0)
-  for(let k=-15;k<=15;k++){
-   block(k*.45,0,0,.443,.25,4.55,k%3?0xb97844:0xd08b4c)
+  const rise=x=>.51-.0097*x*x
+  if(south){
+   for(let j=-15;j<=15;j++)
+    add(soft,j*.45,-.03,0,.458,.313,4.52,[0xac6840,0xbe824c,0xc5925c][(j+15)%3])
+  }else{
+   block(0,-.116,0,14,.32,4.48,0x6e6252)
+   for(let j=-8;j<=8;j++)for(let i=-3;i<=3;i++)
+    add(soft,j*.793+(i%2?.18:0),.032,i*.608,.785,.19,.602,stones[(j+18+i)%4])
   }
   for(const s of [-1,1]){
-   for(let j=-3;j<=3;j++){
-    block(j*2.15,0,s*2.18,.21,2.7,.21,paint,0,true)
-    block(j*2.15,1.34,s*2.18,.29,.12,.29,ink)
-    if(Math.abs(j)===3){
-     block(j*2.15,1.57,s*2.18,.34,.42,.34,0xffd675,0,true)
-     add(pine,j*2.15,1.94,s*2.18,.73,.36,.73,ink)
+   const z=s*2.18
+   // Assise maçonnée jusqu'au bord de l'eau.
+   for(let j=-9;j<=9;j++){
+    const x=j*.716
+    add(soft,x,-.32-.012*x*x,z,.74,.5,.5,south?timber:stones[(j+9)%4],-.024*x)
+    if(!south){
+     add(soft,x,.148+rise(x)*.55,z,.729,.3+rise(x),.443,stones[(j+11)%4],-.019*x)
+     add(soft,x,.38+rise(x),z,.73,.226,.539,stones[(j+10)%4],-.019*x)
     }
    }
-   for(const y of [.48,1.12])block(0,y,s*2.18,13.3,.14,.15,paint,0,true)
-  }
-  // Portique de fanions du sud, deux grands mâts à lanternes au nord.
-  const entrance=river(b)+(b>0?-6.45:6.45)
-  frame(entrance,b,-Math.PI/2,0)
-  for (const s of [-1,1]){
-   block(s*2.18,2.52,0,.23,5.04,.23,timber,0,true)
-   block(s*2.18,4.91,0,.43,.2,.44,paint,0,true)
-   add(pine,s*2.18,5.24,0,.69,.54,.69,ink)
-   if(b<0){
-    block(s*1.72,4.61,0,1.41,.15,.17,timber,0,true)
-    block(s*1.22,4.33,0,.06,.6,.06,ink)
-    add(round,s*1.22,3.7,0,.61,.8,.61,0xffcb69,0,true)
-    for(const y of [3.28,4.12])block(s*1.22,y,0,.65,.1,.65,ink)
+   for(let j=-3;j<=3;j++){
+    const x=j*2.15,h=rise(x)
+    if(south||Math.abs(j)===3){
+     const y=south?1.27+h:.89
+     add(soft,x,y*.5,z,.31,y,.31,south?timber:0x95816b)
+     add(soft,x,y,z,.382,.15,.382,south?0xd29352:0xb6a184)
+     add(soft,x,y-.18,z,.328,.085,.328,ink)
+    }
+    if(j===3||!south)continue
+    for(const dy of [.37,.94]){
+     const mx=x+1.075
+     add(soft,mx,rise(mx)+dy,z,2.25,.148,.19,dy>.5?0xac693f:timber,-.0194*mx)
+    }
+   }
+   // Guirlandes latérales et cordages.
+   for(const j of [-1,1]){
+    const x=6.45*j,y=south?3.14:3.34
+    block(x,y/2,z,.2,y,.2,timber)
+    add(soft,x,y,z,.33,.15,.33,0xd19351)
+    add(round,x,y+.127,z,.195,.11,.195,ink)
+   }
+   for(let i=-8;i<=8;i++){
+    const x=i*.76,y=(south?1.93:2.22)+.023*x*x
+    block(x,y,z,.82,.039,.037,ink,.046*x)
+    if(south)add(pennant,x,y-.29,z,.59,.63,.1,[palette.tomato,palette.gold,palette.teal,0xe59072][(i+8)%4],.046*x)
+    else if(i%2===0){
+     block(x,y-.15,z,.032,.33,.034,ink)
+     add(lamp,x,y-.5,z,.41,.526,.415,palette.gold)
+     for(const dy of [.236,-.236])add(round,x,y-.5+dy,z,.225,.07,.224,ink)
+     for(const dy of [-.094,0,.094])add(round,x,y-.5+dy,z,dy?.395:.421,.028,dy?.395:.421,0xffdb82)
+    }
    }
   }
-  if(b>0){
-   const pennant=new T.ConeGeometry(.5,1,4).rotateZ(Math.PI)
-   for(let j=-4;j<=4;j++){
-    const x=j*.49, y=4.07+.13*x*x
-    block(x,y,0,.6,.042,.042,ink,Math.atan(.26*x))
-    add(pennant,x,y-.34,0,.44,.69,.055,[paint,0xf5bd4a,0xffe6bc,0x296961][(j+4)%4],0,true)
-   }
-  }
+ }
+ // Une corde transversale rend les fanions lisibles dès l'entrée du pont.
+ frame(river(24)-6.45,24,Math.PI/2,0)
+ for(let i=-4;i<=4;i++){
+  const u=i*.484,y=2.89+.05*u*u
+  block(u,y,0,.495,.032,.031,ink,u*.1)
+  add(pennant,u,y-.22,0,.398,.487,.069,[palette.gold,palette.teal,palette.tomato][(i+4)%3],u*.1)
  }
  for(let i=0;i<640;i++){
   const z=rand()*126-63,s=i%2?1:-1
@@ -272,31 +321,21 @@ export async function buildWorld(scene) {
  obstacles.push(windmill)
 
  // Bosquets discontinus et vergers. Aucun tronc ni rocher sur les sentiers.
+ const grove=buildGroves(scene,{add,block,leaf,frame,rand})
  function tree(x,z,h,kind,near=false){
   frame(x,z,rand()*6.28)
-  block(0,h*.22,0,h*.08,h*.49,h*.08,timber)
+  grove.trunk(h,near)
   if(near){
-   crown={x,z,r:h*.4,first:outlines.length,parts:[],hidden:false}
+   crown={x,z,r:h*.4,parts:[],hidden:false}
    crowns.push(crown)
   }
-  if(kind==='fir'){
-   for(let k=0;k<3;k++) add(pine,0,h*(.42+.18*k),0,h*(.64-.12*k),h*.52,h*(.64-.12*k),[0x346251,0x508550,0x82a95e][k],0,true)
-  }else{
-   const colors=kind==='blossom'?[0xc46b68,0xea9380,0xffb49b]:[0x578546,0x78a54e,0xacc454]
-   for(let j=0;j<3;j++){
-    add(leaf,(j-1)*h*.16,(j===1 ? .79 : .59)*h,0,h*.53,h*.53,h*.58,colors[j],0,true)
-   }
-   if(kind==='apple')for(let j=0;j<10;j++)add(leaf,(rand()-.5)*h*.48,h*(.47+rand()*.28),h*(j%2 ? .24 : -.24),.32,.34,.32,0xda502c)
-  }
-  if(crown){
-   crown.end=outlines.length
-   crown=null
-  }
+  grove.canopy(h,kind,near)
+  crown=null
  }
  for(let j=0;j<4;j++)for(let k=-10;k<=10;k++){
   const x=j<2?k*8.6:(j===2?84:-84),z=j<2?(j===0?61:-61):k*6
   frame(j<2?x:Math.sign(x)*103,j<2?Math.sign(z)*79:z,0,0)
-  add(leaf,0,-3,0,26+rand()*22,18+rand()*45,29,0x779864)
+  add(lamp,0,-3,0,26+rand()*22,18+rand()*45,29,0x779864)
   for(let n=0;n<3;n++)tree(x+rand()*5-3,z+rand()*4-2,6+rand()*6,n===1?'oak':'fir')
  }
  // Conserver les emplacements des bosquets hors du périmètre agrandi.
@@ -311,7 +350,7 @@ export async function buildWorld(scene) {
   skipPlant=inClearing(x,z)||built(x,z,3.9)
   if(rocky){
    frame(x,z,rand()*3)
-   add(leaf,0,.2,0,2.2,2,2.3,i%2?0xa89878:0x968670)
+   grove.rock(i)
   }else{
    const type= z<-8?'fir':x<-32?'blossom':x<0?'apple':i%3?'oak':'fir'
    tree(x,z,4.2+rand()*3.2,type,!skipPlant)
@@ -326,10 +365,9 @@ export async function buildWorld(scene) {
   if(Math.abs(x-river(z))<5.7||pathDistance(x,z)<1.9)continue
   frame(x,z,rand()*6)
   if(inClearing(x,z)||built(x,z,3.3))continue
-  add(pine,0,.15,0,.16,.41,.16,0x668d40,.29)
-  add(pine,.14,.13,0,.15,.37,.15,0x769a45,-.35)
-  if(i%2===0)add(leaf,0,.37,0,.26,.23,.26,z<0?0xc1a1cb:i%4?0xffcd48:0xfff8ea)
+  grove.patch(x,z,i)
  }
+ const bendGrass=grove.finish()
  const fly=buildSquare(scene,{frame,block,add,leaf,round})
  const arc=new T.QuadraticBezierCurve3(
   new T.Vector3(0,1.42,.74),new T.Vector3(0,1.54,1.03),new T.Vector3(0,.56,1.32)
@@ -339,6 +377,14 @@ export async function buildWorld(scene) {
   new T.MeshBasicMaterial({color:0xd9fff8}),6)
  const source=solidSites.find(s=>s.model==='Fountain')
  ripple.position.set(source.x,terrain(source.x,source.z),source.z)
+ frame(source.x,source.z,0)
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12,x=Math.sin(a)*1.98,z=Math.cos(a)*1.98
+  add(lamp,x,.28,z,.72,.72+.21*Math.sin(a*7),.68,stones[i%4])
+  if(i%3===0)continue
+  add(lamp,x,.61+.082*Math.sin(a*7),z,.51,.19,.44,palette.pine)
+  add(lamp,x*1.074,.744,z*1.074,.125,.129,.124,i%2?palette.gold:palette.cream)
+ }
  scene.add(ripple)
  for(let i=0;i<6;i++){
   frame(source.x,source.z,i*Math.PI/3)
@@ -346,6 +392,7 @@ export async function buildWorld(scene) {
   add(leaf,0,.575,1.32,.19,.075,.19,0xb7ecdb)
  }
  function animate(time){
+  current.offset.set(.013*Math.sin(time*.49),time*.022)
   fly(time)
   wheel.rotation.z=.55-time*.25
   for(let i=0;i<6;i++){
@@ -356,15 +403,19 @@ export async function buildWorld(scene) {
  }
  animate(0)
  obstacles.push(...posts,...furnishings,...porchCorners)
- const material=new T.MeshLambertMaterial()
+ const material=new T.MeshLambertMaterial({map:brushwork()})
+ const plain=new T.MeshLambertMaterial()
+ const glass=new T.MeshLambertMaterial({transparent:true,opacity:.38,depthWrite:false})
  for(const [geometry,instances] of batches){
-  const mesh=new T.InstancedMesh(geometry,material,instances.length)
+  const surface=geometry.userData.verriere?glass:geometry.attributes.uv?material:plain
+  const mesh=new T.InstancedMesh(geometry,surface,instances.length)
   instances.forEach(([m,c,tree],i)=>{
    mesh.setMatrixAt(i,m)
    mesh.setColorAt(i,new T.Color(c))
    if(tree)tree.parts.push({mesh,i,m})
   })
-  mesh.castShadow=mesh.receiveShadow=true
+  mesh.castShadow=!geometry.userData.verriere
+  mesh.receiveShadow=true
   scene.add(mesh)
  }
  const lines=new T.BufferGeometry()
@@ -372,9 +423,8 @@ export async function buildWorld(scene) {
  scene.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:ink})))
  // Garder les troncs solides. Masquer uniquement les couronnes qui coupent la ligne de vue.
  const collapsed=new T.Matrix4().makeScale(0,0,0)
- const edges=lines.attributes.position
- const original=edges.array.slice()
  function clearSight(pos,eye){
+  bendGrass(pos)
   const dx=eye.x-pos.x,dz=eye.z-pos.z
   const lengthSq=dx*dx+dz*dz
   for(const tree of crowns){
@@ -388,9 +438,6 @@ export async function buildWorld(scene) {
     mesh.setMatrixAt(i,hide?collapsed:m)
     mesh.instanceMatrix.needsUpdate=true
    }
-   if(hide)edges.array.fill(0,tree.first,tree.end)
-   else edges.array.set(original.subarray(tree.first,tree.end),tree.first)
-   edges.needsUpdate=true
   }
  }
  return {obstacles,ground,animate,clearSight}

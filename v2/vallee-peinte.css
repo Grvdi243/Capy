@@ -1,0 +1,94 @@
+﻿/* Planche 11. Le verre laisse les bords du sentier visibles sous les pouces. */
+#world {
+ --cream:#ffefd2;
+ --honey:#ac7547;
+ --glass:linear-gradient(145deg,#fff1ce69,#ffe3a635 48%,#ffe4b665);
+ --key:clamp(54px,13vh,92px);
+ --inset:max(var(--bottom),7vh);
+}
+#grain {
+ background-color:transparent;
+ opacity:.085;
+}
+#world:after {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 36%,transparent 49%,#4c31162e 110%),
+ linear-gradient(156deg,#fff8c826,transparent 48%);
+}
+#world button,#world #stick,#compass,#world #help,#notice,#roomName {z-index:1}
+#world svg {stroke:currentColor;fill:none;stroke-width:2;pointer-events:none}
+#world :is(#stick,#jump,#run) {
+ border:clamp(3px,.64vh,5px) solid #ffefd2d9;background:var(--glass);
+ color:var(--cream);box-shadow:0 3px 8px #42270e5c,inset 0 0 14px #fff3cc66;
+ margin:0;backdrop-filter:blur(2px);
+}
+#world #stick {
+ left:max(var(--left),5.6vw);bottom:var(--inset);
+ width:clamp(88px,25vh,182px)
+}
+#stick svg {position:absolute;inset:0}
+#world :is(#stick,#run,#jump) svg {
+ fill:currentColor;stroke-width:.7;filter:drop-shadow(0 1px 2px #4d291891)
+}
+#stick i {
+ border:none;background:radial-gradient(circle at 42% 28%,#fff5dc,#f4dcb8 75%,#c39670);
+ box-shadow:inset 0 3px 3px #fff9e2,inset 0 -3px 2px #ab704335,0 4px 9px #5026116b
+}
+#world :is(#jump,#run) {
+ width:var(--key);height:var(--key);border-radius:42%;
+ display:grid;place-items:center;right:max(var(--right),5.6vw);
+ bottom:calc(var(--inset) + var(--key))
+}
+#world #run {bottom:var(--inset);right:calc(max(var(--right),5.6vw) + var(--key) * .96)}
+#world :is(#jump,#run) svg {width:68%}
+#world #run[aria-pressed=true],#world #jump.held {
+ background:linear-gradient(#ffbd58ad,#a85218d1);border-color:#ffe198;
+ box-shadow:0 0 0 2px #efaa45,0 2px 10px #d48127
+}
+#world :is(#plan,#full,#journal) {
+ display:flex;align-items:center;justify-content:center;gap:6px;min-width:42px;height:42px;
+ font-size:13px;font-weight:700;color:#653d24;margin:0;top:max(12px,env(safe-area-inset-top));
+ border-radius:19px;border:2px solid #bc926a;padding:0 11px;background:#fff2d6ec;
+ box-shadow:inset 0 0 0 2px #fff9ec87,0 2px 5px #4c231e42
+}
+#world :is(#plan,#full,#journal) svg {width:21px}
+#world #journal {left:auto;right:calc(var(--right) + 52px)}
+#world #full {padding:0}
+#world :is(#plan,#full,#journal):hover {background:#ffe5a7}
+#world button:focus-visible {outline:3px solid white;outline-offset:3px}
+#compass {
+ position:absolute;top:3.5vh;left:50%;transform:translateX(-50%);width:clamp(136px,18vw,246px);
+ pointer-events:none;filter:drop-shadow(0 2px 3px #52270e47)
+}
+#compass svg {color:#b48a5c;fill:currentColor}
+#world.indoor #compass {display:none}
+#world #bearing {
+ top:calc(3.5vh + clamp(30px,4vw,54px));width:max-content;max-width:39%;
+ padding:4px 12px;border:1px solid #c99e6e;background:#fff0d6ed;color:#623b25;
+ font-size:clamp(11px,1.65vh,15px);box-shadow:0 2px 6px #66341240;gap:5px
+}
+#bearing span {font-size:17px}
+#world #notice {top:calc(3.5vh + clamp(64px,4vw + 36px,94px));font-size:13px;padding:5px 12px}
+#world #help {font-size:12px;padding:4px 12px;bottom:5px;max-width:55%}
+#world:has(#notice:not([hidden])) #help {display:none}
+:is(.choosing,.listening,.telling) #world>:not(#view,#grain) {display:none}
+#world #nearby {max-width:50%;justify-content:center}
+#world #nearby button {white-space:normal}
+#world #enter:before {content:"";display:inline-block;width:17px;height:11px;border:2px solid;border-radius:8px;margin-right:7px;background:radial-gradient(circle,currentColor 1px,transparent 1.5px) center/5px}
+#arrival .paper,#book .paper,#story .page,#scene #exchange,#scene #subtitles,#scene header div {
+ border:2px solid #b4875d;border-radius:24px;
+ background:radial-gradient(ellipse at 50% 0,#fff9e9,#ffefd1);
+ box-shadow:inset 0 0 0 4px #fffaf0a3, inset 0 0 0 5px #cb995d50,0 5px 16px #58361850
+}
+#arrival .paper:before {width:86px;background:linear-gradient(90deg,#d86d44 33%,#efb651 33% 66%,#46877c 66%)}
+:is(#arrival,#story,#book,#scene,main) button:not(.word):not(.primary):not(.speaking):not(.chosen) {border-color:#ab7b4e;box-shadow:0 2px 2px #75421b42;color:#603921}
+:is(#arrival,#story,#book,main) .primary {background:linear-gradient(#30796a,#205852);border-color:#154639;box-shadow:0 3px #153c37}
+#rotate {background:linear-gradient(#fff3d4bd,#fff3d4eb),url('./Desgin/concepts/00-vallee.jpg') center/cover;color:#483220}
+@media(max-height:460px),(max-width:760px){
+ #world :is(#journal,#plan,#full) {top:8px;height:40px;padding:0 9px}
+ #objective {display:none}
+ #world #notice {font-size:11px;max-width:52%}
+ #world #nearby button {font-size:12px;padding:8px 10px}
+ #world #nearby {gap:4px}
+ #world #help {font-size:11px;padding:3px 8px;bottom:2px}
+}

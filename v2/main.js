@@ -299,7 +299,7 @@ function drawMap(){
 }
 drawMap()
 function refresh(){
- $('plan').textContent='Carte · '+discovered.size+'/'+sites.length
+ $('plan').lastElementChild.textContent='Carte · '+discovered.size+'/'+sites.length
  Array.from($('places').children).forEach((el,i)=>{
   el.querySelector('path').setAttribute('fill',discovered.has(i)?'#167260':'#c6b89b')
  })
@@ -309,6 +309,8 @@ refresh()
 function update(pos,yaw,near){
  player=pos
  angle=yaw
+ const north=-84*Math.sin(yaw)
+ $('needle').setAttribute('transform','translate('+north+','+(north*north*.0016+5)+')')
  if(near>=0){
   if(near===destination){destination=-1;noticeUntil=0}
   if(!discovered.has(near)){

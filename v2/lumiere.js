@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {palette} from './palette.js'
-import {terrain,river} from './valley.js'
+import {terrain,river,floor,onBridge} from './valley.js'
 
 function paint(width,height,draw){
  const canvas=document.createElement('canvas')
@@ -13,18 +13,87 @@ function paint(width,height,draw){
  return texture
 }
 
-export function afternoon(scene,renderer){
- scene.background=paint(2,256,ctx=>{
-  const sky=ctx.createLinearGradient(0,0,0,117)
-  sky.addColorStop(0,'#a8d1d1')
-  sky.addColorStop(.52,'#ffe9c2')
-  sky.addColorStop(1,'#ffefcc')
+// Panorama peint une seule fois. L’horizon reste fixe quand le joueur incline la caméra.
+function horizon(){
+ const width=1024,height=384
+ const skyMap=paint(width,height,ctx=>{
+  const sky=ctx.createLinearGradient(0,60,0,height/2)
+  sky.addColorStop(0,'#8dcad4')
+  sky.addColorStop(.52,'#d7e3ce')
+  sky.addColorStop(.83,'#ffebc5')
+  sky.addColorStop(1,'#fff0cc')
   ctx.fillStyle=sky
-  ctx.fillRect(0,0,2,256)
+  ctx.fillRect(0,0,width,height)
+  // Nuages effilés et lueur au couchant, côté ouest.
+  for(let i=0;i<34;i++){
+   const x=(i*173)%width,y=122+Math.sin(i*42)*21
+   for(const repeat of [-width,0,width]){
+    if(x+repeat < -42 || x+repeat > width+42)continue
+    ctx.save()
+    ctx.translate(x+repeat,y)
+    ctx.scale(30+12*Math.cos(i),3+2*Math.sin(i))
+    const wisp=ctx.createRadialGradient(0,0,0,0,0,1)
+    wisp.addColorStop(0,'#fffbeeac')
+    wisp.addColorStop(1,'#fffbee00')
+    ctx.fillStyle=wisp
+    ctx.fillRect(-1,-1,2,2)
+    ctx.restore()
+   }
+  }
+  const glow=ctx.createRadialGradient(920,151,1,920,151,95)
+  glow.addColorStop(0,'#fffbd9')
+  glow.addColorStop(1,'#ffe09900')
+  ctx.fillStyle=glow
+  ctx.fillRect(825,56,190,190)
+  // Fréquences entières pour raccorder les deux bords du panorama.
+  for(const [k,top,color] of [[7,162,'#dfd5ba'],[9,170,'#c7c7a4'],[13,179,'#bac185']]){
+   const hills=ctx.createLinearGradient(0,top-6,0,height/2)
+   hills.addColorStop(0,color)
+   hills.addColorStop(1,'#fff0cc')
+   ctx.fillStyle=hills
+   ctx.beginPath()
+   ctx.moveTo(0,height/2)
+   for(let x=0;x<=width;x++){
+    const a=2*Math.PI*x/width
+    ctx.lineTo(x,top+6*Math.sin(k*a)+3*Math.cos((2*k+1)*a)+1.2*Math.sin(37*a))
+   }
+   ctx.lineTo(width,height/2)
+   ctx.fill()
+  }
  })
- scene.fog=new T.FogExp2(palette.cream,.019)
- scene.add(new T.HemisphereLight(0xfff5e1,0xeca886,1.52))
- const sun=new T.DirectionalLight(0xffe6bc,2.38)
+ skyMap.mapping=T.EquirectangularReflectionMapping
+ return skyMap
+}
+
+// L’ombre de contact reste au sol pendant un saut et épouse la pente des prés.
+export function contactShade(scene,size=1){
+ const map=paint(64,64,ctx=>{
+  const shade=ctx.createRadialGradient(32,32,0,32,32,32)
+  shade.addColorStop(0,'#42211aac')
+  shade.addColorStop(.45,'#4c292053')
+  shade.addColorStop(1,'#4c292000')
+  ctx.fillStyle=shade
+  ctx.fillRect(0,0,64,64)
+ })
+ const patch=new T.Mesh(new T.PlaneGeometry(size,size).rotateX(-Math.PI/2),
+  new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+ patch.visible=false
+ patch.place=(x,z)=>{
+  patch.position.set(x,floor(x,z)+.024,z)
+  if(onBridge(x,z))patch.rotation.set(0,0,0)
+  else patch.rotation.set(
+   Math.atan((terrain(x,z-.2)-terrain(x,z+.2))/.4),0,
+   Math.atan((terrain(x+.2,z)-terrain(x-.2,z))/.4))
+ }
+ scene.add(patch)
+ return patch
+}
+
+export function afternoon(scene,renderer){
+ scene.background=horizon()
+ scene.fog=new T.FogExp2(palette.cream,.0165)
+ scene.add(new T.HemisphereLight(0xfff8ec,0xdeb19b,1.62))
+ const sun=new T.DirectionalLight(0xffe9c2,2.32)
  sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:80})
  sun.shadow.camera.updateProjectionMatrix()
