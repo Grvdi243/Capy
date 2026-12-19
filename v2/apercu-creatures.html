@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Les rencontres de la vallée · Capy</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#583b27;font:15px system-ui;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(ellipse at 42% 72%,#fff8e9,#f7e9d1 62%,#dec4a3)}
+header,footer,nav{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+header,footer{padding:clamp(7px,2.4vmin,25px) max(env(safe-area-inset-left),4vw) ;justify-content:space-between}
+h1{font: bold clamp(17px,3vw,34px)/1.1 Georgia;margin:0} a{color:inherit;text-underline-offset:4px}
+button{color:inherit;background:#fff7e278;border:1px solid #9a6d4277;border-radius:30px;font:600 14px system-ui;padding:9px 16px;cursor:pointer}
+button[aria-pressed=true]{background:#29584b;color:#fff4d8}
+button:hover,a:hover{box-shadow:0 2px #c2834e}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#names{font:bold clamp(14px,2vw,21px) Georgia;flex:1}
+@media(max-height:460px),(max-width:760px){h1{display:none}header,footer{gap:4px}button{padding:7px 10px;font-size:12px}nav{gap:4px}body{font-size:13px}}
+</style>
+<header><h1>Les rencontres de la vallée</h1><nav aria-label="Planches">
+<button>Voyageurs</button><button>Habitants</button><button>Compagnons</button><button>Faune</button>
+</nav><a href="./">Jouer à Capy</a></header>
+<canvas tabindex="0" aria-label="Figurines en 3D. Glisse ou utilise les flèches pour tourner."></canvas>
+<footer><span id="names" aria-live="polite"></span><button id="turn">Demi-tour</button><button id="home">Vue initiale</button></footer>
+<script type="module" src="./apercu-creatures.js"></script>
+</html>

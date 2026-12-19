@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {createTraveler} from './traveler.js'
+import {wildlife} from './faune.js'
 import {createActors,indoorActors,createMaker} from './actors.js'
 import {buildInterior,entranceZ,insideRoom} from './interiors.js'
 import {stageObstacles} from './conversations.js'
@@ -46,6 +47,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  scene.add(fill)
  const {obstacles,ground,animate,clearSight}=await buildWorld(scene)
  const actors=createActors(scene)
+ const fauna=wildlife(scene)
  const maker=createMaker(scene,makerSpot)
  const collisions=obstacles.concat(stageObstacles,makerSpot,kiteStand)
  const traveler=createTraveler()
@@ -238,6 +240,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   time+=dt
   if(!room&&!reduce.matches)animate(time)
   const selection=preview()
+  if(!room)fauna(time,dt,selection.open?spawn:pos,reduce.matches)
   if(look!==selection.look){
    look=selection.look
    traveler.select(look)

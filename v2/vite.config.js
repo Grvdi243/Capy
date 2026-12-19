@@ -2,4 +2,9 @@
 export default {
   root: import.meta.dirname,
   base: '/Capy/v2/',
+  build: {
+    rolldownOptions: {
+      input: ['index.html','apercu-creatures.html'].map(name=>import.meta.dirname+'/'+name)
+    }
+  },
 }
