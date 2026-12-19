@@ -1,6 +1,6 @@
 # Capy
 
-Lire CLAUDE.md pour le parcours et les contraintes produit. Conserver le carnet de voyage Kinshasa–Madrid, le grain, les contours encre, les ombres décalées et les trois thèmes. Aucun emoji dans l’interface.
+Lire CLAUDE.md pour le parcours et les contraintes produit. Capy est une application d’apprentissage des langues ouverte à toutes les combinaisons linguistiques. Les langues de test ne définissent ni son identité visuelle ni la géographie du village. Dans le parcours envisagé, chaque leçon correspond à un bâtiment à débloquer avec son animal. Conserver le grain, les contours encre, les ombres décalées et les trois thèmes. Aucun emoji dans l’interface.
 
 Les couleurs de l’interface sont dans src/styles/global.css. Les palmes et le vol d’oiseaux sont des masques SVG dans src/styles. Les textures des lieux sont dessinées dans js/rooms.js. Préserver la graine et le nombre de tirages aléatoires lors des retouches.
 

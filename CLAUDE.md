@@ -38,7 +38,9 @@
 - **Menu latéral** (`SideMenu` dans `ui.tsx`, ouvert par le bouton en haut à gauche de `TopBar` dès qu'on est connecté) : salutation, langue FR/ES, **Thème** (3 pastilles, voir Direction visuelle), **Musique** (haut-parleur / barré, choix mémorisé dans `localStorage.music`), **Bruitages** (cloche / barrée, `localStorage.sfx`, indépendant de la musique), chacun avec son **curseur de volume** (`VolumeRow` ; `localStorage.music_volume` / `sfx_volume`, de 0 à 1 ; `setMusicVolume` / `setSfxVolume`), « Se déconnecter ». La barre du haut n'affiche pas le nom de l'app (seulement menu + pièces) ; le logo « Capy » (`Brand`, SVG de `Logo.tsx`) apparaît au chargement, en haut de la connexion / inscription et en tête du menu. Plus de bouton de déconnexion en bas des écrans ; avant connexion, le choix de langue reste dans la barre.
 - Style : CSS Modules + variables de thème dans `src/styles/global.css`. Animations : Motion (`motion/react`). Icônes : Lucide. Polices (Fontsource, auto-hébergées) : Young Serif (titres), Atkinson Hyperlegible Next (texte), Caveat (mots doux écrits à la main).
 
-## Direction visuelle : « carnet de voyage Kinshasa ↔ Madrid »
+## Direction visuelle actuelle
+
+Capy vise l’apprentissage de multiples langues. Le lingala et l’espagnol servent de banc d’essai. L’univers du village doit fonctionner quelle que soit la langue apprise, sans imposer de trajet entre deux villes.
 - Papier crème granuleux, encre vert forêt, accents tomate et moutarde. Éléments en « autocollants » : bord d'encre 2 px + ombre décalée (`--shadow`), qui s'enfoncent au toucher.
 - **Pas d'emoji dans l'interface** (ni icône, ni drapeau, ni statut) : icônes Lucide, drapeaux dessinés (`src/components/Flag.tsx`), jeton de pièce dessiné (`CoinIcon`). Pas de dégradé violet, pas de verre flou, pas de labels en majuscules espacées.
 - Statut de l'animal = bulle de BD ; niveau = tampon ; leçon = ticket perforé ; motif de pagne (cercles concentriques) en décor.
