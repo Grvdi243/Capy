@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {lines as es} from './es.js'
 import {lines as fr} from './fr.js'
 import {restore,steps,recognizedText,normalize} from './arrival.js'
-import {classroom} from './conversations.js'
 import {exercises,learned} from './exercises.js'
 import {store,shopAnswer} from './store.js'
 import {waterTurns,waterAnswer} from './lina.js'
@@ -25,14 +24,17 @@ test('les conversations sont en espagnol et le journal intime reste en français
  assert.equal(clips.filter(t=>t.profile==='neo').length,Object.values(es).filter(l=>l.who==='player').length)
 })
 
-test('les six situations correspondent aux dialogues du monde et proposent une seule réponse cible',()=>{
- const turns=[steps.hello,steps.market,classroom.dictation,waterTurns.thirst,store.welcome,store.chair]
- assert.equal(exercises.length,turns.length)
- for(const [i,{answer,options,prompt}] of exercises.entries()){
-  assert.equal(prompt,turns[i].line)
+test('chaque leçon propose une écoute, trois sens distincts et une réponse disponible dans le village',()=>{
+ const turns={hello:steps.hello,market:steps.market,meet:waterTurns.meet,welcome:store.welcome,chair:store.chair}
+ assert.equal(exercises.length,9)
+ assert.equal(new Set(exercises.map(e=>e.answer.id)).size,9)
+ for(const {turn,answer,options,prompt,meanings} of exercises){
+  assert.equal(prompt.lang,'es')
+  assert.notEqual(prompt.who,'player')
+  assert.equal(new Set(meanings).size,3)
   assert.equal(new Set(options).size,3)
   assert.ok(options.includes(answer))
-  assert.ok(turns[i].options.some(option=>option.id===answer.id))
+  if(turns[turn])assert.ok(turns[turn].options.some(option=>option.id===answer.id))
   assert.ok(options.every(option=>option.who==='player'))
  }
 })

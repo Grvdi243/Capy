@@ -1,5 +1,6 @@
 import {clipPath} from './store.js'
-import {exercises,course,study} from './exercises.js'
+import {forLook} from './characters.js'
+import {chapters,exercises,course,study} from './exercises.js'
 
 function shuffled(items){
  const copy=[...items]
@@ -48,6 +49,7 @@ export function createPractice(progress,save,exit,talk){
   $('lessonStage').textContent=stage
   $('practiceGoal').lang=title===line?.t?'es':'fr'
   $('practiceGoal').textContent=title
+  $('lessonTip').lang='fr'
   $('lessonTip').textContent=tip
   options.replaceChildren()
   result.textContent=''
@@ -64,26 +66,39 @@ export function createPractice(progress,save,exit,talk){
   next.disabled=false
   next.hidden=false
  }
- function index(){
-  const {index,step}=course(progress())
-  $('practicePlace').textContent='École du beffroi'
-  page('Alma · Espagnol','Mes leçons',index===exercises.length?'Tu as pratiqué les six leçons. Tu peux les revoir à ton rythme.':
-   'On découvre les mots ensemble. Ensuite, tu les essaies avec les habitants.')
+ function index(chapter){
+  const {index:current,step,done}=course(progress())
+  const group=chapter??Math.floor(Math.min(current,exercises.length-1)/3)
+  const {title,goal}=chapters[group]
+  $('practicePlace').textContent='École du beffroi · '+done.length+'/'+exercises.length+' en pratique'
+  page('Espagnol · Étape '+(group+1)+'/'+chapters.length,title,done.length===exercises.length?'Tu as pratiqué toutes les leçons. Tu peux les revoir à ton rythme.':goal)
   hear.hidden=false
   hear.textContent='Parler à Alma'
   hear.onclick=()=>{close();talk()}
   options.className='catalogue'
+  const tabs=document.createElement('nav')
+  tabs.setAttribute('aria-label','Étapes du parcours')
+  chapters.forEach(({title},i)=>{
+   const tab=button('Étape '+(i+1),()=>index(i))
+   tab.setAttribute('aria-label',title)
+   tab.setAttribute('aria-pressed',String(group===i))
+   tabs.append(tab)
+  })
+  options.append(tabs)
   exercises.forEach((unit,i)=>{
-   const active=i===index
-   const state=i<index?'Pratiquée · Revoir':i>index?'À venir':step==='field'?'À pratiquer':step==='discover'?'Commencer':'Reprendre'
+   if(Math.floor(i/3)!==group)return
+   const active=i===current,completed=done.includes(unit.answer.id)
+   const state=completed?'Revoir':!active?'À venir':step==='field'?'À pratiquer':['discover','recall'].includes(step)?'Commencer':'Reprendre'
    const b=button((i+1)+'. '+unit.title,()=>lesson(i,active?step:'discover'),state)
-   b.disabled=i>index
+   b.disabled=!active&&!completed
    if(active)b.setAttribute('aria-current','step')
    options.append(b)
   })
  }
  function lesson(i,step){
-  const unit=exercises[i],{title,answer,tip,goal,place}=unit
+  const unit=exercises[i],{title,tip,goal,place,prompt}=unit
+  const avatar=line=>forLook(line,progress().look)
+  const answer=avatar(unit.answer)
   const current=course(progress())
   const review=current.index!==i||current.step!==step
   $('practicePlace').textContent=(review?'Révision':'Leçon')+' '+(i+1)+' · '+title
@@ -93,50 +108,71 @@ export function createPractice(progress,save,exit,talk){
    if(updated!==progress())save(updated)
    lesson(i,nextStep)
   }
-  if(step==='discover'){
+  if(step==='recall'){
+   const previous=exercises.find(e=>e.answer.id===unit.recall)
+   const known=avatar(previous.answer)
+   page('De mémoire',known.fr,'Comment le dirais-tu en espagnol ? Retrouve la phrase avant de passer à la suite.',known)
+   hear.textContent='Un indice sonore'
+   for(const option of shuffled(previous.options.map(avatar))){
+    const b=button(option.t,()=>{
+     if(option.id===known.id){
+      result.textContent='Bien vu ! '+known.fr
+      for(const other of options.children)other.disabled=other!==b
+      onward('Découvrir la suite',()=>advance(option.id,'discover'))
+     }else{
+      b.disabled=true
+      result.textContent='Cette phrase signifie « '+option.fr+' ». Essaie encore.'
+     }
+     listen(option)
+    })
+    b.lang='es'
+    options.append(b)
+   }
+  }else if(step==='discover'){
    page('1 / 3 · Découvrir',answer.t,tip,answer)
-   for(const line of [answer,...unit.options.filter(o=>o!==answer)]){
+   for(const line of [answer,...unit.options.filter(o=>o.id!==answer.id).map(avatar)]){
     const b=button('▶  '+line.t,()=>listen(line),line.fr)
     b.lang='es'
     options.append(b)
    }
-   onward('Passer à la compréhension',()=>advance(null,'meaning'))
+   onward('Écouter et comprendre',()=>advance(null,'meaning'))
    listen(answer)
   }else if(step==='meaning'){
-   page('2 / 3 · Comprendre',answer.t,'Que veut dire cette phrase ?',answer)
-   for(const line of shuffled(unit.options)){
-    const b=button(line.fr,()=>{
-     if(line===answer)return advance(line.id,'build')
+   page('2 / 3 · Comprendre',unit.question,prompt.t,prompt)
+   $('lessonTip').lang='es'
+   for(const meaning of shuffled(unit.meanings)){
+    const b=button(meaning,()=>{
+     if(meaning===unit.meanings[0])return advance(meaning,'build')
      b.disabled=true
-     result.textContent='Tu as choisi « '+line.t+' ». Écoute encore.'
-     listen(answer)
+     result.textContent='Écoute encore. '+prompt.fr
+     listen(prompt)
     })
     options.append(b)
    }
-   listen(answer)
+   listen(prompt)
   }else if(step==='build'){
-   page('3 / 3 · Reconstruire',answer.fr,'Remets les mots en espagnol dans l’ordre. Touche un mot pour le retirer.',answer)
-   assemble(unit,phrase=>advance(phrase,'field'))
+   page('3 / 3 · Reconstruire',answer.fr,'Forme la phrase en espagnol. Touche un mot pour le retirer.',answer)
+   assemble({...unit,answer},phrase=>advance(phrase,'field'))
   }else{
    const active=course(progress()).field===unit
-   page(active?'En classe · Acquis':'Révision terminée',answer.t,answer.fr,answer)
+   page(active?'À toi de jouer':'Révision terminée',answer.t,answer.fr,answer)
    const task=document.createElement('p')
    task.textContent=active?goal:'Tu as déjà pratiqué cette phrase dans le village.'
    options.append(task)
-   options.append(button('Écouter un exemple',()=>{
-    result.textContent=unit.prompt.t+'  ·  '+unit.prompt.fr
-    listen(unit.prompt)
+   options.append(button('Réécouter l’exemple',()=>{
+    result.textContent=prompt.t+'  ·  '+prompt.fr
+    listen(prompt)
    }))
    if(active){
     options.append(button('Revoir la leçon',()=>lesson(i,'discover')))
     onward('Sortir · '+place,()=>{close();exit()})
-   }else onward('Mes leçons',index)
+   }else onward('Mes leçons',()=>index(Math.floor(i/3)))
    listen(answer)
   }
  }
  function assemble(unit,done){
   const words=unit.answer.t.split(' ')
-  const extra=unit.options.find(o=>o!==unit.answer).t.split(' ')[0]
+  const extra=unit.options.flatMap(o=>o.t.split(' ')).find(word=>!words.includes(word)&&!word.includes('Iris'))
   const line=document.createElement('div'),bank=document.createElement('div')
   options.className='assembly'
   line.lang=bank.lang='es'
@@ -180,7 +216,7 @@ export function createPractice(progress,save,exit,talk){
   $('teacher').focus({preventScroll:true})
  }
  $('practiceBack').onclick=close
- $('practiceIndex').onclick=index
+ $('practiceIndex').onclick=()=>index()
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  window.addEventListener('resize',()=>{if($('rotate').offsetWidth)stop()})
  return {open,close}

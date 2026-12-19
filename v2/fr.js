@@ -31,6 +31,10 @@ role('narrator',{
 
 // À la Treille, la personne qui écoute ignore encore à qui est destinée la part.
 role('abi',{
+ firstHello:"Bonjour ! Je suis Merveille.",
+ welcomeHere:"Ça me fait plaisir de te rencontrer !",
+ offerSlice:"Tu veux une part de tarte ?",
+ saveSlice:"D’accord. Je te la garde.",
  helloAgain:"Bonjour ! Tu sors de l’école ?",
  helloReply:"Quand tu vois Alma, dis-lui bonjour de ma part !",
  porchOne:"Bonjour, Junior ! Tu as encore de la farine dans les cheveux.",
@@ -61,6 +65,9 @@ role('abi',{
 })
 
 role('mbayo',{
+ firstCoffee:"Bonjour, je suis Junior. Tu veux un café ?",
+ howMany:"Combien de pommes veux-tu ?",
+ countTwo:"Une, deux. Les voilà !",
  basketAgain:"Tu vois mon panier ? Je l’ai laissé près des pommes.",
  basketThanks:"Merci ! Juste sous mon nez, comme toujours.",
  porchTwo:"Bonjour, Merveille. Ça tombe bien, il reste juste assez de tarte pour mon petit déjeuner.",
@@ -88,6 +95,11 @@ role('mbayo',{
 
 // L'atelier de la place et les Bruyères sont accessibles dès le premier jour.
 role('lina',{
+ askName:"Bonjour ! Je m’appelle Lina. Et toi ?",
+ writeName:"Quel nom dois-je écrire ici ?",
+ signKite:"Merci ! Ton nom va voler !",
+ littleHelp:"Tu peux m’aider ?",
+ needWater:"J’ai besoin d’eau, s’il te plaît.",
  knot:"Tu as une seconde ? Ce nœud me résiste.",
  knotHelp:"Tiens ce fil, s’il te plaît. Voilà ! Merci.",
  meet:"Hé ! Tu aurais une minute ? Si je lâche ces fils, mes cerfs-volants vont finir dans la rivière.",
@@ -103,6 +115,9 @@ role('lina',{
  friendEnd:"Passe quand tu veux. La prochaine fois, je t’apprendrai à faire les nœuds."
 })
 role('seller',{
+ shopRequest:"Bonjour ! Qu’est-ce qu’il te faut ?",
+ greenChair:"Le fauteuil vert ?",
+ eightCoins:"Il coûte huit pièces.",
  reason:"C’est moi qui ai passé l’annonce. Tu sais ce qui nous a décidés ? Tout en bas, tu demandais comment prononcer nos prénoms. Personne d’autre n’avait posé la question.",
  welcome:"Bienvenue aux Bruyères ! Tu cherches quelque chose en particulier ?",
  water:"Une bouteille d’eau fraîche. Tiens, je viens de la remplir.",
@@ -122,6 +137,11 @@ role('alma',{
  lessonEnd:"Merci à toi ! Tu sais, ma première semaine ici, je ne savais dire que « plus lentement ». Ça m’a bien servi."
 })
 role('player',{
+ myName:"Je m’appelle Iris.",
+ yesPlease:"Oui, s’il vous plaît.",
+ oneApple:"Une pomme, s’il vous plaît.",
+ twoApples:"Deux pommes, s’il vous plaît.",
+ threeApples:"Trois pommes, s’il vous plaît.",
  introduce:"Bonjour ! Je viens d’arriver dans la vallée.",
  repeat:"Vous pouvez répéter ?",
  slower:"Plus lentement, s’il vous plaît.",

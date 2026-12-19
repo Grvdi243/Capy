@@ -8,11 +8,21 @@ Quelques semaines plus tard, c’est toi qui sais expliquer à un ami comment ar
 
 ## L’école pour apprendre, le village pour pratiquer
 
-À l’école du beffroi, Alma te propose des leçons numérotées par thème. Tu découvres quelques expressions, tu vérifies que tu les comprends et tu reconstruis une phrase. Tu peux reprendre là où tu t’es arrêté. Le carnet t’indique ensuite où la conversation pourrait te servir.
+À l’école du beffroi, Alma te propose des leçons numérotées par thème. Dès la deuxième leçon, tu retrouves de mémoire une phrase ancienne. Tu découvres ensuite quelques expressions, tu écoutes un habitant pour comprendre son intention et tu reconstruis ta réponse. Tu peux reprendre là où tu t’es arrêté. Le carnet t’indique ensuite où la conversation pourrait te servir.
 
-Tu viens par exemple d’apprendre à demander de parler moins vite. Au café, Junior te raconte sa première visite. Quand tu lui dis « Más despacio, por favor », il reprend son histoire plus lentement. Cette fois, la phrase que tu as travaillée a changé le cours de la conversation.
+Tu viens par exemple d’apprendre à demander de parler moins vite. Au café, Junior te propose de boire quelque chose. Tu peux demander « ¿Puede repetir? » pour réécouter sa question. Quand tu lui dis « Más despacio, por favor », il la reprend plus lentement. Cette fois, la phrase que tu as travaillée a changé le cours de la conversation.
 
 Tu peux explorer et suivre le récit à ton rythme. La leçon suivante s’ouvre quand tu as utilisé la phrase dans le village. Si tu as déjà aidé quelqu’un, il peut te proposer une autre occasion de pratiquer. Tes choix et vos souvenirs restent les mêmes.
+
+### Les neuf premières leçons d’espagnol
+
+| Étape | Dans l’ordre | Ce qui revient dans la conversation |
+| --- | --- | --- |
+| Faire connaissance | 1. Saluer et remercier · 2. Dire son prénom · 3. Faire répéter et ralentir | Merveille dit « Hola », Lina reprend cette salutation et ajoute « Me llamo… ». Junior se présente et propose un café. |
+| Préparer la tarte | 4. Accepter ou refuser · 5. Montrer un objet · 6. Demander une quantité | « ¿Quieres…? » revient avec la tarte. « Sí » sert à confirmer que le panier est là. On ajoute « por favor » à la commande de deux pommes. |
+| Se débrouiller en ville | 7. Offrir son aide · 8. Commander · 9. Comprendre un prix | Tu demandes « ¿Qué necesitas? » à Lina. Le vendeur te pose la même question. Tu lui réponds avec le mot entendu sur la place. Au moment de demander le prix, tu connais déjà les nombres un à trois et tu découvres huit, le prix du fauteuil. |
+
+Ce choix pour Capy s’appuie sur les [descripteurs d’interaction du CECR](https://www.coe.int/fr/web/common-european-framework-reference-languages/table-3-cefr-3.3-common-reference-levels-qualitative-aspects-of-spoken-language-use) et les [fonctions de communication de l’Instituto Cervantes](https://cvc.cervantes.es/ensenanza/biblioteca_ele/plan_curricular/niveles/05_funciones_inventario_a1-a2.htm). Les rappels reviennent au fil des leçons pour répartir les occasions de retrouver une expression, selon le principe de [pratique espacée étudié par Kim et Webb](https://onlinelibrary.wiley.com/doi/10.1111/lang.12479). L’espacement dépend du rythme de jeu.
 
 ## Un monde ouvert avec une histoire principale qui te guide
 

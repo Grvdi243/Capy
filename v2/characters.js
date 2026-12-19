@@ -18,3 +18,12 @@ export function recordingId(line,look){
  // Iris conserve les pistes de la première version française.
  return id==='iris'?line.id:line.id+'-'+id
 }
+
+// Iris est l’exemple du manuscrit. À l’écran comme à l’enregistrement,
+// la présentation emploie le prénom du personnage qui parle.
+export function forLook(line,look){
+ if(line.id!=='myName')return line
+ const {name}=looks[look]??looks[0]
+ const t=line.t.replace('Iris',name)
+ return line.fr?{...line,t,fr:line.fr.replace('Iris',name)}:{...line,t}
+}

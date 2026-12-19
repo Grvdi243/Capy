@@ -350,6 +350,84 @@ Sur le tableau, des générations d’élèves ont écrit leur premier mot. Tout
 
 **Le vendeur** — À bientôt ! Fais attention à la marche en sortant.
 
+## Les premières rencontres après la classe
+
+*À la Treille, je salue Merveille avant de découvrir son histoire.*
+
+**Merveille** — Bonjour ! Je suis Merveille.
+
+**Moi** — Bonjour, Merveille !
+
+**Merveille** — Ça me fait plaisir de te rencontrer !
+
+*Sur la place, Lina écrit mon prénom sur une voile. Ici, je joue Iris.*
+
+**Lina** — Bonjour ! Je m’appelle Lina. Et toi ?
+
+**Moi** — Je m’appelle Iris.
+
+**Lina** — Merci ! Ton nom va voler !
+
+*Si nous nous connaissons déjà, Lina prépare une autre voile.*
+
+**Lina** — Quel nom dois-je écrire ici ?
+
+**Moi** — Je m’appelle Iris.
+
+*Aux Terrasses, je peux faire répéter Junior puis le faire ralentir.*
+
+**Junior** — Bonjour, je suis Junior. Tu veux un café ?
+
+**Moi** — Vous pouvez répéter ?
+
+**Junior** — Bonjour, je suis Junior. Tu veux un café ?
+
+**Moi** — Plus lentement, s’il vous plaît.
+
+**Junior** — Bonjour, je suis Junior. Tu veux un café ?
+
+*Je décline poliment la tarte. Pour accepter, je dirais « Oui, s’il vous plaît ».*
+
+**Merveille** — Tu veux une part de tarte ?
+
+**Moi** — Non, merci.
+
+**Merveille** — D’accord. Je te la garde.
+
+**Moi** — Oui, s’il vous plaît.
+
+*Il faut deux pommes pour la prochaine tarte. Je peux rectifier ma commande.*
+
+**Junior** — Combien de pommes veux-tu ?
+
+**Moi** — Une pomme, s’il vous plaît.
+
+**Moi** — Trois pommes, s’il vous plaît.
+
+**Moi** — Deux pommes, s’il vous plaît.
+
+**Junior** — Une, deux. Les voilà !
+
+*Sur la place, Lina a soif. Je retiens ce qu’elle me demande pour le répéter à la boutique.*
+
+**Lina** — Tu peux m’aider ?
+
+**Moi** — Qu’est-ce qu’il te faut ?
+
+**Lina** — J’ai besoin d’eau, s’il te plaît.
+
+**Le vendeur** — Bonjour ! Qu’est-ce qu’il te faut ?
+
+**Moi** — De l’eau, s’il vous plaît.
+
+*Je reconnais le fauteuil et je m’entraîne à comprendre son prix.*
+
+**Le vendeur** — Le fauteuil vert ?
+
+**Moi** — Combien ça coûte ?
+
+**Le vendeur** — Il coûte huit pièces.
+
 ## Après la classe · Retrouver les habitants
 
 *Si je connais déjà Merveille, elle me reconnaît en sortant de classe.*
@@ -367,14 +445,6 @@ Sur le tableau, des générations d’élèves ont écrit leur premier mot. Tout
 **Moi** — Oui, le voici.
 
 **Junior** — Merci ! Juste sous mon nez, comme toujours.
-
-*Aux Terrasses, je peux demander à Junior de raconter plus lentement son premier café.*
-
-**Junior** — La première fois que je suis entré ici, je ne savais pas passer commande. Quelqu’un m’en a offert un.
-
-**Moi** — Plus lentement, s’il vous plaît.
-
-**Junior** — La première fois que je suis entré ici, je ne savais pas passer commande. Quelqu’un m’en a offert un.
 
 *Si je connais déjà Lina, elle me demande un coup de main pour un nœud.*
 

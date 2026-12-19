@@ -17,7 +17,13 @@
 #practiceOptions{display:grid;gap:10px}
 #practiceOptions button{border-radius:14px;text-align:left;padding:10px 12px}
 #practiceOptions button span{display:block;color:#175548;font-weight:500;font-size:.88em}
-#practiceOptions.catalogue{grid-template-columns:1fr 1fr}
+#practiceOptions.catalogue>button{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#practiceOptions.catalogue>button span{flex:none}
+#practiceOptions nav{display:flex;gap:7px}
+#book #practiceOptions nav button{flex:1;text-align:center;padding:7px 3px;border:0;border-bottom:3px solid #d5bd98;border-radius:6px 6px 0 0;background:none;box-shadow:none;font-size:14px}
+#book #practiceOptions nav button[aria-pressed=true]{color:#fff8e6;background:#174f43;border-color:#174f43}
+#book #practiceOptions nav button:hover{border-color:#a04127}
+#lessonTip[lang=es]{font:700 18px/1.3 Georgia}
 #practiceOptions.catalogue button[aria-current]{background:#ffdd85}
 #practiceOptions.catalogue button:disabled{box-shadow:none;opacity:.66;border-style:dashed}
 #practiceOptions p{margin:0;font:700 21px/1.3 Georgia}
