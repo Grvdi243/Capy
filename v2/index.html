@@ -28,9 +28,9 @@
 <div id="rotate">Tourne ton téléphone pour jouer en paysage.<button id="landscape">Plein écran</button></div>
 <section id="arrival" hidden aria-labelledby="welcome">
  <div class="paper">
-  <small>Capy · La vallée des deux ponts</small>
+  <small>Capy · J’apprends l’espagnol</small>
   <h1 id="welcome">La part du pont</h1>
-  <p>Une lettre, une clé et un carnet vide. Qui va traverser le pont ?</p>
+  <p>Ici, les habitants parlent espagnol. Écoute ton personnage se présenter.</p>
   <div id="looks">
    <button id="beforeLook" aria-label="Personnage précédent">←</button>
    <div aria-live="polite"><strong id="look"></strong><span id="voiceType"></span><span id="dots"></span></div>
@@ -48,6 +48,7 @@
   <small id="storyCount"></small>
   <h2 id="storyTitle"></h2>
   <p id="storyText" aria-live="polite"></p>
+  <button id="storyTranslate" hidden>Traduire</button>
   <div class="pageActions">
    <button id="storyPrev" aria-label="Page précédente">←</button>
    <button id="listenStory">Écouter</button>
@@ -56,7 +57,7 @@
  </div>
 </section>
 <section id="book" hidden aria-labelledby="chapter">
- <div class="paper">
+ <div class="paper" id="bookMain">
   <small id="status"></small>
   <h2 id="chapter">La part du pont</h2>
   <p id="goal"></p>
@@ -70,6 +71,7 @@
   </section>
   <div id="bookActions">
    <button id="follow" class="primary">Suivre la quête</button>
+   <button id="revise">Mon espagnol</button>
    <button id="resume">Reprendre</button>
    <button id="changeLook">Changer de personnage</button>
    <button id="readIntro">Relire le prologue</button>
@@ -77,6 +79,24 @@
    <button id="readChime" hidden>Relire l’épilogue</button>
    <button id="adjust">Afficher les indices</button>
   </div>
+ </div>
+ <div class="paper" id="practice" hidden aria-labelledby="practiceGoal">
+  <div class="practiceRow">
+   <small id="practicePlace"></small>
+   <button id="practiceBack">Fermer</button>
+  </div>
+  <h2 id="practiceGoal"></h2>
+  <blockquote>
+   <strong id="practicePhrase" lang="es"></strong>
+   <span id="practiceFrench" hidden></span>
+   <div class="practiceRow">
+    <button id="hearPractice">Réécouter</button>
+    <button id="practiceTranslate">Traduire</button>
+   </div>
+  </blockquote>
+  <div id="practiceOptions" lang="es"></div>
+  <p id="practiceResult" role="status"></p>
+  <button id="practiceNext" class="primary" hidden>Suite</button>
  </div>
 </section>
 <main hidden>
@@ -102,6 +122,7 @@
 <section id="scene" aria-label="Conversation" hidden>
  <header>
   <div><strong id="location"></strong> <span id="context"></span></div>
+  <button id="translate" aria-pressed="false">Traduire</button>
   <button id="back">Retour au village</button>
  </header>
  <div id="actors"></div>
@@ -109,7 +130,7 @@
  <div id="said" hidden aria-live="polite"></div>
  <div id="exchange" hidden>
   <div>
-   <strong id="utterance"></strong>
+   <strong id="utterance" lang="es"></strong>
    <span id="gloss" hidden></span>
    <button id="reveal">Indice</button>
    <button id="writeMode">Écrire</button>
@@ -117,7 +138,7 @@
   </div>
   <div id="replies"></div>
   <form id="written" hidden>
-   <input id="answer" aria-label="Ta réponse en français" placeholder="Ta réponse…" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" required>
+   <input id="answer" lang="es" aria-label="Tu respuesta en español" placeholder="En español…" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" required>
    <button class="primary" type="submit">Dire</button>
   </form>
  </div>
@@ -125,7 +146,7 @@
   <button id="prev" aria-label="Réplique précédente">←</button>
   <div>
    <div id="lineInfo"><strong id="speaker"></strong> <span id="counter"></span></div>
-   <p id="caption" aria-live="polite"></p>
+   <p id="caption" lang="es" aria-live="polite"></p>
    <p id="hint" role="status" hidden></p>
   </div>
   <button id="next" class="primary">Suivante</button>

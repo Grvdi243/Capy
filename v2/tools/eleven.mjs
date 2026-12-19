@@ -1,9 +1,11 @@
 // Outil Node hors du jeu. Sans --render, aucun accès au compte.
 import {existsSync,mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs'
 import {parseArgs,parseEnv} from 'node:util'
-import {tracks} from './lines.mjs'
+import {tracksFor} from './lines.mjs'
+import {lines as french} from '../fr.js'
+import {lines as spanish} from '../es.js'
 
-const cast={
+const frenchCast={
  neo:'YwEKgPNrswweXodAZi29',    // Jérôme
  iris:'2mKBTbY0l488i1XZBHuM',   // Sandra Madie
  yara:'FGY2WhTYpPnrIDTdsKH5',   // Laura
@@ -14,20 +16,35 @@ const cast={
  lina:'cgSgspJ2msm6clMCkdW9',   // Jessica
  alma:'EXAVITQu4vr4xnSDxMaL'    // Sarah
 }
+const spanishCast={
+ neo:'DZksvRcjbVkbnIwYVMEQ',    // Esaú
+ iris:'vd5eFrNnNg7NspuqnpfP',   // Andrea
+ yara:'A9OFofjAh6JEy1MNk5Mz',   // Paulina
+ malo:'pUMGuUt2CdIr0gdKAupW',   // Fausto
+ abi:frenchCast.abi,mbayo:frenchCast.mbayo,
+ seller:'VruOb5dShCEHVlBLW07h', // Joshua
+ lina:'XrExE9yKIg1WjnnlVkGX',   // Matilda
+ alma:frenchCast.alma
+}
 const {values:args}=parseArgs({options:{
+ es:{type:'boolean'},
  render:{type:'boolean'},limit:{type:'string'},preview:{type:'boolean'},install:{type:'boolean'}
 }})
-const studio=new URL('../voix-test/',import.meta.url)
+const cast=args.es?spanishCast:frenchCast
+const tracks=args.es?tracksFor(spanish).filter(t=>t.lang==='es'):tracksFor(french)
+const studio=new URL(args.es?'../voix-test/es/':'../voix-test/',import.meta.url)
 const records=new URL('prises.json',studio)
 const cache=existsSync(records)?JSON.parse(readFileSync(records,'utf8')):{}
-const jobs=tracks.filter(t=>!args.preview||t.id.split('-')[0]==='introduce').map(({id,profile,t})=>{
+const samples=args.es?['introduce','hello','market','welcome','meet','schoolWelcome']:['introduce']
+const jobs=tracks.filter(t=>!args.preview||samples.includes(t.id.split('-')[0])).map(({id,profile,t})=>{
  if(!cast[profile]||!/^[a-zA-Z0-9_-]+$/.test(id))throw Error('Piste inconnue '+id)
  const voice=cast[profile]
  const body={model_id:'eleven_multilingual_v2',text:t,voice_settings:{
   stability:profile==='alma'?0.65:0.5,similarity_boost:0.75,speed:id==='slowly'?0.74:profile==='alma'?0.94:1
  }}
- // Sur un seul mot, donner au modèle le contexte de la conversation en français.
- if(t.length<22)body.previous_text=profile==='abi'||profile==='mbayo'
+ // Donner la langue de la conversation au modèle, même sur un seul mot.
+ if(args.es)body.previous_text='¿Qué tal? Estamos en el pueblo, al lado del puente.'
+ else if(t.length<22)body.previous_text=profile==='abi'||profile==='mbayo'
   ?'On se retrouve au village ?':'Je viens de traverser le pont.'
  const file=new URL(id+'.wav',studio)
  const signature=JSON.stringify([voice,body])
@@ -123,6 +140,8 @@ if(args.render&&pending.length)await generate()
 if(args.install){
  if(args.render||args.preview||pending.length)throw Error('Vérifier toutes les prises avant installation')
  const ready=jobs.map(({file,id})=>({id,wav:mix(file,id)}))
- for(const {id,wav} of ready)writeFileSync(new URL('../public/voix-fr/'+id+'.wav',import.meta.url),wav)
+ const output=new URL(args.es?'../public/voix-es/':'../public/voix-fr/',import.meta.url)
+ mkdirSync(output,{recursive:true})
+ for(const {id,wav} of ready)writeFileSync(new URL(id+'.wav',output),wav)
  console.log(jobs.length+' pistes installées')
 }

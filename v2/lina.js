@@ -1,23 +1,23 @@
-import {lines as fr} from './fr.js'
+import {lines as es} from './es.js'
 import {choice} from './conversations.js'
 import {normalize} from './arrival.js'
 
-const ask=choice(fr.need,'request')
-const later=choice(fr.noThanks,'later')
-const give=choice(fr.bring,'gift','Donner la bouteille')
+const ask=choice(es.need,'request')
+const later=choice(es.noThanks,'later')
+const give=choice(es.bring,'gift','Donner la bouteille')
 
 export const waterTurns={
- meet:{goal:'Le fil mord dans les doigts de Lina.',line:fr.meet,options:[choice(fr.hungry,'thirst'),ask,later]},
- thirst:{goal:'Lina secoue la tête et montre sa gorge.',line:fr.thirst,options:[ask,later]},
- request:{goal:'Une rafale secoue la toile.',line:fr.request,options:[choice(fr.wait,'promise','Proposer ton aide'),later]},
- promise:{goal:'Va chercher de l’eau à la boutique des Bruyères.',line:fr.promise,options:[]},
- later:{goal:'Lina rit. Tu pourras revenir quand tu auras le temps.',line:fr.later,options:[]},
- return:{goal:'Lina reconnaît ton sac.',line:fr.back,options:[choice(fr.laterOn,'pause'),give]},
- pause:{goal:'La bouteille reste dans ton sac.',line:fr.pause,options:[give]},
- gift:{goal:'La voile corail trouvera sa place au-dessus de ton lit, au Verger.',line:fr.gift,options:[choice(fr.acceptGift,'farewell')]},
- farewell:{goal:'Lina te montre comment tenir le fil.',line:fr.farewell,options:[]},
- friend:{goal:'Lina te montre son dernier nœud.',line:fr.friend,options:[choice(fr.hiLina,'friendEnd')]},
- friendEnd:{goal:'Elle tire sur le fil et la voile remonte.',line:fr.friendEnd,options:[]}
+ meet:{goal:'Le fil mord dans les doigts de Lina.',line:es.meet,options:[choice(es.hungry,'thirst'),ask,later]},
+ thirst:{goal:'Lina secoue la tête et montre sa gorge.',line:es.thirst,options:[ask,later]},
+ request:{goal:'Une rafale secoue la toile.',line:es.request,options:[choice(es.wait,'promise','Proposer ton aide'),later]},
+ promise:{goal:'Va chercher de l’eau à la boutique des Bruyères.',line:es.promise,options:[]},
+ later:{goal:'Lina rit. Tu pourras revenir quand tu auras le temps.',line:es.later,options:[]},
+ return:{goal:'Lina reconnaît ton sac.',line:es.back,options:[choice(es.laterOn,'pause'),give]},
+ pause:{goal:'La bouteille reste dans ton sac.',line:es.pause,options:[give]},
+ gift:{goal:'La voile corail trouvera sa place au-dessus de ton lit, au Verger.',line:es.gift,options:[choice(es.acceptGift,'farewell')]},
+ farewell:{goal:'Lina te montre comment tenir le fil.',line:es.farewell,options:[]},
+ friend:{goal:'Lina te montre son dernier nœud.',line:es.friend,options:[choice(es.hiLina,'friendEnd')]},
+ friendEnd:{goal:'Elle tire sur le fil et la voile remonte.',line:es.friendEnd,options:[]}
 }
 
 const entries={

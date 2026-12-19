@@ -6,7 +6,7 @@ import {solidSites} from './valley.js'
 import {buildInterior,insideRoom,entranceZ} from './interiors.js'
 import {indoorActors} from './actors.js'
 import {clipPath,store,shopAnswer,balance,chairOffer,buyChair} from './store.js'
-import {lines as fr} from './fr.js'
+import {lines as es} from './es.js'
 import {pages} from './story.js'
 import {restore,looks} from './arrival.js'
 import {classroom} from './conversations.js'
@@ -43,24 +43,25 @@ test('les six intérieurs ont un accès libre et un sol cliquable',()=>{
  }
 })
 test('la demande écrite désigne le bon objet au bon moment',()=>{
- assert.equal(shopAnswer('welcome','  Je voudrais de L’EAU !').next,'water')
- assert.equal(shopAnswer('welcome','Le fauteuil vert').next,'chair')
+ assert.equal(shopAnswer('welcome','  Quisiera AGUA !').next,'water')
+ assert.equal(shopAnswer('welcome','El sillon verde').next,'chair')
  assert.equal(shopAnswer('chair','De l’eau'),undefined)
  assert.equal(shopAnswer('welcome','inconnu'),undefined)
 })
 test('la voix suit la sauvegarde, y compris dans le carnet, sans modifier les habitants ni la cloche',()=>{
  const voices=['-neo','','-yara','-malo']
  assert.equal(looks.length,voices.length)
- for(const line of [...Object.values(fr),pages('chime')[0][1]]){
+ for(const line of [...Object.values(es),pages('chime')[0][1]]){
   assert.ok(line.id&&line.t)
   const player=['narrator','player'].includes(line.who)
   const recordings=[]
   for(const index of looks.keys()){
    const {look}=restore({look:index,stage:'basket'})
    const file=line.id+(player?voices[index]:'')+'.wav'
-   assert.equal(clipPath(line,look),'/Capy/v2/voix-fr/'+file)
+   const folder=line.who&&line.who!=='narrator'?'voix-es/':'voix-fr/'
+   assert.equal(clipPath(line,look),'/Capy/v2/'+folder+file)
    if(!player&&index)continue
-   const wav=readFileSync(new URL('./public/voix-fr/'+file,import.meta.url))
+   const wav=readFileSync(new URL('./public/'+folder+file,import.meta.url))
    assert.equal(wav.toString('ascii',0,4),'RIFF')
    assert.equal(wav.toString('ascii',8,12),'WAVE')
    assert.ok(wav.length>1000,file)
@@ -86,7 +87,7 @@ test('Alma peut relire la commande à deux débits, sans prérequis',()=>{
  const start=choose('schoolWelcome','introduce')
  const slow=choose(start,'slower')
  const normal=choose(start,'repeat')
- const length=key=>readFileSync(new URL('./public/voix-fr/'+classroom[key].line.id+'.wav',import.meta.url)).length
+ const length=key=>readFileSync(new URL('./public/voix-es/'+classroom[key].line.id+'.wav',import.meta.url)).length
  assert.ok(length(slow)>length(normal))
  assert.equal(choose(slow,'repeat'),normal)
  assert.equal(choose(normal,'slower'),slow)
@@ -97,11 +98,11 @@ test('Alma peut relire la commande à deux débits, sans prérequis',()=>{
 })
 test('les répliques de la boutique renvoient à leur enregistrement',()=>{
  for(const {line,options} of Object.values(store)){
-  assert.equal(fr[line.id],line)
+  assert.equal(es[line.id],line)
   for(const {id,t,next} of options){
    assert.ok(store[next]?.line.t)
-   assert.equal(fr[id].t,t)
-   assert.equal(fr[id].who,'player')
+   assert.equal(es[id].t,t)
+   assert.equal(es[id].who,'player')
   }
  }
 })
@@ -114,8 +115,8 @@ test('le prix et la saisie ne débitent rien, la confirmation dépense une seule
  const eligible=restore({stage:'done',look:0,chair:'true'})
  assert.equal(balance(eligible),12)
  assert.equal(chairOffer(eligible),'price')
- assert.equal(shopAnswer('price','Oui'),undefined)
- assert.equal(shopAnswer('chair','Combien ça coûte ?').next,'price')
+ assert.equal(shopAnswer('price','Sí, me lo llevo'),undefined)
+ assert.equal(shopAnswer('chair','cuanto cuesta').next,'price')
  const bought=restore(buyChair(eligible))
  assert.equal(chairOffer(bought),'owned')
  assert.equal(buyChair(bought),bought)

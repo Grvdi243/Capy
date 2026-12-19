@@ -38,9 +38,9 @@ test('la demande de Lina peut attendre et ne modifie ni le panier, ni les souven
 })
 
 test('la négation et la question directe conduisent à la même demande, à l’écrit et en choix',()=>{
- assert.equal(waterAnswer('meet',' Tu as faim? ').next,'thirst')
- assert.match(waterTurns.thirst.line.t,/^Non,/)
- assert.equal(waterAnswer('thirst','Qu’est-ce qu’il te faut ?').next,waterAnswer('meet','QU’EST-CE QU’IL TE FAUT').next)
+ assert.equal(waterAnswer('meet',' Tienes hambre? ').next,'thirst')
+ assert.match(waterTurns.thirst.line.t,/^No,/)
+ assert.equal(waterAnswer('thirst','¿Qué necesitas?').next,waterAnswer('meet','QUE NECESITAS').next)
  assert.equal(waterAnswer('request','inconnu'),undefined)
  for(const [turn,{line,options}] of Object.entries(waterTurns)){
   assert.equal(line.who,'lina')

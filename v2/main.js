@@ -1,7 +1,9 @@
 import {steps,looks,saveKey,restore,proceed,clue,followBell,finishChapter,endings,memory,replies,remember,recognizedText,normalize} from './arrival.js'
 import {waterTurns,waterJournal,greeting,waterAnswer,helpLina} from './lina.js'
-import {lines as fr} from './fr.js'
+import {lines as es} from './es.js'
 import {createStory} from './story.js'
+import {exercises,learned} from './exercises.js'
+import {createPractice} from './practice.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,atDoor,bearing,itinerary,windmill,square} from './valley.js'
 import {actors,cast,dialogue,classroom} from './conversations.js'
@@ -63,7 +65,7 @@ function stopSample(label='Écouter'){
 }
 $('previewVoice').onclick=()=>{
  if(sample)return stopSample()
- const clip=new Audio(clipPath(fr.introduce,selection.look))
+ const clip=new Audio(clipPath(es.introduce,selection.look))
  sample=clip
  $('previewVoice').lastElementChild.textContent='Arrêter'
  $('previewVoice').setAttribute('aria-label','Arrêter la voix de '+looks[selection.look].name)
@@ -94,10 +96,20 @@ function save(){
   noticeUntil=performance.now()+4000
  }
 }
+function rememberSpanish(id){
+ const current=progress.spanish??[]
+ const next=learned([...current,id])
+ if(next.length===current.length)return
+ progress.spanish=next
+ save()
+ journal()
+}
+const practice=createPractice(()=>progress,rememberSpanish)
 function journal(){
  const {stage}=progress,step=steps[stage]
  const count=balance(progress)
- $('objective').textContent=progress.ending?'Carnet':'Ma quête'
+ $('objective').textContent='Carnet'
+ $('revise').textContent='Mon espagnol · '+(progress.spanish?.length??0)+'/'+exercises.length
  $('purse').textContent=count
  $('status').textContent=progress.ending?(progress.bell==='heard'?'La part du pont · Fin':'Épilogue · La cloche'):'Chapitre 1 · '+(step.site==='Porch'?'La Treille':'Les halles')
  $('goal').textContent=stage==='basket'&&progress.reply
@@ -342,6 +354,7 @@ function enter(i,quest=true,who=null,inside=false){
  panel.hidden=true
  $('world').inert=true
  $('scene').hidden=false
+ $('scene').classList.remove('translated')
  document.body.classList.add('listening')
  $('location').textContent=site===square?'Lina':site.name
  $('priceTag').hidden=true
@@ -461,6 +474,7 @@ function advance(answer){
   return
  }
  progress.stage=next
+ rememberSpanish(answer)
  save()
  journal()
  if(next==='market'){
@@ -473,15 +487,35 @@ function advance(answer){
 function replyButton(label,fn,primary=false,detail='',spoken=null){
  const b=document.createElement('button')
  b.textContent=label
+ if(spoken){
+  b.lang='es'
+  if(!detail)detail=spoken.fr
+ }
  if(primary)b.className='primary'
  if(detail){
   const meaning=document.createElement('span')
+  meaning.lang='fr'
+  if(spoken&&detail===spoken.fr)meaning.className='answerMeaning'
   meaning.textContent=detail
   b.append(meaning)
  }
  b.onclick=()=>{stop();if(spoken)say(spoken,fn);else fn()}
  $('replies').append(b)
 }
+function translate(enabled){
+ const {lines,index}=conversation
+ const line=lines[index]
+ $('translate').hidden=!line?.fr&&!$('replies').querySelector('.answerMeaning')
+ $('translate').setAttribute('aria-pressed',String(enabled))
+ $('translate').textContent=enabled?'Masquer':'Traduire'
+ $('scene').classList.toggle('translated',enabled)
+ $('context').textContent=enabled&&line?.fr?line.fr:conversation.context
+}
+function prepareTranslation(){
+ conversation.context=$('context').textContent
+ translate(false)
+}
+$('translate').onclick=()=>translate($('translate').getAttribute('aria-pressed')!=='true')
 function chooseReply(key){
  const line=replies[key]
  replyButton(line.t,()=>{
@@ -497,6 +531,7 @@ function shopTurn(key){
 }
 // Le choix et la saisie empruntent la même voie, après la voix du joueur.
 function respond({id,next}){
+ rememberSpanish(id)
  if(conversation.lesson){
   conversation.lesson=next
   return exchange('lesson')
@@ -519,7 +554,7 @@ function confirmChair(){
  progress=buyChair(progress)
  save()
  journal()
- say(fr.buy,()=>shopTurn('purchased'))
+ say(es.buy,()=>shopTurn('purchased'))
 }
 function exchange(mode='quest'){
  stop()
@@ -530,8 +565,8 @@ function exchange(mode='quest'){
  const meeting=waterTurns[conversation.waterTurn]
  const lesson=classroom[conversation.lesson]
  const bell=mode==='bell'?{
-  line:fr.belfrySeven,goal:'La soupe est chaude. Le quartier attend de savoir quand venir.',
-  hint:'Il faut que tout le monde vienne tout de suite.',options:[fr.yesterday,fr.now,fr.tomorrow]
+  line:es.belfrySeven,goal:'La soupe est chaude. Le quartier attend de savoir quand venir.',
+  hint:'Il faut que tout le monde vienne tout de suite.',options:[es.yesterday,es.now,es.tomorrow]
  }:null
  const step=bell??lesson??meeting??shop??recollection??steps[stage]
  conversation.mood=step.mood
@@ -556,12 +591,12 @@ function exchange(mode='quest'){
  updateButtons()
  if(bell){
   for(const option of bell.options)replyButton(option.t,()=>{
-   if(option!==fr.now){
-    $('feedback').textContent=option===fr.yesterday?'Hier, le repas serait déjà passé.':'Demain, la soupe sera froide.'
+   if(option!==es.now){
+    $('feedback').textContent=option===es.yesterday?'« Ayer » veut dire hier. Le repas serait déjà passé.':'« Mañana » veut dire demain. La soupe sera froide.'
     return
    }
    conversation.exchange=false
-   conversation.lines=[fr.belfryEight,fr.belfryNine]
+   conversation.lines=[es.belfryEight,es.belfryNine]
    $('context').textContent='Merveille se lève et fait mine de pousser la brouette.'
    show(0)
   },false,'',option)
@@ -625,6 +660,8 @@ function exchange(mode='quest'){
  }else{
   for(const answer of step.options)replyButton(answer.t,()=>advance(answer.id),false,'',answer)
  }
+ $('utterance').lang=mode==='decline'?'fr':'es'
+ prepareTranslation()
  const focus=conversation.buttons[line.who]??$('replies').firstElementChild
  focus.focus({preventScroll:true})
 }
@@ -651,18 +688,19 @@ $('written').onsubmit=e=>{
   const choice=conversation.lesson?classroom[conversation.lesson].options.find(o=>normalize(o.t)===normalize(value)):
    conversation.shop?shopAnswer(conversation.shop,value):waterAnswer(conversation.waterTurn,value)
   if(choice)say(choice,()=>respond(choice))
-  else $('feedback').textContent='Essaie une des phrases proposées.'
+  else $('feedback').textContent='Essaie en espagnol ou consulte les choix.'
   return
  }
  const answer=recognizedText(progress.stage,$('answer').value)
  if(answer)say(answer,()=>advance(answer.id))
- else $('feedback').textContent='Essaie une des phrases proposées ou affiche les choix.'
+ else $('feedback').textContent='Essaie en espagnol ou consulte les choix.'
 }
 $('reveal').onclick=()=>{
  $('gloss').hidden=!$('gloss').hidden
  $('reveal').textContent=$('gloss').hidden?'Indice':'Masquer'
 }
 function show(n){
+ if(!$('subtitles').hidden&&$('scene').classList.contains('translated'))$('context').textContent=conversation.context
  $('subtitles').hidden=false
  $('exchange').hidden=true
  stop()
@@ -673,9 +711,10 @@ function show(n){
  $('speaker').textContent=cast[line.who]
  $('counter').textContent=(n+1)+' / '+lines.length
  $('caption').textContent=line.t
+ prepareTranslation()
  $('hint').hidden=true
  $('prev').disabled=n===0
- $('next').textContent=n===lines.length-1?(conversation.mission||line===fr.belfrySeven?'À toi':'Terminer'):'Suivante'
+ $('next').textContent=n===lines.length-1?(conversation.mission||line===es.belfrySeven?'À toi':'Terminer'):'Suivante'
  buttons[line.who].focus({preventScroll:true})
 }
 function leave(){
@@ -690,8 +729,8 @@ function leave(){
 $('prev').onclick=()=>{show(conversation.index-1);play()}
 $('next').onclick=()=>{
  if(conversation.index+1<conversation.lines.length){show(conversation.index+1);play()}
- else if(conversation.lines.at(-1)===fr.belfrySeven)exchange('bell')
- else if(conversation.lines.at(-1)===fr.belfryNine){continueBell('cafe');leave()}
+ else if(conversation.lines.at(-1)===es.belfrySeven)exchange('bell')
+ else if(conversation.lines.at(-1)===es.belfryNine){continueBell('cafe');leave()}
  else if(conversation.mission){advance('observe');play()}
  else leave()
 }
@@ -730,6 +769,7 @@ window.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return
  if(!$('written').hidden)setWriting(false)
  else if(conversation)leave()
+ else if(!$('practice').hidden)practice.close()
  else if(!$('book').hidden)closeBook()
  else if($('world').classList.contains('indoor'))$('exit').click()
  else closeMap()

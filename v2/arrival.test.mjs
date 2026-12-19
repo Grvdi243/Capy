@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {clue,coins,looks,proceed,restore,reward,steps,recognizedText,remember,memory,finishChapter,followBell} from './arrival.js'
 import {stages,dialogue} from './conversations.js'
 import {pages} from './story.js'
-import {lines as fr} from './fr.js'
+import {lines as es} from './es.js'
 import {createTraveler} from './traveler.js'
 
 test('les personnages gardent une pose valide au repos, en préécoute, en marche et en saut',()=>{
@@ -28,7 +28,7 @@ test('le parcours ne se valide ni par visite ni dans le désordre',()=>{
  assert.equal(proceed('observe','Porch','helloBack'),'observe')
  assert.equal(proceed('observe','Porch','observe'),'hello')
  assert.equal(proceed('hello','Porch','farewellNow'),'hello')
- assert.match(clue('hello','farewellNow'),/Au revoir/)
+ assert.match(clue('hello','farewellNow'),/Hasta luego.*À plus tard/)
  assert.equal(proceed('market','Porch','deliver'),'market')
  assert.equal(proceed('news','Market','deliver'),'news')
 })
@@ -39,12 +39,12 @@ test('les anciennes sauvegardes conservent leurs objets et leurs indices, jamais
  assert.deepEqual(current,old)
  assert.equal(finishChapter(current,'shared').chair,true)
 })
-test('la saisie reconnaît les variantes françaises et les réponses incorrectes proposées',()=>{
- assert.equal(recognizedText('hello','  BONJOUR  Merveille ! '),fr.helloBack)
- assert.equal(recognizedText('market','Voici le panier.'),fr.deliver)
- assert.equal(recognizedText('news'," C'est   moi…"),fr.me)
- assert.equal(recognizedText('news','C’est Merveille'),fr.her)
- for(const t of ['C’est moi ou toi ?', 'Je', '', 'C’est moi puis autre chose'])
+test('la saisie reconnaît les variantes espagnoles et les réponses incorrectes proposées',()=>{
+ assert.equal(recognizedText('hello','  ¡HOLA,  Merveille ! '),es.helloBack)
+ assert.equal(recognizedText('market','si aqui esta.'),es.deliver)
+ assert.equal(recognizedText('news'," Soy   yo…"),es.me)
+ assert.equal(recognizedText('news','Es Merveille'),es.her)
+ for(const t of ['C’est moi', 'Yo o tú', '', 'Soy yo y otra persona'])
   assert.equal(recognizedText('news',t),undefined)
 })
 test('un seul chemin complet avec reprise à chaque étape et récompense unique',()=>{
@@ -76,14 +76,14 @@ test('seule une décision de dialogue explicite laisse un souvenir à la Treille
  assert.deepEqual(restore({...hello,reply:'direct'}),hello)
  assert.deepEqual(restore({...offered,reply:'n’importe quoi'}),offered)
  const polite=restore(remember(offered,'Porch','polite'))
- assert.equal(memory(polite,'Porch',true).line,fr.polite)
+ assert.equal(memory(polite,'Porch',true).line,es.polite)
  assert.notEqual(memory(polite,'Porch').mood,'cool')
  assert.equal(memory(polite,'Market'),null)
  assert.equal(proceed(polite.stage,'Porch',steps.basket.accept.id),'market')
 })
 test('les excuses apaisent Merveille et Junior ne connaît que la livraison',()=>{
  const refused=restore(remember({look:1,stage:'basket'},'Porch','direct'))
- assert.equal(memory(refused,'Porch',true).line,fr.blunt)
+ assert.equal(memory(refused,'Porch',true).line,es.blunt)
  assert.equal(memory(refused,'Porch').mood,'cool')
  assert.equal(coins(refused.stage),0)
  const forgiven=restore(remember(refused,'Porch','apology'))
@@ -112,11 +112,11 @@ test('le carnet et les habitants gardent la trace de chaque fin sans révéler l
  const early={stage:'basket',look:1}
  assert.equal(finishChapter(early,'shared'),early)
  assert.equal(followBell(early,'school'),early)
- assert.deepEqual(pages('intro').map(p=>p[1]),[fr.ad,fr.doubt,fr.bridge,fr.directions])
- assert.equal(pages('school')[0][1],fr.schoolEarly)
+ assert.deepEqual(pages('intro').map(p=>p[1]),[es.ad,es.doubt,es.bridge,es.directions])
+ assert.equal(pages('school')[0][1],es.schoolEarly)
  for(const [ending,first,market,cup] of [
-  ['shared',fr.together,fr.rememberedShare,fr.cafeTogether],
-  ['passed',fr.passItOn,fr.rememberedBench,fr.cafeBench]
+  ['shared',es.together,es.rememberedShare,es.cafeTogether],
+  ['passed',es.passItOn,es.rememberedBench,es.cafeBench]
  ]){
   let p=restore(finishChapter({stage:'done',look:1,intro:true},ending))
   assert.equal(p.ending,ending)
@@ -124,14 +124,14 @@ test('le carnet et les habitants gardent la trace de chaque fin sans révéler l
   assert.equal(pages('ending',ending)[0][1],first)
   assert.equal(memory(p,'Market').line,market)
   assert.equal(dialogue(cafe,ending).lines.at(-2),cup)
-  assert.equal(pages('school',ending).at(-1)[1],fr.schoolNote)
+  assert.equal(pages('school',ending).at(-1)[1],es.schoolNote)
   assert.equal(followBell(p,'cafe'),p)
   assert.equal(followBell(p,'chime'),p)
   for(const [event,status] of [['school','read'],['cafe','told'],['chime','heard']]){
    p=restore(followBell(p,event))
    assert.equal(p.bell,status)
    assert.equal(followBell(p,'school'),p)
-   assert.equal(dialogue(cafe,ending,p.bell).lines.at(-1),fr.belfrySeven)
+   assert.equal(dialogue(cafe,ending,p.bell).lines.at(-1),es.belfrySeven)
    assert.equal(coins(p.stage),reward)
   }
  }

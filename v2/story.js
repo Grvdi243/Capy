@@ -1,32 +1,32 @@
-import {lines as fr} from './fr.js'
+import {lines as es} from './es.js'
 import {clipPath} from './store.js'
 
 const intro=[
- ['Le vieux journal',fr.ad,'valley'],
- ['La réponse',fr.doubt,'home'],
- ['Le pont du sud',fr.bridge,'bridge'],
- ['Le dessin',fr.directions,'porch']
+ ['Le vieux journal',es.ad,'valley'],
+ ['La réponse',es.doubt,'home'],
+ ['Le pont du sud',es.bridge,'bridge'],
+ ['Le dessin',es.directions,'porch']
 ]
 export function pages(chapter,ending){
  switch(chapter){
   case 'intro':return intro
-  case 'road':return [['Sous le torchon',fr.road]]
-  case 'home':return [['Chez moi',ending?fr.houseLate:fr.houseEarly]]
-  case 'spring':return [['Sur la pierre',fr.spring]]
+  case 'road':return [['Sous le torchon',es.road]]
+  case 'home':return [['Chez moi',ending?es.houseLate:es.houseEarly]]
+  case 'spring':return [['Sur la pierre',es.spring]]
   case 'school':return ending?[
-   ['Le dessin',fr.schoolLate],['Au dos du papier',fr.schoolNote]
-  ]:[['Au tableau',fr.schoolEarly]]
+   ['Le dessin',es.schoolLate],['Au dos du papier',es.schoolNote]
+  ]:[['Au tableau',es.schoolEarly]]
   case 'chime':return [
    ['Les Bruyères',{id:'chime',t:'Deux notes claires à l’ouverture de la porte.'}],
-   ['Dans le livre de comptes',fr.behindCounter],
-   ['Le maître d’école',fr.reason],
-   ['Au bas de la page',fr.lastPage]
+   ['Dans le livre de comptes',es.behindCounter],
+   ['Le maître d’école',es.reason],
+   ['Au bas de la page',es.lastPage]
   ]
   case 'ending':return [
-   ending==='shared'?['À deux',fr.together,'market']:['Sur le banc',fr.passItOn,'bridge'],
-   ['La première page',fr.firstPage,'home'],
-   ['La part du pont',fr.finalPage,'valley'],
-   ['Entre les pages',fr.bell,'school']
+   ending==='shared'?['À deux',es.together,'market']:['Sur le banc',es.passItOn,'bridge'],
+   ['La première page',es.firstPage,'home'],
+   ['La part du pont',es.finalPage,'valley'],
+   ['Entre les pages',es.bell,'school']
   ]
  }
 }
@@ -53,6 +53,9 @@ export function createStory(close,currentLook){
   $('storyCount').textContent=(chapter==='intro'?'Prologue':chapter==='ending'?'Fin du chapitre':'Mon carnet')+
    (sequence.length>1?'  ·  '+(index+1)+' / '+sequence.length:'')
   $('storyText').textContent=line.t
+  $('storyText').lang=line.lang??'fr'
+  $('storyTranslate').hidden=!line.fr
+  $('storyTranslate').textContent='Traduire'
   $('storyPrev').hidden=!index
   $('storyNext').textContent=index<sequence.length-1?'Suite':'Reprendre ma route'
   $('storySkip').hidden=index===sequence.length-1
@@ -78,6 +81,13 @@ export function createStory(close,currentLook){
  }
  $('storySkip').onclick=exit
  $('listenStory').onclick=listen
+ $('storyTranslate').onclick=()=>{
+  const line=sequence[index][1]
+  const french=$('storyText').lang==='es'
+  $('storyText').textContent=french?line.fr:line.t
+  $('storyText').lang=french?'fr':'es'
+  $('storyTranslate').textContent=french?'Voir l’espagnol':'Traduire'
+ }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  window.addEventListener('resize',()=>{if($('rotate').offsetWidth)stop()})
  return {
