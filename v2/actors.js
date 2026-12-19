@@ -159,7 +159,7 @@ export function createActors(scene){
   stage.visible=!!site
   if(!site)return
   if(lastSite!==site){
-   stage.position.set(site.x,terrain(site.x,site.z),site.z)
+   stage.position.set(site.forecourt.x,terrain(site.x,site.z),site.forecourt.z)
    stage.rotation.y=site.yaw
    market.visible=site.model==='Market'
    cafe.visible=site.model==='Cafe'
@@ -201,9 +201,9 @@ function pickPerson(ray,people){
  return people.find(p=>p.root.visible&&ray.intersectObject(p.root,true).length)?.who
 }
 
-export function indoorActors({scene,obstacles},site){
+export function indoorActors({scene,obstacles,counterZ},site){
  const shop=site.model==='Shop',counter=shop||site.model==='Market'
- const z=counter?-2.35:-1.6
+ const z=counter?counterZ-.85:-6.1
  const people=shop?[character(scene,{who:'mbayo',x:0},true)]:
   dialogue(site)?actors.map(a=>character(scene,a)):[]
  for(const {root} of people){
@@ -214,11 +214,11 @@ export function indoorActors({scene,obstacles},site){
  if(basket){
   scene.add(basket)
   basket.scale.setScalar(1.38)
-  basket.position.set(0,counter?1.22:.45,counter?-1.5:z)
+  basket.position.set(0,counter?1.22:.45,counter?counterZ:z)
  }
  let bottle
  if(shop){
-  bottle=group(scene,.64,.78,-1.47)
+  bottle=group(scene,.64,.78,counterZ+.03)
   piece(bottle,drum,0x267d89,0,.196,0,.122,.39,.122)
   piece(bottle,ball,0x267d89,0,.391,0,.122,.08,.122)
   piece(bottle,drum,0x267d89,0,.48,0,.061,.16,.061)

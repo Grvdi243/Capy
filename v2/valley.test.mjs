@@ -1,10 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {bearing, bridges, floor, furnishings, itinerary, pathDistance, posts, river, sites, solidSites, spawn, square, terrain, trails, walkable, windmill} from './valley.js'
+import {bearing, bridges, floor, porchCorners, furnishings, itinerary, pathDistance, posts, river, sites, solidSites, spawn, square, terrain, trails, walkable, windmill} from './valley.js'
 
 import {actors,cast,dialogue,stageObstacles,stages} from './conversations.js'
 
-const obstacles=[...stageObstacles,...solidSites,windmill,...posts,...furnishings]
+const obstacles=[...stageObstacles,...porchCorners,...solidSites,windmill,...posts,...furnishings]
 
 test('le réseau relie le départ à toutes les portes sans entrer dans un obstacle', () => {
   const edges = new Map()
@@ -34,6 +34,23 @@ test('le réseau relie le départ à toutes les portes sans entrer dans un obsta
     assert.ok(seen.has(site.door),site.name)
     assert.equal(floor(...site.door),terrain(site.x,site.z))
   }
+})
+
+test('les six bâtiments agrandis laissent les parvis et les chemins dégagés',()=>{
+  const buildings=solidSites.filter(s=>s.model!=='Fountain')
+  assert.equal(buildings.length,6)
+  for(const site of buildings){
+    const {x,z,door,yaw}=site
+    assert.ok(Math.abs(Math.hypot(door[0]-x,door[1]-z)-10)<1e-6,site.name)
+    assert.ok(pathDistance(x,z)>site.r+1.6,site.name)
+    for(const u of [-6,6])for(const v of [-4.8,4.8]){
+      const a=x+Math.cos(yaw)*u+Math.sin(yaw)*v
+      const b=z-Math.sin(yaw)*u+Math.cos(yaw)*v
+      assert.equal(terrain(a,b),floor(...door),site.name)
+      assert.ok(walkable(a,b),site.name)
+    }
+  }
+  for(const p of [...porchCorners,...stageObstacles])assert.ok(pathDistance(p.x,p.z)>p.r)
 })
 
 test('la rivière se traverse seulement sur les deux ponts, garde-corps compris', () => {

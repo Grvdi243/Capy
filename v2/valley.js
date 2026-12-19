@@ -1,4 +1,4 @@
-﻿// Coordonnées en mètres. Le plan, les sentiers et les collisions utilisent le même terrain.
+// Coordonnées en mètres. Le plan, les sentiers et les collisions utilisent le même terrain.
 export const limits = { x: 78, z: 54 }
 export const bridges = [24, -24]
 export const river = z => 9 * Math.sin(z * Math.PI / 48)
@@ -30,21 +30,34 @@ function landmark(model, name, x, z, degrees, description, scene) {
   const yaw = degrees * Math.PI / 180
   const gap = model === 'Fountain' ? 3.8 : 5
   const door = [x + gap * Math.sin(yaw), z + gap * Math.cos(yaw)]
-  return { model, name, x, z, yaw, door, description, scene, r:model==='Fountain'?2.35:4.15 }
+  // Doubler le terrain bâti vers l'arrière. Le parvis et les chemins restent en place.
+  const forecourt={x,z}
+  const building=model!=='Fountain'
+  if(building){
+    x-=gap*Math.sin(yaw)
+    z-=gap*Math.cos(yaw)
+  }
+  return { model, name, x, z, yaw, door, forecourt, description, scene, r:building?8.3:2.35 }
 }
 
 // Les noms décrivent le paysage. Les dialogues sont des extraits de démonstration.
 export const sites = [
-  landmark('Home', 'Le verger', -25, 39, 141, 'La petite maison aux volets verts, au bout du chemin des pommiers.'),
-  landmark('Porch', 'La treille', -57, 8, 73, 'Une galerie de bois au pied de la colline fleurie.', 'lin-saludos'),
+  landmark('Home', 'Le verger', -25, 39, 141, 'La maison à colombages et aux volets verts, au bout du chemin des pommiers.'),
+  landmark('Porch', 'La treille', -57, 8, 73, 'Des grappes de glycine sous la grande verrière du coteau.', 'lin-saludos'),
   landmark('Market', 'Les halles', 32, 17, -48, 'Les stores rayés se voient depuis le pont du sud.', 'lin-preguntas'),
   landmark('Shop', 'Les bruyères', -34, -35, 18, 'Sous le toit prune, entre les grands pins, le vendeur de la boutique t’accueille.'),
-  landmark('Cafe', 'Les terrasses', 64, 39, -123, 'La dernière maison du coteau, au-dessus des prés.', 'lin-linga'),
+  landmark('Cafe', 'Les terrasses', 64, 39, -123, 'Les parasols du café surplombent les prés, au bout du chemin.', 'lin-linga'),
   landmark('School', 'Le beffroi', 57, -38, -30, 'L’horloge domine la vallée depuis la rive est.'),
   landmark('Fountain', 'La source', -67, -39, 45, 'Une sculpture de bronze dans une clairière à l’écart du village.'),
   square
 ]
 export const solidSites = sites.filter(s=>s!==square)
+// Les extrémités de ces auvents et terrasses dépassent le disque principal.
+export const porchCorners=solidSites.filter(s=>['Porch','Market','Cafe','Shop'].includes(s.model))
+ .flatMap(({x,z,yaw})=>[-5.65,5.65].map(u=>({
+   x:x+u*Math.cos(yaw)+6.36*Math.sin(yaw),
+   z:z-u*Math.sin(yaw)+6.36*Math.cos(yaw),r:.91
+ })))
 const [home, porch, market, shop, cafe, tower, spring] = sites.map(s => s.door)
 const orchard = [-17, 26], oak = [-45, 12], pines = [-38, -24]
 const quay = [23, 24], mill = [28, -7], bend = [8, -23]
@@ -74,9 +87,12 @@ export function terrain(x,z) {
   const base = slope(x,z)*smooth(Math.max(-20.9-x,Math.abs(z-6)-7.2)/3)
   for (const site of solidSites) {
     const d2 = (site.x-x)**2 + (site.z-z)**2
-    if (d2 < 144) {
+    const fountain=site.model==='Fountain'
+    const radius=fountain?6:11
+    const blend=fountain?6:7
+    if (d2 < (radius+blend)**2) {
       const h = slope(site.x, site.z)
-      return h + (base-h)*smooth((Math.sqrt(d2)-6)/6)
+      return h + (base-h)*smooth((Math.sqrt(d2)-radius)/blend)
     }
   }
   return base

@@ -1,6 +1,7 @@
-﻿import * as T from 'three'
+import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
-import {solidSites, bridges, river, terrain, trails, pathDistance, windmill, posts, inClearing, furnishings} from './valley.js'
+import {solidSites, porchCorners, bridges, river, terrain, trails, pathDistance, windmill, posts, inClearing, furnishings} from './valley.js'
+import {buildLandmark,paintForecourt} from './architecture.js'
 import {buildSquare} from './square.js'
 
 // Les deux faces d'une pancarte restent lisibles depuis les deux sens de marche.
@@ -81,11 +82,12 @@ function meadow(scene, random) {
     ctx.lineWidth=width
     ctx.stroke()
   }
+  for(const s of solidSites)paintForecourt(ctx,s)
   for(let i=0;i<36000;i++){
     ctx.fillStyle=i%2?'#79512c25':'#fffbdd35'
     ctx.fillRect(random()*168-84,random()*124-62,random()*.42,.12)
   }
-  for(const s of solidSites)patch(s.x,s.z,5.5,'#4e3426c4')
+  for(const s of solidSites)patch(s.x,s.z,s.model==='Fountain'?5.5:11,'#4e3426c4')
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
   const land=new T.PlaneGeometry(size,size,224,224).rotateX(-Math.PI/2)
@@ -128,16 +130,16 @@ export async function buildWorld(scene) {
  }
  const block=(...a)=>add(box,...a)
  function frame(x,z,yaw,y=terrain(x,z)){parent.makeRotationY(yaw).setPosition(x,y,z)}
- function label(name){
+ function label(siteName,y,z,paint){
   const canvas=document.createElement('canvas')
   canvas.width=512; canvas.height=128
   const ctx=canvas.getContext('2d')
-  ctx.fillStyle='#563729';ctx.fillRect(0,0,512,128)
+  ctx.fillStyle=paint;ctx.fillRect(0,0,512,128)
   ctx.strokeStyle='#e6bb7c';ctx.lineWidth=5;ctx.strokeRect(10,10,492,108)
-  ctx.font='bold 62px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff4d8';ctx.fillText(name,256,84,465)
+  ctx.font='bold 62px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff4d8';ctx.fillText(siteName,256,84,465)
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
-  const sign=new T.Mesh(new T.PlaneGeometry(3,.75),new T.MeshBasicMaterial({map}))
-  sign.position.set(0,3.126,2.68);sign.applyMatrix4(parent);scene.add(sign)
+  const sign=new T.Mesh(new T.PlaneGeometry(3.43,.86),new T.MeshBasicMaterial({map}))
+  sign.position.set(0,y,z);sign.applyMatrix4(parent);scene.add(sign)
  }
  const painted=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const contour=new T.LineBasicMaterial({color:ink,transparent:true,opacity:.46})
@@ -153,8 +155,8 @@ export async function buildWorld(scene) {
  for(const site of solidSites){
   const {name,model,x,z,yaw}=site
   frame(x,z,yaw)
-  place(model,x,z,yaw)
-  if(model!=='Fountain')label(name)
+  if(model==='Fountain')place(model,x,z,yaw)
+  else buildLandmark(site,{block,add,leaf,pine,round,label:label.bind(null,name)})
   obstacles.push(site)
  }
 
@@ -297,12 +299,16 @@ export async function buildWorld(scene) {
   add(leaf,0,-3,0,26+rand()*22,18+rand()*45,29,0x779864)
   for(let n=0;n<3;n++)tree(x+rand()*5-3,z+rand()*4-2,6+rand()*6,n===1?'oak':'fir')
  }
+ // Conserver les emplacements des bosquets hors du périmètre agrandi.
+ const planting=solidSites.map(site=>({...site.forecourt,r:site.model==='Fountain'?site.r:4.15}))
+ planting.push(windmill)
+ const built=(x,z,margin)=>solidSites.some(p=>p.model!=='Fountain'&&Math.hypot(x-p.x,z-p.z)<p.r+margin)
  for(let i=0;i<740;i++){
   const x=rand()*154-77,z=rand()*106-53
-  if(Math.abs(x-river(z))<8 || pathDistance(x,z)<4 || obstacles.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+2.6))continue
+  if(Math.abs(x-river(z))<8 || pathDistance(x,z)<4 || planting.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+2.6))continue
   const rocky=i%5===0
   // Effectuer les mêmes tirages et garder les mêmes distances entre arbres hors de la place.
-  skipPlant=inClearing(x,z)
+  skipPlant=inClearing(x,z)||built(x,z,3.9)
   if(rocky){
    frame(x,z,rand()*3)
    add(leaf,0,.2,0,2.2,2,2.3,i%2?0xa89878:0x968670)
@@ -310,14 +316,16 @@ export async function buildWorld(scene) {
    const type= z<-8?'fir':x<-32?'blossom':x<0?'apple':i%3?'oak':'fir'
    tree(x,z,4.2+rand()*3.2,type,!skipPlant)
   }
-  obstacles.push({x,z,r:rocky?1.38:.88,removed:skipPlant})
+  const trunk={x,z,r:rocky?1.38:.88}
+  planting.push(trunk)
+  if(!skipPlant)obstacles.push(trunk)
  }
  skipPlant=false
  for(let i=0;i<3400;i++){
   const x=rand()*158-79,z=rand()*110-55
   if(Math.abs(x-river(z))<5.7||pathDistance(x,z)<1.9)continue
   frame(x,z,rand()*6)
-  if(inClearing(x,z))continue
+  if(inClearing(x,z)||built(x,z,3.3))continue
   add(pine,0,.15,0,.16,.41,.16,0x668d40,.29)
   add(pine,.14,.13,0,.15,.37,.15,0x769a45,-.35)
   if(i%2===0)add(leaf,0,.37,0,.26,.23,.26,z<0?0xc1a1cb:i%4?0xffcd48:0xfff8ea)
@@ -347,7 +355,7 @@ export async function buildWorld(scene) {
   ripple.instanceMatrix.needsUpdate=true
  }
  animate(0)
- obstacles.push(...posts,...furnishings)
+ obstacles.push(...posts,...furnishings,...porchCorners)
  const material=new T.MeshLambertMaterial()
  for(const [geometry,instances] of batches){
   const mesh=new T.InstancedMesh(geometry,material,instances.length)
@@ -371,7 +379,7 @@ export async function buildWorld(scene) {
   const lengthSq=dx*dx+dz*dz
   for(const tree of crowns){
    const x=tree.x-pos.x,z=tree.z-pos.z
-   if(!tree.hidden && x*x+z*z>100)continue
+   if(!tree.hidden && x*x+z*z>169)continue
    const t=Math.max(0,Math.min(1,(x*dx+z*dz)/lengthSq))
    const hide=Math.hypot(x-t*dx,z-t*dz)<tree.r+(tree.hidden ? .4 : .15)
    if(hide===tree.hidden)continue
@@ -385,5 +393,5 @@ export async function buildWorld(scene) {
    edges.needsUpdate=true
   }
  }
- return {obstacles:obstacles.filter(p=>!p.removed),ground,animate,clearSight}
+ return {obstacles,ground,animate,clearSight}
 }

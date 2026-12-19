@@ -152,6 +152,15 @@ try{
 }catch{ /* La carte reste utilisable quand le stockage est indisponible. */ }
 
 const path=points=>points.map(([x,z])=>[x*5,z*5].join(',')).join(' ')
+const silhouettes={
+ Home:'M-12 10V-2L0-14 12-2V10H4V2H-4V10Z',
+ Porch:'M-14 9V-5L-7-12 0-5 7-12 14-5V9Z',
+ Market:'M-14-2L-10-10H10L14-2V2H11V11H6V2H-6V11H-11V2H-14Z',
+ Shop:'M-14-3L-9-12H9L14-3H11V11H-11V-3ZM-6-3V2H6V-3Z',
+ Cafe:'M-14-3L0-12 14-3H2V3H10V7H2V12H-2V7H-10V3H-2V-3Z',
+ School:'M-7 12V-5H-11L0-16 11-5H7V12ZM-3 3A3 3 0 1 0 3 3A3 3 0 1 0-3 3',
+ Fountain:'M-13 0Q0 15 13 0H2Q3-8 12-6Q7-14 0-6Q-7-14-12-6Q-3-8-2 0ZM-6 12H6'
+}
 function drawMap(){
  const stream=Array.from({length:131},(_,k)=>[river(k-65),k-65])
  let layer=''
@@ -161,7 +170,7 @@ function drawMap(){
  }
  for(const [color,width] of [['#f5e1b0',59],['#54b3b0',47],['#8ad6c9',27]])
   layer+=`<polyline points="${path(stream)}" fill="none" stroke="${color}" stroke-width="${width}"/>`
- for(const trail of trails)
+ for(const trail of [...trails,...sites.map(({x,z,door})=>[door,[x,z]])])
   layer+=`<polyline points="${path(trail)}" fill="none" stroke="#f8dfa7" stroke-width="14"/>`
  for(const b of bridges){
   layer+=`<rect x="${5*river(b)-37}" y="${5*b-10}" width="74" height="20" rx="4" fill="${b>0?'#e1a071':'#64aaa2'}"/>`
@@ -173,16 +182,16 @@ function drawMap(){
    <circle cy="-4" r="4" fill="#ffc657"/>
   </g>`
  $('land').innerHTML=layer
- $('places').innerHTML=sites.map(({name,x,z},i)=>`
+ $('places').innerHTML=sites.map(({name,x,z,model},i)=>`
   <g class="place" transform="translate(${5*x} ${5*z})" tabindex="0" role="button" aria-label="${name}">
    ${sites[i]===square?`
    <circle r="21" fill="#fff5df"/><path d="M0-15L13-3 0 16 -13-3Z" fill="#ad6944"/>
    <path d="M0-15V16M-13-3H13" stroke-width="2"/>
    <rect x="-179" y="-22" width="154" height="44" rx="15" fill="#fff7df"/>
    <text x="-102" y="8">La place</text>`:`
-   <circle r="20" fill="#fff5df"/><path d="M-11 10V-2L0-13 11-2V10Z" fill="#ad6944"/>
-   <rect x="-78" y="${z<0? -61:20}" width="156" height="40" rx="15" fill="#fff7df"/>
-   <text y="${z<0? -34:47}">${name}</text>`}
+   <circle r="20" fill="#fff5df"/><path d="${silhouettes[model]}" stroke-width="2" fill-rule="evenodd"/>
+   <rect x="${model==='Cafe'?-94:-75}" y="${z<0? -61:20}" width="${model==='Cafe'?178:150}" height="40" rx="15" fill="#fff7df"/>
+   <text x="${model==='Cafe'?-5:0}" y="${z<0? -34:47}" style="font-size:19px">${name}</text>`}
   </g>`).join('')
  Array.from($('places').children).forEach((el,i)=>{
   el.onclick=()=>visit(i)

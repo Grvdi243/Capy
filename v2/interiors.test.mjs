@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {Raycaster,Vector3} from 'three'
 import {solidSites} from './valley.js'
-import {buildInterior} from './interiors.js'
+import {buildInterior,insideRoom,entranceZ} from './interiors.js'
 import {indoorActors} from './actors.js'
 import {clipPath,otherVoice,recordedLines,store,shopAnswer,balance,chairOffer,buyChair} from './store.js'
 import {steps,replies,restore} from './arrival.js'
@@ -15,17 +15,25 @@ test('les six intérieurs ont un accès libre et un sol cliquable',()=>{
   const room=buildInterior(site.model)
   const people=indoorActors(room,site)
   room.scene.updateMatrixWorld()
-  const ray=new Raycaster(new Vector3(0,4,2.4),new Vector3(0,-1,0))
-  assert.equal(ray.intersectObject(room.ground).length>0,true,site.name)
+  // Parcourir les deux moitiés de la pièce et vérifier les limites du sol de 22 × 18 m.
+  for(const x of [-10.2,0,10.2])for(const z of [-7.8,entranceZ,8.4]){
+   assert.ok(insideRoom(x,z))
+   const ray=new Raycaster(new Vector3(x,4,z),new Vector3(0,-1,0))
+   assert.ok(ray.intersectObject(room.ground).length,site.name)
+  }
+  assert.equal(room.ground.geometry.parameters.width,22)
+  assert.equal(room.ground.geometry.parameters.height,18)
+  assert.ok(!insideRoom(11,0)&&!insideRoom(0,-9))
   for(const ob of room.obstacles){
    assert.ok(Number.isFinite(ob.r)&&ob.r>0)
-   for(let z=0;z<=2.4;z+=.2)assert.ok(Math.hypot(ob.x,ob.z-z)>ob.r,site.name)
+   const z=Math.max(-4.5,Math.min(entranceZ,ob.z))
+   assert.ok(Math.hypot(ob.x,ob.z-z)>ob.r,site.name)
   }
   assert.equal(people.occupied,!!site.scene||site.model==='Shop')
   if(site.model==='Shop'){
    people.update(0,true,null,'observe')
    room.scene.updateMatrixWorld()
-   const tap=new Raycaster(new Vector3(0,1.56,2.4),new Vector3(0,0,-1))
+   const tap=new Raycaster(new Vector3(0,1.56,entranceZ),new Vector3(0,0,-1))
    assert.equal(people.pick(tap),'mbayo')
   }
  }

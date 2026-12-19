@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {createTraveler} from './traveler.js'
 import {createActors,indoorActors} from './actors.js'
-import {buildInterior} from './interiors.js'
+import {buildInterior,entranceZ,insideRoom} from './interiors.js'
 import {stageObstacles} from './conversations.js'
 import {buildWorld} from './world.js'
 import {sites, spawn, floor, walkable} from './valley.js'
@@ -97,7 +97,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   if(site.model==='Home'&&hasChair())room.deliverChair()
   returnHeading=heading
   heading=Math.PI
-  pos=new T.Vector3(0,0,2.4)
+  pos=new T.Vector3(0,0,entranceZ)
   room.scene.add(hero,marker)
   $('roomName').textContent=roomTitles[site.model]
   $('world').classList.add('indoor')
@@ -168,7 +168,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  },reset)
  let start
  function allowed(x,z){
-  return room?Math.abs(x)<=5&&Math.abs(z)<=3.98:walkable(x,z)
+  return room?insideRoom(x,z):walkable(x,z)
  }
  canvas.addEventListener('pointerdown',e=>{start={x:e.clientX,y:e.clientY,id:e.pointerId}})
  canvas.addEventListener('pointerup',e=>{
@@ -286,9 +286,9 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   hero.rotation.y=heading
   traveler.pose({walk:Math.min(1,distance/Math.max(.001,dt*2)),phase,breath,jump,carrying:quest==='market'||quest==='news'})
   if(room){
-   const x=clamp(pos.x*.79+1.04+.24*clamp(2.4-pos.z,0,3),-4.1,4.1)
-   camera.position.set(x,2.86,pos.z+4.18)
-   camera.lookAt(x*.85,1.03,pos.z-.8)
+   const x=clamp(pos.x*.84+1.5,-9.6,9.6)
+   camera.position.set(x,3.98,pos.z+5.9)
+   camera.lookAt(x*.88,1.05,pos.z-1.6)
    $('enter').hidden=!room.people.occupied
    const label=sites[near].model==='Shop'?'Parler au vendeur':enterLabel(near)
    if($('enter').textContent!==label)$('enter').textContent=label
@@ -296,18 +296,28 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    return
   }
   // Raccourcir la perche avant un mur, en gardant la cible au centre.
-  let boom=5.2
+  // Donner du recul devant les façades, sans allonger la caméra sur les chemins.
+  let approach=0,clock=0
+  for(const site of sites){
+   if(!roomTitles[site.model])continue
+   const d=Math.hypot(pos.x-site.door[0],pos.z-site.door[1])
+   const weight=1-T.MathUtils.smoothstep(d,2,12)
+   approach=Math.max(approach,weight)
+   if(site.model==='School')clock=weight*Math.max(0,Math.cos(yaw-site.yaw))
+  }
+  const length=5.2+3.6*approach
+  let boom=length
   for(const ob of obstacles){
    const x=ob.x-pos.x,z=ob.z-pos.z,along=x*s+z*c,across=x*c-z*s
    if(along>0&&Math.abs(across)<ob.r)
     boom=Math.min(boom,Math.max(.1,along-Math.sqrt(ob.r**2-across**2)))
   }
-  const clear=boom/5.2
+  const clear=boom/length
   const reach=boom*Math.cos(pitch)
-  const high=level+1.48+jump*.35+5.2*Math.sin(pitch)+(5.2-boom)*.32
+  const high=level+1.48+jump*.35+length*Math.sin(pitch)+(length-boom)*.32
   camera.position.set(pos.x+s*reach,high,pos.z+c*reach)
   clearSight(pos,camera.position)
-  camera.lookAt(pos.x-s*.4,level+1.38*clear+.35*jump,pos.z-c*.4)
+  camera.lookAt(pos.x-s*.4,level+(1.38+1.15*approach+.46*clock)*clear+.35*jump,pos.z-c*.4)
   near=sites.findIndex(({door:[x,z]})=>Math.hypot(x-pos.x,z-pos.z)<2.5)
   update(pos,yaw,near)
   const title=near<0?null:roomTitles[sites[near].model]

@@ -16,5 +16,5 @@ export const stageObstacles=stages.flatMap(site=>{
  const s=Math.sin(site.yaw),c=Math.cos(site.yaw)
  const parts=actors.map(({x})=>({x,z:depth,r:.81}))
  if(site.model!=='Porch')parts.push({x:0,z:3.98,r:.97})
- return parts.map(({x,z,r})=>({x:site.x+c*x+s*z,z:site.z-s*x+c*z,r}))
+ return parts.map(({x,z,r})=>({x:site.forecourt.x+c*x+s*z,z:site.forecourt.z-s*x+c*z,r}))
 })
