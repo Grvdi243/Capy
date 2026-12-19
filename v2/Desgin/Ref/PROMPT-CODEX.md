@@ -31,41 +31,60 @@ Compare toi-même `v2/apercu-creatures.html` (onglets Voyageurs, Habitants, Comp
 
 Le jeu reste dans le navigateur, avec **Three.js 0.170**. Ce qui change, c'est **d'où viennent les objets** : de **vrais modèles 3D texturés (GLB)**, fabriqués et préparés dans **Blender 4.5**, installé sur le PC (`C:/Program Files/Blender Foundation/Blender 4.5/`, utilisable sans interface avec `blender -b --factory-startup -P script.py`).
 
-### 2.1 Personnages et créatures : modèles tirés directement des planches
+**Décision de Glady : c'est toi qui fais tout le jeu dans Blender** : les 8 personnages, les 6 créatures et le village entier (bâtiments, ponts, place, source, chemins, végétation, objets, intérieurs). Aucune génération payante d'image ni de 3D.
 
-C'est la seule façon d'avoir **les mêmes textures** que les planches : on transforme l'image en modèle 3D, et la texture vient de l'image elle-même.
+### 2.1 Personnages et créatures : modélisés par toi dans Blender, textures projetées depuis les planches
 
-1. **Découpe** chaque personnage et chaque créature de sa planche : **un seul sujet par image**, vu de face, sur fond uni, sans le reste de la planche. Les planches `02` et `03` montrent aussi le dos : découpe aussi la vue de dos, elle sert à la génération multi-vues. Enregistre les découpes dans `v2/Desgin/decoupes/<nom>-face.png` (et `-dos.png`) avec un script Node ou Python. `sharp` est déjà installé ; la V1 l'a fait dans `tools/deco_decoupes.mjs`.
-2. **Génération image → 3D** : elle se fait avec Higgsfield (Meshy v7 pour les humains, avec squelette ; Hunyuan multi-vues quand on a la face et le dos). **Tu n'as pas accès à ce service et ça coûte des crédits** : ne l'appelle pas et n'invente pas de modèle. Écris la liste à générer dans `v2/Desgin/decoupes/A-GENERER.md` (fichier, sujet, humain ou créature, squelette oui ou non, budget de triangles). Glady la fera générer par Claude, puis les GLB bruts arriveront dans `v2/Desgin/glb-bruts/`, hors Git, comme `design/*/glb-originaux/` pour la V1. **Pendant ce temps, avance sur les étapes qui ne dépendent pas des GLB** (sections 2.2, 2.3 et 4).
-3. **Préparation dans Blender**, par un script relançable `v2/tools/preparer_modele.py`, pour chaque GLB brut :
-   - mise à l'échelle à la **taille exacte du personnage actuel** (hauteur, empreinte au sol), pour que caméra, collisions et dialogues ne bougent pas ;
-   - origine aux pieds, face tournée vers −Z comme aujourd'hui ;
-   - nettoyage (sommets en double, faces cachées) ;
-   - réduction du maillage : environ **10 000 triangles** par personnage, **6 000** par créature ;
-   - texture ramenée à **1024 px** ;
-   - **squelette et animations** :
-     - **humains** : `idle` (respiration), `walk`, `run`, `talk` (gestes de la parole), `wave`. Garde le squelette fourni par la génération s'il est propre ; sinon fais un squelette Blender avec poids automatiques ;
-     - **créatures** : `idle`, `walk` et une animation propre à chacune (le faon qui gambade, la loutre qui plane, la chouette-chat qui tourne la tête, la tortue qui avance lentement, les oiseaux qui s'envolent, le capybara qui respire en dormant). Pour les quadrupèdes, tu peux t'inspirer du squelette de la V1, `js/rig.js` à la racine, en lecture seule ;
-   - export GLB dans `v2/public/modeles/<nom>.glb`.
-4. **Allègement** : adapte `tools/optimize_models.mjs` de la V1 (`@gltf-transform/core`, `@gltf-transform/functions` et `sharp` sont déjà dans `package.json`) en un script `v2/tools/alleger_modeles.mjs`, sans modifier celui de la V1.
-5. **Dans le jeu** : `traveler.js`, `actors.js`, `creatures.js` et `faune.js` chargent ces GLB au lieu de construire des primitives, et jouent les animations avec `AnimationMixer`. **Garde exactement leurs interfaces publiques** (fonctions exportées, `root`, `pose`, positions, tailles, mouvement réduit, bouche et geste pendant la parole) pour que le reste du jeu ne voie pas la différence. Tant qu'un GLB manque, l'ancienne version en primitives sert de repli : le jeu ne casse jamais.
+**Ce qui est déjà prêt** :
+- les découpes des personnages, dans `v2/Desgin/decoupes/` : un personnage par image, sur fond uni. Face pour Néo, Iris, Yara et Malo ; face et dos pour Merveille, Junior, Alma et Lina. **Découpe toi-même les six créatures** des planches `04` et `05` de la même façon ;
+- un modèle de Merveille généré pendant un essai : `v2/Desgin/glb-bruts/merveille-meshy.glb`, hors Git, sur ce PC. Ouvre-le dans Blender pour voir le niveau attendu (proportions, volumes, fidélité de la texture). **C'est la barre à atteindre, pas un fichier à livrer.**
+- La fiche `v2/Desgin/decoupes/A-GENERER.md` résume l'essai.
+
+**Ordre** : Néo, Iris, Yara, Malo, Merveille, Junior, Alma, Lina, puis les compagnons (faon, loutre, chouette-chat) et la faune (tortue, oiseaux-lettres, capybara).
+
+Pour chaque personnage ou créature, un script relançable `v2/tools/personnages/<nom>.py` (ou `v2/tools/creatures/<nom>.py`) qui s'appuie sur un module commun `v2/tools/personnages/commun.py` :
+
+1. **Images de référence** : charge la découpe de face (et de dos) comme fond de caméra orthographique de face (et de dos), à l'échelle de la hauteur du personnage dans le jeu.
+2. **Proportions mesurées sur la découpe**, pas devinées : rapport tête / corps, largeur des épaules, longueur des bras et des jambes, volume de la robe ou de la salopette. **Chaque personnage a sa propre silhouette** : plus jamais un gabarit commun dont seules les couleurs changent.
+3. **Modélisation** :
+   - corps, tête et vêtements en maillages séparés, lissés (subdivision), avec de vrais volumes : manches bouffantes, plis de la jupe, revers du manteau, poches, bottes ;
+   - **cheveux** : mèches, tresses, chignon ou boucles, modelés en volumes qui suivent la silhouette de la planche, jamais des sphères empilées ;
+   - **accessoires** en objets séparés : lunettes de Néo et d'Alma, crayon d'Iris, cape et boussole de Yara, chapeau à plume de Malo, foulard noué et créoles de Merveille, tablier de Junior, broche et montre d'Alma, rubans et ceinture à outils de Lina ;
+   - les objets tenus en main (panier de Merveille, caisse de pommes de Junior, ardoise d'Alma, cerf-volant de Lina) sont des objets séparés, accrochés à l'os de la main.
+4. **Textures : projection des planches** (c'est ce qui donne « les mêmes textures »). Projette la découpe de face depuis la caméra de face, et celle de dos depuis la caméra de dos, sur le modèle déplié en UV, puis **cuis le résultat dans une texture 1024 px** avec Cycles. Les côtés, que la planche ne montre pas, reçoivent la couleur du tissu voisin. **Le visage vient de la planche** : yeux, sourcils, joues roses, sourire. Ne les redessine pas en géométrie.
+5. **Contrôle automatique de la silhouette** : rends le modèle en vue orthographique de face (et de dos) sur fond uni, puis compare son masque à celui de la découpe. Le recouvrement (intersection sur union) doit atteindre **au moins 0,9**. Écris ce contrôle dans le script et refuse l'export s'il échoue.
+6. **Squelette et animations** par script : un squelette Blender (bassin, colonne, cou, tête, épaules, bras, avant-bras, mains, cuisses, jambes, pieds), avec poids automatiques corrigés là où ça plie mal, puis les animations `idle` (respiration), `walk`, `run`, `talk` (gestes de la parole, bouche) et `wave`. Les vêtements et les cheveux suivent sans traverser le corps.
+7. **Contraintes de jeu** : la taille exacte du personnage actuel (hauteur, empreinte au sol), l'origine aux pieds, la face tournée vers −Z comme aujourd'hui, environ **10 000 triangles** et une texture de 1024 px par personnage. Export GLB avec les animations dans `v2/public/modeles/<nom>.glb`.
+8. **Allègement** : adapte `tools/optimize_models.mjs` de la V1 (`@gltf-transform/core`, `@gltf-transform/functions` et `sharp` sont déjà dans `package.json`) en un script `v2/tools/alleger_modeles.mjs`, sans modifier celui de la V1.
+9. **Dans le jeu** : `traveler.js`, `actors.js` et `habitants.js` chargent ces GLB au lieu de construire des primitives, et jouent les animations avec `AnimationMixer`. **Garde exactement leurs interfaces publiques** (fonctions exportées, `root`, `pose`, positions, tailles, mouvement réduit, bouche et geste pendant la parole) pour que le reste du jeu ne voie pas la différence. Tant qu'un GLB manque, l'ancienne version en primitives sert de repli : le jeu ne casse jamais.
+
+**Particularités des créatures** (planches `04` et `05`) :
+- **fourrure douce** : volume lissé, texture projetée qui garde le duvet de la planche, et un léger liseré clair en bord de silhouette (lumière de contour), pas de vrais poils ;
+- **parties magiques** : les fleurs du faon et les ailes de la loutre ont un matériau légèrement émissif ; les ailes sont translucides ;
+- **squelette adapté à chaque corps** (quadrupède, oiseau, loutre qui plane, tortue). Pour les quadrupèdes, tu peux t'inspirer du squelette de la V1, `js/rig.js` à la racine, en lecture seule ;
+- **animations** : `idle`, `walk` et une animation propre à chacune (le faon qui gambade, la loutre qui plane, la chouette-chat qui tourne la tête, la tortue qui avance lentement, les oiseaux qui s'envolent, le capybara qui respire en dormant) ;
+- environ **6 000 triangles** par créature ; `creatures.js`, `faune.js` et `apercu-creatures.js` chargent les GLB avec la même règle de repli.
 
 ### 2.2 Bâtiments, ponts, décor et végétation : modélisés dans Blender, lumière cuite
 
 C'est la technique de **bruno-simon.com** : la lumière est calculée une fois dans Blender, puis « cuite » dans la texture. Le téléphone n'a plus rien à calculer et le rendu ressemble à un film.
 
 1. **Un script Blender par famille**, relançable, dans `v2/tools/` : `batiments.py`, `ponts.py`, `vegetation.py`, `chemins.py`, `objets.py`. Ce ne sont plus des primitives collées : **vraie modélisation** (biseaux, subdivision, toits en tuiles ou en chaume avec du relief, colombages en saillie, planches de bois séparées, pierres irrégulières, tissu des stores avec un léger creux).
-2. **Matières dans Blender** avec des nœuds de shader procéduraux : grain du bois, joints des pierres, tuiles, crépi, rayures des stores, herbe. Couleurs tirées de la planche correspondante (pipette sur `06`, `07`, `08`, `09`, `10`) et rassemblées dans `v2/palette.js` et dans un fichier commun aux scripts Blender.
-3. **Cuisson avec Cycles** : lumière chaude de fin d'après-midi, ciel doux, **occlusion ambiante** et lumière qui rebondit, cuites dans une texture par objet (ou un atlas par famille), avec les UV dépliées par le script. Dans le jeu, ces objets utilisent un matériau qui affiche la texture telle quelle, sans recalculer la lumière.
-4. **Respecte les données du jeu** : dimensions de base (12 × 9,6 m, plateau de 11 m), `door`, `forecourt`, `porchCorners`, `solidSites`, positions et orientations de `valley.js`. Chaque modèle a une **boîte cible** lue dans ces données, et un test vérifie que le GLB tient dedans.
-5. **Remplace l'existant pièce par pièce** : `architecture.js`, `world.js`, `square.js`, `sentiers.js`, `bosquets.js`, `marche.js` et `interiors.js` chargent les GLB cuits. Les collisions restent calculées comme aujourd'hui. Reprends `marche.glb` avec la même méthode, cuisson comprise.
+2. **La planche comme référence de chaque objet**, comme pour les personnages :
+   - découpe chaque bâtiment, pont ou objet de sa planche (`06` à `10`) dans `v2/Desgin/decoupes/` ;
+   - place dans Blender une caméra qui reproduit **l'angle de trois quarts de la planche** et charge la découpe en fond ;
+   - modélise jusqu'à ce que la silhouette rendue depuis cette caméra recouvre celle de la découpe à **au moins 0,85** (intersection sur union), contrôlé par le script.
+3. **Matières dans Blender** avec des nœuds de shader procéduraux : grain du bois, joints des pierres, tuiles, crépi, rayures des stores, herbe. Couleurs tirées de la planche correspondante (pipette sur `06`, `07`, `08`, `09`, `10`) et rassemblées dans `v2/palette.js` et dans un fichier commun aux scripts Blender. Là où un motif compte (enseigne, mosaïque de la place, tissu des fanions, broderies), **projette la planche depuis la caméra de référence** et cuis-la dans la texture, comme pour les personnages.
+4. **Cuisson avec Cycles** : lumière chaude de fin d'après-midi, ciel doux, **occlusion ambiante** et lumière qui rebondit, cuites dans une texture par objet (ou un atlas par famille), avec les UV dépliées par le script. Dans le jeu, ces objets utilisent un matériau qui affiche la texture telle quelle, sans recalculer la lumière.
+5. **Respecte les données du jeu** : dimensions de base (12 × 9,6 m, plateau de 11 m), `door`, `forecourt`, `porchCorners`, `solidSites`, positions et orientations de `valley.js`. Chaque modèle a une **boîte cible** lue dans ces données, et un test vérifie que le GLB tient dedans.
+6. **Remplace l'existant pièce par pièce** : `architecture.js`, `world.js`, `square.js`, `sentiers.js`, `bosquets.js`, `marche.js` et `interiors.js` chargent les GLB cuits. Les collisions restent calculées comme aujourd'hui. Reprends `marche.glb` avec la même méthode, cuisson comprise.
 
 ### 2.3 Lumière en temps réel (pour ce qui bouge)
 
 Les personnages et les créatures ne sont pas cuits. Fais-les baigner dans la même lumière que le décor cuit :
 
 - tone mapping filmique (`ACESFilmicToneMapping` ou `AgXToneMapping`) et espace de couleur de sortie sRGB ;
-- un environnement doux pour l'éclairage d'ambiance (`RoomEnvironment` passé par `PMREMGenerator`, ou une petite image d'environnement chaude) ;
+- un environnement doux pour l'éclairage d'ambiance (`RoomEnvironment` passé par `PMREMGenerator`, ou une petite image d'environnement chaude). **Attention à son intensité** : trop forte, elle blanchit les peaux. L'essai sur Merveille a retrouvé les couleurs de la planche avec un environnement à environ **0,35**, un soleil chaud à environ **1,3** et un contour chaud à environ **0,8**, avec le tone mapping ACES (voir `v2/Desgin/decoupes/A-GENERER.md`) ;
 - un soleil doré, une seule ombre portée douce, et une **lumière de contour** chaude venant de l'arrière.
 
 **Vérifie chaque nom de classe et chaque option dans la documentation de Three.js 0.170 avant de l'utiliser.** N'invente rien.
@@ -74,11 +93,12 @@ Les personnages et les créatures ne sont pas cuits. Fais-les baigner dans la m�
 
 | Élément | Planche | Méthode | Remplace |
 |---|---|---|---|
-| Néo, Iris, Yara, Malo | `01` | image → 3D, squelette, animations | `traveler.js` |
-| Merveille, Junior | `02` (face + dos) | image → 3D multi-vues, squelette, animations | `actors.js`, `habitants.js` |
-| Alma, Lina | `03` (face + dos) | image → 3D multi-vues, squelette, animations | `actors.js`, `habitants.js` |
-| Faon moussu, loutre planeuse, chouette-chat | `04` | image → 3D, squelette, animations | `creatures.js` |
-| Tortue-jardin, oiseaux-lettres, capybara à mare | `05` | image → 3D, animations | `faune.js` |
+| Néo, Iris, Yara, Malo | `01` | Blender : modélisation, projection de la face, squelette, animations | `traveler.js` |
+| Merveille, Junior | `02` (face + dos) | Blender : modélisation, projection face + dos, squelette, animations | `actors.js`, `habitants.js` |
+| Alma | `03` (face + dos) | Blender : idem | `actors.js`, `habitants.js` |
+| Lina | `03` (face + dos) | Blender : idem | `actors.js`, `habitants.js` |
+| Faon moussu, loutre planeuse, chouette-chat | `04` | Blender : modélisation, projection, squelette, animations | `creatures.js` |
+| Tortue-jardin, oiseaux-lettres, capybara à mare | `05` | Blender : idem | `faune.js` |
 | Verger, treille, halles | `06` | Blender + cuisson | `architecture.js`, `marche.js` |
 | Bruyères, terrasses, beffroi | `07` | Blender + cuisson | `architecture.js` |
 | Pont à fanions, pont à lanternes, source, place des Cerfs-Volants | `08` | Blender + cuisson | `world.js`, `square.js` |
@@ -87,7 +107,7 @@ Les personnages et les créatures ne sont pas cuits. Fais-les baigner dans la m�
 | Intérieurs des six lieux | `06` et `07` | Blender + cuisson | `interiors.js` |
 | Ambiance d'ensemble, écran de jeu | `00`, `11` | lumière, tone mapping, brume, lucioles | `lumiere.js`, `game.js` |
 
-Les couleurs de peau, de cheveux et de vêtements de `characters.js` et `actors.js` **passent avant les planches** quand elles diffèrent (Junior a la peau brune dans le jeu). Dans ce cas, corrige la texture dans Blender, ou fais retoucher l'image avant la génération.
+Les couleurs de peau, de cheveux et de vêtements de `characters.js` et `actors.js` **passent avant les planches** quand elles diffèrent (Junior a la peau brune dans le jeu, claire sur la planche). Dans ce cas, après la projection, recolore la zone de peau de la texture cuite vers la couleur du jeu, en gardant les ombres et les joues roses.
 
 ## 4. Contraintes
 
@@ -107,10 +127,10 @@ Une étape = un commit. Après chacune :
 4. montre-la à Glady et attends son accord.
 
 1. **Lumière et tone mapping** (section 2.3), appliqués à l'existant. C'est le gain le plus rapide.
-2. **Découpes et liste à générer** (section 2.1, points 1 et 2). Glady lance la génération en parallèle.
+2. **Personnages modélisés dans Blender** (section 2.1), un par un dans l'ordre Néo, Iris, Yara, Malo, Merveille, Junior, Alma, Lina, chacun montré à Glady avant le suivant. **Commence par Néo seul**, et ne passe aux autres qu'une fois la méthode validée sur lui.
 3. **Bâtiments et ponts** cuits dans Blender (`06`, `07`, `08`).
 4. **Chemins, végétation et objets** cuits (`09`, `10`).
-5. **Personnages et créatures** à partir des GLB générés : préparation, squelette, animations, branchement dans le jeu.
+5. **Créatures** : compagnons puis faune (section 2.1).
 6. **Intérieurs** cuits.
 7. **Poids, chargement progressif et passe finale** sur téléphone.
 
