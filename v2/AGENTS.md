@@ -4,7 +4,7 @@ Glady a gelé la V1. La branche locale `capy-v2` part de `3a95fcf`. Tous les cha
 
 ## Intention
 
-Lire [la vision de Capy V2](VISION.md) avant toute décision produit. Le joueur choisira un personnage et pourra ensuite adopter un animal du village qui lui donnera des indices. Les habitants adapteront leurs dialogues au niveau de départ puis aux progrès du joueur. Les quêtes racontent une histoire et rapportent les pièces qui servent à la vie quotidienne. Préserver une expérience détendue, en solo et à terme à deux.
+Lire [la vision de Capy V2](VISION.md) avant toute décision produit, puis [le brief du codeur](BRIEF-CODEUR.md) : principes de jeu et chantiers prioritaires dans l’ordre. Le joueur choisira un personnage et pourra ensuite adopter un animal du village qui lui donnera des indices. Les habitants adapteront leurs dialogues au niveau de départ puis aux progrès du joueur. Les quêtes racontent une histoire et rapportent les pièces qui servent à la vie quotidienne. Préserver une expérience détendue, en solo et à terme à deux.
 
 L’exploration est libre. L’école du beffroi organise l’apprentissage en leçons thématiques numérotées. Le village met en scène les acquis de chaque leçon au fil des rencontres, de l’histoire et des quêtes. Les objectifs du récit restent accessibles indépendamment du parcours scolaire.
 
