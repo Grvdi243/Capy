@@ -334,15 +334,27 @@ export function buildInterior(model){
   for(let i=0;i<3;i++)rect(3.353,.577+.112*i,-.674,.456,.109,.346,books[i+1])
  }
  for(const s of [-1,1])plant(4.81*s,-3.04,0,1.25)
- for(const [geometry,instances] of batches){
-  const mesh=new T.InstancedMesh(geometry,geometry===fir?daylight:paint,instances.length)
-  instances.forEach(([matrix,color],i)=>{
-   mesh.setMatrixAt(i,matrix)
-   mesh.setColorAt(i,color)
-  })
-  mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true
-  mesh.castShadow=mesh.receiveShadow=geometry!==fir
-  scene.add(mesh)
+ function furnish(){
+  for(const [geometry,instances] of batches){
+   const mesh=new T.InstancedMesh(geometry,geometry===fir?daylight:paint,instances.length)
+   instances.forEach(([matrix,color],i)=>{
+    mesh.setMatrixAt(i,matrix)
+    mesh.setColorAt(i,color)
+   })
+   mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+   mesh.castShadow=mesh.receiveShadow=geometry!==fir
+   scene.add(mesh)
+  }
+  batches.clear()
  }
- return {scene,ground,obstacles}
+ furnish()
+ // La maison peut avoir été visitée avant la livraison.
+ let delivered=false
+ function deliverChair(){
+  if(model!=='Home'||delivered)return
+  seat(-3.42,.765,1.55,jade)
+  furnish()
+  delivered=true
+ }
+ return {scene,ground,obstacles,deliverChair}
 }

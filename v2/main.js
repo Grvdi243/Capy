@@ -1,8 +1,8 @@
-import {steps,looks,coins,saveKey,restore,proceed,clue,probes,guidance,memory,replies,remember,recognizedText} from './arrival.js'
+import {steps,looks,saveKey,restore,proceed,clue,probes,guidance,memory,replies,remember,recognizedText} from './arrival.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill,square} from './valley.js'
 import {actors,cast,dialogue} from './conversations.js'
-import {store,clipPath,otherVoice,shopAnswer} from './store.js'
+import {store,clipPath,otherVoice,shopAnswer,balance,chairPrice,chairOffer,buyChair} from './store.js'
 
 const $=id=>document.getElementById(id)
 const panel=document.querySelector('main')
@@ -35,15 +35,16 @@ function save(){
 }
 function journal(){
  const {stage}=progress,step=steps[stage]
- const count=coins(stage)
+ const count=balance(progress)
  $('objective').textContent=step.site?'Ma quête':'Carnet'
  $('purse').textContent=count
  $('status').textContent=step.site?'Quête principale · '+(step.site==='Porch'?'1':'2')+' / 2':'Quête terminée'
  $('goal').textContent=stage==='basket'&&progress.reply
   ?memory(progress,'Porch').goal+' Tu peux revenir à la Treille pour lui apporter ton aide.'
   :step.goal
- $('summary').textContent=(step.site==='Market'?'Panier de Merveille  ·  ':'')+count+' pièce'+(count===1?'':'s')
- $('follow').hidden=!step.site
+ const item=progress.chair?'Fauteuil vert au Verger':step.site==='Market'?'Panier de Merveille':''
+ $('summary').textContent=(item?item+'  ·  ':'')+count+' pièce'+(count===1?'':'s')
+ $('follow').textContent=step.site?'Suivre la quête':progress.chair?'Retrouver ma maison':'Trouver la boutique'
  $('adjust').hidden=!step.site
 }
 function showChooser(){
@@ -133,7 +134,7 @@ function closeBook(){
 }
 $('resume').onclick=closeBook
 $('follow').onclick=()=>{
- destination=goalIndex()
+ destination=progress.stage==='done'?sites.findIndex(s=>s.model===(progress.chair?'Home':'Shop')):goalIndex()
  closeBook()
 }
 $('changeLook').onclick=()=>{
@@ -280,6 +281,7 @@ function enter(i,quest=true,who=null,inside=false){
  $('scene').hidden=false
  document.body.classList.add('listening')
  $('location').textContent=site.name
+ $('priceTag').hidden=true
  $('context').textContent=scene?.where??''
  $('actors').replaceChildren()
  const buttons={}
@@ -422,8 +424,16 @@ function chooseReply(key){
  },false,tr,t)
 }
 function shopTurn(key){
- conversation.shop=key
+ conversation.shop=key==='price'?chairOffer(progress):key
  exchange('shop')
+}
+function confirmChair(){
+ if(conversation?.shop!=='price'||chairOffer(progress)!=='price')return
+ // Seul le bouton de confirmation valide l’achat, indépendamment du lecteur.
+ progress=buyChair(progress)
+ save()
+ journal()
+ say('Oui',()=>shopTurn('purchased'))
 }
 function exchange(mode='quest'){
  stop()
@@ -445,15 +455,27 @@ function exchange(mode='quest'){
  $('gloss').textContent=step.line?.tr??''
  $('reveal').hidden=!step.line
  $('reveal').textContent=guided?'Masquer':'Traduire'
- $('writeMode').hidden=!step.options?.length
+ $('writeMode').hidden=!step.options?.length||conversation.shop==='price'
  setWriting(false)
  $('replies').replaceChildren()
  updateButtons()
  if(shop){
-  for(const {t,next,action} of shop.options)replyButton(t,()=>shopTurn(next),false,action,t)
+  const quote=['price','short'].includes(conversation.shop)
+  const delivered=['owned','purchased'].includes(conversation.shop)
+  $('priceTag').hidden=!quote&&!delivered
+  $('priceTag').textContent=(quote?'Fauteuil · '+chairPrice+' pièces':'Livré au Verger')+'  ·  Solde '+balance(progress)
+  for(const {t,next,action} of shop.options){
+   if(next==='purchased')replyButton(t,confirmChair,true,action)
+   else replyButton(t,()=>shopTurn(next),false,action,t)
+  }
   if(!shop.options.length){
+   if(delivered)replyButton('Me guider au Verger',()=>{
+    destination=sites.findIndex(s=>s.model==='Home')
+    leave()
+    $('exit').click()
+   },true)
    replyButton('Autre demande',()=>{shopTurn('welcome');play()})
-   replyButton('Repartir',leave,true)
+   if(!delivered)replyButton('Repartir',leave,true)
   }
  }else if(mode==='reunion'){
   replyButton('Réécouter la scène',()=>enter(current,false,null,conversation.inside))
@@ -587,7 +609,7 @@ window.addEventListener('keydown',e=>{
  else if($('world').classList.contains('indoor'))$('exit').click()
  else closeMap()
 })
-startVillage({enter,enterLabel,preview:()=>selection,listening:()=>conversation,questStage:()=>progress.stage,
+startVillage({enter,enterLabel,preview:()=>selection,listening:()=>conversation,questStage:()=>progress.stage,hasChair:()=>progress.chair,
  paused:()=>!panel.hidden||!$('book').hidden,update}).then(fn=>{
  travel=fn
  $('start').disabled=false

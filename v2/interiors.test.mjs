@@ -5,8 +5,8 @@ import {Raycaster,Vector3} from 'three'
 import {solidSites} from './valley.js'
 import {buildInterior} from './interiors.js'
 import {indoorActors} from './actors.js'
-import {clipPath,otherVoice,recordedLines,store,shopAnswer} from './store.js'
-import {steps,replies} from './arrival.js'
+import {clipPath,otherVoice,recordedLines,store,shopAnswer,balance,chairOffer,buyChair} from './store.js'
+import {steps,replies,restore} from './arrival.js'
 
 test('les six intérieurs ont un accès libre et un sol cliquable',()=>{
  const buildings=solidSites.filter(s=>s.model!=='Fountain')
@@ -53,4 +53,34 @@ test('les réponses du joueur et les répliques du vendeur ont un MP3 livré dan
    assert.ok(paths.has(clipPath({t,who:otherVoice(line.who)})))
   }
  }
+})
+
+test('le prix et la saisie ne débitent rien, la confirmation dépense une seule fois',()=>{
+ const empty={stage:'observe',look:1}
+ assert.equal(chairOffer(empty),'short')
+ assert.equal(buyChair(empty),empty)
+ assert.equal(restore({...empty,chair:true}).chair,undefined)
+ const eligible=restore({stage:'done',look:0,chair:'true'})
+ assert.equal(balance(eligible),12)
+ assert.equal(chairOffer(eligible),'price')
+ assert.equal(shopAnswer('price','Oui'),undefined)
+ assert.equal(shopAnswer('chair','Talo boni ?').next,'price')
+ const bought=restore(buyChair(eligible))
+ assert.equal(chairOffer(bought),'owned')
+ assert.equal(buyChair(bought),bought)
+ assert.equal(balance(bought),4)
+ assert.equal(balance(eligible),12)
+})
+test('un seul fauteuil livré, y compris si le Verger a déjà été visité',()=>{
+ const home=buildInterior('Home')
+ const before=home.obstacles.length
+ const meshes=home.scene.children.length
+ home.deliverChair()
+ assert.equal(home.obstacles.length,before+2)
+ const furnished=home.scene.children.length
+ assert.ok(furnished>meshes)
+ home.deliverChair()
+ assert.equal(home.scene.children.length,furnished)
+ assert.equal(home.obstacles.length,before+2)
+ for(const block of home.obstacles.slice(before))assert.ok(block.x+block.r < -1.65)
 })

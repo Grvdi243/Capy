@@ -22,7 +22,7 @@ async function fullscreen(){
 }
 $('full').onclick=$('landscape').onclick=fullscreen
 
-export async function startVillage({enter,paused,update,listening,preview,enterLabel,questStage}){
+export async function startVillage({enter,paused,update,listening,preview,enterLabel,questStage,hasChair}){
  const canvas=$('view')
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
@@ -94,6 +94,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   reset()
   jump=vy=0
   room=rooms.get(site)
+  if(site.model==='Home'&&hasChair())room.deliverChair()
   returnHeading=heading
   heading=Math.PI
   pos=new T.Vector3(0,0,2.4)

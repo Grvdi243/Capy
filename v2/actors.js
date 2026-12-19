@@ -238,7 +238,7 @@ export function indoorActors({scene,obstacles},site){
   }
  }
  function frame(camera,conversation){
-  const chair=conversation.shop==='chair'
+  const chair=['chair','price','short','owned','purchased'].includes(conversation.shop)
   const x=chair?-1.42:0
   const distance=chair?Math.max(4.75,5.1/camera.aspect):shop?3.22:Math.max(3.8,3.9/camera.aspect)
   camera.position.set(x,1.76,z+distance)

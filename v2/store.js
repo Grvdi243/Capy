@@ -1,6 +1,6 @@
 import {COURSES} from '../js/lessons.js'
 import {wordUrl,phraseUrl} from '../js/voice.js'
-import {steps,replies,questLines,normalize} from './arrival.js'
+import {steps,replies,questLines,normalize,coins} from './arrival.js'
 
 // Chaque phrase correspond à un extrait relu. Les deux interlocuteurs ont des voix distinctes.
 const course=COURSES.lingala
@@ -14,7 +14,21 @@ function phrase(t){
 }
 const seller=t=>({...phrase(t),who:'mbayo'})
 const choice=(t,next,action)=>({...phrase(t),next,action})
-const end=[choice('Matondo mingi','goodbye'),choice('Te, matondo','goodbye')]
+const decline=choice('Te, matondo','goodbye')
+const end=[choice('Matondo mingi','goodbye'),decline]
+
+export const chairPrice=8
+export function balance(progress){
+ return coins(progress.stage)-(progress.chair?chairPrice:0)
+}
+export function chairOffer(progress){
+ if(progress.chair)return 'owned'
+ return balance(progress)>=chairPrice?'price':'short'
+}
+export function buyChair(progress){
+ if(chairOffer(progress)!=='price')return progress
+ return {...progress,chair:true}
+}
 
 export const store={
  welcome:{
@@ -29,7 +43,23 @@ export const store={
  },
  chair:{
   goal:'Tu montres le fauteuil. Le vendeur t’invite à l’essayer.',
-  line:seller('Vanda awa'),options:end
+  line:seller('Vanda awa'),options:[choice('Talo boni ?','price','Demander le prix'),decline]
+ },
+ price:{
+  goal:'Le vendeur te montre le prix. Le fauteuil sera livré dans ta maison au Verger.',
+  line:seller('Tala oyo'),options:[choice('Oui','purchased','Acheter pour '+chairPrice+' pièces'),decline]
+ },
+ short:{
+  goal:'Tu peux gagner les pièces du fauteuil en rapportant le panier de Merveille à Junior.',
+  line:seller('Tala oyo'),options:[choice('Nazali na mbongo te','goodbye'),decline]
+ },
+ owned:{
+  goal:'Ton fauteuil vert est déjà installé au Verger. Le vendeur te reconnaît.',
+  line:seller('Mbote na yo'),options:[]
+ },
+ purchased:{
+  goal:'Ton fauteuil vert est installé au Verger, à gauche en entrant.',
+  line:seller('Matondo mingi'),options:[]
  },
  goodbye:{
   goal:'Le vendeur te salue. Tu peux continuer à visiter la boutique.',
@@ -38,12 +68,13 @@ export const store={
 }
 
 export function shopAnswer(key,text){
+ if(key==='price')return
  const {options,variants=[]}=store[key]
  return [...options,...variants].find(({t})=>normalize(t)===normalize(text))
 }
 
 export function clipPath({t,who}){
- const url=t==='Mbote'||t==='Nayoki'?wordUrl:phraseUrl
+ const url=['Mbote','Nayoki','Oui'].includes(t)?wordUrl:phraseUrl
  return url('lingala',t,who)
 }
 export const otherVoice=who=>who==='abi'?'mbayo':'abi'

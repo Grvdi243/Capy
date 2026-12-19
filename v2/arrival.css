@@ -53,6 +53,8 @@
 #replies{display:flex;gap:10px}
 #replies button{margin:0}
 #replies button span{display:block;font-size:.88em;font-weight:500;color:#79462c}
+#replies button.primary span{color:#fff3cb}
+#priceTag{position:absolute;top:31%;left:30%;transform:translateX(-50%) rotate(-3deg);border:2px solid #392e23;border-radius:12px;padding:8px 13px;background:#ffda77;box-shadow:2px 3px #392e23;font:bold clamp(13px,2.1vh,18px) system-ui;pointer-events:none}
 @media(max-height:560px),(max-width:780px){
  #arrival,#placement{padding-inline:max(4vw,env(safe-area-inset-left))}
  .paper{padding:18px 22px;width:min(380px,47vw);border-bottom-right-radius:34px;font-size:15px}
