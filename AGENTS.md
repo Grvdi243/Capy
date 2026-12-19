@@ -13,3 +13,7 @@ L’éclairage suit isNight (22 h à 7 h locales) et se recale en cours de sessi
 Les scènes signalent dans userData.interest une position visible ou null (poisson, plume, papillon ou luciole). Le regard peut la suivre au repos, sans modifier la trajectoire, interrompre une caresse ni distraire l’animal pendant une urgence. Les nouveaux mouvements de décor et le suivi sont suspendus en mouvement réduit.
 
 Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels pour une vérification visuelle.
+
+## Village en préparation
+
+Plan interactif sur /Capy/design/village.html avec Vite. Démo isolée sans compte, déblocage simulé et trois scènes relues tirées de js/lessons.js. Voir docs/superpowers/specs/2026-12-19-village-design.md pour le parcours cible. L’accueil de production reste inchangé.
