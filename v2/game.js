@@ -1,8 +1,7 @@
 import * as T from 'three'
-import {placeModel, animalPath} from '../js/models3d.js'
-import {rigAnimal} from '../js/rig.js'
+import {createTraveler} from './traveler.js'
 import {createActors} from './actors.js'
-import {dialogue,stageObstacles} from './conversations.js'
+import {stageObstacles} from './conversations.js'
 import {buildWorld} from './world.js'
 import {sites, spawn, floor, walkable} from './valley.js'
 
@@ -21,7 +20,7 @@ async function fullscreen(){
 }
 $('full').onclick=$('landscape').onclick=fullscreen
 
-export async function startVillage({enter,paused,update,listening}){
+export async function startVillage({enter,paused,update,listening,preview,enterLabel,questStage}){
  const canvas=$('view')
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
@@ -39,17 +38,16 @@ export async function startVillage({enter,paused,update,listening}){
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
  scene.add(sun,sun.target)
- const [{obstacles,ground,animate,clearSight},pet]=await Promise.all([
-  buildWorld(scene),
-  placeModel(animalPath('capybara'),{height:1.24})
- ])
+ const fill=new T.DirectionalLight(0xffefd7,1.5)
+ fill.position.set(6,4,5)
+ scene.add(fill)
+ const {obstacles,ground,animate,clearSight}=await buildWorld(scene)
  const actors=createActors(scene)
  const collisions=obstacles.concat(stageObstacles)
- const rig=rigAnimal(pet,'capybara')
- pet.traverse(o=>{if(o.isMesh)o.castShadow=true})
- scene.add(pet)
- const pos=pet.position
- pos.set(spawn.x,.055,spawn.z)
+ const traveler=createTraveler()
+ const hero=traveler.root
+ scene.add(hero)
+ const pos=new T.Vector3(spawn.x,floor(spawn.x,spawn.z),spawn.z)
  let yaw=spawn.yaw,pitch=.23,phase=0,jump=0,vy=0,running=false,near=-1
  let destination=null
  const ray=new T.Raycaster()
@@ -61,7 +59,7 @@ export async function startVillage({enter,paused,update,listening}){
   destination=null
   marker.visible=false
  }
- pet.rotation.y=Math.PI+yaw
+ let heading=Math.PI+yaw
  function resize(){
   camera.aspect=innerWidth/innerHeight
   camera.updateProjectionMatrix()
@@ -85,13 +83,13 @@ export async function startVillage({enter,paused,update,listening}){
  function travel(index){
   const dest=sites[index]
   const [x,z]=dest.door
-  pos.set(x,floor(x,z)+.055,z)
-  yaw=dest.yaw;pitch=.25;pet.rotation.y=Math.PI+yaw
+  pos.set(x,floor(x,z)+.012,z)
+  yaw=dest.yaw;pitch=.25;heading=Math.PI+yaw
   jump=vy=0;reset()
  }
  window.addEventListener('blur',reset)
  window.addEventListener('keydown',e=>{
-  if(paused()||listening()||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+  if(paused()||preview().open||listening()||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.code==='KeyM')$('plan').click()
   if(e.code==='Space'){e.preventDefault();hop()}
   if(e.code==='KeyR')run()
@@ -143,16 +141,45 @@ export async function startVillage({enter,paused,update,listening}){
  help.textContent=matchMedia('(pointer:coarse)').matches?'Pouce gauche pour marcher · Glisse à droite pour regarder':'ZQSD / WASD ou flèches · Glisse pour regarder · R pour courir · Espace pour sauter'
  const pressed=(...codes)=>Number(codes.some(c=>keys.has(c)))
  let last=performance.now(),time=0
- let framed=null,frameAspect
+ let framed=null,frameAspect,look=-1
+ function lighting(x,y,z){
+  const px=Math.round(x),pz=Math.round(z)
+  sun.target.position.set(px,y,pz)
+  sun.position.set(px-16,y+26,pz+12)
+ }
  function frame(now){
   const dt=Math.min(.05,(now-last)/1000)
   last=now
   if(paused()||$('rotate').offsetWidth){reset();return}
   time+=dt
   if(!reduce.matches)animate(time)
+  const selection=preview()
+  if(look!==selection.look){
+   look=selection.look
+   traveler.select(look)
+  }
+  const breath=reduce.matches?0:Math.sin(time*3)*.016
+  fill.visible=selection.open
+  if(selection.open){
+   reset()
+   const {x,z}=spawn,y=floor(x,z)
+   hero.visible=true
+   hero.position.set(x,y+.012,z)
+   hero.rotation.y=Math.PI/2-.68
+   traveler.pose({walk:0,phase:0,breath,jump:0})
+   actors.update(spawn,time,reduce.matches,null)
+   const left=z+.66*camera.aspect
+   camera.position.set(x+2.56,y+1.29,left)
+   camera.lookAt(x,y+.95,left)
+   lighting(x,y,z)
+   clearSight(hero.position,camera.position)
+   renderer.render(scene,camera)
+   return
+  }
   const conversation=listening()
-  pet.visible=!conversation
-  actors.update(pos,time,reduce.matches,conversation)
+  hero.visible=!conversation
+  const quest=questStage()
+  actors.update(pos,time,reduce.matches,conversation,quest)
   if(conversation){
    if(framed!==conversation || camera.aspect!==frameAspect){
     reset()
@@ -191,20 +218,20 @@ export async function startVillage({enter,paused,update,listening}){
   }
   if(!walkable(pos.x,pos.z)){pos.x=oldX;pos.z=oldZ}
   if(len>.03||destination){
-   const delta=Math.atan2(dx,dz)-pet.rotation.y
-   pet.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*15)
+   const delta=Math.atan2(dx,dz)-heading
+   heading+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*15)
   }
   const distance=Math.hypot(pos.x-oldX,pos.z-oldZ)
   if(destination&&distance<step*.05)cancelWalk()
-  phase+=distance*12
+  phase+=distance*7
   vy-=15*dt;jump=Math.max(0,jump+vy*dt)
   if(!jump)vy=0
   const level=floor(pos.x,pos.z)
-  pos.y=level+.055+jump
-  const sxLight=Math.round(pos.x),szLight=Math.round(pos.z)
-  sun.target.position.set(sxLight,level,szLight)
-  sun.position.set(sxLight-16,level+26,szLight+12)
-  rig.pose({walk:jump ? .18 : Math.min(1,distance/Math.max(.001,dt*2)),phase,breath:reduce.matches?0:Math.sin(time*3)*.016})
+  pos.y=level+.012+jump
+  lighting(pos.x,level,pos.z)
+  hero.position.copy(pos)
+  hero.rotation.y=heading
+  traveler.pose({walk:Math.min(1,distance/Math.max(.001,dt*2)),phase,breath,jump,carrying:quest==='market'||quest==='news'})
   // Raccourcir la perche avant un mur, en gardant la cible au centre.
   let boom=5.2
   for(const ob of obstacles){
@@ -222,7 +249,7 @@ export async function startVillage({enter,paused,update,listening}){
   update(pos,yaw,near)
   $('enter').hidden=near<0
   if(near>=0){
-   const label=(dialogue(sites[near])?'Écouter · ':'')+sites[near].name
+   const label=enterLabel(near)
    if($('enter').textContent!==label)$('enter').textContent=label
   }
   renderer.render(scene,camera)

@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="./valley.css">
+<link rel="stylesheet" href="./arrival.css">
 <title>Capy V2 · La vallée des deux ponts</title>
 <div id="world">
  <canvas id="view" aria-label="Village en trois dimensions"></canvas>
@@ -10,6 +11,7 @@
  <button id="bearing" hidden><span>↑</span><strong></strong></button>
  <div id="notice" role="status" hidden></div>
  <button id="plan">Carte</button>
+ <button id="journal" aria-label="Ouvrir mon carnet"><span id="objective"></span><span id="purse"></span></button>
  <button id="full" aria-label="Plein écran">⛶</button>
  <div id="stick" aria-label="Déplacement"><i></i></div>
  <button id="run">Courir</button>
@@ -18,6 +20,32 @@
  <div id="help">Chargement du village…</div>
 </div>
 <div id="rotate">Tourne ton téléphone pour jouer en paysage.<button id="landscape">Plein écran</button></div>
+<section id="arrival" hidden aria-labelledby="welcome">
+ <div class="paper">
+  <small>Capy · La vallée des deux ponts</small>
+  <h1 id="welcome">Bienvenue au village</h1>
+  <p>Ici, on parle lingala. Choisis ton personnage et va faire connaissance avec Merveille.</p>
+  <div id="looks">
+   <button id="beforeLook" aria-label="Personnage précédent">←</button>
+   <div aria-live="polite"><strong id="look"></strong><span id="dots"></span></div>
+   <button id="afterLook" aria-label="Personnage suivant">→</button>
+  </div>
+  <button class="primary" id="start" disabled>Chargement…</button>
+ </div>
+</section>
+<section id="book" hidden aria-labelledby="chapter">
+ <div class="paper">
+  <small id="status"></small>
+  <h2 id="chapter">Le panier de Merveille</h2>
+  <p id="goal"></p>
+  <div id="summary"></div>
+  <div id="bookActions">
+   <button id="follow" class="primary">Suivre la quête</button>
+   <button id="resume">Reprendre</button>
+   <button id="changeLook">Changer de personnage</button>
+  </div>
+ </div>
+</section>
 <main hidden>
 <button id="closeMap">Reprendre</button>
 <section id="map" aria-label="Carte de la vallée">
@@ -44,6 +72,15 @@
   <button id="back">Retour au village</button>
  </header>
  <div id="actors"></div>
+ <div id="exchange" hidden>
+  <div>
+   <strong id="utterance"></strong>
+   <span id="gloss" hidden></span>
+   <button id="reveal">Traduire</button>
+   <p id="feedback" role="status"></p>
+  </div>
+  <div id="replies"></div>
+ </div>
  <div id="subtitles">
   <button id="prev" aria-label="Réplique précédente">←</button>
   <div>

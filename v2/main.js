@@ -1,3 +1,4 @@
+import {steps,looks,coins,saveKey,restore,proceed,clue} from './arrival.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill,square} from './valley.js'
 import {actors,cast,dialogue} from './conversations.js'
@@ -8,6 +9,88 @@ const panel=document.querySelector('main')
 let conversation=null, audio=null
 let current=0, destination=-1, travel, noticeUntil=0
 let player=spawn, angle=spawn.yaw
+let progress=null
+try{progress=restore(JSON.parse(localStorage.getItem(saveKey)))}catch{}
+const selection={open:!progress,look:progress?.look??0}
+const goalIndex=()=>sites.findIndex(s=>s.model===steps[progress.stage].site)
+function describeLook(){
+ $('look').textContent=looks[selection.look]
+ $('dots').replaceChildren(...looks.map((_,i)=>{
+  const dot=document.createElement('i')
+  dot.classList.toggle('selected',i===selection.look)
+  return dot
+ }))
+}
+function changeLook(direction){
+ selection.look=(selection.look+direction+looks.length)%looks.length
+ describeLook()
+}
+$('beforeLook').onclick=()=>changeLook(-1)
+$('afterLook').onclick=()=>changeLook(1)
+function save(){
+ try{localStorage.setItem(saveKey,JSON.stringify(progress))}catch{
+  $('notice').textContent='Sauvegarde indisponible sur cet appareil.'
+  noticeUntil=performance.now()+4000
+ }
+}
+function journal(){
+ const {stage}=progress,step=steps[stage]
+ const count=coins(stage)
+ $('objective').textContent=step.site?'Ma quête':'Carnet'
+ $('purse').textContent=count
+ $('status').textContent=step.site?'Quête principale · '+(step.site==='Porch'?'1':'2')+' / 2':'Quête terminée'
+ $('goal').textContent=step.goal
+ $('summary').textContent=(step.site==='Market'?'Panier de Merveille  ·  ':'')+count+' pièce'+(count===1?'':'s')
+ $('follow').hidden=!step.site
+}
+function showChooser(){
+ selection.open=true
+ $('world').inert=true
+ $('arrival').hidden=false
+ document.body.classList.add('choosing')
+ describeLook()
+}
+function finishChoice(){
+ if($('start').disabled)return
+ if(!progress){
+  progress={look:selection.look,stage:'observe'}
+  destination=goalIndex()
+  $('notice').textContent='Le panier de Merveille · Rejoins la Treille'
+  noticeUntil=performance.now()+5000
+ }else progress.look=selection.look
+ selection.open=false
+ $('arrival').hidden=true
+ document.body.classList.remove('choosing')
+ $('world').inert=false
+ save()
+ journal()
+}
+$('start').onclick=finishChoice
+if(progress){
+ destination=goalIndex()
+ journal()
+}else showChooser()
+$('journal').onclick=()=>{
+ $('world').inert=true
+ $('book').hidden=false
+ $('resume').focus()
+}
+function closeBook(){
+ $('book').hidden=true
+ $('world').inert=false
+}
+$('resume').onclick=closeBook
+$('follow').onclick=()=>{
+ destination=goalIndex()
+ closeBook()
+}
+$('changeLook').onclick=()=>{
+ closeBook()
+ $('welcome').textContent='Ton personnage'
+ $('arrival').querySelector('p').textContent='Choisis une autre apparence. Tu gardes tes pièces et ta progression.'
+ $('start').textContent='Reprendre avec ce personnage'
+ showChooser()
+}
 const discovered=new Set()
 const key='capy.v2.vallee.visites'
 try{
@@ -68,7 +151,7 @@ function update(pos,yaw,near){
  player=pos
  angle=yaw
  if(near>=0){
-  if(near===destination)destination=-1
+  if(near===destination){destination=-1;noticeUntil=0}
   if(!discovered.has(near)){
    discovered.add(near)
    try{localStorage.setItem(key,JSON.stringify([...discovered].map(i=>sites[i].model)))}catch{}
@@ -99,14 +182,14 @@ function action(label,fn,primary=false){
 function visit(i){
  current=i
  $('actions').replaceChildren()
- const {name,description,scene,door}=sites[i]
+ const {name,description,door}=sites[i]
  const visited=discovered.has(i)
  Array.from($('places').children).forEach((el,j)=>el.classList.toggle('chosen',i===j))
  $('title').textContent=name
  const route=itinerary(player.x,player.z,sites[i])
  $('route').setAttribute('points',path(route.points))
  const dist=Math.hypot(player.x-door[0],player.z-door[1])
- $('info').textContent=description+' '+(visited?'Déjà visité.':'À découvrir à pied.')+
+ $('info').textContent=(i===goalIndex()?steps[progress.stage].goal:description)+' '+(visited?'Déjà visité.':'À découvrir à pied.')+
   (dist>=2.5?' Environ '+Math.round(route.length)+' m par les sentiers.':'')
  if(dist>=2.5){
   action(destination===i?'Retirer le repère':'Indiquer la direction',()=>{
@@ -120,12 +203,17 @@ function visit(i){
   })
  }
  if(visited&&dist<2.5){
-  if(dialogue(sites[i]))action('Écouter la conversation',()=>enter(i),true)
+  if(i===goalIndex())action('Continuer la quête',()=>enter(i),true)
+  if(dialogue(sites[i]))action('Écouter la conversation',()=>enter(i,false),i!==goalIndex())
   action('Continuer à explorer',closeMap)
  }
 }
 
-function enter(i){
+function enterLabel(i){
+ if(i===goalIndex())return (progress.stage==='observe'?'Écouter · ':'Parler · ')+sites[i].name
+ return (dialogue(sites[i])?'Écouter · ':'')+sites[i].name
+}
+function enter(i,quest=true){
  const site=sites[i],scene=dialogue(site)
  if(!scene)return openMap(i)
  current=i
@@ -146,14 +234,17 @@ function enter(i){
   $('actors').append(button)
   buttons[who]=button
  }
- conversation={site,lines:scene.lines,index:0,buttons,speaking:null}
- show(0)
+ const mission=quest&&i===goalIndex()
+ conversation={site,lines:scene.lines,index:0,buttons,speaking:null,mission}
+ if(mission&&progress.stage!=='observe')exchange()
+ else show(0)
 }
 function updateButtons(){
  const {lines,index,buttons}=conversation
  for(const [who,b] of Object.entries(buttons)){
   const reply=conversation.heard&&!audio&&who!==lines[index].who&&who===lines[index+1]?.who
-  b.disabled=who!==lines[index].who&&!reply
+  b.hidden=conversation.exchange&&who!==lines[index]?.who
+  b.disabled=who!==lines[index]?.who&&!reply
   b.textContent=(b.disabled?'':audio?'■  ':'▶  ')+cast[who]
   b.setAttribute('aria-label',(b.disabled?'':reply?'Écouter la réponse de ':audio?'Arrêter ':'Écouter ')+cast[who])
   b.classList.toggle('reply',reply)
@@ -194,12 +285,69 @@ function play(){
  clip.onerror=()=>{
   if(audio!==clip)return
   stop()
-  $('hint').textContent='Audio indisponible. Tu peux lire le sous-titre.'
-  $('hint').hidden=false
+  const hint=$('exchange').hidden?$('hint'):$('feedback')
+  hint.textContent='Audio indisponible. Tu peux lire le sous-titre.'
+  hint.hidden=false
  }
  clip.play().catch(clip.onerror)
 }
+function advance(answer){
+ const {stage}=progress
+ const next=proceed(stage,conversation.site.model,answer)
+ if(stage===next){
+  $('feedback').textContent=clue(stage,answer)
+  return
+ }
+ progress.stage=next
+ save()
+ journal()
+ if(next==='market'){
+  destination=goalIndex()
+  leave()
+  $('notice').textContent='Panier en main · Rejoins Junior aux halles'
+  noticeUntil=performance.now()+4500
+ }else exchange()
+}
+
+function exchange(){
+ stop()
+ conversation.exchange=true
+ const step=steps[progress.stage]
+ conversation.lines=step.line?[step.line]:[]
+ conversation.index=0
+ conversation.heard=false
+ $('context').textContent=step.goal
+ $('subtitles').hidden=true
+ $('exchange').hidden=false
+ $('feedback').textContent=''
+ $('utterance').textContent=step.line?step.line.t:'Le panier de Merveille'
+ $('gloss').hidden=true
+ $('gloss').textContent=step.line?.tr??''
+ $('reveal').hidden=!step.line
+ $('reveal').textContent='Traduire'
+ $('replies').replaceChildren()
+ updateButtons()
+ for(const answer of step.options??[step.action??'Reprendre ma route']){
+  const b=document.createElement('button')
+  b.textContent=answer
+  if(!step.options)b.className='primary'
+  b.onclick=()=>{
+   stop()
+   if(progress.stage==='done')leave()
+   else advance(answer)
+  }
+  $('replies').append(b)
+ }
+ const focus=conversation.buttons[step.line?.who]??$('replies').firstElementChild
+ focus.focus({preventScroll:true})
+}
+$('reveal').onclick=()=>{
+ $('gloss').hidden=!$('gloss').hidden
+ $('reveal').textContent=$('gloss').hidden?'Traduire':'Masquer'
+}
 function show(n){
+ $('subtitles').hidden=false
+ $('exchange').hidden=true
  stop()
  const {lines,buttons}=conversation
  conversation.index=n
@@ -214,7 +362,7 @@ function show(n){
  $('translate').textContent='Traduire'
  $('hint').hidden=true
  $('prev').disabled=n===0
- $('next').textContent=n===lines.length-1?'Terminer':'Suivante'
+ $('next').textContent=n===lines.length-1?(conversation.mission?'À toi':'Terminer'):'Suivante'
  buttons[line.who].focus({preventScroll:true})
 }
 function leave(){
@@ -230,7 +378,11 @@ $('translate').onclick=()=>{
  $('translate').textContent=$('meaning').hidden?'Traduire':'Masquer'
 }
 $('prev').onclick=()=>show(conversation.index-1)
-$('next').onclick=()=>conversation.index+1===conversation.lines.length?leave():show(conversation.index+1)
+$('next').onclick=()=>{
+ if(conversation.index+1<conversation.lines.length)show(conversation.index+1)
+ else if(conversation.mission)advance('observe')
+ else leave()
+}
 $('back').onclick=leave
 window.addEventListener('resize',()=>{if($('rotate').offsetWidth)stop()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
@@ -248,8 +400,25 @@ function openMap(i){
 $('plan').onclick=()=>openMap(destination<0?current:destination)
 $('bearing').onclick=()=>openMap(destination)
 $('closeMap').onclick=closeMap
-window.addEventListener('keydown',e=>{if(e.key==='Escape')conversation?leave():closeMap()})
-startVillage({enter,listening:()=>conversation,paused:()=>!panel.hidden,update}).then(fn=>{travel=fn}).catch(error=>{
+window.addEventListener('keydown',e=>{
+ if(selection.open){
+  if(e.key==='ArrowRight')changeLook(1)
+  if(e.key==='ArrowLeft')changeLook(-1)
+  if(e.key==='Escape'&&progress){selection.look=progress.look;finishChoice()}
+  return
+ }
+ if(e.key!=='Escape')return
+ if(conversation)leave()
+ else if(!$('book').hidden)closeBook()
+ else closeMap()
+})
+startVillage({enter,enterLabel,preview:()=>selection,listening:()=>conversation,questStage:()=>progress.stage,
+ paused:()=>!panel.hidden||!$('book').hidden,update}).then(fn=>{
+ travel=fn
+ $('start').disabled=false
+ $('start').textContent='Entrer au village'
+}).catch(error=>{
  console.error(error)
+ $('start').textContent='Chargement impossible · Recharge la page'
  $('help').textContent='Impossible de charger la vallée. Vérifie WebGL puis recharge la page.'
 })

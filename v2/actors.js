@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createBasket} from './traveler.js'
 import {actors,depth,stages} from './conversations.js'
 import {terrain} from './valley.js'
 
@@ -30,7 +31,6 @@ function character(parent,{who,x}){
  const skin=junior?0x85432e:0xa55235,cloth=junior?jade:red
  const root=group(parent,x,0,depth)
  const facing=junior?1:-1
- root.rotation.y=.84*facing
  const torso=group(root,0,.76,0)
  const head=group(torso,0,.77,0)
  const eyes=[],arms=[]
@@ -78,7 +78,8 @@ function character(parent,{who,x}){
   piece(head,ball,ink,0,.663,-.179,.327,.258,.304)
   piece(head,ball,gold,.206,.523,.047,.118,.066,.06).rotation.z=.58
  }
- function pose(time,speaking,reduced){
+ function pose(time,speaking,reduced,solo){
+  root.rotation.y=facing*(solo ? .35 : .84)
   const t=time+(junior?0:1.75)
   const beat=reduced?0:Math.sin(t*3)
   const talk=speaking&&!reduced
@@ -128,8 +129,11 @@ export function createActors(scene){
  const stage=group(scene)
  const pair=actors.map(actor=>character(stage,actor))
  const {market,cafe}=props(stage)
+ const basket=createBasket()
+ stage.add(basket)
+ basket.scale.setScalar(1.38)
  let lastSite
- function update(pos,time,reduced,conversation){
+ function update(pos,time,reduced,conversation,quest){
   const site=conversation?.site??stages.find(({door:[x,z]})=>Math.hypot(pos.x-x,pos.z-z)<18)
   stage.visible=!!site
   if(!site)return
@@ -140,7 +144,19 @@ export function createActors(scene){
    cafe.visible=site.model==='Cafe'
    lastSite=site
   }
-  for(const actor of pair)actor.pose(time,conversation?.speaking===actor.who,reduced)
+  const replay=conversation&&!conversation.exchange
+  const porch=site.model==='Porch'
+  const delivering=site.model==='Market'&&['market','news','done'].includes(quest)
+  const departed=porch&&quest!=='observe'
+  basket.visible=!replay&&((porch&&['hello','basket'].includes(quest))||(delivering&&quest==='done'))
+  if(basket.visible){
+   if(porch)basket.position.set(-.46,.45,depth)
+   else basket.position.set(.03,1.35,4.2)
+  }
+  for(const actor of pair){
+   actor.root.visible=!!replay||!(actor.who==='mbayo'?departed:delivering)
+   actor.pose(time,conversation?.speaking===actor.who,reduced,!replay&&(departed||delivering))
+  }
  }
  function frame(camera,buttons){
   // Conserver les deux visages dans le cadre, même sur une fenêtre presque carrée.

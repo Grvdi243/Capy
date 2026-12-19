@@ -1,0 +1,74 @@
+/* Feuillets du carnet et essayage dans la vallée. */
+.choosing #world>:not(#view,#grain){display:none}
+#arrival,#book{
+ position:fixed;inset:0;display:grid;align-items:center;
+ padding:max(14px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right),env(safe-area-inset-left));
+ background:linear-gradient(90deg,#271d1554,transparent 70%);touch-action:manipulation
+}
+.paper{
+ position:relative;width:min(410px,44vw);max-height:calc(100dvh - 28px);overflow:auto;
+ padding:clamp(20px,4vh,42px);border:2px solid #392e23;border-radius:22px 22px 60px 22px;
+ background:#fff8e6;box-shadow:4px 6px #392e23
+}
+.paper:before{content:"";display:block;width:52px;height:7px;background:#ca592f;border-radius:5px;margin-bottom:16px}
+.paper h1,.paper h2{color:#174f43;font:bold clamp(36px,4vw,54px)/1 Georgia}
+.paper p{line-height:1.45;margin:12px 0 20px}
+#looks{display:flex;align-items:center;justify-content:space-between;margin:16px 0;border-block:1px dashed #ab8d65;padding-block:12px}
+#looks button{border-radius:100%;margin:0;width:46px;height:46px;font-size:23px;padding:0}
+#looks>div{text-align:center}
+#dots{display:flex;gap:6px;justify-content:center;margin-top:6px}
+#dots i{border-radius:5px;background:#ddcbb1;width:8px;height:8px}
+#dots .selected{background:#a34021;width:18px}
+#start{margin:0;padding:12px 24px}
+#book{place-items:center;background:#291e1970}
+#book .paper{width:min(500px,92vw)}
+#book h2{font-size:35px}
+#summary{font-weight:bold;color:#934022;margin-bottom:12px}
+#bookActions{display:flex;gap:9px;flex-wrap:wrap}
+#bookActions button{margin:0}
+#changeLook{background:none;box-shadow:none;border:0;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+#world #journal{display:flex;align-items:center;gap:10px;left:var(--left);top:66px;background:#174f43;color:#fff4d8;font-size:14px;padding:8px 12px}
+#purse{display:inline-flex;gap:5px;align-items:center}
+#purse:before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #e49829;background:#ffdd6e;box-shadow:0 0 0 1px #362b20}
+#notice{font-size:13px;width:max-content;text-align:center;max-width:48%}
+#exchange{
+ position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ width:min(940px,100% - var(--edge)*2);display:flex;align-items:center;gap:12px;padding:14px 18px;
+ border:2px solid #392e23;border-radius:20px;box-shadow:2px 4px #392e23;background:#fff8e6
+}
+#exchange>div:first-child{flex:1}
+#utterance{font:bold 23px Georgia}
+#gloss{color:#175548;font-style:italic}
+#reveal{text-decoration:underline;text-underline-offset:3px;border:0;background:none;box-shadow:none;color:#78432e;font-size:14px;padding:4px}
+#feedback{margin:0;font-size:14px;color:#903b24}
+#replies{display:flex;gap:10px}
+#replies button{margin:0}
+@media(max-height:560px),(max-width:780px){
+ #arrival{padding-inline:max(4vw,env(safe-area-inset-left))}
+ .paper{padding:18px 22px;width:min(380px,47vw);border-bottom-right-radius:34px;font-size:15px}
+ .paper:before{display:none}
+ .paper h1,.paper h2,#book h2{font-size:32px;margin:6px 0}
+ .paper p{font-size:14px;line-height:1.35;margin:8px 0}
+ .paper small{font-size:10px;letter-spacing:1.2px}
+ #looks{margin:10px 0;padding-block:9px}
+ #looks button{width:39px;height:39px;font-size:19px}
+ #start,#book button{padding:9px 14px;font-size:14px}
+ #world #journal{font-size:12px;top:61px}
+ #exchange{bottom:max(9px,env(safe-area-inset-bottom));padding:7px 10px;gap:6px}
+ #utterance{font-size:17px}
+ #gloss,#feedback{font-size:13px;line-height:1.15}
+ #replies{gap:7px;max-width:61%}
+ #scene #reveal{padding:0 2px;min-height:30px;margin:0;font-size:12px}
+ #scene #replies button{font-size:13px;padding:6px 9px;line-height:1.15}
+ #scene header{line-height:1.2}
+ #notice{font-size:12px}
+}
+@media(max-height:350px){
+ .paper{padding:11px 16px}
+ .paper h1{font-size:26px}
+ .paper p{font-size:13px}
+ #looks{margin:7px 0;padding-block:6px}
+ #start{font-size:13px}
+ #exchange #feedback{font-size:12px}
+ #scene #reveal{min-height:22px}
+}

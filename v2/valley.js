@@ -2,7 +2,7 @@
 export const limits = { x: 78, z: 54 }
 export const bridges = [24, -24]
 export const river = z => 9 * Math.sin(z * Math.PI / 48)
-export const spawn = { x: -5, z: 24, yaw: -Math.PI / 2 }
+export const spawn = { x: -5, z: 24, yaw: Math.PI / 2 }
 export const windmill = { x:34, z:-12, r:3.85 }
 
 // Le point d’arrivée se trouve sur le sentier existant, entre (-11,16) et (-14,3).

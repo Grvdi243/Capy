@@ -12,7 +12,7 @@ Une quête secondaire peut naître d’une rencontre pendant la promenade. Les q
 
 La V2 repose sur la mise en pratique de la langue en contexte. Pour chaque apprentissage, prévoir où le joueur en aura besoin et comment sa demande changera la situation. À la boutique, il passera commande dans la langue cible. Les modes envisagés sont la voix, le texte libre et le choix de réplique. Les jeux à deux pourront être coopératifs ou compétitifs.
 
-Le capybara jouable est provisoire. Le choix du personnage, le test initial, les dialogues adaptatifs, les réponses du joueur, les quêtes, la maison à aménager, les besoins quotidiens, l’adoption et le multijoueur relèvent encore de la vision. Les exemples de `VISION.md` sont des propositions.
+La démo propose trois personnages humains et une première quête guidée avec choix de répliques, « Le panier de Merveille ». Le test initial, les dialogues adaptatifs, les réponses libres ou vocales, les quêtes secondaires, la maison à aménager, les besoins quotidiens, l’adoption et le multijoueur relèvent encore de la vision. Les exemples de `VISION.md` sont des propositions.
 
 La référence sert uniquement au style illustré. La vallée est un espace à explorer en troisième personne et en paysage sur téléphone. Garder des trajets variés, des repères visibles, des détours et des découvertes à pied. Éviter la disposition en étoile autour d’une place.
 
@@ -26,14 +26,17 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les trois dial
 - La place des Cerfs-Volants est une halte sur la rive ouest, entre le verger et les bruyères. Son point de découverte appartient au sentier. Il reste traversable et ne figure pas dans `solidSites`. Seuls les bancs, les piliers et les ancrages des cerfs-volants bloquent la marche. La carte et le retour rapide utilisent l’identifiant stable `KiteSquare`. Aucune activité pédagogique ou sociale ne lui est encore attribuée.
 - `square.js` crée la mosaïque, la pergola et les trois cerfs-volants. Leur mouvement suit la boucle de la vallée et respecte le mouvement réduit. Conserver les tirages de la végétation masquée pour laisser intact le reste de la vallée.
 - `world.js` dessine le sol, l’eau, les bâtiments et les bosquets. Le moulin et la fontaine s’animent si le mouvement réduit est désactivé.
-- `game.js` pilote les gestes, la caméra, l’animal et les collisions. `main.js` gère les découvertes, la carte et les démonstrations audio.
+- `game.js` pilote les gestes, la caméra, la marche et les collisions. `traveler.js` construit les trois apparences du personnage et le panier. L’aperçu au départ et l’essayage depuis le carnet utilisent la caméra de la vallée. Garder la position et l’orientation du joueur quand il change de tenue.
+- `main.js` relie le choix du personnage, le carnet, la carte et les dialogues. `arrival.css` habille l’arrivée et les échanges. `arrival.js` définit les étapes et les répliques tirées du cours relu. Conserver les voix de quête dans la compilation V2.
+- La clé locale `capy.v2.arrivee` contient l’apparence et l’étape de quête. Après rechargement, le joueur repart du pont avec son objectif. Le guidage reste facultatif. Terminer l’écoute ou la lecture à la Treille ouvre les réponses à Merveille, puis le panier se porte jusqu’aux halles. La réponse à « Sango nini ? » termine la livraison. Les 12 pièces de démonstration sont déduites de l’étape finale et ne se cumulent pas en réécoutant une scène. Aucun achat ni solde réel.
 - `conversations.js` associe les scènes relues aux seuils de la treille, des halles et des terrasses. `actors.js` place Junior et Merveille dans le repère de la façade la plus proche à moins de 18 m. Garder les personnages, l’étal et la table à distance du sentier. Les démos utilisent les voix en lingala et les traductions françaises existantes.
 - À moins de 2,5 m du seuil, « Écouter » ou la touche E ouvre un plan rapproché dans la même scène 3D. La marche est suspendue. Le bouton de chaque voix est positionné par projection 3D. Le geste et la bouche du locuteur suivent la lecture, sauf en mouvement réduit. Après une réplique, toucher l’autre personnage permet d’entendre la réponse. Aucune lecture automatique.
-- Les modules existants de `js/`, le GLB de `design/`, le modèle du capybara et les voix de `public/` sont lus sans modification. Pour les remplacer, créer des ressources propres à la V2.
+- Les modules existants de `js/`, le GLB de `design/` et les voix de `public/` sont lus sans modification. Pour les remplacer, créer des ressources propres à la V2.
 
 ## Vérification depuis la racine
 
 - `npm run dev` puis `http://localhost:5173/Capy/v2/`. Tester le tactile en 664 × 320 et 844 × 390, l’invite de rotation en 320 × 664, la traversée des deux ponts, le suivi de caméra entre les arbres et les retours rapides.
-- `node --test v2/valley.test.mjs` pour les chemins, les collisions et la boussole. `npm test` pour les tests existants.
+- `node --test v2/*.test.mjs` pour les chemins, les collisions, la boussole et la quête. `npm test` pour les tests existants.
+- Sur un profil de test, vérifier le détour aux halles avant la Treille, la prise du panier, les indices en cas d’erreur et la reprise après rechargement. Changer d’apparence depuis le carnet doit préserver la progression. La carte permet de réécouter la scène d’un lieu visité au seuil sans faire avancer la quête.
 - Vérifier les trois cadrages en paysage, la traduction, le changement de voix, les sous-titres sans audio et l’arrêt en portrait. « Terminer », « Retour au village » et Échap doivent rendre la vue à la troisième personne au même endroit.
 - `npm run build -- --config v2/vite.config.js` compile la V2 dans `v2/dist/` pour le chemin `/Capy/v2/`. Le dossier de sortie de la V1 reste séparé. Le build V2 inclut uniquement les ressources publiques nécessaires.
