@@ -6,6 +6,24 @@ Quelques semaines plus tard, c’est toi qui sais expliquer à un ami comment ar
 
 **C’est ce passage de nouvel arrivant à habitant que Capy veut faire vivre.** Tu reviens pour savoir ce qui est arrivé à une voisine, retrouver ton compagnon ou finir de décorer ta maison. Au fil de ces journées, tu comprends et tu sais dire de plus en plus de choses dans la langue du village.
 
+## Ce que tu apprends aujourd’hui te sert dans le village
+
+**Dans Capy, tu te sers de la langue pour agir.** Une phrase entendue dans une conversation ou travaillée pendant un exercice te sert ensuite à acheter quelque chose, à aider un voisin ou à donner un indice à un ami. Ce que tu dis change la suite de la scène.
+
+### À la boutique, c’est toi qui passes commande
+
+Hier, tu as entendu une habitante dire « Je voudrais deux pommes, s’il vous plaît ». Aujourd’hui, tu prépares un pique-nique. Il te manque deux bouteilles d’eau. La commerçante te demande ce qu’il te faut. À toi de reprendre la tournure que tu as entendue et de l’adapter à ta liste.
+
+Trois façons de répondre dans la langue que tu apprends sont envisagées.
+
+- **À l’oral**, tu passes ta commande au micro.
+- **À l’écrit**, tu rédiges ta demande avec tes propres mots.
+- **Par choix de réplique**, tu sélectionnes une phrase parmi plusieurs propositions plausibles. Tu peux demander le prix de l’eau, commander une bouteille ou en demander deux.
+
+Si tu demandes le prix, la commerçante te le donne et attend ta commande. Si tu demandes une bouteille, elle en pose une sur le comptoir. Tu peux alors ajouter « Une deuxième, s’il vous plaît ». Quand la commande te convient, tu paies et tu repars avec les bouteilles pour le pique-nique.
+
+La réaction de la commerçante te permet de comprendre ce que tu as réussi à communiquer. Plus tard, pour une quête, tu pourras réutiliser cette même tournure auprès de quelqu’un d’autre, avec d’autres objets et d’autres quantités. Chaque apprentissage devrait avoir une occasion de servir ailleurs, dans une situation que tu as une raison de vivre.
+
 ## Un village qui apprend à te connaître
 
 À l’inscription, tu choisis la langue que tu veux apprendre et tu indiques ce que tu sais déjà faire. Un petit test aide à situer ton point de départ. Le village t’accueille à ce niveau, y compris si tu parles déjà un peu la langue.
@@ -52,14 +70,20 @@ Le rythme doit rester doux. Acheter du pain peut être une occasion de retrouver
 
 On parcourt le village en 3D à la troisième personne, en paysage sur téléphone. La place sert de repère. Les sentiers, les ponts et les quartiers éloignés donnent envie de faire des détours. À terme, le village ouvre sur un monde plus vaste, avec d’autres lieux, des histoires à suivre et des raisons de revenir là où l’on est déjà passé.
 
-Un ami pourra te rejoindre pour jouer à deux. C’est la première ambition multijoueur. La manière de se retrouver, de vivre une quête ensemble et de faire cohabiter deux niveaux de langue reste à concevoir.
+Tu pourras inviter un ami dans ton village ou le rejoindre dans le sien. La première étape est le jeu à deux, avec des jeux en coopération et des défis l’un contre l’autre. Voici deux pistes à explorer.
+
+- **Ensemble**, l’un de vous reçoit la liste du pique-nique et l’autre se trouve à la boutique. Il faut se transmettre les bonnes quantités, demander des précisions et vérifier ensemble le panier.
+- **En duel**, vous écoutez chacun la même commande. Chacun prépare son panier de son côté, puis vous comparez ce que vous avez compris. La précision peut départager les joueurs sans imposer de chronomètre.
+
+La manière de se retrouver, de vivre une quête ensemble et de faire cohabiter deux niveaux de langue reste à concevoir. Le jeu en groupe est une piste pour plus tard.
 
 ## Pour guider la suite du projet
 
-Avant d’ajouter une activité, se poser trois questions.
+Avant d’ajouter une activité, se poser quatre questions.
 
 1. Pourquoi le personnage aurait-il envie de faire ça aujourd’hui ?
 2. Qu’est-ce que le joueur pourra comprendre ou dire plus facilement après l’avoir fait ?
-3. S’il se trompe, qu’est-ce qui lui donnera envie de réessayer tranquillement ?
+3. Dans quelle autre situation pourra-t-il réutiliser ce qu’il vient d’apprendre, et comment verra-t-il qu’on l’a compris ?
+4. S’il se trompe, qu’est-ce qui lui donnera envie de réessayer tranquillement ?
 
 Le rôle précis des bâtiments, le lien entre leçons à débloquer et quêtes, le suivi du niveau, l’équilibre des besoins et des pièces, les modalités d’adoption et le jeu à deux restent à définir. Les langues de démonstration ne fixent ni le décor ni les langues que Capy pourra proposer.

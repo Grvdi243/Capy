@@ -6,7 +6,9 @@ Glady a gelé la V1. La branche locale `capy-v2` part de `3a95fcf`. Tous les cha
 
 Lire [la vision de Capy V2](VISION.md) avant toute décision produit. Le joueur choisira un personnage et pourra ensuite adopter un animal du village qui lui donnera des indices. Les habitants adapteront leurs dialogues au niveau de départ puis aux progrès du joueur. Les quêtes racontent une histoire et rapportent les pièces qui servent à la vie quotidienne. Préserver une expérience détendue, en solo et à terme à deux.
 
-Le capybara jouable est provisoire. Le choix du personnage, le test initial, les dialogues adaptatifs, les quêtes, la maison à aménager, les besoins quotidiens, l’adoption et le multijoueur relèvent encore de la vision. L’exemple de quête dans `VISION.md` est une proposition.
+La V2 repose sur la mise en pratique de la langue en contexte. Pour chaque apprentissage, prévoir où le joueur en aura besoin et comment sa demande changera la situation. À la boutique, il passera commande dans la langue cible. Les modes envisagés sont la voix, le texte libre et le choix de réplique. Les jeux à deux pourront être coopératifs ou compétitifs.
+
+Le capybara jouable est provisoire. Le choix du personnage, le test initial, les dialogues adaptatifs, les réponses du joueur, les quêtes, la maison à aménager, les besoins quotidiens, l’adoption et le multijoueur relèvent encore de la vision. Les exemples de `VISION.md` sont des propositions.
 
 La référence sert uniquement au style illustré. La vallée est un espace à explorer en troisième personne et en paysage sur téléphone. Garder des trajets variés, des repères visibles, des détours et des découvertes à pied. Éviter la disposition en étoile autour d’une place.
 
