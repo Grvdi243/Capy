@@ -1,6 +1,6 @@
 import {lines as es} from './es.js'
 import {looks} from './characters.js'
-import {learned} from './exercises.js'
+import {learned,restoreSchool} from './exercises.js'
 
 export {looks}
 export const saveKey='capy.v2.arrivee'
@@ -98,6 +98,8 @@ export function restore(save){
  if(!Number.isInteger(save?.look)||!looks[save.look])return null
  const known=typeof save.stage==='string'&&Object.hasOwn(steps,save.stage)
  const result={look:save.look,stage:known?save.stage:'observe'}
+ const school=restoreSchool(save.school)
+ if(school)result.school=school
  const spanish=learned(save.spanish)
  if(spanish.length)result.spanish=spanish
  if(['asked','carrying','given'].includes(save.water))result.water=save.water

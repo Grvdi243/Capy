@@ -56,7 +56,7 @@ export const sites = [
   landmark('Market', 'Les halles', 32, 17, -48, 'Les stores rayés se voient depuis le pont du sud.', 'halles'),
   landmark('Shop', 'Les bruyères', -34, -35, 18, 'Sous le toit prune, entre les grands pins, le vendeur de la boutique t’accueille.'),
   landmark('Cafe', 'Les terrasses', 64, 39, -123, 'Les parasols du café surplombent les prés, au bout du chemin.', 'terrasses'),
-  landmark('School', 'Le beffroi', 57, -38, -30, 'L’horloge domine la vallée depuis la rive est.'),
+  landmark('School', 'Le beffroi', 57, -38, -30, 'L’école d’Alma se trouve sous l’horloge du beffroi, sur la rive est.'),
   landmark('Fountain', 'La source', -67, -39, 45, 'Une sculpture de bronze dans une clairière à l’écart du village.'),
   square
 ]

@@ -2,6 +2,12 @@ import {lines as original} from './fr.js'
 
 // L’espagnol se pratique dans la vallée. Le carnet garde la voix intérieure en français.
 const dialogue={
+ helloAgain:'¡Hola! ¿Sales de la escuela?',
+ helloReply:'¡Cuando veas a Alma, salúdala de mi parte!',
+ basketAgain:'¿Ves mi canasta? La dejé junto a las manzanas.',
+ basketThanks:'¡Gracias! Delante de mis narices, como siempre.',
+ knot:'¿Tienes un segundo? Este nudo se me resiste.',
+ knotHelp:'Sujeta este hilo, por favor. ¡Ya está! Gracias.',
  porchOne:'¡Hola, Junior! Otra vez tienes harina en el pelo.',
  porchTwo:'¡Hola, Merveille! Qué suerte, queda justo un pedazo de tarta para mi desayuno.',
  porchThree:'Deja eso. El último pedazo es el del puente.',

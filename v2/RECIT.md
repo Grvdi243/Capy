@@ -350,6 +350,40 @@ Sur le tableau, des générations d’élèves ont écrit leur premier mot. Tout
 
 **Le vendeur** — À bientôt ! Fais attention à la marche en sortant.
 
+## Après la classe · Retrouver les habitants
+
+*Si je connais déjà Merveille, elle me reconnaît en sortant de classe.*
+
+**Merveille** — Bonjour ! Tu sors de l’école ?
+
+**Moi** — Bonjour, Merveille !
+
+**Merveille** — Quand tu vois Alma, dis-lui bonjour de ma part !
+
+*Aux halles, quand je ne fais pas la course de Merveille, Junior cherche son panier.*
+
+**Junior** — Tu vois mon panier ? Je l’ai laissé près des pommes.
+
+**Moi** — Oui, le voici.
+
+**Junior** — Merci ! Juste sous mon nez, comme toujours.
+
+*Aux Terrasses, je peux demander à Junior de raconter plus lentement son premier café.*
+
+**Junior** — La première fois que je suis entré ici, je ne savais pas passer commande. Quelqu’un m’en a offert un.
+
+**Moi** — Plus lentement, s’il vous plaît.
+
+**Junior** — La première fois que je suis entré ici, je ne savais pas passer commande. Quelqu’un m’en a offert un.
+
+*Si je connais déjà Lina, elle me demande un coup de main pour un nœud.*
+
+**Lina** — Tu as une seconde ? Ce nœud me résiste.
+
+**Moi** — Qu’est-ce qu’il te faut ?
+
+**Lina** — Tiens ce fil, s’il te plaît. Voilà ! Merci.
+
 ## Autres réponses possibles
 
 *Les essais laissent le temps de réfléchir et de reformuler. Merveille se souvient seulement des décisions prises à propos du panier.*

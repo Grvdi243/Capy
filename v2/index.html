@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="./valley.css">
 <link rel="stylesheet" href="./arrival.css">
+<link rel="stylesheet" href="./school.css">
 <title>Capy V2 · La vallée des deux ponts</title>
 <div id="world">
  <canvas id="view" aria-label="Village en trois dimensions"></canvas>
@@ -20,7 +21,7 @@
  <button id="jump">Sauter</button>
  <div id="nearby">
   <button id="enter" hidden></button>
-  <button id="teacher" hidden>Parler à Alma</button>
+  <button id="teacher" hidden>Étudier avec Alma</button>
   <button id="door" hidden></button>
  </div>
  <div id="help">Chargement du village…</div>
@@ -69,9 +70,12 @@
    </div>
    <button id="sideFollow"></button>
   </section>
+  <div id="schoolRoute">
+   <div><small id="courseName"></small><p id="courseGoal"></p></div>
+   <button id="revise">Vers l’école</button>
+  </div>
   <div id="bookActions">
    <button id="follow" class="primary">Suivre la quête</button>
-   <button id="revise">Mon espagnol</button>
    <button id="resume">Reprendre</button>
    <button id="changeLook">Changer de personnage</button>
    <button id="readIntro">Relire le prologue</button>
@@ -81,22 +85,24 @@
   </div>
  </div>
  <div class="paper" id="practice" hidden aria-labelledby="practiceGoal">
-  <div class="practiceRow">
+  <header>
+   <button id="practiceIndex">Leçons</button>
    <small id="practicePlace"></small>
    <button id="practiceBack">Fermer</button>
-  </div>
-  <h2 id="practiceGoal"></h2>
-  <blockquote>
-   <strong id="practicePhrase" lang="es"></strong>
-   <span id="practiceFrench" hidden></span>
-   <div class="practiceRow">
+  </header>
+  <div id="lessonSpread">
+   <div id="lessonNote">
+    <small id="lessonStage"></small>
+    <h2 id="practiceGoal" tabindex="-1"></h2>
+    <p id="lessonTip"></p>
     <button id="hearPractice">Réécouter</button>
-    <button id="practiceTranslate">Traduire</button>
    </div>
-  </blockquote>
-  <div id="practiceOptions" lang="es"></div>
-  <p id="practiceResult" role="status"></p>
-  <button id="practiceNext" class="primary" hidden>Suite</button>
+   <div id="lessonPage">
+    <div id="practiceOptions"></div>
+    <p id="practiceResult" role="status"></p>
+    <button id="practiceNext" class="primary" hidden>Suite</button>
+   </div>
+  </div>
  </div>
 </section>
 <main hidden>

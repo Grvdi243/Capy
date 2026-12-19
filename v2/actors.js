@@ -197,7 +197,7 @@ export function createActors(scene){
   const porch=site.model==='Porch'
   const delivering=site.model==='Market'&&['market','news','done'].includes(quest)
   const departed=porch&&quest!=='observe'
-  basket.visible=!replay&&((porch&&['hello','basket'].includes(quest))||(delivering&&quest==='done'))
+  basket.visible=!replay&&((porch&&['hello','basket'].includes(quest))||(site.model==='Market'&&(quest==='done'||conversation?.visit)))
   if(basket.visible){
    if(porch)basket.position.set(-.46,.45,depth)
    else basket.position.set(.03,1.35,4.2)
@@ -364,7 +364,7 @@ export function indoorActors({scene,obstacles,counterZ},site){
  const bottle=shop?waterBottle(scene,.64,.78,counterZ+.03):null
  function update(time,reduced,conversation,quest){
   if(bottle)bottle.visible=conversation?.shop==='water'
-  if(basket)basket.visible=(!conversation||conversation.exchange)&&(counter?quest==='done':quest==='hello'||quest==='basket')
+  if(basket)basket.visible=(!conversation||conversation.exchange)&&(counter?quest==='done'||!!conversation?.visit:quest==='hello'||quest==='basket')
   for(const person of people){
    const {who,root}=person
    const alone=(conversation?.exchange&&site.model!=='Cafe')||(!conversation&&(

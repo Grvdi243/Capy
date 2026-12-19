@@ -31,6 +31,8 @@ role('narrator',{
 
 // À la Treille, la personne qui écoute ignore encore à qui est destinée la part.
 role('abi',{
+ helloAgain:"Bonjour ! Tu sors de l’école ?",
+ helloReply:"Quand tu vois Alma, dis-lui bonjour de ma part !",
  porchOne:"Bonjour, Junior ! Tu as encore de la farine dans les cheveux.",
  porchThree:"Pose ça. La dernière part, c’est celle du pont.",
  porchFive:"Justement. File ouvrir les halles, je te rejoins.",
@@ -59,6 +61,8 @@ role('abi',{
 })
 
 role('mbayo',{
+ basketAgain:"Tu vois mon panier ? Je l’ai laissé près des pommes.",
+ basketThanks:"Merci ! Juste sous mon nez, comme toujours.",
  porchTwo:"Bonjour, Merveille. Ça tombe bien, il reste juste assez de tarte pour mon petit déjeuner.",
  porchFour:"Mais le dernier car est déjà passé !",
  hallOne:"Une pomme, deux pommes… et celle-là, sous le comptoir.",
@@ -84,6 +88,8 @@ role('mbayo',{
 
 // L'atelier de la place et les Bruyères sont accessibles dès le premier jour.
 role('lina',{
+ knot:"Tu as une seconde ? Ce nœud me résiste.",
+ knotHelp:"Tiens ce fil, s’il te plaît. Voilà ! Merci.",
  meet:"Hé ! Tu aurais une minute ? Si je lâche ces fils, mes cerfs-volants vont finir dans la rivière.",
  thirst:"Non, je n’ai pas faim. J’ai la gorge toute sèche.",
  request:"De l’eau, s’il te plaît. Le vendeur des Bruyères remplit les bouteilles gratuitement.",

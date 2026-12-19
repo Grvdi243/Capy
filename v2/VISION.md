@@ -6,11 +6,19 @@ Quelques semaines plus tard, c’est toi qui sais expliquer à un ami comment ar
 
 **C’est ce passage de nouvel arrivant à habitant que Capy veut faire vivre.** Tu reviens pour savoir ce qui est arrivé à une voisine, retrouver ton compagnon ou finir de décorer ta maison. Au fil de ces journées, tu comprends et tu sais dire de plus en plus de choses dans la langue du village.
 
+## L’école pour apprendre, le village pour pratiquer
+
+À l’école du beffroi, Alma te propose des leçons numérotées par thème. Tu découvres quelques expressions, tu vérifies que tu les comprends et tu reconstruis une phrase. Tu peux reprendre là où tu t’es arrêté. Le carnet t’indique ensuite où la conversation pourrait te servir.
+
+Tu viens par exemple d’apprendre à demander de parler moins vite. Au café, Junior te raconte sa première visite. Quand tu lui dis « Más despacio, por favor », il reprend son histoire plus lentement. Cette fois, la phrase que tu as travaillée a changé le cours de la conversation.
+
+Tu peux explorer et suivre le récit à ton rythme. La leçon suivante s’ouvre quand tu as utilisé la phrase dans le village. Si tu as déjà aidé quelqu’un, il peut te proposer une autre occasion de pratiquer. Tes choix et vos souvenirs restent les mêmes.
+
 ## Un monde ouvert avec une histoire principale qui te guide
 
-**Tu choisis où te promener et quand reprendre l’histoire. La quête principale te donne toujours un prochain objectif et t’apprend à l’atteindre.** Chaque étape s’appuie sur ce que tu sais déjà faire. Avant de te demander de mener un échange complet, le jeu te donne l’occasion d’en découvrir et d’en essayer les différentes parties.
+**Tu choisis où te promener et quand reprendre l’histoire. La quête principale te donne une raison de te servir de ce que tu as appris à l’école.** Chaque étape s’appuie sur ce que tu sais déjà faire. Avant de te demander de mener un échange complet, le jeu te donne l’occasion d’en découvrir et d’en essayer les différentes parties.
 
-Des quêtes secondaires apparaissent de temps en temps, au gré de tes rencontres. Elles te font découvrir une autre facette d’un habitant et réutiliser tes acquis dans une situation différente. Tu peux les remettre à plus tard. Tout ce qui est indispensable pour continuer s’apprend aussi dans l’histoire principale.
+Des quêtes secondaires apparaissent de temps en temps, au gré de tes rencontres. Elles te font découvrir une autre facette d’un habitant et réutiliser tes acquis dans une situation différente. Tu peux les remettre à plus tard. Les notions nécessaires pour continuer se découvrent à l’école.
 
 ### Exemple de premier chapitre pour un débutant — Le pique-nique de bienvenue
 
