@@ -11,6 +11,8 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les trois dial
 ## Organisation
 
 - `valley.js` définit le relief, les adresses, les seuils, les trajets et les ponts. Les coordonnées sont en mètres. Le plan et la 3D partagent ces données.
+- Les carrefours des sentiers partagent les mêmes tableaux de coordonnées. Réutiliser ces points aux jonctions pour garder le réseau connecté. Les six poteaux, le tracé en pointillés sur la carte et la boussole utilisent les mêmes itinéraires. La flèche est facultative et vise le prochain tronçon. À proximité des ponts, elle indique la distance au seuil du pont visé. Ailleurs, elle donne la longueur restante du trajet. Hors sentier, elle oriente vers le réseau le plus proche sur la même rive, sans contourner les obstacles isolés.
+- Le pont du sud se reconnaît aux fanions et celui du nord aux lanternes. Les deux faces des panneaux s’orientent selon les chemins. Conserver les poteaux hors du passage et vérifier les trajets entre les sept lieux avec les tests V2.
 - `world.js` dessine le sol, l’eau, les bâtiments et les bosquets. Le moulin et la fontaine s’animent si le mouvement réduit est désactivé.
 - `game.js` pilote les gestes, la caméra, l’animal et les collisions. `main.js` gère les découvertes, la carte et les démonstrations audio.
 - Les modules existants de `js/`, le GLB de `design/`, le modèle du capybara et les voix de `public/` sont lus sans modification. Pour les remplacer, créer des ressources propres à la V2.

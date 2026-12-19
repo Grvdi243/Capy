@@ -1,6 +1,44 @@
 ﻿import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
-import {sites, bridges, river, terrain, trails, pathDistance, windmill} from './valley.js'
+import {sites, bridges, river, terrain, trails, pathDistance, windmill, posts} from './valley.js'
+
+// Les deux faces d'une pancarte restent lisibles depuis les deux sens de marche.
+function paintedBoard(text, direction, paint) {
+ const canvas=document.createElement('canvas')
+ canvas.width=512
+ canvas.height=128
+ const ctx=canvas.getContext('2d')
+ ctx.save()
+ if(direction<0){ctx.translate(512,0);ctx.scale(-1,1)}
+ ctx.fillStyle=paint
+ ctx.strokeStyle='#38251d'
+ ctx.lineWidth=8
+ ctx.lineJoin='round'
+ ctx.beginPath()
+ ctx.moveTo(6,9)
+ ctx.lineTo(451,7)
+ ctx.lineTo(506,64)
+ ctx.lineTo(451,121)
+ ctx.lineTo(6,119)
+ ctx.closePath()
+ ctx.fill()
+ ctx.stroke()
+ ctx.strokeStyle='#fff0c1'
+ ctx.lineWidth=7
+ ctx.beginPath()
+ ctx.moveTo(439,36)
+ ctx.lineTo(464,64)
+ ctx.lineTo(439,92)
+ ctx.stroke()
+ ctx.restore()
+ ctx.fillStyle='#fff5d8'
+ ctx.textAlign='center'
+ ctx.font='bold 62px Georgia'
+ ctx.fillText(text,256-direction*32,84,387)
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ return new T.MeshBasicMaterial({map,alphaTest:.5})
+}
 
 function meadow(scene, random) {
   const size=192
@@ -118,6 +156,33 @@ export async function buildWorld(scene) {
   obstacles.push(site)
  }
 
+ // Les panneaux et les fanions ne modifient pas le tirage des arbres.
+ const board=new T.PlaneGeometry(3,.75)
+ const paintCache=new Map()
+ for(const {x,z,boards} of posts){
+  frame(x,z,0)
+  add(round,0,1.72,0,.18,3.54,.18,timber)
+  add(leaf,0,3.58,0,.38,.45,.38,0xe9a64e,0,true)
+  for(let k=0;k<6;k++){
+   const a=k*Math.PI/3
+   add(leaf,Math.cos(a)*.32,.19,Math.sin(a)*.32,.55,.64,.5,k%2?0x618539:0x96af50)
+   add(leaf,Math.cos(a)*.4,.51,Math.sin(a)*.4,.17,.22,.17,k%2?0xffdb63:0xfff0cc)
+  }
+  boards.forEach(({name,yaw},i)=>{
+   frame(x,z,yaw)
+   const paint=['#1b6359','#99402d','#754728'][i]
+   for(const side of [-1,1]){
+    const key=name+paint+side
+    if(!paintCache.has(key))paintCache.set(key,paintedBoard(name,side,paint))
+    const sign=new T.Mesh(board,paintCache.get(key))
+    sign.position.set(.13,3.04-i*.78,side*.12)
+    if(side<0)sign.rotation.y=Math.PI
+    sign.applyMatrix4(parent)
+    scene.add(sign)
+   }
+  })
+ }
+
  // Les deux rives ont des ponts de couleurs différentes. Les passerelles sont au niveau du chemin.
  for(const b of bridges){
   const paint=b>0?0xb54d32:0x296961
@@ -135,6 +200,28 @@ export async function buildWorld(scene) {
     }
    }
    for(const y of [.48,1.12])block(0,y,s*2.18,13.3,.14,.15,paint,0,true)
+  }
+  // Portique de fanions du sud, deux grands mâts à lanternes au nord.
+  const entrance=river(b)+(b>0?-6.45:6.45)
+  frame(entrance,b,-Math.PI/2,0)
+  for (const s of [-1,1]){
+   block(s*2.18,2.52,0,.23,5.04,.23,timber,0,true)
+   block(s*2.18,4.91,0,.43,.2,.44,paint,0,true)
+   add(pine,s*2.18,5.24,0,.69,.54,.69,ink)
+   if(b<0){
+    block(s*1.72,4.61,0,1.41,.15,.17,timber,0,true)
+    block(s*1.22,4.33,0,.06,.6,.06,ink)
+    add(round,s*1.22,3.7,0,.61,.8,.61,0xffcb69,0,true)
+    for(const y of [3.28,4.12])block(s*1.22,y,0,.65,.1,.65,ink)
+   }
+  }
+  if(b>0){
+   const pennant=new T.ConeGeometry(.5,1,4).rotateZ(Math.PI)
+   for(let j=-4;j<=4;j++){
+    const x=j*.49, y=4.07+.13*x*x
+    block(x,y,0,.6,.042,.042,ink,Math.atan(.26*x))
+    add(pennant,x,y-.34,0,.44,.69,.055,[paint,0xf5bd4a,0xffe6bc,0x296961][(j+4)%4],0,true)
+   }
   }
  }
  for(let i=0;i<640;i++){
@@ -252,6 +339,7 @@ export async function buildWorld(scene) {
   ripple.instanceMatrix.needsUpdate=true
  }
  animate(0)
+ obstacles.push(...posts)
  const material=new T.MeshLambertMaterial()
  for(const [geometry,instances] of batches){
   const mesh=new T.InstancedMesh(geometry,material,instances.length)

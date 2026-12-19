@@ -1,5 +1,5 @@
 ﻿import {startVillage} from './game.js'
-import {sites,trails,river,bridges,spawn,bearing} from './valley.js'
+import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill} from './valley.js'
 import {COURSES} from '../js/lessons.js'
 import {phraseUrl} from '../js/voice.js'
 
@@ -16,9 +16,9 @@ try{
  sites.forEach((s,i)=>{if(saved?.includes(s.model))discovered.add(i)})
 }catch{ /* La carte reste utilisable quand le stockage est indisponible. */ }
 
+const path=points=>points.map(([x,z])=>[x*5,z*5].join(',')).join(' ')
 function drawMap(){
  const stream=Array.from({length:131},(_,k)=>[river(k-65),k-65])
- const path=points=>points.map(([x,z])=>[x*5,z*5].join(',')).join(' ')
  let layer=''
  for(let i=0;i<320;i++){
   const x=410*Math.sin(i*419), z=290*Math.cos(i*524)
@@ -29,14 +29,20 @@ function drawMap(){
  for(const trail of trails)
   layer+=`<polyline points="${path(trail)}" fill="none" stroke="#f8dfa7" stroke-width="14"/>`
  for(const b of bridges){
-  layer+=`<rect x="${5*river(b)-37}" y="${5*b-10}" width="74" height="20" rx="4" fill="#b77442"/>`
+  layer+=`<rect x="${5*river(b)-37}" y="${5*b-10}" width="74" height="20" rx="4" fill="${b>0?'#e1a071':'#64aaa2'}"/>`
  }
+ layer+=`<g transform="translate(${windmill.x*5} ${windmill.z*5})">
+   <path fill="#fff3cd" d="M-11 13L-7-8H7L11 13Z"/>
+   <path fill="#af5632" d="M-11-8L0-17 11-8Z"/>
+   <path stroke-width="5" d="M-11-15L11 7M-11 7L11-15"/>
+   <circle cy="-4" r="4" fill="#ffc657"/>
+  </g>`
  $('land').innerHTML=layer
  $('places').innerHTML=sites.map(({name,x,z},i)=>`
   <g class="place" transform="translate(${5*x} ${5*z})" tabindex="0" role="button" aria-label="${name}">
    <circle r="20" fill="#fff5df"/><path d="M-11 10V-2L0-13 11-2V10Z" fill="#ad6944"/>
-   <rect x="-78" y="${z>25? -61:19}" width="156" height="40" rx="15" fill="#fff7df"/>
-   <text y="${z>25? -34:46}">${name}</text>
+   <rect x="-78" y="${z<0? -61:20}" width="156" height="40" rx="15" fill="#fff7df"/>
+   <text y="${z<0? -34:47}">${name}</text>
   </g>`).join('')
  Array.from($('places').children).forEach((el,i)=>{
   el.onclick=()=>visit(i)
@@ -71,10 +77,11 @@ function update(pos,yaw,near){
  $('bearing').hidden=destination<0
  if(destination<0)return
  const {x,z}=player
- const {name,x:tx,z:tz}=bearing(x,z,sites[destination])
+ const site=sites[destination]
+ const {name,x:tx,z:tz,length}=bearing(x,z,site)
  const direction=Math.atan2(tx-x,z-tz)+yaw
  $('bearing').firstElementChild.style.transform='rotate('+direction+'rad)'
- const text=name+' · '+Math.round(Math.hypot(tx-x,tz-z))+' m'
+ const text=name+' · '+Math.round(name===site.name?length:Math.hypot(tx-x,tz-z))+' m'
  if($('bearing').lastElementChild.textContent!==text)$('bearing').lastElementChild.textContent=text
 }
 
@@ -100,8 +107,11 @@ function visit(i){
  const visited=discovered.has(i)
  Array.from($('places').children).forEach((el,j)=>el.classList.toggle('chosen',i===j))
  $('title').textContent=name
+ const route=itinerary(player.x,player.z,sites[i])
+ $('route').setAttribute('points',path(route.points))
  const dist=Math.round(Math.hypot(player.x-door[0],player.z-door[1]))
- $('info').textContent=description+' '+(visited?'Déjà visité.':'À découvrir à pied.')+' À '+dist+' m à vol d’oiseau.'
+ $('info').textContent=description+' '+(visited?'Déjà visité.':'À découvrir à pied.')+
+  (dist>2?' Environ '+Math.round(route.length)+' m par les sentiers.':'')
  if(dist>2){
   action(destination===i?'Retirer le repère':'Indiquer la direction',()=>{
    destination=destination===i?-1:i

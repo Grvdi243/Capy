@@ -30,7 +30,7 @@ export const trails = [
   [orchard, [-26,21], [-36,22], oak, porch],
   [oak, [-42,4], [-45,-7], [-44,-16], pines, shop],
   [pines, [-49,-27], [-57,-35], spring],
-  [pines, [-29,-22], [-19,-24], [1,-24], bend, [18,-15], mill],
+  [pines, [-29,-22], [-17,-24], [-1,-24], bend, [18,-15], mill],
   [mill, [24,3], [23,14], quay],
   [bend, [19,-30], [31,-29], [42,-35], tower],
   [mill, [37,-5], [43,-12], [46,-25], tower],
@@ -72,28 +72,93 @@ export function walkable(x,z) {
   return Math.abs(x-river(z)) >= 5.85
 }
 
-// Une direction à vol d’oiseau vers un pont peut envoyer le joueur contre sa rambarde.
-// Viser d’abord l’entrée, puis la sortie, même après avoir dépassé le milieu du tablier.
-export function bearing(x,z,site) {
-  const [tx,tz]=site.door
-  const side=Math.sign(tx-river(tz))
+const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1])
+const bank = ([x,z]) => Math.sign(x-river(z))
+const edges = trails.flatMap(line => line.slice(1).map((b,i) => {
+  const a=line[i]
+  return {a,b,length:distance(a,b),bridge:bank(a)!==bank(b)}
+}))
+
+// Les carrefours partagent le même point dans les différents sentiers.
+// Calculer une fois par porte le prochain pas depuis chaque sommet du réseau.
+function pathsTo(door) {
+  const paths=new Map([[door,{distance:0}]])
+  const queue=[door]
+  for (const point of queue) {
+    for (const {a,b,length} of edges) {
+      if (point!==a && point!==b) continue
+      const from=point===a?b:a
+      const total=paths.get(point).distance+length
+      if (total >= (paths.get(from)?.distance ?? Infinity)) continue
+      paths.set(from,{distance:total,next:point})
+      queue.push(from)
+    }
+  }
+  return paths
+}
+const routes=new Map(sites.map(s=>[s.door,pathsTo(s.door)]))
+
+// La pointe de la flèche suit le premier tronçon à la sortie du carrefour.
+function post(x,z,fork,...destinations) {
+  const boards=destinations.map(door=>{
+    const [tx,tz]=routes.get(door).get(fork).next
+    const {name}=sites.find(s=>s.door===door)
+    return {name,yaw:Math.atan2(fork[1]-tz,tx-fork[0])}
+  })
+  return {x,z,r:.68,boards}
+}
+export const posts=[
+  post(-15,28.5,orchard,home,porch,shop),
+  post(-41.4,12,oak,porch,home,spring),
+  post(-40,-27,pines,spring,shop,home),
+  post(20.7,27.1,quay,market,cafe,tower),
+  post(30,-9,mill,tower,market,cafe),
+  post(7,-26,bend,tower,shop,market),
+]
+
+function nearest(x,z,forWalking) {
+  let best=Infinity, edge, point
+  const side=Math.sign(x-river(z))
   const crossing=onBridge(x,z)
-  if (!crossing && side*(x-river(z))>0) return {x:tx,z:tz,name:site.name}
-  const cost=b=>Math.hypot(x-river(b),z-b)+Math.hypot(tx-river(b),tz-b)
-  const b=crossing ? bridges.find(p=>Math.abs(p-z)<=1.85)
-    : cost(bridges[0])<cost(bridges[1]) ? bridges[0] : bridges[1]
-  const aligned=crossing || (Math.abs(z-b)<1.2 && Math.abs(x-river(b))<10)
-  return {x:river(b)+(aligned?8:-8)*side,z:b,name:b>0?'Pont du sud':'Pont du nord'}
+  for (const segment of edges) {
+    const {a,b,length,bridge}=segment
+    if (forWalking && !bridge && (crossing || bank(a)!==side)) continue
+    const dx=b[0]-a[0], dz=b[1]-a[1]
+    let t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(length*length)))
+    // Hors du pont, rejoindre une extrémité et jamais le milieu de la rambarde.
+    if (forWalking && bridge && !crossing) t=side===bank(a)?0:1
+    const px=a[0]+t*dx,pz=a[1]+t*dz
+    const d=(px-x)**2+(pz-z)**2
+    if (d>=best)continue
+    best=d
+    edge=segment
+    point=[px,pz]
+  }
+  return {edge,point,offset:Math.sqrt(best)}
 }
 
 export function pathDistance(x,z) {
-  let best = Infinity
-  for (const trail of trails) {
-    for (let i=1;i<trail.length;i++) {
-      const [a,b] = trail[i-1], dx = trail[i][0]-a, dz = trail[i][1]-b
-      const t = Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
-      best = Math.min(best,(x-a-t*dx)**2 + (z-b-t*dz)**2)
-    }
+  return nearest(x,z,false).offset
+}
+
+export function itinerary(x,z,site) {
+  const paths=routes.get(site.door)
+  const {edge:{a,b},point,offset}=nearest(x,z,true)
+  const cost=p=>distance(point,p)+paths.get(p).distance
+  let node=cost(a)<cost(b)?a:b
+  const length=offset+cost(node)
+  const points=[[x,z],point]
+  while(node){
+    points.push(node)
+    node=paths.get(node).next
   }
-  return Math.sqrt(best)
+  return {points,length}
+}
+
+export function bearing(x,z,site) {
+  const {points,length}=itinerary(x,z,site)
+  const next=points.slice(1).find(p=>distance(points[0],p)>1.65) ?? site.door
+  const bridge=bridges.find(b=>next[1]===b && Math.abs(next[0]-river(b))===8)
+  const name=bridge ? (bridge>0?'Pont du sud':'Pont du nord') : site.name
+  return {x:next[0],z:next[1],name,length}
 }

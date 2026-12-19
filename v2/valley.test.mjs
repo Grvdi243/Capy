@@ -1,6 +1,6 @@
 ﻿import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {bearing, bridges, floor, river, sites, spawn, terrain, trails, walkable, windmill} from './valley.js'
+import {bearing, bridges, floor, itinerary, pathDistance, posts, river, sites, spawn, terrain, trails, walkable, windmill} from './valley.js'
 
 test('le réseau relie le départ à toutes les portes sans entrer dans un obstacle', () => {
   const edges = new Map()
@@ -53,5 +53,35 @@ test('la boussole guide vers la sortie du pont avant de viser le bâtiment', () 
       assert.equal(bearing(x+side*4,z,target).x,x+side*8)
       assert.equal(bearing(x+side*8,z,target).name,target.name)
     }
+  }
+})
+
+test('suivre la flèche depuis le départ et entre les sept lieux mène à chaque porte', () => {
+  const starts=[[spawn.x,spawn.z],...sites.map(s=>s.door)]
+  for(const site of sites)for(const start of starts){
+    let [x,z]=start
+    const goal=site.door
+    const route=itinerary(x,z,site)
+    assert.deepEqual(route.points.at(-1),goal)
+    const step=.25
+    let walked=0
+    while(Math.hypot(goal[0]-x,goal[1]-z)>=2.5){
+      const {x:tx,z:tz}=bearing(x,z,site)
+      const ratio=step/Math.hypot(tx-x,tz-z)
+      x+=(tx-x)*ratio
+      z+=(tz-z)*ratio
+      walked+=step
+      assert.ok(walked<=route.length+1, 'boucle vers '+site.name)
+      assert.ok(walkable(x,z), 'sortie du terrain vers '+site.name)
+      assert.ok([windmill,...sites,...posts].every(p=>Math.hypot(x-p.x,z-p.z)>p.r))
+    }
+  }
+})
+
+test('les poteaux restent sur les bas-côtés et indiquent des lieux différents', () => {
+  for(const post of posts){
+    assert.ok(pathDistance(post.x,post.z)>1.65+post.r)
+    assert.equal(new Set(post.boards.map(b=>b.name)).size,post.boards.length)
+    assert.ok(post.boards.every(b=>Number.isFinite(b.yaw)))
   }
 })

@@ -96,6 +96,8 @@ body.listening #hint{display:none}
 #actions button{margin:0}
 #info{font-size:16px}
 #closeMap{font-size:14px}
+body:not(.listening) #closeMap{left:auto;right:max(12px,env(safe-area-inset-right))}
+body:not(.listening) main aside{padding-top:62px;padding-right:max(16px,env(safe-area-inset-right))}
 @media(max-height:420px) {
  body main aside{padding:10px 14px}
  body main h1{font-size:26px;margin:6px 0}
