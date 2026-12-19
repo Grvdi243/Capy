@@ -8,6 +8,10 @@
 
 Le faon marche à tes côtés pendant la promenade. Touche la botte pour courir et la flèche pour sauter. La carte et le carnet restent accessibles en haut de l’écran. La [galerie 3D](../../apercu-creatures.html) permet d’observer les voyageurs, les habitants et les animaux sous tous les angles avec le serveur Vite.
 
+Touche la bulle au-dessus du maraîcher pour le saluer. Pour rejoindre le beffroi, avance tout droit sur le pont. Sur la carte, chaque lieu a sa propre illustration. Choisis une destination pour voir le chemin et la distance à parcourir.
+
+![Les huit lieux de la vallée et le trajet vers le beffroi](carte-vallee.png)
+
 ## L’histoire commence par une annonce
 
 Une vallée recherche quelqu’un pour recueillir les histoires de ses habitants. On te propose une maison au Verger. Dans ta candidature, tu avoues connaître à peine la langue. La réponse tient en une phrase.

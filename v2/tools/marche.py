@@ -9,6 +9,7 @@ bpy.context.preferences.filepaths.save_version = 0
 
 # Un maillage par accessoire. x = droite, y = vers le joueur, z = hauteur.
 verts, faces, palette = [], [], []
+smooth = []
 INK, WOOD, OAK, HONEY = "392524", "694132", "985939", "e5a645"
 CREAM, LINEN, GLASS, TEAL = "ffe7b8", "fff2cf", "63989b", "27736e"
 LEAF, MOSS, RED, CLAY = "487652", "90b451", "ce4c37", "ad4933"
@@ -25,9 +26,9 @@ def finish(name, offset):
     data = bpy.data.meshes.new(name)
     data.from_pydata(verts, [], faces)
     assert not data.validate(), name
-    if name in {"Pommier", "Maraicher"}:
-        for polygon in data.polygons:
-            polygon.use_smooth = True
+    for i in smooth:
+        data.polygons[i].use_smooth = True
+    smooth.clear()
     colors = data.color_attributes.new(name="Pigment", type="BYTE_COLOR", domain="POINT")
     swatches = {c: [v / 255 for v in bytes.fromhex(c)] + [1] for c in set(palette)}
     for entry, color in zip(colors.data, palette):
@@ -50,7 +51,15 @@ def panel(points, y, depth, color):
 
 def box(x, y, z, w, d, h, color):
     a, b = w/2, h/2
-    panel([(x-a, z-b), (x+a, z-b), (x+a, z+b), (x-a, z+b)], y, d, color)
+    if min(w,d,h)<.034:
+        panel([(x-a, z-b), (x+a, z-b), (x+a, z+b), (x-a, z+b)], y, d, color)
+        return
+    # Chanfreins qui attrapent le soleil sur les lattes.
+    r = min(.016,.16*min(w,d,h))
+    points = [(x+u,y+v,z+t) for v,c in ((d/2,r),(d/2-r,0),(-d/2+r,0),(-d/2,r))
+              for u,t in ((-a+c,-b+c),(a-c,-b+c),(a-c,b-c),(-a+c,b-c))]
+    sides = [(k+i,k+i+4,k+(i+1)%4+4,k+(i+1)%4) for k in (0,4,8) for i in range(4)]
+    mesh(points,[(0,1,2,3),(15,14,13,12),*sides],color)
 
 
 def beam(x1, z1, x2, z2, y, w, d, color):
@@ -70,6 +79,7 @@ def lathe(x, y, rings, color, n=16, depth=1):
     points = [(x+r*cos(tau*j/n), y-depth*r*sin(tau*j/n), z) for r, z in rings for j in range(n)]
     sides = [(i+j, i+(j+1)%n, i+(j+1)%n+n, i+j+n)
              for i in range(0, len(points)-n, n) for j in range(n)]
+    smooth.extend(range(len(faces)+1,len(faces)+1+len(sides)))
     mesh(points, [range(n-1, -1, -1), *sides, range(len(points)-n, len(points))], color)
 
 
@@ -89,11 +99,15 @@ def awning():
     for j in range(-5, 6):
         x = j*.3
         color, shade = (RED, CLAY) if j%2 else (LINEN, "eec992")
-        for (a, h), (b, k) in zip(profile, profile[1:]):
-            # Avec le changement d'axe de mesh, la normale du dessus pointe vers +Z.
-            mesh([(x+dx, y, z+t) for t in (0, -.048)
-                  for y,z in ((a,h),(b,k)) for dx in (-.15,.15)],
-                 [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)], color)
+        # Toile tendue sur les coutures et creusée au milieu de chaque lé.
+        n = len(profile)*3
+        quads = [(k,k+3,k+4,k+1) for k in range(n-3) if k%3!=2]
+        smooth.extend(range(len(faces),len(faces)+2*len(quads)))
+        mesh([(x+dx,y,z+t-(.016 if dx==0 else 0)) for t in (0,-.048)
+              for y,z in profile for dx in (-.15,0,.15)],
+             [*quads,*[tuple(n+i for i in reversed(q)) for q in quads],
+              *[(k,k+n,k+n+3,k+3) for k in range(0,n-3,3)],
+              *[(k,k+3,k+n+3,k+n) for k in range(2,n-3,3)]],color)
         for y in (-1.02,1.023):
             for dz, tint in ((-.019,shade),(0,color)):
                 panel([(x-.148,2.426+dz)] +
@@ -126,9 +140,11 @@ def lantern(x,y):
 
 
 def fruit(x,y,z,c):
-    lathe(x,y,[(.044,z-.082),(.084,z-.035),(.093,z+.029),(.071,z+.076),(.031,z+.074),(.015,z+.061)],c,9)
-    beam(x,z+.053,x+.026,z+.12,y,.013,.012,INK)
-    oval(x+.043,y,z+.098,.043,.018,.016,LEAF,6)
+    k=sin(x*60+y*15)
+    lathe(x,y,[(.044,z-.082),(.084,z-.035),(.093,z+.029),(.071,z+.076),(.031,z+.074),(.015,z+.061)],c,10)
+    beam(x,z+.053,x+.026*k,z+.12,y,.013,.012,INK)
+    oval(x+.043*k,y,z+.098,.043,.018,.016,LEAF,6)
+    oval(x-.036,y+.069,z+.048,.015,.008,.012,"ffcb73",5)
 
 
 def crate(x,y,z,c=None):
@@ -185,6 +201,10 @@ def wagon(x):
             box(x+.58*s,0,.592+i*.119,.056,.684,.11,OAK)
         for t in (-1,1):
             box(x+.518*t,.377*s,.705,.067,.042,.429,WOOD)
+            for h in (.586,.824):
+                oval(x+.518*t,.401*s,h,.015,.008,.015,IRON,5)
+        beam(x+.36,.49,x+1.62,.24,.264*s,.073,.064,WOOD)
+        beam(x+1.32,.30,x+1.63,.24,.264*s,.082,.075,OAK)
         y=.445*s
         for i in range(8):
             a=tau*i/8
@@ -243,46 +263,83 @@ for i in range(7):
     for j in range(3):
         b = a+(j-1)*.31
         x,y,h = 2.03*cos(b),2.03*sin(b),z+.34*cos(4*i+j*2)
-        oval(x,y,h,.164,.164,.171,APPLE,10)
+        lathe(x,y,[(.077,h-.149),(.147,h-.078),(.171,h+.038),(.146,h+.122),(.089,h+.151),(.038,h+.136)],APPLE,12)
+        oval(x+.08*cos(b)+.103*cos(b+.56),y+.08*sin(b)+.103*sin(b+.56),h+.064,.019,.019,.023,"ffac6a",6)
         beam(x,h+.13,x+.037,h+.235,y,.025,.024,WOOD)
         oval(x+.106,y,h+.206,.102,.069,.043,MOSS)
 oval(0,0,3.54,1.36,1.28,1.1,"94a63e",12)
 finish("Pommier",6)
 
 # Le maraîcher de la planche 11, mains libres et tablier noué.
-SKIN, HAIR, VEST = "f1aa78", "462929", "9f5131"
+SKIN, HAIR, VEST = "f5b27e", "482e29", "ad5e3b"
 for s in (-1,1):
     x = s*.148
     oval(x,.054,.096,.116,.178,.098,WOOD,12)
-    lathe(x,0,[(.076,.125),(.083,.264),(.132,.34),(.145,.625)],"535642",12)
-    lathe(x,0,[(.087,.177),(.09,.236)],"ac8459",12)
-    oval(s*.383,.012,.887,.117,.141,.182,LINEN,12)
-    oval(s*.432,.03,.687,.078,.083,.162,SKIN,12)
-    lathe(s*.419,.031,[(.102,.743),(.11,.831)],CREAM,12)
-    oval(s*.444,.062,.541,.077,.082,.105,SKIN,12)
-    oval(s*.39,.117,.558,.04,.034,.057,SKIN)
-oval(0,0,.659,.389,.286,.232,"535642",16)
-lathe(0,0,[(.38,.522),(.391,.691),(.398,.819),(.344,.997),(.251,1.091),(.15,1.121)],VEST,24,.77)
-lathe(0,0,[(.396,.554),(.404,.626)],WOOD,24,.78)
-panel([(-.238,.346),(.238,.346),(.212,.578),(-.212,.578)],.297,.036,"c98d5d")
+    lathe(x,.055,[(.107,.006),(.114,.025),(.111,.046)],INK,12,1.56)
+    lathe(x,0,[(.086,.096),(.094,.221),(.126,.268),(.135,.356),(.149,.518),(.131,.648)],"565b47",14)
+    lathe(x,0,[(.098,.131),(.096,.19)],OAK,12)
+    lathe(x,0,[(.118,.211),(.13,.221),(.135,.264),(.126,.28)],"757059",14)
+    oval(s*.344,.012,.887,.111,.135,.176,LINEN,14)
+    oval(s*.403,.03,.69,.078,.083,.162,SKIN,12)
+    lathe(s*.385,.025,[(.096,.738),(.111,.754),(.111,.811),(.105,.831)],CREAM,14)
+    oval(s*.411,.062,.547,.077,.082,.102,SKIN,12)
+    oval(s*.365,.117,.558,.04,.034,.057,SKIN)
+    for k in range(3):
+        oval(s*(.384+.027*k),.095,.498,.021,.043,.042,SKIN)
+oval(0,0,.628,.341,.268,.185,"535642",16)
+lathe(0,0,[(.314,.514),(.346,.578),(.36,.681),(.353,.819),(.315,.968),(.245,1.043),(.15,1.081)],VEST,24,.84)
+lathe(0,0,[(.342,.547),(.359,.565),(.362,.617),(.356,.628)],WOOD,24,.854)
+lathe(0,0,[(.129,1.011),(.146,1.139)],SKIN,16)
+# Tablier cintré, liens et ourlet.
+for i in range(-5,5):
+    a,b=i*.044,(i+1)*.044
+    def hem(u):
+        return .298+.69*u*u
+    def front(u):
+        return .317-.95*u*u+.005*cos(58*u)
+    mesh([(u,front(u)+d,h) for d in (0,-.021) for u in (a,b) for h in (hem(u),.574)],
+         [(0,2,3,1),(4,5,7,6),(0,4,6,2),(1,3,7,5),(0,1,5,4),(2,6,7,3)],"d39a67")
+    beam(a,hem(a)+.025,b,hem(b)+.025,front((a+b)/2),.009,.024,"b2744b")
 for s in (-1,1):
-    beam(0,.944,s*.172,1.088,.228,.052,.059,LINEN)
-    beam(0,.944,s*.057,.885,.281,.014,.021,CREAM)
-    oval(s*.046,.284,.952,.036,.023,.024,CREAM)
-oval(0,0,1.317,.33,.31,.351,HAIR,20)
-oval(0,.081,1.307,.321,.29,.315,SKIN,24)
+    beam(0,.919,s*.159,1.041,.219,.06,.061,LINEN)
+    beam(0,.925,s*.061,.85,.286,.018,.02,CREAM)
+    oval(s*.051,.279,.931,.042,.022,.027,CREAM)
+    oval(s*.051,.296,.931,.023,.009,.014,VEST)
+oval(0,.3,.923,.023,.022,.024,CREAM)
+# Crâne, menton et mèches en éventail.
+oval(0,-.016,1.352,.306,.287,.303,HAIR,22)
+lathe(0,.061,[(.091,1.043),(.168,1.066),(.238,1.11),(.293,1.182),(.313,1.261),
+              (.299,1.359),(.274,1.452),(.216,1.54),(.087,1.578)],SKIN,28,.954)
 for s in (-1,1):
-    oval(s*.31,.076,1.284,.062,.052,.077,SKIN)
-    oval(s*.167,.321,1.251,.063,.021,.036,"ea8664")
-    oval(s*.135,.069,1.558,.174,.241,.124,HAIR,14)
-    beam(s*.062,1.424,s*.151,1.455,.341,.021,.019,HAIR)
-    for i in range(6):
-        x = i/5
-        oval(s*(.087+.076*x),.35-.039*x,1.326+.019*sin(x*pi),.012,.013,.012,INK)
-oval(0,.375,1.279,.068,.064,.055,"f19367",12)
-for i in range(13):
-    x = i/6-1
-    oval(.101*x,.352-.017*x*x,1.18+.037*x*x,.013,.013,.01,WOOD)
+    oval(s*.29,.064,1.262,.061,.049,.075,SKIN,12)
+    oval(s*.313,.099,1.263,.026,.014,.042,"dc805b")
+    oval(s*.171,.303,1.226,.057,.022,.034,"ed9068",10)
+    oval(s*.264,.112,1.391,.044,.063,.133,HAIR,10)
+    for j in range(4):
+        # Raie légèrement décentrée et pointes sur les tempes.
+        strips=[]
+        for i in range(10):
+            t=i/9
+            a=t*1.41
+            r=.017+.05*sin(pi*t)**.66
+            x=-.041*cos(a)+s*.267*sin(a)
+            y=.228-.053*j-.127*t*t
+            h=1.5+.033*j+.089*sin(a*2.9)-.117*t*t
+            for k in range(8):
+                angle=tau*k/8
+                strips.append((x+s*r*sin(a)*cos(angle),y+s*r*sin(angle),h+r*cos(a)*cos(angle)))
+        sides=[(i,i//8*8+(i+1)%8,i//8*8+(i+1)%8+8,i+8) for i in range(72)]
+        smooth.extend(range(len(faces),len(faces)+len(sides)))
+        mesh(strips,sides,("53332a","62392c","52302a","482e29")[j])
+    for i in range(8):
+        t=i/7
+        r=.01+.006*sin(t*pi)
+        oval(s*(.066+.093*t),.326-.042*t,1.409+.018*sin(t*pi)-.008*t,r,.013,r,HAIR,6)
+        oval(s*(.087+.076*t),.342-.038*t,1.307+.021*sin(t*pi),.009,.012,.01,INK,6)
+oval(0,.355,1.258,.066,.059,.054,"ec9365",14)
+for i in range(17):
+    t=i/8-1
+    oval(.096*t,.334-.014*t*t,1.163+.036*t*t,.009,.013,.008,WOOD,6)
 finish("Maraicher",3.23)
 # La scène Blender reste modifiable hors du site. Seul le GLB est livré par Vite.
 for screen in bpy.data.screens:

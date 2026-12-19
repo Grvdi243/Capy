@@ -1,5 +1,4 @@
 import * as T from 'three'
-import {palette} from './palette.js'
 import {terrain,river,floor,onBridge} from './valley.js'
 
 function paint(width,height,draw){
@@ -91,9 +90,12 @@ export function contactShade(scene,size=1){
 
 export function afternoon(scene,renderer){
  scene.background=horizon()
- scene.fog=new T.FogExp2(palette.cream,.0165)
- scene.add(new T.HemisphereLight(0xfff8ec,0xdeb19b,1.62))
- const sun=new T.DirectionalLight(0xffe9c2,2.32)
+ scene.fog=new T.FogExp2(0xfdeac6,.0145)
+ scene.add(new T.HemisphereLight(0xfff8f2,0xf1ba9c,1.46))
+ const bounce=new T.DirectionalLight(0xffeed6,.95)
+ bounce.position.set(-6,2,-3)
+ scene.add(bounce)
+ const sun=new T.DirectionalLight(0xffe4ae,2.26)
  sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:80})
  sun.shadow.camera.updateProjectionMatrix()

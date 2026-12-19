@@ -20,7 +20,7 @@ export function paintTrails(ctx){
   const n=Math.ceil(Math.hypot(tx-x,tz-z)*2)
   for(let i=0;i<n;i++){
    const a=x+(tx-x)*i/n,b=z+(tz-z)*i/n
-   traces.push([a,b,.115*Math.sin(1.43*a+b)+.083*Math.cos(a-2.37*b)+.049*bruit(a+b)])
+   traces.push([a,b,.158*Math.sin(1.43*a+b)+.104*Math.cos(a-2.37*b)+.089*bruit(a+b)])
   }
  }
  segments(tracer)
@@ -35,6 +35,13 @@ export function paintTrails(ctx){
   }
  }
  traces.forEach(([x,z],i)=>{
+  for(let j=0;j<9;j++){
+   const n=i*9+j,a=n*2.39996,r=1.39+.74*bruit(n)
+   ctx.fillStyle=n%3?'#98ac5080':'#eec88d8a'
+   ctx.beginPath()
+   ctx.ellipse(x+r*Math.sin(a),z+r*Math.cos(a),.081+.145*bruit(-n),.054+.085*bruit(n+.37),a*.5,0,Math.PI*2)
+   ctx.fill()
+  }
   for(let j=0;j<4;j++){
    const n=i*4+j,a=n*2.39996,r=bruit(n)*1.62
    ctx.fillStyle=n%3?'#ae7c4235':'#fff1c261'
@@ -64,12 +71,14 @@ export function trailDetails({frame,block,add,leaf},patch){
    idx++
    if(Math.abs(u-river(v))<7.3||inClearing(u,v))continue
    for(const side of [-1,1]){
-    const dist=side*(1.73+.58*bruit(idx*side))
-    const a=u-dz*dist,b=v+dx*dist
+    const seed=idx*3+side
+    if(bruit(seed)<.18)continue
+    const dist=side*(1.65+1.12*bruit(-seed)),along=.55*(bruit(seed+.7)-.5)
+    const a=u-dz*dist+dx*along,b=v+dx*dist+dz*along
     if(pathDistance(a,b)>1.64&&Math.abs(a-river(b))>5.85&&!inClearing(a,b)){
-     patch(a,b,idx,true)
+     patch(a,b,Math.floor(bruit(seed+.4)*1000),true)
      for(let i=1;i<=3;i++){
-      const e=bruit(idx+i)*.44,f=side*bruit(idx-i)*.54
+      const e=bruit(seed+i)*.59,f=side*(bruit(seed-i)-.25)*.86
       const x=a+dx*e-dz*f,z=b+dz*e+dx*f
       if(pathDistance(x,z)>1.65&&Math.abs(x-river(z))>5.85&&!inClearing(x,z))patch(x,z,1,true)
      }

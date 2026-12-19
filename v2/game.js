@@ -34,7 +34,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
  const {sun,fill}=afternoon(scene,renderer)
  const glow=fireflies(scene)
- const [{obstacles,ground,animate,clearSight},market]=await Promise.all([buildWorld(scene),installMarket(scene)])
+ const [{obstacles,ground,animate,clearSight},market]=await Promise.all([buildWorld(scene),installMarket(scene,$('greeting'))])
  obstacles.push(...market.stalls)
  const actors=createActors(scene)
  const fauna=wildlife(scene)
@@ -50,7 +50,9 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const outside=new T.Vector3(spawn.x,floor(spawn.x,spawn.z),spawn.z)
  let pos=outside,room=null,returnHeading
  const rooms=new Map()
- let yaw=spawn.yaw-Math.PI-.075,pitch=.225,phase=0,jump=0,vy=0,running=false,near=-1
+ let yaw=spawn.yaw-Math.PI,pitch=.248,phase=0,jump=0,vy=0,running=false,near=-1
+ // À l'arrêt, le cadrage d'arrivée inclut l'étal. La marche reste dans l'axe du pont.
+ let arrivalAngle=reduce.matches?0:-.23
  let destination=null,reach=null
  const ray=new T.Raycaster()
  const marker=new T.Mesh(new T.RingGeometry(.28,.36,28),new T.MeshBasicMaterial({color:0xfff7dc}))
@@ -141,6 +143,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   const dest=sites[index]
   const [x,z]=dest.door
   pos.set(x,floor(x,z)+.012,z)
+  arrivalAngle=0
   yaw=dest.yaw;pitch=.25;heading=Math.PI+yaw;reach=null
   jump=vy=0;reset()
  }
@@ -181,7 +184,8 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  }
  function orbit(_,dx,dy){
   if(room||paused()||listening())return
-  yaw+=dx*.006
+  yaw+=arrivalAngle+dx*.006
+  arrivalAngle=0
   pitch=clamp(pitch-dy*.004,.08,.92)
  }
  const controls=[
@@ -201,7 +205,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  function lighting(x,y,z){
   const px=Math.round(x),pz=Math.round(z)
   sun.target.position.set(px,y,pz)
-  sun.position.set(px-19,y+26,pz+14)
+  sun.position.set(px+24,y+24,pz+14)
  }
  // Plans fixes du carnet, indépendants du déplacement et de la sauvegarde.
  function frameStory(shot){
@@ -295,9 +299,10 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   const side=sx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')
   const forward=-sz+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')
   const len=Math.hypot(side,forward),speed=(running||pressed('ShiftLeft','ShiftRight')?6.6:3.6)
-  const c=room?1:Math.cos(yaw),s=room?0:Math.sin(yaw)
+  const forwardAngle=room?0:yaw
+  const cos=Math.cos(forwardAngle),sin=Math.sin(forwardAngle)
   const step=dt*speed/Math.max(1,len)
-  let dx=(side*c-forward*s)*step,dz=(-forward*c-side*s)*step
+  let dx=(side*cos-forward*sin)*step,dz=(-forward*cos-side*sin)*step
   if(len>.03)cancelWalk()
   if(destination){
    const x=destination.x-pos.x,z=destination.z-pos.z,d=Math.hypot(x,z)
@@ -344,6 +349,9 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   }
   // Raccourcir la perche avant un mur, en gardant la cible au centre.
   // Donner du recul devant les façades, sans allonger la caméra sur les chemins.
+  arrivalAngle=reduce.matches?0:Math.min(0,arrivalAngle+.095*distance)
+  const viewAngle=yaw+arrivalAngle
+  const c=Math.cos(viewAngle),s=Math.sin(viewAngle)
   let approach=0,clock=0
   for(const site of sites){
    if(!roomTitles[site.model])continue
@@ -383,10 +391,11 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    feet.set(x,floor(x,z)+.012,z)
    hoofShadow.place(x,z)
    deer.root.rotation.y=heading+side*.36
-   deer.pose(time,reduce.matches,Math.min(1,stride/Math.max(.001,dt*2)),trot)
+   deer.pose(time,reduce.matches,Math.min(1,stride/Math.max(.001,dt*2)),trot,side)
   }
   near=sites.findIndex(site=>atDoor(pos,site))
-  update(pos,yaw,near)
+  update(pos,viewAngle,near)
+  market.greet(camera,pos,time,reduce.matches)
   const title=near<0?null:roomTitles[sites[near].model]
   $('door').hidden=!title
   $('enter').hidden=near<0||!!title&&!sites[near].scene

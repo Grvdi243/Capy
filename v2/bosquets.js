@@ -7,11 +7,12 @@ const tour=2*Math.PI
 const tronc=new T.CylinderGeometry(.28,.5,1,7,1,true)
 const tige=new T.CylinderGeometry(.32,.43,1,5)
 const baie=new T.SphereGeometry(.5,6,4)
-const dôme=new T.SphereGeometry(.5,9,6)
+const dôme=new T.SphereGeometry(.5,13,9)
 const étage=new T.SphereGeometry(.5,16,5)
 const lointain=new T.SphereGeometry(.5,6,4)
 const aiguille=new T.ConeGeometry(.5,1,8)
 const racine=new T.SphereGeometry(.5,6,3)
+for(const g of [dôme,étage,aiguille])g.userData.feuillage=true
 
 // Le bord festonné retombe sous chaque étage. La cime reste très arrondie.
 function modeler(g,déforme){
@@ -33,17 +34,23 @@ modeler(étage,(a,y,r)=>{
 })
 modeler(dôme,(a,y,r)=>[1+.077*Math.cos(5*a+4*y)+.058*Math.sin(3*a),y+.061*r*Math.cos(3*a)])
 
-// Trois feuilles bombées par bouquet, réunies en une seule géométrie légère.
+// Bouquet bombé, visible aussi du dessous lorsque la caméra passe sous un pommier.
 function trèfle(){
  const points=[],indices=[]
- for(let i=0;i<3;i++){
-  const a=i*tour/3,s=Math.sin(a),c=Math.cos(a),base=points.length/3
+ const côtés=7
+ for(let i=0;i<2;i++){
+  const a=i*2.35,s=Math.sin(a),c=Math.cos(a),base=points.length/3
   points.push(.284*s,.143,.284*c)
-  for(let j=0;j<7;j++){
-   const b=j*tour/7,u=.213*Math.sin(b),v=.246+.329*Math.cos(b)
+  for(let j=0;j<côtés;j++){
+   const b=j*tour/côtés,u=.242*Math.sin(b),v=.246+.36*Math.cos(b)
    points.push(s*v+c*u,-v*.526,c*v-s*u)
-   indices.push(base,base+1+j,base+1+(j+1)%7)
+   const l=base+1+j,r=base+1+(j+1)%côtés
+   indices.push(base,l,r)
   }
+  // Le revers partage les mêmes positions mais possède ses propres normales.
+  const dessous=points.length/3
+  points.push(...points.slice(base*3))
+  for(let j=0;j<côtés;j++)indices.push(dessous,dessous+1+(j+1)%côtés,dessous+1+j)
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
@@ -66,11 +73,11 @@ function bouquet(style){
  const bruyère=style==='bruyère'
  for(let i=0;i<(bruyère?11:6);i++){
   const a=i*2.39996,x=Math.sin(a),z=Math.cos(a),r=.088+.056*(i%3)
-  const h=.214+.084*(i%4)
-  const base=[x*r*.42,-.036,z*r*.42],g=[x*r-z*.047,h*.36,z*r+x*.047],d=[x*r+z*.047,h*.36,z*r-x*.047]
-  const tip=[x*r*1.63,h,z*r*1.63]
-  face(i%2?0x739336:0x5b842f,base,d,g)
-  face(i%2?0xa9bc46:0x8eaf45,g,d,tip)
+  const h=.142+.069*(i%4),w=.028+.009*(i%3)
+  const base=[x*r*.42,-.036,z*r*.42],g=[x*r-z*w,h*.5,z*r+x*w],d=[x*r+z*w,h*.5,z*r-x*w]
+  const tip=[x*r*1.49+.08,h,z*r*1.49]
+  face(i%2?0x759039:0x60843a,base,d,g)
+  face(i%2?0xbecc55:0xa9bc46,g,d,tip)
  }
  if(bruyère){
   for(let i=0;i<6;i++){
@@ -85,15 +92,18 @@ function bouquet(style){
   }
  }else if(style!=='herbe'){
   const c=style==='souci'?0xffc33b:style==='pavot'?0xe35131:0xfff0cc
-  const centre=[0,.368,0]
-  face(0x688935,[-.021,0,0],[.021,0,0],centre)
-  face(0x688935,[0,0,-.021],[0,0,.021],centre)
-  for(let i=0;i<5;i++){
-   const a=i*tour/5,b=(i+1)*tour/5,x=Math.sin(a),z=Math.cos(a)
-   const l=[x*.076-z*.064,.387,z*.076+x*.064],r=[x*.076+z*.064,.387,z*.076-x*.064]
-   face(c,centre,r,l)
-   face(c,l,r,[x*.138,.409,z*.138])
-   face(0xf39422,[0,.418,0],[x*.058,.389,z*.058],[Math.sin(b)*.058,.389,Math.cos(b)*.058])
+  for(const [u,h,v,s] of [[.043,.356,0,1],[-.129,.247,.097,.72]]){
+   const centre=[u,h,v]
+   face(0x688935,[u*.5-.014,0,v],[u*.5+.014,0,v],centre)
+   face(0x688935,[u*.5,0,v-.014],[u*.5,0,v+.014],centre)
+   for(let i=0;i<5;i++){
+    const a=i*tour/5,b=(i+1)*tour/5,x=Math.sin(a)*s,z=Math.cos(a)*s
+    const y=h+.016*x+.027*z
+    const l=[u+x*.064-z*.034,y+.013,v+z*.064+x*.034],r=[u+x*.064+z*.034,y+.013,v+z*.064-x*.034]
+    face(c,centre,r,l)
+    face(c,l,r,[u+x*.086,y+.018,v+z*.086])
+    face(0xffa924,[u,h+.039*s,v],[u+x*.037,y+.009,v+z*.037],[u+Math.sin(b)*.037*s,h+.009+.016*Math.sin(b)*s+.027*Math.cos(b)*s,v+Math.cos(b)*.037*s])
+   }
   }
  }
  const g=new T.BufferGeometry()
@@ -177,18 +187,24 @@ export function buildGroves(scene,outils){
    add(près?dôme:lointain,x*h,y*h,0,h*.536,h*.518,h*.583,teintes[j])
    if(!près)continue
    // Les petits bouquets qui dépassent cassent la silhouette de la couronne.
-   for(let i=0;i<4;i++){
-    const a=2.39996*i+3.1*j
-    const r=.243-.015*i
-    const c=floraison?i%2?0xffbe94:0xf49888:i%2?0xa6bc42:0x84a83a
-    add(feuilles,h*(x+Math.sin(a)*r),h*(y+.103+i*.038),h*r*Math.cos(a),h*.196,h*.216,h*.212,c,-.63*Math.sin(a))
+   for(let i=0;i<15;i++){
+    const a=2.39996*i+3.1*j,t=(i-7)/7.6
+    const r=.275*Math.sqrt(1-t*t)
+    const dx=Math.sin(a)*r,dz=Math.cos(a)*r
+    if(j!==1&&Math.abs(x+dx)<.14&&Math.abs(dz)<.18)continue
+    const c=floraison?i%2?0xffbe94:0xf49888:t<-.3?0x54833a:i%2?0xa6bc42:0x84a83a
+    const w=h*(.117+.029*Math.cos(4*a))
+    add(feuilles,h*(x+dx),h*(y+t*.258),h*dz*1.07,w,w*.97,w,c,-1.03*Math.sin(a))
    }
   }
   // Deux tirages par pomme, même pour les arbres masqués.
   if(type==='apple')for(let j=0;j<10;j++){
-   const x=(rand()-.5)*h*.48,y=h*(.47+rand()*.28),z=h*(j%2 ? .24:-.24)
-   add(baie,x,y,z,.348,.364,.351,j%3?0xdd4224:0xf17632)
-   add(leaf,x+.049,y+.179,z,.168,.069,.101,0x5b853a,.382)
+   const a=(j+rand()*.59)*tour/10,t=rand()*.97-.64
+   const dx=Math.sin(a),r=Math.sqrt(1-t*t)
+   const x=h*((dx>0?.177:-.177)+dx*.278*r),y=h*(.596+t*.259),z=h*.303*Math.cos(a)*r
+   add(baie,x,y,z,.395,.402,.396,j%3?0xe13c20:0xf26326)
+   add(tige,x,y+.207,z,.043,.144,.043,0x67452b,.19)
+   add(leaf,x+.075,y+.216,z,.213,.071,.121,0x769638,.382)
   }
  }
  function rock(i){
@@ -200,9 +216,10 @@ export function buildGroves(scene,outils){
   }
  }
  function patch(x,z,i,bord=false){
+  if(Math.hypot(x+1.72,z-26.44)<1.02)return
   const style=!bord&&i%29===0?'bruyère':i%2?'herbe':i%10===0?'pavot':i%4?'souci':'pâquerette'
   if(!touffes.has(style))touffes.set(style,[])
-  const s=(bord ? .813:1.074)+.195*Math.cos(3.43*x+z)
+  const s=(bord ? .82:1.084)+.316*Math.cos(3.43*x+z)
   touffes.get(style).push({x,z,s})
   if(bord||i%43!==0)return
   // Pieds ivoire, chapeaux orangés et petites taches crème.
@@ -215,6 +232,14 @@ export function buildGroves(scene,outils){
  }
  function finish(){
   trailDetails(outils,patch)
+  // Massifs au pied de la clôture et des pommiers, à distance du sentier.
+  for(const [x,z,r] of [[-2.7,20.46,1.43],[-4.71,21.14,.91],[-4.2,27.21,1.09],
+   [-1.76,28.96,.97],[1.65,20,1.19],[1,26.67,.88]]){
+   for(let i=0;i<54;i++){
+    const a=2.39996*i,d=r*Math.sqrt(i/54)
+    patch(x+d*Math.cos(a),z+d*Math.sin(a),i%7===0?2:i%13===0?4:1,true)
+   }
+  }
   return parterre(scene,touffes)
  }
  return {trunk,canopy,rock,patch,finish}

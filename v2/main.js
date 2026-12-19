@@ -9,7 +9,7 @@ import {forLook} from './characters.js'
 import {exercises,course,practiceInVillage,encounter,fieldOptions} from './exercises.js'
 import {createPractice} from './practice.js'
 import {startVillage} from './game.js'
-import {sites,trails,river,bridges,spawn,atDoor,bearing,itinerary,windmill,square} from './valley.js'
+import {sites,spawn,atDoor,bearing,itinerary,square} from './valley.js'
 import {actors,cast,dialogue,classroom} from './conversations.js'
 import {store,clipPath,shopAnswer,balance,chairPrice,chairOffer,buyChair} from './store.js'
 
@@ -259,37 +259,21 @@ const silhouettes={
  Fountain:'M-13 0Q0 15 13 0H2Q3-8 12-6Q7-14 0-6Q-7-14-12-6Q-3-8-2 0ZM-6 12H6'
 }
 function drawMap(){
- const stream=Array.from({length:131},(_,k)=>[river(k-65),k-65])
- let layer=''
- for(let i=0;i<320;i++){
-  const x=410*Math.sin(i*419), z=290*Math.cos(i*524)
-  layer+=`<circle cx="${x}" cy="${z}" r="${4+i%9}" fill="#609255" opacity=".3" stroke="none"/>`
- }
- for(const [color,width] of [['#f5e1b0',59],['#54b3b0',47],['#8ad6c9',27]])
-  layer+=`<polyline points="${path(stream)}" fill="none" stroke="${color}" stroke-width="${width}"/>`
- for(const trail of [...trails,...sites.map(({x,z,door})=>[door,[x,z]])])
-  layer+=`<polyline points="${path(trail)}" fill="none" stroke="#f8dfa7" stroke-width="14"/>`
- for(const b of bridges){
-  layer+=`<rect x="${5*river(b)-37}" y="${5*b-10}" width="74" height="20" rx="4" fill="${b>0?'#e1a071':'#64aaa2'}"/>`
- }
- layer+=`<g transform="translate(${windmill.x*5} ${windmill.z*5})">
-   <path fill="#fff3cd" d="M-11 13L-7-8H7L11 13Z"/>
-   <path fill="#af5632" d="M-11-8L0-17 11-8Z"/>
-   <path stroke-width="5" d="M-11-15L11 7M-11 7L11-15"/>
-   <circle cy="-4" r="4" fill="#ffc657"/>
+ $('places').innerHTML=sites.map(({name,x,z,model},i)=>{
+  const label=sites[i]===square?'La place':name
+  const [dx,dy]=({
+   Shop:[43,-70],Market:[114,0],Cafe:[-15,60],KiteSquare:[0,-70]
+  })[model]??[0,z<0?-70:60]
+  const icon=sites[i]===square?'M0-15L13-3 0 16 -13-3Z M0-15V16M-13-3H13':silhouettes[model]
+  return `<g class="place" transform="translate(${5*x} ${5*z})" tabindex="0" role="button" aria-label="${name}">
+   <circle r="44" stroke="none" fill="transparent"/>
+   <g transform="translate(${dx} ${dy})">
+    <rect x="-88" y="-23" width="176" height="46" rx="20" fill="#fff7df"/>
+    <path transform="translate(-65 0)" d="${icon}" stroke-width="2" fill-rule="evenodd"/>
+    <text x="15" y="7">${label}</text>
+   </g>
   </g>`
- $('land').innerHTML=layer
- $('places').innerHTML=sites.map(({name,x,z,model},i)=>`
-  <g class="place" transform="translate(${5*x} ${5*z})" tabindex="0" role="button" aria-label="${name}">
-   ${sites[i]===square?`
-   <circle r="21" fill="#fff5df"/><path d="M0-15L13-3 0 16 -13-3Z" fill="#ad6944"/>
-   <path d="M0-15V16M-13-3H13" stroke-width="2"/>
-   <rect x="-179" y="-22" width="154" height="44" rx="15" fill="#fff7df"/>
-   <text x="-102" y="8">La place</text>`:`
-   <circle r="20" fill="#fff5df"/><path d="${silhouettes[model]}" stroke-width="2" fill-rule="evenodd"/>
-   <rect x="${model==='Cafe'?-94:-75}" y="${z<0? -61:20}" width="${model==='Cafe'?178:150}" height="40" rx="15" fill="#fff7df"/>
-   <text x="${model==='Cafe'?-5:0}" y="${z<0? -34:47}" style="font-size:19px">${name}</text>`}
-  </g>`).join('')
+ }).join('')
  Array.from($('places').children).forEach((el,i)=>{
   el.onclick=()=>visit(i)
   el.onkeydown=e=>{
@@ -348,6 +332,7 @@ function visit(i){
  const visited=discovered.has(i)
  Array.from($('places').children).forEach((el,j)=>el.classList.toggle('chosen',i===j))
  $('title').textContent=name
+ $('postcard').style.backgroundPosition=(i%4)*100/3+'% '+Math.floor(i/4)*100+'%'
  const route=itinerary(player.x,player.z,sites[i])
  $('route').setAttribute('points',path(route.points))
  const nearby=atDoor(player,sites[i])
@@ -894,6 +879,7 @@ function closeMap(){
  panel.hidden=true
 }
 function openMap(i){
+ if(!$('land').hasAttribute('href'))$('land').setAttribute('href',new URL('./atlas.webp',import.meta.url).href)
  $('world').inert=true
  panel.hidden=false
  $('here').setAttribute('transform',`translate(${player.x*5} ${player.z*5}) rotate(${-angle*180/Math.PI})`)
@@ -925,6 +911,7 @@ window.addEventListener('keydown',e=>{
 startVillage({enter,enterLabel,tell,preview:()=>selection,listening:()=>conversation,progress:()=>progress,story:story.page,
  paused:()=>!panel.hidden||!$('book').hidden,update}).then(fn=>{
  travel=fn
+ requestAnimationFrame(()=>$('loading').remove())
  $('start').disabled=false
  $('start').textContent=progress?'Continuer':'Ouvrir la lettre'
  if(progress&&!progress.intro)tell('intro',false)
@@ -932,4 +919,5 @@ startVillage({enter,enterLabel,tell,preview:()=>selection,listening:()=>conversa
  console.error(error)
  $('start').textContent='Chargement impossible · Recharge la page'
  $('help').textContent='Impossible de charger la vallée. Vérifie WebGL puis recharge la page.'
+ $('loading').querySelector('span').textContent=$('help').textContent
 })

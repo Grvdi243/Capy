@@ -24,6 +24,10 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les attributio
 
 ## Organisation
 
+- La planche 00 sert au chargement et à l’invite de rotation. La carte interactive utilise une vue orthographique de la scène, à cinq unités SVG par mètre. Après retouche des lieux, ouvrir `/Capy/v2/tools/atlas.html` dans Vite puis enregistrer les deux rendus `atlas.webp` et `lieux.webp` dans `v2/`. Conserver l’ordre de `sites` pour les huit vignettes. Vérifier les étiquettes et le trajet pointillé à 664 × 320.
+
+- `pigments.js` peint le grain du bois, les touches de feuillage et la texture du sol sans consommer la graine des plantations. Au départ, la caméra se tourne légèrement vers le marché et revient dans l’axe du pont sur les premiers mètres. Une rotation manuelle annule le recentrage. En mouvement réduit, elle démarre directement dans l’axe du pont. La bulle du maraîcher affiche une salutation locale, sans progression, voix ni nouvelle quête. Le faon fauve regarde vers le joueur à l’arrêt.
+
 - Les six façades de `architecture.js` utilisent des tuiles biseautées et une verrière translucide qui ne projette pas d’ombre. Dans `world.js`, conserver le tablier à hauteur de marche, les fanions sur le pont de bois au sud, les lanternes sur le pont en pierre au nord et la bordure de rochers de la source. La rosace de la place est peinte par `square.js`.
 
 - `lumiere.js` dessine le ciel et module la brume de fin de journée. Un seul soleil projette les ombres. Les grains de lumière près du pont, des rives et des bosquets forment un seul lot de points et restent fixes en mouvement réduit.

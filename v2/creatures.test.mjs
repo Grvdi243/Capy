@@ -41,6 +41,19 @@ test('le faon fauve alterne les appuis par diagonale et retrouve son repos',()=>
  pose(2,true,1,Math.PI/2)
  assert.deepEqual(poseOf(root),still)
 })
+test('au repos le faon fauve regarde vers le joueur des deux côtés du sentier',()=>{
+ const {root,pose}=createCreature('faon',1)
+ const head=root.getObjectByName('tête')
+ for(const side of [-1,1]){
+  pose(0,true,0,0,side)
+  assert.equal(Math.sign(head.rotation.y),side)
+  const rest=poseOf(root)
+  pose(11,true,1,1,side)
+  assert.deepEqual(poseOf(root),rest)
+  pose(0,false,1,0,side)
+  assert.equal(Math.abs(head.rotation.y),0)
+ }
+})
 test('la faune libre se tient à l’écart des chemins et exclut le compagnon du joueur',()=>{
  const scene=new Group(),update=wildlife(scene)
  assert.deepEqual(new Set(scene.children.map(o=>o.name)),new Set(['tortue','capybara','oiseau']))

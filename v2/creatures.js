@@ -44,14 +44,35 @@ function smile(add,y,z,w){
 }
 
 // Petites pousses sur une calotte. Pas de tirage dans la graine du paysage.
-function cushion(add,x,y,z,w,d){
+function cushion(add,x,y,z,w,d,autumn=false){
  for(let i=0;i<32;i++){
   const a=i*2.4,r=Math.sqrt(i/32),px=x+w*r*Math.cos(a),pz=z+d*r*Math.sin(a)
   const py=y-56*r*r
-  add(bead,[moss,leaf,0x758b31,0xa6b342][i%4],px,py,pz,43,29,53)
-  if(i%7===1)blossom(add,px,py+26,pz,17,i===8?pink:glint)
-  if(i%4===0)for(const s of sides)add(facet,leaf,px+9*s,py+32,pz,9,23,9,-s*.55)
+  const tone=autumn?[0xb3ba39,0x9aaa36,0x78972d,0xc0c544]:[moss,leaf,0x758b31,0xa6b342]
+  const k=autumn?.8+.14*Math.sin(i*7):1
+  add(bead,tone[i%4],px,py,pz,43*k,29*k,53*k)
+  if(i%7===1)blossom(add,px,py+26,pz,autumn&&w>100?26:17,i===8?pink:glint)
+  if(i%4===0)for(const s of sides)add(facet,tone[1],px+9*s,py+32,pz,9,23,9,-s*.55)
  }
+}
+
+// Une mèche courbe d'un seul tenant, effilée en haut. La démarcation
+// irrégulière des deux teintes suit les sommets, même vue par derrière.
+function lock(base,tip,bend,breakAt){
+ const g=ball.clone(),p=g.attributes.position
+ const low=new T.Color(base),high=new T.Color(tip),color=new T.Color()
+ const colors=new Float32Array(3*p.count)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const taper=1-.5*y-.29*y*y
+  p.setXYZ(i,x*taper,y,z*taper+bend*(1-y*y))
+  const edge=y+.115*Math.sin(10*x+4*z)
+  color.copy(low).lerp(high,Math.min(1,Math.max(0,(edge-breakAt)*3.2)))
+  color.toArray(colors,3*i)
+ }
+ g.setAttribute('color',new T.BufferAttribute(colors,3))
+ g.computeVertexNormals()
+ return g
 }
 
 function faon(mesh,autumn){
@@ -63,16 +84,26 @@ function faon(mesh,autumn){
   add(ball,cream,0,35,322,166,200,152)
   for(const s of sides){
    for(let j=0;j<4;j++)add(bead,cream,s*(57+27*j),-55+28*j,439-18*j,30,58,27,.56*s)
-   for(let i=0;i<8;i++){
+   for(let i=0;i<(autumn?4:8);i++){
     const z=91-i*46,y=128-36*(i%2)
     const x=239*Math.sqrt(1-(z/395)**2-(y/222)**2)
     add(bead,cream,s*x,y,z,9,13+i%3*3,14+i%3*3,0,0,-s*.2)
    }
   }
   add(ball,moss,0,187,-64,164,45,230)
-  cushion(add,0,228,-64,158,219)
-  for(const s of sides)for(let i=0;i<5;i++){
-   add(bead,i%2?leaf:moss,s*(143+i*12),174-17*i,-83+s*71-i*16,22,32,28,s*.38)
+  cushion(add,0,228,-64,158,219,autumn)
+  for(const s of sides)for(let j=0;j<(autumn?3:1);j++){
+   const z=-179+98*j+s*32
+   for(let i=0;i<5-j%2;i++){
+    const y=170-19*i+16*j,x=239*Math.sqrt(1-(z/395)**2-(y/222)**2)
+    add(bead,i%2?leaf:moss,s*x,y,z+9*Math.sin(i*3+j),28-3*i,31-2*i,35-4*i,s*.38)
+   }
+  }
+  if(autumn){
+   for(const s of sides){
+    add(ball,cream,s*58,-30,-322,84,108,71,.22*s)
+    for(let i=0;i<3;i++)add(bead,tuft,s*(150+i*12),70-21*i,-261,11,26,12,-.36*s,.42)
+   }
   }
  })
  const width=autumn ? .78 : 1
@@ -85,34 +116,41 @@ function faon(mesh,autumn){
    add(ball,autumn?0xaf5e33:cream,0,-281,26,73,83,86,0,-.44)
    for(const side of sides)add(bead,navy,side*27,-334,69,34,32,55)
   })
-  if(autumn)leg.scale.set(.69,1,.68)
+  if(autumn)leg.scale.set(d<0?.65:.58,1,.62)
   legs.push({leg,s,d})
  }
  const tail=mesh('queue',0,443,-333,add=>{
-  add(ball,fur,0,43,-55,74,71,109,0,.57)
-  add(ball,cream,0,98,-118,64,60,78,0,.68)
-  for(let j=-1;j<2;j++)stripe(add,glint,[[j*24,96,-125],[j*31,149,-169],[j*41,202-26*Math.abs(j),-174]],[34,23,1])
+  add(lock(fur,glint,-.58,-.38),null,0,81,-106,73,137,64,-.16,-.76)
+  for(const s of sides)add(bead,cream,s*49,64,-151,23,48,25,-.31*s,-.6)
  })
- if(autumn)tail.scale.set(1.16,1.42,1.31)
- const head=mesh('tête',0,651,313,add=>{
+ if(autumn)tail.scale.set(1.12,1.29,1.07)
+ const neck=autumn?694:651
+ const head=mesh('tête',0,neck,313,add=>{
   add(ball,fur,0,12,0,258,208,223)
   add(ball,cream,0,-61,62,240,135,182)
   for(const s of sides){
-   add(ball,fur,s*233,124,-59,78,145,53,-s*.86,0,s*.14)
-   add(ball,0xd78e6a,s*236,120,-26,51,104,26,-s*.86)
-   add(bead,cream,s*209,92,3,19,47,19,-s*.91)
-   for(let n=0;n<3;n++)add(bead,n?cream:tuft,s*216,-n*29,67,84-n*7,30,73,s*.27)
+   if(autumn){
+    add(lock(fur,0x884323,.18,.28),null,s*229,153,-71,96,164,54,-s*.71,-.19,s*.47)
+    add(lock(0xf8c780,0xb66039,.16,-.53),null,s*256,157,-29,66,136,28,-s*.71,-.19,s*.47)
+    add(bead,cream,s*230,108,12,23,58,22,-s*.46)
+   }else{
+    add(ball,fur,s*233,124,-59,78,145,53,-s*.86,0,s*.14)
+    add(ball,0xd78e6a,s*236,120,-26,51,104,26,-s*.86)
+    add(bead,cream,s*209,92,3,19,47,19,-s*.91)
+   }
+   for(let n=0;n<3;n++)add(bead,n?cream:tuft,s*208,-n*29,67,autumn?55:84-n*7,30,73,s*.27)
    add(ball,cream,s*105,24,139,92,105,73,0,0,s*.46)
    add(ball,cream,s*41,-49,203,75,52,48)
    add(bead,navy,s*87,111,177,28,12,14,s*.34)
    add(bead,glint,s*46,132,177,7,13,6,-s*.4)
    if(autumn){
-    stripe(add,cocoa,[[85*s,171,0],[104*s,272,-17],[162*s,334,-21],[181*s,413,-27]],[33,27,19,10],9)
+    stripe(add,cocoa,[[85*s,171,0],[95*s,236,-11],[115*s,279,-17],[162*s,334,-21],[180*s,374,-24],[181*s,413,-27]],[32,26,23,18,14,10],9)
     stripe(add,cocoa,[[153*s,326,-21],[209*s,352,-28],[231*s,391,-36]],[17,13,9])
     stripe(add,cocoa,[[111*s,277,-17],[87*s,330,1]],[18,10])
     for(const [x,y,z] of [[181,413,-27],[231,391,-36],[87,330,1]]){
-     add(bead,honey,s*x,y,z,16,24,16)
-     add(bead,0xfff6b6,s*x,y+11,z,14,20,14)
+     add(bead,honey,s*x,y,z,19,26,19)
+     add(bead,0xfff6b6,s*x,y+11,z,18,22,18)
+     add(bead,glint,s*x,y+17,z-13,10,14,9)
     }
     continue
    }
@@ -129,22 +167,29 @@ function faon(mesh,autumn){
    }
   }
   for(let j=-1;j<2;j++)add(bead,tuft,27*j,213-10*Math.abs(j),45,30,37,48,-.43,.57)
-  if(autumn)cushion(add,0,211,-60,92,118)
-  eyes(add,110,23,196,autumn?41:51)
+  if(autumn){
+   cushion(add,0,211,-60,92,118,true)
+   for(let i=0;i<7;i++){
+    const x=27*Math.sin(i*2),y=141-i*19
+    add(bead,i%2?leaf:0xb1b537,x,y,-221*Math.sqrt(1-((y-12)/208)**2),31-i*2,22,19)
+   }
+   eyes(add,144,21,181,47,.65)
+  }else eyes(add,110,23,196,51)
   add(ball,0x673426,0,-33,246,39,26,23)
   add(bead,0xc17b59,-10,-21,264,9,4,4)
   stripe(add,ink,[[0,-46,260],[0,-72,246]],3)
   smile(add,-74,246,69)
  })
- if(autumn)head.scale.set(.84,.95,.93)
- return (t,m,f,phase=9*t)=>{
+ if(autumn)head.scale.set(.88,.96,.96)
+ return (t,m,f,phase=9*t,side=1)=>{
   const rise=22*f*Math.sin(phase)**2
   body.position.y=380+rise
   body.scale.y=1+.018*m*Math.sin(t*2.6)
   tail.position.y=443+rise
   tail.rotation.y=.31*m*Math.sin(t*4)
-  head.position.y=651+.74*rise
-  head.rotation.set(.03*m*Math.cos(t*2),.12*m*Math.sin(t*1.6),-.045+.045*m*Math.sin(t))
+  head.position.y=neck+.74*rise
+  const glance=autumn?side*(1-f)*.94:0
+  head.rotation.set(.03*m*Math.cos(t*2)-.08*Math.abs(glance),glance+.12*m*Math.sin(t*1.6),-.045+.045*m*Math.sin(t))
   for(const {leg,s,d} of legs){
    // Les deux diagonales alternent. La patte qui avance se relève.
    leg.rotation.x=.43*s*d*f*Math.sin(phase)
@@ -490,8 +535,8 @@ export function createCreature(id,variant=0){
   return item
  }
  const animate=makers[id](mesh,alternate)
- function pose(time,reduced=false,movement=0,phase){
-  animate(reduced?0:time,reduced?0:1,reduced?0:movement,reduced?0:phase)
+ function pose(time,reduced=false,movement=0,phase,side){
+  animate(reduced?0:time,reduced?0:1,reduced?0:movement,reduced?0:phase,side)
  }
  pose(0,true)
  return {root,pose}

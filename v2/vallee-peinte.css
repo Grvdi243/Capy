@@ -1,9 +1,34 @@
 ﻿/* Planche 11. Le verre laisse les bords du sentier visibles sous les pouces. */
+#loading {
+ position:fixed;inset:0;z-index:9;display:grid;place-items:center;
+ background:linear-gradient(#4123110a,#3c1c0c47),url('./Desgin/concepts/00-vallee.jpg') center/cover
+}
+#loading div {
+ text-align:center;max-width:90vw;color:#53351e;
+ padding:clamp(20px,5vh,48px) clamp(28px,5vw,75px);
+ background:radial-gradient(ellipse at 50% 12%,#fff9e8,#ffe4b6);
+ border:3px solid #aa7850;border-radius:32px;
+ box-shadow:inset 0 0 0 5px #fff3da,inset 0 0 0 6px #ccad7d,0 8px 26px #4826076b
+}
+#loading strong {
+ display:block;margin:0 0 .23em;
+ font:bold clamp(64px,18vh,136px)/1.07 Georgia;letter-spacing:-.06em;
+ color:#205b52;text-shadow:0 .035em #f4c274
+}
+#loading span {display:block;max-width:330px;font:bold 15px Georgia}
+#loading span:before {
+ content:"";display:block;width:8px;height:8px;margin:0 auto 13px;
+ border-radius:50%;background:#c95f32;box-shadow:-16px 0 #e1ad54,16px 0 #4e9083
+}
+@media(prefers-reduced-motion:no-preference){
+ #loading span:before{animation:pulse 1.15s ease-in-out infinite alternate}
+}
+@keyframes pulse{to{transform:translateY(-3px);opacity:.54}}
 #world {
  --cream:#ffefd2;
  --honey:#ac7547;
  --glass:linear-gradient(145deg,#fff1ce69,#ffe3a635 48%,#ffe4b665);
- --key:clamp(54px,13vh,92px);
+ --key:clamp(54px,13vh,115px);
  --inset:max(var(--bottom),7vh);
 }
 #grain {
@@ -24,7 +49,7 @@
 }
 #world #stick {
  left:max(var(--left),5.6vw);bottom:var(--inset);
- width:clamp(88px,25vh,182px)
+ width:clamp(88px,25vh,222px)
 }
 #stick svg {position:absolute;inset:0}
 #world :is(#stick,#run,#jump) svg {
@@ -56,6 +81,17 @@
 #world #full {padding:0}
 #world :is(#plan,#full,#journal):hover {background:#ffe5a7}
 #world button:focus-visible {outline:3px solid white;outline-offset:3px}
+#world #greeting {
+ width:clamp(72px,13.7vh,122px);height:auto;min-height:44px;
+ margin:0;padding:0;translate:-35% -100%;background:none;border:none;box-shadow:none;
+ filter:drop-shadow(0 3px 4px #65341650);color:#bf915e
+}
+#greeting:hover svg {color:#92572c}
+#greeting span {
+ position:absolute;left:50%;top:41%;translate:-50% -50%;
+ color:#64331b;font:bold clamp(14px,2.4vh,20px) Georgia
+}
+#greeting:has(span:not(:empty)) g,.indoor #greeting,#world:has(#notice:not([hidden])) #greeting {display:none}
 #compass {
  position:absolute;top:3.5vh;left:50%;transform:translateX(-50%);width:clamp(136px,18vw,246px);
  pointer-events:none;filter:drop-shadow(0 2px 3px #52270e47)
@@ -84,6 +120,41 @@
 :is(#arrival,#story,#book,#scene,main) button:not(.word):not(.primary):not(.speaking):not(.chosen) {border-color:#ab7b4e;box-shadow:0 2px 2px #75421b42;color:#603921}
 :is(#arrival,#story,#book,main) .primary {background:linear-gradient(#30796a,#205852);border-color:#154639;box-shadow:0 3px #153c37}
 #rotate {background:linear-gradient(#fff3d4bd,#fff3d4eb),url('./Desgin/concepts/00-vallee.jpg') center/cover;color:#483220}
+/* L'atlas et les huit vues sont rendus depuis la scène par tools/atlas.html. */
+body main {
+ background:radial-gradient(ellipse at 68% 32%,#fff9e9,#f2d8ab);
+ grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr);
+}
+body main #map {
+ background:#465e3b;
+}
+body main #map:before {
+ content:"";position:absolute;inset:-22px;
+ background:url('./atlas.webp') center/cover;filter:blur(12px) brightness(.77);
+ pointer-events:none
+}
+#map svg {position:relative}
+#map .place {stroke:#8c552f;filter:drop-shadow(0 3px 4px #39221770)}
+#map .place text {font:bold 19px Georgia;fill:#51301e;letter-spacing:-.3px}
+#map .chosen rect {fill:#ffdd82;stroke:#743f23;stroke-width:4}
+#map #route {filter:drop-shadow(0 0 2px #fff)}
+body main aside {width:min(100%,520px);justify-self:center;padding:56px clamp(18px,3vw,44px) 25px}
+#postcard {
+ width:100%;aspect-ratio:600/336;border-radius:20px;margin:12px 0 22px;
+ background:url('./lieux.webp') 0 0/400% 200%;
+ box-shadow:0 0 0 4px #fff8e4,0 3px 13px #64331c5c
+}
+main #title {color:#265a4e;font-size:clamp(28px,3.2vw,49px)}
+main #actions button {margin:0}
+@media(max-height:570px),(max-width:780px){
+ body main{grid-template-columns:55% 45%}
+ body main aside{padding:10px 16px}
+ #postcard{width:48%;max-width:175px;margin:4px 0 12px;border-radius:12px}
+ main aside small{display:none}
+ main #title{font-size:clamp(24px,6vh,32px);margin:7px 0}
+ main #info{font-size:14px;line-height:1.32;margin:8px 0}
+ main #closeMap{font-size:13px;padding:8px 11px;right:9px}
+}
 @media(max-height:460px),(max-width:760px){
  #world :is(#journal,#plan,#full) {top:8px;height:40px;padding:0 9px}
  #objective {display:none}

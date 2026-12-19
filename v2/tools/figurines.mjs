@@ -37,7 +37,9 @@ for(const [i,[name,who]] of [['Merveille','abi'],['Junior','mbayo'],['Alma','alm
 }
 for(const [i,id] of ['faon','loutre','chouette','faon','tortue','oiseau','capybara','oiseau'].entries()){
  const variant=Number(i===3||i===7)
- place(createCreature(id,variant).root,id+(variant?' doré':''),2*(i%4-1.5),i<4?0:-1.6)
+ const figure=createCreature(id,variant)
+ figure.pose(0,true,0,0,0)
+ place(figure.root,id+(variant?' doré':''),2*(i%4-1.5),i<4?0:-1.6)
 }
 const asset=await new GLTFExporter().parseAsync(scene,{binary:true,onlyVisible:true})
 await writeFile(process.argv[2],new Uint8Array(asset))

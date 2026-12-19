@@ -7,9 +7,21 @@
 <link rel="stylesheet" href="./school.css">
 <link rel="stylesheet" href="./vallee-peinte.css">
 <title>Capy V2 · La vallée des deux ponts</title>
+<div id="loading" role="status">
+ <div><small>La vallée des deux ponts</small><strong>Capy</strong>
+  <span>Chargement du village…</span>
+ </div>
+</div>
 <div id="world">
  <canvas id="view" aria-label="Village en trois dimensions"></canvas>
  <div id="grain"></div>
+ <button id="greeting" type="button" aria-label="Saluer le maraîcher" hidden>
+  <svg aria-hidden="true" viewBox="0 0 94 52">
+   <path fill="#fff1d4" d="M25 2Q3 2 3 21Q3 39 29 39Q30 44 26 50Q37 47 41 39H68Q91 39 91 20Q91 2 70 2Z"/>
+   <g fill="currentColor"><circle cx="32" cy="21" r="2.6"/><circle cx="47" cy="21" r="2.6"/><circle cx="62" cy="21" r="2.6"/></g>
+  </svg>
+  <span lang="es" aria-live="polite"></span>
+ </button>
  <div id="compass" aria-hidden="true">
   <svg viewBox="0 0 220 54">
    <path fill="#fff1d4" d="M12 25Q49 12 101 10L110 1L119 10Q171 12 208 25C226 32 218 55 201 50Q164 39 119 38L110 46L101 38Q56 39 19 50C2 55-6 32 12 25Z"/>
@@ -141,7 +153,7 @@
 <button id="closeMap">Reprendre</button>
 <section id="map" aria-label="Carte de la vallée">
  <svg viewBox="-430 -318 860 636" aria-label="Sélectionner un lieu">
-  <g id="land"></g>
+  <image id="land" x="-430" y="-318" width="860" height="636"/>
   <polyline id="route" fill="none" stroke="#a83c25" stroke-width="8" stroke-dasharray="9 13" pointer-events="none"/>
   <g id="places"></g>
   <g id="here" pointer-events="none">
@@ -151,7 +163,8 @@
  </svg>
 </section>
 <aside>
-<small>Capy V2 · Les deux ponts</small>
+<div id="postcard" aria-hidden="true"></div>
+<small>La vallée des deux ponts</small>
 <h1 id="title"></h1>
 <p id="info"></p>
 <div id="actions"></div>

@@ -1,7 +1,7 @@
 // L’ordre correspond au champ look des sauvegardes. Ajouter les nouveaux visages à la fin.
 export const looks=[
  {id:'neo',name:'Néo',voice:'Voix masculine',
-  skin:0x88442d,hair:0x281e26,coat:0xf69a21,scarf:0x147572,pants:0x354259,bag:0x206865},
+  skin:0x88442d,hair:0x39242a,coat:0xe8742c,scarf:0x287e78,pants:0x39404a,bag:0x92724c},
  {id:'iris',name:'Iris',voice:'Voix féminine',
   skin:0xf2af82,hair:0xa34224,coat:0x1b9991,scarf:0xfab738,pants:0x443446,bag:0xb1492e},
  {id:'yara',name:'Yara',voice:'Voix féminine',

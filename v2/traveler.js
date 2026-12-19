@@ -27,6 +27,7 @@ function face({skin,hair,id}){
     })
    }
    add(ball,hair,0,.396,-.04,.159,.117,.146)
+   lock([[.053,.421,-.039],[.028,.493,-.05],[-.016,.543,-.064],[-.076,.559,-.072]],[.05,.043,.023,.002],shine)
    // Tempes et nuque en dégradé sous les boucles serrées.
    round(22,(a,i)=>{
     if(Math.cos(a)>.23)return
@@ -141,10 +142,10 @@ function echarpe(add,scarf,id){
  add(soft,scarf,-.116,.313,.244,.118,.296,.049,-.074)
  for(let i=-3;i<=3;i++)add(drum,scarf,-.126+i*.016,.15,.247,.006,.064,.006)
  // Le pan libre retombe à gauche du sac, visible dans la caméra de suivi.
- add(soft,scarf,.209,.293,-.228,.12,.311,.064,.087)
+ add(soft,scarf,.251,.275,-.282,.116,.34,.058,.087)
  for(let j=0;j<5;j++){
-  add(drum,j%2?ombre:scarf,.181+j*.02,.107,-.23,.008,.077,.009,.087)
-  for(const s of sides)add(curl,fil,.208+.005*j,.413-j*.054+s*.011,-.258,.05,.01,.006,.29*s)
+  add(drum,j%2?ombre:scarf,.225+j*.018,.082,-.282,.008,.077,.009,.087)
+  for(const s of sides)add(curl,fil,.24+.005*j,.405-j*.054+s*.011,-.311,.05,.01,.006,.29*s)
  }
 }
 
@@ -153,9 +154,10 @@ function jacket({skin,coat,scarf,bag,id}){
  const trim=id==='neo'?leather:dark
  return part(add=>{
   add(ball,coat,0,.235,0,.252,.296,.183)
-  add(cone,coat,0,.113,0,.263,.361,.196)
-  add(cone,dark,0,-.074,0,.263,.02,.196)
-  round(38,a=>add(box,dark,.257*Math.sin(a),-.045,.193*Math.cos(a),.004,.039,.008,0,0,a))
+  const hem=id==='neo'?-.147:-.074
+  add(cone,coat,0,(.294+hem)/2,0,.277,.294-hem,.202)
+  add(drum,dark,0,hem,0,.277,.024,.202)
+  round(38,a=>add(box,dark,.273*Math.sin(a),hem+.028,.199*Math.cos(a),.005,.039,.008,0,0,a))
   add(drum,skin,0,.536,0,.096,.17,.092)
   add(soft,cream,0,.301,.153,.245,.31,.095)
   add(soft,leather,0,.149,.182,.201,.058,.039)
@@ -180,18 +182,20 @@ function jacket({skin,coat,scarf,bag,id}){
    add(bead,gold,.276*s,.225,-.232,.008,.013,.012)
   }
   add(soft,leather,0,.309,-.313,.402,.163,.082)
+  add(soft,bag,0,.309,-.325,.385,.145,.076)
   add(soft,bag,0,.161,-.323,.316,.154,.102)
   add(soft,new T.Color(bag).multiplyScalar(1.3),0,.193,-.372,.285,.071,.019)
   add(bead,gold,0,.165,-.385,.016,.015,.009)
   for(let i=-5;i<=5;i++)add(box,cream,.023*i,.176,-.382,.012,.003,.003)
   add(soft,leather,0,.294,-.361,.115,.07,.012)
   add(soft,gold,0,.293,-.369,.036,.036,.006,.785)
-  add(drum,0xecc086,0,.419,-.274,.079,.525,.079,Math.PI/2)
+  add(drum,0xf7d396,0,.419,-.274,.079,.525,.079,Math.PI/2)
   for(const s of sides){
-   add(soft,leather,s*.126,.316,-.342,.038,.199,.051)
+   add(soft,leather,s*.126,.316,-.35,.038,.199,.051)
    add(soft,gold,s*.126,.292,-.37,.057,.046,.017)
    add(soft,leather,s*.126,.292,-.38,.034,.027,.005)
-   add(drum,leather,s*.125,.419,-.274,.083,.045,.083,Math.PI/2)
+   add(drum,leather,s*.125,.419,-.274,.083,.033,.083,Math.PI/2)
+   for(let j=0;j<3;j++)add(bead,ink,s*.126,.273-j*.02,-.377,.004,.004,.002)
    for(let j=0;j<3;j++)add(ring,0x985e3a,s*.264,.419,-.274,.018+j*.023,.018+j*.023,.032,0,0,Math.PI/2)
   }
   if(id==='yara'){
@@ -247,6 +251,10 @@ function costume(index){
   add(drum,sock,0,-.137,0,.081,.074,.083)
   add(drum,index===1?look.pants:leather,0,-.132,0,.083,.012,.085)
   add(drum,leather,0,-.212,0,.097,.105,.109)
+  if(index===0){
+   add(drum,0xe5c79a,0,-.137,0,.106,.066,.112)
+   round(15,(a,i)=>add(curl,i%3?0xeed6aa:0xd9b88c,.084*Math.sin(a),-.136,.091*Math.cos(a),.029,.035,.026))
+  }
  })
  return shape
 }

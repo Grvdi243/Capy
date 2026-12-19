@@ -2,6 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {solidSites, porchCorners, bridges, river, terrain, pathDistance, windmill, posts, inClearing, furnishings} from './valley.js'
 import {buildGroves} from './bosquets.js'
+import {leafy,soil} from './pigments.js'
 import {paintTrails} from './sentiers.js'
 import {buildLandmark,paintForecourt} from './architecture.js'
 import {palette} from './palette.js'
@@ -83,7 +84,7 @@ function meadow(scene, random) {
   const ctx=canvas.getContext('2d')
   ctx.translate(1024,1024)
   ctx.scale(2048/size,2048/size)
-  ctx.fillStyle='#92b966'
+  ctx.fillStyle='#a1b950'
   ctx.fillRect(-96,-96,192,192)
   function patch(x,z,r,color){
     const brush=ctx.createRadialGradient(x,z,0,x,z,r)
@@ -109,13 +110,19 @@ function meadow(scene, random) {
     ctx.fillRect(random()*168-84,random()*124-62,random()*.42,.12)
   }
   for(const s of solidSites)patch(s.x,s.z,s.model==='Fountain'?5.5:11,'#4e3426c4')
+  // Ombres diffuses sous l'étal, le pommier, le maraîcher et la barrière.
+  for(const [x,z,r] of [[-.6,28,2.4],[1.22,29.24,2.8],[-1.72,26.44,.85],[-2.4,28.9,1.1],[1.46,26.64,1.1]]){
+   patch(x,z,r,'#522e19b8')
+  }
+  for(let i=-6;i<=6;i++)patch(-2.65+i*.32,20.54+i*.07,.76,'#4c391649')
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
   const land=new T.PlaneGeometry(size,size,224,224).rotateX(-Math.PI/2)
   const attr=land.attributes.position
   for(let i=0;i<attr.count;i++)attr.setY(i,terrain(attr.getX(i),attr.getZ(i)))
   land.computeVertexNormals()
-  const ground=new T.Mesh(land,new T.MeshLambertMaterial({map}))
+  const ground=new T.Mesh(land,new T.MeshLambertMaterial({map,aoMap:soil(),aoMapIntensity:.91}))
   ground.receiveShadow=true
   scene.add(ground)
   const current=brushwork(true)
@@ -404,10 +411,12 @@ export async function buildWorld(scene) {
  animate(0)
  obstacles.push(...posts,...furnishings,...porchCorners)
  const material=new T.MeshLambertMaterial({map:brushwork()})
+ const foliage=new T.MeshLambertMaterial({map:leafy(),color:0xffffff})
+ foliage.color.multiplyScalar(1.38)
  const plain=new T.MeshLambertMaterial()
  const glass=new T.MeshLambertMaterial({transparent:true,opacity:.38,depthWrite:false})
  for(const [geometry,instances] of batches){
-  const surface=geometry.userData.verriere?glass:geometry.attributes.uv?material:plain
+  const surface=geometry.userData.verriere?glass:geometry.userData.feuillage?foliage:geometry.attributes.uv?material:plain
   const mesh=new T.InstancedMesh(geometry,surface,instances.length)
   instances.forEach(([m,c,tree],i)=>{
    mesh.setMatrixAt(i,m)
