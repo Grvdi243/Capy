@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -36,17 +36,25 @@
 <h1 id="title"></h1>
 <p id="info"></p>
 <div id="actions"></div>
-<section id="scene" hidden>
-<div id="actors"></div>
-<p id="caption" aria-live="polite"></p>
-<p id="meaning" hidden></p>
-<button id="translate">Traduire</button>
-<button id="prev">Précédente</button>
-<button id="next" class="primary">Suivante</button>
-<p id="hint" role="status"></p>
-<button id="back">Retour au village</button>
-</section>
 </aside>
 </main>
+<section id="scene" aria-label="Conversation" hidden>
+ <header>
+  <div><strong id="location"></strong> <span id="context"></span></div>
+  <button id="back">Retour au village</button>
+ </header>
+ <div id="actors"></div>
+ <div id="subtitles">
+  <button id="prev" aria-label="Réplique précédente">←</button>
+  <div>
+   <div id="lineInfo"><strong id="speaker"></strong> <span id="counter"></span></div>
+   <p id="caption" aria-live="polite"></p>
+   <p id="meaning" hidden></p>
+   <p id="hint" role="status" hidden></p>
+  </div>
+  <button id="translate" aria-controls="meaning">Traduire</button>
+  <button id="next" class="primary">Suivante</button>
+ </div>
+</section>
 <script type="module" src="./main.js"></script>
 </html>

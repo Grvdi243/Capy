@@ -1,6 +1,8 @@
-﻿import * as T from 'three'
+import * as T from 'three'
 import {placeModel, animalPath} from '../js/models3d.js'
 import {rigAnimal} from '../js/rig.js'
+import {createActors} from './actors.js'
+import {dialogue,stageObstacles} from './conversations.js'
 import {buildWorld} from './world.js'
 import {sites, spawn, floor, walkable} from './valley.js'
 
@@ -19,7 +21,7 @@ async function fullscreen(){
 }
 $('full').onclick=$('landscape').onclick=fullscreen
 
-export async function startVillage({openMap,paused,update}){
+export async function startVillage({enter,paused,update,listening}){
  const canvas=$('view')
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
@@ -41,6 +43,8 @@ export async function startVillage({openMap,paused,update}){
   buildWorld(scene),
   placeModel(animalPath('capybara'),{height:1.24})
  ])
+ const actors=createActors(scene)
+ const collisions=obstacles.concat(stageObstacles)
  const rig=rigAnimal(pet,'capybara')
  pet.traverse(o=>{if(o.isMesh)o.castShadow=true})
  scene.add(pet)
@@ -77,7 +81,7 @@ export async function startVillage({openMap,paused,update}){
  function run(){running=!running;$('run').classList.toggle('active',running)}
  $('run').onclick=run
  $('jump').onclick=hop
- $('enter').onclick=()=>{if(near>=0){reset();openMap(near)}}
+ $('enter').onclick=()=>{if(near>=0){reset();enter(near)}}
  function travel(index){
   const dest=sites[index]
   const [x,z]=dest.door
@@ -87,7 +91,7 @@ export async function startVillage({openMap,paused,update}){
  }
  window.addEventListener('blur',reset)
  window.addEventListener('keydown',e=>{
-  if(paused()||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+  if(paused()||listening()||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.code==='KeyM')$('plan').click()
   if(e.code==='Space'){e.preventDefault();hop()}
   if(e.code==='KeyR')run()
@@ -105,7 +109,7 @@ export async function startVillage({openMap,paused,update}){
    move(e,0,0)
   }
   element.onpointermove=e=>{
-   if(active!==e.pointerId)return
+   if(active!==e.pointerId||listening()||paused())return
    move(e,e.clientX-x,e.clientY-y)
    x=e.clientX;y=e.clientY
   }
@@ -123,7 +127,7 @@ export async function startVillage({openMap,paused,update}){
  let start
  canvas.addEventListener('pointerdown',e=>{start={x:e.clientX,y:e.clientY,id:e.pointerId}})
  canvas.addEventListener('pointerup',e=>{
-  if(start?.id!==e.pointerId||Math.hypot(start.x-e.clientX,start.y-e.clientY)>5)return
+  if(listening()||paused()||start?.id!==e.pointerId||Math.hypot(start.x-e.clientX,start.y-e.clientY)>5)return
   ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera)
   const hit=ray.intersectObject(ground,false)[0]?.point
   if(!hit||!walkable(hit.x,hit.z))return
@@ -139,12 +143,28 @@ export async function startVillage({openMap,paused,update}){
  help.textContent=matchMedia('(pointer:coarse)').matches?'Pouce gauche pour marcher · Glisse à droite pour regarder':'ZQSD / WASD ou flèches · Glisse pour regarder · R pour courir · Espace pour sauter'
  const pressed=(...codes)=>Number(codes.some(c=>keys.has(c)))
  let last=performance.now(),time=0
+ let framed=null,frameAspect
  function frame(now){
   const dt=Math.min(.05,(now-last)/1000)
   last=now
   if(paused()||$('rotate').offsetWidth){reset();return}
   time+=dt
   if(!reduce.matches)animate(time)
+  const conversation=listening()
+  pet.visible=!conversation
+  actors.update(pos,time,reduce.matches,conversation)
+  if(conversation){
+   if(framed!==conversation || camera.aspect!==frameAspect){
+    reset()
+    actors.frame(camera,conversation.buttons)
+    clearSight(pos,camera.position)
+    framed=conversation
+    frameAspect=camera.aspect
+   }
+   renderer.render(scene,camera)
+   return
+  }
+  framed=null
   help.hidden=time>6||Math.abs(sx)+Math.abs(sz)>.03||keys.size>0
   const side=sx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')
   const forward=-sz+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')
@@ -165,7 +185,7 @@ export async function startVillage({openMap,paused,update}){
   // Glisser le long de la berge sans pouvoir couper la rivière.
   if(walkable(pos.x+dx,pos.z))pos.x+=dx
   if(walkable(pos.x,pos.z+dz))pos.z+=dz
-  for(const ob of obstacles){
+  for(const ob of collisions){
    const x=pos.x-ob.x,z=pos.z-ob.z,r=Math.hypot(x,z)
    if(r>0&&r<ob.r){pos.x=ob.x+x*ob.r/r;pos.z=ob.z+z*ob.r/r}
   }
@@ -201,7 +221,10 @@ export async function startVillage({openMap,paused,update}){
   near=sites.findIndex(({door:[x,z]})=>Math.hypot(x-pos.x,z-pos.z)<2.5)
   update(pos,yaw,near)
   $('enter').hidden=near<0
-  if(near>=0&&$('enter').textContent!==sites[near].name)$('enter').textContent=sites[near].name
+  if(near>=0){
+   const label=(dialogue(sites[near])?'Écouter · ':'')+sites[near].name
+   if($('enter').textContent!==label)$('enter').textContent=label
+  }
   renderer.render(scene,camera)
  }
  renderer.setAnimationLoop(frame)

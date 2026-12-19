@@ -1,0 +1,158 @@
+import * as T from 'three'
+import {actors,depth,stages} from './conversations.js'
+import {terrain} from './valley.js'
+
+const ball=new T.SphereGeometry(1,16,12)
+const drum=new T.CylinderGeometry(1,1,1,20)
+const flare=new T.CylinderGeometry(.68,1,1,18)
+const box=new T.BoxGeometry()
+const materials=new Map()
+const ink=0x291822,cream=0xffedc4,gold=0xf9aa33,jade=0x16645e,red=0xc4442b
+
+function group(parent,x=0,y=0,z=0){
+ const g=new T.Group()
+ parent.add(g)
+ g.position.set(x,y,z)
+ return g
+}
+function piece(parent,shape,color,x,y,z,w,h,d){
+ if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.88}))
+ const m=new T.Mesh(shape,materials.get(color))
+ m.position.set(x,y,z)
+ m.scale.set(w,h,d)
+ m.castShadow=true
+ parent.add(m)
+ return m
+}
+
+function character(parent,{who,x}){
+ const junior=who==='mbayo'
+ const skin=junior?0x85432e:0xa55235,cloth=junior?jade:red
+ const root=group(parent,x,0,depth)
+ const facing=junior?1:-1
+ root.rotation.y=.84*facing
+ const torso=group(root,0,.76,0)
+ const head=group(torso,0,.77,0)
+ const eyes=[],arms=[]
+ for(const side of [-1,1]){
+  piece(root,ball,ink,side*.14,.095,.044,.126,.094,.185)
+  piece(root,drum,junior?0x334156:skin,side*.14,.44,0,.107,.63,.11)
+  const arm=group(torso,side*.285,.405,0)
+  arm.rotation.z=.16*side
+  piece(arm,ball,skin,0,-.32,0,.081,.303,.088)
+  piece(arm,ball,skin,0,-.59,.05,.094,.124,.105)
+  piece(arm,ball,cloth,0,-.08,0,.123,.196,.146)
+  piece(arm,drum,cream,0,-.195,0,.108,.036,.122)
+  if(!junior)piece(arm,drum,gold,0,-.48,0,.092,.04,.098)
+  arms.push(arm)
+  piece(head,ball,skin,side*.342,.058,0,.09,.107,.074)
+  if(!junior)piece(head,ball,gold,side*.367,-.03,.04,.045,.055,.046)
+ }
+ piece(root,flare,junior?0x334156:jade,0,junior ? .725 : .56,0,junior ? .18 : .55,junior ? .29 : .406,.266)
+ if(!junior)piece(root,drum,gold,0,.34,0,.398,.042,.267)
+ piece(torso,ball,cloth,0,.238,0,.32,.361,.226)
+ piece(torso,drum,cloth,0,.128,0,.29,.26,.206)
+ piece(torso,drum,junior?cream:gold,0,.045,0,.295,.042,.211)
+ piece(torso,drum,skin,0,.58,0,.134,.24,.135)
+ piece(torso,ball,cream,0,.503,0,.19,.075,.16)
+ for(let i=0;i<3;i++)piece(torso,box,gold,(i-1)*.119,.303,.221-Math.abs(i-1)*.016,.063,.063,.023).rotation.z=.785
+ piece(head,ball,skin,0,.095,0,.371,.36,.346)
+ piece(head,ball,skin,0,.028,.34,.052,.045,.048)
+ piece(head,ball,ink,0,.238,-.078,.404,.337,.367)
+ for(const side of [-1,1]){
+  const eye=group(head,side*.148,.095,.314)
+  eye.rotation.y=.4*side
+  piece(eye,ball,ink,0,0,0,.034,.054,.022)
+  piece(eye,ball,cream,.008,.018,.02,.01,.012,.007)
+  piece(head,ball,ink,side*.152,.196,.293,.074,.018,.02).rotation.z=side*.09
+  piece(head,ball,ink,side*.063,-.052,.309,.031,.011,.014).rotation.z=side*.49
+  eyes.push(eye)
+ }
+ const mouth=piece(head,ball,ink,0,-.061,.312,.074,.014,.017)
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI/5
+  piece(head,ball,ink,.29*Math.cos(a),.362+.035*Math.cos(3*a),.259*Math.sin(a)-.04,.138,.147,.147)
+ }
+ if(!junior){
+  piece(head,ball,gold,0,.502,-.143,.256,.1,.24)
+  piece(head,ball,ink,0,.663,-.179,.327,.258,.304)
+  piece(head,ball,gold,.206,.523,.047,.118,.066,.06).rotation.z=.58
+ }
+ function pose(time,speaking,reduced){
+  const t=time+(junior?0:1.75)
+  const beat=reduced?0:Math.sin(t*3)
+  const talk=speaking&&!reduced
+  torso.position.y=.76+beat*.009
+  head.rotation.x=talk ? .065*Math.sin(t*6) : .022*beat
+  head.rotation.y=facing*(talk?-.14:.07)
+  mouth.scale.y=talk ? .019+.045*Math.abs(Math.sin(t*13)) : .014
+  for(const eye of eyes)eye.scale.y=!reduced&&t%4.8<.12 ? .09 : 1
+  arms[0].rotation.x=-.13-(talk ? .43+.24*beat : 0)
+  arms[1].rotation.x=-.08-(talk ? .78-.2*beat : 0)
+ }
+ return {who,pose,root}
+}
+
+function props(parent){
+ const market=group(parent,0,0,3.98)
+ piece(market,box,0x70412a,0,.414,0,1.04,.81,.65)
+ for(let i=0;i<4;i++)piece(market,box,0x9e5931,0,.195+i*.19,.33,1.12,.165,.04)
+ piece(market,box,0x583625,0,.85,0,1.23,.078,.75)
+ for(let i=-2;i<=2;i++){
+  const fruit=group(market,i*.187,.967,0)
+  fruit.rotation.z=-i*.26
+  fruit.rotation.y=-i*.14
+  piece(fruit,ball,i%2?0xf9b735:0xe9c143,0,0,0,.096,.088,.334)
+  piece(fruit,drum,0x696328,0,.069,-.287,.033,.125,.032).rotation.x=-.44
+ }
+ const cafe=group(parent,0,0,3.98)
+ piece(cafe,drum,ink,0,.406,0,.089,.812,.089)
+ piece(cafe,drum,ink,0,.06,0,.312,.12,.312)
+ piece(cafe,drum,red,0,.802,0,.578,.132,.578)
+ piece(cafe,drum,cream,0,.866,0,.582,.042,.582)
+ for(const side of [-1,1]){
+  piece(cafe,drum,jade,side*.328,.904,.052,.168,.026,.168)
+  piece(cafe,flare,cream,side*.328,.997,.052,.11,.162,.11).rotation.x=Math.PI
+  piece(cafe,drum,0x60271c,side*.328,1.08,.052,.091,.006,.091)
+ }
+ piece(cafe,ball,jade,0,1,-.12,.101,.17,.101)
+ for(let i=-1;i<=1;i++){
+  piece(cafe,drum,0x446338,i*.048,1.21,-.12,.012,.246,.012).rotation.z=-i*.44
+  piece(cafe,ball,i?red:gold,i*.102,1.348-Math.abs(i)*.055,-.12,.067,.072,.062)
+ }
+ return {market,cafe}
+}
+
+// Les trois seuils sont éloignés. Un seul duo suffit pour la scène la plus proche.
+export function createActors(scene){
+ const stage=group(scene)
+ const pair=actors.map(actor=>character(stage,actor))
+ const {market,cafe}=props(stage)
+ let lastSite
+ function update(pos,time,reduced,conversation){
+  const site=conversation?.site??stages.find(({door:[x,z]})=>Math.hypot(pos.x-x,pos.z-z)<18)
+  stage.visible=!!site
+  if(!site)return
+  if(lastSite!==site){
+   stage.position.set(site.x,terrain(site.x,site.z),site.z)
+   stage.rotation.y=site.yaw
+   market.visible=site.model==='Market'
+   cafe.visible=site.model==='Cafe'
+   lastSite=site
+  }
+  for(const actor of pair)actor.pose(time,conversation?.speaking===actor.who,reduced)
+ }
+ function frame(camera,buttons){
+  // Conserver les deux visages dans le cadre, même sur une fenêtre presque carrée.
+  const distance=Math.max(3.8,3.9/camera.aspect)
+  camera.position.copy(stage.localToWorld(new T.Vector3(0,1.57,depth+distance)))
+  camera.lookAt(stage.localToWorld(new T.Vector3(0,1.02,depth)))
+  camera.updateMatrixWorld()
+  for(const {who,root} of pair){
+   const p=root.localToWorld(new T.Vector3(0,.63,0)).project(camera)
+   buttons[who].style.left=(1+p.x)*50+'%'
+   buttons[who].style.top=(1-p.y)*50+'%'
+  }
+ }
+ return {update,frame}
+}

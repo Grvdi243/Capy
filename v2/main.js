@@ -1,13 +1,12 @@
-﻿import {startVillage} from './game.js'
+import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,bearing,itinerary,windmill,square} from './valley.js'
-import {COURSES} from '../js/lessons.js'
+import {actors,cast,dialogue} from './conversations.js'
 import {phraseUrl} from '../js/voice.js'
 
 const $=id=>document.getElementById(id)
-const course=COURSES.lingala
 const panel=document.querySelector('main')
-const audio=new Audio()
-let current=0, lines, index, destination=-1, travel, noticeUntil=0
+let conversation=null, audio=null
+let current=0, destination=-1, travel, noticeUntil=0
 let player=spawn, angle=spawn.yaw
 const discovered=new Set()
 const key='capy.v2.vallee.visites'
@@ -90,11 +89,6 @@ function update(pos,yaw,near){
  if($('bearing').lastElementChild.textContent!==text)$('bearing').lastElementChild.textContent=text
 }
 
-function stop(){
- audio.pause()
- document.querySelectorAll('.actor').forEach(el=>el.classList.remove('speaking'))
-}
-audio.onended=stop
 function action(label,fn,primary=false){
  const b=document.createElement('button')
  b.textContent=label
@@ -103,10 +97,7 @@ function action(label,fn,primary=false){
  $('actions').append(b)
 }
 function visit(i){
- stop()
  current=i
- document.body.classList.remove('listening')
- $('scene').hidden=true
  $('actions').replaceChildren()
  const {name,description,scene,door}=sites[i]
  const visited=discovered.has(i)
@@ -114,10 +105,10 @@ function visit(i){
  $('title').textContent=name
  const route=itinerary(player.x,player.z,sites[i])
  $('route').setAttribute('points',path(route.points))
- const dist=Math.round(Math.hypot(player.x-door[0],player.z-door[1]))
+ const dist=Math.hypot(player.x-door[0],player.z-door[1])
  $('info').textContent=description+' '+(visited?'Déjà visité.':'À découvrir à pied.')+
-  (dist>2?' Environ '+Math.round(route.length)+' m par les sentiers.':'')
- if(dist>2){
+  (dist>=2.5?' Environ '+Math.round(route.length)+' m par les sentiers.':'')
+ if(dist>=2.5){
   action(destination===i?'Retirer le repère':'Indiquer la direction',()=>{
    destination=destination===i?-1:i
    closeMap()
@@ -128,71 +119,125 @@ function visit(i){
    closeMap()
   })
  }
- if(visited&&dist<=2){
-  const lesson=course.lessons.find(l=>l.id===scene)
-  if(lesson?.verified&&lesson.scene?.verified)action('Écouter la conversation',()=>{
-   lines=lesson.scene.lines
-   $('info').textContent=lesson.scene.where
-   $('actions').replaceChildren()
-   $('scene').hidden=false
-   document.body.classList.add('listening')
-   show(0)
-  },true)
+ if(visited&&dist<2.5){
+  if(dialogue(sites[i]))action('Écouter la conversation',()=>enter(i),true)
   action('Continuer à explorer',closeMap)
  }
 }
+
+function enter(i){
+ const site=sites[i],scene=dialogue(site)
+ if(!scene)return openMap(i)
+ current=i
+ panel.hidden=true
+ $('world').inert=true
+ $('scene').hidden=false
+ document.body.classList.add('listening')
+ $('location').textContent=site.name
+ $('context').textContent=scene.where
+ $('actors').replaceChildren()
+ const buttons={}
+ for(const {who} of actors){
+  const button=document.createElement('button')
+  button.onclick=()=>{
+   if(conversation.lines[conversation.index].who!==who)show(conversation.index+1)
+   play()
+  }
+  $('actors').append(button)
+  buttons[who]=button
+ }
+ conversation={site,lines:scene.lines,index:0,buttons,speaking:null}
+ show(0)
+}
+function updateButtons(){
+ const {lines,index,buttons}=conversation
+ for(const [who,b] of Object.entries(buttons)){
+  const reply=conversation.heard&&!audio&&who!==lines[index].who&&who===lines[index+1]?.who
+  b.disabled=who!==lines[index].who&&!reply
+  b.textContent=(b.disabled?'':audio?'■  ':'▶  ')+cast[who]
+  b.setAttribute('aria-label',(b.disabled?'':reply?'Écouter la réponse de ':audio?'Arrêter ':'Écouter ')+cast[who])
+  b.classList.toggle('reply',reply)
+  b.classList.toggle('speaking',conversation.speaking===who)
+ }
+}
+function stop(){
+ if(!audio)return
+ audio.pause()
+ audio=null
+ conversation.speaking=null
+ updateButtons()
+}
+function play(){
+ if(audio)return stop()
+ const {lines,index}=conversation
+ const {t,who}=lines[index]
+ const clip=new Audio(import.meta.env.BASE_URL+phraseUrl('lingala',t,who))
+ audio=clip
+ $('hint').hidden=true
+ updateButtons()
+ // Un ancien chargement peut aboutir après le passage à la réplique suivante.
+ clip.onplaying=()=>{
+  if(audio!==clip)return
+  conversation.speaking=who
+  updateButtons()
+ }
+ clip.onwaiting=()=>{
+  if(audio!==clip)return
+  conversation.speaking=null
+  updateButtons()
+ }
+ clip.onpause=clip.onended=()=>{
+  if(audio!==clip)return
+  if(clip.ended)conversation.heard=true
+  stop()
+ }
+ clip.onerror=()=>{
+  if(audio!==clip)return
+  stop()
+  $('hint').textContent='Audio indisponible. Tu peux lire le sous-titre.'
+  $('hint').hidden=false
+ }
+ clip.play().catch(clip.onerror)
+}
 function show(n){
  stop()
- index=n
+ const {lines,buttons}=conversation
+ conversation.index=n
+ conversation.heard=false
  const line=lines[n]
- $('actors').dataset.site=current
- $('actors').innerHTML=Object.entries(course.cast).map(([who,name],i)=>`
- <div class="actor" id="${who}">
- <svg viewBox="0 0 120 130" aria-hidden="true">
- <g transform="${i?'translate(120 0) scale(-1 1)':''}">
- <path d="M18 127v-23q0-38 38-38t38 38v23Z" fill="${i?'#bf563b':'#306e67'}"/>
- <circle cx="51" cy="42" r="36" fill="#34251f"/>
- ${i?'<circle cx="28" cy="20" r="19" fill="#34251f"/>':''}
- <rect x="31" y="25" width="60" height="60" rx="23" fill="${i?'#a9613d':'#87482f'}"/>
- <path d="M25 51Q65 44 66 20L40 15Z" fill="#34251f"/>
- <circle cx="61" cy="50" r="2"/><circle cx="81" cy="50" r="2"/>
- <path d="M66 65q7 6 14-1" fill="none"/>
- </g></svg>
- <button>${line.who===who?'▶ ':''}${name}</button></div>`).join('')
- for(const who of Object.keys(course.cast)){
-  const b=$(who).querySelector('button')
-  b.disabled=who!==line.who
-  $(who).querySelector('svg').onclick=()=>b.click()
-  b.onclick=()=>{
-   if(!audio.paused){stop();return}
-   audio.src=import.meta.env.BASE_URL+phraseUrl('lingala',line.t,who)
-   $(who).classList.add('speaking')
-   audio.play().catch(e=>{
-    if(e.name!=='AbortError'){stop();$('hint').textContent='Audio indisponible. Le sous-titre reste accessible.'}
-   })
-  }
- }
+ updateButtons()
+ $('speaker').textContent=cast[line.who]
+ $('counter').textContent=(n+1)+' / '+lines.length
  $('caption').textContent=line.t
  $('meaning').hidden=true
  $('meaning').textContent=line.tr
  $('translate').textContent='Traduire'
- $('hint').textContent=`${n+1} / ${lines.length} · Touche ${course.cast[line.who]} pour écouter ou arrêter.`
+ $('hint').hidden=true
  $('prev').disabled=n===0
  $('next').textContent=n===lines.length-1?'Terminer':'Suivante'
+ buttons[line.who].focus({preventScroll:true})
+}
+function leave(){
+ stop()
+ conversation=null
+ $('scene').hidden=true
+ document.body.classList.remove('listening')
+ $('world').inert=false
+ $('enter').focus({preventScroll:true})
 }
 $('translate').onclick=()=>{
  $('meaning').hidden=!$('meaning').hidden
  $('translate').textContent=$('meaning').hidden?'Traduire':'Masquer'
 }
-$('prev').onclick=()=>show(index-1)
-$('next').onclick=()=>index+1===lines.length?visit(current):show(index+1)
-$('back').onclick=()=>visit(current)
+$('prev').onclick=()=>show(conversation.index-1)
+$('next').onclick=()=>conversation.index+1===conversation.lines.length?leave():show(conversation.index+1)
+$('back').onclick=leave
+window.addEventListener('resize',()=>{if($('rotate').offsetWidth)stop()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 
 function closeMap(){
- stop()
  $('world').inert=false
  panel.hidden=true
- document.body.classList.remove('listening')
 }
 function openMap(i){
  $('world').inert=true
@@ -203,8 +248,8 @@ function openMap(i){
 $('plan').onclick=()=>openMap(destination<0?current:destination)
 $('bearing').onclick=()=>openMap(destination)
 $('closeMap').onclick=closeMap
-window.addEventListener('keydown',e=>{if(e.key==='Escape')closeMap()})
-startVillage({openMap,paused:()=>!panel.hidden,update}).then(fn=>{travel=fn}).catch(error=>{
+window.addEventListener('keydown',e=>{if(e.key==='Escape')conversation?leave():closeMap()})
+startVillage({enter,listening:()=>conversation,paused:()=>!panel.hidden,update}).then(fn=>{travel=fn}).catch(error=>{
  console.error(error)
  $('help').textContent='Impossible de charger la vallée. Vérifie WebGL puis recharge la page.'
 })

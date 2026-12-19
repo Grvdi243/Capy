@@ -17,10 +17,13 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les trois dial
 - `square.js` crée la mosaïque, la pergola et les trois cerfs-volants. Leur mouvement suit la boucle de la vallée et respecte le mouvement réduit. Conserver les tirages de la végétation masquée pour laisser intact le reste de la vallée.
 - `world.js` dessine le sol, l’eau, les bâtiments et les bosquets. Le moulin et la fontaine s’animent si le mouvement réduit est désactivé.
 - `game.js` pilote les gestes, la caméra, l’animal et les collisions. `main.js` gère les découvertes, la carte et les démonstrations audio.
+- `conversations.js` associe les scènes relues aux seuils de la treille, des halles et des terrasses. `actors.js` place Junior et Merveille dans le repère de la façade la plus proche à moins de 18 m. Garder les personnages, l’étal et la table à distance du sentier. Les démos utilisent les voix en lingala et les traductions françaises existantes.
+- À moins de 2,5 m du seuil, « Écouter » ou la touche E ouvre un plan rapproché dans la même scène 3D. La marche est suspendue. Le bouton de chaque voix est positionné par projection 3D. Le geste et la bouche du locuteur suivent la lecture, sauf en mouvement réduit. Après une réplique, toucher l’autre personnage permet d’entendre la réponse. Aucune lecture automatique.
 - Les modules existants de `js/`, le GLB de `design/`, le modèle du capybara et les voix de `public/` sont lus sans modification. Pour les remplacer, créer des ressources propres à la V2.
 
 ## Vérification depuis la racine
 
 - `npm run dev` puis `http://localhost:5173/Capy/v2/`. Tester le tactile en 664 × 320 et 844 × 390, l’invite de rotation en 320 × 664, la traversée des deux ponts, le suivi de caméra entre les arbres et les retours rapides.
 - `node --test v2/valley.test.mjs` pour les chemins, les collisions et la boussole. `npm test` pour les tests existants.
+- Vérifier les trois cadrages en paysage, la traduction, le changement de voix, les sous-titres sans audio et l’arrêt en portrait. « Terminer », « Retour au village » et Échap doivent rendre la vue à la troisième personne au même endroit.
 - `npm run build -- --config v2/vite.config.js` compile la V2 dans `v2/dist/` pour le chemin `/Capy/v2/`. Le dossier de sortie de la V1 reste séparé. Le build V2 inclut uniquement les ressources publiques nécessaires.

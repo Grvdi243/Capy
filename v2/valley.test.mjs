@@ -1,8 +1,10 @@
-﻿import {test} from 'node:test'
+import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {bearing, bridges, floor, furnishings, itinerary, pathDistance, posts, river, sites, solidSites, spawn, square, terrain, trails, walkable, windmill} from './valley.js'
 
-const obstacles=[...solidSites,windmill,...posts,...furnishings]
+import {actors,cast,dialogue,stageObstacles,stages} from './conversations.js'
+
+const obstacles=[...stageObstacles,...solidSites,windmill,...posts,...furnishings]
 
 test('le réseau relie le départ à toutes les portes sans entrer dans un obstacle', () => {
   const edges = new Map()
@@ -111,5 +113,15 @@ test('les poteaux restent sur les bas-côtés et indiquent des lieux différents
     assert.ok(pathDistance(post.x,post.z)>1.65+post.r)
     assert.equal(new Set(post.boards.map(b=>b.name)).size,post.boards.length)
     assert.ok(post.boards.every(b=>Number.isFinite(b.yaw)))
+  }
+})
+
+test('les conversations sont relues et chaque voix a un personnage sur place',()=>{
+  assert.deepEqual(stages.map(s=>s.model),['Porch','Market','Cafe'])
+  for(const site of stages){
+    const {where,lines}=dialogue(site)
+    assert.ok(where && lines.length)
+    assert.deepEqual(new Set(lines.map(l=>l.who)),new Set(actors.map(a=>a.who)))
+    for(const line of lines)assert.ok(cast[line.who] && line.t && line.tr)
   }
 })
