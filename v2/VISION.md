@@ -6,6 +6,25 @@ Quelques semaines plus tard, c’est toi qui sais expliquer à un ami comment ar
 
 **C’est ce passage de nouvel arrivant à habitant que Capy veut faire vivre.** Tu reviens pour savoir ce qui est arrivé à une voisine, retrouver ton compagnon ou finir de décorer ta maison. Au fil de ces journées, tu comprends et tu sais dire de plus en plus de choses dans la langue du village.
 
+## Un monde ouvert avec une histoire principale qui te guide
+
+**Tu choisis où te promener et quand reprendre l’histoire. La quête principale te donne toujours un prochain objectif et t’apprend à l’atteindre.** Chaque étape s’appuie sur ce que tu sais déjà faire. Avant de te demander de mener un échange complet, le jeu te donne l’occasion d’en découvrir et d’en essayer les différentes parties.
+
+Des quêtes secondaires apparaissent de temps en temps, au gré de tes rencontres. Elles te font découvrir une autre facette d’un habitant et réutiliser tes acquis dans une situation différente. Tu peux les remettre à plus tard. Tout ce qui est indispensable pour continuer s’apprend aussi dans l’histoire principale.
+
+### Exemple de premier chapitre pour un débutant — Le pique-nique de bienvenue
+
+| Étape de l’histoire principale | Ce que tu apprends | Ce que tu réutilises |
+| --- | --- | --- |
+| 1. Une voisine t’accueille au pont. | Saluer et dire ton prénom. | Tu essaies les mots qu’elle vient d’employer. |
+| 2. Elle t’invite à un pique-nique et te présente un voisin. | Demander le nom d’un objet en le montrant. | Tu salues le voisin et tu te présentes avant de lui parler du panier. |
+| 3. Vous préparez le panier ensemble. | Comprendre « un » et « deux » et préciser une quantité. | Tu reconnais les objets qu’il vient de nommer. |
+| 4. Il manque de l’eau. La voisine te montre comment passer commande, puis c’est ton tour à la boutique. | Demander poliment ce qu’il te faut. | Tu salues la commerçante et tu précises l’objet et la quantité. |
+
+Après la troisième étape, tu peux croiser un enfant qui prépare une surprise pour sa sœur. Il lui manque deux rubans pour son cerf-volant. Si tu l’aides, tu retrouves les quantités dans une autre petite histoire. Si tu passes ton chemin, tu sais déjà quoi faire pour le pique-nique.
+
+Si tu visites la boutique dès ton arrivée, tu peux déjà saluer la commerçante et écouter les clients. La commande du pique-nique viendra quand tu auras les bases pour la passer. Si tu hésites encore sur les quantités, la voisine peut ressortir le panier et te les montrer avant que tu réessaies. Si tu les maîtrises dès ton arrivée, le même chapitre peut te confier une demande plus précise.
+
 ## Ce que tu apprends aujourd’hui te sert dans le village
 
 **Dans Capy, tu te sers de la langue pour agir.** Une phrase entendue dans une conversation ou travaillée pendant un exercice te sert ensuite à acheter quelque chose, à aider un voisin ou à donner un indice à un ami. Ce que tu dis change la suite de la scène.
@@ -28,7 +47,7 @@ La réaction de la commerçante te permet de comprendre ce que tu as réussi à 
 
 À l’inscription, tu choisis la langue que tu veux apprendre et tu indiques ce que tu sais déjà faire. Un petit test aide à situer ton point de départ. Le village t’accueille à ce niveau, y compris si tu parles déjà un peu la langue.
 
-Ton niveau de langue, ton avancée dans l’histoire et les pièces que tu possèdes évoluent séparément. Même si tu parles couramment, tu viens d’arriver. Tu as encore tous les habitants à rencontrer et le début du récit à découvrir.
+Ton niveau de langue détermine la difficulté des échanges. L’histoire principale détermine dans quel ordre tu rencontres les situations qui te font progresser. Même si tu parles couramment, tu viens d’arriver. Tu as encore tous les habitants à rencontrer et le début du récit à découvrir. Les pièces que tu possèdes ne mesurent pas ton niveau.
 
 Les habitants, commerçants compris, adaptent leur façon de te parler au fil de tes progrès. Pour une même demande, la personne en face de toi peut montrer un objet et le nommer, te poser une question courte ou te raconter pourquoi elle en a besoin. Elle garde sa personnalité et son histoire. Ce qui évolue, c’est ce que vous arrivez à vous dire.
 
@@ -79,11 +98,12 @@ La manière de se retrouver, de vivre une quête ensemble et de faire cohabiter 
 
 ## Pour guider la suite du projet
 
-Avant d’ajouter une activité, se poser quatre questions.
+Avant d’ajouter une activité, se poser cinq questions.
 
 1. Pourquoi le personnage aurait-il envie de faire ça aujourd’hui ?
-2. Qu’est-ce que le joueur pourra comprendre ou dire plus facilement après l’avoir fait ?
-3. Dans quelle autre situation pourra-t-il réutiliser ce qu’il vient d’apprendre, et comment verra-t-il qu’on l’a compris ?
-4. S’il se trompe, qu’est-ce qui lui donnera envie de réessayer tranquillement ?
+2. De quels acquis a-t-il besoin, et où a-t-il pu les travailler même s’il a laissé de côté toutes les quêtes secondaires ?
+3. Qu’est-ce que le joueur pourra comprendre ou dire plus facilement après l’avoir fait ?
+4. Dans quelle autre situation pourra-t-il réutiliser ce qu’il vient d’apprendre, et comment verra-t-il qu’on l’a compris ?
+5. S’il se trompe, qu’est-ce qui lui donnera envie de réessayer tranquillement ?
 
 Le rôle précis des bâtiments, le lien entre leçons à débloquer et quêtes, le suivi du niveau, l’équilibre des besoins et des pièces, les modalités d’adoption et le jeu à deux restent à définir. Les langues de démonstration ne fixent ni le décor ni les langues que Capy pourra proposer.
