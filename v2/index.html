@@ -78,12 +78,28 @@
   <div id="bookActions">
    <button id="follow" class="primary">Suivre la quête</button>
    <button id="resume">Reprendre</button>
+   <button id="openReport">Journal de test</button>
    <button id="changeLook">Changer de personnage</button>
    <button id="readIntro">Relire le prologue</button>
    <button id="readEnding" hidden>Relire la fin</button>
    <button id="readChime" hidden>Relire l’épilogue</button>
    <button id="adjust">Afficher les indices</button>
   </div>
+ </div>
+ <div class="paper" id="report" hidden>
+  <header><h2 id="reportTitle">Journal de test</h2><button id="reportBack">Retour</button></header>
+  <p>Les dates, étapes, erreurs et aides restent sur cet appareil. Tes réponses ne sont pas enregistrées.</p>
+  <textarea readonly spellcheck="false" id="reportText" aria-label="Aperçu du journal"></textarea>
+  <footer>
+   <label>Numéro facultatif
+    <select id="testerNumber">
+     <option value="">Aucun</option>
+     <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+    </select>
+   </label>
+   <button id="copyReport" class="primary">Copier le journal</button>
+  </footer>
+  <p id="reportStatus" role="status"></p>
  </div>
  <div class="paper" id="practice" hidden aria-labelledby="practiceGoal">
   <header>

@@ -32,7 +32,7 @@ export function pages(chapter,ending){
  }
 }
 
-export function createStory(close,currentLook){
+export function createStory(close,currentLook,log){
  const $=id=>document.getElementById(id)
  const audio=new Audio()
  let sequence=null,index=0,chapter
@@ -54,6 +54,7 @@ export function createStory(close,currentLook){
  function show(play){
   stop()
   const [title,line]=sequence[index]
+  log.reach('scene.'+line.id)
   $('storyTitle').textContent=title
   $('storyCount').textContent=(chapter==='intro'?'Prologue':chapter==='ending'?'Fin du chapitre':'Mon carnet')+
    (sequence.length>1?'  ·  '+(index+1)+' / '+sequence.length:'')

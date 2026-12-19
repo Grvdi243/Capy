@@ -2,6 +2,7 @@ import {steps,looks,saveKey,restore,proceed,followBell,finishChapter,endings,mem
 import {chapterStep,drawSituations,mix,optionFor,situationFor} from './situations.js'
 import {meetingAt,waterJournal,greeting,waterAnswer,helpLina} from './lina.js'
 import {lines as es} from './es.js'
+import {initPlaytest} from './playtest.js'
 import {createHelp} from './help.js'
 import {createStory} from './story.js'
 import {forLook} from './characters.js'
@@ -14,6 +15,7 @@ import {store,clipPath,shopAnswer,balance,chairPrice,chairOffer,buyChair} from '
 
 const $=id=>document.getElementById(id)
 const panel=document.querySelector('main')
+const log=initPlaytest()
 let conversation=null, audio=null
 let current=0, destination=-1, travel, noticeUntil=0
 let player=spawn, angle=spawn.yaw
@@ -52,7 +54,7 @@ const story=createStory((chapter,complete)=>{
  }
  if(chapter==='ending'&&!progress.bell)guide()
  if(complete)continueBell(chapter)
-},()=>progress.look)
+},()=>progress.look,log)
 function tell(chapter,play=true){
  if(conversation)leave()
  if(!panel.hidden)closeMap()
@@ -113,6 +115,9 @@ function guideCourse(){
  noticeUntil=performance.now()+5000
 }
 function recordCourse(next){
+ const previous=course(progress)
+ if(previous.field&&course(next).done.includes(previous.field.answer.id))
+  log.reach(previous.field.answer.id+'.applied')
  progress=next
  save()
  journal()
@@ -128,7 +133,7 @@ function applyLesson(turn,id){
 const practice=createPractice(()=>progress,recordCourse,()=>{
  $('exit').click()
  guideCourse()
-},()=>enter(schoolIndex,true,'alma',true,true))
+},()=>enter(schoolIndex,true,'alma',true,true),log)
 $('revise').onclick=()=>{
  closeBook()
  if(course(progress).task)guideCourse()
@@ -521,7 +526,7 @@ function advance(answer){
  const {stage}=progress
  const next=proceed(stage,conversation.site.model,answer,progress)
  if(stage===next){
-  return retry({hello:es.greetHint,market:es.ownerHint}[stage])
+  return retry()
  }
  const updated=practiceInVillage(progress,conversation.site.model,stage,answer)
  if(updated!==progress)conversation.credit='Leçon '+(course(progress).index+1)+' pratiquée'
@@ -620,6 +625,8 @@ function confirmChair(){
 // Relancer l’écoute sans changer la réponse attendue ni les souvenirs.
 function retry(again){
  const original=conversation.prompt
+ again??={hello:es.greetHint,market:es.ownerHint,ownBasket:es.ownerHint}[original.id]
+ log.reach('scene.'+original.id,true)
  const line=again&&conversation.lines[0]?.id!==again.id?{...again,who:original.who}:original
  conversation.lines=[line]
  $('utterance').textContent=line.t
@@ -670,6 +677,7 @@ function exchange(mode='quest'){
  // Le vendeur et Lina partagent le squelette des personnages de la vallée.
  const line={...step.line,who:shop?'mbayo':site===square?'abi':step.line?.who}
  conversation.prompt=line
+ log.reach('scene.'+line.id)
  conversation.lines=step.line?[line]:[]
  conversation.index=0
  const collecting=conversation.forLina&&conversation.shop==='water'
@@ -810,7 +818,7 @@ $('written').onsubmit=e=>{
   const choice=conversation.lesson?classroom[conversation.lesson].options.find(o=>normalize(o.t)===normalize(value)):
    conversation.shop?shopAnswer(conversation.shop,value):waterAnswer(conversation.waterTurn,value,progress)
   if(choice)say(choice,()=>respond(choice))
-  else{help.unlock();$('feedback').textContent='Essaie en espagnol ou consulte les choix.'}
+  else{log.reach('scene.'+conversation.prompt.id,true);help.unlock();$('feedback').textContent='Essaie en espagnol ou consulte les choix.'}
   return
  }
  const answer=recognizedText(progress.stage,$('answer').value,progress)
@@ -830,6 +838,7 @@ function show(n){
  const {lines,buttons}=conversation
  conversation.index=n
  const line=lines[n]
+ log.reach('scene.'+line.id)
  updateButtons()
  $('speaker').textContent=cast[line.who]
  $('counter').textContent=(n+1)+' / '+lines.length
@@ -896,6 +905,7 @@ window.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return
  if(!$('written').hidden)setWriting(false)
  else if(conversation)leave()
+ else if(!$('report').hidden)$('reportBack').click()
  else if(!$('practice').hidden)practice.close()
  else if(!$('book').hidden)closeBook()
  else if($('world').classList.contains('indoor'))$('exit').click()

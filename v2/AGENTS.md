@@ -65,6 +65,11 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les attributio
 - `help.js` porte les gloses par identifiant de réplique et l’aide C2 dans les dialogues, l’écoute en classe et la voix espagnole de l’épilogue. Le texte est visible dès le début. Une réécoute, un mot consulté ou une erreur ouvre la traduction pour l’écoute courante. Après reformulation, « Question initiale » reprend la réplique de départ.
 - La clé locale `capy.v2.aide` garde le maximum par identifiant, 1 pour la réécoute, 2 pour la lecture explicite d’un indice, 3 pour le sens d’un mot, 4 pour la traduction complète. Ne pas assimiler l’affichage automatique du texte à une lecture volontaire. Vérifier la réinitialisation de la traduction au changement de réplique et les mots au clavier.
 
+## Essai à cinq
+
+- `playtest.js` consigne uniquement les jours civils d’ouverture et les compteurs d’erreurs des étapes connues dans `capy.v2.essai`. Une reprise de l’onglet compte comme ouverture le jour local de la reprise. Le lendemain est la date qui suit la première ouverture observée. Ne compter ni les refus volontaires, ni les réécoutes, ni les demandes de traduction comme des erreurs.
+- « Carnet → Journal de test » affiche un aperçu, les niveaux d’aide et des extraits fixes du manuscrit espagnol. Le numéro facultatif de 1 à 5 sert uniquement à l’export. La copie est volontaire, avec sélection manuelle de secours en HTTP. Aucune saisie, aucun nom réel, aucun envoi réseau du journal. Un profil de navigateur et une même adresse par personne pendant le test.
+
 ## Vérification depuis la racine
 
 - `npm run dev` puis `http://localhost:5173/Capy/v2/`. Tester le tactile en 664 × 320 et 844 × 390, l’invite de rotation en 320 × 664, la traversée des deux ponts, le suivi de caméra entre les arbres et les retours rapides.

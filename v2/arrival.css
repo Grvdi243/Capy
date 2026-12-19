@@ -185,3 +185,20 @@
  #book #lessonNote:has(#lessonHelp:not([hidden])) #practiceGoal{font-size:18px}
  #book #lessonNote:has(#lessonHelp:not([hidden])) #lessonTip{font-size:16px;margin-bottom:6px}
 }
+
+#book #report{width:min(650px,92vw);padding:18px 22px}
+#report header,#report footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#report:before,#reportStatus:empty{display:none}
+#report p{margin:6px 0 10px}
+#reportText{width:100%;height:clamp(74px,34dvh,310px);resize:none;user-select:text;touch-action:pan-y;
+ font:14px/1.5 system-ui;color:#322a21;background:#fffdf6;padding:8px 11px;border:1px solid #956647;border-radius:12px}
+#report select{font:inherit;color:inherit;background:#ffe6a4;padding:6px;border-radius:8px;margin-left:4px}
+#reportStatus{color:#175548;font-weight:600}
+@media(max-height:460px){
+ #book #report{padding:8px 16px}
+ #report p{font-size:13px;margin:2px 0 5px}
+ #report label{font-size:14px}
+ #book #report h2{font-size:23px}
+ #book #report button{margin:2px 0}
+ #reportText{height:30dvh}
+}

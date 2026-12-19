@@ -17,7 +17,7 @@ function button(label,action,detail){
  return b
 }
 
-export function createPractice(progress,save,exit,talk){
+export function createPractice(progress,save,exit,talk,log){
  const $=id=>document.getElementById(id)
  const audio=new Audio()
  const help=createHelp($('lessonTranslate'),text=>{
@@ -109,6 +109,8 @@ export function createPractice(progress,save,exit,talk){
   const answer=avatar(unit.answer)
   const current=course(progress())
   const review=current.index!==i||current.step!==step
+  const key=unit.answer.id+'.'+step
+  log.reach(key)
   $('practicePlace').textContent=(review?'Révision':'Leçon')+' '+(i+1)+' · '+title
   options.className='phrases'
   function advance(value,nextStep){
@@ -128,6 +130,7 @@ export function createPractice(progress,save,exit,talk){
       for(const other of options.children)other.disabled=other!==b
       onward('Découvrir la suite',()=>advance(option.id,'discover'))
      }else{
+      log.reach(key,true)
       b.disabled=true
       result.textContent='Cette phrase signifie « '+option.fr+' ». Essaie encore.'
      }
@@ -151,6 +154,7 @@ export function createPractice(progress,save,exit,talk){
    for(const meaning of shuffled(unit.meanings)){
     const b=button(meaning,()=>{
      if(meaning===unit.meanings[0])return advance(meaning,'build')
+     log.reach(key,true)
      b.disabled=true
      help.unlock()
      result.textContent='Écoute encore. Un mot souligné peut t’aider.'
@@ -200,6 +204,7 @@ export function createPractice(progress,save,exit,talk){
   onward('Vérifier',()=>{
    const value=Array.from(line.children,b=>b.textContent).join(' ')
    if(value===unit.answer.t)return done(value)
+   log.reach(unit.answer.id+'.build',true)
    result.textContent='Essaie encore. '+unit.tip
    bank.append(...line.children)
    next.disabled=true
