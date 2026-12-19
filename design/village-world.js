@@ -1,7 +1,50 @@
 ﻿import * as T from 'three'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+
+// Une seule texture pour les pavés. Le décalage d'un rang sur deux évite les joints continus.
+function plaza(){
+ const surface=document.createElement('canvas')
+ surface.width=surface.height=1024
+ const ctx=surface.getContext('2d')
+ ctx.translate(512,512)
+ ctx.fillStyle='#b29573'
+ ctx.fillRect(-512,-512,1024,1024)
+ const stones=['#e1c79f','#e3c9a5','#edd5ad','#d5ba95','#e6cda7']
+ for(let row=4;row<20;row++){
+  const radius=row*25.6
+  const count=Math.floor(2*Math.PI*radius/46)
+  const span=2*Math.PI/count
+  for(let k=0;k<count;k++){
+   const a=(k+.5*(row%2))*span
+   const gap=.72/radius
+   ctx.beginPath()
+   ctx.arc(0,0,radius+25,a+gap,a+span-gap)
+   ctx.arc(0,0,radius+.6,a+span-gap,a+gap,true)
+   ctx.closePath()
+   ctx.fillStyle=row===6||row===19?'#b89672':stones[(k*13+row*7+k*row)%stones.length]
+   ctx.fill()
+   ctx.strokeStyle='#ffecd080'
+   ctx.stroke()
+  }
+ }
+ const shadow=ctx.createRadialGradient(0,0,110,0,0,160)
+ shadow.addColorStop(0,'#452e2288')
+ shadow.addColorStop(1,'#452e2200')
+ ctx.fillStyle=shadow
+ ctx.fillRect(-160,-160,320,320)
+ const map=new T.CanvasTexture(surface)
+ map.colorSpace=T.SRGBColorSpace
+ const disk=new T.Mesh(new T.CircleGeometry(8,96),new T.MeshLambertMaterial({map}))
+ disk.rotation.x=-Math.PI/2
+ disk.position.y=.024
+ disk.receiveShadow=true
+ return disk
+}
 
 // Coordonnées du plan converties en mètres, façades tournées vers la place.
-export function buildWorld(scene,sites){
+export async function buildWorld(scene,sites){
+ const {scene:models}=await new GLTFLoader().loadAsync(new URL('./village.glb',import.meta.url).href)
+ const buildings=['Home','Porch','Market','Shop','Cafe','School']
  const stops=[], obstacles=[]
  const box=new T.BoxGeometry(), round=new T.CylinderGeometry(.5,.5,1,24)
  const leaf=new T.IcosahedronGeometry(.5,0), pine=new T.ConeGeometry(.5,1,7)
@@ -28,74 +71,55 @@ export function buildWorld(scene,sites){
   ctx.font='bold 62px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff4d8';ctx.fillText(name,256,84,465)
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
   const sign=new T.Mesh(new T.PlaneGeometry(3,.75),new T.MeshBasicMaterial({map}))
-  sign.position.set(0,2.95,2.64);sign.applyMatrix4(parent);scene.add(sign)
+  sign.position.set(0,3.126,2.68);sign.applyMatrix4(parent);scene.add(sign)
  }
- function cottage(name,roof,i){
-  block(0,1.8,0,6,3.6,4.8,0xffe6b7,0,true)
-  block(0,.22,0,6.12,.44,4.91,0xb99878)
-  block(0,1.25,2.45,1.44,2.5,.18,timber,0,true)
-  block(0,1.22,2.56,1.16,2.36,.1,roof,0,true)
-  add(leaf,.4,1.16,2.7,.16,.16,.16,0xffcf57)
-  for(const s of [-1,1]){
-   block(s*2.9,1.85,2.43,.2,3.7,.18,timber)
-   block(s*1.72,4.36,0,3.95,.28,5.7,roof,-s*.48,true)
-   for(let j=0;j<5;j++)block(s*(.36+j*.68),5.24-j*.35,0,.08,.08,5.69,timber)
-   block(s*1.98,1.66,2.46,1.36,1.6,.18,timber,0,true)
-   for(const v of [-1,1])for(const u of [-1,1])
-    block(s*1.98+v*.29,1.66+u*.36,2.565,.49,.61,.06,0x84b9b6)
-   block(s*1.98,.83,2.73,1.56,.36,.48,timber,0,true)
-   for(let k=-2;k<=2;k++)add(leaf,s*1.98+k*.29,1.08,2.78,.42,.42,.39,k%2?0xe3664e:0x719650)
-  }
-  for(let k=0;k<15;k++)block(0,3.63+k*.1,0,6-k*.385,.11,4.82,0xffdfaa)
-  for(const s of [-1,1]){
-   block(s*1.52,4.33,2.52,3.49,.12,.19,timber,-s*.48)
-   block(s*.47,1.27,2.619,.025,2.15,.016,timber)
-  }
-  if(i===1||i===5){
-   block(0,4.15,2.47,.72,.72,.15,timber,Math.PI/4,true)
-   block(0,4.15,2.56,.52,.52,.06,0x85bcbc,Math.PI/4)
-  }
-  block(0,3.52,2.47,6.27,.17,.22,timber)
-  block(1.95,4.68,-1,.76,2,.8,0xb87050,0,true)
-  block(1.95,5.7,-1,.9,.18,.94,timber)
-  if([2,3,4].includes(i)){
-   for(let k=-5;k<=5;k++){
-    const c=k%2?roof:0xfff2d5
-    block(k*.56,2.53,3.1,.56,.12,1.32,c)
-    block(k*.56,2.39,3.74,.56,.31,.12,c,0,true)
-   }
-  }
-  label(name)
+ const painted=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ const contour=new T.LineBasicMaterial({color:ink,transparent:true,opacity:.46})
+ function place(name,x,z,yaw){
+  const mesh=models.getObjectByName(name)
+  mesh.position.set(x,0,z)
+  mesh.rotation.y=yaw
+  mesh.material=painted
+  mesh.castShadow=mesh.receiveShadow=true
+  mesh.add(new T.LineSegments(new T.EdgesGeometry(mesh.geometry,52),contour))
+  scene.add(mesh)
  }
  add(round,0,-.17,0,110,.32,110,0x96bf68)
- add(round,0,.002,0,16,.035,16,0xe6c79a)
+ scene.add(plaza())
  for(let j=0;j<6;j++){
-  const [name,mx,mz,color]=sites[j]
+  const [name,mx,mz]=sites[j]
   const x=(mx-380)*.054,z=(mz-350)*.067,yaw=Math.atan2(-x,-z)
   frame(x,z,yaw)
   const dist=Math.hypot(x,z)
   block(0,.002,dist/2-2,3.3,.018,dist-4,0xeacd9a)
-  cottage(name,color,j)
+  place(buildings[j],x,z,yaw)
+  label(name)
   stops.push({x:x* (1-4.8/dist),z:z*(1-4.8/dist),yaw})
   obstacles.push({x,z,r:4.15})
  }
  stops.push({x:0,z:3.5,yaw:0})
- for(let ring=0;ring<3;ring++){
-  const n=32+ring*6
-  for(let k=0;k<n;k++){
-   frame(0,0,k*2*Math.PI/n)
-   block(0,.03,5.6+ring*.64,1.04,.04,.57,k%2?0xd4b68f:0xedd3a9)
-  }
- }
- frame(0,0,0)
  obstacles.push({x:0,z:0,r:2.26})
- for(const [w,h,y,c] of [[3.9,.26,.13,0x937760],[3.6,.42,.36,0xe3c49e],[3.24,.05,.59,0x50c5ce],[.68,1.2,1.14,0xb68c6e],[1.84,.22,1.68,0xecd2a2],[1.6,.05,1.81,0x63c7d6]])
-  add(round,0,y,0,w,h,w,c,0,true)
- add(leaf,0,2.13,0,.58,.72,.58,0xffb345)
- for(let i=0;i<8;i++){
-  frame(0,0,i*Math.PI/4)
-  add(round,0,1.13,.91,.055,1.1,.055,0x86dce1)
+ place('Fountain',0,0,.49)
+ const arc=new T.QuadraticBezierCurve3(
+  new T.Vector3(0,1.42,.74),new T.Vector3(0,1.54,1.03),new T.Vector3(0,.56,1.32)
+ )
+ const stream=new T.TubeGeometry(arc,14,.029,6,false)
+ const ripple=new T.InstancedMesh(new T.RingGeometry(.9,1,24).rotateX(-Math.PI/2),
+  new T.MeshBasicMaterial({color:0xd9fff8}),6)
+ scene.add(ripple)
+ for(let i=0;i<6;i++){
+  frame(0,0,i*Math.PI/3)
+  add(stream,0,0,0,1,1,1,0x78d5d9)
+  add(leaf,0,.575,1.32,.19,.075,.19,0xb7ecdb)
  }
+ function water(time){
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3,r=.075+.15*((time*1.35+i*.37)%1)
+   ripple.setMatrixAt(i,matrix.makeScale(r,1,r).setPosition(1.32*Math.sin(a),.58,1.32*Math.cos(a)))
+  }
+  ripple.instanceMatrix.needsUpdate=true
+ }
+ water(0)
  let seed=182
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  for(let i=0;i<200;i++){
@@ -148,5 +172,5 @@ export function buildWorld(scene,sites){
  const lines=new T.BufferGeometry()
  lines.setAttribute('position',new T.Float32BufferAttribute(outlines,3))
  scene.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:ink})))
- return {stops,obstacles}
+ return {stops,obstacles,water}
 }

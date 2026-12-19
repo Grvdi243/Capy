@@ -16,4 +16,6 @@ Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels 
 
 ## Village en préparation
 
+Les six bâtiments et la fontaine du prototype sont dans design/village.blend (Blender 4.5). Le navigateur charge design/village.glb, avec un maillage par lieu et les couleurs de sommets. Depuis la racine, `blender -b --factory-startup --python-exit-code 1 -P tools/village_blender.py` régénère les deux fichiers et remplace les retouches manuelles. Conserver les noms des objets, la façade vers +Z après export et les origines au sol. Vérifier les sept arrivées depuis le plan. Les jets et les pavés sont créés par Three.js, les ondulations respectent le mouvement réduit.
+
 Prototype 3D à la troisième personne sur /Capy/design/village.html avec Vite. Sur mobile, jouer en paysage et vérifier 664 × 320 et 844 × 390, ainsi que l’invite de rotation en portrait. design/village.js gère les commandes et la caméra, design/village-world.js le décor. Le plan reste un raccourci. Démo isolée sans compte, déblocage simulé et trois scènes relues tirées de js/lessons.js. Voir docs/superpowers/specs/2026-12-19-village-design.md pour le parcours cible. L’accueil de production reste inchangé.

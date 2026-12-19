@@ -36,8 +36,10 @@ export async function startVillage(sites,openMap,paused,travel,selected,closeMap
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
  scene.add(sun)
- const {stops,obstacles}=buildWorld(scene,sites)
- const pet=await placeModel(animalPath('capybara'),{height:1.24})
+ const [{stops,obstacles,water},pet]=await Promise.all([
+  buildWorld(scene,sites),
+  placeModel(animalPath('capybara'),{height:1.24})
+ ])
  const rig=rigAnimal(pet,'capybara')
  pet.traverse(o=>{if(o.isMesh)o.castShadow=true})
  scene.add(pet)
@@ -139,6 +141,7 @@ export async function startVillage(sites,openMap,paused,travel,selected,closeMap
   last=now
   if(paused()||$('rotate').offsetWidth){reset();return}
   time+=dt
+  if(!reduce.matches)water(time)
   help.hidden=time>6||Math.abs(sx)+Math.abs(sz)>.03||keys.size>0
   const side=sx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')
   const forward=-sz+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')
@@ -193,4 +196,3 @@ export async function startVillage(sites,openMap,paused,travel,selected,closeMap
  }
  renderer.setAnimationLoop(frame)
 }
-
