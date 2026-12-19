@@ -1,0 +1,51 @@
+﻿<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="./valley.css">
+<title>Capy V2 · La vallée des deux ponts</title>
+<div id="world">
+ <canvas id="view" aria-label="Village en trois dimensions"></canvas>
+ <div id="grain"></div>
+ <button id="bearing" hidden><span>↑</span><strong></strong></button>
+ <div id="notice" role="status" hidden></div>
+ <button id="plan">Carte · 0/7</button>
+ <button id="full" aria-label="Plein écran">⛶</button>
+ <div id="stick" aria-label="Déplacement"><i></i></div>
+ <button id="run">Courir</button>
+ <button id="jump">Sauter</button>
+ <button id="enter" hidden></button>
+ <div id="help">Chargement du village…</div>
+</div>
+<div id="rotate">Tourne ton téléphone pour jouer en paysage.<button id="landscape">Plein écran</button></div>
+<main hidden>
+<button id="closeMap">Reprendre</button>
+<section id="map" aria-label="Carte de la vallée">
+ <svg viewBox="-430 -318 860 636" aria-label="Sélectionner un lieu">
+  <g id="land"></g>
+  <g id="places"></g>
+  <g id="here" pointer-events="none">
+   <circle r="14" fill="#146c68" stroke="white" stroke-width="4"/>
+   <path d="M0 -29L-9 -6H9Z" fill="#146c68" stroke="white" stroke-width="3"/>
+  </g>
+ </svg>
+</section>
+<aside>
+<small>Capy V2 · Les deux ponts</small>
+<h1 id="title"></h1>
+<p id="info"></p>
+<div id="actions"></div>
+<section id="scene" hidden>
+<div id="actors"></div>
+<p id="caption" aria-live="polite"></p>
+<p id="meaning" hidden></p>
+<button id="translate">Traduire</button>
+<button id="prev">Précédente</button>
+<button id="next" class="primary">Suivante</button>
+<p id="hint" role="status"></p>
+<button id="back">Retour au village</button>
+</section>
+</aside>
+</main>
+<script type="module" src="./main.js"></script>
+</html>

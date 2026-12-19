@@ -1,0 +1,195 @@
+﻿import {startVillage} from './game.js'
+import {sites,trails,river,bridges,spawn,bearing} from './valley.js'
+import {COURSES} from '../js/lessons.js'
+import {phraseUrl} from '../js/voice.js'
+
+const $=id=>document.getElementById(id)
+const course=COURSES.lingala
+const panel=document.querySelector('main')
+const audio=new Audio()
+let current=0, lines, index, destination=-1, travel, noticeUntil=0
+let player=spawn, angle=spawn.yaw
+const discovered=new Set()
+const key='capy.v2.vallee.visites'
+try{
+ const saved=JSON.parse(localStorage.getItem(key))
+ sites.forEach((s,i)=>{if(saved?.includes(s.model))discovered.add(i)})
+}catch{ /* La carte reste utilisable quand le stockage est indisponible. */ }
+
+function drawMap(){
+ const stream=Array.from({length:131},(_,k)=>[river(k-65),k-65])
+ const path=points=>points.map(([x,z])=>[x*5,z*5].join(',')).join(' ')
+ let layer=''
+ for(let i=0;i<320;i++){
+  const x=410*Math.sin(i*419), z=290*Math.cos(i*524)
+  layer+=`<circle cx="${x}" cy="${z}" r="${4+i%9}" fill="#609255" opacity=".3" stroke="none"/>`
+ }
+ for(const [color,width] of [['#f5e1b0',59],['#54b3b0',47],['#8ad6c9',27]])
+  layer+=`<polyline points="${path(stream)}" fill="none" stroke="${color}" stroke-width="${width}"/>`
+ for(const trail of trails)
+  layer+=`<polyline points="${path(trail)}" fill="none" stroke="#f8dfa7" stroke-width="14"/>`
+ for(const b of bridges){
+  layer+=`<rect x="${5*river(b)-37}" y="${5*b-10}" width="74" height="20" rx="4" fill="#b77442"/>`
+ }
+ $('land').innerHTML=layer
+ $('places').innerHTML=sites.map(({name,x,z},i)=>`
+  <g class="place" transform="translate(${5*x} ${5*z})" tabindex="0" role="button" aria-label="${name}">
+   <circle r="20" fill="#fff5df"/><path d="M-11 10V-2L0-13 11-2V10Z" fill="#ad6944"/>
+   <rect x="-78" y="${z>25? -61:19}" width="156" height="40" rx="15" fill="#fff7df"/>
+   <text y="${z>25? -34:46}">${name}</text>
+  </g>`).join('')
+ Array.from($('places').children).forEach((el,i)=>{
+  el.onclick=()=>visit(i)
+  el.onkeydown=e=>{
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();visit(i)}
+  }
+ })
+}
+drawMap()
+function refresh(){
+ $('plan').textContent='Carte · '+discovered.size+'/'+sites.length
+ Array.from($('places').children).forEach((el,i)=>{
+  el.querySelector('path').setAttribute('fill',discovered.has(i)?'#167260':'#c6b89b')
+ })
+}
+refresh()
+
+function update(pos,yaw,near){
+ player=pos
+ angle=yaw
+ if(near>=0){
+  if(near===destination)destination=-1
+  if(!discovered.has(near)){
+   discovered.add(near)
+   try{localStorage.setItem(key,JSON.stringify([...discovered].map(i=>sites[i].model)))}catch{}
+   refresh()
+   $('notice').textContent=sites[near].name+' · Lieu découvert'
+   noticeUntil=performance.now()+2800
+  }
+ }
+ $('notice').hidden=performance.now()>noticeUntil
+ $('bearing').hidden=destination<0
+ if(destination<0)return
+ const {x,z}=player
+ const {name,x:tx,z:tz}=bearing(x,z,sites[destination])
+ const direction=Math.atan2(tx-x,z-tz)+yaw
+ $('bearing').firstElementChild.style.transform='rotate('+direction+'rad)'
+ const text=name+' · '+Math.round(Math.hypot(tx-x,tz-z))+' m'
+ if($('bearing').lastElementChild.textContent!==text)$('bearing').lastElementChild.textContent=text
+}
+
+function stop(){
+ audio.pause()
+ document.querySelectorAll('.actor').forEach(el=>el.classList.remove('speaking'))
+}
+audio.onended=stop
+function action(label,fn,primary=false){
+ const b=document.createElement('button')
+ b.textContent=label
+ if(primary)b.className='primary'
+ b.onclick=fn
+ $('actions').append(b)
+}
+function visit(i){
+ stop()
+ current=i
+ document.body.classList.remove('listening')
+ $('scene').hidden=true
+ $('actions').replaceChildren()
+ const {name,description,scene,door}=sites[i]
+ const visited=discovered.has(i)
+ Array.from($('places').children).forEach((el,j)=>el.classList.toggle('chosen',i===j))
+ $('title').textContent=name
+ const dist=Math.round(Math.hypot(player.x-door[0],player.z-door[1]))
+ $('info').textContent=description+' '+(visited?'Déjà visité.':'À découvrir à pied.')+' À '+dist+' m à vol d’oiseau.'
+ if(dist>2){
+  action(destination===i?'Retirer le repère':'Indiquer la direction',()=>{
+   destination=destination===i?-1:i
+   closeMap()
+  },true)
+  if(visited&&travel)action('Retour rapide',()=>{
+   destination=-1
+   travel(i)
+   closeMap()
+  })
+ }
+ if(visited&&dist<=2){
+  const lesson=course.lessons.find(l=>l.id===scene)
+  if(lesson?.verified&&lesson.scene?.verified)action('Écouter la conversation',()=>{
+   lines=lesson.scene.lines
+   $('info').textContent=lesson.scene.where
+   $('actions').replaceChildren()
+   $('scene').hidden=false
+   document.body.classList.add('listening')
+   show(0)
+  },true)
+  action('Continuer à explorer',closeMap)
+ }
+}
+function show(n){
+ stop()
+ index=n
+ const line=lines[n]
+ $('actors').dataset.site=current
+ $('actors').innerHTML=Object.entries(course.cast).map(([who,name],i)=>`
+ <div class="actor" id="${who}">
+ <svg viewBox="0 0 120 130" aria-hidden="true">
+ <g transform="${i?'translate(120 0) scale(-1 1)':''}">
+ <path d="M18 127v-23q0-38 38-38t38 38v23Z" fill="${i?'#bf563b':'#306e67'}"/>
+ <circle cx="51" cy="42" r="36" fill="#34251f"/>
+ ${i?'<circle cx="28" cy="20" r="19" fill="#34251f"/>':''}
+ <rect x="31" y="25" width="60" height="60" rx="23" fill="${i?'#a9613d':'#87482f'}"/>
+ <path d="M25 51Q65 44 66 20L40 15Z" fill="#34251f"/>
+ <circle cx="61" cy="50" r="2"/><circle cx="81" cy="50" r="2"/>
+ <path d="M66 65q7 6 14-1" fill="none"/>
+ </g></svg>
+ <button>${line.who===who?'▶ ':''}${name}</button></div>`).join('')
+ for(const who of Object.keys(course.cast)){
+  const b=$(who).querySelector('button')
+  b.disabled=who!==line.who
+  $(who).querySelector('svg').onclick=()=>b.click()
+  b.onclick=()=>{
+   if(!audio.paused){stop();return}
+   audio.src=import.meta.env.BASE_URL+phraseUrl('lingala',line.t,who)
+   $(who).classList.add('speaking')
+   audio.play().catch(e=>{
+    if(e.name!=='AbortError'){stop();$('hint').textContent='Audio indisponible. Le sous-titre reste accessible.'}
+   })
+  }
+ }
+ $('caption').textContent=line.t
+ $('meaning').hidden=true
+ $('meaning').textContent=line.tr
+ $('translate').textContent='Traduire'
+ $('hint').textContent=`${n+1} / ${lines.length} · Touche ${course.cast[line.who]} pour écouter ou arrêter.`
+ $('prev').disabled=n===0
+ $('next').textContent=n===lines.length-1?'Terminer':'Suivante'
+}
+$('translate').onclick=()=>{
+ $('meaning').hidden=!$('meaning').hidden
+ $('translate').textContent=$('meaning').hidden?'Traduire':'Masquer'
+}
+$('prev').onclick=()=>show(index-1)
+$('next').onclick=()=>index+1===lines.length?visit(current):show(index+1)
+$('back').onclick=()=>visit(current)
+
+function closeMap(){
+ stop()
+ $('world').inert=false
+ panel.hidden=true
+ document.body.classList.remove('listening')
+}
+function openMap(i){
+ $('world').inert=true
+ panel.hidden=false
+ $('here').setAttribute('transform',`translate(${player.x*5} ${player.z*5}) rotate(${-angle*180/Math.PI})`)
+ visit(i)
+}
+$('plan').onclick=()=>openMap(destination<0?current:destination)
+$('bearing').onclick=()=>openMap(destination)
+$('closeMap').onclick=closeMap
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeMap()})
+startVillage({openMap,paused:()=>!panel.hidden,update}).then(fn=>{travel=fn}).catch(error=>{
+ console.error(error)
+ $('help').textContent='Impossible de charger la vallée. Vérifie WebGL puis recharge la page.'
+})

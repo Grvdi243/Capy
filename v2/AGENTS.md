@@ -1,0 +1,22 @@
+﻿# Capy V2
+
+Glady a gelé la V1. La branche locale `capy-v2` part de `3a95fcf`. Tous les changements V2, y compris les tests, les ressources nouvelles et la configuration, restent dans `v2/`. Ne modifier ni l’accueil existant ni le prototype de `design/`. Ne pas déployer sur la V1.
+
+## Intention
+
+La référence sert uniquement au style illustré. La vallée est un espace à explorer en troisième personne et en paysage sur téléphone. Garder des trajets variés, des repères visibles, des détours et des découvertes à pied. Éviter la disposition en étoile autour d’une place.
+
+Glady précisera le rôle des lieux. Leurs noms, les enseignes et les trois dialogues de démonstration sont provisoires. La découverte d’un lieu rend le retour rapide disponible sur cet appareil. Elle ne débloque ni leçon ni récompense. Les découvertes sont locales dans `capy.v2.vallee.visites`. Aucun compte, appel Supabase ou changement de progression V1.
+
+## Organisation
+
+- `valley.js` définit le relief, les adresses, les seuils, les trajets et les ponts. Les coordonnées sont en mètres. Le plan et la 3D partagent ces données.
+- `world.js` dessine le sol, l’eau, les bâtiments et les bosquets. Le moulin et la fontaine s’animent si le mouvement réduit est désactivé.
+- `game.js` pilote les gestes, la caméra, l’animal et les collisions. `main.js` gère les découvertes, la carte et les démonstrations audio.
+- Les modules existants de `js/`, le GLB de `design/`, le modèle du capybara et les voix de `public/` sont lus sans modification. Pour les remplacer, créer des ressources propres à la V2.
+
+## Vérification depuis la racine
+
+- `npm run dev` puis `http://localhost:5173/Capy/v2/`. Tester le tactile en 664 × 320 et 844 × 390, l’invite de rotation en 320 × 664, la traversée des deux ponts, le suivi de caméra entre les arbres et les retours rapides.
+- `node --test v2/valley.test.mjs` pour les chemins, les collisions et la boussole. `npm test` pour les tests existants.
+- `npm run build -- --config v2/vite.config.js` compile la V2 dans `v2/dist/` pour le chemin `/Capy/v2/`. Le dossier de sortie de la V1 reste séparé. Le build V2 inclut uniquement les ressources publiques nécessaires.
