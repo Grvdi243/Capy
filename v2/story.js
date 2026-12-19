@@ -1,4 +1,5 @@
 import {lines as es} from './es.js'
+import {createHelp} from './help.js'
 import {clipPath} from './store.js'
 
 const intro=[
@@ -35,14 +36,18 @@ export function createStory(close,currentLook){
  const $=id=>document.getElementById(id)
  const audio=new Audio()
  let sequence=null,index=0,chapter
+ const help=createHelp($('storyTranslate'),text=>{
+  $('storyNote').hidden=!text
+  $('storyNote').textContent=text
+ })
  function stop(){
   audio.pause()
-  $('listenStory').textContent='Écouter'
+  $('listenStory').textContent=sequence?.[index][1].fr?'Réécouter':'Écouter'
  }
  function listen(){
   if(!audio.paused)return stop()
   if(audio.ended)audio.currentTime=0
-  $('listenStory').textContent='Pause'
+  $('listenStory').textContent=sequence[index][1].fr?'Réécouter':'Pause'
   audio.play().catch(()=>stop())
  }
  audio.onended=audio.onerror=stop
@@ -54,8 +59,7 @@ export function createStory(close,currentLook){
    (sequence.length>1?'  ·  '+(index+1)+' / '+sequence.length:'')
   $('storyText').textContent=line.t
   $('storyText').lang=line.lang??'fr'
-  $('storyTranslate').hidden=!line.fr
-  $('storyTranslate').textContent='Traduire'
+  help.start(line,$('storyText'))
   $('storyPrev').hidden=!index
   $('storyNext').textContent=index<sequence.length-1?'Suite':'Reprendre ma route'
   $('storySkip').hidden=index===sequence.length-1
@@ -80,13 +84,13 @@ export function createStory(close,currentLook){
   show(true)
  }
  $('storySkip').onclick=exit
- $('listenStory').onclick=listen
- $('storyTranslate').onclick=()=>{
-  const line=sequence[index][1]
-  const french=$('storyText').lang==='es'
-  $('storyText').textContent=french?line.fr:line.t
-  $('storyText').lang=french?'fr':'es'
-  $('storyTranslate').textContent=french?'Voir l’espagnol':'Traduire'
+ $('listenStory').onclick=()=>{
+  if(sequence[index][1].fr){
+   help.replay()
+   stop()
+   audio.currentTime=0
+  }
+  listen()
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  window.addEventListener('resize',()=>{if($('rotate').offsetWidth)stop()})

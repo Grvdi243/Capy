@@ -2,6 +2,7 @@ import {steps,looks,saveKey,restore,proceed,followBell,finishChapter,endings,mem
 import {chapterStep,drawSituations,mix,optionFor,situationFor} from './situations.js'
 import {meetingAt,waterJournal,greeting,waterAnswer,helpLina} from './lina.js'
 import {lines as es} from './es.js'
+import {createHelp} from './help.js'
 import {createStory} from './story.js'
 import {forLook} from './characters.js'
 import {exercises,course,practiceInVillage,encounter,fieldOptions} from './exercises.js'
@@ -410,7 +411,7 @@ function enter(i,quest=true,who=null,inside=false,chat=false){
     const {lines,index}=conversation
     const next=lines.findIndex((line,n)=>n>index&&line.who===who)
     show(next<0?lines.findIndex(line=>line.who===who):next)
-   }
+   }else if(!audio)help.replay()
    play()
   }
   $('actors').append(button)
@@ -458,6 +459,7 @@ function stop(){
  clearTimeout(audio.timeout)
  audio=null
  speaker.pause()
+ $('replayLine').disabled=false
  conversation.speaking=null
  $('said').hidden=true
  $('exchange').inert=false
@@ -469,6 +471,7 @@ function voice(line,after){
  audio=clip
  $('hint').hidden=true
  if(after){
+  $('replayLine').disabled=true
   $('said').textContent='Toi · '+line.t
   $('said').hidden=false
   $('exchange').inert=true
@@ -549,20 +552,27 @@ function replyButton(label,fn,primary=false,detail='',spoken=null){
  b.onclick=()=>{stop();if(spoken)say(spoken,fn);else fn()}
  $('replies').append(b)
 }
-function translate(enabled){
- const {lines,index}=conversation
- const line=lines[index]
- $('translate').hidden=!line?.fr&&!$('replies').querySelector('.answerMeaning')
- $('translate').setAttribute('aria-pressed',String(enabled))
- $('translate').textContent=enabled?'Masquer':'Traduire'
- $('scene').classList.toggle('translated',enabled)
- $('context').textContent=enabled&&line?.fr?line.fr:conversation.context
-}
+const help=createHelp($('translate'),(text,translated)=>{
+ $('scene').classList.toggle('translated',translated)
+ $('context').textContent=text||conversation.context
+})
 function prepareTranslation(){
  conversation.context=$('context').textContent
- translate(false)
+ const line=conversation.lines[conversation.index]
+ $('replayLine').hidden=!line?.fr
+ $('replayLine').textContent=conversation.exchange&&conversation.prompt?.id!==line?.id?'Question initiale':'Réécouter'
+ help.start(line,$('subtitles').hidden?$('utterance'):$('caption'))
 }
-$('translate').onclick=()=>translate($('translate').getAttribute('aria-pressed')!=='true')
+$('replayLine').onclick=()=>{
+ if(!conversation||audio?.answer)return
+ if(conversation.exchange&&conversation.prompt.id!==conversation.lines[0].id){
+  conversation.lines=[conversation.prompt]
+  $('context').textContent=conversation.context
+  prepareTranslation()
+ }
+ help.replay()
+ voice(conversation.lines[conversation.index])
+}
 function chooseReply(key){
  const line=replies[key]
  replyButton(line.t,()=>{
@@ -615,6 +625,7 @@ function retry(again){
  $('utterance').textContent=line.t
  $('context').textContent=conversation.context
  prepareTranslation()
+ help.unlock()
  $('feedback').textContent='Écoute encore. Tu peux modifier ta réponse.'
 }
 function respondToVisit(option){
@@ -799,7 +810,7 @@ $('written').onsubmit=e=>{
   const choice=conversation.lesson?classroom[conversation.lesson].options.find(o=>normalize(o.t)===normalize(value)):
    conversation.shop?shopAnswer(conversation.shop,value):waterAnswer(conversation.waterTurn,value,progress)
   if(choice)say(choice,()=>respond(choice))
-  else $('feedback').textContent='Essaie en espagnol ou consulte les choix.'
+  else{help.unlock();$('feedback').textContent='Essaie en espagnol ou consulte les choix.'}
   return
  }
  const answer=recognizedText(progress.stage,$('answer').value,progress)
@@ -808,10 +819,11 @@ $('written').onsubmit=e=>{
 }
 $('reveal').onclick=()=>{
  $('gloss').hidden=!$('gloss').hidden
+ if(!$('gloss').hidden)help.read()
  $('reveal').textContent=$('gloss').hidden?'Indice':'Masquer'
 }
 function show(n){
- if(!$('subtitles').hidden&&$('scene').classList.contains('translated'))$('context').textContent=conversation.context
+ if(!$('subtitles').hidden)$('context').textContent=conversation.context
  $('subtitles').hidden=false
  $('exchange').hidden=true
  stop()

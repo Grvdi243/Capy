@@ -1,3 +1,4 @@
+import {createHelp} from './help.js'
 import {clipPath} from './store.js'
 import {mix as shuffled} from './situations.js'
 import {forLook} from './characters.js'
@@ -19,6 +20,17 @@ function button(label,action,detail){
 export function createPractice(progress,save,exit,talk){
  const $=id=>document.getElementById(id)
  const audio=new Audio()
+ const help=createHelp($('lessonTranslate'),text=>{
+  $('lessonHelp').hidden=!text
+  $('lessonHelp').textContent=text
+ })
+ let promptActive=false
+ function listenPrompt(line,element){
+  promptActive=true
+  help.start(line,element)
+  hear.onclick=()=>{help.replay();listen(line)}
+  listen(line)
+ }
  const options=$('practiceOptions'),result=$('practiceResult'),next=$('practiceNext'),hear=$('hearPractice')
  function stop(){
   audio.pause()
@@ -27,7 +39,7 @@ export function createPractice(progress,save,exit,talk){
  function listen(line){
   stop()
   audio.src=clipPath(line,progress().look)
-  hear.textContent='Arrêter'
+  hear.textContent=promptActive?'Réécouter':'Arrêter'
   audio.play().catch(error=>{
    if(error.name!=='AbortError'){
     stop()
@@ -37,6 +49,8 @@ export function createPractice(progress,save,exit,talk){
  }
  audio.onended=stop
  function page(stage,title,tip,line){
+  promptActive=false
+  help.start(null)
   stop()
   hear.textContent='Réécouter'
   $('lessonStage').textContent=stage
@@ -45,6 +59,7 @@ export function createPractice(progress,save,exit,talk){
   $('lessonTip').lang='fr'
   $('lessonTip').textContent=tip
   options.replaceChildren()
+  result.lang='fr'
   result.textContent=''
   next.hidden=true
   hear.hidden=!line
@@ -137,12 +152,13 @@ export function createPractice(progress,save,exit,talk){
     const b=button(meaning,()=>{
      if(meaning===unit.meanings[0])return advance(meaning,'build')
      b.disabled=true
-     result.textContent='Écoute encore. '+prompt.fr
+     help.unlock()
+     result.textContent='Écoute encore. Un mot souligné peut t’aider.'
      listen(prompt)
     })
     options.append(b)
    }
-   listen(prompt)
+   listenPrompt(prompt,$('lessonTip'))
   }else if(step==='build'){
    page('3 / 3 · Reconstruire',answer.fr,'Forme la phrase en espagnol. Touche un mot pour le retirer.',answer)
    assemble({...unit,answer},phrase=>advance(phrase,'field'))
@@ -153,8 +169,8 @@ export function createPractice(progress,save,exit,talk){
    task.textContent=active?goal:'Tu as déjà pratiqué cette phrase dans le village.'
    options.append(task)
    options.append(button('Réécouter l’exemple',()=>{
-    result.textContent=prompt.t+'  ·  '+prompt.fr
-    listen(prompt)
+    result.lang='es'
+    listenPrompt(prompt,result)
    }))
    if(active){
     options.append(button('Revoir la leçon',()=>lesson(i,'discover')))

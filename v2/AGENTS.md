@@ -60,6 +60,11 @@ Glady précisera le rôle des lieux. Leurs noms, les enseignes et les attributio
 - `situations.js` gère les variantes C1 du panier, de la personne qui a fait la tarte ou traversé le pont, des pommes manquantes et de la commande de Lina. Le tirage `situations` persiste avec la partie. Les anciennes commandes en cours conservent l’eau. La soupe voyage dans une bouteille isotherme. Préserver le cadeau unique, le solde et les choix du récit.
 - Distinguer les identifiants de leçons (stables) de la réponse attendue dans la scène. Les choix sont mélangés et les variantes écrites dépendent de la question. Aucun objectif ne doit donner la réponse. Vérifier `situations.test.mjs` et tester la correction orale après une mauvaise commande.
 
+## Aide à l’écoute
+
+- `help.js` porte les gloses par identifiant de réplique et l’aide C2 dans les dialogues, l’écoute en classe et la voix espagnole de l’épilogue. Le texte est visible dès le début. Une réécoute, un mot consulté ou une erreur ouvre la traduction pour l’écoute courante. Après reformulation, « Question initiale » reprend la réplique de départ.
+- La clé locale `capy.v2.aide` garde le maximum par identifiant, 1 pour la réécoute, 2 pour la lecture explicite d’un indice, 3 pour le sens d’un mot, 4 pour la traduction complète. Ne pas assimiler l’affichage automatique du texte à une lecture volontaire. Vérifier la réinitialisation de la traduction au changement de réplique et les mots au clavier.
+
 ## Vérification depuis la racine
 
 - `npm run dev` puis `http://localhost:5173/Capy/v2/`. Tester le tactile en 664 × 320 et 844 × 390, l’invite de rotation en 320 × 664, la traversée des deux ponts, le suivi de caméra entre les arbres et les retours rapides.

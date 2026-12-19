@@ -158,3 +158,30 @@
  .page h2{margin-block:4px}
  .page p{margin-bottom:6px;font-size:16px}
 }
+/* Garder les mots dans le flux du sous-titre, y compris au clavier. */
+:is(#scene,#book,#story) button.word{
+ display:inline;min-height:0;margin:0;padding:1px 0;border:0;border-radius:3px;
+ background:transparent;box-shadow:none;font:inherit;color:inherit;
+ text-decoration:underline dotted #ad612e;text-underline-offset:3px;white-space:normal
+}
+#book #lessonNote button.word{text-decoration-color:#ffdc89}
+:is(#scene,#book,#story) button.word:is(:focus-visible,:hover,[aria-pressed=true]){
+ background:#ffdf91;color:#33251c;outline:1px solid #9a542d
+}
+#replayLine{margin:0;color:#164b41}
+.helpButtons{display:flex;flex-wrap:wrap;gap:6px}
+#book #lessonTranslate{font-size:14px;color:#33251c;padding:8px 13px}
+#book #lessonHelp{margin-top:8px;color:#ffe5a0;font-size:14px}
+#story #storyNote{color:#175548;font-weight:600}
+#practiceResult[lang=es]{line-height:1.55}
+@media(max-height:520px),(max-width:740px){
+ #scene #replayLine{font-size:13px;padding:8px}
+ #book #lessonNote .helpButtons button{font-size:13px;padding:7px 8px}
+ #scene:has(#translate:not([hidden])) #location{display:none}
+}
+
+@media(max-height:360px){
+ #book #lessonNote:has(#lessonHelp:not([hidden])){padding:10px 12px}
+ #book #lessonNote:has(#lessonHelp:not([hidden])) #practiceGoal{font-size:18px}
+ #book #lessonNote:has(#lessonHelp:not([hidden])) #lessonTip{font-size:16px;margin-bottom:6px}
+}

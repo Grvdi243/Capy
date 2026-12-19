@@ -49,6 +49,7 @@
   <small id="storyCount"></small>
   <h2 id="storyTitle"></h2>
   <p id="storyText" aria-live="polite"></p>
+  <p class="helpNote" id="storyNote" role="status" hidden></p>
   <button id="storyTranslate" hidden>Traduire</button>
   <div class="pageActions">
    <button id="storyPrev" aria-label="Page précédente">←</button>
@@ -95,7 +96,8 @@
     <small id="lessonStage"></small>
     <h2 id="practiceGoal" tabindex="-1"></h2>
     <p id="lessonTip"></p>
-    <button id="hearPractice">Réécouter</button>
+    <div class="helpButtons"><button id="hearPractice">Réécouter</button><button id="lessonTranslate" hidden>Traduire</button></div>
+    <span class="helpNote" id="lessonHelp" role="status" hidden></span>
    </div>
    <div id="lessonPage">
     <div id="practiceOptions"></div>
@@ -127,8 +129,9 @@
 </main>
 <section id="scene" aria-label="Conversation" hidden>
  <header>
-  <div><strong id="location"></strong> <span id="context"></span></div>
-  <button id="translate" aria-pressed="false">Traduire</button>
+  <div><strong id="location"></strong> <span id="context" aria-live="polite"></span></div>
+  <button id="replayLine">Réécouter</button>
+  <button id="translate" hidden aria-pressed="false">Traduire</button>
   <button id="back">Retour au village</button>
  </header>
  <div id="actors"></div>
