@@ -23,7 +23,25 @@ test('les six créatures reprennent leur pose de repos en mouvement réduit',()=
   assert.deepEqual(poseOf(root),still)
  }
 })
-test('la faune se tient à l’écart des chemins, les compagnons restent dans la galerie',()=>{
+test('le faon fauve alterne les appuis par diagonale et retrouve son repos',()=>{
+ const {root,pose}=createCreature('faon',1)
+ const still=poseOf(root)
+ const head=root.getObjectByName('tête').geometry
+ assert.notEqual(head,createCreature('faon').root.getObjectByName('tête').geometry)
+ assert.equal(head,createCreature('faon',1).root.getObjectByName('tête').geometry)
+ const legs=root.children[0].children.filter(item=>item.name.startsWith('patte'))
+ assert.equal(legs.length,4)
+ for(const phase of [0,Math.PI]){
+  pose(1,false,1,phase)
+  for(const leg of legs){
+   const raised=leg.position.x*leg.position.z*Math.cos(phase)<0
+   assert.equal(leg.position.y>365,raised)
+  }
+ }
+ pose(2,true,1,Math.PI/2)
+ assert.deepEqual(poseOf(root),still)
+})
+test('la faune libre se tient à l’écart des chemins et exclut le compagnon du joueur',()=>{
  const scene=new Group(),update=wildlife(scene)
  assert.deepEqual(new Set(scene.children.map(o=>o.name)),new Set(['tortue','capybara','oiseau']))
  for(const animal of scene.children){

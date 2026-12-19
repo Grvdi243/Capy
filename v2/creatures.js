@@ -43,12 +43,23 @@ function smile(add,y,z,w){
   [w*.46,y,z],[w*.83,y+2,z-3],[w,y+9,z-7]],3)
 }
 
-function faon(mesh){
- const teal=0x488b90,navy=0x255666,tuft=0x71b5b2
+// Petites pousses sur une calotte. Pas de tirage dans la graine du paysage.
+function cushion(add,x,y,z,w,d){
+ for(let i=0;i<32;i++){
+  const a=i*2.4,r=Math.sqrt(i/32),px=x+w*r*Math.cos(a),pz=z+d*r*Math.sin(a)
+  const py=y-56*r*r
+  add(bead,[moss,leaf,0x758b31,0xa6b342][i%4],px,py,pz,43,29,53)
+  if(i%7===1)blossom(add,px,py+26,pz,17,i===8?pink:glint)
+  if(i%4===0)for(const s of sides)add(facet,leaf,px+9*s,py+32,pz,9,23,9,-s*.55)
+ }
+}
+
+function faon(mesh,autumn){
+ const fur=autumn?0xd2833e:0x488b90,navy=autumn?0x5c3322:0x255666,tuft=autumn?0xf9bd67:0x71b5b2
  const body=mesh('dos',0,380,0,add=>{
-  add(ball,teal,0,0,0,239,222,395)
+  add(ball,fur,0,0,0,239,222,395)
   add(ball,cream,0,-94,3,200,146,340)
-  add(ball,teal,0,51,234,204,238,186)
+  add(ball,fur,0,51,234,204,238,186)
   add(ball,cream,0,35,322,166,200,152)
   for(const s of sides){
    for(let j=0;j<4;j++)add(bead,cream,s*(57+27*j),-55+28*j,439-18*j,30,58,27,.56*s)
@@ -58,31 +69,36 @@ function faon(mesh){
     add(bead,cream,s*x,y,z,9,13+i%3*3,14+i%3*3,0,0,-s*.2)
    }
   }
-  for(let i=0;i<15;i++){
-   const x=92*Math.sin(i*2.4),z=69-i*21,y=213*Math.sqrt(1-(x/239)**2-(z/395)**2)
-   add(bead,i%3?moss:leaf,x,y,z,68,33,69)
-   if(i%4===0)blossom(add,x,y+30,z,18,i%8?pink:cream)
+  add(ball,moss,0,187,-64,164,45,230)
+  cushion(add,0,228,-64,158,219)
+  for(const s of sides)for(let i=0;i<5;i++){
+   add(bead,i%2?leaf:moss,s*(143+i*12),174-17*i,-83+s*71-i*16,22,32,28,s*.38)
   }
  })
+ const width=autumn ? .78 : 1
+ body.scale.x=width
  const legs=[]
  for(const s of sides)for(const d of sides){
-  const leg=mesh('patte'+d,s*143,365,d*235,add=>{
-   add(ball,teal,0,-81,-11,94,174,109,0,d<0?.36:-.18)
-   add(ball,teal,0,-209,1,79,115,91,0,-.22)
-   add(ball,cream,0,-281,26,73,83,86,0,-.44)
+  const leg=mesh('patte'+d,s*143*width,365,d*235,add=>{
+   add(ball,fur,0,-81,-11,94,174,109,0,d<0?.36:-.18)
+   add(ball,fur,0,-209,1,79,115,91,0,-.22)
+   add(ball,autumn?0xaf5e33:cream,0,-281,26,73,83,86,0,-.44)
    for(const side of sides)add(bead,navy,side*27,-334,69,34,32,55)
   })
+  if(autumn)leg.scale.set(.69,1,.68)
   legs.push({leg,s,d})
  }
  const tail=mesh('queue',0,443,-333,add=>{
-  add(ball,teal,0,43,-55,74,71,109,0,.57)
-  add(ball,cream,0,85,-106,56,60,78,0,.68)
+  add(ball,fur,0,43,-55,74,71,109,0,.57)
+  add(ball,cream,0,98,-118,64,60,78,0,.68)
+  for(let j=-1;j<2;j++)stripe(add,glint,[[j*24,96,-125],[j*31,149,-169],[j*41,202-26*Math.abs(j),-174]],[34,23,1])
  })
+ if(autumn)tail.scale.set(1.16,1.42,1.31)
  const head=mesh('tête',0,651,313,add=>{
-  add(ball,teal,0,12,0,258,208,223)
+  add(ball,fur,0,12,0,258,208,223)
   add(ball,cream,0,-61,62,240,135,182)
   for(const s of sides){
-   add(ball,teal,s*233,124,-59,78,145,53,-s*.86,0,s*.14)
+   add(ball,fur,s*233,124,-59,78,145,53,-s*.86,0,s*.14)
    add(ball,0xd78e6a,s*236,120,-26,51,104,26,-s*.86)
    add(bead,cream,s*209,92,3,19,47,19,-s*.91)
    for(let n=0;n<3;n++)add(bead,n?cream:tuft,s*216,-n*29,67,84-n*7,30,73,s*.27)
@@ -90,6 +106,16 @@ function faon(mesh){
    add(ball,cream,s*41,-49,203,75,52,48)
    add(bead,navy,s*87,111,177,28,12,14,s*.34)
    add(bead,glint,s*46,132,177,7,13,6,-s*.4)
+   if(autumn){
+    stripe(add,cocoa,[[85*s,171,0],[104*s,272,-17],[162*s,334,-21],[181*s,413,-27]],[33,27,19,10],9)
+    stripe(add,cocoa,[[153*s,326,-21],[209*s,352,-28],[231*s,391,-36]],[17,13,9])
+    stripe(add,cocoa,[[111*s,277,-17],[87*s,330,1]],[18,10])
+    for(const [x,y,z] of [[181,413,-27],[231,391,-36],[87,330,1]]){
+     add(bead,honey,s*x,y,z,16,24,16)
+     add(bead,0xfff6b6,s*x,y+11,z,14,20,14)
+    }
+    continue
+   }
    const twig=[[84,171,0],[111,239,-17],[149,268,-22],[223,291,-25],[266,332,-29],[269,400,-33],[250,452,-37]]
    stripe(add,0x866035,twig.map(([x,y,z])=>[x*s,y,z]),[52,45,38,33,25,20,7],10)
    stripe(add,0x916939,[[252*s,316,-26],[307*s,354,-28],[322*s,390,-36]],[23,14,5])
@@ -103,17 +129,27 @@ function faon(mesh){
    }
   }
   for(let j=-1;j<2;j++)add(bead,tuft,27*j,213-10*Math.abs(j),45,30,37,48,-.43,.57)
-  eyes(add,110,23,196,51)
+  if(autumn)cushion(add,0,211,-60,92,118)
+  eyes(add,110,23,196,autumn?41:51)
   add(ball,0x673426,0,-33,246,39,26,23)
   add(bead,0xc17b59,-10,-21,264,9,4,4)
   stripe(add,ink,[[0,-46,260],[0,-72,246]],3)
   smile(add,-74,246,69)
  })
- return (t,m,f)=>{
+ if(autumn)head.scale.set(.84,.95,.93)
+ return (t,m,f,phase=9*t)=>{
+  const rise=22*f*Math.sin(phase)**2
+  body.position.y=380+rise
   body.scale.y=1+.018*m*Math.sin(t*2.6)
+  tail.position.y=443+rise
   tail.rotation.y=.31*m*Math.sin(t*4)
+  head.position.y=651+.74*rise
   head.rotation.set(.03*m*Math.cos(t*2),.12*m*Math.sin(t*1.6),-.045+.045*m*Math.sin(t))
-  for(const {leg,s,d} of legs)leg.rotation.x=.33*s*d*f*Math.sin(9*t)
+  for(const {leg,s,d} of legs){
+   // Les deux diagonales alternent. La patte qui avance se relève.
+   leg.rotation.x=.43*s*d*f*Math.sin(phase)
+   leg.position.y=365+63*f*Math.max(0,-s*d*Math.cos(phase))
+  }
  }
 }
 
@@ -139,6 +175,8 @@ function loutre(mesh){
   add(ball,chest,0,-29,66,210,228,174)
   add(ball,cream,0,161,96,164,92,125)
   for(const s of sides){
+   for(let j=0;j<4;j++)stripe(add,cream,[[s*(14+30*j),150,190-j*6],
+    [s*(16+30*j),112+j*8,209-j*9],[s*(18+29*j),76+j*14,224-j*11]],[26,22,1])
    add(ball,fur,s*152,-107,102,107,117,127)
    add(ball,cocoa,s*144,-186,215,58,76,29,s*.35,.27)
    for(let i=-1;i<=1;i++)add(bead,0x522d23,s*144+34*i,-141-i*s*11,234,22,32,24,s*.27)
@@ -154,6 +192,7 @@ function loutre(mesh){
    add(ball,fur,s*174,66,-16,48,44,35)
    add(ball,cocoa,s*178,68,7,30,28,17)
    add(ball,cream,s*47,-30,169,74,41,43)
+   for(const [x,y,z] of [[62,-18,210],[78,-32,208],[58,-41,209]])add(facet,cocoa,x*s,y,z,3,3,3)
    add(bead,cream,s*87,87,129,15,8,10,s*.43)
    for(let i=0;i<3;i++)stripe(add,cocoa,[[s*101,-29+i*6,181],[s*181,-45+i*19,206],
     [s*238,-71+i*34,219]],[1.8,1.2,.4],4)
@@ -216,6 +255,7 @@ function chouette(mesh){
   for(const s of sides){
    add(ball,cream,s*108,5,129,117,127,107,0,0,s*.48)
    add(ball,plum,s*182,139,1,95,34,87,s*.52)
+   for(let j=0;j<4;j++)add(bead,sand,s*(253-j*4),55-34*j,60+j*10,8,13,8,-.4*s)
    stripe(add,glint,[[4*s,71,218],[51*s,122,205],[124*s,142,163],[186*s,148,136],[234*s,180,102]],
     [3,20,19,14,1],9)
    stripe(add,cream,[[114*s,133,165],[195*s,137,123],[234*s,153,95]],[17,11,1])
@@ -275,6 +315,14 @@ function tortue(mesh){
    add(bead,[moss,leaf,0x708d39][i%3],x,y,z,94,49,85)
    if(i%3===0)blossom(add,x,y+43,z,19,i%2?cream:pink)
    if(i%4===0)for(let k=-1;k<=1;k++)add(bead,leaf,x+k*18,y+54,z,9,47,10,-k*.43)
+  }
+  // La mousse retombe dans les rainures de la carapace.
+  for(let i=0;i<9;i++){
+   const a=circle*i/9
+   for(let j=0;j<5;j++){
+    const r=1+j*.071
+    add(facet,j%2?0x708d39:moss,298*r*Math.sin(a),302-j*36,347*r*Math.cos(a),41-j*5,47,42-j*4)
+   }
   }
   stripe(add,0x65512b,[[-93,360,-61],[-81,414,-83],[-110,445,-71],[-157,486,-64],
    [-161,536,-52],[-131,584,-47],[-105,592,-48]],[49,45,34,29,20,13,5],9)
@@ -367,6 +415,10 @@ function capybara(mesh){
    add(ball,toe,s*172,195,15,51,91,53,-s*.46)
    add(bead,0x653b2e,s*182,208,46,34,56,36,-s*.46)
    add(ball,0xdb9d5d,s*164,69,219,75,65,70)
+   for(let j=0;j<4;j++){
+    const x=217-8*j,y=33-26*j
+    stripe(add,j%2?flax:fur,[[s*x,y,268],[s*(x+18),y-13,238],[s*(x+24),y-33,201]],[14,11,1])
+   }
    stripe(add,ink,[[s*116,74,313],[s*149,66,294],[s*181,64,290],[s*209,71,275],[s*228,83,249]],
     [2,7,8,7,2],7)
    for(let i=0;i<4;i++)add(bead,0x8f5637,s*(84+(i%2)*18),-86-18*i,438-4*i,4,4,4)
@@ -403,6 +455,7 @@ function oiseau(mesh,variant){
    add(soft,cream,x,0,z,120-19*k,13,25,0,s*(.30+.1*k))
   }
   add(soft,wing,s*36,0,-26,83,26,82,0,s*.38)
+   add(soft,0xffd497,s*68,0,-26,12,27,82,0,s*.38)
  },body))
  return (t,m,f)=>{
   body.rotation.y=.27*m*Math.sin(t*2.7)*(1-f)
@@ -425,10 +478,10 @@ export function createCreature(id,variant=0){
  const rig=new T.Group()
  rig.scale.setScalar(.001)
  root.add(rig)
- const gold=id==='oiseau'&&variant%2===1
+ const alternate=(id==='oiseau'||id==='faon')&&variant%2===1
  function mesh(name,x,y,z,draw,parent=rig,material=cloth){
-  const key=id+(gold?'-or':'')+'/'+name
-  if(!cache.has(key))cache.set(key,part(draw))
+  const key=id+(alternate?'-or':'')+'/'+name
+  if(!cache.has(key))cache.set(key,part(draw,480))
   const item=new T.Mesh(cache.get(key),material)
   item.position.set(x,y,z)
   item.castShadow=material===cloth
@@ -436,9 +489,9 @@ export function createCreature(id,variant=0){
   parent.add(item)
   return item
  }
- const animate=makers[id](mesh,gold)
- function pose(time,reduced=false,flight=0){
-  animate(reduced?0:time,reduced?0:1,reduced?0:flight)
+ const animate=makers[id](mesh,alternate)
+ function pose(time,reduced=false,movement=0,phase){
+  animate(reduced?0:time,reduced?0:1,reduced?0:movement,reduced?0:phase)
  }
  pose(0,true)
  return {root,pose}

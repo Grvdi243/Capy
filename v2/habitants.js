@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {ball,bead,drum,soft,ring,cloth,part,visage,oeil,cordon} from './atelier.js'
+import {ball,bead,drum,soft,ring,cloth,part,visage,oeil,cordon,boucle} from './atelier.js'
 import {depth} from './conversations.js'
 import {palette} from './palette.js'
 
@@ -17,17 +17,6 @@ const côtés=[-1,1]
 const tour=2*Math.PI
 const cache=new Map()
 const grain=new T.SphereGeometry(1,6,4)
-
-// Arrondir les mèches en coupant les angles du tracé et de son profil.
-function boucle(points,rayons){
- const stations=points.map((p,i)=>[...p,rayons[i]])
- const courbe=[stations[0]]
- for(let i=1;i<stations.length;i++){
-  for(const t of [.22,.78])courbe.push(stations[i-1].map((v,j)=>v+(stations[i][j]-v)*t))
- }
- courbe.push(stations.at(-1))
- return cordon(courbe.map(p=>p.slice(0,3)),courbe.map(p=>p[3]))
-}
 
 // Les mêmes coiffures et vêtements sont partagés entre les parvis et les intérieurs.
 // Les parties qui bougent ensemble ne constituent qu'un seul maillage.
@@ -63,7 +52,9 @@ function coiffure(add,id,cheveux){
    if(lina){
     for(let j=2;j<5;j++){
      const [a,b,c]=meche[j]
-     add(grain,cheveux,a-.028*z,b,c+.029*x,.07,.07,.066)
+     for(const s of côtés){
+      add(grain,s===1?cheveux:0x49282a,a+.035*z*s+.026*x,b+.021*s,c-.035*x*s+.026*z,.059,.074,.068,s*.58,0,-tour*i/n)
+     }
     }
    }
   }
@@ -81,6 +72,10 @@ function coiffure(add,id,cheveux){
    }
   }else{
    // Épi souple au-dessus des mèches courtes du boulanger.
+   for(const s of côtés){
+    add(boucle([[.01*s,.357,.153],[.129*s,.411,.209],[.195*s,.337,.276],[.18*s,.245,.324],
+     [.113*s,.181,.35],[.132*s,.144,.353]],[.015,.057,.076,.064,.03,.002]),s===1?0x492622:0x5c3427)
+   }
    add(boucle([[-.17,.304,.11],[-.115,.433,.15],[.016,.46,.206],[.132,.419,.253],
     [.189,.353,.28],[.26,.352,.282],[.29,.399,.248]],[.018,.047,.061,.061,.044,.022,.003]),0x533024)
    // Farine sur la joue, le nez et deux mèches.
@@ -122,8 +117,10 @@ function coiffure(add,id,cheveux){
    for(let j=0;j<12;j++){
     const b=tour*(j+i*.5)/12
     if(Math.cos(b)>.52&&i<2)continue
-    const x=.397*Math.cos(a)*Math.sin(b),y=.124+.339*Math.sin(a),z=-.14+.372*Math.cos(a)*Math.cos(b)
-    add(grain,j%2?0xb54029:0x738041,x,y,z,.022,.04,.021,j%2 ? .54:-.54)
+    const position=(u,v)=>[.412*Math.cos(u)*Math.sin(v),.124+.356*Math.sin(u),-.14+.39*Math.cos(u)*Math.cos(v)]
+    const couleur=j%2?0xb54029:0x738041
+    add(grain,couleur,...position(a,b),.015,.038,.009,0,-a,b)
+    for(const s of côtés)add(grain,couleur,...position(a-.06,b+s*.071),.012,.025,.009,-s*.81,-a,b)
    }
   }
   add(bead,0xe7a447,.061,-.081,-.41,.077,.07,.061)
@@ -132,6 +129,7 @@ function coiffure(add,id,cheveux){
    add(bead,or,s*.369,-.176,.068,.017,.021,.017)
    add(soft,0xe4a146,.065+s*.068,-.195,-.419,.121,.257,.049,s*.48)
    add(soft,0xb94f2f,.065+s*.103,-.261,-.42,.122,.025,.054,s*.48)
+   for(let j=-3;j<=3;j++)add(grain,or,.065+s*.13+j*.016,-.323+j*.008*s,-.418,.008,.047,.009,s*.48)
   }
  }else{
   lunettes(add,0x562b27)
@@ -166,7 +164,11 @@ function jupe(add,alma,couleur){
  }
  for(let i=0;i<16;i++){
   const a=i*tour/16,x=Math.sin(a),z=Math.cos(a)
-  add(grain,0xe39041,.417*x,.224,.292*z,.027,.014,.028,i%2 ? .54:-.54)
+  add(grain,0xe39041,.42*x,.224,.303*z,.021,.022,.022)
+  for(const s of côtés){
+   const b=a+s*.096
+   add(grain,0xdc983e,.421*Math.sin(b),.227,.302*Math.cos(b),.014,.033,.016,-s*.84,0,b)
+  }
  }
 }
 function jambes(add,id,{bas,peau}){
@@ -211,6 +213,7 @@ function tablier(add,vendeur){
  add(drum,cuir,0,.016,0,.31,.079,.236)
  add(soft,tissu,0,.14,.212,.419,.375,.069)
  add(soft,tissu,0,-.126,.196,.527,.376,.071,0,.09)
+ for(let i=-9;i<=9;i++)add(soft,cuir,.025*i,-.287,.218,.014,.003,.004)
  add(soft,vendeur?0xe2a964:0xe8c08f,.106,-.128,.237,.18,.143,.025)
  if(vendeur)add(soft,lin,0,.21,.254,.177,.084,.016)
  else{
@@ -227,6 +230,7 @@ function salopette(add){
  add(drum,sarcelle,0,.038,0,.292,.203,.224)
  add(soft,sarcelle,0,.159,.211,.395,.388,.058)
  add(soft,0x397d82,0,.153,.245,.21,.126,.027)
+ for(let i=-4;i<=4;i++)add(soft,lin,.021*i,.202,.259,.011,.003,.003)
  for(const s of côtés){
   bretelle(add,s,sarcelle)
   add(bead,or,s*.148,.329,.258,.021,.022,.01)
@@ -257,6 +261,10 @@ function professeur(add){
  for(const s of côtés){
   add(soft,prune,s*.213,.105,.043,.238,.644,.376,-s*.07)
   add(soft,0x8c4365,s*.122,.12,.238,.054,.626,.04,s*.011)
+  for(let i=0;i<15;i++){
+   add(grain,0x964668,s*.122,.389-i*.039,.256,.024,.012,.007,s*.29)
+   add(grain,0x8c4365,s*.015,.389-i*.039,-.253,.011,.029,.009,s*.58)
+  }
   add(soft,lin,s*.082,.502,.135,.156,.085,.059,s*.39,.36)
   add(soft,lin,s*.031,.433,.199,.028,.106,.017,s*.4)
  }
