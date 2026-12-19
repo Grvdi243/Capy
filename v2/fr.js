@@ -108,7 +108,17 @@ role('seller',{
  purchased:"C’est réglé. Tu le trouveras à gauche en entrant, près du tapis.",
  goodbye:"À bientôt ! Fais attention à la marche en sortant."
 })
+role('alma',{
+ schoolWelcome:"Bonjour, moi c’est Alma. Je m’occupe de la classe du beffroi. On se connaît ?",
+ dictation:"Alors, bienvenue ! Tu m’aides à relire la commande de Merveille ? Trois petites pommes pour le pont, deux grosses pour la tarte.",
+ repeated:"Bien sûr ! Trois petites pommes pour le pont, deux grosses pour la tarte.",
+ slowly:"Trois petites pommes… pour le pont. Deux grosses… pour la tarte.",
+ lessonEnd:"Merci à toi ! Tu sais, ma première semaine ici, je ne savais dire que « plus lentement ». Ça m’a bien servi."
+})
 role('player',{
+ introduce:"Bonjour ! Je viens d’arriver dans la vallée.",
+ repeat:"Vous pouvez répéter ?",
+ slower:"Plus lentement, s’il vous plaît.",
  now:"Maintenant !",
  yesterday:"Hier ?",
  tomorrow:"Demain ?",

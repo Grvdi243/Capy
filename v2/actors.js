@@ -28,8 +28,9 @@ function piece(parent,shape,color,x,y,z,w,h,d){
 
 function character(parent,{who,x,maker=false},vendor=false){
  const junior=who==='mbayo'
- const skin=maker?0x783c28:junior?0x85432e:0xa55235
- const cloth=maker?0x197e86:vendor?0x744578:junior?jade:red
+ const teacher=who==='alma'
+ const skin=teacher?0xbd754e:maker?0x783c28:junior?0x85432e:0xa55235
+ const cloth=teacher?0x4266a1:maker?0x197e86:vendor?0x744578:junior?jade:red
  const root=group(parent,x,0,depth)
  const facing=junior?1:-1
  const torso=group(root,0,.76,0)
@@ -49,7 +50,7 @@ function character(parent,{who,x,maker=false},vendor=false){
   piece(head,ball,skin,side*.342,.058,0,.09,.107,.074)
   if(!junior)piece(head,ball,gold,side*.367,-.03,.04,.045,.055,.046)
  }
- piece(root,flare,maker?0x33496d:junior?0x334156:jade,0,junior ? .725 : .56,0,junior ? .18 : .55,junior ? .29 : .406,.266)
+ piece(root,flare,teacher?0x68334a:maker?0x33496d:junior?0x334156:jade,0,junior ? .725 : .56,0,junior ? .18 : .55,junior ? .29 : .406,.266)
  if(!junior)piece(root,drum,gold,0,.34,0,.398,.042,.267)
  piece(torso,ball,cloth,0,.238,0,.32,.361,.226)
  piece(torso,drum,cloth,0,.128,0,.29,.26,.206)
@@ -59,7 +60,8 @@ function character(parent,{who,x,maker=false},vendor=false){
  for(let i=0;i<3;i++)piece(torso,box,gold,(i-1)*.119,.303,.221-Math.abs(i-1)*.016,.063,.063,.023).rotation.z=.785
  piece(head,ball,skin,0,.095,0,.371,.36,.346)
  piece(head,ball,skin,0,.028,.34,.052,.045,.048)
- piece(head,ball,ink,0,.238,-.078,.404,.337,.367)
+ const hair=teacher?0xd4cdbe:ink
+ piece(head,ball,hair,0,.238,-.078,.404,.337,.367)
  for(const side of [-1,1]){
   const eye=group(head,side*.148,.095,.314)
   eye.rotation.y=.4*side
@@ -73,7 +75,7 @@ function character(parent,{who,x,maker=false},vendor=false){
  const mouth=piece(head,ball,ink,0,-.061,.312,.074,.014,.017)
  for(let i=0;i<10;i++){
   const a=i*Math.PI/5
-  piece(head,ball,ink,.29*Math.cos(a),.362+.035*Math.cos(3*a),.259*Math.sin(a)-.04,.138,.147,.147)
+  piece(head,ball,hair,.29*Math.cos(a),.362+.035*Math.cos(3*a),.259*Math.sin(a)-.04,.138,.147,.147)
  }
  if(maker){
   // Foulard croisé, boucles et tablier à poche de l’artisane.
@@ -89,6 +91,17 @@ function character(parent,{who,x,maker=false},vendor=false){
   piece(torso,box,0xd8603c,0,.035,.231,.39,.45,.05)
   piece(torso,box,cream,0,-.045,.266,.258,.169,.028)
   piece(torso,box,jade,0,-.039,.288,.091,.091,.018).rotation.z=Math.PI/4
+ }else if(teacher){
+  const rim=new T.TorusGeometry(.098,.014,6,24)
+  for(const s of [-1,1]){
+   piece(head,rim,0x792333,s*.144,.091,.349,1,1,1).rotation.y=.34*s
+   piece(head,ball,hair,s*.332,.234,-.107,.11,.203,.19)
+   piece(torso,ball,cream,s*.105,.44,.155,.137,.055,.059).rotation.z=s*.36
+  }
+  piece(head,box,0x792333,0,.11,.384,.112,.02,.018)
+  piece(head,ball,hair,0,.432,-.336,.261,.191,.2)
+  piece(head,drum,0x75334b,0,.508,-.235,.19,.038,.15).rotation.z=.15
+  piece(torso,ball,gold,0,.424,.21,.062,.062,.038)
  }else if(!junior){
   piece(head,ball,gold,0,.502,-.143,.256,.1,.24)
   piece(head,ball,ink,0,.663,-.179,.327,.258,.304)
@@ -107,7 +120,7 @@ function character(parent,{who,x,maker=false},vendor=false){
   piece(torso,box,cream,0,.26,.245,.21,.091,.015)
  }
  function pose(time,speaking,reduced,solo,mood){
-  root.rotation.y=vendor||maker?0:facing*(solo ? .35 : .84)
+  root.rotation.y=vendor||maker||teacher?0:facing*(solo ? .35 : .84)
   const cool=mood==='cool',warm=mood==='warm'
   for(const {side,brow,corner} of features){
    brow.rotation.z=side*(cool ? .4 : warm ? -.1 : .09)
@@ -334,7 +347,9 @@ export function createMaker(scene,spot){
 export function indoorActors({scene,obstacles,counterZ},site){
  const shop=site.model==='Shop',counter=shop||site.model==='Market'
  const z=counter?counterZ-.85:-6.1
- const people=shop?[character(scene,{who:'mbayo',x:0},true)]:
+ const school=site.model==='School'
+ const people=school?[character(scene,{who:'alma',x:0})]:
+  shop?[character(scene,{who:'mbayo',x:0},true)]:
   dialogue(site)?actors.map(a=>character(scene,a)):[]
  for(const {root} of people){
   root.position.z=z
@@ -354,7 +369,7 @@ export function indoorActors({scene,obstacles,counterZ},site){
    const {who,root}=person
    const alone=(conversation?.exchange&&site.model!=='Cafe')||(!conversation&&(
     site.model==='Porch'&&quest!=='observe'||site.model==='Market'&&['market','news','done'].includes(quest)))
-   root.visible=shop||!alone||who===(site.model==='Porch'?'abi':'mbayo')
+   root.visible=shop||school||!alone||who===(site.model==='Porch'?'abi':'mbayo')
    person.pose(time,conversation?.speaking===who,reduced,alone,conversation?.mood)
   }
  }
@@ -366,7 +381,7 @@ export function indoorActors({scene,obstacles,counterZ},site){
   camera.lookAt(x,shop&&!chair?1.18:1.04,z)
   camera.updateMatrixWorld()
   for(const {who,root} of people){
-   const p=root.localToWorld(new T.Vector3(0,counter ? .88 : .63,0)).project(camera)
+   const p=root.localToWorld(new T.Vector3(0,counter||school ? .88 : .63,0)).project(camera)
    const button=conversation.buttons[who]
    button.style.left=(1+p.x)*50+'%'
    button.style.top=(1-p.y)*50+'%'

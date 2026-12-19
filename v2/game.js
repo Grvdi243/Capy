@@ -114,6 +114,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   pos=new T.Vector3(0,0,entranceZ)
   room.scene.add(hero,marker)
   $('roomName').textContent=roomTitles[site.model]
+  $('teacher').hidden=site.model!=='School'
   $('world').classList.add('indoor')
   $('exit').focus({preventScroll:true})
   if(site.model==='Shop'&&progress().bell==='told')tell('chime')
@@ -126,6 +127,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   pos=outside
   heading=returnHeading
   room=null
+  $('teacher').hidden=true
   $('world').classList.remove('indoor')
   $('door').focus({preventScroll:true})
  }
@@ -138,6 +140,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  $('door').onclick=openDoor
  $('exit').onclick=exitRoom
  $('enter').onclick=()=>interact()
+ $('teacher').onclick=()=>interact('alma')
  function travel(index){
   const dest=sites[index]
   const [x,z]=dest.door
@@ -256,7 +259,8 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    hero.visible=true
    hero.position.set(x,y+.012,z)
    hero.rotation.y=Math.PI/2-.68
-   traveler.pose({walk:0,phase:0,breath,jump:0,water:progress()?.water})
+   const speech=selection.speaking&&!reduce.matches?Math.abs(Math.sin(time*13)):0
+   traveler.pose({walk:0,phase:0,breath,jump:0,water:progress()?.water,speech})
    actors.update(spawn,time,reduce.matches,null)
    const left=z+.66*camera.aspect
    camera.position.set(x+2.56,y+1.29,left)

@@ -2,7 +2,7 @@ import {writeFileSync} from 'node:fs'
 import {lines} from '../fr.js'
 import {pages} from '../story.js'
 
-const roles={abi:'Merveille',mbayo:'Junior',seller:'Le vendeur',lina:'Lina',player:'Moi'}
+const roles={abi:'Merveille',mbayo:'Junior',seller:'Le vendeur',lina:'Lina',alma:'Alma',player:'Moi'}
 const included=new Set()
 const paragraphs=[]
 const add=t=>paragraphs.push(t)
@@ -85,6 +85,12 @@ add('*À la source.*')
 speak('spring')
 add('*À l’école, avant de découvrir le dessin.*')
 speak('schoolEarly')
+
+add('## À l’école du beffroi · La commande de Merveille')
+add('*Alma repose sa craie et me fait signe de venir.*')
+speak('schoolWelcome introduce dictation')
+add('*Je peux demander une deuxième lecture ou lui faire ralentir le débit.*')
+speak('repeat repeated slower slowly thankYou lessonEnd')
 
 add('## Rencontre · Le cerf-volant de Lina')
 add('*Sur la place, le fil mord dans les doigts de Lina.*')

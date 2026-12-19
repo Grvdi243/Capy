@@ -1,6 +1,7 @@
 import {choice} from './conversations.js'
 import {normalize,coins} from './arrival.js'
 import {lines as fr} from './fr.js'
+import {recordingId} from './characters.js'
 
 const decline=choice(fr.noThanks,'goodbye')
 export const chairPrice=8
@@ -55,6 +56,6 @@ export function shopAnswer(key,text){
  if(i>=0)return store[key].options[i]
 }
 
-export function clipPath(line){
- return (import.meta.env?.DEV?'/Capy/v2/public/':'/Capy/v2/')+'voix-fr/'+line.id+'.wav'
+export function clipPath(line,look){
+ return (import.meta.env?.DEV?'/Capy/v2/public/':'/Capy/v2/')+'voix-fr/'+recordingId(line,look)+'.wav'
 }

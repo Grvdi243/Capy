@@ -1,10 +1,10 @@
-import {steps,looks,saveKey,restore,proceed,clue,followBell,finishChapter,endings,memory,replies,remember,recognizedText} from './arrival.js'
+import {steps,looks,saveKey,restore,proceed,clue,followBell,finishChapter,endings,memory,replies,remember,recognizedText,normalize} from './arrival.js'
 import {waterTurns,waterJournal,greeting,waterAnswer,helpLina} from './lina.js'
 import {lines as fr} from './fr.js'
 import {createStory} from './story.js'
 import {startVillage} from './game.js'
 import {sites,trails,river,bridges,spawn,atDoor,bearing,itinerary,windmill,square} from './valley.js'
-import {actors,cast,dialogue} from './conversations.js'
+import {actors,cast,dialogue,classroom} from './conversations.js'
 import {store,clipPath,shopAnswer,balance,chairPrice,chairOffer,buyChair} from './store.js'
 
 const $=id=>document.getElementById(id)
@@ -46,15 +46,36 @@ const story=createStory((chapter,complete)=>{
  }
  if(chapter==='ending'&&!progress.bell)guide()
  if(complete)continueBell(chapter)
-})
+},()=>progress.look)
 function tell(chapter,play=true){
  if(conversation)leave()
  if(!panel.hidden)closeMap()
  if(!$('book').hidden)closeBook()
  story.open(chapter,progress.ending,play)
 }
+let sample=null
+function stopSample(label='Écouter'){
+ sample?.pause()
+ sample=null
+ selection.speaking=false
+ $('previewVoice').lastElementChild.textContent=label
+ $('previewVoice').setAttribute('aria-label',label+' la voix de '+looks[selection.look].name)
+}
+$('previewVoice').onclick=()=>{
+ if(sample)return stopSample()
+ const clip=new Audio(clipPath(fr.introduce,selection.look))
+ sample=clip
+ $('previewVoice').lastElementChild.textContent='Arrêter'
+ $('previewVoice').setAttribute('aria-label','Arrêter la voix de '+looks[selection.look].name)
+ clip.onplaying=()=>{if(sample===clip)selection.speaking=true}
+ clip.onended=()=>{if(sample===clip)stopSample()}
+ clip.play().catch(()=>{if(sample===clip)stopSample('Réessayer')})
+}
 function describeLook(){
- $('look').textContent=looks[selection.look]
+ stopSample()
+ const {name,voice}=looks[selection.look]
+ $('look').textContent=name
+ $('voiceType').textContent=voice
  $('dots').replaceChildren(...looks.map((_,i)=>{
   const dot=document.createElement('i')
   dot.classList.toggle('selected',i===selection.look)
@@ -107,6 +128,7 @@ function showChooser(){
 }
 function finishChoice(){
  if($('start').disabled)return
+ stopSample()
  const first=!progress
  if(first){
   progress={look:selection.look,stage:'observe'}
@@ -162,8 +184,8 @@ $('sideFollow').onclick=followLina
 $('changeLook').onclick=()=>{
  closeBook()
  $('welcome').textContent='Ton personnage'
- $('arrival').querySelector('p').textContent='Choisis une autre apparence. Tu gardes tes pièces et ta progression.'
- $('start').textContent='Reprendre avec ce personnage'
+ $('arrival').querySelector('p').textContent='Écoute sa voix avant de choisir. Tu gardes tes pièces et ta progression.'
+ $('start').textContent='Reprendre'
  showChooser()
 }
 const discovered=new Set()
@@ -310,9 +332,10 @@ function enterLabel(i){
 function enter(i,quest=true,who=null,inside=false){
  const site=sites[i],scene=dialogue(site,progress.ending,quest?progress.bell:null)
  if(site.model==='Fountain')return tell('spring')
- if(inside&&['School','Home'].includes(site.model))return tell(site.model.toLowerCase())
+ const teacher=inside&&site.model==='School'&&who==='alma'
+ if(inside&&!teacher&&['School','Home'].includes(site.model))return tell(site.model.toLowerCase())
  const shopping=inside&&site.model==='Shop'
- if(!scene&&!shopping&&site!==square)return openMap(i)
+ if(!scene&&!shopping&&!teacher&&site!==square)return openMap(i)
  stop()
  $('back').textContent=inside?'Retour dans la pièce':'Retour au village'
  current=i
@@ -325,7 +348,7 @@ function enter(i,quest=true,who=null,inside=false){
  $('context').textContent=scene?.where??''
  $('actors').replaceChildren()
  const buttons={}
- for(const {who} of actors){
+ for(const {who} of teacher?[{who:'alma'}]:actors){
   const button=document.createElement('button')
   button.onclick=()=>{
    if(conversation.lines[conversation.index]?.who!==who){
@@ -340,7 +363,10 @@ function enter(i,quest=true,who=null,inside=false){
  }
  const mission=quest&&i===goalIndex()
  conversation={site,lines:scene?.lines??[],index:0,buttons,speaking:null,mission,inside}
- if(site===square){
+ if(teacher){
+  conversation.lesson='schoolWelcome'
+  exchange('lesson')
+ }else if(site===square){
   conversation.waterTurn=greeting(progress.water)
   exchange('lina')
  }else if(shopping)shopTurn('welcome')
@@ -411,7 +437,7 @@ function voice(line,after){
  speaker.onended=()=>{if(speaker.ended)finish(false)}
  speaker.onerror=()=>finish(true)
  clip.timeout=setTimeout(()=>finish(true),20000)
- speaker.src=clipPath(line)
+ speaker.src=clipPath(line,progress.look)
  speaker.play().catch(()=>finish(true))
 }
 function play(){
@@ -471,6 +497,10 @@ function shopTurn(key){
 }
 // Le choix et la saisie empruntent la même voie, après la voix du joueur.
 function respond({id,next}){
+ if(conversation.lesson){
+  conversation.lesson=next
+  return exchange('lesson')
+ }
  const {waterTurn,shop,site}=conversation
  const updated=helpLina(progress,site.model,waterTurn??shop,id)
  if(updated!==progress){
@@ -498,11 +528,12 @@ function exchange(mode='quest'){
  const recollection=mode==='reunion'||stage==='basket'?memory(progress,conversation.site.model,mode==='reaction'):null
  const shop=mode==='shop'?store[conversation.shop]:null
  const meeting=waterTurns[conversation.waterTurn]
+ const lesson=classroom[conversation.lesson]
  const bell=mode==='bell'?{
   line:fr.belfrySeven,goal:'La soupe est chaude. Le quartier attend de savoir quand venir.',
   hint:'Il faut que tout le monde vienne tout de suite.',options:[fr.yesterday,fr.now,fr.tomorrow]
  }:null
- const step=bell??meeting??shop??recollection??steps[stage]
+ const step=bell??lesson??meeting??shop??recollection??steps[stage]
  conversation.mood=step.mood
  // Le vendeur et Lina partagent le squelette des personnages de la vallée.
  const line={...step.line,who:shop?'mbayo':meeting?'abi':step.line?.who}
@@ -534,14 +565,14 @@ function exchange(mode='quest'){
    $('context').textContent='Merveille se lève et fait mine de pousser la brouette.'
    show(0)
   },false,'',option)
- }else if(meeting){
-  for(const option of meeting.options){
+ }else if(meeting||lesson){
+  for(const option of step.options){
    replyButton(option.t,()=>respond(option),false,option.action,option)
   }
-  if(!meeting.options.length){
+  if(!step.options.length){
    if(['promise','farewell'].includes(conversation.waterTurn))
     replyButton(waterJournal(progress).label,followLina,true)
-   replyButton('Reprendre ma route',leave)
+   replyButton(lesson?'Retour en classe':'Reprendre ma route',leave)
   }
  }else if(shop){
   const quote=['price','short'].includes(conversation.shop)
@@ -615,9 +646,10 @@ $('written').onsubmit=e=>{
  e.preventDefault()
  if(!conversation?.exchange||$('written').hidden)return
  stop()
- if(conversation.shop||conversation.waterTurn){
+ if(conversation.shop||conversation.waterTurn||conversation.lesson){
   const value=$('answer').value
-  const choice=conversation.shop?shopAnswer(conversation.shop,value):waterAnswer(conversation.waterTurn,value)
+  const choice=conversation.lesson?classroom[conversation.lesson].options.find(o=>normalize(o.t)===normalize(value)):
+   conversation.shop?shopAnswer(conversation.shop,value):waterAnswer(conversation.waterTurn,value)
   if(choice)say(choice,()=>respond(choice))
   else $('feedback').textContent='Essaie une des phrases proposées.'
   return
@@ -664,8 +696,12 @@ $('next').onclick=()=>{
  else leave()
 }
 $('back').onclick=leave
-window.addEventListener('resize',()=>{if($('rotate').offsetWidth)stop()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+function silence(){
+ stop()
+ if(sample)stopSample()
+}
+window.addEventListener('resize',()=>{if($('rotate').offsetWidth)silence()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
 
 function closeMap(){
  $('world').inert=false

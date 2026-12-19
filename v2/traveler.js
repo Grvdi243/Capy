@@ -1,12 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {looks} from './characters.js'
 
 const ink=0x291e28,cream=0xffecc4,gold=0xffb52b,leather=0x743c2b
-const looks=[
- {skin:0x88442d,hair:0x281e26,coat:0xf69a21,scarf:0x147572,pants:0x354259,bag:0x206865},
- {skin:0xf2af82,hair:0xa34224,coat:0x1b9991,scarf:0xfab738,pants:0x443446,bag:0xb1492e},
- {skin:0xc97948,hair:0x492426,coat:0x803e70,scarf:0xff9d31,pants:0x263e48,bag:0xb85428}
-]
 const ball=new T.SphereGeometry(1,14,10)
 const drum=new T.CylinderGeometry(1,1,1,16)
 const box=new T.BoxGeometry()
@@ -57,11 +53,24 @@ function face({skin,hair,scarf},index){
     add(ball,hair,s*.164,.235,.176,.208,.088,.137,-s*.44)
     add(ball,scarf,s*.312,.143,.195,.065,.016,.025,-s*.61)
    }
-  }else{
+  }else if(index===2){
    add(ball,hair,0,.204,.223,.227,.072,.108,.32)
    add(ball,scarf,0,.296,-.201,.169,.065,.164)
    add(ball,hair,0,.393,-.238,.197,.155,.184)
    add(ball,scarf,.15,.317,-.213,.094,.049,.061,.44)
+  }else{
+   const rim=new T.TorusGeometry(.093,.012,6,24)
+   for(const s of [-1,1]){
+    add(rim,ink,s*.137,.011,.327,1,1,1)
+    add(box,ink,s*.243,.014,.235,.024,.021,.19)
+    add(ball,hair,s*.304,.116,.018,.062,.105,.112)
+   }
+   add(box,ink,0,.03,.327,.102,.018,.018)
+   add(ball,scarf,0,.27,-.052,.408,.206,.39)
+   add(ball,scarf,0,.18,.224,.391,.038,.277)
+   add(ball,cream,0,.468,-.052,.043,.023,.043)
+   add(ball,cream,0,.299,.323,.064,.06,.021)
+   add(ball,gold,0,.3,.342,.034,.033,.011)
   }
  })
 }
@@ -163,6 +172,9 @@ export function createTraveler(){
  }
  const torso=attach(hips,'jacket',0,0,0)
  const head=attach(torso,'head',0,.82,0)
+ const mouth=new T.Mesh(ball,new T.MeshStandardMaterial({color:ink}))
+ mouth.position.set(0,-.119,.299)
+ head.add(mouth)
  const limbs=[-1,1].map(side=>{
   const arm=attach(torso,'arm',side*.248,.382,0)
   const thigh=attach(hips,'thigh',side*.116,0,0)
@@ -189,7 +201,9 @@ export function createTraveler(){
  torso.add(bottle)
  bottle.position.set(.267,.24,-.305)
  bottle.scale.setScalar(1.28)
- function pose({walk=0,phase=0,breath=0,jump=0,carrying=false,water}={}){
+ function pose({walk=0,phase=0,breath=0,jump=0,carrying=false,water,speech=0}={}){
+  mouth.visible=speech>0
+  mouth.scale.set(.05,.013+speech*.035,.015)
   bottle.visible=water==='carrying'
   basket.visible=carrying
   const air=Math.min(1,jump*3)

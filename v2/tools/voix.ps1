@@ -20,8 +20,11 @@ $roles = @{
     mbayo    = 'Paul',     1.04, 1.06
     lina     = 'Julie',    1.06, 1.10
     seller   = 'Paul',     0.96, 0.95
-    player   = 'Julie',    1.01, 1.00
-    narrator = 'Julie',    0.98, 1.00
+    alma     = 'Hortense', 0.94, 0.91
+    neo      = 'Paul',     1.00, 1.00
+    iris     = 'Julie',    1.01, 1.00
+    yara     = 'Hortense', 1.05, 1.10
+    malo     = 'Paul',     0.94, 0.88
 }
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $engine = [Windows.Media.SpeechSynthesis.SpeechSynthesizer, Windows.Media.SpeechSynthesis, ContentType=WindowsRuntime]::new()
@@ -36,7 +39,7 @@ try {
             throw "Identifiant incorrect ou en double : $($line.id)"
         }
         $seen[$line.id] = $true
-        $name = $roles[$line.who][0]
+        $name = $roles[$line.profile][0]
         if (!$voices["Microsoft $name"] -or [string]::IsNullOrWhiteSpace($line.t)) {
             throw "Voix ou texte absent pour $($line.id) ($($line.who))."
         }
@@ -50,7 +53,9 @@ try {
     [void][IO.Directory]::CreateDirectory($directory)
     $size = 0
     foreach ($line in $lines) {
-        $name, $rate, $pitch = $roles[$line.who]
+        $name, $rate, $pitch = $roles[$line.profile]
+        if ($line.who -eq 'narrator') { $rate -= 0.03 }
+        if ($line.id -eq 'slowly') { $rate = 0.74 }
         $engine.Voice = $voices["Microsoft $name"]
         $engine.Options.SpeakingRate = $rate
         $engine.Options.AudioPitch = $pitch

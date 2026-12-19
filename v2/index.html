@@ -20,6 +20,7 @@
  <button id="jump">Sauter</button>
  <div id="nearby">
   <button id="enter" hidden></button>
+  <button id="teacher" hidden>Parler à Alma</button>
   <button id="door" hidden></button>
  </div>
  <div id="help">Chargement du village…</div>
@@ -32,10 +33,13 @@
   <p>Une lettre, une clé et un carnet vide. Qui va traverser le pont ?</p>
   <div id="looks">
    <button id="beforeLook" aria-label="Personnage précédent">←</button>
-   <div aria-live="polite"><strong id="look"></strong><span id="dots"></span></div>
+   <div aria-live="polite"><strong id="look"></strong><span id="voiceType"></span><span id="dots"></span></div>
    <button id="afterLook" aria-label="Personnage suivant">→</button>
   </div>
-  <button class="primary" id="start" disabled>Chargement…</button>
+  <div id="lookActions">
+   <button class="primary" id="start" disabled>Chargement…</button>
+   <button id="previewVoice"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Écouter</span></button>
+  </div>
  </div>
 </section>
 <section id="story" hidden aria-labelledby="storyTitle">

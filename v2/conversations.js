@@ -1,7 +1,7 @@
 import {lines as fr} from './fr.js'
 import {sites} from './valley.js'
 
-export const cast={abi:'Merveille',mbayo:'Junior'}
+export const cast={abi:'Merveille',mbayo:'Junior',alma:'Alma'}
 const scenes={
  treille:{where:'Sous les glycines, Junior se penche au-dessus d’une tarte encore chaude.',
   lines:[fr.porchOne,fr.porchTwo,fr.porchThree,fr.porchFour,fr.porchFive]},
@@ -33,3 +33,14 @@ export const stageObstacles=stages.flatMap(site=>{
 
 
 export const choice=(line,next,action)=>({...line,next,action})
+
+const again=choice(fr.repeat,'repeated')
+const slower=choice(fr.slower,'slowly')
+const thanks=choice(fr.thankYou,'lessonEnd')
+export const classroom={
+ schoolWelcome:{goal:'Alma repose sa craie et te fait signe de venir.',line:fr.schoolWelcome,options:[choice(fr.introduce,'dictation')]},
+ dictation:{goal:'Demande à Alma de relire la commande à ton rythme.',line:fr.dictation,options:[again,slower]},
+ repeated:{goal:'Alma relit le mot de Merveille.',line:fr.repeated,options:[slower,thanks]},
+ slowly:{goal:'Alma prend le temps de détacher chaque groupe de mots.',line:fr.slowly,options:[again,thanks]},
+ lessonEnd:{goal:'Elle glisse la commande dans son panier.',line:fr.lessonEnd,options:[]}
+}

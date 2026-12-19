@@ -228,6 +228,30 @@ Au fond du bassin, une pièce brille. Sur la margelle, quelqu’un a gravé une 
 
 Sur le tableau, des générations d’élèves ont écrit leur premier mot. Tout en bas, une petite main a dessiné une pomme.
 
+## À l’école du beffroi · La commande de Merveille
+
+*Alma repose sa craie et me fait signe de venir.*
+
+**Alma** — Bonjour, moi c’est Alma. Je m’occupe de la classe du beffroi. On se connaît ?
+
+**Moi** — Bonjour ! Je viens d’arriver dans la vallée.
+
+**Alma** — Alors, bienvenue ! Tu m’aides à relire la commande de Merveille ? Trois petites pommes pour le pont, deux grosses pour la tarte.
+
+*Je peux demander une deuxième lecture ou lui faire ralentir le débit.*
+
+**Moi** — Vous pouvez répéter ?
+
+**Alma** — Bien sûr ! Trois petites pommes pour le pont, deux grosses pour la tarte.
+
+**Moi** — Plus lentement, s’il vous plaît.
+
+**Alma** — Trois petites pommes… pour le pont. Deux grosses… pour la tarte.
+
+**Moi** — Merci beaucoup !
+
+**Alma** — Merci à toi ! Tu sais, ma première semaine ici, je ne savais dire que « plus lentement ». Ça m’a bien servi.
+
 ## Rencontre · Le cerf-volant de Lina
 
 *Sur la place, le fil mord dans les doigts de Lina.*

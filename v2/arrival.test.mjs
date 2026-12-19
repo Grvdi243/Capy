@@ -6,7 +6,7 @@ import {pages} from './story.js'
 import {lines as fr} from './fr.js'
 import {createTraveler} from './traveler.js'
 
-test('les trois personnages gardent une pose valide au repos, en marche et en saut',()=>{
+test('les personnages gardent une pose valide au repos, en préécoute, en marche et en saut',()=>{
  const hero=createTraveler()
  const outfits=new Set()
  for(const look of looks.keys()){
@@ -14,8 +14,8 @@ test('les trois personnages gardent une pose valide au repos, en marche et en sa
   const meshes=[]
   hero.root.traverse(o=>{if(o.isMesh)meshes.push(o.geometry.id)})
   outfits.add(meshes.join(','))
-  for(const [walk,jump] of [[0,0],[1,0],[1,.85]]){
-   hero.pose({walk,jump,phase:1.3,carrying:true})
+  for(const [walk,jump,speech] of [[0,0,0],[0,0,1],[1,0,0],[1,.85,0]]){
+   hero.pose({walk,jump,speech,phase:1.3,carrying:true})
    hero.root.updateMatrixWorld()
    hero.root.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)))
   }
@@ -62,7 +62,7 @@ test('un seul chemin complet avec reprise à chaque étape et récompense unique
  assert.equal(coins(proceed(stage,'Market','me')),reward)
 })
 test('une sauvegarde locale invalide ne donne aucun gain',()=>{
- for(const bad of [null,{}, {look:-1},{look:'0'},{look:3}])assert.equal(restore(bad),null)
+ for(const bad of [null,{}, {look:-1},{look:'0'},{look:looks.length}])assert.equal(restore(bad),null)
  assert.deepEqual(restore({look:0,stage:'constructor'}),{look:0,stage:'observe'})
  assert.deepEqual(restore({look:0,stage:['done']}),{look:0,stage:'observe'})
 })

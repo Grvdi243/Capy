@@ -1,6 +1,7 @@
 import {lines as fr} from './fr.js'
+import {looks} from './characters.js'
 
-export const looks=['Veste safran','Veste turquoise','Veste prune']
+export {looks}
 export const saveKey='capy.v2.arrivee'
 export const reward=12
 

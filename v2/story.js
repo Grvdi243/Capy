@@ -31,7 +31,7 @@ export function pages(chapter,ending){
  }
 }
 
-export function createStory(close){
+export function createStory(close,currentLook){
  const $=id=>document.getElementById(id)
  const audio=new Audio()
  let sequence=null,index=0,chapter
@@ -56,7 +56,7 @@ export function createStory(close){
   $('storyPrev').hidden=!index
   $('storyNext').textContent=index<sequence.length-1?'Suite':'Reprendre ma route'
   $('storySkip').hidden=index===sequence.length-1
-  audio.src=clipPath(line)
+  audio.src=clipPath(line,currentLook())
   if(play)listen()
   $('storyNext').focus({preventScroll:true})
  }

@@ -8,7 +8,8 @@ import {indoorActors} from './actors.js'
 import {clipPath,store,shopAnswer,balance,chairOffer,buyChair} from './store.js'
 import {lines as fr} from './fr.js'
 import {pages} from './story.js'
-import {restore} from './arrival.js'
+import {restore,looks} from './arrival.js'
+import {classroom} from './conversations.js'
 
 test('les six intérieurs ont un accès libre et un sol cliquable',()=>{
  const buildings=solidSites.filter(s=>s.model!=='Fountain')
@@ -31,12 +32,13 @@ test('les six intérieurs ont un accès libre et un sol cliquable',()=>{
    const z=Math.max(-4.5,Math.min(entranceZ,ob.z))
    assert.ok(Math.hypot(ob.x,ob.z-z)>ob.r,site.name)
   }
-  assert.equal(people.occupied,!!site.scene||site.model==='Shop')
-  if(site.model==='Shop'){
-   people.update(0,true,null,'observe')
+  const solo={School:'alma',Shop:'mbayo'}[site.model]
+  assert.equal(people.occupied,!!site.scene||!!solo)
+  if(solo){
+   people.update(0,true,{exchange:true,speaking:solo},'observe')
    room.scene.updateMatrixWorld()
    const tap=new Raycaster(new Vector3(0,1.56,entranceZ),new Vector3(0,0,-1))
-   assert.equal(people.pick(tap),'mbayo')
+   assert.equal(people.pick(tap),solo)
   }
  }
 })
@@ -46,15 +48,40 @@ test('la demande écrite désigne le bon objet au bon moment',()=>{
  assert.equal(shopAnswer('chair','De l’eau'),undefined)
  assert.equal(shopAnswer('welcome','inconnu'),undefined)
 })
-test('chaque réplique française et la cloche ont un enregistrement WAV local',()=>{
+test('la voix suit la sauvegarde, y compris dans le carnet, sans modifier les habitants ni la cloche',()=>{
+ const voices=['-neo','','-yara','-malo']
+ assert.equal(looks.length,voices.length)
  for(const line of [...Object.values(fr),pages('chime')[0][1]]){
   assert.ok(line.id&&line.t)
-  assert.equal(clipPath(line),'/Capy/v2/voix-fr/'+line.id+'.wav')
-  const wav=readFileSync(new URL('./public/voix-fr/'+line.id+'.wav',import.meta.url))
-  assert.equal(wav.toString('ascii',0,4),'RIFF')
-  assert.equal(wav.toString('ascii',8,12),'WAVE')
-  assert.ok(wav.length>1000,line.id)
+  const player=['narrator','player'].includes(line.who)
+  const recordings=[]
+  for(const index of looks.keys()){
+   const {look}=restore({look:index,stage:'basket'})
+   const file=line.id+(player?voices[index]:'')+'.wav'
+   assert.equal(clipPath(line,look),'/Capy/v2/voix-fr/'+file)
+   if(!player&&index)continue
+   const wav=readFileSync(new URL('./public/voix-fr/'+file,import.meta.url))
+   assert.equal(wav.toString('ascii',0,4),'RIFF')
+   assert.equal(wav.toString('ascii',8,12),'WAVE')
+   assert.ok(wav.length>1000,file)
+   assert.ok(!recordings.some(other=>other.equals(wav)),file)
+   recordings.push(wav)
+  }
  }
+})
+test('Alma peut relire la commande à deux débits, sans prérequis',()=>{
+ const choose=(key,id)=>classroom[key].options.find(option=>option.id===id).next
+ const start=choose('schoolWelcome','introduce')
+ const slow=choose(start,'slower')
+ const normal=choose(start,'repeat')
+ assert.equal(choose(slow,'repeat'),normal)
+ assert.equal(choose(normal,'slower'),slow)
+ for(const key of [slow,normal]){
+  assert.equal(classroom[key].line.who,'alma')
+  assert.equal(choose(key,'thankYou'),'lessonEnd')
+ }
+})
+test('les répliques de la boutique renvoient à leur enregistrement',()=>{
  for(const {line,options} of Object.values(store)){
   assert.equal(fr[line.id],line)
   for(const {id,t,next} of options){
