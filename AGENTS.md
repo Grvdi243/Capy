@@ -16,4 +16,4 @@ Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels 
 
 ## Village en préparation
 
-Plan interactif sur /Capy/design/village.html avec Vite. Démo isolée sans compte, déblocage simulé et trois scènes relues tirées de js/lessons.js. Voir docs/superpowers/specs/2026-12-19-village-design.md pour le parcours cible. L’accueil de production reste inchangé.
+Prototype 3D à la troisième personne sur /Capy/design/village.html avec Vite. Sur mobile, jouer en paysage et vérifier 664 × 320 et 844 × 390, ainsi que l’invite de rotation en portrait. design/village.js gère les commandes et la caméra, design/village-world.js le décor. Le plan reste un raccourci. Démo isolée sans compte, déblocage simulé et trois scènes relues tirées de js/lessons.js. Voir docs/superpowers/specs/2026-12-19-village-design.md pour le parcours cible. L’accueil de production reste inchangé.

@@ -1,6 +1,10 @@
 ﻿# Le premier quartier de Capy
 
-Le village doit devenir l’accueil. L’animal accompagne le joueur dans la rue et garde ses routines dans sa maison. Le ticket disparaît du parcours cible. Le plan de développement illustre les distances et les interactions avant la modélisation 3D.
+Le village doit devenir l’accueil. L’animal accompagne le joueur dans la rue et garde ses routines dans sa maison. Le ticket disparaît du parcours cible. Le prototype ouvre sur la place en 3D avec la caméra derrière le capybara. Le plan et les conversations restent illustrés en 2D.
+
+## Commandes de la démo
+
+Sur téléphone, tourner l’appareil en paysage. Le bouton plein écran demande un verrouillage lorsque le navigateur le permet. Marcher avec le joystick à gauche et glisser sur le décor avec le second doigt pour orienter la caméra. Sur ordinateur, utiliser ZQSD, WASD ou les flèches, R pour la course et Espace pour sauter. Un toucher bref du sol lance une marche en ligne droite, interrompue par les obstacles. Au seuil, toucher le nom du lieu ou appuyer sur E pour ouvrir sa fiche. Le bouton « Me rendre ici » du plan place le joueur devant la porte, même pour un bâtiment fermé.
 
 ## Une promenade
 

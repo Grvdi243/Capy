@@ -1,7 +1,8 @@
 ﻿<!doctype html>
 <html lang="fr">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="./village.css">
 <title>Capy · Le village des Rives</title>
 <style>
 *{box-sizing:border-box}
@@ -50,7 +51,20 @@ text{font:bold 21px system-ui;stroke:none;fill:#33251f;text-anchor:middle}
 @media(max-width:780px){main{display:block}#map svg{height:53dvh;max-height:540px}aside{padding:18px}h1{font-size:32px}body.listening #map{display:none}body.listening aside{max-width:520px;margin:auto}}
 @media(prefers-reduced-motion:reduce){#pet{transition:none}.speaking svg{animation:none}}
 </style>
-<main>
+<div id="world">
+ <canvas id="view" aria-label="Village en trois dimensions"></canvas>
+ <div id="grain"></div>
+ <button id="plan">Plan du village</button>
+ <button id="full" aria-label="Plein écran">⛶</button>
+ <div id="stick" aria-label="Déplacement"><i></i></div>
+ <button id="run">Courir</button>
+ <button id="jump">Sauter</button>
+ <button id="enter" hidden></button>
+ <div id="help">Chargement du village…</div>
+</div>
+<div id="rotate">Tourne ton téléphone pour jouer en paysage.<button id="landscape">Plein écran</button></div>
+<main hidden>
+<button id="closeMap">Reprendre</button>
 <section id="map" aria-label="Plan du village">
 <svg viewBox="0 0 760 740" aria-label="Choisir une destination">
 <defs>
@@ -87,7 +101,7 @@ text{font:bold 21px system-ui;stroke:none;fill:#33251f;text-anchor:middle}
 </svg>
 </section>
 <aside>
-<small>Capy · Étude du village</small>
+<small>Capy · Village des Rives</small>
 <h1 id="title"></h1>
 <p id="info"></p>
 <div id="actions"></div>
@@ -104,6 +118,7 @@ text{font:bold 21px system-ui;stroke:none;fill:#33251f;text-anchor:middle}
 </aside>
 </main>
 <script type="module">
+import { startVillage } from './village.js'
 import {COURSES} from '../js/lessons.js'
 import {phraseUrl} from '../js/voice.js'
 const $ = id => document.getElementById(id)
@@ -156,7 +171,7 @@ function visit(i){
  $('title').textContent=name
  $('info').textContent=desc
  if(!id){
-  $('info').textContent+=' Choisis un lieu sur le plan pour y conduire ton animal.'
+  $('info').textContent+=' Choisis un lieu sur le plan pour le rejoindre.'
   action('Aller au '+sites[stops[unlocked]][0].replace(/^Le /,'').toLowerCase(),()=>visit(stops[unlocked]))
   return
  }
@@ -231,6 +246,28 @@ Array.from($('places').children).forEach((el,i)=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();visit(i)}
  }
 })
+const panel=document.querySelector('main')
+function closeMap(){
+ stop()
+ $('world').inert=false
+ panel.hidden=true
+ document.body.classList.remove('listening')
+}
+function openMap(i){
+ $('world').inert=true
+ panel.hidden=false
+ visit(i)
+}
+$('plan').onclick=()=>openMap(current)
+$('closeMap').onclick=closeMap
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeMap()})
 visit(0)
+const travel=document.createElement('button')
+travel.textContent='Me rendre ici'
+$('actions').after(travel)
+startVillage(sites,openMap,()=>!panel.hidden,travel,()=>current,closeMap).catch(error=>{
+ console.error(error)
+ $('help').textContent='Impossible de charger le village 3D. Vérifie WebGL puis recharge la page.'
+})
 </script>
 </html>
