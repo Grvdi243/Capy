@@ -16,6 +16,7 @@ import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
+import { ReviewSheet } from '../components/ReviewSheet'
 import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
 import { LetterCard } from '../components/Letters'
@@ -270,6 +271,7 @@ export function HomeScreen() {
   const started = lesson ? loadRun(me.learning, lesson.id, course) !== null : false // quittée en cours : elle reprend
   const canReview = vis.some((l: { id: string }) => passed.has(l.id)) // révision mélangée : au moins une leçon réussie
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
+  const [pickReview, setPickReview] = useState(false) // fiche « Que veux-tu réviser ? »
 
   return (
     <Screen className={s.home}>
@@ -282,11 +284,12 @@ export function HomeScreen() {
       <div className={s.sectionRow}>
         <h2 className={s.section}>{t.feedTitle}</h2>
         {canReview && (
-          <button className={s.reviewBtn} onClick={() => setView({ kind: 'quiz', review: true })}>
+          <button className={s.reviewBtn} onClick={() => setPickReview(true)}>
             <Shuffle size={16} strokeWidth={2.75} aria-hidden /> {t.review}
           </button>
         )}
       </div>
+      <ReviewSheet open={pickReview} onClose={() => setPickReview(false)} />
       <button className={s.ticket} disabled={!lesson} onClick={() => setView({ kind: 'lesson' })}>
         <span className={s.stub}>
           <Flag of={me.learning} size={30} />
