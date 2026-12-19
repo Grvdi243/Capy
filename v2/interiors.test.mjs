@@ -64,6 +64,18 @@ test('la voix suit la sauvegarde, y compris dans le carnet, sans modifier les ha
    assert.equal(wav.toString('ascii',0,4),'RIFF')
    assert.equal(wav.toString('ascii',8,12),'WAVE')
    assert.ok(wav.length>1000,file)
+   if(line.id!=='chime'){
+    const data=wav.indexOf('data')+8
+    assert.ok(data>=44,file)
+    assert.equal(wav.readUInt32LE(24),24000,file)
+    assert.equal(wav.readUInt16LE(22),1,file)
+    assert.equal(wav.readUInt16LE(34),16,file)
+    const seconds=(wav.length-data)/wav.readUInt32LE(28)
+    assert.ok(seconds>0.15&&seconds<20,file)
+    let peak=0
+    for(let i=data;i<wav.length;i+=2)peak=Math.max(peak,Math.abs(wav.readInt16LE(i)))
+    assert.ok(peak>250&&peak<32000,file)
+   }
    assert.ok(!recordings.some(other=>other.equals(wav)),file)
    recordings.push(wav)
   }
@@ -74,6 +86,8 @@ test('Alma peut relire la commande à deux débits, sans prérequis',()=>{
  const start=choose('schoolWelcome','introduce')
  const slow=choose(start,'slower')
  const normal=choose(start,'repeat')
+ const length=key=>readFileSync(new URL('./public/voix-fr/'+classroom[key].line.id+'.wav',import.meta.url)).length
+ assert.ok(length(slow)>length(normal))
  assert.equal(choose(slow,'repeat'),normal)
  assert.equal(choose(normal,'slower'),slow)
  for(const key of [slow,normal]){

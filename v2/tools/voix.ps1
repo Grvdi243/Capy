@@ -1,8 +1,8 @@
 ﻿# Depuis la racine, sous Windows PowerShell 5.1 avec les trois voix fr-FR installées
 # powershell.exe -NoProfile -File v2/tools/voix.ps1
-# Les WAV sont livrés avec le jeu. Le navigateur n'utilise aucun service vocal.
+# Les essais Windows sont séparés du doublage ElevenLabs livré avec le jeu.
 $ErrorActionPreference = 'Stop'
-$directory = Join-Path (Split-Path -Parent $PSScriptRoot) 'public/voix-fr'
+$directory = Join-Path (Split-Path -Parent $PSScriptRoot) 'voix-test/windows'
 $encoding = [Console]::OutputEncoding
 try {
     [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
