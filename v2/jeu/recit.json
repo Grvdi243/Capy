@@ -1,0 +1,333 @@
+{
+  "intro.annonce": {
+    "suite": "intro.reponse"
+  },
+  "intro.reponse": {
+    "suite": "intro.ligne"
+  },
+  "intro.ligne": {
+    "suite": "intro.lettre.corps"
+  },
+  "intro.lettre.corps": {
+    "suite": "intro.lettre.pd",
+    "ecrit": true
+  },
+  "intro.lettre.pd": {
+    "suite": "intro.carnet",
+    "ecrit": true
+  },
+  "intro.carnet": {
+    "suite": "@aides"
+  },
+  "@aides": {
+    "suite": "@route"
+  },
+  "pont.ilario.salut": {
+    "choix": {
+      "pont.joueur.salut_matin": "pont.ilario.regarde_ciel",
+      "pont.joueur.salut_soir": "pont.ilario.montre_lettre",
+      "pont.joueur.salut_nuit": "pont.ilario.pas_encore"
+    },
+    "solution": "pont.joueur.salut_soir"
+  },
+  "pont.ilario.regarde_ciel": {
+    "suite": "pont.ilario.salut"
+  },
+  "pont.ilario.pas_encore": {
+    "suite": "pont.ilario.salut"
+  },
+  "pont.ilario.montre_lettre": {
+    "choix": {
+      "pont.montrer.carte": "pont.ilario.pas_carte",
+      "pont.montrer.journal": "pont.ilario.pas_journal",
+      "pont.montrer.lettre": "pont.ilario.passe"
+    },
+    "solution": "pont.montrer.lettre"
+  },
+  "pont.ilario.pas_carte": {
+    "suite": "pont.ilario.montre_lettre"
+  },
+  "pont.ilario.pas_journal": {
+    "suite": "pont.ilario.montre_lettre"
+  },
+  "pont.ilario.passe": {
+    "suite": "pont.ilario.merveille"
+  },
+  "pont.ilario.merveille": {
+    "suite": "pont.pensee"
+  },
+  "pont.pensee": {
+    "suite": "@ouvert"
+  },
+  "treille.merveille.accueil": {
+    "choix": {
+      "treille.joueur.prenom": "treille.merveille.joli_nom",
+      "treille.joueur.ai_lettre": "treille.merveille.ton_nom",
+      "treille.joueur.viens_pont": "treille.merveille.ton_nom"
+    },
+    "solution": "treille.joueur.prenom"
+  },
+  "treille.merveille.ton_nom": {
+    "suite": "treille.merveille.accueil"
+  },
+  "treille.merveille.joli_nom": {
+    "choix": {
+      "treille.joueur.oui_merci": "treille.merveille.mange",
+      "treille.joueur.non_merci": "treille.merveille.plus_tard"
+    },
+    "memoire": "merveille.soupe",
+    "valeurs": {
+      "treille.joueur.oui_merci": "accepte",
+      "treille.joueur.non_merci": "refuse"
+    }
+  },
+  "treille.merveille.mange": {
+    "suite": "treille.merveille.ilario"
+  },
+  "treille.merveille.plus_tard": {
+    "suite": "treille.merveille.ilario"
+  },
+  "treille.merveille.ilario": {
+    "choix": {
+      "treille.joueur.ou_cloche": "treille.merveille.beffroi_ferme",
+      "treille.joueur.ou_cle": "treille.merveille.junior_cle",
+      "treille.joueur.ou_ilario": "treille.merveille.sur_pont"
+    }
+  },
+  "treille.merveille.beffroi_ferme": {
+    "suite": "treille.merveille.junior_cle"
+  },
+  "treille.merveille.sur_pont": {
+    "suite": "treille.merveille.junior_cle"
+  },
+  "treille.merveille.junior_cle": {
+    "choix": {
+      "treille.joueur.ou_marche": "treille.merveille.en_bas"
+    },
+    "suite": "@marche"
+  },
+  "treille.merveille.en_bas": {
+    "suite": "@marche"
+  },
+  "balcon.rocio.tu_as_vu": {
+    "suite": "balcon.pilar.lettre"
+  },
+  "balcon.pilar.lettre": {
+    "suite": "balcon.rocio.comme_avant"
+  },
+  "balcon.rocio.comme_avant": {
+    "suite": "balcon.pilar.ines"
+  },
+  "balcon.pilar.ines": {
+    "suite": "balcon.rocio.salut"
+  },
+  "balcon.rocio.salut": {
+    "suite": "balcon.pilar.salut"
+  },
+  "balcon.pilar.salut": {
+    "choix": {
+      "balcon.joueur.salut": "balcon.ines"
+    },
+    "suite": "balcon.ines"
+  },
+  "balcon.ines": {
+    "suite": "@libre"
+  },
+  "beffroi.affiche.vieille": {
+    "suite": "beffroi.affiche.ferme",
+    "ecrit": true
+  },
+  "beffroi.affiche.ferme": {
+    "suite": "@libre",
+    "ecrit": true
+  },
+  "marche.junior.pardon": {
+    "suite": "marche.junior.ton_nom"
+  },
+  "marche.junior.ton_nom": {
+    "choix": {
+      "marche.joueur.viens_pont": "marche.junior.je_sais",
+      "marche.joueur.prenom": "marche.junior.besoin",
+      "marche.joueur.ai_lettre": "marche.junior.je_sais"
+    },
+    "solution": "marche.joueur.prenom"
+  },
+  "marche.junior.je_sais": {
+    "suite": "marche.junior.ton_nom"
+  },
+  "marche.junior.besoin": {
+    "choix": {
+      "marche.joueur.ou_soupe": "marche.junior.soupe",
+      "marche.joueur.ou_merveille": "marche.junior.merveille",
+      "marche.joueur.ou_cle": "marche.junior.garder_cle"
+    },
+    "solution": "marche.joueur.ou_cle",
+    "pensee": "marche.farine"
+  },
+  "marche.junior.soupe": {
+    "suite": "marche.junior.besoin"
+  },
+  "marche.junior.merveille": {
+    "suite": "marche.junior.besoin"
+  },
+  "marche.junior.garder_cle": {
+    "choix": {
+      "marche.joueur.qui": "marche.junior.ines",
+      "marche.joueur.quand": "marche.junior.douze_ans",
+      "marche.joueur.pourquoi": "marche.junior.sait_pas"
+    }
+  },
+  "marche.junior.ines": {
+    "choix": {
+      "marche.joueur.quand": "marche.junior.douze_ans",
+      "marche.joueur.pourquoi": "marche.junior.sait_pas"
+    },
+    "suite": "marche.junior.signe"
+  },
+  "marche.junior.douze_ans": {
+    "choix": {
+      "marche.joueur.qui": "marche.junior.ines",
+      "marche.joueur.pourquoi": "marche.junior.sait_pas"
+    },
+    "suite": "marche.junior.signe"
+  },
+  "marche.junior.sait_pas": {
+    "choix": {
+      "marche.joueur.qui": "marche.junior.ines",
+      "marche.joueur.quand": "marche.junior.douze_ans"
+    },
+    "suite": "marche.junior.signe"
+  },
+  "marche.junior.signe": {
+    "suite": "marche.junior.cache"
+  },
+  "marche.junior.cache": {
+    "suite": "marche.junior.secret"
+  },
+  "marche.junior.secret": {
+    "choix": {
+      "marche.joueur.promets": "marche.junior.merci",
+      "marche.joueur.peux_pas": "marche.junior.merci_franchise"
+    },
+    "memoire": "junior.promesse",
+    "valeurs": {
+      "marche.joueur.promets": "promet",
+      "marche.joueur.peux_pas": "refuse"
+    }
+  },
+  "marche.junior.merci": {
+    "suite": "@indice"
+  },
+  "marche.junior.merci_franchise": {
+    "suite": "@indice"
+  },
+  "marche.junior.dessous": {
+    "suite": "@libre"
+  },
+  "marche.junior.bleue": {
+    "suite": "@libre"
+  },
+  "marche.junior.la_bas": {
+    "suite": "@libre"
+  },
+  "berge.rouge": {
+    "suite": "@libre"
+  },
+  "berge.jaune": {
+    "suite": "@libre"
+  },
+  "berge.dehors": {
+    "suite": "@libre"
+  },
+  "berge.bleue": {
+    "suite": "berge.pensee"
+  },
+  "berge.pensee": {
+    "suite": "@libre"
+  },
+  "beffroi.ines.enveloppe": {
+    "suite": "beffroi.ines.1",
+    "ecrit": true
+  },
+  "beffroi.ines.1": {
+    "suite": "beffroi.ines.2",
+    "ecrit": true
+  },
+  "beffroi.ines.2": {
+    "suite": "beffroi.ines.3",
+    "ecrit": true
+  },
+  "beffroi.ines.3": {
+    "suite": "beffroi.ines.4",
+    "ecrit": true
+  },
+  "beffroi.ines.4": {
+    "suite": "beffroi.ines.signature",
+    "ecrit": true
+  },
+  "beffroi.ines.signature": {
+    "suite": "beffroi.ilario.douze_ans",
+    "ecrit": true
+  },
+  "beffroi.ilario.douze_ans": {
+    "suite": "beffroi.ilario.qui_donne"
+  },
+  "beffroi.ilario.qui_donne": {
+    "choix": {
+      "beffroi.joueur.junior": "beffroi.ilario.ce_garcon",
+      "beffroi.joueur.personne": "beffroi.ilario.bien_sur",
+      "beffroi.joueur.trouvee": "beffroi.ilario.bien_sur_court"
+    },
+    "memoire": "beffroi.qui_cle",
+    "valeurs": {
+      "beffroi.joueur.junior": "junior",
+      "beffroi.joueur.personne": "personne",
+      "beffroi.joueur.trouvee": "trouvee"
+    }
+  },
+  "beffroi.ilario.ce_garcon": {
+    "suite": "beffroi.ilario.annonce"
+  },
+  "beffroi.ilario.bien_sur": {
+    "suite": "beffroi.ilario.annonce"
+  },
+  "beffroi.ilario.bien_sur_court": {
+    "suite": "beffroi.ilario.annonce"
+  },
+  "beffroi.ilario.annonce": {
+    "suite": "beffroi.ilario.ai_repondu"
+  },
+  "beffroi.ilario.ai_repondu": {
+    "suite": "beffroi.ilario.rature"
+  },
+  "beffroi.ilario.rature": {
+    "suite": "beffroi.ilario.plus_lentement"
+  },
+  "beffroi.ilario.plus_lentement": {
+    "choix": {
+      "beffroi.joueur.ou_ines": "beffroi.ilario.sait_pas",
+      "beffroi.joueur.qui_ines": "beffroi.ilario.ecoutait",
+      "beffroi.joueur.pourquoi_partie": "beffroi.ilario.demain"
+    }
+  },
+  "beffroi.ilario.sait_pas": {
+    "suite": "beffroi.ilario.chaque_arrivee"
+  },
+  "beffroi.ilario.ecoutait": {
+    "suite": "beffroi.ilario.chaque_arrivee"
+  },
+  "beffroi.ilario.demain": {
+    "suite": "beffroi.ilario.chaque_arrivee"
+  },
+  "beffroi.ilario.chaque_arrivee": {
+    "suite": "beffroi.ilario.d_ici"
+  },
+  "beffroi.ilario.d_ici": {
+    "suite": "beffroi.ilario.autre_pont"
+  },
+  "beffroi.ilario.autre_pont": {
+    "choix": {
+      "beffroi.joueur.bonne_nuit": "@carnet"
+    }
+  }
+}

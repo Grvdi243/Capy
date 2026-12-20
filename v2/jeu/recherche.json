@@ -1,0 +1,10 @@
+{
+  "descriptions": {
+    "rouge": "berge.rouge",
+    "jaune": "berge.jaune",
+    "dehors": "berge.dehors",
+    "bleue": "berge.bleue"
+  },
+  "solution": "bleue",
+  "objet": "cle"
+}

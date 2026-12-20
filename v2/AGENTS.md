@@ -65,6 +65,11 @@ v2/
 - Lancer `jeu/socle.tscn` pour rejouer la scène du gardien avec les cinq marches d’aide de JEU.md. La caméra utilise un rayon latéral et un bras à ressort. Les interactions s’appuient sur les repères Blender.
 - `partie.gd` conserve les identifiants, les choix volontaires, les découvertes et les mesures locales. Le prénom n’entre jamais dans la sauvegarde. Les fenêtres de dialogue sont dans `parole.tscn`. Le jeu montre une traduction uniquement à la demande, hors des deux formules d’aide du carnet initial.
 
+### Script en relecture
+
+- La source d’auteur du prologue est `docs/PROLOGUE-SCRIPT.md`. Les fichiers français et espagnols de `jeu/contenu/es/` en donnent une version de travail. `jeu/recit.json` décrit les embranchements et `jeu/recherche.json` les quatre points examinables. Le joueur reste muet. Les prises normales et lentes des habitants sont provisoires et générées hors ligne avec `outils/voix_locales.py`.
+- `python outils/verifier_contenu.py` vérifie les textes, les gloses, les deux pistes de chaque voix, les choix, les indices et les sorties. Ajouter `--strict` avant validation. La différence de longueur entre deux objets au pont reste à arbitrer par les auteurs.
+
 ## Contenu et langues (règle R8)
 
 Le jeu aura plusieurs langues à apprendre (voir `JEU.md` §4, « Plusieurs langues à apprendre »). Six points sont **figés dès maintenant** :

@@ -1,0 +1,678 @@
+{
+  "intro.lettre.corps": {
+    "personnage": "Ilario",
+    "texte": "Entonces sabrás escuchar.",
+    "mots": [["Entonces", "alors"], ["sabrás", "tu_sauras"], ["escuchar", "ecouter"]],
+    "voix": "intro.lettre.corps.normal.ogg",
+    "lent": "intro.lettre.corps.lent.ogg"
+  },
+  "intro.lettre.pd": {
+    "personnage": "Ilario",
+    "texte": "P.D. Si no entiendes, di: «¿Puede repetir?» o «Más despacio, por favor».",
+    "mots": [["P.D.", "post_scriptum"], ["Si", "si"], ["no", "ne_pas"], ["entiendes", "tu_comprends"], ["di", "dis"], ["Puede", "vous_pouvez"], ["repetir", "repeter"], ["o", "ou_bien"], ["Más", "plus"], ["despacio", "lentement"], ["por", "s_il_vous_plait"], ["favor", "s_il_vous_plait"]],
+    "voix": "intro.lettre.pd.normal.ogg",
+    "lent": "intro.lettre.pd.lent.ogg"
+  },
+  "pont.ilario.salut": {
+    "personnage": "Ilario",
+    "texte": "Buenas tardes.",
+    "mots": [["Buenas", "bonnes"], ["tardes", "apres_midis"]],
+    "voix": "pont.ilario.salut.normal.ogg",
+    "lent": "pont.ilario.salut.lent.ogg"
+  },
+  "pont.joueur.salut_soir": {
+    "personnage": "joueur",
+    "texte": "Buenas tardes.",
+    "mots": [["Buenas", "bonnes"], ["tardes", "apres_midis"]]
+  },
+  "pont.joueur.salut_matin": {
+    "personnage": "joueur",
+    "texte": "Buenos días.",
+    "mots": [["Buenos", "bons"], ["días", "jours"]]
+  },
+  "pont.ilario.regarde_ciel": {
+    "personnage": "Ilario",
+    "texte": "¿Días? Mira el cielo. Buenas tardes.",
+    "mots": [["Días", "jours"], ["Mira", "regarde"], ["el", "le"], ["cielo", "ciel"], ["Buenas", "bonnes"], ["tardes", "apres_midis"]],
+    "voix": "pont.ilario.regarde_ciel.normal.ogg",
+    "lent": "pont.ilario.regarde_ciel.lent.ogg"
+  },
+  "pont.joueur.salut_nuit": {
+    "personnage": "joueur",
+    "texte": "Buenas noches.",
+    "mots": [["Buenas", "bonnes"], ["noches", "nuits"]]
+  },
+  "pont.ilario.pas_encore": {
+    "personnage": "Ilario",
+    "texte": "Todavía no. Buenas tardes.",
+    "mots": [["Todavía", "encore"], ["no", "pas"], ["Buenas", "bonnes"], ["tardes", "apres_midis"]],
+    "voix": "pont.ilario.pas_encore.normal.ogg",
+    "lent": "pont.ilario.pas_encore.lent.ogg"
+  },
+  "pont.ilario.montre_lettre": {
+    "personnage": "Ilario",
+    "texte": "¿Vienes por la carta? A ver… muéstramela.",
+    "mots": [["Vienes", "tu_viens"], ["por", "pour"], ["la", "la"], ["carta", "lettre"], ["A", "voyons"], ["ver", "voyons"], ["muéstramela", "montre_la_moi"]],
+    "voix": "pont.ilario.montre_lettre.normal.ogg",
+    "lent": "pont.ilario.montre_lettre.lent.ogg"
+  },
+  "pont.ilario.pas_carte": {
+    "personnage": "Ilario",
+    "texte": "No, no. Eso es un mapa. La carta.",
+    "mots": [["No", "non"], ["no", "non"], ["Eso", "ca"], ["es", "est"], ["un", "un"], ["mapa", "carte"], ["La", "la"], ["carta", "lettre"]],
+    "voix": "pont.ilario.pas_carte.normal.ogg",
+    "lent": "pont.ilario.pas_carte.lent.ogg"
+  },
+  "pont.ilario.pas_journal": {
+    "personnage": "Ilario",
+    "texte": "No. Eso es un periódico. La carta.",
+    "mots": [["No", "non"], ["Eso", "ca"], ["es", "est"], ["un", "un"], ["periódico", "journal"], ["La", "la"], ["carta", "lettre"]],
+    "voix": "pont.ilario.pas_journal.normal.ogg",
+    "lent": "pont.ilario.pas_journal.lent.ogg"
+  },
+  "pont.ilario.passe": {
+    "personnage": "Ilario",
+    "texte": "Bien. Adelante. Puedes pasar.",
+    "mots": [["Bien", "bien"], ["Adelante", "avance"], ["Puedes", "tu_peux"], ["pasar", "passer"]],
+    "voix": "pont.ilario.passe.normal.ogg",
+    "lent": "pont.ilario.passe.lent.ogg"
+  },
+  "pont.ilario.merveille": {
+    "personnage": "Ilario",
+    "texte": "Merveille te espera. Arriba, en la Treille.",
+    "mots": [["Merveille", "merveille"], ["te", "te_elide"], ["espera", "attend"], ["Arriba", "en_haut"], ["en", "a_preposition"], ["la", "la"], ["Treille", "treille"]],
+    "voix": "pont.ilario.merveille.normal.ogg",
+    "lent": "pont.ilario.merveille.lent.ogg"
+  },
+  "treille.merveille.accueil": {
+    "personnage": "Merveille",
+    "texte": "¡Hola, hola! ¡Llegaste! Yo me llamo Merveille. ¿Y tú? ¿Cómo te llamas?",
+    "mots": [["Hola", "salut"], ["hola", "salut"], ["Llegaste", "tu_es_arrive_e"], ["Yo", "moi"], ["me", "me_elide"], ["llamo", "je_m_appelle"], ["Merveille", "merveille"], ["Y", "et"], ["tú", "toi"], ["Cómo", "comment"], ["te", "te_elide"], ["llamas", "tu_t_appelles"]],
+    "voix": "treille.merveille.accueil.normal.ogg",
+    "lent": "treille.merveille.accueil.lent.ogg"
+  },
+  "treille.joueur.prenom": {
+    "personnage": "joueur",
+    "texte": "Me llamo {prénom}.",
+    "mots": [["Me", "me_elide"], ["llamo", "je_m_appelle"], ["{prénom}", "ton_prenom"]]
+  },
+  "treille.joueur.viens_pont": {
+    "personnage": "joueur",
+    "texte": "Vengo del puente.",
+    "mots": [["Vengo", "je_viens"], ["del", "du"], ["puente", "pont"]]
+  },
+  "treille.merveille.ton_nom": {
+    "personnage": "Merveille",
+    "texte": "Sí, sí… pero ¿tu nombre? Yo: Merveille. ¿Tú?",
+    "mots": [["Sí", "oui"], ["sí", "oui"], ["pero", "mais"], ["tu", "ton"], ["nombre", "nom"], ["Yo", "moi"], ["Merveille", "merveille"], ["Tú", "toi"]],
+    "voix": "treille.merveille.ton_nom.normal.ogg",
+    "lent": "treille.merveille.ton_nom.lent.ogg"
+  },
+  "treille.joueur.ai_lettre": {
+    "personnage": "joueur",
+    "texte": "Tengo una carta.",
+    "mots": [["Tengo", "j_ai"], ["una", "une"], ["carta", "lettre"]]
+  },
+  "treille.merveille.joli_nom": {
+    "personnage": "Merveille",
+    "texte": "{prénom}… ¡Qué bonito! ¿Tienes hambre? Hay sopa.",
+    "mots": [["{prénom}", "ton_prenom"], ["Qué", "comme"], ["bonito", "joli"], ["Tienes", "tu_as"], ["hambre", "faim"], ["Hay", "il_y_a"], ["sopa", "soupe"]],
+    "voix": "treille.merveille.joli_nom.normal.ogg",
+    "lent": "treille.merveille.joli_nom.lent.ogg"
+  },
+  "treille.joueur.oui_merci": {
+    "personnage": "joueur",
+    "texte": "Sí, gracias.",
+    "mots": [["Sí", "oui"], ["gracias", "merci"]]
+  },
+  "treille.merveille.mange": {
+    "personnage": "Merveille",
+    "texte": "¡Come, come!",
+    "mots": [["Come", "mange"], ["come", "mange"]],
+    "voix": "treille.merveille.mange.normal.ogg",
+    "lent": "treille.merveille.mange.lent.ogg"
+  },
+  "treille.joueur.non_merci": {
+    "personnage": "joueur",
+    "texte": "No, gracias.",
+    "mots": [["No", "non"], ["gracias", "merci"]]
+  },
+  "treille.merveille.plus_tard": {
+    "personnage": "Merveille",
+    "texte": "Bueno. Más tarde.",
+    "mots": [["Bueno", "d_accord"], ["Más", "plus"], ["tarde", "tard"]],
+    "voix": "treille.merveille.plus_tard.normal.ogg",
+    "lent": "treille.merveille.plus_tard.lent.ogg"
+  },
+  "treille.merveille.ilario": {
+    "personnage": "Merveille",
+    "texte": "Ilario no habla mucho, ¿eh? Desde que la campana no suena… habla menos.",
+    "mots": [["Ilario", "ilario"], ["no", "ne_pas"], ["habla", "il_parle"], ["mucho", "beaucoup"], ["eh", "hein"], ["Desde", "depuis"], ["que", "que"], ["la", "la"], ["campana", "cloche"], ["no", "ne_plus"], ["suena", "sonne"], ["habla", "il_parle"], ["menos", "moins"]],
+    "voix": "treille.merveille.ilario.normal.ogg",
+    "lent": "treille.merveille.ilario.lent.ogg"
+  },
+  "treille.joueur.ou_cloche": {
+    "personnage": "joueur",
+    "texte": "¿Dónde está la campana?",
+    "mots": [["Dónde", "ou"], ["está", "est"], ["la", "la"], ["campana", "cloche"]]
+  },
+  "treille.merveille.beffroi_ferme": {
+    "personnage": "Merveille",
+    "texte": "Allí, en el campanario. Pero está cerrado.",
+    "mots": [["Allí", "la_bas"], ["en", "dans"], ["el", "le"], ["campanario", "beffroi"], ["Pero", "mais"], ["está", "est"], ["cerrado", "ferme"]],
+    "voix": "treille.merveille.beffroi_ferme.normal.ogg",
+    "lent": "treille.merveille.beffroi_ferme.lent.ogg"
+  },
+  "treille.joueur.ou_cle": {
+    "personnage": "joueur",
+    "texte": "¿Dónde está la llave?",
+    "mots": [["Dónde", "ou"], ["está", "est"], ["la", "la"], ["llave", "cle"]]
+  },
+  "treille.joueur.ou_ilario": {
+    "personnage": "joueur",
+    "texte": "¿Dónde está Ilario?",
+    "mots": [["Dónde", "ou"], ["está", "est"], ["Ilario", "ilario"]]
+  },
+  "treille.merveille.sur_pont": {
+    "personnage": "Merveille",
+    "texte": "En su puente. Siempre.",
+    "mots": [["En", "sur"], ["su", "son"], ["puente", "pont"], ["Siempre", "toujours"]],
+    "voix": "treille.merveille.sur_pont.normal.ogg",
+    "lent": "treille.merveille.sur_pont.lent.ogg"
+  },
+  "treille.merveille.junior_cle": {
+    "personnage": "Merveille",
+    "texte": "Junior tiene la llave. Está en el mercado.",
+    "mots": [["Junior", "junior"], ["tiene", "il_a"], ["la", "la"], ["llave", "cle"], ["Está", "est"], ["en", "a_preposition"], ["el", "le"], ["mercado", "marche"]],
+    "voix": "treille.merveille.junior_cle.normal.ogg",
+    "lent": "treille.merveille.junior_cle.lent.ogg"
+  },
+  "treille.joueur.ou_marche": {
+    "personnage": "joueur",
+    "texte": "¿Dónde está el mercado?",
+    "mots": [["Dónde", "ou"], ["está", "est"], ["el", "le"], ["mercado", "marche"]]
+  },
+  "treille.merveille.en_bas": {
+    "personnage": "Merveille",
+    "texte": "Abajo, al lado del río.",
+    "mots": [["Abajo", "en_bas"], ["al", "a_cote"], ["lado", "cote"], ["del", "de_la"], ["río", "riviere"]],
+    "voix": "treille.merveille.en_bas.normal.ogg",
+    "lent": "treille.merveille.en_bas.lent.ogg"
+  },
+  "balcon.rocio.tu_as_vu": {
+    "personnage": "Rocío",
+    "texte": "¿Viste? Llegó alguien por el puente.",
+    "mots": [["Viste", "tu_as_vu"], ["Llegó", "est_arrive"], ["alguien", "quelqu_un"], ["por", "par"], ["el", "le"], ["puente", "pont"]],
+    "voix": "balcon.rocio.tu_as_vu.normal.ogg",
+    "lent": "balcon.rocio.tu_as_vu.lent.ogg"
+  },
+  "balcon.pilar.lettre": {
+    "personnage": "Pilar",
+    "texte": "¿Con una carta?",
+    "mots": [["Con", "avec"], ["una", "une"], ["carta", "lettre"]],
+    "voix": "balcon.pilar.lettre.normal.ogg",
+    "lent": "balcon.pilar.lettre.lent.ogg"
+  },
+  "balcon.rocio.comme_avant": {
+    "personnage": "Rocío",
+    "texte": "Sí. Como antes.",
+    "mots": [["Sí", "oui"], ["Como", "comme"], ["antes", "avant"]],
+    "voix": "balcon.rocio.comme_avant.normal.ogg",
+    "lent": "balcon.rocio.comme_avant.lent.ogg"
+  },
+  "balcon.pilar.ines": {
+    "personnage": "Pilar",
+    "texte": "Como cuando estaba Inés…",
+    "mots": [["Como", "comme"], ["cuando", "quand"], ["estaba", "etait_la"], ["Inés", "ines"]],
+    "voix": "balcon.pilar.ines.normal.ogg",
+    "lent": "balcon.pilar.ines.lent.ogg"
+  },
+  "balcon.rocio.salut": {
+    "personnage": "Rocío",
+    "texte": "¡Ay! Buenas tardes.",
+    "mots": [["Ay", "oh"], ["Buenas", "bonnes"], ["tardes", "apres_midis"]],
+    "voix": "balcon.rocio.salut.normal.ogg",
+    "lent": "balcon.rocio.salut.lent.ogg"
+  },
+  "balcon.pilar.salut": {
+    "personnage": "Pilar",
+    "texte": "Buenas tardes, buenas tardes…",
+    "mots": [["Buenas", "bonnes"], ["tardes", "apres_midis"], ["buenas", "bonnes"], ["tardes", "apres_midis"]],
+    "voix": "balcon.pilar.salut.normal.ogg",
+    "lent": "balcon.pilar.salut.lent.ogg"
+  },
+  "beffroi.affiche.vieille": {
+    "personnage": "Affiche",
+    "texte": "CADA LLEGADA, UNA CAMPANADA.",
+    "mots": [["CADA", "chaque"], ["LLEGADA", "arrivee"], ["UNA", "un"], ["CAMPANADA", "coup_de_cloche"]],
+    "voix": "beffroi.affiche.vieille.normal.ogg",
+    "lent": "beffroi.affiche.vieille.lent.ogg"
+  },
+  "beffroi.affiche.ferme": {
+    "personnage": "Affiche",
+    "texte": "CERRADO.",
+    "mots": [["CERRADO", "ferme"]],
+    "voix": "beffroi.affiche.ferme.normal.ogg",
+    "lent": "beffroi.affiche.ferme.lent.ogg"
+  },
+  "marche.junior.pardon": {
+    "personnage": "Junior",
+    "texte": "¡Ah! ¡Hola! Perdón, perdón… la harina.",
+    "mots": [["Ah", "ah"], ["Hola", "salut"], ["Perdón", "pardon"], ["perdón", "pardon"], ["la", "la"], ["harina", "farine"]],
+    "voix": "marche.junior.pardon.normal.ogg",
+    "lent": "marche.junior.pardon.lent.ogg"
+  },
+  "marche.junior.ton_nom": {
+    "personnage": "Junior",
+    "texte": "Yo soy Junior. ¿Y tú, cómo te llamas?",
+    "mots": [["Yo", "moi"], ["soy", "je_suis"], ["Junior", "junior"], ["Y", "et"], ["tú", "toi"], ["cómo", "comment"], ["te", "te_elide"], ["llamas", "tu_t_appelles"]],
+    "voix": "marche.junior.ton_nom.normal.ogg",
+    "lent": "marche.junior.ton_nom.lent.ogg"
+  },
+  "marche.junior.je_sais": {
+    "personnage": "Junior",
+    "texte": "Sí, ya sé, ¡todo el pueblo lo sabe! Pero… ¿tu nombre?",
+    "mots": [["Sí", "oui"], ["ya", "deja"], ["sé", "je_sais"], ["todo", "tout"], ["el", "le"], ["pueblo", "village"], ["lo", "le_pronom"], ["sabe", "sait"], ["Pero", "mais"], ["tu", "ton"], ["nombre", "nom"]],
+    "voix": "marche.junior.je_sais.normal.ogg",
+    "lent": "marche.junior.je_sais.lent.ogg"
+  },
+  "marche.junior.besoin": {
+    "personnage": "Junior",
+    "texte": "¡{prénom}! ¿Qué necesitas?",
+    "mots": [["{prénom}", "ton_prenom"], ["Qué", "quoi"], ["necesitas", "il_te_faut"]],
+    "voix": "marche.junior.besoin.normal.ogg",
+    "lent": "marche.junior.besoin.lent.ogg"
+  },
+  "marche.joueur.ou_cle": {
+    "personnage": "joueur",
+    "texte": "¿Dónde está la llave?",
+    "mots": [["Dónde", "ou"], ["está", "est"], ["la", "la"], ["llave", "cle"]]
+  },
+  "marche.joueur.ou_soupe": {
+    "personnage": "joueur",
+    "texte": "¿Dónde está la sopa?",
+    "mots": [["Dónde", "ou"], ["está", "est"], ["la", "la"], ["sopa", "soupe"]]
+  },
+  "marche.junior.soupe": {
+    "personnage": "Junior",
+    "texte": "¿La sopa? ¡Con Merveille, arriba!",
+    "mots": [["La", "la"], ["sopa", "soupe"], ["Con", "chez"], ["Merveille", "merveille"], ["arriba", "en_haut"]],
+    "voix": "marche.junior.soupe.normal.ogg",
+    "lent": "marche.junior.soupe.lent.ogg"
+  },
+  "marche.joueur.ou_merveille": {
+    "personnage": "joueur",
+    "texte": "¿Dónde está Merveille?",
+    "mots": [["Dónde", "ou"], ["está", "est"], ["Merveille", "merveille"]]
+  },
+  "marche.junior.merveille": {
+    "personnage": "Junior",
+    "texte": "Arriba, en la Treille. ¿No la viste?",
+    "mots": [["Arriba", "en_haut"], ["en", "a_preposition"], ["la", "la"], ["Treille", "treille"], ["No", "ne_pas"], ["la", "la_pronom"], ["viste", "tu_l_as_vue"]],
+    "voix": "marche.junior.merveille.normal.ogg",
+    "lent": "marche.junior.merveille.lent.ogg"
+  },
+  "marche.junior.garder_cle": {
+    "personnage": "Junior",
+    "texte": "La llave… Ilario me pidió guardarla. Nadie toca la campana desde que ella se fue.",
+    "mots": [["La", "la"], ["llave", "cle"], ["Ilario", "ilario"], ["me", "me_elide"], ["pidió", "a_demande"], ["guardarla", "la_garder"], ["Nadie", "personne_ne"], ["toca", "sonne"], ["la", "la"], ["campana", "cloche"], ["desde", "depuis"], ["que", "que"], ["ella", "elle"], ["se", "elle_est_partie"], ["fue", "elle_est_partie"]],
+    "voix": "marche.junior.garder_cle.normal.ogg",
+    "lent": "marche.junior.garder_cle.lent.ogg"
+  },
+  "marche.joueur.qui": {
+    "personnage": "joueur",
+    "texte": "¿Quién?",
+    "mots": [["Quién", "qui"]]
+  },
+  "marche.junior.ines": {
+    "personnage": "Junior",
+    "texte": "Inés. Pregúntale a Ilario.",
+    "mots": [["Inés", "ines"], ["Pregúntale", "demande_lui"], ["a", "a_preposition"], ["Ilario", "ilario"]],
+    "voix": "marche.junior.ines.normal.ogg",
+    "lent": "marche.junior.ines.lent.ogg"
+  },
+  "marche.joueur.quand": {
+    "personnage": "joueur",
+    "texte": "¿Cuándo?",
+    "mots": [["Cuándo", "quand"]]
+  },
+  "marche.junior.douze_ans": {
+    "personnage": "Junior",
+    "texte": "Hace doce años.",
+    "mots": [["Hace", "il_y_a"], ["doce", "douze"], ["años", "ans"]],
+    "voix": "marche.junior.douze_ans.normal.ogg",
+    "lent": "marche.junior.douze_ans.lent.ogg"
+  },
+  "marche.joueur.pourquoi": {
+    "personnage": "joueur",
+    "texte": "¿Por qué?",
+    "mots": [["Por", "pourquoi"], ["qué", "pourquoi"]]
+  },
+  "marche.junior.sait_pas": {
+    "personnage": "Junior",
+    "texte": "No sé. Nadie sabe.",
+    "mots": [["No", "ne_pas"], ["sé", "je_sais"], ["Nadie", "personne_ne"], ["sabe", "sait"]],
+    "voix": "marche.junior.sait_pas.normal.ogg",
+    "lent": "marche.junior.sait_pas.lent.ogg"
+  },
+  "marche.junior.signe": {
+    "personnage": "Junior",
+    "texte": "Pero hoy alguien llegó por el puente. Es una señal, ¿no?",
+    "mots": [["Pero", "mais"], ["hoy", "aujourd_hui"], ["alguien", "quelqu_un"], ["llegó", "est_arrive"], ["por", "par"], ["el", "le"], ["puente", "pont"], ["Es", "est"], ["una", "un"], ["señal", "signe"], ["no", "non"]],
+    "voix": "marche.junior.signe.normal.ogg",
+    "lent": "marche.junior.signe.lent.ogg"
+  },
+  "marche.junior.cache": {
+    "personnage": "Junior",
+    "texte": "La llave está debajo del puente. En la barca azul.",
+    "mots": [["La", "la"], ["llave", "cle"], ["está", "est"], ["debajo", "sous"], ["del", "du"], ["puente", "pont"], ["En", "dans"], ["la", "la"], ["barca", "barque"], ["azul", "bleue"]],
+    "voix": "marche.junior.cache.normal.ogg",
+    "lent": "marche.junior.cache.lent.ogg"
+  },
+  "marche.junior.secret": {
+    "personnage": "Junior",
+    "texte": "Pero… no le digas nada a Ilario, ¿sí?",
+    "mots": [["Pero", "mais"], ["no", "ne"], ["le", "lui"], ["digas", "dis"], ["nada", "rien"], ["a", "a_preposition"], ["Ilario", "ilario"], ["sí", "d_accord"]],
+    "voix": "marche.junior.secret.normal.ogg",
+    "lent": "marche.junior.secret.lent.ogg"
+  },
+  "marche.joueur.promets": {
+    "personnage": "joueur",
+    "texte": "Lo prometo.",
+    "mots": [["Lo", "le_pronom"], ["prometo", "je_promets"]]
+  },
+  "marche.junior.merci": {
+    "personnage": "Junior",
+    "texte": "¡Gracias!",
+    "mots": [["Gracias", "merci"]],
+    "voix": "marche.junior.merci.normal.ogg",
+    "lent": "marche.junior.merci.lent.ogg"
+  },
+  "marche.joueur.peux_pas": {
+    "personnage": "joueur",
+    "texte": "No puedo.",
+    "mots": [["No", "ne_pas"], ["puedo", "je_peux"]]
+  },
+  "marche.junior.merci_franchise": {
+    "personnage": "Junior",
+    "texte": "Bueno… Gracias por decírmelo.",
+    "mots": [["Bueno", "bon"], ["Gracias", "merci"], ["por", "de"], ["decírmelo", "me_l_avoir_dit"]],
+    "voix": "marche.junior.merci_franchise.normal.ogg",
+    "lent": "marche.junior.merci_franchise.lent.ogg"
+  },
+  "marche.junior.dessous": {
+    "personnage": "Junior",
+    "texte": "¿No está? Debajo del puente. ¡Debajo!",
+    "mots": [["No", "ne_pas"], ["está", "est"], ["Debajo", "sous"], ["del", "du"], ["puente", "pont"], ["Debajo", "sous"]],
+    "voix": "marche.junior.dessous.normal.ogg",
+    "lent": "marche.junior.dessous.lent.ogg"
+  },
+  "marche.junior.bleue": {
+    "personnage": "Junior",
+    "texte": "Azul… como el agua.",
+    "mots": [["Azul", "bleue"], ["como", "comme"], ["el", "article_elide"], ["agua", "eau"]],
+    "voix": "marche.junior.bleue.normal.ogg",
+    "lent": "marche.junior.bleue.lent.ogg"
+  },
+  "marche.junior.la_bas": {
+    "personnage": "Junior",
+    "texte": "Allí.",
+    "mots": [["Allí", "la_bas_proche"]],
+    "voix": "marche.junior.la_bas.normal.ogg",
+    "lent": "marche.junior.la_bas.lent.ogg"
+  },
+  "beffroi.ines.1": {
+    "personnage": "Inés",
+    "texte": "Si lees esto, la campana suena otra vez. Gracias.",
+    "mots": [["Si", "si"], ["lees", "tu_lis"], ["esto", "ceci"], ["la", "la"], ["campana", "cloche"], ["suena", "sonne"], ["otra", "une_autre"], ["vez", "fois"], ["Gracias", "merci"]],
+    "voix": "beffroi.ines.1.normal.ogg",
+    "lent": "beffroi.ines.1.lent.ogg"
+  },
+  "beffroi.ines.2": {
+    "personnage": "Inés",
+    "texte": "Las historias del valle están en cuatro cuadernos.",
+    "mots": [["Las", "les"], ["historias", "histoires"], ["del", "de_la"], ["valle", "vallee"], ["están", "sont"], ["en", "dans"], ["cuatro", "quatre"], ["cuadernos", "cahiers"]],
+    "voix": "beffroi.ines.2.normal.ogg",
+    "lent": "beffroi.ines.2.lent.ogg"
+  },
+  "beffroi.ines.3": {
+    "personnage": "Inés",
+    "texte": "Están más allá de los puentes.",
+    "mots": [["Están", "sont"], ["más", "au_dela"], ["allá", "au_dela"], ["de", "de"], ["los", "les"], ["puentes", "ponts"]],
+    "voix": "beffroi.ines.3.normal.ogg",
+    "lent": "beffroi.ines.3.lent.ogg"
+  },
+  "beffroi.ines.4": {
+    "personnage": "Inés",
+    "texte": "Encuéntralos. Escúchalos.",
+    "mots": [["Encuéntralos", "trouve_les"], ["Escúchalos", "ecoute_les"]],
+    "voix": "beffroi.ines.4.normal.ogg",
+    "lent": "beffroi.ines.4.lent.ogg"
+  },
+  "beffroi.ines.signature": {
+    "personnage": "Inés",
+    "texte": "Inés",
+    "mots": [["Inés", "ines"]],
+    "voix": "beffroi.ines.signature.normal.ogg",
+    "lent": "beffroi.ines.signature.lent.ogg"
+  },
+  "beffroi.ilario.douze_ans": {
+    "personnage": "Ilario",
+    "texte": "La campana… Doce años.",
+    "mots": [["La", "la"], ["campana", "cloche"], ["Doce", "douze"], ["años", "ans"]],
+    "voix": "beffroi.ilario.douze_ans.normal.ogg",
+    "lent": "beffroi.ilario.douze_ans.lent.ogg"
+  },
+  "beffroi.ilario.qui_donne": {
+    "personnage": "Ilario",
+    "texte": "¿Quién te dio la llave?",
+    "mots": [["Quién", "qui"], ["te", "te_elide"], ["dio", "a_donne"], ["la", "la"], ["llave", "cle"]],
+    "voix": "beffroi.ilario.qui_donne.normal.ogg",
+    "lent": "beffroi.ilario.qui_donne.lent.ogg"
+  },
+  "beffroi.joueur.junior": {
+    "personnage": "joueur",
+    "texte": "Junior.",
+    "mots": [["Junior", "junior"]]
+  },
+  "beffroi.ilario.ce_garcon": {
+    "personnage": "Ilario",
+    "texte": "Ese muchacho…",
+    "mots": [["Ese", "ce"], ["muchacho", "garcon"]],
+    "voix": "beffroi.ilario.ce_garcon.normal.ogg",
+    "lent": "beffroi.ilario.ce_garcon.lent.ogg"
+  },
+  "beffroi.joueur.personne": {
+    "personnage": "joueur",
+    "texte": "Nadie.",
+    "mots": [["Nadie", "personne_negation"]]
+  },
+  "beffroi.ilario.bien_sur": {
+    "personnage": "Ilario",
+    "texte": "Claro. Nadie.",
+    "mots": [["Claro", "bien_sur"], ["Nadie", "personne_negation"]],
+    "voix": "beffroi.ilario.bien_sur.normal.ogg",
+    "lent": "beffroi.ilario.bien_sur.lent.ogg"
+  },
+  "beffroi.joueur.trouvee": {
+    "personnage": "joueur",
+    "texte": "La encontré.",
+    "mots": [["La", "la_pronom"], ["encontré", "je_l_ai_trouvee"]]
+  },
+  "beffroi.ilario.bien_sur_court": {
+    "personnage": "Ilario",
+    "texte": "Claro.",
+    "mots": [["Claro", "bien_sur"]],
+    "voix": "beffroi.ilario.bien_sur_court.normal.ogg",
+    "lent": "beffroi.ilario.bien_sur_court.lent.ogg"
+  },
+  "beffroi.ilario.annonce": {
+    "personnage": "Ilario",
+    "texte": "El anuncio… lo escribió ella. Hace mucho. Nadie vino.",
+    "mots": [["El", "article_elide"], ["anuncio", "annonce"], ["lo", "l_pronom"], ["escribió", "l_a_ecrite"], ["ella", "elle"], ["Hace", "il_y_a"], ["mucho", "longtemps"], ["Nadie", "personne_ne"], ["vino", "est_venu"]],
+    "voix": "beffroi.ilario.annonce.normal.ogg",
+    "lent": "beffroi.ilario.annonce.lent.ogg"
+  },
+  "beffroi.ilario.ai_repondu": {
+    "personnage": "Ilario",
+    "texte": "Yo contesté tu carta.",
+    "mots": [["Yo", "moi"], ["contesté", "j_ai_repondu_a"], ["tu", "ta"], ["carta", "lettre"]],
+    "voix": "beffroi.ilario.ai_repondu.normal.ogg",
+    "lent": "beffroi.ilario.ai_repondu.lent.ogg"
+  },
+  "beffroi.ilario.rature": {
+    "personnage": "Ilario",
+    "texte": "Tachaste «hola» tres veces. Por eso.",
+    "mots": [["Tachaste", "tu_avais_raye"], ["hola", "salut"], ["tres", "trois"], ["veces", "fois"], ["Por", "pour"], ["eso", "ca"]],
+    "voix": "beffroi.ilario.rature.normal.ogg",
+    "lent": "beffroi.ilario.rature.lent.ogg"
+  },
+  "beffroi.ilario.plus_lentement": {
+    "personnage": "Ilario",
+    "texte": "Y por eso escribí: más despacio.",
+    "mots": [["Y", "et"], ["por", "pour"], ["eso", "ca"], ["escribí", "j_ai_ecrit"], ["más", "plus"], ["despacio", "lentement"]],
+    "voix": "beffroi.ilario.plus_lentement.normal.ogg",
+    "lent": "beffroi.ilario.plus_lentement.lent.ogg"
+  },
+  "beffroi.joueur.ou_ines": {
+    "personnage": "joueur",
+    "texte": "¿Dónde está Inés?",
+    "mots": [["Dónde", "ou"], ["está", "est"], ["Inés", "ines"]]
+  },
+  "beffroi.ilario.sait_pas": {
+    "personnage": "Ilario",
+    "texte": "No lo sé. Nadie lo sabe.",
+    "mots": [["No", "ne_pas"], ["lo", "le_pronom"], ["sé", "je_sais"], ["Nadie", "personne_ne"], ["lo", "le_pronom"], ["sabe", "sait"]],
+    "voix": "beffroi.ilario.sait_pas.normal.ogg",
+    "lent": "beffroi.ilario.sait_pas.lent.ogg"
+  },
+  "beffroi.joueur.qui_ines": {
+    "personnage": "joueur",
+    "texte": "¿Quién es Inés?",
+    "mots": [["Quién", "qui"], ["es", "est"], ["Inés", "ines"]]
+  },
+  "beffroi.ilario.ecoutait": {
+    "personnage": "Ilario",
+    "texte": "Ella escuchaba. Escribía las historias de todos.",
+    "mots": [["Ella", "elle"], ["escuchaba", "elle_ecoutait"], ["Escribía", "elle_ecrivait"], ["las", "les"], ["historias", "histoires"], ["de", "de"], ["todos", "tout_le_monde"]],
+    "voix": "beffroi.ilario.ecoutait.normal.ogg",
+    "lent": "beffroi.ilario.ecoutait.lent.ogg"
+  },
+  "beffroi.joueur.pourquoi_partie": {
+    "personnage": "joueur",
+    "texte": "¿Por qué se fue?",
+    "mots": [["Por", "pourquoi"], ["qué", "pourquoi"], ["se", "elle_est_partie"], ["fue", "elle_est_partie"]]
+  },
+  "beffroi.ilario.demain": {
+    "personnage": "Ilario",
+    "texte": "… Mañana. Hoy no.",
+    "mots": [["Mañana", "demain"], ["Hoy", "aujourd_hui"], ["no", "pas"]],
+    "voix": "beffroi.ilario.demain.normal.ogg",
+    "lent": "beffroi.ilario.demain.lent.ogg"
+  },
+  "beffroi.ilario.chaque_arrivee": {
+    "personnage": "Ilario",
+    "texte": "Cada llegada, una campanada.",
+    "mots": [["Cada", "chaque"], ["llegada", "arrivee"], ["una", "un"], ["campanada", "coup_de_cloche"]],
+    "voix": "beffroi.ilario.chaque_arrivee.normal.ogg",
+    "lent": "beffroi.ilario.chaque_arrivee.lent.ogg"
+  },
+  "beffroi.ilario.d_ici": {
+    "personnage": "Ilario",
+    "texte": "Ahora eres de aquí.",
+    "mots": [["Ahora", "maintenant"], ["eres", "tu_es"], ["de", "de"], ["aquí", "ici"]],
+    "voix": "beffroi.ilario.d_ici.normal.ogg",
+    "lent": "beffroi.ilario.d_ici.lent.ogg"
+  },
+  "beffroi.ilario.autre_pont": {
+    "personnage": "Ilario",
+    "texte": "Mañana te muestro el otro puente. Buenas noches, {prénom}.",
+    "mots": [["Mañana", "demain"], ["te", "te"], ["muestro", "je_montre"], ["el", "article_elide"], ["otro", "autre"], ["puente", "pont"], ["Buenas", "bonnes"], ["noches", "nuits"], ["{prénom}", "ton_prenom"]],
+    "voix": "beffroi.ilario.autre_pont.normal.ogg",
+    "lent": "beffroi.ilario.autre_pont.lent.ogg"
+  },
+  "balcon.joueur.salut": {
+    "personnage": "joueur",
+    "texte": "Buenas tardes.",
+    "mots": [["Buenas", "bonnes"], ["tardes", "apres_midis"]]
+  },
+  "marche.joueur.prenom": {
+    "personnage": "joueur",
+    "texte": "Me llamo {prénom}.",
+    "mots": [["Me", "me_elide"], ["llamo", "je_m_appelle"], ["{prénom}", "ton_prenom"]]
+  },
+  "marche.joueur.viens_pont": {
+    "personnage": "joueur",
+    "texte": "Vengo del puente.",
+    "mots": [["Vengo", "je_viens"], ["del", "du"], ["puente", "pont"]]
+  },
+  "marche.joueur.ai_lettre": {
+    "personnage": "joueur",
+    "texte": "Tengo una carta.",
+    "mots": [["Tengo", "j_ai"], ["una", "une"], ["carta", "lettre"]]
+  },
+  "beffroi.ines.enveloppe": {
+    "personnage": "Inés",
+    "texte": "Para la próxima persona que toque la campana.",
+    "mots": [["Para", "pour"], ["la", "la"], ["próxima", "prochaine"], ["persona", "personne"], ["que", "qui"], ["toque", "sonnera"], ["la", "la"], ["campana", "cloche"]],
+    "voix": "beffroi.ines.enveloppe.normal.ogg",
+    "lent": "beffroi.ines.enveloppe.lent.ogg"
+  },
+  "beffroi.joueur.bonne_nuit": {
+    "personnage": "joueur",
+    "texte": "Buenas noches.",
+    "mots": [["Buenas", "bonnes"], ["noches", "nuits"]]
+  },
+  "aide.joueur.repeter": {
+    "personnage": "joueur",
+    "texte": "¿Puede repetir?",
+    "mots": [["Puede", "vous_pouvez"], ["repetir", "repeter"]]
+  },
+  "aide.joueur.ralentir": {
+    "personnage": "joueur",
+    "texte": "Más despacio, por favor.",
+    "mots": [["Más", "plus"], ["despacio", "lentement"], ["por", "s_il_vous_plait"], ["favor", "s_il_vous_plait"]]
+  },
+  "carnet.saluer": {
+    "personnage": "Carnet",
+    "texte": "Buenas tardes / Buenas noches",
+    "mots": [["Buenas", "bonnes"], ["tardes", "apres_midis"], ["Buenas", "bonnes"], ["noches", "nuits"]],
+    "voix": "carnet.saluer.normal.ogg",
+    "lent": "carnet.saluer.lent.ogg"
+  },
+  "carnet.prenom": {
+    "personnage": "Carnet",
+    "texte": "Me llamo…",
+    "mots": [["Me", "me_elide"], ["llamo", "je_m_appelle"]],
+    "voix": "carnet.prenom.normal.ogg",
+    "lent": "carnet.prenom.lent.ogg"
+  },
+  "carnet.repeter": {
+    "personnage": "Carnet",
+    "texte": "¿Puede repetir?",
+    "mots": [["Puede", "vous_pouvez"], ["repetir", "repeter"]],
+    "voix": "carnet.repeter.normal.ogg",
+    "lent": "carnet.repeter.lent.ogg"
+  },
+  "carnet.ralentir": {
+    "personnage": "Carnet",
+    "texte": "Más despacio, por favor",
+    "mots": [["Más", "plus"], ["despacio", "lentement"], ["por", "s_il_vous_plait"], ["favor", "s_il_vous_plait"]],
+    "voix": "carnet.ralentir.normal.ogg",
+    "lent": "carnet.ralentir.lent.ogg"
+  },
+  "carnet.ou": {
+    "personnage": "Carnet",
+    "texte": "¿Dónde está…?",
+    "mots": [["Dónde", "ou"], ["está", "est"]],
+    "voix": "carnet.ou.normal.ogg",
+    "lent": "carnet.ou.lent.ogg"
+  },
+  "carnet.merci": {
+    "personnage": "Carnet",
+    "texte": "Sí, gracias / No, gracias",
+    "mots": [["Sí", "oui"], ["gracias", "merci"], ["No", "non"], ["gracias", "merci"]],
+    "voix": "carnet.merci.normal.ogg",
+    "lent": "carnet.merci.lent.ogg"
+  }
+}
