@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://essai.tscn" id="1"]
+[ext_resource type="Script" path="res://socle.gd" id="2"]
+[ext_resource type="PackedScene" path="res://parole.tscn" id="3"]
+
+[node name="Socle" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Parole" parent="." instance=ExtResource("3")]

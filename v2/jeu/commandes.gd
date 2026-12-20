@@ -55,6 +55,8 @@ func _draw() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E and $Parler.visible:
 			parler.emit()
