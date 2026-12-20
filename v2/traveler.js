@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {looks} from './characters.js'
 import {palette} from './palette.js'
+import {loadTraveler,animateTraveler} from './traveler-rig.js'
 import {ball,bead,drum,box,soft,ring,cloth,part,cordon,visage,boucle} from './atelier.js'
 
 const {coffee:ink,parchment:cream,brass:gold,leather}=palette
@@ -284,7 +285,19 @@ export function createBasket(){
  return basket
 }
 
-export function createTraveler(){
+function createBottle(){
+ const bottle=new T.Mesh(part(add=>{
+  add(drum,0x218b96,0,0,0,.079,.26,.079)
+  add(ball,0x53c9c6,0,.125,0,.079,.053,.079)
+  add(drum,0x218b96,0,.17,0,.04,.08,.04)
+  add(drum,0xffbb4a,0,.21,0,.051,.041,.051)
+  add(drum,cream,0,.035,0,.082,.08,.082)
+ }),cloth)
+ bottle.scale.setScalar(.96)
+ return bottle
+}
+
+function fallbackTraveler(){
  const root=new T.Group()
  const hips=new T.Group()
  root.add(hips)
@@ -318,16 +331,9 @@ export function createTraveler(){
  limbs[1].arm.add(basket)
  basket.position.set(0,-.404,.079)
  // Bouteille dans la poche latérale du sac, même si les mains portent le panier.
- const bottle=new T.Mesh(part(add=>{
-  add(drum,0x218b96,0,0,0,.079,.26,.079)
-  add(ball,0x53c9c6,0,.125,0,.079,.053,.079)
-  add(drum,0x218b96,0,.17,0,.04,.08,.04)
-  add(drum,0xffbb4a,0,.21,0,.051,.041,.051)
-  add(drum,cream,0,.035,0,.082,.08,.082)
- }),cloth)
+ const bottle=createBottle()
  torso.add(bottle)
  bottle.position.set(.238,.248,-.232)
- bottle.scale.setScalar(.96)
  function pose({walk=0,phase=0,breath=0,jump=0,carrying=false,water,speech=0}={}){
   mouth.visible=speech>0
   mouth.scale.set(.05,.013+speech*.035,.015)
@@ -353,7 +359,45 @@ export function createTraveler(){
    }
   }
  }
- select(0)
- pose()
+ return {root,select,pose}
+}
+
+export function preloadTraveler(index){
+ return loadTraveler(looks[index]?.id)?.ready
+}
+
+export function createTraveler(initial=0){
+ const root=new T.Group()
+ const models=new Map()
+ let fallback,current,selected,state={}
+ function pose(options={}){
+  state=options
+  current.pose(state)
+ }
+ function select(index){
+  if(!Number.isInteger(index)||!looks[index])index=0
+  selected=index
+  const {id}=looks[index]
+  const file=loadTraveler(id)
+  root.userData.modele=file?.asset?id:null
+  if(file?.asset){
+   if(!models.has(id))models.set(id,animateTraveler(file.asset,createBasket(),createBottle()))
+   current=models.get(id)
+  }else{
+   fallback??=fallbackTraveler()
+   fallback.select(index)
+   current=fallback
+   file?.ready.then(()=>{
+    // Un changement de costume peut précéder la fin du téléchargement.
+    if(file.asset&&selected===index&&!models.has(id)){
+     select(index)
+     root.dispatchEvent({type:'loaded'})
+    }
+   })
+  }
+  root.clear().add(current.root)
+  current.pose(state)
+ }
+ select(initial)
  return {root,select,pose}
 }

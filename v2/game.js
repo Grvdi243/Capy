@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {createTraveler} from './traveler.js'
+import {createTraveler,preloadTraveler} from './traveler.js'
 import {afternoon,fireflies,contactShade} from './lumiere.js'
 import {createCreature} from './creatures.js'
 import {beside} from './promenade.js'
@@ -36,14 +36,14 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  mesurer(scene)
  const glow=fireflies(scene)
  const [{obstacles,ground,animate,clearSight},market,{lighting,fill}]=await Promise.all([
-  buildWorld(scene),installMarket(scene,$('greeting')),afternoon(scene,renderer)
+  buildWorld(scene),installMarket(scene,$('greeting')),afternoon(scene,renderer),preloadTraveler(preview().look)
  ])
  obstacles.push(...market.stalls)
  const actors=createActors(scene)
  const fauna=wildlife(scene)
  const maker=createMaker(scene,makerSpot)
  const collisions=obstacles.concat(stageObstacles,makerSpot,kiteStand)
- const traveler=createTraveler()
+ const traveler=createTraveler(preview().look)
  const hero=traveler.root
  scene.add(hero)
  const deer=createCreature('faon',1)
@@ -263,7 +263,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    hero.position.set(x,y+.012,z)
    hero.rotation.y=Math.PI/2-.68
    const speech=selection.speaking&&!reduce.matches?Math.abs(Math.sin(time*13)):0
-   traveler.pose({walk:0,phase:0,breath,jump:0,water:progress()?.water,speech})
+   traveler.pose({walk:0,phase:0,breath,jump:0,water:progress()?.water,speech,time,reduced:reduce.matches})
    actors.update(spawn,time,reduce.matches,null)
    const left=z+.66*camera.aspect
    camera.position.set(x+2.56,y+1.29,left)
@@ -299,7 +299,8 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   help.hidden=time>5||Math.abs(sx)+Math.abs(sz)>.03||keys.size>0
   const side=sx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')
   const forward=-sz+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')
-  const len=Math.hypot(side,forward),speed=(running||pressed('ShiftLeft','ShiftRight')?6.6:3.6)
+  const sprint=running||pressed('ShiftLeft','ShiftRight')>0
+  const len=Math.hypot(side,forward),speed=sprint?6.6:3.6
   const forwardAngle=room?0:yaw
   const cos=Math.cos(forwardAngle),sin=Math.sin(forwardAngle)
   const step=dt*speed/Math.max(1,len)
@@ -336,7 +337,8 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   if(!room)lighting(pos.x,level,pos.z)
   hero.position.copy(pos)
   hero.rotation.y=heading
-  traveler.pose({walk:Math.min(1,distance/Math.max(.001,dt*2)),phase,breath,jump,water,carrying:quest==='market'||quest==='news'})
+  traveler.pose({walk:Math.min(1,distance/Math.max(.001,dt*2)),phase,breath,jump,water,time,
+   running:sprint,reduced:reduce.matches,carrying:quest==='market'||quest==='news'})
   if(room){
    const x=clamp(pos.x*.84+1.5,-9.6,9.6)
    camera.position.set(x,3.98,pos.z+5.9)

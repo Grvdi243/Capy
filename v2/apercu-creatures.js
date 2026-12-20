@@ -32,6 +32,15 @@ const sets=[
 let current,angle=0,models=[],dirty=true
 const studio=new T.Group()
 scene.add(studio)
+// Chaque retour à l'onglet réutilise le squelette animé et ses accessoires.
+const travelers=[]
+function traveler(id){
+ if(!travelers[id]){
+  travelers[id]=createTraveler(id)
+  travelers[id].root.addEventListener('loaded',()=>dirty=true)
+ }
+ return travelers[id]
+}
 function display(i){
  current=i
  angle=0
@@ -45,8 +54,7 @@ function display(i){
   const group=new T.Group()
   studio.add(group)
   group.position.x=x
-  const entry=i===0?createTraveler():i===1?character(group,{who:id,x:0,maker:j===3}):createCreature(id)
-  if(i===0)entry.select(id)
+  const entry=i===0?traveler(id):i===1?character(group,{who:id,x:0,maker:j===3}):createCreature(id)
   group.add(entry.root)
   entry.root.position.set(0,0,0)
   const base=new T.Mesh(plane,shadow)
@@ -100,10 +108,11 @@ renderer.setAnimationLoop(ms=>{
  dirty=false
  const t=ms/1000
  for(const item of models){
-  if(current===0)item.pose({breath:reduced.matches?0:.014*Math.sin(t*3)})
+  if(current===0)item.pose({breath:reduced.matches?0:.014*Math.sin(t*3),time:t,reduced:reduced.matches})
   else if(current===1)item.pose(t,false,reduced.matches,true)
   else item.pose(t,reduced.matches,item.fly?1:0)
-  item.root.rotation.y=item.rotation+angle
+  // La découpe de Néo contient déjà le trois-quarts du visage.
+  item.root.rotation.y=(item.root.userData.modele==='neo'?0:item.rotation)+angle
  }
  renderer.render(scene,camera)
 })
