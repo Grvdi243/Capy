@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {createTraveler,preloadTraveler} from './traveler.js'
+import {advanceCycle} from './traveler-rig.js'
 import {afternoon,fireflies,contactShade} from './lumiere.js'
 import {createCreature} from './creatures.js'
 import {beside} from './promenade.js'
@@ -53,7 +54,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const outside=new T.Vector3(spawn.x,floor(spawn.x,spawn.z),spawn.z)
  let pos=outside,room=null,returnHeading
  const rooms=new Map()
- let yaw=spawn.yaw-Math.PI,pitch=.248,phase=0,jump=0,vy=0,running=false,near=-1
+ let yaw=spawn.yaw-Math.PI,pitch=.248,phase=0,cycle=0,jump=0,vy=0,running=false,near=-1
  // À l'arrêt, le cadrage d'arrivée inclut l'étal. La marche reste dans l'axe du pont.
  let arrivalAngle=reduce.matches?0:-.23
  let destination=null,reach=null
@@ -329,15 +330,16 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
   }
   const distance=Math.hypot(pos.x-oldX,pos.z-oldZ)
   if(destination&&distance<step*.05)cancelWalk()
-  phase+=distance*7
+  phase+=distance*7 // Le modèle de repli conserve sa cadence en radians.
   vy-=15*dt;jump=Math.max(0,jump+vy*dt)
   if(!jump)vy=0
+  cycle=advanceCycle(cycle,distance,sprint,jump?dt:0)
   const level=room?0:floor(pos.x,pos.z)
   pos.y=level+.012+jump
   if(!room)lighting(pos.x,level,pos.z)
   hero.position.copy(pos)
   hero.rotation.y=heading
-  traveler.pose({walk:Math.min(1,distance/Math.max(.001,dt*2)),phase,breath,jump,water,time,
+  traveler.pose({walk:Math.min(1,distance/Math.max(.001,dt*2)),phase,cycle,breath,jump,water,time,
    running:sprint,reduced:reduce.matches,carrying:quest==='market'||quest==='news'})
   if(room){
    const x=clamp(pos.x*.84+1.5,-9.6,9.6)

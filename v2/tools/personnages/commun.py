@@ -74,8 +74,8 @@ def paired_eyes(node,links,photo,uv):
         v.inputs[1].default_value=values
         return v.outputs[0]
 
-    offset=vector('SUBTRACT',uv,(292/w,1-316/h,0),-1120,1410)
-    local=vector('MULTIPLY',offset,(w/18,h/17,0),-900,1410)
+    offset=vector('SUBTRACT',uv,(205/w,1-312/h,0),-1120,1410)
+    local=vector('MULTIPLY',offset,(w/16,h/14,0),-900,1410)
     radius=node('VectorMath',-680,1410)
     radius.operation='LENGTH'
     links.new(local,radius.inputs[0])
@@ -85,20 +85,25 @@ def paired_eyes(node,links,photo,uv):
     fade.inputs['From Max'].default_value=1.16
     fade.inputs['To Min'].default_value=1
     fade.inputs['To Max'].default_value=0
-    stretch=vector('MULTIPLY',offset,(1.17,1,1),-900,1050)
-    sample=vector('ADD',stretch,(206.5/w,1-312/h,0),-680,1050)
+    flip=vector('MULTIPLY',offset,(-1,1,1),-900,1050)
+    sample=vector('ADD',flip,(205/w,1-312/h,0),-680,1050)
     eye=node('TexImage',-450,1060)
     eye.image=photo.image
     links.new(sample,eye.inputs[0])
-    shade=node('MixRGB',-120,1100)
-    shade.blend_type='MULTIPLY'
-    shade.inputs[0].default_value=1
-    shade.inputs[2].default_value=(.85,.82,.8,1)
-    links.new(eye.outputs[0],shade.inputs[1])
+    split=node('SeparateXYZ',-680,1670)
+    links.new(node('NewGeometry',-900,1670).outputs['Position'],split.inputs[0])
+    side=node('Math',-460,1670)
+    side.operation='GREATER_THAN'
+    side.inputs[1].default_value=0
+    links.new(split.outputs[0],side.inputs[0])
+    iris=node('Math',-180,1460)
+    iris.operation='MULTIPLY'
+    links.new(side.outputs[0],iris.inputs[0])
+    links.new(fade.outputs[0],iris.inputs[1])
     color=node('MixRGB',100,1220)
-    links.new(fade.outputs[0],color.inputs[0])
+    links.new(iris.outputs[0],color.inputs[0])
     links.new(photo.outputs[0],color.inputs[1])
-    links.new(shade.outputs[0],color.inputs[2])
+    links.new(eye.outputs[0],color.inputs[2])
     return color.outputs[0]
 
 
@@ -255,16 +260,13 @@ class Studio:
     def simplify(self):
         # Conserver les lignes d'expression pour l'animation de la bouche.
         for obj in self.objects:
-            if obj.name=='Visage' or len(obj.data.vertices)<24 or obj['tissu'] in (
+            if obj.name=='Visage' or obj.get('taux')==1 or len(obj.data.vertices)<24 or obj['tissu'] in (
                 'poche','manchette','echarpe','laiton','verre'):
                 continue
             select([obj])
             mod=obj.modifiers.new('Allègement avant dépliage','DECIMATE')
-            if obj.name.startswith('Boucles de la nuque'):
-                mod.ratio=.54
-            else:
-                default=.59 if obj.name.startswith(('Oreille','Pan du caban')) else .82
-                mod.ratio=obj.get('taux',default)
+            default=.59 if obj.name.startswith(('Oreille','Pan du caban')) else .82
+            mod.ratio=obj.get('taux',default)
             bpy.ops.object.modifier_apply(modifier=mod.name)
 
     def render(self, label, samples=8):
@@ -449,7 +451,7 @@ class Studio:
             relief=node('MixRGB',230,150)
             relief.blend_type='MULTIPLY'
             relief.inputs[0].default_value=.26 if name in ('peau','verre') else .58
-            links.new(dye.outputs[0],relief.inputs[1])
+            links.new(self.pigment(node,links,dye.outputs[0]),relief.inputs[1])
             links.new(ao.outputs['AO'],relief.inputs[2])
             emission=node('Emission',220,270)
             links.new(relief.outputs[0],emission.inputs[0])
@@ -457,6 +459,17 @@ class Studio:
             atlas=node("TexImage",220,0)
             atlas.image=target
             nodes.active=atlas
+
+    def pigment(self,node,links,color):
+        return color
+
+    def baking_copy(self):
+        bpy.ops.object.duplicate()
+        bpy.ops.object.join()
+        return bpy.context.object
+
+    def surface(self,obj,mat):
+        return mat
 
     def bake(self, fabrics):
         self.projection()
@@ -491,9 +504,7 @@ class Studio:
                         p.x=.005+.67*p.x
                         p.y=.005+.99*p.y
         # Cuire une copie fusionnée pour ne lancer Cycles qu'une seule fois.
-        bpy.ops.object.duplicate()
-        bpy.ops.object.join()
-        temp=bpy.context.object
+        temp=self.baking_copy()
         self.scene.cycles.samples=4
         bpy.ops.object.bake(type='EMIT',margin=5,margin_type='EXTEND',use_clear=True,uv_layer='Atlas')
         bpy.data.objects.remove(temp,do_unlink=True)
@@ -511,7 +522,7 @@ class Studio:
         mat.node_tree.links.new(image.outputs[0],shader.inputs['Base Color'])
         for obj in self.objects:
             obj.data.materials.clear()
-            obj.data.materials.append(mat)
+            obj.data.materials.append(self.surface(obj,mat))
             obj.data.uv_layers.remove(obj.data.uv_layers['Photo'])
             obj.data.attributes.remove(obj.data.attributes['Projection'])
             obj.data.attributes.remove(obj.data.attributes['Portrait'])

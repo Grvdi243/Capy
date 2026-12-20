@@ -91,7 +91,7 @@ async function film(scene,renderer,exterior){
 
 export async function studioLight(scene,renderer){
  await film(scene,renderer,false)
- sources(scene,'studio',10,3.6,256,-.0003,.007)
+ sources(scene,'studio',10,3.6,512,-.0003,.014)
  const floor=new T.Mesh(new T.PlaneGeometry(10,8).rotateX(-Math.PI/2),
   new T.ShadowMaterial({opacity:.11,color:0x653d27,depthWrite:false}))
  floor.receiveShadow=true

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {looks} from './characters.js'
 import {palette} from './palette.js'
-import {loadTraveler,animateTraveler} from './traveler-rig.js'
+import {loadTraveler,animateTraveler,attachProp} from './traveler-rig.js'
 import {ball,bead,drum,box,soft,ring,cloth,part,cordon,visage,boucle} from './atelier.js'
 
 const {coffee:ink,parchment:cream,brass:gold,leather}=palette
@@ -282,10 +282,10 @@ export function createBasket(){
  })
  const basket=new T.Mesh(woven,cloth)
  basket.castShadow=true
- return basket
+ return attachProp(basket,'Panier')
 }
 
-function createBottle(){
+export function createBottle(){
  const bottle=new T.Mesh(part(add=>{
   add(drum,0x218b96,0,0,0,.079,.26,.079)
   add(ball,0x53c9c6,0,.125,0,.079,.053,.079)
@@ -294,7 +294,7 @@ function createBottle(){
   add(drum,cream,0,.035,0,.082,.08,.082)
  }),cloth)
  bottle.scale.setScalar(.96)
- return bottle
+ return attachProp(bottle,'Gourde')
 }
 
 function fallbackTraveler(){

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {createBasket} from './traveler.js'
+import {createBasket,createBottle} from './traveler.js'
 import {actors,depth,stages,dialogue} from './conversations.js'
 import {terrain} from './valley.js'
 import {character} from './habitants.js'
@@ -179,13 +179,10 @@ export function makeKite(){
 }
 
 function waterBottle(parent,x,y,z){
- const bottle=group(parent,x,y,z)
- piece(bottle,drum,0x267d89,0,.196,0,.122,.39,.122)
- piece(bottle,ball,0x267d89,0,.391,0,.122,.08,.122)
- piece(bottle,drum,0x267d89,0,.48,0,.061,.16,.061)
- piece(bottle,drum,gold,0,.567,0,.066,.049,.066)
- piece(bottle,drum,cream,0,.21,0,.126,.181,.126)
- piece(bottle,ball,jade,0,.21,.125,.043,.063,.01)
+ const bottle=createBottle()
+ bottle.scale.setScalar(1.6)
+ bottle.position.set(x,y+.13*bottle.scale.y,z)
+ parent.add(bottle)
  return bottle
 }
 
@@ -232,7 +229,7 @@ export function createMaker(scene,spot){
   buttons.abi.style.top=(1-p.y)*50+'%'
  }
  function pick(ray){
-  if(pickPerson(ray,people)||ray.intersectObject(desk,true).some(hit=>hit.object.parent.visible)
+  if(pickPerson(ray,people)||ray.intersectObject(desk,true).some(hit=>hit.object.visible&&hit.object.parent.visible)
     ||sign.visible&&ray.intersectObject(sign,true).length)return 'abi'
  }
  return {update,frame,pick,clearSight:clearPeople(people)}

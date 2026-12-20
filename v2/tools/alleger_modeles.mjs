@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {NodeIO} from '@gltf-transform/core'
-import {ALL_EXTENSIONS} from '@gltf-transform/extensions'
+import {ALL_EXTENSIONS,KHRMeshQuantization} from '@gltf-transform/extensions'
 import {dedup,prune,quantize,resample,textureCompress,weld} from '@gltf-transform/functions'
 import sharp from 'sharp'
 
@@ -47,6 +47,12 @@ export async function alleger(raw){
    quantizeTexcoord:16,quantizeWeight:8,cleanup:false}),dedup(),
   prune({keepLeaves:true,keepSolidTextures:true})
  )
+ // Les positions restent flottantes. Les normales entières ont néanmoins
+ // besoin de cette extension pour les lecteurs glTF en dehors du jeu.
+ if(root.listMeshes().some(m=>m.listPrimitives().some(p=>
+  p.getAttribute('NORMAL')?.getArray() instanceof Int16Array))){
+  doc.createExtension(KHRMeshQuantization).setRequired(true)
+ }
  assert.equal(root.listTextures().length,1,'Une seule texture cuite par personnage')
  const [atlas]=root.listTextures()
  const original=atlas.getImage(),mime=atlas.getMimeType()

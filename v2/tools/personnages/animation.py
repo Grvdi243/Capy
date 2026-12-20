@@ -27,7 +27,11 @@ def _weights(obj, bones):
     accrocher la manche au corps ou déformer les accessoires rigides."""
     main = bones[obj["os"]]
     other = bones[obj["os2"]] if obj.get("os2") else None
-    if main.name == "head":
+    if main.name.startswith('grip'):
+        def influence(p):
+            return _smooth(.5+(p-other.head_local).dot(
+                (other.head_local-main.head_local).normalized())/.022)
+    elif main.name == "head":
         other = bones["mouth"]
         width = max(.065, .32 * main.length)
 
@@ -59,13 +63,30 @@ def _weights(obj, bones):
         return
     secondary = obj.vertex_groups.new(name=other.name)
     for v in obj.data.vertices:
-        t = influence(v.co)
+        if obj.get('coude'):
+            # Une influence par anneau, sans replier le bord extérieur du
+            # coude par-dessus la manche lorsque l'avant-bras se redresse.
+            t=(0,0,0,0,.02,.09,.33,.62,.86,1,1)[v.index//12]
+        else:
+            t = influence(v.co)
         # Le portrait réserve une partie du poids aux deux paupières.
         remaining=1-sum(g.weight for g in v.groups)
         if t < 1:
             principal.add([v.index], remaining*(1-t), 'REPLACE')
         if t > 0:
             secondary.add([v.index], remaining*t, 'REPLACE')
+    if obj.get('pan'):
+        # Le genou soulève le devant du manteau. La poche cousue, son bord
+        # et le drap restent solidaires, même en pleine flexion.
+        groups={s:obj.vertex_groups.new(name='coat'+s) for s in ('.L','.R')}
+        for v in obj.data.vertices:
+            x,y,z=v.co
+            w=_smooth((.99-z)/.29)*_smooth((.05-y)/.18)
+            if w:
+                t=influence(v.co)
+                principal.add([v.index],(1-w)*(1-t),'REPLACE')
+                secondary.add([v.index],(1-w)*t,'REPLACE')
+                groups['.L' if x>0 else '.R'].add([v.index],w,'REPLACE')
     if obj.get('cuisse'):
         # Le devant du pan remonte avec le genou sans tirer la couture du dos.
         thigh = obj.vertex_groups.new(name=obj['cuisse'])
@@ -86,10 +107,27 @@ def _leg(bones, side, phase, running, drop, rotate):
     b = shin.tail_local - shin.head_local
     u, v = hypot(a.y, a.z), hypot(b.y, b.z)
     reach = u + v
-    lift = max(0., -sin(phase)) ** 2
-    y = a.y + b.y - reach * (.39 if running else .28) * cos(phase)
-    z = a.z + b.z + drop + reach * (.23 if running else .13) * lift
-    d = min(reach, hypot(y, z))
+    # Distance d'une foulée complète, comme dans advanceCycle du jeu.
+    # Pendant l'appui, la cheville recule à la vitesse exacte du sol.
+    stride = tau * (2.75 if running else 2) / 7
+    p = (phase / tau + .25) % 1 - .5
+    half = 1/12 if running else 3/24
+    swing = max(0., (abs(p) - half) / (.5 - half))
+    offset = p
+    if swing:
+        # Raccord tangent au décollage et à la réception. Le talon se
+        # relève à l'arrière et la pointe se redresse à l'avant.
+        arc = half * cos(.5*pi*swing) + (.5-half)*swing*(1-swing)**4
+        offset = arc if p > 0 else -arc
+    roll = (.37 if running else .21) * sin(pi*swing)
+    if p < 0:
+        roll *= -.55
+    lift = reach * (.27 if running else .13) * sin(.5*pi*swing)**2
+    y = a.y + b.y + stride * offset
+    z = a.z + b.z + drop + lift + (.22 if roll > 0 else -.13)*roll
+    # Préserver une légère flexion même à l'extension maximale.
+    z = max(z, -((reach-.002)**2 - y*y)**.5)
+    d = hypot(y, z)
     pitch = atan2(y, -z)
 
     def bend(l1, l2):
@@ -99,7 +137,7 @@ def _leg(bones, side, phase, running, drop, rotate):
     lower = pitch + bend(v, u) - atan2(b.y, -b.z)
     rotate("thigh"+side, upper)
     rotate("shin"+side, lower - upper)
-    rotate("foot"+side, (.36 if running else .18)*lift - lower)
+    rotate("foot"+side, roll - lower)
 
 
 def _pose(armature, clip, f, traveler):
@@ -114,6 +152,8 @@ def _pose(armature, clip, f, traveler):
         basis = bones[name].matrix_local.to_quaternion()
         pose[name].rotation_quaternion = basis.inverted() @ Euler((x, y, z)).to_quaternion() @ basis
         pose[name].keyframe_insert("rotation_quaternion", frame=f)
+        if traveler=='neo' and name.startswith('thigh'):
+            rotate('coat'+name[-2:],min(0,x)*.57)
 
     def move(name, x=0., y=0., z=0.):
         basis = bones[name].matrix_local.to_quaternion()
@@ -149,12 +189,19 @@ def _pose(armature, clip, f, traveler):
     if clip in ("walk", "run"):
         running = clip == "run"
         leg = bones["thigh.L"].length + bones["shin.L"].length
-        drop = leg * ((.028 + .087*c*c) if running else (.006 + .048*c*c))
+        # La pose de référence décale la botte droite de Yara et de Malo
+        # en hauteur. Compenser ce décalage lors du transfert du poids.
+        rise = .0145 if yara else .0263 if malo else 0
+        drop = leg * ((.113 - .075*c*c) if running else (.036 + .126*c*c))
+        drop += rise * (1-s) * .5
         move("hips", x=.019*s, z=-drop)
         rotate("spine", (.15 if running else .05) + .015*cos(2*t), .025*s, -.07*c)
         rotate("head", -.1 if running else -.035, -.025*s, .055*c)
         for side, sign in ((".L", 1), (".R", -1)):
-            _leg(bones, side, t if sign == 1 else t+pi, running, drop, rotate)
+            if sign == 1:
+                _leg(bones, side, t, running, drop, rotate)
+            else:
+                _leg(bones, side, t+pi, running, drop-rise, rotate)
             if (iris or yara or malo) and side=='.L':
                 # La main accompagne la bandoulière au-dessus de la besace.
                 # Compenser l'inclinaison du buste et amortir le pas au coude.
@@ -162,6 +209,20 @@ def _pose(armature, clip, f, traveler):
                 rotate("upper_arm.L", -.61+.027*c, pull-.026*s)
                 rotate("forearm.L", .56-.045*c, -.14)
                 rotate("hand.L", .14, -.04, -.12)
+                continue
+            if traveler=='neo':
+                if side=='.R':
+                    # Les doigts de la main droite se posent sur la sangle.
+                    rotate("upper_arm.R",-.32+.017*c,.16)
+                    rotate("forearm.R",.34-.022*c,-.66)
+                    rotate("hand.R",.02,-.94)
+                    rotate("grip.R",.30*.8285,0,-.30*.56)
+                    rotate("tips.R",.42*.8285,0,-.42*.56)
+                    continue
+                # La main sort latéralement de la poche, puis longe le caban.
+                rotate("upper_arm"+side, .12+sign*c*(.62 if running else .38), -.21*sign)
+                rotate("forearm"+side, (-.44 if running else .02)+.08*sign*c, -.19*sign)
+                rotate("hand"+side,-.11,-.16*sign)
                 continue
             rotate("upper_arm"+side, sign*c*(.65 if running else .38), -.31*sign)
             rotate("forearm"+side, (-.58 if running else -.14) + .09*sign*c, -.06*sign)
@@ -181,9 +242,14 @@ def _pose(armature, clip, f, traveler):
         swing=sin(4*t if iris else 3*t)
         # Sous le large bord du chapeau, Malo avance légèrement le poignet.
         lift={'iris':1.32,'malo':1.06}.get(traveler,1.18)
-        rotate("upper_arm.L", (-.29 if malo else -.19)*salute, -lift*salute)
-        rotate("forearm.L", -.16*salute, -((1.51 if malo else 1.65)+.24*swing)*salute)
-        rotate("hand.L", -.24*salute, (.28*swing-.46)*salute)
+        if traveler=='neo':
+            rotate('upper_arm.L',-.15*salute,-.96*salute)
+            rotate('forearm.L',-.24*salute,-(1.95+.13*swing)*salute)
+            rotate('hand.L',.13*salute,(-.53+.31*swing)*salute)
+        else:
+            rotate("upper_arm.L", (-.29 if malo else -.19)*salute, -lift*salute)
+            rotate("forearm.L", -.16*salute, -((1.51 if malo else 1.65)+.24*swing)*salute)
+            rotate("hand.L", -.24*salute, (.28*swing-.46)*salute)
     else:
         # Deux respirations et un regard latéral. Les semelles restent posées.
         breath=sin(2*t+(.54 if iris else .11)*sin(t))
@@ -216,7 +282,7 @@ def _actions(armature,traveler):
         action.use_fake_user = True
         slot = action.slots.new(armature.id_type, armature.name)
         animation.action, animation.action_slot = action, slot
-        for frame in range(0, duration+1, 2):
+        for frame in range(0, duration+1, 1 if name in ("walk", "run") else 2):
             _pose(armature, name, frame, traveler)
         # Une piste muette par action pour que l'export ACTIONS les trouve
         # sans mélanger les gestes dans la pose de repos.
@@ -245,6 +311,11 @@ def rig(objects, points, traveler):
     armature.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
     parents=PARENT.copy()
+    if traveler=='neo':
+        parents.update({'coat.L':'hips','coat.R':'hips'})
+        for side in ('.L','.R'):
+            parents['grip'+side]='hand'+side
+            parents['tips'+side]='grip'+side
     if traveler=='yara':
         parents.update({'cape':'spine','compass':'spine','braid.L':'head','braid.R':'head'})
     if traveler=='malo':

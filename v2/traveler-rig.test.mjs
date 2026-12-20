@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {Object3D,Quaternion,Vector3} from 'three'
+import {Box3,Object3D,Quaternion,Vector3} from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {animateTraveler} from './traveler-rig.js'
 
@@ -24,7 +24,7 @@ function snapshot(root,part){
 
 for(const {name,id,height,hand,sign,center,sole,top,eyesAt,blinks} of [
  {name:'Néo',id:'neo',height:1.94,hand:'handL',sign:1,center:225,sole:959,top:118,
-  eyesAt:[[204,298,332],[291,302,336]],blinks:[28,116]},
+  eyesAt:[[181,298,332],[269,298,332]],blinks:[28,116]},
  {name:'Iris',id:'iris',height:1.96,hand:'handR',sign:-1,center:181,sole:957,top:147,
   eyesAt:[[117,320,352],[204,315,347]],blinks:[38,98]},
  {name:'Yara',id:'yara',height:1.85,hand:'handR',sign:-1,center:185,sole:959,top:194,
@@ -36,10 +36,15 @@ test(name+' garde son échelle et son orientation après optimisation du GLB',as
  const {scene,animations}=await loadRig(id)
  assert.deepEqual(animations.map(a=>a.name).sort(),['idle','run','talk','walk','wave'])
  scene.updateMatrixWorld(true)
- const body=scene.getObjectByProperty('isSkinnedMesh',true)
- assert.equal(body.skeleton.bones.length,({yara:25,malo:22})[id]??21)
- assert.ok(body.geometry.index.count/3<12000)
- const bounds=body.geometry.boundingBox.clone().applyMatrix4(body.matrixWorld)
+ const bounds=new Box3()
+ let triangles=0
+ scene.traverse(body=>{
+  if(!body.isSkinnedMesh)return
+  assert.equal(body.skeleton.bones.length,({neo:27,yara:25,malo:22})[id]??21)
+  triangles+=body.geometry.index.count/3
+  bounds.union(body.geometry.boundingBox.clone().applyMatrix4(body.matrixWorld))
+ })
+ assert.ok(triangles>0&&triangles<12000)
  assert.ok(Math.abs(bounds.min.y)<.01)
  assert.ok(Math.abs(bounds.max.y-height)<.02)
  assert.ok(scene.getObjectByName('mouth').getWorldPosition(new Vector3()).z<0)
@@ -65,7 +70,21 @@ test(name+' cligne des yeux pendant le repos et les gestes',async()=>{
 
 test(name+' ferme les deux yeux sans entraîner les sourcils',async()=>{
  const {root,pose}=animateTraveler(await loadRig(id),new Object3D(),new Object3D(),id)
- const skin=root.getObjectByProperty('isSkinnedMesh',true)
+ // Retrouver la peau par les poids des paupières, quel que soit l'ordre
+ // dans lequel l'exporteur énumère les matériaux.
+ let skin
+ root.traverse(mesh=>{
+  if(!mesh.isSkinnedMesh)return
+  const lid=mesh.skeleton.bones.indexOf(root.getObjectByName('lid_top'))
+  const {skinIndex,skinWeight}=mesh.geometry.attributes
+  for(let i=0;i<skinIndex.count;i++){
+   if(['getX','getY','getZ','getW'].some(get=>skinIndex[get](i)===lid&&skinWeight[get](i)>.01)){
+    skin=mesh
+    break
+   }
+  }
+ })
+ assert.ok(skin)
  const head=root.getObjectByName('head')
  const scale=(sole-top)/height
  const eyes=[[],[]],brows=[]
@@ -156,6 +175,70 @@ test(name+' porte la gourde et le panier de côtés opposés sans dérive du bra
  assert.deepEqual(snapshot(root,hand),rest)
 })
 }
+
+test('Néo garde des appuis et poignets symétriques au repos et lève le pan du côté du genou',async()=>{
+ const {root,pose}=animateTraveler(await loadRig('neo'),new Object3D(),new Object3D())
+ for(const part of ['upper_arm','forearm','hand','coat','thigh','shin','foot']){
+  const left=root.getObjectByName(part+'L').getWorldPosition(new Vector3())
+  const right=root.getObjectByName(part+'R').getWorldPosition(new Vector3())
+  right.x=-right.x
+  assert.ok(left.distanceTo(right)<.0001,part)
+ }
+ for(const [side,cycle] of [['L',.75],['R',.25]]){
+  const panel=root.getObjectByName('coat'+side)
+  const rest=panel.quaternion.clone()
+  pose({walk:1,running:true,cycle})
+  assert.ok(rest.angleTo(panel.quaternion)>.2)
+  pose({reduced:true})
+  assert.ok(rest.angleTo(panel.quaternion)<.001)
+ }
+})
+
+test('Néo partage une seule image entre les cinq matériaux de Blender',()=>{
+ const bytes=readFileSync(new URL('./public/modeles/neo.glb',import.meta.url))
+ const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)))
+ assert.ok(json.extensionsRequired.includes('KHR_mesh_quantization'))
+ assert.equal(json.images.length,1)
+ const mats=json.materials.map(m=>m.pbrMetallicRoughness)
+ assert.equal(mats.length,5)
+ assert.equal(new Set(mats.map(m=>m.baseColorTexture.index)).size,1)
+ assert.ok(mats.some(m=>m.metallicFactor>.6))
+ assert.ok(mats.some(m=>m.roughnessFactor<.2))
+ assert.ok(mats.some(m=>m.roughnessFactor>.8))
+})
+
+test('Néo referme les doigts sur la poignée et les rouvre après la livraison',async()=>{
+ const basket=new Object3D()
+ const {root,pose}=animateTraveler(await loadRig('neo'),basket,new Object3D())
+ const palm=root.getObjectByName('handL')
+ const fingers=root.getObjectByName('gripL')
+ const tips=root.getObjectByName('tipsL')
+ const open=fingers.quaternion.clone(),straight=tips.quaternion.clone()
+ assert.equal(fingers.parent,palm)
+ assert.equal(tips.parent,fingers)
+ for(let i=0;i<10;i++){
+  pose({carrying:true,walk:1,cycle:i/10})
+  assert.ok(Math.abs(open.angleTo(fingers.quaternion)-.63)<.001)
+  assert.ok(Math.abs(straight.angleTo(tips.quaternion)-1.13)<.001)
+  const grip=basket.getWorldPosition(new Vector3())
+  assert.ok(fingers.getWorldPosition(new Vector3()).distanceTo(grip)<.04)
+ }
+ pose({carrying:false})
+ assert.ok(open.angleTo(fingers.quaternion)<.001)
+ assert.ok(straight.angleTo(tips.quaternion)<.001)
+})
+
+test('Les objets de quête conservent leurs points de prise et reposent sur le comptoir',async()=>{
+ const {scene}=await loadRig('accessoires')
+ for(const [name,ymin,ymax] of [['Panier',-.32,.017],['Gourde',-.13,.222]]){
+  const mesh=scene.getObjectByName(name)
+  assert.ok(mesh.isMesh)
+  assert.ok(mesh.position.length()<.001)
+  const bounds=new Box3().setFromObject(mesh)
+  assert.ok(Math.abs(bounds.min.y-ymin)<.003)
+  assert.ok(Math.abs(bounds.max.y-ymax)<.003)
+ }
+})
 
 test('La cape, les tresses et la boussole de Yara suivent le pas et se figent en mouvement réduit',async()=>{
  const {root,pose}=animateTraveler(await loadRig('yara'),new Object3D(),new Object3D(),'yara')
