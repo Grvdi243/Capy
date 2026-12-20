@@ -26,14 +26,16 @@ for(const {name,id,height,hand,sign,center,sole,top,eyesAt,blinks} of [
  {name:'Néo',id:'neo',height:1.94,hand:'handL',sign:1,center:225,sole:959,top:118,
   eyesAt:[[204,298,332],[291,302,336]],blinks:[28,116]},
  {name:'Iris',id:'iris',height:1.96,hand:'handR',sign:-1,center:181,sole:957,top:147,
-  eyesAt:[[117,320,352],[204,315,347]],blinks:[38,98]}
+  eyesAt:[[117,320,352],[204,315,347]],blinks:[38,98]},
+ {name:'Yara',id:'yara',height:1.85,hand:'handR',sign:-1,center:185,sole:959,top:194,
+  eyesAt:[[131,325,358],[219,320,353]],blinks:[24,110]}
 ]){
 test(name+' garde son échelle et son orientation après optimisation du GLB',async()=>{
  const {scene,animations}=await loadRig(id)
  assert.deepEqual(animations.map(a=>a.name).sort(),['idle','run','talk','walk','wave'])
  scene.updateMatrixWorld(true)
  const body=scene.getObjectByProperty('isSkinnedMesh',true)
- assert.equal(body.skeleton.bones.length,21)
+ assert.equal(body.skeleton.bones.length,id==='yara'?25:21)
  assert.ok(body.geometry.index.count/3<12000)
  const bounds=body.geometry.boundingBox.clone().applyMatrix4(body.matrixWorld)
  assert.ok(Math.abs(bounds.min.y)<.01)
@@ -153,12 +155,29 @@ test(name+' porte la gourde et le panier de côtés opposés sans dérive du bra
 })
 }
 
-test('La main gauche d’Iris reste sur la bandoulière au-dessus de la besace',async()=>{
- const {root,pose}=animateTraveler(await loadRig('iris'),new Object3D(),new Object3D(),'iris')
+test('La cape, les tresses et la boussole de Yara suivent le pas et se figent en mouvement réduit',async()=>{
+ const {root,pose}=animateTraveler(await loadRig('yara'),new Object3D(),new Object3D(),'yara')
+ for(const [part,parent] of [['braidL','head'],['braidR','head'],['compass','spine'],['cape','spine']]){
+  const bone=root.getObjectByName(part)
+  assert.equal(bone.parent.name,parent)
+  const rest=bone.quaternion.clone()
+  for(const running of [false,true]){
+   pose({walk:1,running,phase:3})
+   assert.ok(rest.angleTo(bone.quaternion)>.03,part)
+   pose({walk:1,running,phase:3,reduced:true})
+   assert.ok(rest.angleTo(bone.quaternion)<.001,part)
+  }
+ }
+})
+
+for(const [id,name,minY,minX,maxX] of [['iris','d’Iris',.1,.09,.19],['yara','de Yara',.06,.15,.21]]){
+test('La main gauche '+name+' reste sur la bandoulière au-dessus de la besace',async()=>{
+ const {root,pose}=animateTraveler(await loadRig(id),new Object3D(),new Object3D(),id)
  const hips=root.getObjectByName('hips'),wrist=root.getObjectByName('handL')
  for(const running of [false,true])for(let i=0;i<32;i++){
   pose({walk:1,running,phase:i*Math.PI/16*(running?2.75:2)})
   const p=hips.worldToLocal(wrist.getWorldPosition(new Vector3()))
-  assert.ok(p.y>.1&&p.z>.29&&p.x>.09&&p.x<.19)
+  assert.ok(p.y>minY&&p.z>.29&&p.x>minX&&p.x<maxX)
  }
 })
+}

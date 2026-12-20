@@ -102,6 +102,54 @@ def paired_eyes(node,links,photo,uv):
     return color.outputs[0]
 
 
+def hand_in_pocket(s,side,scale,depth,at,half):
+    """Aligner la main articulée et l'ouverture avec le repère du poignet."""
+    mx,my=at(0,0)
+    k=1 if side=='.L' else -1
+    def turn(a,x,y,d):
+        return *at(y,x),d
+    hand='hand'+side
+    s.loft('Paume',hand,'peau',[
+        (-40,0,21*scale,depth-14,21),(-20,0,24*scale,depth-6,23),
+        (-4,0,24*scale,depth-5,21),(6,-1,22*scale,depth-9,17),(14,-3,14*scale,depth-12,9)
+    ],12,detail=turn)
+    s.cord('Pouce',hand,'peau',[(*at(t,u*scale),depth+z,7*scale) for t,u,z in
+        [(-15,-12,-6),(-6,-19,-3),(3,-20,-2),(10,-16,-4)]],7)
+    for u,end in [(-14,25),(-4,30),(6,28),(16,22)]:
+        s.loft('Doigt',hand,'peau',[(2,u*scale,6.2*scale,depth-10,11),
+            (12,(u-2)*scale,5.7*scale,depth-14,10),(end-5,(u-5)*scale,5*scale,depth-20,8),
+            (end,(u-7)*scale,3*scale,depth-24,4)],6,detail=turn)
+    # Tissu devant les doigts. L'ouverture se prolonge sur le côté.
+    def rim(u):
+        return depth+25-12*(u/half)**4
+    rows=[(-2,1,0),(3,1,0),(24,.99,-2),(48,.92,-5),(60,.71,-10),(65,.45,-15)]
+    verts,faces=[],[]
+    cols=11
+    for j,(t,width,z) in enumerate(rows):
+        for i in range(cols):
+            u=half*(i/5-1)
+            x,y=at(0,u)
+            q=max(0,t/65)
+            verts.append(s.point(mx+(x-mx)*width-k*11*q,my+(y-my)*(1-q)+t,rim(u)+z))
+            if i and j:
+                p=j*cols+i
+                faces.append((p-cols-1,p-1,p,p-cols))
+    border=list(range(cols))+list(range(cols*2-1,len(verts),cols))
+    border+=list(range(len(verts)-2,len(verts)-cols-1,-1))+list(range(len(verts)-2*cols,0,-cols))
+    n=len(verts)
+    for i,index in enumerate(border):
+        x,y=s.pixel(verts[index])
+        verts.append(s.point(x-k*5,y,36))
+        nxt=(i+1)%len(border)
+        faces.append((index,n+i,n+nxt,border[nxt]))
+    faces.append(list(reversed(range(n,len(verts)))))
+    pocket=s.mesh('Poche biais','spine+hips','revers',verts,faces)
+    pocket['cuisse']='thigh'+side
+    rim_mesh=s.cord('Bord • poche','spine+hips','revers',[
+        (*at(0,u),rim(u),3.7,3) for u in [half*(i/5-1) for i in range(cols)]],5)
+    rim_mesh['cuisse']='thigh'+side
+
+
 class Studio:
     """x à droite, y vers le bas de la planche, profondeur vers l'objectif."""
     def __init__(self, name, center, top, sole, height):
@@ -109,7 +157,7 @@ class Studio:
         self.name, self.center, self.sole = name, center, sole
         self.scale = height/(sole-top)
         WORK.mkdir(parents=True, exist_ok=True)
-        self.photo = bpy.data.images.load(str(ART / 'decoupes' / (name+'-face.png')))
+        self.photo = self.reference()
         w,h = self.photo.size
         self.size = w,h
         self.objects = []
@@ -133,6 +181,9 @@ class Studio:
         self.camera = cam
         self.top = top
         self.face_origin = (113,416)
+
+    def reference(self):
+        return bpy.data.images.load(str(ART / 'decoupes' / (self.name+'-face.png')))
 
     def point(self,x,y,d=0):
         return Vector(((x-self.center)*self.scale,-d*self.scale,(self.sole-y)*self.scale))

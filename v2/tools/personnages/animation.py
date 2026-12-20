@@ -35,6 +35,12 @@ def _weights(obj, bones):
             x, y, z = (p - other.head_local) / width
             # Ne pas étirer le nez, ni faire bouger l'arrière de la tête.
             return _smooth(1 - x*x - (1.4*y)**2 - (1.55*z)**2)
+    elif obj.get('epaulette'):
+        # Le haut reste cousu à l'épaule, le bord glisse sur la manche.
+        side=1 if main.name.endswith('.L') else -1
+        def influence(p):
+            distance=side*(p.x-main.head_local.x)
+            return 1-_smooth((main.head_local.z-p.z+.04+.45*distance)/.23)
     elif other:
         a, b = (other, main) if main.parent == other else (main, other)
         if b.parent != a:
@@ -101,6 +107,7 @@ def _pose(armature, clip, f, traveler):
     pose, bones = armature.pose.bones, armature.data.bones
     t = tau * f / CLIPS[clip]
     iris=traveler=='iris'
+    yara=traveler=='yara'
 
     def rotate(name, x=0., y=0., z=0.):
         basis = bones[name].matrix_local.to_quaternion()
@@ -113,10 +120,21 @@ def _pose(armature, clip, f, traveler):
         pose[name].keyframe_insert("location", frame=f)
 
     s, c = sin(t), cos(t)
+    if yara:
+        # Le bord du tissu traîne derrière la foulée, les deux mèches
+        # répondent avec un léger décalage. Le cadran pivote sur sa bélière.
+        moving=clip in ('walk','run')
+        speed=1 if clip=='run' else .58 if moving else .14
+        lift=(.30 if clip=='run' else .14) if moving else 0
+        rotate('cape',lift+.082*speed*sin(2*t),.067*speed*s,-.056*speed*s)
+        rotate('compass',-.115*speed*(1-cos(2*t)),.16*speed*s)
+        for side,sign in (('.L',1),('.R',-1)):
+            rotate('braid'+side, -.105*speed*(1-cos(2*t)),
+                   speed*(.103*s-.038*sign*(1-c)),.042*speed*s)
     if clip in ('idle','talk','wave'):
         # Fermeture rapide, réouverture plus lente, cinq images à 24 i/s.
         if clip=='idle':
-            peaks=(38,98) if iris else (28,116)
+            peaks=(38,98) if iris else (24,110) if yara else (28,116)
         else:
             peaks=(16,) if clip=='talk' else (34,)
         blink=max(_smooth(1-abs(f-p)/(2 if f<p else 4)) for p in peaks)
@@ -132,10 +150,10 @@ def _pose(armature, clip, f, traveler):
         rotate("head", -.1 if running else -.035, -.025*s, .055*c)
         for side, sign in ((".L", 1), (".R", -1)):
             _leg(bones, side, t if sign == 1 else t+pi, running, drop, rotate)
-            if iris and side=='.L':
+            if (iris or yara) and side=='.L':
                 # La main accompagne la bandoulière au-dessus de la besace.
                 # Compenser l'inclinaison du buste et amortir le pas au coude.
-                rotate("upper_arm.L", -.61+.027*c, .29-.026*s)
+                rotate("upper_arm.L", -.61+.027*c, (.40 if yara else .29)-.026*s)
                 rotate("forearm.L", .56-.045*c, -.14)
                 rotate("hand.L", .14, -.04, -.12)
                 continue
@@ -161,7 +179,9 @@ def _pose(armature, clip, f, traveler):
     else:
         # Deux respirations et un regard latéral. Les semelles restent posées.
         breath=sin(2*t+(.54 if iris else .11)*sin(t))
-        if iris:
+        if yara:
+            glance=_smooth((f-37)/16)*_smooth((97-f)/24)
+        elif iris:
             glance=-_smooth((f-53)/18)*_smooth((104-f)/16)
         else:
             glance=_smooth((f-31)/12)*_smooth((82-f)/18)
@@ -214,11 +234,14 @@ def rig(objects, points, traveler):
     bpy.context.view_layer.objects.active = armature
     armature.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
-    for name in ("hips", *PARENT):
+    parents=PARENT.copy()
+    if traveler=='yara':
+        parents.update({'cape':'spine','compass':'spine','braid.L':'head','braid.R':'head'})
+    for name in ("hips", *parents):
         bone = data.edit_bones.new(name)
         bone.head, bone.tail = points[name]
         if name != "hips":
-            bone.parent = data.edit_bones[PARENT[name]]
+            bone.parent = data.edit_bones[parents[name]]
     bpy.ops.object.mode_set(mode='OBJECT')
     for obj in objects:
         _weights(obj, data.bones)
