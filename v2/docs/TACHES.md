@@ -7,7 +7,7 @@
 |---|---|---|---|
 | T0 | Essai technique Godot (3 jours max) | C | **en cours** |
 | T1 | Socle jouable en formes simples | C | à faire |
-| T2 | Script complet du prologue | Cl → G | à faire |
+| T2 | Script complet du prologue ([PROLOGUE-SCRIPT.md](PROLOGUE-SCRIPT.md)) | Cl → G | **relecture de Glady** |
 | T3 | Le prologue en formes simples, de bout en bout | C | à faire |
 | T4 | **Revue de Glady : est-ce que c'est amusant ?** | G | à faire |
 | T5 | Habillage : direction artistique | Cl + C | à faire |
