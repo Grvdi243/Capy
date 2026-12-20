@@ -5,8 +5,9 @@ import bpy
 from mathutils import Euler, Vector
 
 
-CLIPS = {"idle": 72, "walk": 24, "run": 16, "talk": 48, "wave": 48}
-PARENT = {"spine": "hips", "neck": "spine", "head": "neck", "mouth": "head"}
+CLIPS = {"idle": 144, "walk": 24, "run": 16, "talk": 48, "wave": 48}
+PARENT = {"spine": "hips", "neck": "spine", "head": "neck", "mouth": "head",
+          "lid_top": "head", "lid_bottom": "head"}
 for side in (".L", ".R"):
     for chain in (("spine", "shoulder", "upper_arm", "forearm", "hand"),
                   ("hips", "thigh", "shin", "foot")):
@@ -53,10 +54,22 @@ def _weights(obj, bones):
     secondary = obj.vertex_groups.new(name=other.name)
     for v in obj.data.vertices:
         t = influence(v.co)
+        # Le portrait réserve une partie du poids aux deux paupières.
+        remaining=1-sum(g.weight for g in v.groups)
         if t < 1:
-            principal.add([v.index], 1 - t, 'REPLACE')
+            principal.add([v.index], remaining*(1-t), 'REPLACE')
         if t > 0:
-            secondary.add([v.index], t, 'REPLACE')
+            secondary.add([v.index], remaining*t, 'REPLACE')
+    if obj.get('cuisse'):
+        # Le devant du pan remonte avec le genou sans tirer la couture du dos.
+        thigh = obj.vertex_groups.new(name=obj['cuisse'])
+        for v in obj.data.vertices:
+            w = .91*_smooth((.82-v.co.z)/.28)*_smooth((.05-v.co.y)/.18)
+            if w>0:
+                t = influence(v.co)
+                principal.add([v.index], (1-w)*(1-t), 'REPLACE')
+                secondary.add([v.index], (1-w)*t, 'REPLACE')
+                thigh.add([v.index], w, 'REPLACE')
 
 
 def _leg(bones, side, phase, running, drop, rotate):
@@ -68,8 +81,8 @@ def _leg(bones, side, phase, running, drop, rotate):
     u, v = hypot(a.y, a.z), hypot(b.y, b.z)
     reach = u + v
     lift = max(0., -sin(phase)) ** 2
-    y = a.y + b.y - reach * (.45 if running else .31) * cos(phase)
-    z = a.z + b.z + drop + reach * (.32 if running else .155) * lift
+    y = a.y + b.y - reach * (.39 if running else .28) * cos(phase)
+    z = a.z + b.z + drop + reach * (.23 if running else .13) * lift
     d = min(reach, hypot(y, z))
     pitch = atan2(y, -z)
 
@@ -99,6 +112,13 @@ def _pose(armature, clip, f):
         pose[name].keyframe_insert("location", frame=f)
 
     s, c = sin(t), cos(t)
+    if clip in ('idle','talk','wave'):
+        # Fermeture rapide, réouverture plus lente, cinq images à 24 i/s.
+        peaks = (28,116) if clip=='idle' else (16,) if clip=='talk' else (34,)
+        blink=max(_smooth(1-abs(f-p)/(2 if f<p else 4)) for p in peaks)
+        height=bones['lid_top'].head_local.z-bones['lid_bottom'].head_local.z
+        move('lid_top',z=-.58*height*blink)
+        move('lid_bottom',z=.42*height*blink)
     if clip in ("walk", "run"):
         running = clip == "run"
         leg = bones["thigh.L"].length + bones["shin.L"].length
@@ -108,14 +128,14 @@ def _pose(armature, clip, f):
         rotate("head", -.1 if running else -.035, -.025*s, .055*c)
         for side, sign in ((".L", 1), (".R", -1)):
             _leg(bones, side, t if sign == 1 else t+pi, running, drop, rotate)
-            rotate("upper_arm"+side, sign*c*(.71 if running else .41), -.105*sign)
-            rotate("forearm"+side, (-.58 if running else -.14) + .09*sign*c)
+            rotate("upper_arm"+side, sign*c*(.65 if running else .38), -.31*sign)
+            rotate("forearm"+side, (-.58 if running else -.14) + .09*sign*c, -.06*sign)
     elif clip == "talk":
         move("mouth", y=-.004*s*s, z=-.019*sin(2*t)**2 * (.82 + .18*c))
         rotate("head", .057*sin(2*t), .038*s, -.06*s)
         rotate("spine", .022*s, 0, .04*s)
-        rotate("upper_arm.L", -.19*(1-c), -.14*(1-c))
-        rotate("forearm.L", -.24*(1-c))
+        rotate("upper_arm.L", .14*(1-c), -.24*(1-c))
+        rotate("forearm.L", .16*(1-c))
         rotate("upper_arm.R", -.09*s*s, .14*s*s)
         rotate("forearm.R", -.25*s*s)
     elif clip == "wave":
@@ -125,14 +145,20 @@ def _pose(armature, clip, f):
         rotate("shoulder.L", 0, -.12*salute)
         rotate("upper_arm.L", -.19*salute, -1.18*salute)
         rotate("forearm.L", -.16*salute, -(1.65+.24*sin(3*t))*salute)
-        rotate("hand.L", 0, .28*sin(3*t)*salute)
+        rotate("hand.L", -.24*salute, (.28*sin(3*t)-.46)*salute)
     else:
-        move("spine", z=.009*s)
-        rotate("spine", -.014*s)
-        rotate("neck", .012*s)
-        rotate("head", .009*s, .013*s)
-        rotate("upper_arm.L", 0, -.024*s)
-        rotate("upper_arm.R", 0, .024*s)
+        # Deux respirations et un regard latéral. Les semelles restent posées.
+        breath=sin(2*t+.11*sin(t))
+        glance=_smooth((f-31)/12)*_smooth((82-f)/18)
+        nod=sin(t*3)*glance
+        move("spine", x=.008*s, z=.016*breath)
+        rotate("spine", -.022*breath, .034*s, -.032*glance)
+        rotate("neck", .023*breath, -.018*s)
+        rotate("head", .034*breath+.055*nod, .036*s+.055*glance, -.19*glance+.06*s)
+        for side,sign in (('.L',1),('.R',-1)):
+            rotate('shoulder'+side,0,-.013*breath*sign)
+            rotate('upper_arm'+side, -.012*breath, .018*breath*sign)
+            rotate('forearm'+side,-.04*breath)
 
 
 def _actions(armature):

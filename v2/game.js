@@ -263,7 +263,7 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
    hero.position.set(x,y+.012,z)
    hero.rotation.y=Math.PI/2-.68
    const speech=selection.speaking&&!reduce.matches?Math.abs(Math.sin(time*13)):0
-   traveler.pose({walk:0,phase:0,breath,jump:0,water:progress()?.water,speech,time,reduced:reduce.matches})
+   traveler.pose({walk:0,phase:0,breath,jump:0,water:progress()?.water,speech,time,greeting:true,reduced:reduce.matches})
    actors.update(spawn,time,reduce.matches,null)
    const left=z+.66*camera.aspect
    camera.position.set(x+2.56,y+1.29,left)

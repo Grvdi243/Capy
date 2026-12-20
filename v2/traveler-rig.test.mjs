@@ -27,13 +27,80 @@ test('Néo garde son échelle et son orientation après optimisation du GLB',asy
  assert.deepEqual(animations.map(a=>a.name).sort(),['idle','run','talk','walk','wave'])
  scene.updateMatrixWorld(true)
  const body=scene.getObjectByProperty('isSkinnedMesh',true)
- assert.equal(body.skeleton.bones.length,19)
+ assert.equal(body.skeleton.bones.length,21)
  assert.ok(body.geometry.index.count/3<12000)
  const bounds=body.geometry.boundingBox.clone().applyMatrix4(body.matrixWorld)
  assert.ok(Math.abs(bounds.min.y)<.01)
  assert.ok(Math.abs(bounds.max.y-1.94)<.02)
  assert.ok(scene.getObjectByName('mouth').getWorldPosition(new Vector3()).z<0)
  assert.ok(readFileSync(new URL('./public/modeles/neo.glb',import.meta.url)).length<700000)
+})
+
+test('Les paupières se ferment puis se rouvrent pendant le repos et les gestes',async()=>{
+ const {root,pose}=animateTraveler(await loadRig(),new Object3D(),new Object3D())
+ function opening(){
+  const top=root.getObjectByName('lid_top').getWorldPosition(new Vector3())
+  return top.distanceTo(root.getObjectByName('lid_bottom').getWorldPosition(new Vector3()))
+ }
+ const rest=opening()
+ for(const [frame,options] of [[28,{}],[116,{}],[16,{speech:1}],[34,{wave:true}]]){
+  pose({time:frame/24,...options})
+  assert.ok(opening()<rest*.05)
+  pose({time:(frame+6)/24,...options})
+  assert.ok(Math.abs(opening()-rest)<1e-5)
+  pose({time:frame/24,...options,reduced:true})
+  assert.ok(Math.abs(opening()-rest)<1e-5)
+ }
+})
+
+test('Le maillage des deux yeux se ferme sans entraîner les sourcils',async()=>{
+ const {root,pose}=animateTraveler(await loadRig(),new Object3D(),new Object3D())
+ const skin=root.getObjectByProperty('isSkinnedMesh',true)
+ const head=root.getObjectByName('head')
+ const scale=841/1.94
+ const eyes=[[],[]],brows=[]
+ root.updateMatrixWorld(true)
+ function point(i){
+  return skin.getVertexPosition(i,new Vector3()).applyMatrix4(skin.matrixWorld)
+ }
+ // Retrouver les sommets dans les coordonnées de la découpe, sans dépendre
+ // de l'ordre des indices après soudure et optimisation du modèle.
+ for(let i=0;i<skin.geometry.attributes.position.count;i++){
+  const p=point(i)
+  if(p.z<.17)continue
+  const x=225+p.x*scale,y=959-p.y*scale
+  const eye=x>248?1:0
+  if(Math.abs(x-(eye?291:204))>8)continue
+  if(y>=298+4*eye&&y<=332.1+4*eye)eyes[eye].push(i)
+  if(y>=260&&y<289)brows.push([i,head.worldToLocal(p)])
+ }
+ pose({time:28/24})
+ root.updateMatrixWorld(true)
+ for(const indices of eyes){
+  assert.ok(indices.length>=4)
+  const rows=indices.map(i=>head.worldToLocal(point(i)).y*scale)
+  assert.ok(Math.max(...rows)-Math.min(...rows)<1.5)
+ }
+ assert.ok(brows.length>=2)
+ for(const [i,rest] of brows)assert.ok(head.worldToLocal(point(i)).distanceTo(rest)<1e-5)
+})
+
+test('Un seul salut en entrant, interrompu par la parole et désactivé en mouvement réduit',async()=>{
+ const {root,pose}=animateTraveler(await loadRig(),new Object3D(),new Object3D())
+ const height=()=>root.getObjectByName('handL').getWorldPosition(new Vector3()).y
+ const rest=height()
+ pose({time:10,greeting:true})
+ pose({time:11.35,greeting:true})
+ assert.ok(height()>rest+.4)
+ pose({time:17.35,greeting:true})
+ assert.ok(Math.abs(height()-rest)<.1)
+ for(const state of [{speech:1},{reduced:true}]){
+  pose()
+  pose({time:15,greeting:true})
+  pose({time:15.5,greeting:true,...state})
+  pose({time:16.35,greeting:true})
+  assert.ok(Math.abs(height()-rest)<.1)
+ }
 })
 
 test('Néo joue les clips Blender et garde une pose fixe en mouvement réduit',async()=>{

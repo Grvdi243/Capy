@@ -25,6 +25,83 @@ def linear(rgb):
     return tuple(((int(rgb[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0, 2, 4))
 
 
+def curls(node,links,photo,uv,base):
+    """Prolonger le grain des mèches du front sur les côtés et la nuque."""
+    w,h=photo.image.size
+    noise=node('TexNoise',-1540,-440)
+    noise.inputs['Scale'].default_value=14
+    sep=node('SeparateXYZ',-1540,-180)
+    links.new(uv,sep.inputs[0])
+    coords=node('CombineXYZ',-630,-350)
+    def math(op,source,b,x,y):
+        n=node('Math',x,y)
+        n.operation=op
+        links.new(source,n.inputs[0])
+        if isinstance(b,float):
+            n.inputs[1].default_value=b
+        else:
+            links.new(b,n.inputs[1])
+        return n.outputs[0]
+    # Rester dans la masse des boucles, à distance du fond et des lunettes.
+    for i,origin,period,size in [(0,204,67,w),(1,h-175,24,h)]:
+        y=-190-290*i
+        wiggle=math('MULTIPLY',noise.outputs['Fac'],21/size,-1330,y)
+        offset=math('ADD',sep.outputs[i],wiggle,-1160,y)
+        folded=math('PINGPONG',offset,period/size,-990,y)
+        sample=math('ADD',folded,origin/size,-820,y)
+        links.new(sample,coords.inputs[i])
+    tuft=node('TexImage',-410,-370)
+    tuft.image=photo.image
+    links.new(coords.outputs[0],tuft.inputs[0])
+    blend=node('MixRGB',-130,-350)
+    blend.inputs[0].default_value=.79
+    links.new(base,blend.inputs[1])
+    links.new(tuft.outputs[0],blend.inputs[2])
+    return blend.outputs[0]
+
+
+def paired_eyes(node,links,photo,uv):
+    """Reprojeter l'œil proche sur l'œil fuyant avec le même axe de regard.
+
+    Seul l'intérieur de l'orbite change. La paupière et le sourcil gardent
+    leur angle. Conserver la direction de la lumière dans les deux reflets.
+    """
+    w,h=photo.image.size
+    def vector(op,source,values,x,y):
+        v=node('VectorMath',x,y)
+        v.operation=op
+        links.new(source,v.inputs[0])
+        v.inputs[1].default_value=values
+        return v.outputs[0]
+
+    offset=vector('SUBTRACT',uv,(292/w,1-316/h,0),-1120,1410)
+    local=vector('MULTIPLY',offset,(w/18,h/17,0),-900,1410)
+    radius=node('VectorMath',-680,1410)
+    radius.operation='LENGTH'
+    links.new(local,radius.inputs[0])
+    fade=node('MapRange',-460,1410)
+    links.new(radius.outputs['Value'],fade.inputs[0])
+    fade.inputs['From Min'].default_value=.92
+    fade.inputs['From Max'].default_value=1.16
+    fade.inputs['To Min'].default_value=1
+    fade.inputs['To Max'].default_value=0
+    stretch=vector('MULTIPLY',offset,(1.17,1,1),-900,1050)
+    sample=vector('ADD',stretch,(206.5/w,1-312/h,0),-680,1050)
+    eye=node('TexImage',-450,1060)
+    eye.image=photo.image
+    links.new(sample,eye.inputs[0])
+    shade=node('MixRGB',-120,1100)
+    shade.blend_type='MULTIPLY'
+    shade.inputs[0].default_value=1
+    shade.inputs[2].default_value=(.85,.82,.8,1)
+    links.new(eye.outputs[0],shade.inputs[1])
+    color=node('MixRGB',100,1220)
+    links.new(fade.outputs[0],color.inputs[0])
+    links.new(photo.outputs[0],color.inputs[1])
+    links.new(shade.outputs[0],color.inputs[2])
+    return color.outputs[0]
+
+
 class Studio:
     """x à droite, y vers le bas de la planche, profondeur vers l'objectif."""
     def __init__(self, name, center, top, sole, height):
@@ -86,14 +163,14 @@ class Studio:
         self.objects.append(obj)
         return obj
 
-    def loft(self,name,bone,material,sections,n=12,power=1,smooth=0,detail=None):
+    def loft(self,name,bone,material,sections,n=12,power=1,smooth=0,detail=None,angles=None):
         """Sections (ligne, centre, demi-largeur, profondeur, demi-épaisseur)."""
         verts, faces = [],[]
         def curve(t):
             return copysign(abs(t)**power,t)
         for j,(y,x,w,d,r) in enumerate(sections):
             for i in range(n):
-                a = tau*i/n
+                a = angles[i] if angles else tau*i/n
                 pos = (x+w*curve(sin(a)),y,d+r*curve(cos(a)))
                 verts.append(self.point(*(detail(a,*pos) if detail else pos)))
                 if j:
@@ -126,11 +203,17 @@ class Studio:
     def simplify(self):
         # Conserver les lignes d'expression pour l'animation de la bouche.
         for obj in self.objects:
-            if obj.name=='Visage' or len(obj.data.vertices)<24:
+            if obj.name=='Visage' or len(obj.data.vertices)<24 or obj['tissu'] in (
+                'poche','manchette','echarpe','laiton','verre'):
                 continue
             select([obj])
             mod=obj.modifiers.new('Allègement avant dépliage','DECIMATE')
-            mod.ratio=.74 if obj['tissu']!='cheveux' else .80
+            if obj.name.startswith('Boucles de la nuque'):
+                mod.ratio=.54
+            elif obj.name.startswith(('Oreille','Pan du caban')):
+                mod.ratio=.59
+            else:
+                mod.ratio=.82
             bpy.ops.object.modifier_apply(modifier=mod.name)
 
     def render(self, label, samples=8):
@@ -187,6 +270,7 @@ class Studio:
             data=obj.data
             uv=data.uv_layers.new(name='Photo')
             strength=data.attributes.new('Projection','FLOAT','POINT')
+            inside=data.attributes.new('Portrait','FLOAT','POINT')
             for vert in data.vertices:
                 pos=vert.co
                 origin=Vector((pos.x,-2,pos.z))
@@ -194,7 +278,25 @@ class Studio:
                 depth=(pos.y-front.y)/self.scale if front else 0
                 factor=max(0,min(1,1.42-depth/27,.2-3.1*vert.normal.y))
                 # Les mains cachées dans les poches au repos sortent pour le salut.
-                hidden=obj['tissu']=='semelle' or obj['os'].startswith('hand.')
+                x,y=self.pixel(pos)
+                protected=(obj.name=='Visage' and pos.y<-.075 and 156<x<326 and 251<y<381
+                           or obj['tissu']=='verre' and vert.normal.y<-.35)
+                inside.data[vert.index].value=float(protected)
+                hidden=obj['tissu'] in ('semelle','poche','manchette') or obj['os'].startswith('hand.')
+                if obj['tissu']=='manteau' and y>550 and (x<185 or x>313):
+                    factor*=max(0,1-(y-550)/40)
+                if obj.name.startswith(('Pantalon','Ceinture','Patte de manche')):
+                    hidden=True
+                if obj.name.startswith('Bottine'):
+                    factor*=max(0,min(1,(-vert.normal.y-.24)*2.1))
+                if obj.name.startswith('Jambe'):
+                    factor*=max(0,min(1,(y-702)/53))
+                if obj.name.startswith('Oreille'):
+                    factor*=max(0,min(1,(-pos.y-.004)/.041))
+                if obj.name.startswith('Pan du caban') and y>608:
+                    # Les deux pans s'écartent sur le pantalon. Ne jamais
+                    # peindre la toile bleue sur le bord orange qui se soulève.
+                    factor*=max(0,min(1,(abs(x-261)-38)/14))
                 strength.data[vert.index].value=0 if hidden else factor
             for loop in data.loops:
                 x,y=self.pixel(data.vertices[loop.vertex_index].co)
@@ -234,8 +336,8 @@ class Studio:
             uv.uv_map="Photo"
             links.new(uv.outputs[0],photo.inputs[0])
             mask=node('MapRange',-520,440)
-            mask.inputs['From Min'].default_value=.16 if name in ('pantalon','cuir') else .31
-            mask.inputs['From Max'].default_value=.29 if name in ('pantalon','cuir') else .54
+            mask.inputs['From Min'].default_value=.16 if name=='pantalon' else .31
+            mask.inputs['From Max'].default_value=.29 if name=='pantalon' else .54
             mask.inputs['To Min'].default_value=1
             mask.inputs['To Max'].default_value=0
             links.new(photo.outputs[0],mask.inputs[0])
@@ -246,16 +348,39 @@ class Studio:
             links.new(opacity.outputs["Fac"],alpha.inputs[0])
             links.new(mask.outputs[0],alpha.inputs[1])
             dye=node('MixRGB',0,270)
-            links.new(alpha.outputs[0],dye.inputs[0])
-            links.new(base.outputs[0],dye.inputs[1])
+            # Les reflets et le blanc des yeux ne sont pas du fond crème.
+            portrait=node('Attribute',-525,940)
+            portrait.attribute_name='Portrait'
+            keep=node('Math',-100,490)
+            keep.operation='MAXIMUM'
+            links.new(alpha.outputs[0],keep.inputs[0])
+            links.new(portrait.outputs['Fac'],keep.inputs[1])
+            links.new(keep.outputs[0],dye.inputs[0])
+            fabric=base.outputs[0]
+            if name=='cheveux' and self.name=='neo':
+                fabric=curls(node,links,photo,uv.outputs[0],fabric)
+            links.new(fabric,dye.inputs[1])
             # Compenser la lumière déjà dessinée dans les demi-teintes.
             pigment=node('Gamma',-290,750)
             pigment.inputs[1].default_value=.83 if name=='peau' else .94
-            links.new(photo.outputs[0],pigment.inputs[0])
+            sample=photo.outputs[0]
+            if name=='peau' and self.name=='neo':
+                sample=paired_eyes(node,links,photo,uv.outputs[0])
+            links.new(sample,pigment.inputs[0])
             links.new(pigment.outputs[0],dye.inputs[2])
-            # La cuisson conserve le pigment. Aucune ombre dynamique n'est figée.
+            # Une occlusion très courte souligne les coutures et les plis.
+            # Le soleil, le contre-jour et les ombres portées restent dynamiques.
+            ao=node('AmbientOcclusion',0,-70)
+            ao.only_local=True
+            ao.samples=12
+            ao.inputs['Distance'].default_value=.046
+            relief=node('MixRGB',230,150)
+            relief.blend_type='MULTIPLY'
+            relief.inputs[0].default_value=.26 if name in ('peau','verre') else .58
+            links.new(dye.outputs[0],relief.inputs[1])
+            links.new(ao.outputs['AO'],relief.inputs[2])
             emission=node('Emission',220,270)
-            links.new(dye.outputs[0],emission.inputs[0])
+            links.new(relief.outputs[0],emission.inputs[0])
             links.new(emission.outputs[0],node('OutputMaterial',440,270).inputs[0])
             atlas=node("TexImage",220,0)
             atlas.image=target
@@ -275,6 +400,7 @@ class Studio:
         for obj in self.objects:
             mesh=obj.data
             uv=mesh.uv_layers['Atlas']
+            cadre=obj.get('cadre')
             for face in mesh.polygons:
                 front=obj.name=='Visage' and face.normal.y<-.31
                 for index in face.loop_indices:
@@ -283,6 +409,12 @@ class Studio:
                         x,y=self.pixel(mesh.vertices[mesh.loops[index].vertex_index].co)
                         p.x=.69+(x-113)/750
                         p.y=.56+(416-y)/750
+                    elif cadre and face.normal.y<-.32:
+                        # Fenêtre réservée sous le visage dans le tiers droit.
+                        sx,sy,tx,ty,scale=cadre
+                        x,y=self.pixel(mesh.vertices[mesh.loops[index].vertex_index].co)
+                        p.x=(tx+(x-sx)*scale)/1024
+                        p.y=1-(ty+(y-sy)*scale)/1024
                     else:
                         p.x=.005+.67*p.x
                         p.y=.005+.99*p.y
@@ -290,8 +422,8 @@ class Studio:
         bpy.ops.object.duplicate()
         bpy.ops.object.join()
         temp=bpy.context.object
-        self.scene.cycles.samples=2
-        bpy.ops.object.bake(type='EMIT',margin=2,margin_type='EXTEND',use_clear=True,uv_layer='Atlas')
+        self.scene.cycles.samples=4
+        bpy.ops.object.bake(type='EMIT',margin=5,margin_type='EXTEND',use_clear=True,uv_layer='Atlas')
         bpy.data.objects.remove(temp,do_unlink=True)
         atlas.filepath_raw=str(WORK/(self.name+'-1024.png'))
         atlas.file_format='PNG'
@@ -310,6 +442,7 @@ class Studio:
             obj.data.materials.append(mat)
             obj.data.uv_layers.remove(obj.data.uv_layers['Photo'])
             obj.data.attributes.remove(obj.data.attributes['Projection'])
+            obj.data.attributes.remove(obj.data.attributes['Portrait'])
         self.photo.pack()
         select(self.objects)
         self.render('couleurs')

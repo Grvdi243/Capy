@@ -1,7 +1,7 @@
 """Néo — sections relevées sur neo-face.png (420 × 1048), vue orthographique."""
 import sys
 from pathlib import Path
-from math import sin, cos, tau, exp
+from math import asin, sin, cos, tau, exp, pi
 import bpy
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -9,9 +9,10 @@ from commun import Studio, WORK, linear
 
 # Le troisième paramètre indique le grain de la matière, en mètres.
 FABRICS = {
+    'poche': ('e46b27','laine-feutree',.28), 'manchette': ('814632','cuir',.24),
     'peau': ('88442d',None,1), 'cheveux': ('39242a','fourrure',.16),
     'manteau': ('e8742c','laine-feutree',.4), 'lin': ('edbc89','tissu-lin',.35),
-    'echarpe': ('287e78','laine-feutree',.24), 'pantalon': ('39404a','tissu-lin',.3),
+    'echarpe': ('287e78','laine-feutree',.24), 'pantalon': ('282637','tissu-lin',.3),
     'revers': ('51515d','tissu-lin',.25), 'cuir': ('78402d','cuir',.38),
     'semelle': ('452920','cuir',.4), 'laiton': ('d39b51',None,1),
     'verre': ('714a2a',None,1), 'besace': ('85713c','cuir',.35),
@@ -19,56 +20,85 @@ FABRICS = {
 
 
 def portrait(s):
+    # Davantage de sommets à la hauteur des iris, à nombre de faces constant.
+    angles=[asin((x-225)/106) for x in
+            (119,122,133,152,172,183,192,204,216,225,236,247,258,268,277,286,297,306,315,324,331)]
+    angles.extend(pi/2+pi*i/12 for i in range(1,12))
+    lids=[]
+    def blink(x,y):
+        # Le bord sombre est à 295 px sur l'œil proche et 299 sur l'autre.
+        # Les lignes du maillage épousent sa courbe. À la fermeture, conserver
+        # la bande du cil à sa taille et replier le blanc de l'œil dessous.
+        far=x>248
+        dx=(x-291 if far else x-204)*(1.17 if far else 1)
+        coverage=min(1,max(0,(33-abs(dx))/10))
+        if coverage<=0 or y<291 or y>336:
+            return y,0
+        shift=4 if far else 0
+        arch=min(10,.019*dx*dx)
+        lash=295+arch
+        edge=318-arch*.37
+        opened={291:lash-2,294:lash+1.8,298:lash+3.4,306:306+.54*arch}
+        closed={291:edge-3,294:edge-.3,298:edge-.22,306:edge-.14,314:edge,
+                322:edge+.1,332:edge+.2,336:edge+9}
+        at=opened.get(y,y)+shift
+        delta=closed[y]+shift-at
+        return y+coverage*(at-y),coverage*delta
+
     def features(a,x,y,d):
         # Relief sous la projection. Le sourire et les yeux viennent de la photo.
+        delta=0
         if cos(a)>0:
+            y,delta=blink(x,y)
             d += 19*exp(-((x-253)/17)**2-((y-341)/12)**2)
             d += 5*exp(-((x-253)/14)**2-((y-330)/24)**2)
             for eye in (204,293):
-                d -= 5*exp(-((x-eye)/23)**2-((y-314)/16)**2)
+                d += 2*exp(-((x-eye)/23)**2-((y-314)/16)**2)
                 d += 5*exp(-((x-eye)/26)**2-((y-342)/16)**2)
+        lids.append(delta)
         return x,y,d
-    s.loft('Visage','head','peau',[
+    face=s.loft('Visage','head','peau',[
         (155,224,29,-5,30),(180,225,77,-6,77),(220,225,99,-4,98),
-        (254,225,106,0,106),(285,225,107,0,109),(310,225,106,0,111),
-        (325,225,104,1,111),(336,226,103,2,110),(342,226,101,2,110),
+        (254,225,106,0,106),(284,225,107,0,109),(291,225,107,0,110),
+        (294,225,107,0,110),
+        (298,225,107,0,110),(306,225,106,0,111),(314,225,106,0,111),
+        (322,225,105,1,111),(332,225,104,1,111),(336,226,103,2,110),(342,226,101,2,110),
         (351,227,100,2,109),(359,228,98,3,106),(365,229,96,4,103),
         (372,230,92,5,99),(382,231,84,6,92),(395,232,69,7,78),
         (404,233,51,9,60),(411,235,26,12,35),(412,235,11,15,15)
-    ],32,detail=features)
+    ],len(angles),detail=features,angles=angles)
+    top=face.vertex_groups.new(name='lid_top')
+    bottom=face.vertex_groups.new(name='lid_bottom')
+    for v,delta in zip(face.data.vertices,lids,strict=True):
+        if delta:
+            if delta>0:
+                top.add([v.index],delta/(42*.58),'REPLACE')
+            else:
+                bottom.add([v.index],-delta/(42*.42),'REPLACE')
     s.loft('Cou','neck','peau',[(360,225,43,0,41),(458,225,41,0,40)])
     for x,dx in [(128,-1),(332,1)]:
         s.loft('Oreille','head','peau',[
             (304,x,6,0,9),(311,x,23,0,15),(332,x-dx,30 if dx<0 else 23,0,22),
             (352,x,26 if dx<0 else 20,0,20),(370,x,16,0,13),(375,x,6,0,4)
-        ],10,smooth=1)
-    # Chevelure continue lobée et mèches qui suivent la ligne du front.
+        ],9,smooth=1)
+    # Surface continue sur le pourtour du crâne. Des sillons décalés entre
+    # les anneaux donnent le relief des boucles jusque dans la nuque.
     def hair(a,x,y,d):
-        wave = 4*cos(15*a+y*.07)+3*sin(7*a-y*.06)
-        return x+wave*sin(a),y+3*cos(9*a),d+wave*cos(a)
+        v=(y-126)*tau/39
+        wave=cos(17*a+1.6*sin(v*.46)+.45*sin(5*a))
+        ridge=cos(v+.86*cos(9*a)+.24*sin(5*a))
+        tuft=3.8*wave+3.9*ridge-1.6*wave*ridge
+        return x+tuft*sin(a),y+3*cos(6*a),d+tuft*cos(a)
     s.loft('Boucles de la nuque au front','head','cheveux',[
-        (135,240,30,-5,32),(143,228,63,-5,73),(155,224,83,-5,96),
-        (177,224,104,-8,116),(201,225,117,-11,126),(224,225,123,-13,127),
-        (246,225,130,-14,110),(264,224,125,-32,102),(287,224,118,-48,78),
-        (310,224,108,-55,74),(336,224,98,-61,63),(352,224,84,-68,48),
-        (365,224,72,-72,37),(376,224,55,-71,25),(381,224,29,-67,13)
-    ],32,detail=hair)
-    # Mèches en quinconce dans la nuque. Chaque rang suit la courbure du crâne.
-    for row,(y,r,d,radius,count) in enumerate([
-        (165,80,89,22,5),(190,101,110,24,7),(229,114,120,25,8),
-        (264,110,118,25,8),(301,102,118,24,7),(335,91,110,21,6),(357,61,97,17,5)
-    ]):
-        for i in range(count):
-            a=(i/(count-1)-.5)*2.56+.11*sin(4*i+row*2)
-            x=225+r*sin(a)
-            z=-d*cos(a)-10
-            u=y-6*sin(a)**2+8*cos(9*i+row*2)
-            w=radius+4*sin(11*i-row)
-            twist=sin(i*row+4*i+1)*8
-            s.loft('Boucle de nuque','head','cheveux',[
-                (u-w,x-twist,w*.36,z+6,w*.34),(u-w*.2,x,w,z-2,w*.93),
-                (u+w*.45,x+twist,w*.89,z-5,w*.82),(u+w,x+twist*.45,w*.35,z+7,w*.3)
-            ],6,detail=lambda a,x,y,d:(x+2*cos(3*a),y+cos(a)*twist,d+2*sin(3*a)))
+        (123,238,25,-10,34),(131,228,58,-8,68),(143,225,78,-7,88),
+        (155,224,91,-7,103),(168,224,101,-8,114),(181,224,111,-9,122),
+        (194,225,119,-10,127),(207,225,124,-12,129),(220,225,128,-13,130),
+        (233,225,130,-14,128),(246,225,129,-17,119),(259,225,127,-30,112),
+        (272,225,122,-40,103),(285,225,116,-48,94),(298,225,111,-54,87),
+        (311,225,105,-58,78),(324,225,100,-62,70),(337,225,94,-64,63),
+        (350,225,85,-70,55),(363,225,75,-72,42),(376,225,57,-72,32),
+        (384,225,34,-65,23),(386,225,15,-58,13)
+    ],48,detail=hair)
     # Chaque mèche se retourne vers le crâne à son extrémité.
     for i,(x,y,d,r) in enumerate([
         (116,210,29,17),(133,184,39,18),(162,166,40,22),(183,157,49,20),
@@ -80,7 +110,7 @@ def portrait(s):
     ]):
         k = 1 if i%2 else -1
         s.loft('Mèche %02d'%i,'head','cheveux',[
-            (y-r,x+4*k,r*.38,d-8,r*.35),(y-.5*r,x,r*.9,d,r*.84),
+            (y-r,x+4*k,r*.25,d-8,r*.27),(y-.5*r,x,r*.86,d,r*.84),
             (y+.12*r,x-3*k,r,d+4,r),(y+.76*r,x+2*k,.83*r,d,r*.87),
             (y+1.35*r,x+7*k,.34*r,d-12,r*.45)
         ],7,detail=lambda a,x,y,d:(x+2*sin(3*a+y*.1),y+1.7*cos(2*a),d))
@@ -103,9 +133,10 @@ def goggles(s):
             s.cord(name,'head',mat,path,5,True)
         rim('Monture cuir','cuir',1,0,10)
         rim('Jonc de laiton','laiton',.94,10,4)
-        s.loft('Verre ambré','head','verre',[
+        lens=s.loft('Verre ambré','head','verre',[
             (y+ry*t,x,rx*k,d+6,10*k) for t,k in [(-1,.08),(-.7,.76),(0,1),(.7,.76),(1,.08)]
-        ],12,detail=lambda a,u,v,z:(u,v+shear*(u-x),z-(x-225)/106*(u-x)))
+        ],16,detail=lambda a,u,v,z:(u,v+shear*(u-x),z-(x-225)/106*(u-x)))
+        lens['cadre']=(154,178,712,469,1.52)
     s.cord('Pont des lunettes','head','cuir',[(231,212,125,10),(250,208,129,9),(278,214,124,10)])
     s.cord('Boucle de réglage','head','laiton',[
         (132,230,77,3),(148,222,83,3),(154,247,83,3),(137,257,77,3)
@@ -113,21 +144,26 @@ def goggles(s):
 
 
 def coat(s):
-    s.loft('Chemise','spine','lin',[(418,224,54,0,44),(464,225,79,0,60),
-        (539,225,81,1,65),(611,225,89,2,67),(639,225,89,1,65)],12,.78)
-    s.loft('Pantalon • bassin','hips','pantalon',[(594,224,86,0,65),
-        (622,224,90,0,66),(681,224,92,0,65),(710,224,73,0,52)],12,.71)
-    s.loft('Ceinture','hips','cuir',[(590,225,92,0,70),(615,225,92,0,70)],16,.7)
+    s.loft('Chemise','spine+hips','lin',[(418,224,54,0,44),(464,225,79,0,60),
+        (539,225,81,1,65),(589,225,86,0,65),(603,225,84,0,58)],12,.78)
+    s.loft('Pantalon • bassin','hips','pantalon',[(594,224,86,0,64),
+        (622,224,90,0,66),(656,224,93,0,63),(683,224,85,0,51),
+        (695,224,68,0,35),(700,224,46,0,25),(702,224,27,0,14)],14,.85)
+    s.loft('Ceinture','hips','cuir',[(590,225,89,0,68),(594,225,92,0,72),
+        (612,225,92,0,72),(615,225,89,0,68)],16,.7)
+    s.cord('Braguette','hips','pantalon',[(248,611,64,2),(247,647,61,2),
+        (244,660,59,2),(234,667,57,2)],5)
     # Deux pans tombants raccordés dans le dos, ouverture plus large à l'ourlet.
     for k in (-1,1):
         def hem(a,x,y,d):
             return x,y+4*cos(2*a)+3*sin(a),d+3*cos(5*a)
-        s.loft('Pan du caban','spine+hips','manteau',[
+        panel=s.loft('Pan du caban','spine+hips','manteau',[
             (438,225+k*49,28,0,50),(458,225+k*49,47,0,69),
             (497,225+k*54,46,0,82),(560,225+k*57,45,0,88),
             (625,225+k*62,46,0,90),(711,231+k*70,52,0,91),
             (727,231+k*70,52,0,90),(732,231+k*70,50,0,85)
         ],8,.6,1,hem)
+        panel['cuisse']='thigh.L' if k>0 else 'thigh.R'
     s.loft('Dos du caban','spine+hips','manteau',[(432,225,51,-37,21),
         (480,225,87,-49,39),(621,225,97,-56,42),(722,225,94,-59,38)],12,.65)
     s.cord('Couture du dos','spine+hips','cuir',[
@@ -135,20 +171,24 @@ def coat(s):
     s.cord('Bordure en cuir','spine+hips','cuir',[
         (124,716,-44,7),(147,717,-84,7),(188,719,-96,7),(225,720,-98,7),
         (269,720,-96,7),(313,716,-83,7),(339,715,-37,7)],5)
-    s.loft('Col haut','spine','echarpe',[(396,222,62,-4,65),(403,223,80,-3,81),
-        (421,227,86,0,95),(456,229,83,0,91),(471,234,70,0,81)
-    ],14,.77,detail=lambda a,x,y,d:(x,y+.16*(x-212)+10*cos(a),d))
-    s.loft('Tour de cou','spine','echarpe',[(426,221,90,5,85),(438,221,100,5,97),
-        (463,223,93,5,99),(477,227,82,5,94),(482,231,65,5,90)
-    ],16,.76,detail=lambda a,x,y,d:(x,y+.14*(x-225)+5*cos(a),d))
-    s.loft('Écharpe • pan','spine','echarpe',[(444,204,23,84,10),(484,207,24,95,11),
+    def fold(a,x,y,d):
+        return x,y+.145*(x-225)+5*cos(a)+2*sin(3*a),d
+    collar=s.loft('Col haut','spine','echarpe',[(398,222,59,-4,68),(395,223,70,-3,76),
+        (399,224,79,0,85),(409,226,84,0,92),(421,228,85,0,96),
+        (437,229,83,0,97),(454,231,76,0,87),(461,231,70,0,81)
+    ],20,.84,detail=fold)
+    collar['cadre']=(124,379,710,740,1)
+    scarf=s.loft('Tour de cou','spine','echarpe',[(432,221,81,5,84),(425,221,89,6,96),
+        (431,221,95,6,105),(443,223,97,5,108),(456,224,95,5,106),
+        (469,227,86,5,100),(476,230,75,5,95),(478,231,65,5,87)
+    ],20,.83,detail=fold)
+    scarf['cadre']=(124,408,710,618,1.07)
+    tail=s.loft('Écharpe • pan','spine','echarpe',[(444,204,23,84,10),(484,207,24,95,11),
         (536,208,26,94,10),(574,210,27,98,11)],10,.5)
+    tail['cadre']=(179,440,941,620,1.17)
     for i in range(10):
         x=186+i*5.2
         s.cord('Frange','spine','echarpe',[(x,569,98,2.4),(x+1,593-i%3,100,2.3)],5)
-    for x,y in [(157,659),(335,655)]:
-        s.loft('Poche appliquée','spine+hips','manteau',[(y-41,x,22,67,26),(y-17,x,31,66,29),
-            (y+23,x,28,60,27),(y+32,x,17,59,23)],8,.6)
     for x,y in [(299,577),(306,637)]:
         s.loft('Bouton','spine+hips','cuir',[(y-9,x,4,80,6),(y,x,8,73,21),(y+9,x,4,80,6)],8)
     s.cord('Bandoulière','spine','besace',[(89,659,-3,13),(128,628,69,13),
@@ -167,27 +207,97 @@ def coat(s):
     s.cord('Rivet','hips','laiton',[(80,697,-49,5),(80,704,-49,5)],6)
 
 
+def sleeve(s,k,upper,arm,hand):
+    """Le poignet plonge derrière le passepoil, le pouce suit la paume."""
+    mx,my = (155,634) if k<0 else (335,629)
+    slope = .59 if k<0 else .52
+    across = (1-slope*slope)**.5
+
+    def axis(t,u):
+        # t s'enfonce dans la poche, u longe la bouche de la poche.
+        arc=max(0,-t-10)**2*(.001 if k<0 else .007)
+        return mx+k*(u*across-t*slope-arc), my+t*across+u*slope
+
+    def turn(a,x,y,d):
+        return *axis(y,x),d
+
+    x=225+k*82
+    elbow=104 if k<0 else 341
+    wrist,_=axis(-49,0)
+    def bend(a,x,y,d):
+        # La dernière section de la manche pénètre dans le revers en biais.
+        if y>=594:
+            t,r=(-55,35) if y==594 else (-43,26)
+            return *axis(t,k*r*sin(a)),d
+        return x,y,d
+    sleeve=s.loft('Manche',upper+'+'+arm,'manteau',[
+        (448,x,12,0,20),(457,x,30,4,36),(478,x+k*8,39,7,43),
+        (522,elbow-k*9,41,20,45),(550,elbow,45,36,47),
+        (569,elbow,47,51,46),(594,wrist,35,65,38),(614,wrist,26,74,26)
+    ],9,.97,1,bend)
+    sleeve['cadre']=(53,442,711,855,.875)
+    s.loft('Poignet',arm,'manchette',[
+        (-66,0,32,61,36),(-63,0,39,63,41),(-56,0,43,67,43),
+        (-33,0,40,75,44),(-27,0,37,77,42),(-25,0,31,78,36),
+        (-28,0,28,79,31),(-35,0,26,79,28)
+    ],18,detail=turn)
+    # Patte de serrage cousue sur le cuir, du côté extérieur de la manche.
+    s.loft('Patte de manche',arm,'cuir',[
+        (-57,24,5,103,4),(-55,24,7,104,5),(-36,24,7,109,5),(-34,24,5,110,4)
+    ],7,detail=turn)
+    s.loft('Paume',hand,'peau',[
+        (-44,0,20,78,19),(-26,0,24,84,24),(-8,0,24,84,21),
+        (5,-1,22,78,18),(11,-3,19,74,12),(14,-4,12,72,8)
+    ],12,detail=turn)
+    s.cord('Pouce',hand,'peau',[(*axis(t,u),d,r) for t,u,d,r in
+        [(-17,-13,82,8),(-7,-18,84,8),(1,-20,85,8),(8,-19,84,7),(12,-17,84,4)]],8)
+    for u,end in [(-14,25),(-4,30),(6,28),(16,22)]:
+        s.loft('Doigt',hand,'peau',[
+            (2,u,6.4,79,12),(12,u-1,5.8,75,10),
+            (end-5,u-4,5.2,68,8),(end,u-6,3,63,4)
+        ],6,detail=turn)
+
+    # Poche cousue au caban, ouverte en biais. Les côtés se rabattent vers
+    # la hanche et le haut du tissu passe par-dessus les doigts au repos.
+    half=43 if k<0 else 34
+    def rim(u):
+        return 116-21*(u/half)**4
+    rows=[(-3,1,0),(2,1,1),(14,.98,0),(32,.96,-5),(48,.82,-13),(55,.57,-18)]
+    verts,faces=[],[]
+    cols=11
+    for j,(t,width,drop) in enumerate(rows):
+        for i in range(cols):
+            f=2*i/(cols-1)-1
+            u=f*half
+            x,y=axis(0,u)
+            x=mx+(x-mx)*width-k*(j/5)*3
+            y=my+(y-my)*(1-j/5)+t
+            verts.append(s.point(x,y,rim(u)+drop))
+            if i and j:
+                p=j*cols+i
+                faces.append((p-cols-1,p-1,p,p-cols))
+    # Retourner les bords vers la doublure afin que le profil reste fermé.
+    border=list(range(cols))+list(range(cols*2-1,len(verts),cols))
+    border+=list(range(len(verts)-2,len(verts)-cols-1,-1))+list(range(len(verts)-2*cols,0,-cols))
+    start=len(verts)
+    for i,index in enumerate(border):
+        x,y=s.pixel(verts[index])
+        verts.append(s.point(x-k*6,y,48))
+        nxt=(i+1)%len(border)
+        faces.append((index,start+i,start+nxt,border[nxt]))
+    faces.append(list(reversed(range(start,len(verts)))))
+    s.mesh('Poche en biais','spine+hips','poche',verts,faces)
+    path=[(*axis(0,u),rim(u),8,3) for u in [half*(i/5-1) for i in range(cols)]]
+    s.cord('Passepoil','spine+hips','manchette',path,5)
+
+
 def limbs(s):
     for k,side in [(-1,'.R'),(1,'.L')]:
         def x(offset):
             return 225+k*offset
         upper,arm,hand = [part+side for part in ('upper_arm','forearm','hand')]
         thigh,shin,foot = [part+side for part in ('thigh','shin','foot')]
-        s.loft('Manche',upper+'+'+arm,'manteau',[
-            (448,x(76),14,0,20),(462,x(83),30,2,37),(485,x(91),41,4,43),
-            (535,x(114),42,11,45),(553,x(119),43,26,47),(570,x(118),44,34,48),
-            (600,x(115),41,52,43),(624,x(110),36,64,36)
-        ],8,.97,1)
-        s.loft('Poignet',arm,'cuir',[(574,x(119),33,51,38),(585,x(119),39,58,43),
-            (605,x(114),40,66,44),(631,x(108),37,75,37),(641,x(108),31,77,32)
-        ],12,detail=lambda a,u,v,d:(u,v+.63*k*(u-x(116)),d))
-        s.loft('Paume',hand,'peau',[(603,x(106),20,75,22),
-            (622,x(102),27,83,27),(641,x(93),26,84,21),
-            (656,x(86),21,77,18),(665,x(84),11,73,11)],10)
-        s.cord('Pouce',hand,'peau',[(x(85),613,85,9),(x(78),626,93,11),
-            (x(73),639,91,8),(x(73),643,89,4)],7)
-        s.cord('Bord de poche','spine+hips','cuir',[(x(60),648,79,6),(x(79),631,101,8),
-            (x(102),614,103,8),(x(115),611,59,5)],7)
+        sleeve(s,k,upper,arm,hand)
         s.loft('Jambe',thigh+'+'+shin,'pantalon',[
             (620,x(43),42,0,48),(681,x(47),51,0,54),(739,x(51),49,0,49),
             (785,x(55),45,2,46),(809,x(56),47,0,49),(842,x(60),42,0,42),(866,x(60),39,0,40)
@@ -238,12 +348,15 @@ def skeleton(s):
         'spine':(p(225,603),p(225,453)),
         'neck':(p(225,453),p(225,386)),
         'head':(p(225,386),p(225,187)),
-        'mouth':(p(246,367,105),p(246,354,105))
+        'mouth':(p(246,367,105),p(246,354,105)),
+        'lid_top':(p(203,291,107),p(293,291,107)),
+        'lid_bottom':(p(203,333,107),p(293,333,107))
     }
     for k,side in [(-1,'.R'),(1,'.L')]:
         for chain,xyz in [
             (('shoulder','upper_arm','forearm','hand'),
-             [(0,453,0),(79,465,0),(118,554,22),(108,612,72),(92,653,87)]),
+             [(0,453,0),(79,465,0),(118,554,22),
+              (85 if k<0 else 121,610,83),(63 if k<0 else 106,645,80)]),
             (('thigh','shin','foot'),
              [(45,652,0),(55,779,6),(60,888,0),(73,931,68)])
         ]:

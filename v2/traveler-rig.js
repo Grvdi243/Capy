@@ -45,7 +45,7 @@ export function animateTraveler({scene,animations},basket,bottle){
  root.getObjectByName('hips').attach(bottle)
  const previous=new Quaternion(),rotation=new Quaternion()
  const from=new Vector3(),target=new Vector3()
- let action
+ let action,previousAction,start,lastTime,welcome
  function carry(){
   // Écarter le bras à partir de la pose animée, sans toucher à la marche.
   const parent=arm.parent
@@ -57,32 +57,62 @@ export function animateTraveler({scene,animations},basket,bottle){
   basket.rotateY(Math.PI/2)
  }
  function pose({walk=0,phase=0,jump=0,carrying=false,water,speech=0,running=false,
-                breath=0,time,reduced=false,wave=false}={}){
+                breath=0,time,reduced=false,wave=false,greeting=false}={}){
   // Le mixer n'écrit que les poses qui changent. Retirer la correction de
   // portage avant chaque évaluation, même sur une image de repos répétée.
   if(basket.visible)arm.quaternion.copy(previous)
+  // Un seul salut par entrée en galerie ou en sélection. La préécoute
+  // l'interrompt et ne doit pas le relancer après la réplique.
+  if(!greeting)welcome=undefined
+  else if(speech||reduced)welcome=-Infinity
+  else welcome??=time
+  const elapsed=time-welcome
+  const salute=elapsed>=.35&&elapsed<.35+actions.wave.getClip().duration
   let name='idle'
   if(!reduced){
    if(speech)name='talk'
-   else if(wave)name='wave'
+   else if(wave||salute)name='wave'
    else if(jump||(walk&&running))name='run'
    else if(walk)name='walk'
   }
-  if(action!==actions[name]){
-   action?.stop()
-   action=actions[name].play()
+  // Garder brièvement la dernière pose pour sortir la main du manteau
+  // quand une marche ou un geste commence. Une pose isolée reste déterministe.
+  const continuous=!reduced&&time!=null&&lastTime!=null&&time>=lastTime&&time-lastTime<.25
+  lastTime=reduced?undefined:time
+  if(!continuous||action!==actions[name]){
+   previousAction?.stop()
+   previousAction=undefined
+   if(action!==actions[name]){
+    if(continuous)previousAction=action
+    else action?.stop()
+    start=time
+    action=actions[name].play()
+   }
   }
   const duration=action.getClip().duration
   let clock=time??speech*.25
   if(reduced)clock=0
+  else if(name==='wave'&&salute)clock=elapsed-.35
   else if(name==='walk'||name==='run'){
    // Le saut est déplacé par game.js. Figer les jambes pendant la suspension.
-   const stride=phase/(2*Math.PI*(running?1.5:1))
+   const stride=phase/(2*Math.PI*(running?2.75:2))
    clock=(jump ? .75 : stride)*duration
   }else if(name==='idle'&&time==null&&breath){
    clock=(1+Math.asin(Math.max(-1,Math.min(1,breath/.016)))/(2*Math.PI))*duration
   }
-  mixer.setTime(clock%duration)
+  let weight=1
+  if(previousAction){
+   const t=Math.min(1,(time-start)/.16)
+   weight=t*t*(3-2*t)
+   previousAction.setEffectiveWeight(1-weight)
+   if(t===1){
+    previousAction.stop()
+    previousAction=undefined
+   }
+  }
+  action.time=clock%duration
+  action.setEffectiveWeight(weight)
+  mixer.update(0)
   bottle.visible=water==='carrying'
   basket.visible=carrying
   if(carrying){

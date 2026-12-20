@@ -44,6 +44,7 @@ function traveler(id){
 function display(i){
  current=i
  angle=0
+ if(i===0)travelers[0]?.pose()
  studio.clear()
  tabs.forEach((tab,k)=>tab.setAttribute('aria-pressed',String(i===k)))
  document.getElementById('names').textContent=sets[i].map(([n])=>n).join('   ·   ')
@@ -108,7 +109,7 @@ renderer.setAnimationLoop(ms=>{
  dirty=false
  const t=ms/1000
  for(const item of models){
-  if(current===0)item.pose({breath:reduced.matches?0:.014*Math.sin(t*3),time:t,reduced:reduced.matches})
+  if(current===0)item.pose({breath:reduced.matches?0:.014*Math.sin(t*3),time:t,greeting:true,reduced:reduced.matches})
   else if(current===1)item.pose(t,false,reduced.matches,true)
   else item.pose(t,reduced.matches,item.fly?1:0)
   // La découpe de Néo contient déjà le trois-quarts du visage.
