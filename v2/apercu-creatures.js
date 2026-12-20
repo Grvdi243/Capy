@@ -10,7 +10,7 @@ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-3,3,1,-1,.1,30)
 mesurer(scene)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-studioLight(scene,renderer)
+await studioLight(scene,renderer)
 
 const canvasShadow=document.createElement('canvas')
 canvasShadow.width=canvasShadow.height=128

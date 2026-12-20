@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {makeKite} from './actors.js'
+import {indoorLight} from './lumiere.js'
 
 const box=new T.BoxGeometry()
 const round=new T.CylinderGeometry(.5,.5,1,18)
@@ -33,17 +34,8 @@ export function buildInterior(model){
  scene.background=new T.Color(wall)
  const ground=new T.Mesh(floor,parquet)
  ground.receiveShadow=true
- const sun=new T.DirectionalLight(model==='Cafe'?0xffcdab:0xffeed0,1.3)
- sun.position.set(-6,18,8)
- sun.castShadow=true
- Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.1,far:41})
- sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.mapSize.set(1024,1024)
- sun.shadow.bias=-.0003
- sun.shadow.normalBias=.018
- const rim=new T.DirectionalLight(0xffd69a,.8)
- rim.position.set(5,3,-6)
- scene.add(ground,sun,sun.target,rim,new T.HemisphereLight(0xfff9ea,0xffdbbb,1.15))
+ scene.add(ground)
+ indoorLight(scene,model)
 
  // Les dimensions sont des largeurs totales, y compris pour les formes arrondies.
  const batches=new Map(),pivot=new T.Object3D()

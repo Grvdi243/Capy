@@ -8,15 +8,11 @@ import {sites,floor} from '../valley.js'
 
 const renderer=new T.WebGLRenderer({antialias:true})
 const scene=new T.Scene()
-const {sun,fill}=afternoon(scene,renderer)
+await afternoon(scene,renderer,true)
+const mist=scene.fog
 scene.fog=null
-fill.visible=false
 const {clearSight}=await buildWorld(scene)
 await installMarket(scene)
-sun.position.set(-58,110,52)
-Object.assign(sun.shadow.camera,{left:-112,right:112,bottom:-112,top:112,near:1,far:280})
-sun.shadow.camera.updateProjectionMatrix()
-sun.shadow.mapSize.set(4096,4096)
 function sheet(width,height,name){
  const canvas=document.createElement('canvas')
  canvas.width=width
@@ -38,7 +34,7 @@ map.save()
 
 const cards=sheet(4*600,2*336,'lieux')
 renderer.setSize(600,336)
-scene.fog=new T.FogExp2(0xffeac4,.013)
+scene.fog=mist
 for(const [i,site] of sites.entries()){
  const {x,z,model,yaw}=site
  const tower=model==='School',small=model==='Fountain',square=model==='KiteSquare'

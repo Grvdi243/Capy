@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
+import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js'
+import rig from './eclairage.json' with {type:'json'}
 import {terrain,river,floor,onBridge} from './valley.js'
 
 function paint(width,height,draw){
@@ -13,57 +14,6 @@ function paint(width,height,draw){
  return texture
 }
 
-// Panorama peint une seule fois. L’horizon reste fixe quand le joueur incline la caméra.
-function horizon(){
- const width=1024,height=384
- const skyMap=paint(width,height,ctx=>{
-  const sky=ctx.createLinearGradient(0,60,0,height/2)
-  sky.addColorStop(0,'#8dcad4')
-  sky.addColorStop(.52,'#d7e3ce')
-  sky.addColorStop(.83,'#ffebc5')
-  sky.addColorStop(1,'#fff0cc')
-  ctx.fillStyle=sky
-  ctx.fillRect(0,0,width,height)
-  // Nuages effilés et lueur au couchant, côté ouest.
-  for(let i=0;i<34;i++){
-   const x=(i*173)%width,y=122+Math.sin(i*42)*21
-   for(const repeat of [-width,0,width]){
-    if(x+repeat < -42 || x+repeat > width+42)continue
-    ctx.save()
-    ctx.translate(x+repeat,y)
-    ctx.scale(30+12*Math.cos(i),3+2*Math.sin(i))
-    const wisp=ctx.createRadialGradient(0,0,0,0,0,1)
-    wisp.addColorStop(0,'#fffbeeac')
-    wisp.addColorStop(1,'#fffbee00')
-    ctx.fillStyle=wisp
-    ctx.fillRect(-1,-1,2,2)
-    ctx.restore()
-   }
-  }
-  const glow=ctx.createRadialGradient(920,151,1,920,151,95)
-  glow.addColorStop(0,'#fffbd9')
-  glow.addColorStop(1,'#ffe09900')
-  ctx.fillStyle=glow
-  ctx.fillRect(825,56,190,190)
-  // Fréquences entières pour raccorder les deux bords du panorama.
-  for(const [k,top,color] of [[7,162,'#dfd5ba'],[9,170,'#c7c7a4'],[13,179,'#bac185']]){
-   const hills=ctx.createLinearGradient(0,top-6,0,height/2)
-   hills.addColorStop(0,color)
-   hills.addColorStop(1,'#fff0cc')
-   ctx.fillStyle=hills
-   ctx.beginPath()
-   ctx.moveTo(0,height/2)
-   for(let x=0;x<=width;x++){
-    const a=2*Math.PI*x/width
-    ctx.lineTo(x,top+6*Math.sin(k*a)+3*Math.cos((2*k+1)*a)+1.2*Math.sin(37*a))
-   }
-   ctx.lineTo(width,height/2)
-   ctx.fill()
-  }
- })
- skyMap.mapping=T.EquirectangularReflectionMapping
- return skyMap
-}
 
 // L’ombre de contact reste au sol pendant un saut et épouse la pente des prés.
 export function contactShade(scene,size=1){
@@ -89,64 +39,80 @@ export function contactShade(scene,size=1){
  return patch
 }
 
-// Une seule préparation par contexte WebGL. Les pièces réutilisent la texture
-// de la vallée et gardent leurs propres sources et leur propre ombre portée.
-export function film(scene,renderer){
+// Le ciel, les directions et les énergies proviennent de tools/lumiere.py.
+// Les couleurs des lampes sont déjà en linéaire à la sortie de Blender.
+function sources(scene,profile,distance,extent,resolution,bias,normalBias){
+ const lamps={}
+ for(const [role,{direction,couleur,energie,ombre}] of Object.entries(rig[profile])){
+  const light=new T.DirectionalLight(new T.Color(...couleur),energie)
+  light.position.fromArray(direction).multiplyScalar(distance)
+  if(ombre){
+   light.castShadow=true
+   const shadow=light.shadow
+   Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.1,far:2*distance+extent})
+   shadow.camera.updateProjectionMatrix()
+   shadow.mapSize.set(resolution,resolution)
+   shadow.normalBias=normalBias
+   shadow.bias=bias
+   scene.add(light.target)
+  }
+  scene.add(light)
+  lamps[role]=light
+ }
+ // Les matériaux Lambert ne lisent pas le panorama. La composante diffuse
+ // est intégrée dans Blender, le reste vient du HDR sur les matières PBR.
+ const ambient=new T.HemisphereLight(new T.Color(...rig.ciel),new T.Color(...rig.sol),1-rig.reflets)
+ scene.add(ambient)
+ return lamps
+}
+
+async function film(scene,renderer,exterior){
  renderer.outputColorSpace=T.SRGBColorSpace
  renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.toneMappingExposure=1.08
+ renderer.toneMappingExposure=rig.exposition
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
- const room=new RoomEnvironment()
- const generator=new T.PMREMGenerator(renderer)
+ const base=import.meta.env?.DEV?'/Capy/v2/public/':'/Capy/v2/'
  try{
-  scene.environment=generator.fromScene(room,.04).texture
-  scene.environmentIntensity=.35
- }finally{
-  room.dispose()
-  generator.dispose()
+  const hdr=await new RGBELoader().loadAsync(base+'lumiere/vallee.hdr')
+  hdr.mapping=T.EquirectangularReflectionMapping
+  scene.environment=hdr
+  scene.environmentIntensity=rig.reflets
+  if(exterior){
+   scene.background=hdr
+   scene.backgroundIntensity=rig.horizon
+  }
+ }catch(error){
+  console.warn('Panorama indisponible, lumière diffuse seule',error)
+  if(exterior)scene.background=scene.fog.color
+  scene.environmentIntensity=0
  }
 }
 
-export function studioLight(scene,renderer){
- film(scene,renderer)
- const key=new T.DirectionalLight(0xffe6c6,1.3)
- key.position.set(-2.4,8,4)
- key.castShadow=true
- Object.assign(key.shadow.camera,{left:-3.6,right:3.6,top:2.8,bottom:-2.8,near:.5,far:16})
- key.shadow.camera.updateProjectionMatrix()
- key.shadow.mapSize.set(256,256)
- key.shadow.normalBias=.007
- key.shadow.bias=-.0003
- const rim=new T.DirectionalLight(0xffd69a,.8)
- rim.position.set(2,2,-4)
+export async function studioLight(scene,renderer){
+ await film(scene,renderer,false)
+ sources(scene,'studio',10,3.6,256,-.0003,.007)
  const floor=new T.Mesh(new T.PlaneGeometry(10,8).rotateX(-Math.PI/2),
   new T.ShadowMaterial({opacity:.11,color:0x653d27,depthWrite:false}))
  floor.receiveShadow=true
- scene.add(key,rim,floor,new T.HemisphereLight(0xfff7e9,0xffd7b4,.65))
+ scene.add(floor)
 }
 
-export function afternoon(scene,renderer){
- film(scene,renderer)
- scene.background=horizon()
- scene.fog=new T.FogExp2(0xfdeac6,.0145)
- // Les décors Lambert ont besoin de lumière diffuse même en présence du PMREM.
- scene.add(new T.HemisphereLight(0xfff9f5,0xe9c9b9,1.26))
- const rim=new T.DirectionalLight(0xffd29b,.8)
- rim.position.set(4,2,-5)
- scene.add(rim)
- const sun=new T.DirectionalLight(0xffe4b7,1.3)
- sun.castShadow=true
- Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:80})
- sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.mapSize.set(1536,1536)
- sun.shadow.bias=-.00035
- sun.shadow.normalBias=.027
- scene.add(sun,sun.target)
- const fill=new T.DirectionalLight(0xfff0df,.62)
- fill.position.set(6,4,5)
- scene.add(fill)
- return {sun,fill}
+export function indoorLight(scene,model){
+ sources(scene,model==='Cafe'?'cafe':'interieur',21,15,1024,-.0003,.018)
+}
+
+export async function afternoon(scene,renderer,atlas=false){
+ scene.fog=new T.FogExp2(new T.Color(...rig.brume),rig.densite)
+ await film(scene,renderer,true)
+ const {soleil,portrait}=sources(scene,'vallee',atlas?145:37,atlas?112:22,atlas?4096:1536,-.00035,.027)
+ portrait.visible=false
+ const offset=soleil.position.clone()
+ function lighting(x,y,z){
+  soleil.target.position.set(Math.round(x),y,Math.round(z))
+  soleil.position.copy(soleil.target.position).add(offset)
+ }
+ return {lighting,fill:portrait}
 }
 
 // Un seul lot de grains lumineux, sans post-traitement ni lumière supplémentaire.

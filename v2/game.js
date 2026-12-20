@@ -34,9 +34,10 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.05,155)
  mesurer(scene)
- const {sun,fill}=afternoon(scene,renderer)
  const glow=fireflies(scene)
- const [{obstacles,ground,animate,clearSight},market]=await Promise.all([buildWorld(scene),installMarket(scene,$('greeting'))])
+ const [{obstacles,ground,animate,clearSight},market,{lighting,fill}]=await Promise.all([
+  buildWorld(scene),installMarket(scene,$('greeting')),afternoon(scene,renderer)
+ ])
  obstacles.push(...market.stalls)
  const actors=createActors(scene)
  const fauna=wildlife(scene)
@@ -207,11 +208,6 @@ export async function startVillage({enter,paused,update,listening,preview,enterL
  const pressed=(...codes)=>Number(codes.some(c=>keys.has(c)))
  let last=performance.now(),time=0
  let framed=null,frameAspect,look=-1
- function lighting(x,y,z){
-  const px=Math.round(x),pz=Math.round(z)
-  sun.target.position.set(px,y,pz)
-  sun.position.set(px+24,y+24,pz+14)
- }
  // Plans fixes du carnet, indépendants du déplacement et de la sauvegarde.
  function frameStory(shot){
   const site=sites.find(s=>s.model.toLowerCase()===shot)
