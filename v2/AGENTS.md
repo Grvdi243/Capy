@@ -100,6 +100,7 @@ Les choix du joueur sont des répliques eux aussi. La bonne réponse se définit
 - Écrire ou modifier des dialogues, des mécaniques ou des règles sans validation.
 - Utiliser crème, beige, brun ou vert forêt comme couleurs dominantes, y compris dans l'interface et les planches de revue.
 - Des personnages chibi (grosse tête, petit corps).
+- Réutiliser, retoucher ou s'inspirer des anciens personnages 3D de `archive/` (Néo, Iris, Yara, Malo, Merveille, Junior, Alma, Lina, compagnons, faune). Glady les a rejetés. Tous les personnages seront refaits en T5.
 - Des quiz dans des menus, une traduction immédiate, une erreur punie.
 - Générer du texte par IA pendant le jeu.
 - Toucher à Capy V1 (tout ce qui est hors de `v2/`), à `archive/` ou aux comptes réels.

@@ -22,7 +22,7 @@
 **À faire :**
 1. Créer le projet Godot dans `jeu/`, en rendu **Mobile**, puis vérifier que l'export web fonctionne (l'export web utilise le rendu Compatibility). Installer les modèles d'export web de Godot 4.8.
 2. Construire dans Blender (`monde/essai.blend`) une petite zone en formes simples : un bout de chemin, un pont en arche au-dessus d'un creux, deux blocs de maison, un mur. Les collisions sont nommées avec `-col` et le point du gardien `pt-ilario`. Exporter en GLB et l'instancier dans Godot.
-3. Un personnage jouable : reprendre **temporairement** un ancien GLB animé (`archive/public/modeles/neo.glb`), sans le retoucher. Il marche et court avec une caméra à la 3e personne. Commandes tactiles : joystick virtuel à gauche, glisser à droite pour tourner la caméra, un bouton « parler ». Clavier et souris aussi, pour l'ordinateur.
+3. Un personnage jouable : un **mannequin humanoïde neutre**, déjà animé (marche, course, repos) et libre de droits (licence CC0, avec la source et la licence notées dans le rapport). C'est un pur outil de test, remplacé en T5. **N'utilise aucun ancien personnage de `archive/`.** Il marche et court avec une caméra à la 3e personne. Commandes tactiles : joystick virtuel à gauche, glisser à droite pour tourner la caméra, un bouton « parler ». Clavier et souris aussi, pour l'ordinateur.
 4. Le gardien est une capsule. En s'approchant, on peut lui parler. **Mini-scène de test (texte définitif pour l'essai) :**
    - Ilario : « Buenas tardes. ¿Vienes por la carta? Muéstramela. » *(FR : Bonsoir. Tu viens pour la lettre ? Montre-la-moi.)* Voix ElevenLabs.
    - Le joueur choisit **un objet à montrer** : `la carta` (la lettre), `el mapa` (la carte), `la llave` (la clé). Ce sont des actions, pas des phrases.
