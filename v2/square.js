@@ -22,28 +22,26 @@ function mosaic() {
     ctx.lineWidth=width
     ctx.stroke(outline)
   }
-  // Motif oblique de trois losanges et de leurs rubans en terre cuite.
-  for(const [x,y,size,angle,paint] of [[6.5,6.6,2.1,-.38,'#b84930'],[10.5,8,1.3,.32,'#26756f'],[4.4,10.6,.95,-.65,'#d89432']]){
-    ctx.save()
-    ctx.translate(x,y)
-    ctx.rotate(angle)
-    ctx.scale(size,size)
-    const shape=new Path2D('M0 -1.32 L1 0 L0 1.32 L-1 0 Z')
-    ctx.lineWidth=.11
-    ctx.strokeStyle='#7d4230'
-    ctx.stroke(shape)
-    ctx.fillStyle=paint
-    ctx.fill(shape)
-    ctx.fillStyle='#fff2ca'
-    ctx.fill(new Path2D('M0 0 L0 -1.32 L1 0 Z M0 0 L0 1.32 L-1 0 Z'))
-    ctx.strokeStyle='#1f665d'
-    ctx.lineWidth=.06
-    ctx.stroke(new Path2D('M0 1.32 Q.65 1.54 0 1.88 T0 2.45'))
-    ctx.fillStyle='#e49e36'
-    ctx.scale(.3,.3)
-    ctx.fill(shape)
-    ctx.restore()
+  // Rosace en terre cuite et turquoise. Le tracé de la place reste libre.
+  ctx.save()
+  ctx.translate(7.1,7.23)
+  for(let row=0;row<8;row++){
+    const parts=8+row*4,r=.18+row*.552
+    const colors=['#c76239','#efbf76','#418880','#efcd95']
+    for(let i=0;i<parts;i++){
+      const a=i*2*Math.PI/parts+row*.21,b=a+2*Math.PI/parts
+      ctx.beginPath()
+      ctx.arc(0,0,r,a,b)
+      ctx.arc(0,0,r+.546,b,a,true)
+      ctx.closePath()
+      ctx.fillStyle=colors[(i+row)%4]
+      ctx.fill()
+      ctx.lineWidth=.024
+      ctx.strokeStyle='#8c6144'
+      ctx.stroke()
+    }
   }
+  ctx.restore()
   ctx.fillStyle='#74351d44'
   for(let i=0;i<80;i++){
     ctx.fillRect(i*.2,0,.009,14)
