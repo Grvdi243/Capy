@@ -1,0 +1,29 @@
+{
+  "pont.ilario.demande": {
+    "personnage": "Ilario",
+    "texte": "Buenas tardes. ¿Vienes por la carta? Muéstramela.",
+    "mots": [["Buenas", "bonnes"], ["tardes", "apres_midis"], ["Vienes", "tu_viens"], ["por", "pour"], ["la", "la"], ["carta", "lettre"], ["Muéstramela", "montre_la_moi"]],
+    "voix": "pont.ilario.demande.normal.ogg"
+  },
+  "pont.ilario.reprise": {
+    "personnage": "Ilario",
+    "texte": "No, no… la carta.",
+    "mots": [["No", "non"], ["no", "non"], ["la", "la"], ["carta", "lettre"]],
+    "voix": "pont.ilario.reprise.lent.ogg"
+  },
+  "pont.ilario.accord": {
+    "personnage": "Ilario",
+    "texte": "Adelante. Puedes pasar.",
+    "mots": [["Adelante", "avance"], ["Puedes", "tu_peux"], ["pasar", "passer"]],
+    "voix": "pont.ilario.accord.normal.ogg"
+  },
+  "pont.objet.lettre": {
+    "personnage": "joueur", "texte": "la carta", "mots": [["la", "la"], ["carta", "lettre"]]
+  },
+  "pont.objet.carte": {
+    "personnage": "joueur", "texte": "el mapa", "mots": [["el", "le"], ["mapa", "carte"]]
+  },
+  "pont.objet.cle": {
+    "personnage": "joueur", "texte": "la llave", "mots": [["la", "la"], ["llave", "cle"]]
+  }
+}

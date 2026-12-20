@@ -1,0 +1,11 @@
+{
+  "demande": "pont.ilario.demande",
+  "reprise": "pont.ilario.reprise",
+  "accord": "pont.ilario.accord",
+  "objets": [
+    "pont.objet.carte",
+    "pont.objet.lettre",
+    "pont.objet.cle"
+  ],
+  "solution": "pont.objet.lettre"
+}

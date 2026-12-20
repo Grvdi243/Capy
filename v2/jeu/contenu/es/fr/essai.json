@@ -1,0 +1,17 @@
+{
+  "interface": {
+    "parler": "Parler",
+    "reecouter": "Réécouter",
+    "mesure": "%d i/s",
+    "chargement": "   ·   %.2f s",
+    "marche": "   ·   Marche %.1f i/s   ·   min. %.1f"
+  },
+  "traductions": {
+    "pont.ilario.demande": "Bonsoir. Tu viens pour la lettre ? Montre-la-moi.",
+    "pont.ilario.reprise": "Non, non… la lettre.",
+    "pont.ilario.accord": "Avance. Tu peux passer.",
+    "pont.objet.lettre": "la lettre",
+    "pont.objet.carte": "la carte",
+    "pont.objet.cle": "la clé"
+  }
+}

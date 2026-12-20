@@ -53,6 +53,13 @@ v2/
 - Clé ElevenLabs : `ELEVENLABS_API_KEY` dans `../.env`, jamais dans le code ni dans un commit.
 - **Avant d'utiliser une API Godot, vérifie-la dans la doc de Godot 4.8.** N'invente aucune fonction ni aucune option.
 
+### Rejouer l'essai T0 depuis `v2/`
+
+- Ouvrir `jeu/project.godot` et lancer `essai.tscn`. Le rendu natif est Mobile. Le profil Web utilise Compatibility sans threads. La barrière et les trois repères viennent de `monde/essai.blend`. Le script `monde/exporter.py` exporte la scène Blender ouverte.
+- `outils/importer_neo.py` décompresse seulement les normales de la copie de Neo. Godot 4.8 refuse leur encodage d'origine. Ne pas modifier le fichier archivé.
+- `python outils/tests.py` lance les tests gdUnit4 dans une copie temporaire. La révision testée est téléchargée au premier lancement. `python outils/captures.py` ouvre deux fenêtres successives et refait la planche avec Pillow. Les images individuelles restent dans `dist/captures/`.
+- Exporter le profil Web vers `jeu/export/index.html`, puis lancer `python outils/servir.py 127.0.0.1/32` pour le PC. Le serveur lit l'export au démarrage. Le relancer après tout nouvel export. Pour l'essai Wi-Fi, attendre l'accord de Glady. Le lien privé expire après 24 h et ne doit pas entrer dans Git.
+
 ## Contenu et langues (règle R8)
 
 Le jeu aura plusieurs langues à apprendre (voir `JEU.md` §4, « Plusieurs langues à apprendre »). Six points sont **figés dès maintenant** :

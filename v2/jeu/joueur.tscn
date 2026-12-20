@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://neo.glb" id="1"]
+[ext_resource type="Script" path="res://joueur.gd" id="2"]
+
+[sub_resource type="CapsuleShape3D" id="Corps"]
+radius = 0.33
+height = 1.9
+
+[node name="Joueur" type="CharacterBody3D"]
+collision_layer = 2
+script = ExtResource("2")
+
+[node name="Corps" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.95, 0)
+shape = SubResource("Corps")
+
+[node name="Neo" parent="." instance=ExtResource("1")]
+
+[node name="Pivot" type="Node3D" parent="."]
+
+[node name="Bras" type="SpringArm3D" parent="Pivot"]
+rotation = Vector3(-0.28, 0, 0)
+spring_length = 4.5
+margin = 0.15
+
+[node name="Camera" type="Camera3D" parent="Pivot/Bras"]
+current = true
+fov = 58.0

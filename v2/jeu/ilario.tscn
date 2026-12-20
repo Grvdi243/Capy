@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Jade"]
+albedo_color = Color(0.04, 0.76, 0.66, 1)
+
+[sub_resource type="CapsuleMesh" id="Gardien"]
+material = SubResource("Jade")
+radius = 0.32
+height = 2.05
+radial_segments = 16
+rings = 4
+
+[sub_resource type="CapsuleShape3D" id="Corps"]
+radius = 0.32
+height = 2.05
+
+[sub_resource type="SphereShape3D" id="Portee"]
+radius = 2.65
+
+[sub_resource type="CapsuleMesh" id="Bras"]
+material = SubResource("Jade")
+radius = 0.09
+height = 1.06
+radial_segments = 12
+rings = 3
+
+[node name="Ilario" type="Node3D"]
+
+[node name="Capsule" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.025, 0)
+mesh = SubResource("Gardien")
+
+[node name="Corps" type="StaticBody3D" parent="."]
+
+[node name="Collision" type="CollisionShape3D" parent="Corps"]
+position = Vector3(0, 1.025, 0)
+shape = SubResource("Corps")
+
+[node name="Proximite" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Portee" type="CollisionShape3D" parent="Proximite"]
+position = Vector3(0, 1, 0)
+shape = SubResource("Portee")
+
+[node name="Geste" type="Node3D" parent="."]
+visible = false
+position = Vector3(0.28, 1.48, 0)
+
+[node name="Bras" type="MeshInstance3D" parent="Geste"]
+position = Vector3(0, 0, -0.46)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Bras")
