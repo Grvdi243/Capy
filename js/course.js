@@ -112,6 +112,15 @@ function tilesNative(item, lessonItems, rnd) {
   const decoys = lessonItems.filter(i => i.tr !== item.tr && !/[()/]/.test(i.tr)).map(i => ({ t: i.tr }));
   return { kind: "tiles", native: true, prompt: item.t, item: target, source: item, tiles: makeTiles(target, decoys, rnd) };
 }
+// Prononciation (carte « À toi de dire », non notée) : une phrase qui a sa voix, de 3 mots ou plus
+// de préférence (Scribe est fragile sur le très court) ; null s'il n'y en a pas
+export function sayItemOf(items, rnd = Math.random) {
+  const voiced = items.filter(canTile);
+  const long = voiced.filter(it => tileWords(it.t).length >= 3);
+  const from = long.length ? long : voiced;
+  return from.length ? from[Math.floor(rnd() * from.length)] : null;
+}
+
 const drillOf = (d, rnd) => ({ kind: "drill", prompt: d.q, answer: d.a, choices: shuffle([d.a, ...d.wrong], rnd), drill: d });
 
 // Toutes les phrases qui peuvent servir de leurres : la leçon et celles déjà réussies
@@ -133,9 +142,11 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
     return chosen;
   };
   const steps = [];
+  const sayAt = []; // où glisser la carte « À toi de dire » de chaque paquet (choisie à la fin)
   const half = Math.ceil(items.length / 2);
   for (const pack of [items.slice(0, half), items.slice(half)].filter(p => p.length)) {
     if (!review) for (const it of pack) steps.push({ kind: "new", item: it });
+    sayAt.push({ at: steps.length, pack });
     for (const it of pick(pack, 2)) steps.push(qcmOf(it, pool, false, rnd));
     for (const it of pick(pack, 1)) steps.push(qcmOf(it, pool, true, rnd));
     const p = pairsOf(shuffle(pack, rnd).sort((a, b) => seen.get(a) - seen.get(b)), rnd);
@@ -154,6 +165,11 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
   const room = GRADED - graded() - native.length - drills.length - target.length - reviews.length;
   for (const it of pick(items, Math.max(0, room))) fill.push(qcmOf(it, pool, rnd() < 0.6, rnd));
   steps.push(...shuffle([...fill, ...reviews], rnd), ...native, ...drills, ...target);
+  // On vient d'entendre les phrases du paquet : on les dit à son tour (de la fin, pour garder les places)
+  for (const { at, pack } of sayAt.reverse()) {
+    const it = sayItemOf(pack, rnd);
+    if (it) steps.splice(at, 0, { kind: "say", item: it });
+  }
   return steps.map((s, id) => ({ ...s, id }));
 }
 
@@ -198,6 +214,9 @@ export function buildReview(course, passed, memory = {}, now = Date.now(), rnd =
   const howSay = chosen.slice(half).map(it => qcmOf(it, pool, true, rnd));
   const drills = shuffle(lessons.flatMap(l => l.drills || []), rnd).slice(0, 1).map(d => drillOf(d, rnd));
   const steps = [...recognize, ...howSay, ...(pairs ? [pairs] : []), ...native, ...drills, ...target];
+  // Une carte « À toi de dire » pour commencer, sur une des phrases de la révision
+  const say = sayItemOf(steps.flatMap(stepItems), rnd);
+  if (say) steps.unshift({ kind: "say", item: say });
   return steps.map((s, id) => ({ ...s, id }));
 }
 
@@ -221,7 +240,7 @@ export function notePractice(memory, items, ok, now = Date.now()) {
 
 // ---------- Déroulé d'une session : la file, les rattrapages, la note ----------
 // Les cartes qu'on regarde sans répondre : ni notées, ni rattrapées
-export const UNGRADED = new Set(["new", "scene"]);
+export const UNGRADED = new Set(["new", "scene", "say"]);
 export const isGraded = step => !UNGRADED.has(step.kind);
 export const createRun = steps => ({ queue: steps, pos: 0, first: {}, tries: {} });
 export const runDone = run => run.pos >= run.queue.length;
@@ -250,7 +269,7 @@ export function advance(run, ok, pool, rnd = Math.random) {
       queue = [...queue, { ...retryOf(step, pool, rnd), id: queue.length, root, retry: true }];
     }
   }
-  return { queue, pos: run.pos + 1, first, tries };
+  return { ...run, queue, pos: run.pos + 1, first, tries }; // ...run : garde run.speech (prononciation)
 }
 
 // Premier essai de l'étape en cours, noté tout de suite (un 1er essai raté compte même si on
@@ -274,6 +293,7 @@ export function runFits(run, course) {
   // Une scène repassée à non relue est sautée à l'affichage : la sauvegarde reste valable
   return run.queue.every(s =>
     s && (s.kind === "scene" ? typeof s.lesson === "string"
+      : s.kind === "say" ? texts.has(s.item?.t)
       : s.kind === "drill" ? drills.has(s.drill?.q)
       : ["new", "qcm", "tiles", "pairs"].includes(s.kind) && stepItems(s).every(it => texts.has(it?.t))));
 }
