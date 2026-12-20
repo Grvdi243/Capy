@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dtipgo6ruv3tw"
-path="res://.godot/imported/neo.glb-a8fadfbd15b1aedea63f69408dbdc9a4.scn"
+uid="uid://dfrh70bv5feqg"
+path="res://.godot/imported/mannequin.glb-c2f5b88352eac079f11c7869cd7a20c5.scn"
 
 [deps]
 
-source_file="res://neo.glb"
-dest_files=["res://.godot/imported/neo.glb-a8fadfbd15b1aedea63f69408dbdc9a4.scn"]
+source_file="res://mannequin.glb"
+dest_files=["res://.godot/imported/mannequin.glb-c2f5b88352eac079f11c7869cd7a20c5.scn"]
 
 [params]
 

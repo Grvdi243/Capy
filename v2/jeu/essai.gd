@@ -15,7 +15,8 @@ var ouvert := false
 func _ready() -> void:
 	if OS.has_feature("web"):
 		# Le rendu Compatibility sature les surfaces claires avec le réglage Mobile.
-		$Soleil.light_energy = 0.64
+		$Soleil.light_energy = 0.37
+		$Jour.environment.ambient_light_energy = 0.38
 	$Joueur.depart = $"Monde/pt-depart".global_position
 	$Joueur.global_position = $Joueur.depart
 	$Ilario.global_position = $"Monde/pt-ilario".global_position
@@ -46,7 +47,7 @@ func parler() -> void:
 	$Commandes.dialogue(true)
 	var axe: Vector3 = $Ilario.global_position - $Joueur.global_position
 	var angle := atan2(-axe.x, -axe.z)
-	$Joueur/Neo.rotation.y = angle
+	$Joueur/Modele.rotation.y = angle
 	$Joueur/Pivot.position = Vector3(0.94, 1.34, 0).rotated(Vector3.UP, angle + 1.03)
 	$Joueur/Pivot.rotation.y = angle + 1.03
 	$Joueur/Pivot/Bras.rotation.x = -0.22
@@ -57,7 +58,8 @@ func parler() -> void:
 func reecouter() -> void:
 	if replique.is_empty():
 		return
-	$Voix.stream = load("res://audio/voix/%s/%s" % [LANGUE, textes[replique].voix])
+	var clip: String = textes[replique].lent if replique == scene.reprise else textes[replique].voix
+	$Voix.stream = load("res://audio/voix/%s/%s" % [LANGUE, clip])
 	$Voix.play()
 
 
@@ -67,8 +69,7 @@ func montrer(objet: String) -> void:
 	if objet != scene.solution:
 		replique = scene.reprise
 		reecouter()
-		# La sacoche fait partie du maillage de Neo, à la hanche.
-		$Ilario/Geste.look_at($Joueur/Neo.to_global(Vector3(0.34, 0.61, 0)))
+		$Ilario/Geste.look_at($Joueur/Modele/Sac.global_position)
 		$Ilario/Geste.show()
 		return
 

@@ -73,7 +73,8 @@ func verifier_reecoute() -> void:
 	voix.stop()
 	jeu.reecouter()
 	assert_bool(voix.playing).is_true()
-	assert_bool(voix.stream.resource_path.ends_with(jeu.textes[jeu.replique].voix)).is_true()
+	var variante := "lent" if jeu.replique == jeu.scene.reprise else "voix"
+	assert_bool(voix.stream.resource_path.ends_with(jeu.textes[jeu.replique][variante])).is_true()
 
 
 func test_deux_doigts_independants() -> void:

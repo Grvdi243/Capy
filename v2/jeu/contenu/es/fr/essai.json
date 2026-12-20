@@ -6,6 +6,13 @@
     "chargement": "   ·   %.2f s",
     "marche": "   ·   Marche %.1f i/s   ·   min. %.1f"
   },
+  "gloses": {
+    "bonnes": "bonnes", "apres_midis": "après-midi", "tu_viens": "tu viens",
+    "pour": "pour", "la": "la", "lettre": "lettre", "montre_la_moi": "montre-la-moi",
+    "non": "non", "avance": "avance", "tu_peux": "tu peux", "passer": "passer",
+    "le": "le", "carte": "carte", "cle": "clé"
+  },
+  "objets": {},
   "traductions": {
     "pont.ilario.demande": "Bonsoir. Tu viens pour la lettre ? Montre-la-moi.",
     "pont.ilario.reprise": "Non, non… la lettre.",
