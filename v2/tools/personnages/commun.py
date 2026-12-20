@@ -132,6 +132,7 @@ class Studio:
         bg.alpha = .65
         self.camera = cam
         self.top = top
+        self.face_origin = (113,416)
 
     def point(self,x,y,d=0):
         return Vector(((x-self.center)*self.scale,-d*self.scale,(self.sole-y)*self.scale))
@@ -210,10 +211,9 @@ class Studio:
             mod=obj.modifiers.new('Allègement avant dépliage','DECIMATE')
             if obj.name.startswith('Boucles de la nuque'):
                 mod.ratio=.54
-            elif obj.name.startswith(('Oreille','Pan du caban')):
-                mod.ratio=.59
             else:
-                mod.ratio=.82
+                default=.59 if obj.name.startswith(('Oreille','Pan du caban')) else .82
+                mod.ratio=obj.get('taux',default)
             bpy.ops.object.modifier_apply(modifier=mod.name)
 
     def render(self, label, samples=8):
@@ -225,6 +225,9 @@ class Studio:
         scene.cycles.use_denoising = samples>1
         bpy.ops.render.render(write_still=True)
         return scene.render.filepath
+
+    def foreground(self,y,r,g,b):
+        return y<self.sole and ((r<.8 or g<.65 or b<.53) if y<941 else g<.38)
 
     def silhouette(self):
         image = bpy.data.images.load(self.render('masque',1))
@@ -241,7 +244,7 @@ class Studio:
                 # Fond crème de la découpe, sans l'ombre sous les semelles.
                 # Avec un PNG 8 bits, Image.pixels expose ici les octets sRGB
                 # normalisés. Au ras du sol, isoler le cuir sombre des ombres.
-                ref = y<self.sole and ((r<.8 or g<.65 or b<.53) if y<941 else g<.38)
+                ref = self.foreground(y,r,g,b)
                 if ref:
                     bounds.setdefault(y,[x,x])[1] = x
                 rendered = pix[i+3]>.5
@@ -256,6 +259,28 @@ class Studio:
             raise ValueError(f"Silhouette trop éloignée du modèle ({score:.3f}), export annulé")
         return score
 
+
+    def weights(self,obj,vert,x,y,factor):
+        pos=vert.co
+        # Les mains cachées dans les poches au repos sortent pour le salut.
+        protected=(obj.name=='Visage' and pos.y<-.075 and 156<x<326 and 251<y<381
+                   or obj['tissu']=='verre' and vert.normal.y<-.35)
+        hidden=obj['tissu'] in ('semelle','poche','manchette') or obj['os'].startswith('hand.')
+        if obj['tissu']=='manteau' and y>550 and (x<185 or x>313):
+            factor*=max(0,1-(y-550)/40)
+        if obj.name.startswith(('Pantalon','Ceinture','Patte de manche')):
+            hidden=True
+        if obj.name.startswith('Bottine'):
+            factor*=max(0,min(1,(-vert.normal.y-.24)*2.1))
+        if obj.name.startswith('Jambe'):
+            factor*=max(0,min(1,(y-702)/53))
+        if obj.name.startswith('Oreille'):
+            factor*=max(0,min(1,(-pos.y-.004)/.041))
+        if obj.name.startswith('Pan du caban') and y>608:
+            # Les deux pans s'écartent sur le pantalon. Ne jamais
+            # peindre la toile bleue sur le bord orange qui se soulève.
+            factor*=max(0,min(1,(abs(x-261)-38)/14))
+        return (0 if hidden else factor),float(protected)
 
     def projection(self):
         """Écarter les faces cachées pour éviter une seconde paire d'yeux dans la nuque."""
@@ -277,27 +302,9 @@ class Studio:
                 front=tree.ray_cast(origin,(0,1,0))[0]
                 depth=(pos.y-front.y)/self.scale if front else 0
                 factor=max(0,min(1,1.42-depth/27,.2-3.1*vert.normal.y))
-                # Les mains cachées dans les poches au repos sortent pour le salut.
-                x,y=self.pixel(pos)
-                protected=(obj.name=='Visage' and pos.y<-.075 and 156<x<326 and 251<y<381
-                           or obj['tissu']=='verre' and vert.normal.y<-.35)
-                inside.data[vert.index].value=float(protected)
-                hidden=obj['tissu'] in ('semelle','poche','manchette') or obj['os'].startswith('hand.')
-                if obj['tissu']=='manteau' and y>550 and (x<185 or x>313):
-                    factor*=max(0,1-(y-550)/40)
-                if obj.name.startswith(('Pantalon','Ceinture','Patte de manche')):
-                    hidden=True
-                if obj.name.startswith('Bottine'):
-                    factor*=max(0,min(1,(-vert.normal.y-.24)*2.1))
-                if obj.name.startswith('Jambe'):
-                    factor*=max(0,min(1,(y-702)/53))
-                if obj.name.startswith('Oreille'):
-                    factor*=max(0,min(1,(-pos.y-.004)/.041))
-                if obj.name.startswith('Pan du caban') and y>608:
-                    # Les deux pans s'écartent sur le pantalon. Ne jamais
-                    # peindre la toile bleue sur le bord orange qui se soulève.
-                    factor*=max(0,min(1,(abs(x-261)-38)/14))
-                strength.data[vert.index].value=0 if hidden else factor
+                amount,keep=self.weights(obj,vert,*self.pixel(pos),factor)
+                strength.data[vert.index].value=amount
+                inside.data[vert.index].value=keep
             for loop in data.loops:
                 x,y=self.pixel(data.vertices[loop.vertex_index].co)
                 uv.data[loop.index].uv=(x/w,1-y/h)
@@ -359,6 +366,20 @@ class Studio:
             fabric=base.outputs[0]
             if name=='cheveux' and self.name=='neo':
                 fabric=curls(node,links,photo,uv.outputs[0],fabric)
+            if name=='cheveux' and self.name=='iris':
+                # La même courbe commande le relief et la teinte des mèches.
+                wave=node('Attribute',-650,-342)
+                wave.attribute_name='Cuivre'
+                copper=node('MixRGB',-360,-332)
+                copper.inputs[1].default_value=(.68,.54,.5,1)
+                copper.inputs[2].default_value=(1.32,1.49,1.47,1)
+                links.new(wave.outputs['Fac'],copper.inputs[0])
+                tint=node('MixRGB',-130,-350)
+                tint.blend_type='MULTIPLY'
+                tint.inputs[0].default_value=.84
+                links.new(fabric,tint.inputs[1])
+                links.new(copper.outputs[0],tint.inputs[2])
+                fabric=tint.outputs[0]
             links.new(fabric,dye.inputs[1])
             # Compenser la lumière déjà dessinée dans les demi-teintes.
             pigment=node('Gamma',-290,750)
@@ -407,8 +428,8 @@ class Studio:
                     p=uv.data[index].uv
                     if front:
                         x,y=self.pixel(mesh.vertices[mesh.loops[index].vertex_index].co)
-                        p.x=.69+(x-113)/750
-                        p.y=.56+(416-y)/750
+                        p.x=.69+(x-self.face_origin[0])/750
+                        p.y=.56+(self.face_origin[1]-y)/750
                     elif cadre and face.normal.y<-.32:
                         # Fenêtre réservée sous le visage dans le tiers droit.
                         sx,sy,tx,ty,scale=cadre
@@ -443,6 +464,8 @@ class Studio:
             obj.data.uv_layers.remove(obj.data.uv_layers['Photo'])
             obj.data.attributes.remove(obj.data.attributes['Projection'])
             obj.data.attributes.remove(obj.data.attributes['Portrait'])
+            if 'Cuivre' in obj.data.attributes:
+                obj.data.attributes.remove(obj.data.attributes['Cuivre'])
         self.photo.pack()
         select(self.objects)
         self.render('couleurs')
@@ -451,7 +474,7 @@ class Studio:
 
     def export(self,points):
         from animation import rig
-        arm=rig(self.objects,points)
+        arm=rig(self.objects,points,self.name)
         arm.show_in_front=True
         arm.data.display_type='STICK'
         select([arm])

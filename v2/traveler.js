@@ -381,7 +381,7 @@ export function createTraveler(initial=0){
   const file=loadTraveler(id)
   root.userData.modele=file?.asset?id:null
   if(file?.asset){
-   if(!models.has(id))models.set(id,animateTraveler(file.asset,createBasket(),createBottle()))
+   if(!models.has(id))models.set(id,animateTraveler(file.asset,createBasket(),createBottle(),id))
    current=models.get(id)
   }else{
    fallback??=fallbackTraveler()

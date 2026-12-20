@@ -7,8 +7,8 @@ import {animateTraveler} from './traveler-rig.js'
 
 // Node ne décode pas les textures WebP. Lire le squelette et les animations
 // du vrai GLB sans demander le chargement de ses images ni modifier le fichier.
-async function loadRig(){
- const bytes=readFileSync(new URL('./public/modeles/neo.glb',import.meta.url))
+async function loadRig(id){
+ const bytes=readFileSync(new URL('./public/modeles/'+id+'.glb',import.meta.url))
  const end=20+bytes.readUInt32LE(12)
  const json=JSON.parse(bytes.subarray(20,end))
  for(const mesh of json.meshes)for(const primitive of mesh.primitives)delete primitive.material
@@ -22,8 +22,14 @@ function snapshot(root,part){
  return root.getObjectByName(part).matrixWorld.toArray().map(x=>Math.round(x*1e5))
 }
 
-test('Néo garde son échelle et son orientation après optimisation du GLB',async()=>{
- const {scene,animations}=await loadRig()
+for(const {name,id,height,hand,sign,center,sole,top,eyesAt,blinks} of [
+ {name:'Néo',id:'neo',height:1.94,hand:'handL',sign:1,center:225,sole:959,top:118,
+  eyesAt:[[204,298,332],[291,302,336]],blinks:[28,116]},
+ {name:'Iris',id:'iris',height:1.96,hand:'handR',sign:-1,center:181,sole:957,top:147,
+  eyesAt:[[117,320,352],[204,315,347]],blinks:[38,98]}
+]){
+test(name+' garde son échelle et son orientation après optimisation du GLB',async()=>{
+ const {scene,animations}=await loadRig(id)
  assert.deepEqual(animations.map(a=>a.name).sort(),['idle','run','talk','walk','wave'])
  scene.updateMatrixWorld(true)
  const body=scene.getObjectByProperty('isSkinnedMesh',true)
@@ -31,19 +37,19 @@ test('Néo garde son échelle et son orientation après optimisation du GLB',asy
  assert.ok(body.geometry.index.count/3<12000)
  const bounds=body.geometry.boundingBox.clone().applyMatrix4(body.matrixWorld)
  assert.ok(Math.abs(bounds.min.y)<.01)
- assert.ok(Math.abs(bounds.max.y-1.94)<.02)
+ assert.ok(Math.abs(bounds.max.y-height)<.02)
  assert.ok(scene.getObjectByName('mouth').getWorldPosition(new Vector3()).z<0)
- assert.ok(readFileSync(new URL('./public/modeles/neo.glb',import.meta.url)).length<700000)
+ assert.ok(readFileSync(new URL('./public/modeles/'+id+'.glb',import.meta.url)).length<700000)
 })
 
-test('Les paupières se ferment puis se rouvrent pendant le repos et les gestes',async()=>{
- const {root,pose}=animateTraveler(await loadRig(),new Object3D(),new Object3D())
+test(name+' cligne des yeux pendant le repos et les gestes',async()=>{
+ const {root,pose}=animateTraveler(await loadRig(id),new Object3D(),new Object3D(),id)
  function opening(){
   const top=root.getObjectByName('lid_top').getWorldPosition(new Vector3())
   return top.distanceTo(root.getObjectByName('lid_bottom').getWorldPosition(new Vector3()))
  }
  const rest=opening()
- for(const [frame,options] of [[28,{}],[116,{}],[16,{speech:1}],[34,{wave:true}]]){
+ for(const [frame,options] of [[blinks[0],{}],[blinks[1],{}],[16,{speech:1}],[34,{wave:true}]]){
   pose({time:frame/24,...options})
   assert.ok(opening()<rest*.05)
   pose({time:(frame+6)/24,...options})
@@ -53,11 +59,11 @@ test('Les paupières se ferment puis se rouvrent pendant le repos et les gestes'
  }
 })
 
-test('Le maillage des deux yeux se ferme sans entraîner les sourcils',async()=>{
- const {root,pose}=animateTraveler(await loadRig(),new Object3D(),new Object3D())
+test(name+' ferme les deux yeux sans entraîner les sourcils',async()=>{
+ const {root,pose}=animateTraveler(await loadRig(id),new Object3D(),new Object3D(),id)
  const skin=root.getObjectByProperty('isSkinnedMesh',true)
  const head=root.getObjectByName('head')
- const scale=841/1.94
+ const scale=(sole-top)/height
  const eyes=[[],[]],brows=[]
  root.updateMatrixWorld(true)
  function point(i){
@@ -68,13 +74,14 @@ test('Le maillage des deux yeux se ferme sans entraîner les sourcils',async()=>
  for(let i=0;i<skin.geometry.attributes.position.count;i++){
   const p=point(i)
   if(p.z<.17)continue
-  const x=225+p.x*scale,y=959-p.y*scale
-  const eye=x>248?1:0
-  if(Math.abs(x-(eye?291:204))>8)continue
-  if(y>=298+4*eye&&y<=332.1+4*eye)eyes[eye].push(i)
-  if(y>=260&&y<289)brows.push([i,head.worldToLocal(p)])
+  const x=center+p.x*scale,y=sole-p.y*scale
+  const eye=eyesAt.findIndex(([cx])=>Math.abs(x-cx)<=8)
+  if(eye<0)continue
+  const [,start,end]=eyesAt[eye]
+  if(y>=start&&y<=end+.1)eyes[eye].push(i)
+  if(y>=start-39&&y<start-9)brows.push([i,head.worldToLocal(p)])
  }
- pose({time:28/24})
+ pose({time:blinks[0]/24})
  root.updateMatrixWorld(true)
  for(const indices of eyes){
   assert.ok(indices.length>=4)
@@ -85,8 +92,8 @@ test('Le maillage des deux yeux se ferme sans entraîner les sourcils',async()=>
  for(const [i,rest] of brows)assert.ok(head.worldToLocal(point(i)).distanceTo(rest)<1e-5)
 })
 
-test('Un seul salut en entrant, interrompu par la parole et désactivé en mouvement réduit',async()=>{
- const {root,pose}=animateTraveler(await loadRig(),new Object3D(),new Object3D())
+test(name+' salue une fois, sauf pendant la parole ou en mouvement réduit',async()=>{
+ const {root,pose}=animateTraveler(await loadRig(id),new Object3D(),new Object3D(),id)
  const height=()=>root.getObjectByName('handL').getWorldPosition(new Vector3()).y
  const rest=height()
  pose({time:10,greeting:true})
@@ -103,9 +110,9 @@ test('Un seul salut en entrant, interrompu par la parole et désactivé en mouve
  }
 })
 
-test('Néo joue les clips Blender et garde une pose fixe en mouvement réduit',async()=>{
- const asset=await loadRig()
- const {root,pose}=animateTraveler(asset,new Object3D(),new Object3D())
+test(name+' joue les clips Blender et garde une pose fixe en mouvement réduit',async()=>{
+ const asset=await loadRig(id)
+ const {root,pose}=animateTraveler(asset,new Object3D(),new Object3D(),id)
  for(const [options,part] of [
   [{time:.75},'spine'],[{walk:1,phase:1},'footL'],[{walk:1,running:true,phase:1},'footL'],
   [{jump:.5},'footR'],[{speech:1,time:.25},'mouth'],[{wave:true,time:.9},'handL']
@@ -119,27 +126,39 @@ test('Néo joue les clips Blender et garde une pose fixe en mouvement réduit',a
  }
 })
 
-test('Néo peut porter la gourde et le panier sans dérive du bras',async()=>{
+test(name+' porte la gourde et le panier de côtés opposés sans dérive du bras',async()=>{
  const basket=new Object3D(),bottle=new Object3D()
- const {root,pose}=animateTraveler(await loadRig(),basket,bottle)
- assert.equal(basket.parent.name,'handL')
+ const {root,pose}=animateTraveler(await loadRig(id),basket,bottle,id)
+ assert.equal(basket.parent.name,hand)
  assert.equal(bottle.parent.name,'hips')
- const rest=snapshot(root,'handL')
+ const rest=snapshot(root,hand)
  const options={carrying:true,water:'carrying'}
  pose(options)
  assert.ok(basket.visible&&bottle.visible)
- const hold=snapshot(root,'handL')
+ const hold=snapshot(root,hand)
  assert.notDeepEqual(hold,rest)
  for(let i=0;i<5;i++)pose(options)
- assert.deepEqual(snapshot(root,'handL'),hold)
+ assert.deepEqual(snapshot(root,hand),hold)
  for(const running of [false,true])for(let i=0;i<16;i++){
-  pose({...options,walk:1,running,phase:i*Math.PI/8*(running?1.5:1)})
+  pose({...options,walk:1,running,phase:i*Math.PI/8*(running?2.75:2)})
   const up=new Vector3(0,1,0).applyQuaternion(basket.getWorldQuaternion(new Quaternion()))
   assert.ok(up.y>.999)
   // Le bord du panier doit rester à l'extérieur du caban.
-  assert.ok(basket.getWorldPosition(new Vector3()).x>.46)
+  assert.ok(sign*basket.getWorldPosition(new Vector3()).x>.46)
+  assert.ok(sign*bottle.getWorldPosition(new Vector3()).x<-.25)
  }
  pose()
  assert.ok(!basket.visible&&!bottle.visible)
- assert.deepEqual(snapshot(root,'handL'),rest)
+ assert.deepEqual(snapshot(root,hand),rest)
+})
+}
+
+test('La main gauche d’Iris reste sur la bandoulière au-dessus de la besace',async()=>{
+ const {root,pose}=animateTraveler(await loadRig('iris'),new Object3D(),new Object3D(),'iris')
+ const hips=root.getObjectByName('hips'),wrist=root.getObjectByName('handL')
+ for(const running of [false,true])for(let i=0;i<32;i++){
+  pose({walk:1,running,phase:i*Math.PI/16*(running?2.75:2)})
+  const p=hips.worldToLocal(wrist.getWorldPosition(new Vector3()))
+  assert.ok(p.y>.1&&p.z>.29&&p.x>.09&&p.x<.19)
+ }
 })

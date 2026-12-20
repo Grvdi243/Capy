@@ -5,18 +5,23 @@ import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 // Le fichier, ses matériaux et ses clips sont partagés. Chaque voyageur a son
 // propre squelette, y compris si la galerie affiche plusieurs exemplaires.
 const files=new Map()
-const available=new Set(['neo'])
+// Le panier occupe la main opposée à la besace.
+const carriers=new Map([
+ ['neo',{side:'L',grip:.052,reach:.68,bottleDepth:-.14}],
+ ['iris',{side:'R',grip:.048,reach:.92,bottleDepth:-.085}]
+])
 const gestures=['idle','walk','run','talk','wave']
 
 export function loadTraveler(id){
- if(typeof document==='undefined'||!available.has(id))return
+ if(typeof document==='undefined'||!carriers.has(id))return
  if(!files.has(id)){
   const base=import.meta.env?.DEV?'/Capy/v2/public/':'/Capy/v2/'
   const file={asset:null}
   file.ready=new GLTFLoader().loadAsync(base+'modeles/'+id+'.glb').then(gltf=>{
    const valid=gestures.every(name=>gltf.animations.some(clip=>clip.name===name&&clip.duration>0))
    // GLTFLoader enlève les points des noms d'os (hand.L devient handL).
-   if(!valid||!['hips','upper_armL','handL'].every(name=>gltf.scene.getObjectByName(name)?.isBone)){
+   const {side}=carriers.get(id)
+   if(!valid||!['hips','upper_arm'+side,'hand'+side].every(name=>gltf.scene.getObjectByName(name)?.isBone)){
     throw new Error('Squelette ou gestes incomplets')
    }
    file.asset=gltf
@@ -28,20 +33,21 @@ export function loadTraveler(id){
  return files.get(id)
 }
 
-export function animateTraveler({scene,animations},basket,bottle){
+export function animateTraveler({scene,animations},basket,bottle,id='neo'){
  const root=clone(scene)
  // Les GLB regardent vers −Z. Le cap et la caméra du jeu attendent +Z.
  root.rotation.y=Math.PI
  root.traverse(node=>{if(node.isMesh)node.castShadow=true})
  const mixer=new AnimationMixer(root)
  const actions=Object.fromEntries(animations.map(clip=>[clip.name,mixer.clipAction(clip)]))
- const arm=root.getObjectByName('upper_armL')
- const hand=root.getObjectByName('handL')
+ const {side,grip,reach,bottleDepth}=carriers.get(id),sign=side==='L'?1:-1
+ const arm=root.getObjectByName('upper_arm'+side)
+ const hand=root.getObjectByName('hand'+side)
  hand.add(basket)
- // Milieu de la paume de Néo, le long de l'axe local de l'os.
- basket.position.set(0,.052,0)
+ // Milieu de la paume, le long de l'axe local de l'os.
+ basket.position.set(0,grip,0)
  // Dos de la besace, hors du balancement du bras. Le sac suit le bassin.
- bottle.position.set(-.32,.60,-.14)
+ bottle.position.set(-.32*sign,.60,bottleDepth)
  root.getObjectByName('hips').attach(bottle)
  const previous=new Quaternion(),rotation=new Quaternion()
  const from=new Vector3(),target=new Vector3()
@@ -50,7 +56,7 @@ export function animateTraveler({scene,animations},basket,bottle){
   // Écarter le bras à partir de la pose animée, sans toucher à la marche.
   const parent=arm.parent
   parent.worldToLocal(hand.getWorldPosition(from)).sub(arm.position).normalize()
-  parent.worldToLocal(root.localToWorld(target.set(-.68,.85,-.15))).sub(arm.position).normalize()
+  parent.worldToLocal(root.localToWorld(target.set(-reach*sign,.85,-.15))).sub(arm.position).normalize()
   arm.quaternion.premultiply(rotation.setFromUnitVectors(from,target))
   // L'anse reste horizontale dans le repère du personnage.
   hand.getWorldQuaternion(basket.quaternion).invert().multiply(root.getWorldQuaternion(rotation))

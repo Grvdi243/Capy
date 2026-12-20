@@ -96,10 +96,11 @@ def _leg(bones, side, phase, running, drop, rotate):
     rotate("foot"+side, (.36 if running else .18)*lift - lower)
 
 
-def _pose(armature, clip, f):
+def _pose(armature, clip, f, traveler):
     """Angles dans les axes de la pose de repos, indépendants du roulis des os."""
     pose, bones = armature.pose.bones, armature.data.bones
     t = tau * f / CLIPS[clip]
+    iris=traveler=='iris'
 
     def rotate(name, x=0., y=0., z=0.):
         basis = bones[name].matrix_local.to_quaternion()
@@ -114,7 +115,10 @@ def _pose(armature, clip, f):
     s, c = sin(t), cos(t)
     if clip in ('idle','talk','wave'):
         # Fermeture rapide, réouverture plus lente, cinq images à 24 i/s.
-        peaks = (28,116) if clip=='idle' else (16,) if clip=='talk' else (34,)
+        if clip=='idle':
+            peaks=(38,98) if iris else (28,116)
+        else:
+            peaks=(16,) if clip=='talk' else (34,)
         blink=max(_smooth(1-abs(f-p)/(2 if f<p else 4)) for p in peaks)
         height=bones['lid_top'].head_local.z-bones['lid_bottom'].head_local.z
         move('lid_top',z=-.58*height*blink)
@@ -128,6 +132,13 @@ def _pose(armature, clip, f):
         rotate("head", -.1 if running else -.035, -.025*s, .055*c)
         for side, sign in ((".L", 1), (".R", -1)):
             _leg(bones, side, t if sign == 1 else t+pi, running, drop, rotate)
+            if iris and side=='.L':
+                # La main accompagne la bandoulière au-dessus de la besace.
+                # Compenser l'inclinaison du buste et amortir le pas au coude.
+                rotate("upper_arm.L", -.61+.027*c, .29-.026*s)
+                rotate("forearm.L", .56-.045*c, -.14)
+                rotate("hand.L", .14, -.04, -.12)
+                continue
             rotate("upper_arm"+side, sign*c*(.65 if running else .38), -.31*sign)
             rotate("forearm"+side, (-.58 if running else -.14) + .09*sign*c, -.06*sign)
     elif clip == "talk":
@@ -141,15 +152,19 @@ def _pose(armature, clip, f):
     elif clip == "wave":
         # Élévation progressive, deux allers-retours du poignet, retour au repos.
         salute = _smooth(min(f, CLIPS[clip]-f) / 12)
-        rotate("head", .045*s, -.09*salute)
+        rotate("head", .045*s, (.095 if iris else -.09)*salute)
         rotate("shoulder.L", 0, -.12*salute)
-        rotate("upper_arm.L", -.19*salute, -1.18*salute)
-        rotate("forearm.L", -.16*salute, -(1.65+.24*sin(3*t))*salute)
-        rotate("hand.L", -.24*salute, (.28*sin(3*t)-.46)*salute)
+        swing=sin(4*t if iris else 3*t)
+        rotate("upper_arm.L", -.19*salute, (-1.32 if iris else -1.18)*salute)
+        rotate("forearm.L", -.16*salute, -(1.65+.24*swing)*salute)
+        rotate("hand.L", -.24*salute, (.28*swing-.46)*salute)
     else:
         # Deux respirations et un regard latéral. Les semelles restent posées.
-        breath=sin(2*t+.11*sin(t))
-        glance=_smooth((f-31)/12)*_smooth((82-f)/18)
+        breath=sin(2*t+(.54 if iris else .11)*sin(t))
+        if iris:
+            glance=-_smooth((f-53)/18)*_smooth((104-f)/16)
+        else:
+            glance=_smooth((f-31)/12)*_smooth((82-f)/18)
         nod=sin(t*3)*glance
         move("spine", x=.008*s, z=.016*breath)
         rotate("spine", -.022*breath, .034*s, -.032*glance)
@@ -161,7 +176,7 @@ def _pose(armature, clip, f):
             rotate('forearm'+side,-.04*breath)
 
 
-def _actions(armature):
+def _actions(armature,traveler):
     scene = bpy.context.scene
     scene.render.fps, scene.render.fps_base = 24, 1
     scene.frame_start, scene.frame_end = 0, CLIPS["idle"]
@@ -172,7 +187,7 @@ def _actions(armature):
         slot = action.slots.new(armature.id_type, armature.name)
         animation.action, animation.action_slot = action, slot
         for frame in range(0, duration+1, 2):
-            _pose(armature, name, frame)
+            _pose(armature, name, frame, traveler)
         # Une piste muette par action pour que l'export ACTIONS les trouve
         # sans mélanger les gestes dans la pose de repos.
         animation.action = None
@@ -188,7 +203,7 @@ def _actions(armature):
     scene.frame_set(0)
 
 
-def rig(objects, points):
+def rig(objects, points, traveler):
     """Les pièces non fusionnées ont leurs coordonnées en mètres dans le monde.
     points associe à chaque os le couple (tête, extrémité), dans ce même repère.
     Les suffixes .L et .R correspondent respectivement à +X et −X en vue de face.
@@ -209,5 +224,5 @@ def rig(objects, points):
         _weights(obj, data.bones)
         obj.parent = armature
         obj.modifiers.new("Squelette", 'ARMATURE').object = armature
-    _actions(armature)
+    _actions(armature,traveler)
     return armature

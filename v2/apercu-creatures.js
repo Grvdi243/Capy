@@ -112,8 +112,8 @@ renderer.setAnimationLoop(ms=>{
   if(current===0)item.pose({breath:reduced.matches?0:.014*Math.sin(t*3),time:t,greeting:true,reduced:reduced.matches})
   else if(current===1)item.pose(t,false,reduced.matches,true)
   else item.pose(t,reduced.matches,item.fly?1:0)
-  // La découpe de Néo contient déjà le trois-quarts du visage.
-  item.root.rotation.y=(item.root.userData.modele==='neo'?0:item.rotation)+angle
+  // Les découpes des voyageurs contiennent déjà le trois-quarts du visage.
+  item.root.rotation.y=(current===0&&item.root.userData.modele?0:item.rotation)+angle
  }
  renderer.render(scene,camera)
 })
