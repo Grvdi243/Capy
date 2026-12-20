@@ -1,9 +1,10 @@
-"""Servir exclusivement l'export T0 sur le réseau Wi-Fi choisi, sans journal."""
+"""Servir exclusivement le jeu exporté sur l’interface choisie, sans journal."""
 import argparse
 import gzip
 import ipaddress
 import secrets
 import threading
+from voix_web import preparer
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -81,13 +82,15 @@ if __name__ == "__main__":
     if not interface.network.is_private or interface.ip.is_unspecified:
         options.error("Utiliser une adresse privée du PC.")
     with Serveur((str(interface.ip), args.port), Essai) as serveur:
+        for nom in preparer():
+            types[nom] = "application/json"
         serveur.reseau = interface.network
         serveur.prefixe = "/" if interface.ip.is_loopback else f"/{secrets.token_urlsafe(24)}/"
         serveur.fichiers = {}
         for nom in types:
             donnees = (dossier / nom).read_bytes()
             serveur.fichiers[nom] = donnees, gzip.compress(donnees, compresslevel=6)
-        total = sum(min(len(a), len(b)) for a, b in serveur.fichiers.values())
+        total = sum(min(len(a), len(b)) for nom, (a, b) in serveur.fichiers.items() if nom.startswith("index."))
         print(f"http://{interface.ip}:{args.port}{serveur.prefixe}    {total:,} octets au maximum avec gzip", flush=True)
         expiration = threading.Timer(24 * 3600, serveur.shutdown)
         expiration.daemon = True

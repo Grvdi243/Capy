@@ -1,0 +1,18 @@
+{
+  "jeu": "Capy",
+  "chargement": "Chargement des voix…",
+  "prologue": "PROLOGUE",
+  "prenom": "Ton prénom",
+  "confidentialite": "Ton prénom reste à l’écran et ne sera pas enregistré.",
+  "entree": "Commencer",
+  "reprendre": "Reprendre",
+  "examiner": "Examiner",
+  "lire": "Lire",
+  "ouvrir": "Ouvrir",
+  "tirer": "Maintenir",
+  "marcher": "ZQSD ou flèches pour marcher   ·   Maj pour courir   ·   Glisse pour regarder   ·   E pour agir",
+  "tactile": "À gauche pour avancer   ·   À droite pour regarder",
+  "parler": "Parler",
+  "toucher": "Garde le doigt sur le bouton",
+  "clavier": "Maintiens E ou le bouton"
+}

@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="Jade"]
+bg_color = Color(0.01, 0.48, 0.46, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="Encre"]
+bg_color = Color(0.04, 0.065, 0.19, 0.94)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+content_margin_left = 30
+content_margin_top = 18
+content_margin_right = 30
+content_margin_bottom = 22
+
+[node name="Accueil" type="CenterContainer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Fiche" type="PanelContainer" parent="."]
+theme_override_styles/panel = SubResource("Encre")
+
+[node name="Champs" type="VBoxContainer" parent="Fiche"]
+theme_override_constants/separation = 10
+
+[node name="Chapitre" type="Label" parent="Fiche/Champs"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1,0.73,0.22,1)
+theme_override_font_sizes/font_size = 15
+
+[node name="Titre" type="Label" parent="Fiche/Champs"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 49
+
+[node name="Prenom" type="LineEdit" parent="Fiche/Champs"]
+unique_name_in_owner = true
+max_length = 18
+alignment = 1
+custom_minimum_size = Vector2(365,48)
+theme_override_font_sizes/font_size = 20
+
+[node name="Confidentialite" type="Label" parent="Fiche/Champs"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+
+[node name="Entree" type="Button" parent="Fiche/Champs"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(365,50)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("Jade")
+theme_override_styles/hover = SubResource("Jade")
+
+[node name="Journal" type="Button" parent="Fiche/Champs"]
+unique_name_in_owner = true
+visible = false
+flat = true
+custom_minimum_size = Vector2(365,44)
+theme_override_colors/font_color = Color(0.55,0.93,0.89,1)

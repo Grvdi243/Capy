@@ -70,6 +70,14 @@ v2/
 - La source d’auteur du prologue est `docs/PROLOGUE-SCRIPT.md`. Les fichiers français et espagnols de `jeu/contenu/es/` en donnent une version de travail. `jeu/recit.json` décrit les embranchements et `jeu/recherche.json` les quatre points examinables. Le joueur reste muet. Les prises normales et lentes des habitants sont provisoires et générées hors ligne avec `outils/voix_locales.py`.
 - `python outils/verifier_contenu.py` vérifie les textes, les gloses, les deux pistes de chaque voix, les choix, les indices et les sorties. Ajouter `--strict` avant validation. La différence de longueur entre deux objets au pont reste à arbitrer par les auteurs.
 
+### Prologue de travail et revue groupée
+
+- À la demande de Glady, les versions de travail sont réunies dans [une seule revue](revues/README.md). Les validations humaines restent distinctes. T4 et le choix des personnages précèdent tout habillage définitif.
+- La scène principale est `jeu/prologue.tscn`. Le modèle source est `monde/prologue.blend`. Avec ce fichier ouvert, `monde/exporter.py` écrit `jeu/prologue.glb`. Conserver les suffixes `-col`, les points `pt-` et le préfixe `Lointain` des éléments révélés par la cloche. Les sons originaux sont reproductibles avec `python outils/sons.py` et FFmpeg.
+- Le prologue et le socle ont chacun leur sauvegarde. Le carnet permet de réécouter six phrases. Le journal de test peut être exporté depuis le générique ou à la reprise. Rien ne doit le transmettre automatiquement.
+- Le profil Web embarque le pont et le carnet. Après l’export Godot, `python outils/voix_web.py` assemble les cinq ressources de voix par lieu dans `jeu/export/`. `outils/servir.py` le fait automatiquement au démarrage. Sur PC, ouvrir `http://127.0.0.1:8048/` pour le prologue, `/?essai` pour T0 et `/?socle` pour T1.
+- Après import des ressources, `python outils/revues.py` ouvre les fenêtres de capture et assemble les planches. L’option `--film` ajoute la vidéo locale avec FFmpeg. Pour refaire les quatre vignettes du carnet, lancer Godot avec `--path jeu --windowed --resolution 1280x720 --fixed-fps 30 --script ../outils/parcours.gd -- ../dist/recit vignettes` puis réimporter. Les tests de parcours n’écrivent pas dans les sauvegardes des joueurs.
+
 ## Contenu et langues (règle R8)
 
 Le jeu aura plusieurs langues à apprendre (voir `JEU.md` §4, « Plusieurs langues à apprendre »). Six points sont **figés dès maintenant** :

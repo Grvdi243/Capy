@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://prologue.glb" id="1"]
+[ext_resource type="Script" path="res://prologue.gd" id="2"]
+[ext_resource type="PackedScene" path="res://joueur.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://ilario.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://commandes.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://parole.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://accueil.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://carnet.tscn" id="8"]
+[ext_resource type="AudioStream" path="res://audio/sons/cloche.ogg" id="9"]
+[ext_resource type="AudioStream" path="res://audio/sons/pas.ogg" id="10"]
+[ext_resource type="AudioStream" path="res://audio/sons/marche.ogg" id="11"]
+[ext_resource type="AudioStream" path="res://audio/sons/riviere.ogg" id="12"]
+[ext_resource type="Script" path="res://ambiance.gd" id="13"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Nuances"]
+sky_curve = 0.045
+ground_bottom_color = Color(0.24, 0.29, 0.61, 1)
+[sub_resource type="Sky" id="Ciel"]
+sky_material = SubResource("Nuances")
+[sub_resource type="Environment" id="Air"]
+background_mode = 2
+sky = SubResource("Ciel")
+ambient_light_source = 2
+fog_enabled = true
+fog_density = 0.0025
+
+[node name="Prologue" type="Node3D"]
+script = ExtResource("2")
+[node name="Monde" parent="." instance=ExtResource("1")]
+[node name="Jour" type="WorldEnvironment" parent="."]
+environment = SubResource("Air")
+script = ExtResource("13")
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.74, 0.71, 0)
+light_energy = 1.05
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 42.0
+[node name="Joueur" parent="." instance=ExtResource("3")]
+floor_snap_length = 0.34
+[node name="Vue" type="Camera3D" parent="."]
+[node name="Ilario" parent="." instance=ExtResource("4")]
+[node name="Lanterne" type="OmniLight3D" parent="Ilario"]
+position = Vector3(0.56, 1.74, 0.4)
+light_energy = 4.0
+light_color = Color(1,0.54,0.09,1)
+omni_range = 5.0
+[node name="Merveille" parent="." instance=ExtResource("4")]
+[node name="Junior" parent="." instance=ExtResource("4")]
+[node name="Rocio" parent="." instance=ExtResource("4")]
+[node name="Pilar" parent="." instance=ExtResource("4")]
+[node name="Cloche" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("9")
+[node name="Pas" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("10")
+[node name="Halles" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("11")
+unit_size = 12.0
+max_distance = 52.0
+[node name="Eau" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("12")
+max_distance = 45.0
+[node name="Commandes" parent="." instance=ExtResource("5")]
+[node name="Traction" type="ProgressBar" parent="Commandes"]
+visible = false
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -182.0
+offset_top = -126.0
+offset_right = -54.0
+offset_bottom = -115.0
+show_percentage = false
+[node name="Noir" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.008,0.009,0.028,1)
+[node name="Pensee" type="Label" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -405.0
+offset_right = 405.0
+offset_top = 15.0
+offset_bottom = 52.0
+horizontal_alignment = 1
+theme_override_constants/outline_size = 6
+theme_override_colors/font_outline_color = Color(0.025,0.04,0.13,1)
+theme_override_font_sizes/font_size = 17
+[node name="Parole" parent="." instance=ExtResource("6")]
+[node name="Accueil" parent="." instance=ExtResource("7")]
+[node name="Carnet" parent="." instance=ExtResource("8")]

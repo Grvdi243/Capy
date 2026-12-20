@@ -1,0 +1,36 @@
+{
+  "intro": "Mon carnet",
+  "titre": "Ce que je sais dire maintenant",
+  "mystere": "Ce que je ne sais pas encore",
+  "indice": "Touche une phrase pour la réécouter.",
+  "continuer": "Continuer",
+  "suivant": "Page suivante",
+  "retour": "Page précédente",
+  "fin": "Fermer le carnet",
+  "jeu": "Capy",
+  "suite": "À suivre",
+  "rouvrir": "Rouvrir le carnet",
+  "exporter": "Exporter le journal",
+  "rejouer": "Recommencer",
+  "question": "Recommencer le prologue depuis le début ?",
+  "confirmer": "Oui, recommencer",
+  "annuler": "Annuler",
+  "notice": "Le journal reste sur ton appareil. Il contient les dates d’ouverture, les étapes, le nombre d’erreurs et les aides utilisées.",
+  "telechargement": "Téléchargement demandé pour %s.",
+  "enregistre": "Journal enregistré dans %s",
+  "erreur": "Impossible d’enregistrer le journal sur cet appareil.",
+  "lieux": {
+    "pont": "Le pont du Sud",
+    "treille": "La Treille",
+    "marche": "Le marché",
+    "beffroi": "Le beffroi"
+  },
+  "tournures": [
+    {"id": "carnet.saluer", "lieu": "pont"},
+    {"id": "carnet.prenom", "lieu": "treille"},
+    {"id": "carnet.repeter", "lieu": "pont", "intro": true},
+    {"id": "carnet.ralentir", "lieu": "beffroi", "intro": true},
+    {"id": "carnet.ou", "lieu": "marche"},
+    {"id": "carnet.merci", "lieu": "treille"}
+  ]
+}
