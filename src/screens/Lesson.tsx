@@ -16,7 +16,7 @@ import { Flag } from '../components/Flag'
 import { Tiles, type TileItem } from '../components/Tiles'
 import { Pairs } from '../components/Pairs'
 import { Scene, type SceneData } from '../components/Scene'
-import { Say } from '../components/Say'
+import { Say, SayPanel } from '../components/Say'
 import { canSpeak } from '../lib/speech'
 import { SPEECH_COURSES } from '../../js/speech.js'
 import { Taunt, type TauntHandle } from '../components/Taunt'
@@ -129,6 +129,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
   // Rien n'est gardé tant qu'aucune réponse n'est donnée (ouvrir puis quitter ne laisse pas de leçon « en cours »)
   useEffect(() => { if (saveId && (run.pos > 0 || Object.keys(run.first).length)) saveRun(learning, saveId, run) }, [run, learning, saveId])
   const [muted, setMutedState] = useState(isMuted())
+  const [, setSpeechTick] = useState(0) // « Je ne peux pas parler maintenant » : réafficher sans le micro
   const timer = useRef<number | undefined>(undefined)
   const taunt = useRef<TauntHandle>(null)
   const wrong = useRef({ count: 0, lastTaunt: 0, timer: undefined as number | undefined })
@@ -221,6 +222,8 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
     : ex.kind === 'drill' ? t.transform : ex.kind === 'scene' || ex.kind === 'say' ? '' : ex.reverse ? t.howSay : t.whatMeans
   const toggleMute = () => { setMuted(!muted); setMutedState(!muted) }
+  // Prononciation : la meilleure note de l'étape en cours (carte « Nouveau » ou « À toi de dire »)
+  const sayScore = (n: number) => setRun(r => ({ ...r, speech: { ...r.speech, [ex.id]: Math.max(n, r.speech?.[ex.id] ?? 0) } }))
   const progress = run.pos / run.queue.length
   // La phrase de la langue apprise affichée en question (pour le bouton « écouter »)
   const spoken: TileItem | null = ex.kind === 'new' ? ex.item
@@ -253,8 +256,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
           {ex.kind !== 'scene' && ex.kind !== 'say' && <p className={s.label}>{ex.retry && <span className={s.retryTag}><RotateCcw size={14} strokeWidth={3} aria-hidden /> {t.retryTag}</span>} {label}</p>}
 
           {ex.kind === 'say' ? (
-            <Say item={ex.item} learning={learning} onNext={() => next(true)}
-              onScore={n => setRun(r => ({ ...r, speech: { ...r.speech, [ex.id]: Math.max(n, r.speech?.[ex.id] ?? 0) } }))} />
+            <Say item={ex.item} learning={learning} onNext={() => next(true)} onScore={sayScore} />
           ) : ex.kind === 'scene' ? (scene && (
             <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={muted} onNext={() => next(true)}
               labels={{ badge: t.sceneBadge, next: t.next, showText: t.sceneShowText, hideText: t.sceneHideText }} />
@@ -266,6 +268,11 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
                 {hasVoice(ex.item) && <IconButton label={t.listen} onClick={() => speak(learning, ex.item)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>}
               </div>
               <p className={s.newMeaning}>{ex.item.tr}</p>
+              {/* On répète ce qu'on vient d'entendre (micro facultatif ; phrases de 2 à 6 mots seulement) */}
+              {canTile(ex.item) && canSpeak(learning, SPEECH_COURSES) && (
+                <SayPanel key={ex.id} item={ex.item} learning={learning} tapLabel={t.sayRepeat}
+                  onLater={() => setSpeechTick(n => n + 1)} onScore={sayScore} />
+              )}
             </motion.div>
           ) : ex.kind !== 'pairs' && (
             <div className={s.promptRow}>

@@ -11,7 +11,8 @@
 .target { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; color: var(--forest); text-align: center; overflow-wrap: anywhere; }
 .meaning { font-weight: 700; font-size: 1.1rem; color: var(--ink-soft); text-align: center; }
 
-.result { display: grid; gap: 6px; justify-items: center; width: 100%; padding-top: 10px; border-top: 2px dashed var(--ink-soft); }
+.panel { display: grid; gap: 6px; justify-items: center; width: 100%; margin-top: 4px; padding-top: 10px; border-top: 2px dashed var(--ink-soft); }
+.result { display: grid; gap: 6px; justify-items: center; width: 100%; }
 .verdict { font-weight: 800; font-size: 1.1rem; text-align: center; }
 .verdict b { display: inline-block; margin-right: 6px; padding: 0 8px; border: var(--border); border-radius: 99px; }
 .good { background: var(--mint); color: var(--forest); }
@@ -23,9 +24,9 @@
 .heard { font-size: .9rem; font-weight: 600; color: var(--ink-soft); text-align: center; }
 
 .msg { font-weight: 700; color: var(--tomato-deep); text-align: center; }
-.micZone { display: grid; justify-items: center; gap: 6px; }
+.micZone { display: grid; justify-items: center; gap: 4px; }
 .mic {
-  display: grid; place-items: center; width: 76px; height: 76px; border: var(--border); border-radius: 50%;
+  display: grid; place-items: center; width: 64px; height: 64px; border: var(--border); border-radius: 50%;
   background: var(--tomato); color: var(--on-accent); box-shadow: var(--shadow); cursor: pointer;
   transition: transform .08s, box-shadow .08s;
 }
@@ -49,5 +50,6 @@
 @media (max-height: 720px) {
   .card { padding: 24px 14px 14px; gap: 6px; }
   .target { font-size: 1.55rem; }
-  .mic { width: 64px; height: 64px; }
+  .mic { width: 56px; height: 56px; }
+  .panel { padding-top: 6px; }
 }

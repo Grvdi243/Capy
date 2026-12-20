@@ -1,7 +1,9 @@
-// La carte « À toi de dire » (prononciation notée, non comptée dans la leçon) :
-// on écoute la phrase, on la dit (toucher pour commencer, toucher pour arrêter), ElevenLabs Scribe
-// la transcrit (Edge Function `speech`), la note vient de js/speech.js : chaque mot vert ou rouge.
-// 3 essais par carte, la meilleure note est gardée (onScore). Spec : docs/superpowers/specs/2026-12-20-prononciation-design.md
+// Prononciation notée (à part : ni réussite de la leçon ni pièces) : on écoute la phrase, on la dit
+// (toucher pour commencer, toucher pour arrêter), ElevenLabs Scribe la transcrit (Edge Function `speech`),
+// la note vient de js/speech.js : chaque mot vert ou rouge. 3 essais, la meilleure note est gardée (onScore).
+//   SayPanel : le micro et le résultat, posé dans une carte « Nouveau » (micro facultatif) ;
+//   Say : la carte « À toi de dire » (révision, leçon déjà réussie : là où il n'y a pas de cartes « Nouveau »).
+// Spec : docs/superpowers/specs/2026-12-20-prononciation-design.md
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { LoaderCircle, Mic, Square, Volume2 } from 'lucide-react'
@@ -21,23 +23,29 @@ export const SAY_TRIES = 3
 type Phase = 'idle' | 'starting' | 'rec' | 'wait'
 interface Result { score: number; words: { w: string; ok: boolean }[]; heard: string }
 
-export function Say({ item, learning, onScore, onNext }: {
+/**
+ * Le micro et le résultat. onLater : « Je ne peux pas parler maintenant » / « Pas maintenant »
+ * (les cartes sont coupées 15 min). askFirst : la fiche d'accord s'ouvre d'elle-même (sinon au 1er toucher).
+ */
+export function SayPanel({ item, learning, onScore, onLater, askFirst = false, tapLabel }: {
   item: TileItem; learning: string
-  onScore: (score: number) => void; onNext: () => void
+  onScore: (score: number) => void; onLater: () => void
+  askFirst?: boolean; tapLabel?: string
 }) {
   const { t } = useApp()
   const [phase, setPhase] = useState<Phase>('idle')
   const [result, setResult] = useState<Result | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const [tries, setTries] = useState(0)
-  const [ended, setEnded] = useState(false) // micro refusé, quota, panne : plus d'essai sur cette carte
-  const [consent, setConsent] = useState(() => !speechAccepted())
+  const [ended, setEnded] = useState(false) // micro refusé, quota, panne : plus d'essai ici
+  const [consent, setConsent] = useState(() => askFirst && !speechAccepted())
   const rec = useRef<Recording | null>(null)
+  const alive = useRef(true) // carte quittée pendant l'envoi : la note ne compte plus
 
   useEffect(() => {
-    warm(phraseUrls(learning, item.t))
-    return () => { rec.current?.cancel(); rec.current = null; duckMusic(false) }
-  }, [learning, item.t])
+    alive.current = true
+    return () => { alive.current = false; rec.current?.cancel(); rec.current = null; duckMusic(false) }
+  }, [])
 
   const stop = async () => {
     const r = rec.current
@@ -46,9 +54,11 @@ export function Say({ item, learning, onScore, onNext }: {
     setPhase('wait')
     const audio = await r.stop()
     duckMusic(false)
+    if (!alive.current) return
     if (!audio) { setMsg(t.sayShort); setPhase('idle'); return }
     try {
       const { text } = await transcribe(learning, audio)
+      if (!alive.current) return
       const sc = scoreSpeech(learning, text, item.t, item.alt ?? [])
       setTries(n => n + 1)
       setResult({ ...sc, heard: text.trim() })
@@ -66,7 +76,8 @@ export function Say({ item, learning, onScore, onNext }: {
     if (!speechAccepted()) { setConsent(true); return }
     stopVoice(); setMsg(null); setPhase('starting'); duckMusic(true)
     try {
-      rec.current = await startRecording(() => setPhase('rec'), () => { void stop() })
+      const r = await startRecording(() => setPhase('rec'), () => { void stop() })
+      if (alive.current) rec.current = r; else r.cancel()
     } catch {
       duckMusic(false); blockSpeech(); setMsg(t.sayDenied); setEnded(true); setPhase('idle')
     }
@@ -79,48 +90,36 @@ export function Say({ item, learning, onScore, onNext }: {
     setConsent(false)
     if (!(await askMic())) { blockSpeech(); setMsg(t.sayDenied); setEnded(true) }
   }
-  const later = () => { setConsent(false); pauseSpeech(); onNext() }
+  const later = () => { setConsent(false); pauseSpeech(); onLater() }
 
   const canTry = !ended && tries < SAY_TRIES
-  const hint = phase === 'rec' ? t.sayStop : phase === 'wait' ? t.sayWait : result ? t.sayRetry : t.sayTap
+  const hint = phase === 'rec' ? t.sayStop : phase === 'wait' ? t.sayWait : result ? t.sayRetry : tapLabel ?? t.sayTap
 
   return (
-    <>
-      <motion.div className={s.card} initial={{ scale: .9, rotate: 2 }} animate={{ scale: 1, rotate: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
-        <span className={s.badge}><Mic size={14} strokeWidth={2.75} aria-hidden /> {t.sayBadge}</span>
-        <div className={s.row}>
-          <p className={s.target}>{item.t}</p>
-          <IconButton label={t.listen} disabled={phase === 'rec'} onClick={() => sayPhrase(learning, item.t)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>
-        </div>
-        <p className={s.meaning}>{item.tr}</p>
-        <AnimatePresence>
-          {result && (
-            <motion.div key={tries} className={s.result} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} role="status">
-              <p className={s.verdict}><b className={result.score >= 7 ? s.good : s.bad}>{result.score}/10</b> {t.sayVerdict(result.score)}</p>
-              <p className={s.words}>{result.words.map((w, i) => <span key={i} className={w.ok ? s.ok : s.ko}>{w.w}</span>)}</p>
-              <p className={s.heard}>{result.heard ? <>{t.sayHeard} « {result.heard} »</> : t.sayNothing}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
-
+    <div className={s.panel}>
+      <AnimatePresence>
+        {result && (
+          <motion.div key={tries} className={s.result} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} role="status">
+            <p className={s.verdict}><b className={result.score >= 7 ? s.good : s.bad}>{result.score}/10</b> {t.sayVerdict(result.score)}</p>
+            <p className={s.words}>{result.words.map((w, i) => <span key={i} className={w.ok ? s.ok : s.ko}>{w.w}</span>)}</p>
+            <p className={s.heard}>{result.heard ? <>{t.sayHeard} « {result.heard} »</> : t.sayNothing}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {msg && <p className={s.msg} role="status">{msg}</p>}
-
       {canTry && (
         <div className={s.micZone}>
           {/* Pas le « toc » des boutons : le micro l'enregistrerait */}
           <button type="button" className={cx(s.mic, phase === 'rec' && s.recording)} onClick={toggle}
             disabled={phase === 'starting' || phase === 'wait'} aria-label={hint}>
-            {phase === 'rec' ? <Square size={28} strokeWidth={2.75} fill="currentColor" />
-              : phase === 'wait' || phase === 'starting' ? <LoaderCircle size={30} strokeWidth={2.75} className={s.spin} />
-              : <Mic size={32} strokeWidth={2.5} />}
+            {phase === 'rec' ? <Square size={24} strokeWidth={2.75} fill="currentColor" />
+              : phase === 'wait' || phase === 'starting' ? <LoaderCircle size={26} strokeWidth={2.75} className={s.spin} />
+              : <Mic size={28} strokeWidth={2.5} />}
           </button>
           <span className={s.hint}>{hint}</span>
         </div>
       )}
-      {learning === 'lingala' && <p className={s.approx}>{t.sayApprox}</p>}
-
-      <Button variant={result || !canTry ? 'primary' : 'secondary'} disabled={phase === 'rec' || phase === 'wait'} onClick={onNext}>{t.next}</Button>
+      {learning === 'lingala' && (result || phase !== 'idle') && <p className={s.approx}>{t.sayApprox}</p>}
       {!result && canTry && phase === 'idle' && <button type="button" className={s.cant} onClick={later}>{t.sayCant}</button>}
 
       <Sheet open={consent} onClose={() => setConsent(false)} label={t.sayConsentTitle}>
@@ -131,6 +130,31 @@ export function Say({ item, learning, onScore, onNext }: {
           <Button variant="secondary" onClick={later}>{t.sayConsentLater}</Button>
         </div>
       </Sheet>
+    </div>
+  )
+}
+
+/** La carte « À toi de dire » : la phrase, son sens, le micro, puis « Suivant ». */
+export function Say({ item, learning, onScore, onNext }: {
+  item: TileItem; learning: string
+  onScore: (score: number) => void; onNext: () => void
+}) {
+  const { t } = useApp()
+  const [scored, setScored] = useState(false)
+  useEffect(() => { warm(phraseUrls(learning, item.t)) }, [learning, item.t])
+  return (
+    <>
+      <motion.div className={s.card} initial={{ scale: .9, rotate: 2 }} animate={{ scale: 1, rotate: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
+        <span className={s.badge}><Mic size={14} strokeWidth={2.75} aria-hidden /> {t.sayBadge}</span>
+        <div className={s.row}>
+          <p className={s.target}>{item.t}</p>
+          <IconButton label={t.listen} onClick={() => sayPhrase(learning, item.t)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>
+        </div>
+        <p className={s.meaning}>{item.tr}</p>
+        <SayPanel item={item} learning={learning} askFirst onLater={onNext}
+          onScore={n => { setScored(true); onScore(n) }} />
+      </motion.div>
+      <Button variant={scored ? 'primary' : 'secondary'} onClick={onNext}>{t.next}</Button>
     </>
   )
 }

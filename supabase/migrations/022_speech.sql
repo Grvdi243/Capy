@@ -1,7 +1,7 @@
 -- ============================================================
 --  022 : prononciation notée (carte « À toi de dire ») : décompte des essais envoyés à ElevenLabs Scribe.
 --  L'Edge Function `speech` appelle claim_speech() avec le jeton de l'utilisateur AVANT Scribe :
---  non connecté → erreur ; quota personnel (40 / jour UTC) ou disjoncteur global (500 / jour UTC,
+--  non connecté → erreur ; quota personnel (80 / jour UTC : on peut répéter chaque carte « Nouveau ») ou disjoncteur global (500 / jour UTC,
 --  l'inscription étant libre) atteint → { ok: false }. Rien d'autre n'est gardé (ni audio, ni texte, ni note).
 --  Additive et relançable. À coller dans Supabase (SQL Editor) ; l'app d'avant reste compatible.
 -- ============================================================
@@ -16,7 +16,7 @@ alter table public.speech_tries enable row level security;
 revoke all on public.speech_tries from public, anon, authenticated;
 
 -- Les plafonds : redéfinir ces deux fonctions pour les changer
-create or replace function public._speech_per_day() returns int language sql immutable as $$ select 40 $$;
+create or replace function public._speech_per_day() returns int language sql immutable as $$ select 80 $$;
 create or replace function public._speech_global_per_day() returns int language sql immutable as $$ select 500 $$;
 
 create or replace function public.claim_speech() returns json

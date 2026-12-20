@@ -359,38 +359,33 @@ test("runFits : une étape Scène garde la sauvegarde valable, même si la scèn
 });
 
 // ---------- Prononciation : la carte « À toi de dire » (non notée) ----------
-test("buildSession : une carte « À toi de dire » par paquet, juste après ses cartes « Nouveau », non notée", () => {
+test("buildSession : nouvelle leçon, pas de carte « À toi de dire » (on répète sur les cartes « Nouveau »)", () => {
+  for (let seed = 1; seed < 15; seed++)
+    assert.ok(!buildSession(course, course.lessons[0], new Set(), rng(seed)).some(s => s.kind === "say"));
+});
+
+test("buildSession : leçon déjà réussie, une carte « À toi de dire » en tête de chaque paquet, non notée", () => {
   for (let seed = 1; seed < 15; seed++) {
-    const steps = buildSession(course, course.lessons[0], new Set(), rng(seed));
+    const steps = buildSession(course, course.lessons[0], new Set(["a"]), rng(seed));
     const says = steps.filter(s => s.kind === "say");
     assert.equal(says.length, 2);
-    for (const s of says) {
-      assert.equal(isGraded(s), false);
-      assert.ok(canTile(s.item));
-      assert.equal(steps[steps.indexOf(s) - 1].kind, "new");
-      assert.notEqual(steps[steps.indexOf(s) + 1].kind, "new");
-    }
+    assert.equal(steps[0].kind, "say");
+    for (const s of says) { assert.equal(isGraded(s), false); assert.ok(canTile(s.item)); }
     assert.equal(graded(steps).length, GRADED);
     assert.equal(runScore(createRun(steps)).total, GRADED);
     assert.deepEqual(steps.map(s => s.id), steps.map((_, i) => i));
   }
 });
 
-test("buildSession : leçon déjà réussie, les cartes « À toi de dire » restent (en tête de paquet)", () => {
-  const steps = buildSession(course, course.lessons[0], new Set(["a"]), rng(3));
-  assert.equal(steps.filter(s => s.kind === "say").length, 2);
-  assert.equal(steps[0].kind, "say");
-});
-
 test("buildSession : les phrases de 3 mots ou plus d'abord ; pas de carte sans phrase qui a sa voix", () => {
   const short = { id: "s", verified: true, title: "", explain: "", breakdown: [], items: [item("a b", "x"), item("c d e", "y"), item("f", "z"), item("g h", "w")] };
   const c = { lessons: [short] };
   for (let seed = 1; seed < 10; seed++) {
-    const says = buildSession(c, short, new Set(), rng(seed)).filter(s => s.kind === "say");
+    const says = buildSession(c, short, new Set(["s"]), rng(seed)).filter(s => s.kind === "say");
     assert.ok(says.some(s => s.item.t === "c d e"));
   }
   const solo = { id: "o", verified: true, title: "", explain: "", breakdown: [], items: [item("seul", "x"), item("mot", "y")] };
-  assert.ok(!buildSession({ lessons: [solo] }, solo, new Set(), rng(1)).some(s => s.kind === "say"));
+  assert.ok(!buildSession({ lessons: [solo] }, solo, new Set(["o"]), rng(1)).some(s => s.kind === "say"));
 });
 
 test("buildReview : une carte « À toi de dire » au début, hors mémoire de révision", () => {
@@ -401,7 +396,7 @@ test("buildReview : une carte « À toi de dire » au début, hors mémoire de r
 });
 
 test("advance garde la note de prononciation ; runFits accepte une carte « À toi de dire »", () => {
-  const steps = buildSession(course, course.lessons[0], new Set(), rng(1));
+  const steps = buildSession(course, course.lessons[0], new Set(["a"]), rng(1));
   let run = { ...createRun(steps), speech: { 3: 8 } };
   run = advance(run, true, sessionPool(course, course.lessons[0], new Set()));
   assert.deepEqual(run.speech, { 3: 8 });

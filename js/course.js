@@ -146,7 +146,9 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
   const half = Math.ceil(items.length / 2);
   for (const pack of [items.slice(0, half), items.slice(half)].filter(p => p.length)) {
     if (!review) for (const it of pack) steps.push({ kind: "new", item: it });
-    sayAt.push({ at: steps.length, pack });
+    // Nouvelle leçon : on répète sur les cartes « Nouveau » elles-mêmes (micro facultatif) ;
+    // leçon déjà réussie (pas de cartes « Nouveau ») : une carte « À toi de dire » en tête de paquet
+    if (review) sayAt.push({ at: steps.length, pack });
     for (const it of pick(pack, 2)) steps.push(qcmOf(it, pool, false, rnd));
     for (const it of pick(pack, 1)) steps.push(qcmOf(it, pool, true, rnd));
     const p = pairsOf(shuffle(pack, rnd).sort((a, b) => seen.get(a) - seen.get(b)), rnd);
@@ -165,7 +167,7 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
   const room = GRADED - graded() - native.length - drills.length - target.length - reviews.length;
   for (const it of pick(items, Math.max(0, room))) fill.push(qcmOf(it, pool, rnd() < 0.6, rnd));
   steps.push(...shuffle([...fill, ...reviews], rnd), ...native, ...drills, ...target);
-  // On vient d'entendre les phrases du paquet : on les dit à son tour (de la fin, pour garder les places)
+  // Les cartes « À toi de dire » (de la fin, pour garder les places)
   for (const { at, pack } of sayAt.reverse()) {
     const it = sayItemOf(pack, rnd);
     if (it) steps.splice(at, 0, { kind: "say", item: it });

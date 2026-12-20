@@ -100,7 +100,7 @@ const fr = {
   good: 'Bien joué !', lessonLabel: 'Leçon du jour', breakdown: 'Mot à mot',
   sceneBadge: 'Scène', sceneShowText: 'Afficher le texte', sceneHideText: 'Masquer le texte',
   // Prononciation (carte « À toi de dire »)
-  sayBadge: 'À toi de dire', sayTap: 'Touche pour parler', sayStop: 'Je t’écoute… touche pour arrêter',
+  sayBadge: 'À toi de dire', sayTap: 'Touche pour parler', sayRepeat: 'Répète pour t’entraîner', sayStop: 'Je t’écoute… touche pour arrêter',
   sayWait: 'Je réfléchis…', sayHeard: 'J’ai entendu :', sayNothing: 'Je n’ai rien entendu. Réessaie un peu plus fort.',
   sayShort: 'Trop court : touche, dis la phrase, puis touche à nouveau.',
   sayVerdict: (n: number): string => (n >= 9 ? 'Parfait !' : n >= 7 ? 'Très bien !' : n >= 4 ? 'Presque !' : 'Pas compris, réessaie'),
@@ -322,7 +322,7 @@ const es: Texts = {
   quit: 'Salir', listen: 'Escuchar la frase', mute: 'Silenciar la voz', unmute: 'Activar la voz',
   good: '¡Muy bien!', lessonLabel: 'Lección del día', breakdown: 'Palabra por palabra',
   sceneBadge: 'Escena', sceneShowText: 'Mostrar el texto', sceneHideText: 'Ocultar el texto',
-  sayBadge: 'Te toca decirlo', sayTap: 'Toca para hablar', sayStop: 'Te escucho… toca para parar',
+  sayBadge: 'Te toca decirlo', sayTap: 'Toca para hablar', sayRepeat: 'Repite para practicar', sayStop: 'Te escucho… toca para parar',
   sayWait: 'Pensando…', sayHeard: 'Oí:', sayNothing: 'No oí nada. Inténtalo un poco más fuerte.',
   sayShort: 'Muy corto: toca, di la frase y vuelve a tocar.',
   sayVerdict: (n: number) => (n >= 9 ? '¡Perfecto!' : n >= 7 ? '¡Muy bien!' : n >= 4 ? '¡Casi!' : 'No te entendí, otra vez'),

@@ -43,17 +43,17 @@ test("non connecté : refusé", async () => {
   await assert.rejects(claim(""), /non connecté/);
 });
 
-test("40 essais par personne et par jour, puis refus ; l'autre garde les siens", async () => {
+test("80 essais par personne et par jour, puis refus ; l'autre garde les siens", async () => {
   let r;
-  for (let i = 0; i < 40; i++) r = await claim(A);
+  for (let i = 0; i < 80; i++) r = await claim(A);
   assert.deepEqual(r, { ok: true, left: 0 });
   assert.deepEqual(await claim(A), { ok: false, left: 0, reason: "mine" });
-  assert.deepEqual(await claim(B), { ok: true, left: 39 });
+  assert.deepEqual(await claim(B), { ok: true, left: 79 });
 });
 
 test("le lendemain (UTC), le compteur repart", async () => {
   await db.exec(`update public.speech_tries set day = day - 1`);
-  assert.deepEqual(await claim(A), { ok: true, left: 39 });
+  assert.deepEqual(await claim(A), { ok: true, left: 79 });
 });
 
 test("disjoncteur global : tous utilisateurs confondus", async () => {
