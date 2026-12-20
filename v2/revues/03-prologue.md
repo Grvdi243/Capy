@@ -11,7 +11,7 @@ Le hameau est dans [prologue.blend](../monde/prologue.blend). Le pont barre le p
 | Choix directs | Arrivée au carnet puis au générique. Vidéo de 5 min 07 à 24 images/s. |
 | Toutes les erreurs | 4 au pont, 2 à la Treille, 4 au marché et 3 sur la berge. Les cinq aides ont servi sur six répliques. Le joueur a pu finir. |
 
-Le second trajet inclut les affiches, trois retours voir Junior et un premier lâcher de corde trop tôt. Les déplacements passent par la physique du joueur. Le script de capture ne téléporte pas le personnage. Le test utilise une partie isolée. Les 20 tests gdUnit4 passent et les lancements de contrôle sont propres.
+Le second trajet inclut les affiches, trois retours voir Junior et un premier lâcher de corde trop tôt. Les déplacements passent par la physique du joueur. Le script de capture ne téléporte pas le personnage. Le test utilise une partie isolée. En quittant le balcon, on conserve le contrôle du joystick. Une interruption pendant la montée ramène devant la porte avec la clé, même pour une ancienne sauvegarde coincée dans l’escalier. Les 27 tests gdUnit4 passent et les lancements de contrôle sont propres.
 
 ## Limites de cette version
 

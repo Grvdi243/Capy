@@ -8,6 +8,8 @@ Le carnet propose six tournures à réécouter, illustrées de captures des quat
 
 Le journal est exportable aussi à la reprise d’une partie inachevée. Il contient les dates d’ouverture, les étapes, les nombres d’erreurs et le niveau d’aide maximal par réplique. Le prénom, la position et les décisions volontaires en sont exclus. Le bouton télécharge un JSON dans le navigateur ou affiche le chemin du fichier sur PC. Le jeu n’envoie pas le journal.
 
+Le journal retient une date locale par jour joué. Lancer une partie, la reprendre ou la retrouver après une veille le lendemain enregistre la date. Ouvrir l’accueil uniquement pour exporter le journal ne la change pas. Les anciens journaux restent lisibles. Les tests simulent ces retours avec des fichiers temporaires.
+
 Sous Chrome avec tactile simulé en 844 × 390, j’ai vérifié le démarrage, les pistes chargées par lieu, le déplacement, la reprise après rechargement et le téléchargement d’un journal sans prénom. Le dernier lancement a pris 4,80 s jusqu’au chargement du moteur. Les cinq fichiers initiaux ont transféré 11,14 Mo avec gzip. L’introduction a ensuite chargé 119 ko de voix.
 
 ## Essai à organiser

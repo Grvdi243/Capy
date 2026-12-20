@@ -339,6 +339,13 @@ func lancer() -> void:
 		await repondre()
 	await repondre("beffroi.joueur.bonne_nuit")
 	verifier(jeu.session.faits.has("fin") and carnet.visible, "fin")
+	var bilan: Dictionary = jeu.session.journal
+	var attendues := {"pont": 4, "treille": 2, "marche": 4, "berge": 3} if erreurs else {}
+	verifier(bilan.erreurs == attendues, "erreurs par lieu")
+	verifier(bilan.etapes.back() == "carnet", "dernière étape")
+	verifier(bilan.aides.size() == (6 if erreurs else 0), "nombre de répliques aidées")
+	for niveau in bilan.aides.values():
+		verifier(niveau == 5, "aide maximale")
 	await photo("carnet")
 	carnet.get_node("%Tournures").get_child(0).pressed.emit()
 	await pause(3.0)

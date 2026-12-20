@@ -14,6 +14,7 @@ var cible := ""
 var pret := false
 var fichier := "user://socle.json"
 var delai := 0.0
+var angle_avant := 0.0
 
 
 func _ready() -> void:
@@ -58,6 +59,8 @@ func initialiser(contenu: String, regles: Dictionary) -> void:
 
 
 func reprendre() -> void:
+	session.noter_ouverture()
+	angle_avant = session.angle
 	if session.position != Vector3.ZERO:
 		$Joueur.global_position = session.position
 		$Joueur/Pivot.rotation.y = session.angle
@@ -101,6 +104,7 @@ func mettre_a_jour_cible() -> void:
 
 func interagir() -> void:
 	if cible == "ilario" and not $Joueur.en_dialogue:
+		angle_avant = $Joueur/Pivot.rotation.y
 		session.entrer("pont", lire("res://pont.json").demande)
 		afficher()
 
@@ -173,14 +177,18 @@ func ouvrir_pont() -> void:
 func enregistrer() -> void:
 	if not pret:
 		return
-	if $Joueur.is_on_floor() or session.position == Vector3.ZERO:
+	# Pendant une montée guidée, le dernier contact au sol n’est plus fiable.
+	if $Joueur.is_physics_processing() and ($Joueur.is_on_floor() or session.position == Vector3.ZERO):
 		session.position = $Joueur.global_position
-		session.angle = $Joueur/Pivot.rotation.y
+		session.angle = angle_avant if $Joueur.en_dialogue else $Joueur/Pivot.rotation.y
 	if not session.sauvegarder():
 		push_warning("La sauvegarde locale est indisponible.")
 
 
 func _notification(quoi: int) -> void:
+	if pret and quoi in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		if session.noter_ouverture():
+			enregistrer()
 	if quoi in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		enregistrer()
 

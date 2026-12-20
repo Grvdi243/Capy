@@ -9,7 +9,6 @@ var bloque := false
 var tactile := false
 var ecoute := false
 var precedent := ""
-var angle_avant := 0.0
 var zone_chargee := ""
 
 @onready var entree: Button = $Accueil.get_node("%Entree")
@@ -91,6 +90,14 @@ func commencer(valeur: String) -> void:
 		ouvrir_pont()
 	if session.faits.has("tour"):
 		ouvrir_porte()
+	elif session.faits.has("cle"):
+		# Réparer les anciennes reprises coincées sur le trajet d'un palier à l'autre.
+		var premier := point("palier1")
+		var oppose := point("palier3")
+		var lieu := session.position
+		if lieu.x >= premier.x - 0.5 and lieu.x <= oppose.x + 0.5 and lieu.z < point("porte").z and lieu.z >= oppose.z - 0.5:
+			session.position = point("porte") + Vector3.BACK
+			session.angle = 0.0
 	if session.faits.has("sonne"):
 		$Ilario.global_position = point("haut")
 	if session.faits.has("fin"):
@@ -210,8 +217,12 @@ func afficher() -> void:
 			enregistrer()
 			return
 	$Noir.visible = session.actuel.begins_with("intro.")
+	ecoute = session.actuel.begins_with("balcon.") and session.actuel != "balcon.ines"
 	if OS.has_feature("web") and textes.has(session.actuel):
-		await charger_zone(session.actuel.get_slice(".", 0))
+		var id := session.actuel
+		await charger_zone(id.get_slice(".", 0))
+		if session.actuel != id:
+			return
 	$Pensee.hide()
 	for acteur in [$Ilario, $Junior, $Merveille]:
 		acteur.get_node("Geste").hide()
@@ -227,7 +238,6 @@ func afficher() -> void:
 				if session.actuel.begins_with("beffroi.ilario"):
 					cadrer_personne($Ilario)
 	gestes()
-	ecoute = session.actuel.begins_with("balcon.") and session.actuel != "balcon.ines"
 	presenter(ecoute)
 	if session.noeud().has("pensee"):
 		pensee(fr.narration[session.noeud().pensee])
@@ -242,8 +252,9 @@ func charger_zone(nom: String) -> void:
 	# Seul le nom du lieu est demandé. Aucun choix ni identifiant de réplique ne sort.
 	if nom == zone_chargee or nom not in ["intro", "treille", "balcon", "marche", "beffroi"]:
 		return
-	bloquer()
-	pensee(ui.chargement)
+	if not ecoute:
+		bloquer()
+		pensee(ui.chargement)
 	var adresse: String = JavaScriptBridge.eval("new URL('.', window.location.href).href")
 	var requete := HTTPRequest.new()
 	add_child(requete)
@@ -251,16 +262,20 @@ func charger_zone(nom: String) -> void:
 	requete.accept_gzip = false
 	requete.timeout = 8.0
 	requete.body_size_limit = 4000000
-	zone_chargee = nom
-	$Parole.voix_zone.clear()
+	var pistes := {}
 	if requete.request(adresse + "voix-%s-%s.json" % [LANGUE, nom]) == OK:
 		var retour: Array = await requete.request_completed
 		if retour[0] == HTTPRequest.RESULT_SUCCESS and retour[1] == 200:
 			var contenu: PackedByteArray = retour[3]
 			var lecteur := JSON.new()
 			if lecteur.parse(contenu.get_string_from_utf8()) == OK and lecteur.data is Dictionary:
-				$Parole.voix_zone = lecteur.data
+				pistes = lecteur.data
 	requete.queue_free()
+	# Une réponse tardive du balcon ne doit ni relancer la scène ni remplacer la voix de Junior.
+	if session.actuel.get_slice(".", 0) != nom:
+		return
+	zone_chargee = nom
+	$Parole.voix_zone = pistes
 	bloque = false
 
 
@@ -336,6 +351,7 @@ func ouvrir_porte() -> void:
 
 
 func monter() -> void:
+	enregistrer()
 	bloquer()
 	ouvrir_porte()
 	# Les paliers viennent du modèle Blender. La montée est guidée.
@@ -356,6 +372,7 @@ func monter() -> void:
 	$Joueur.set_physics_process(true)
 	session.faits.tour = true
 	session.position = $Joueur.position
+	session.angle = $Joueur/Pivot.rotation.y
 	session.entrer("beffroi", "")
 	bloque = false
 	afficher()
@@ -397,8 +414,9 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if ecoute:
 		if $Joueur.position.distance_to(point("balcon")) > 7.0:
-			session.actuel = "@libre"
-			afficher()
+			ecoute = false
+			session.actuel = ""
+			presenter(true)
 		return
 	if cible != precedent:
 		precedent = cible

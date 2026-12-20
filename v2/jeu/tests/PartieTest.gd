@@ -157,6 +157,7 @@ func test_journal_garde_le_maximum_par_replique_et_ignore_un_lieu_inconnu() -> v
 func test_reprise_apres_deux_ecritures_sans_prenom_ni_reponse_brute() -> void:
 	var fichier := create_temp_dir("partie").path_join("reprise.json")
 	partie = Partie.new(recit, fichier)
+	assert_bool(partie.noter_ouverture()).is_true()
 	partie.entrer("treille", "treille.merveille.accueil")
 	partie.avancer("Zoé-test")
 	partie.avancer("treille.joueur.ai_lettre")
@@ -180,7 +181,8 @@ func test_reprise_apres_deux_ecritures_sans_prenom_ni_reponse_brute() -> void:
 	assert_bool(reprise.position == partie.position and reprise.angle == partie.angle).is_true()
 	assert_bool(reprise.faits.cle).is_true()
 	assert_str(reprise.memoire["merveille.soupe"]).is_equal("accepte")
-	assert_int(reprise.journal.ouvertures.size()).is_equal(2)
+	assert_bool(reprise.noter_ouverture()).is_false()
+	assert_int(reprise.journal.ouvertures.size()).is_equal(1)
 	assert_str(reprise.journal.ouvertures[0]).is_equal(partie.journal.ouvertures[0])
 	assert_bool(reprise.journal.etapes == ["treille", "berge"]).is_true()
 	assert_int(int(reprise.journal.erreurs.treille)).is_equal(1)
@@ -199,4 +201,4 @@ func test_une_replique_supprimee_interdit_la_restauration_partielle() -> void:
 	var reprise := Partie.new(recit, fichier)
 	assert_str(reprise.actuel).is_equal("")
 	assert_bool(reprise.faits.is_empty() and reprise.journal.etapes.is_empty()).is_true()
-	assert_int(reprise.journal.ouvertures.size()).is_equal(1)
+	assert_bool(reprise.journal.ouvertures.is_empty()).is_true()

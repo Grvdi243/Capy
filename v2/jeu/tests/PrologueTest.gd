@@ -64,3 +64,61 @@ func test_quitter_le_balcon_en_marchant() -> void:
 	jeu._physics_process(0.01)
 	assert_str(jeu.session.actuel).is_empty()
 	assert_bool(jeu.get_node("Parole").visible).is_false()
+	assert_int(commandes.doigt_gauche).is_equal(3)
+
+
+func test_interruption_de_la_montee_reprend_devant_la_porte() -> void:
+	var chemin := create_temp_dir("montee").path_join("partie.json")
+	var jeu := ouvrir(chemin)
+	jeu.commencer("Test")
+	jeu.session.faits = {"cle": true, "ouvert": true}
+	jeu.session.entrer("berge", "")
+	jeu.afficher()
+	var joueur: CharacterBody3D = jeu.get_node("Joueur")
+	joueur.position = jeu.point("porte") + Vector3(0, 0.02, 1.4)
+	for i in 12:
+		await get_tree().physics_frame
+	assert_bool(joueur.is_on_floor()).is_true()
+	var seuil := joueur.position
+	jeu.interagir()
+	await get_tree().create_timer(1.3).timeout
+	assert_bool(jeu.bloque and joueur.position.distance_to(seuil) > 2.0).is_true()
+	jeu._notification(NOTIFICATION_APPLICATION_PAUSED)
+	var reprise := Partie.new(jeu.session.recit, chemin)
+	assert_bool(reprise.position.distance_to(seuil) < 0.1).is_true()
+	assert_bool(reprise.faits.has("tour")).is_false()
+	assert_bool(reprise.faits.has("cle")).is_true()
+
+
+func test_reparer_une_ancienne_position_de_montee() -> void:
+	var chemin := create_temp_dir("palier").path_join("partie.json")
+	var etat := Partie.new({}, chemin)
+	etat.faits = {"cle": true, "ouvert": true}
+	etat.entrer("berge", "")
+	etat.position = Vector3(6.65, 4.6, -82)
+	assert_bool(etat.sauvegarder()).is_true()
+	var jeu := ouvrir(chemin)
+	jeu.commencer("Test")
+	var joueur: CharacterBody3D = jeu.get_node("Joueur")
+	assert_bool(joueur.position.distance_to(jeu.point("porte")) < 2.0).is_true()
+	assert_str(jeu.action("porte")).is_equal(jeu.ui.ouvrir)
+
+
+func test_le_journal_distingue_la_reprise_de_la_simple_consultation() -> void:
+	var chemin := create_temp_dir("retour").path_join("partie.json")
+	var etat := Partie.new({}, chemin)
+	etat.journal.ouvertures = ["2026-01-03T20:01:05"]
+	etat.entrer("intro", "")
+	assert_bool(etat.sauvegarder()).is_true()
+	var jeu := ouvrir(chemin)
+	assert_int(jeu.session.journal.ouvertures.size()).is_equal(1)
+	jeu.commencer("Test")
+	assert_int(jeu.session.journal.ouvertures.size()).is_equal(2)
+	jeu._notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	jeu._notification(NOTIFICATION_APPLICATION_RESUMED)
+	assert_int(jeu.session.journal.ouvertures.size()).is_equal(2)
+	jeu.session.journal.ouvertures = ["2026-01-04T20:01:05"]
+	jeu._notification(NOTIFICATION_APPLICATION_RESUMED)
+	var retour := Partie.new(jeu.session.recit, chemin)
+	assert_int(retour.journal.ouvertures.size()).is_equal(2)
+	assert_int(jeu.session.journal.ouvertures.size()).is_equal(2)
