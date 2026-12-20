@@ -44,6 +44,7 @@ func initialiser(contenu: String, regles: Dictionary) -> void:
 	session = Partie.new(regles, fichier)
 	$Joueur.depart = point("depart")
 	$Joueur.global_position = $Joueur.depart
+	$Commandes.suivre_dialogue($Parole/Panneau)
 	$Commandes/Parler.pressed.connect(interagir)
 	$Commandes.parler.connect(interagir)
 	$Commandes.deplacement.connect(func(direction: Vector2): $Joueur.direction_tactile = direction)

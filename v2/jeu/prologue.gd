@@ -8,6 +8,7 @@ var traction := 0.0
 var bloque := false
 var tactile := false
 var ecoute := false
+var aide_en_cours := false
 var precedent := ""
 var zone_chargee := ""
 var presentation: Tween
@@ -184,6 +185,7 @@ func interagir() -> void:
 
 func afficher() -> void:
 	ecoute = false
+	aide_en_cours = false
 	if presentation:
 		presentation.kill()
 		presentation = null
@@ -207,8 +209,9 @@ func afficher() -> void:
 					session.faits.indice = true
 					angle_avant = PI
 			session.actuel = ""
-			$Joueur/Pivot.rotation.y = angle_avant
-			$Joueur/Pivot/Bras.rotation.x = -0.17
+			if session.etape != "balcon":
+				$Joueur/Pivot.rotation.y = angle_avant
+				$Joueur/Pivot/Bras.rotation.x = -0.17
 		"@carnet":
 			if session.faits.has("fin"):
 				$MiseEnScene.asseoir(false)
@@ -321,11 +324,14 @@ func montrer(acteur: Node3D, but: Vector3) -> void:
 
 
 func fin_ecoute() -> void:
-	if ecoute and session.actuel != "balcon.pilar.salut":
+	if ecoute and not aide_en_cours and not session.noeud().has("choix"):
 		continuer()
 
 
 func aider(id: String, niveau: int) -> void:
+	# Laisser le temps d'étudier cette phrase, même une fois la voix terminée.
+	if ecoute:
+		aide_en_cours = true
 	super.aider(id, niveau)
 	if id == "treille.merveille.ton_nom" and niveau <= 2 or id == "treille.merveille.accueil" and niveau == 2:
 		se_presenter()
@@ -346,6 +352,8 @@ func se_presenter() -> void:
 func continuer(choix: String = "") -> void:
 	if bloque:
 		return
+	if ecoute:
+		angle_avant = $Joueur/Pivot.rotation.y
 	if session.actuel == "beffroi.ines.signature":
 		bloquer()
 		await $MiseEnScene.escalier(true)

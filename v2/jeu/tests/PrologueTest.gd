@@ -70,6 +70,71 @@ func test_quitter_le_balcon_en_marchant() -> void:
 	assert_int(commandes.doigt_gauche).is_equal(3)
 
 
+func test_glisser_sur_le_dialogue_ne_detourne_pas_la_camera_du_balcon() -> void:
+	var jeu := ouvrir()
+	jeu.commencer("Test")
+	jeu.session.faits.balcon = true
+	jeu.session.entrer("balcon", "balcon.rocio.tu_as_vu")
+	jeu.get_node("Joueur").position = jeu.point("balcon")
+	jeu.afficher()
+	for i in 4:
+		await get_tree().process_frame
+	var commandes: Control = jeu.get_node("Commandes")
+	var pivot: Node3D = jeu.get_node("Joueur/Pivot")
+	var panneau: Control = jeu.get_node("Parole/Panneau")
+	var appui := InputEventMouseButton.new()
+	appui.button_index = MOUSE_BUTTON_LEFT
+	appui.pressed = true
+	appui.position = panneau.get_global_rect().get_center()
+	var glisse := InputEventMouseMotion.new()
+	glisse.button_mask = MOUSE_BUTTON_MASK_LEFT
+	glisse.relative = Vector2(16, 5)
+	var avant := pivot.rotation.y
+	commandes._input(appui)
+	commandes._input(glisse)
+	assert_bool(pivot.rotation.y == avant).is_true()
+	appui.position = Vector2(5, 5)
+	commandes._input(appui)
+	commandes._input(glisse)
+	assert_bool(pivot.rotation.y < avant).is_true()
+	var direction := pivot.rotation.y
+	var inclinaison: float = pivot.get_node("Bras").rotation.x
+	jeu.session.actuel = "balcon.pilar.salut"
+	jeu.continuer("balcon.joueur.salut")
+	jeu.continuer()
+	assert_bool(pivot.rotation.y == direction).is_true()
+	assert_bool(pivot.get_node("Bras").rotation.x == inclinaison).is_true()
+
+
+func test_aide_au_balcon_laisse_le_temps_de_lire_puis_relance_l_ecoute() -> void:
+	var jeu := ouvrir()
+	jeu.commencer("Test")
+	jeu.session.entrer("balcon", "balcon.rocio.tu_as_vu")
+	jeu.afficher()
+	var panneau: Control = jeu.get_node("Parole")
+	var voix: AudioStreamPlayer = panneau.get_node("Voix")
+	voix.stop()
+	voix.finished.emit()
+	var id := "balcon.pilar.lettre"
+	assert_str(jeu.session.actuel).is_equal(id)
+	for nom in ["%Reecouter", "%Ralentir"]:
+		panneau.get_node(nom).pressed.emit()
+		voix.stop()
+		voix.finished.emit()
+		assert_str(jeu.session.actuel).is_equal(id)
+	panneau.get_node("%Lire").pressed.emit()
+	panneau.get_node("%Phrase").meta_clicked.emit(jeu.textes[id].mots[0])
+	panneau.get_node("%Traduire").pressed.emit()
+	assert_str(panneau.get_node("%Sens").text).is_equal(jeu.fr.traductions[id])
+	assert_bool(jeu.session.journal.aides == {id: 5}).is_true()
+	assert_bool(jeu.get_node("Joueur").en_dialogue).is_false()
+	panneau.get_node("%Suite").pressed.emit()
+	assert_str(jeu.session.actuel).is_equal("balcon.rocio.comme_avant")
+	voix.stop()
+	voix.finished.emit()
+	assert_str(jeu.session.actuel).is_equal("balcon.pilar.ines")
+
+
 func test_interruption_de_la_montee_reprend_devant_la_porte() -> void:
 	var chemin := create_temp_dir("montee").path_join("partie.json")
 	var jeu := ouvrir(chemin)

@@ -142,12 +142,42 @@ func examiner(nom: String) -> void:
 	await pause()
 
 
-func toucher_corde(appui: bool) -> void:
-	var bouton: Button = jeu.get_node("Commandes/Parler")
+func toucher(position: Vector2, appui: bool) -> void:
 	var doigt := InputEventScreenTouch.new()
-	doigt.position = bouton.get_global_rect().get_center()
+	doigt.position = root.get_final_transform() * position
 	doigt.pressed = appui
 	Input.parse_input_event(doigt)
+
+
+func etudier_au_balcon() -> void:
+	if rapide:
+		await aider()
+		return
+	var angle: float = joueur.get_node("Pivot").rotation.y
+	var id: String = jeu.session.actuel
+	var niveau := 0
+	for nom in ["%Reecouter", "%Ralentir", "%Lire", "%Phrase", "%Traduire"]:
+		var element: Control = panneau.get_node(nom)
+		verifier(element.is_visible_in_tree(), nom)
+		var zone := element.get_global_rect()
+		var debut := zone.position + Vector2(26, 14) if nom == "%Phrase" else zone.get_center()
+		toucher(debut, true)
+		await pause(0.08)
+		# Simuler un léger glissement pendant le toucher d'un mot ou d'un bouton.
+		var glisse := InputEventScreenDrag.new()
+		glisse.relative = Vector2(7, 0)
+		glisse.position = root.get_final_transform() * (debut + glisse.relative)
+		Input.parse_input_event(glisse)
+		await pause()
+		verifier(joueur.direction_tactile == Vector2.ZERO, "joystick pendant la lecture")
+		verifier(joueur.get_node("Pivot").rotation.y == angle, "caméra pendant la lecture")
+		toucher(debut + glisse.relative, false)
+		await pause()
+		niveau += 1
+		verifier(jeu.session.journal.aides.get(id) == niveau, "aide tactile " + nom)
+		if niveau >= 3:
+			await photo(["balcon-lecture", "balcon-glose", "balcon-traduction"][niveau - 3])
+	verifier(panneau.get_node("%Sens").text == jeu.fr.traductions[id], "traduction du balcon")
 
 
 func lancer() -> void:
@@ -241,6 +271,8 @@ func lancer() -> void:
 	await aller(4, -55)
 	await aller(12.5, -46, "balcon.rocio.tu_as_vu")
 	await photo("balcon")
+	if erreurs:
+		await etudier_au_balcon()
 	if film:
 		for i in 260:
 			if jeu.session.actuel == "balcon.pilar.salut":
@@ -325,15 +357,16 @@ func lancer() -> void:
 	await aller(11.9, -74.8)
 	verifier(jeu.cible == "corde", "corde")
 	if erreurs and not rapide:
-		toucher_corde(true)
+		var corde: Vector2 = jeu.get_node("Commandes/Parler").get_global_rect().get_center()
+		toucher(corde, true)
 		await create_timer(0.35).timeout
 		verifier(jeu.traction > 0.0 and not jeu.bloque, "traction tactile")
-		toucher_corde(false)
+		toucher(corde, false)
 		await pause()
 		verifier(not jeu.bloque and jeu.traction == 0.0, "relâcher la corde")
-		toucher_corde(true)
+		toucher(corde, true)
 		await create_timer(1.4).timeout
-		toucher_corde(false)
+		toucher(corde, false)
 	else:
 		var touche := InputEventKey.new()
 		touche.keycode = KEY_E
@@ -377,7 +410,7 @@ func lancer() -> void:
 	var attendues := {"pont": 4, "treille": 2, "marche": 4, "berge": 3} if erreurs else {}
 	verifier(bilan.erreurs == attendues, "erreurs par lieu")
 	verifier(bilan.etapes.back() == "carnet", "dernière étape")
-	verifier(bilan.aides.size() == (6 if erreurs else 0), "nombre de répliques aidées")
+	verifier(bilan.aides.size() == (7 if erreurs else 0), "nombre de répliques aidées")
 	for niveau in bilan.aides.values():
 		verifier(niveau == 5, "aide maximale")
 	await photo("carnet")

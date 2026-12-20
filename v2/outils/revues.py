@@ -20,6 +20,9 @@ PLANCHES = {
     "03-prologue": ("Du pont au beffroi", "Parcours en formes simples",
                     ("pont", "Le pont du Sud au crépuscule"), ("treille", "La terrasse de Merveille"),
                     ("arche", "Quatre barques sur la berge"), ("vallee", "La lettre après la cloche")),
+    "03-balcon": ("Écouter sous le balcon", "Les aides au toucher",
+                  ("balcon", "Passer ou écouter"), ("balcon-lecture", "Lire après la réécoute et le ralenti"),
+                  ("balcon-glose", "Toucher un mot"), ("balcon-traduction", "Demander la traduction")),
     "03-scenes": ("La soupe et la cloche", "Deux décisions chez Merveille",
                   ("soupe", "Le bol servi"), ("soupe", "Le bol réservé"),
                   ("cloche", "La cloche pivote sur sa poutre"), ("village", "Les volets s’ouvrent au son de la cloche")),
@@ -63,7 +66,7 @@ def assembler(nom, titre, statut, *vues):
     ecrire(1290, 75, statut, 23, "#ffba4a")
     for i, (scene, legende) in enumerate(vues):
         x, y = 48 + 928 * (i % 2), 145 + 575 * (i // 2)
-        taille = TAILLES[(i + 1) % 2]
+        taille = TAILLES[0] if scene.startswith("balcon-") else TAILLES[(i + 1) % 2]
         fichier = DOSSIER / f"{taille}-{scene}.png"
         etiquette = taille.replace("x", " × ")
         if scene.startswith("ref"):

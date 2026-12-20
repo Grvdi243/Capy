@@ -69,6 +69,7 @@ v2/
 
 - Lancer `jeu/socle.tscn` pour rejouer la scène du gardien avec les cinq marches d’aide de JEU.md. La caméra utilise un rayon latéral et un bras à ressort. Les interactions s’appuient sur les repères Blender.
 - `partie.gd` conserve les identifiants, les choix volontaires, les découvertes et les mesures locales. Le prénom n’entre jamais dans la sauvegarde. Les fenêtres de dialogue sont dans `parole.tscn`. Le jeu montre une traduction uniquement à la demande, hors des deux formules d’aide du carnet initial.
+- Sous le balcon, la conversation avance seule en passant. Dès la première aide, la phrase reste disponible jusqu’à « Continuer » ou au départ du joueur. Un geste commencé sur le panneau de dialogue ne dirige ni le personnage ni la caméra. Conserver les gestes de marche commencés avant son apparition.
 
 ### Script en relecture
 

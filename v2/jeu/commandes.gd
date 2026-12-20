@@ -11,6 +11,21 @@ var doigt_gauche := -1
 var doigt_droit := -1
 var origine := Vector2.ZERO
 var levier := Vector2.ZERO
+var panneau: Control
+var glisser_souris := false
+
+
+func suivre_dialogue(zone: Control) -> void:
+	panneau = zone
+	panneau.item_rect_changed.connect(queue_redraw)
+	panneau.visibility_changed.connect(queue_redraw)
+
+
+func sur_interface(point: Vector2) -> bool:
+	for zone in [panneau, $Parler, $Reecouter]:
+		if zone and zone.is_visible_in_tree() and zone.get_global_rect().has_point(point):
+			return true
+	return false
 
 
 func preparer(scene: Dictionary, textes: Dictionary, interface: Dictionary) -> void:
@@ -33,6 +48,7 @@ func dialogue(actif: bool) -> void:
 
 
 func relacher() -> void:
+	glisser_souris = false
 	doigt_droit = -1
 	doigt_gauche = -1
 	levier = Vector2.ZERO
@@ -49,6 +65,8 @@ func _draw() -> void:
 	if $Objets.visible:
 		return
 	var centre := origine if doigt_gauche >= 0 else Vector2(112, size.y - 90)
+	if doigt_gauche < 0 and panneau and panneau.is_visible_in_tree():
+		centre.y = maxf(RAYON, panneau.global_position.y - global_position.y - RAYON - 12)
 	draw_circle(centre, RAYON, Color(0.03, 0.07, 0.18, 0.45))
 	draw_circle(centre, RAYON, Color(1, 1, 1, 0.78), false, 2.0, true)
 	draw_circle(centre + levier * RAYON, 23, Color(0.88, 0.94, 1, 0.92), true, -1, true)
@@ -73,6 +91,9 @@ func _input(event: InputEvent) -> void:
 				queue_redraw()
 			if event.index == doigt_droit:
 				doigt_droit = -1
+		elif sur_interface(event.position):
+			# Seul le départ du geste décide de son rôle. Un doigt déjà posé reste actif.
+			return
 		elif event.position.x < size.x * 0.5:
 			if doigt_gauche < 0:
 				doigt_gauche = event.index
@@ -87,6 +108,9 @@ func _input(event: InputEvent) -> void:
 			queue_redraw()
 		elif event.index == doigt_droit:
 			rotation_camera.emit(event.relative)
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			glisser_souris = event.pressed and not event.canceled and not sur_interface(event.position)
 	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		if glisser_souris and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			rotation_camera.emit(event.relative)
