@@ -10,7 +10,7 @@ Le journal est exportable aussi à la reprise d’une partie inachevée. Il cont
 
 Le journal retient une date locale par jour joué. Lancer une partie, la reprendre ou la retrouver après une veille le lendemain enregistre la date. Ouvrir l’accueil uniquement pour exporter le journal ne la change pas. Les anciens journaux restent lisibles. Les tests simulent ces retours avec des fichiers temporaires.
 
-Sous Chrome avec tactile simulé en 844 × 390, j’ai vérifié le démarrage, les pistes chargées par lieu, le déplacement, la reprise après rechargement et le téléchargement d’un journal sans prénom. Le dernier lancement a pris 4,80 s jusqu’au chargement du moteur. Les cinq fichiers initiaux ont transféré 11,14 Mo avec gzip. L’introduction a ensuite chargé 119 ko de voix.
+Sous Chrome avec tactile simulé en 844 × 390, j’ai vérifié le démarrage, les pistes chargées par lieu, le déplacement, la reprise après rechargement et le téléchargement d’un journal sans prénom. Le navigateur a chargé le moteur en 6,25 s pendant un enregistrement sur ce PC. Les cinq fichiers initiaux ont transféré 11,22 Mo avec gzip. L’introduction a ensuite chargé 119 ko de voix. Les 118 pistes des cinq fichiers de voix à la demande correspondent aux originaux. Après le rechargement et l’export, le journal de l’essai contenait une seule date et aucun prénom.
 
 ## Essai à organiser
 

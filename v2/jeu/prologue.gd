@@ -10,6 +10,7 @@ var tactile := false
 var ecoute := false
 var precedent := ""
 var zone_chargee := ""
+var presentation: Tween
 
 @onready var entree: Button = $Accueil.get_node("%Entree")
 @onready var champ: LineEdit = $Accueil.get_node("%Prenom")
@@ -38,6 +39,7 @@ func _ready() -> void:
 	tactile = DisplayServer.is_touchscreen_available()
 	for acteur in [$Ilario, $Merveille, $Junior, $Rocio, $Pilar]:
 		acteur.global_position = point(acteur.name.to_lower())
+	$MiseEnScene.preparer()
 	for nom in ["ilario", "merveille", "junior", "porte", "corde"]:
 		ajouter_zone(nom, 2.65)
 	ajouter_zone("balcon", 5.2)
@@ -89,7 +91,7 @@ func commencer(valeur: String) -> void:
 	if session.faits.has("ouvert"):
 		ouvrir_pont()
 	if session.faits.has("tour"):
-		ouvrir_porte()
+		$MiseEnScene.ouvrir_porte(false)
 	elif session.faits.has("cle"):
 		# Réparer les anciennes reprises coincées sur le trajet d'un palier à l'autre.
 		var premier := point("palier1")
@@ -98,16 +100,14 @@ func commencer(valeur: String) -> void:
 		if lieu.x >= premier.x - 0.5 and lieu.x <= oppose.x + 0.5 and lieu.z < point("porte").z and lieu.z >= oppose.z - 0.5:
 			session.position = point("porte") + Vector3.BACK
 			session.angle = 0.0
-	if session.faits.has("sonne"):
+	if session.actuel.begins_with("beffroi.ilario."):
 		$Ilario.global_position = point("haut")
+		$Monde/Enveloppe.hide()
 	if session.faits.has("fin"):
 		session.actuel = "@carnet"
 	if int(session.faits.get("retours", 0)) >= 3:
 		$Junior.position = point("escalier")
 		zones.junior.position = point("escalier")
-	if session.actuel.begins_with("beffroi.ines."):
-		panorama(1.0)
-		$Vue.make_current()
 	reprendre()
 
 
@@ -184,6 +184,9 @@ func interagir() -> void:
 
 func afficher() -> void:
 	ecoute = false
+	if presentation:
+		presentation.kill()
+		presentation = null
 	match session.actuel:
 		"@aides":
 			$Joueur.en_dialogue = true
@@ -207,6 +210,8 @@ func afficher() -> void:
 			$Joueur/Pivot.rotation.y = angle_avant
 			$Joueur/Pivot/Bras.rotation.x = -0.17
 		"@carnet":
+			if session.faits.has("fin"):
+				$MiseEnScene.asseoir(false)
 			session.faits.fin = true
 			$Ilario.hide()
 			session.entrer("carnet", "")
@@ -237,8 +242,11 @@ func afficher() -> void:
 			"beffroi":
 				if session.actuel.begins_with("beffroi.ilario"):
 					cadrer_personne($Ilario)
-	gestes()
+	if session.actuel.begins_with("beffroi.ines."):
+		$MiseEnScene.lire_lettre(session.actuel)
+	$MiseEnScene.gestes(session.actuel)
 	presenter(ecoute)
+	gestes()
 	if session.noeud().has("pensee"):
 		pensee(fr.narration[session.noeud().pensee])
 
@@ -281,6 +289,8 @@ func charger_zone(nom: String) -> void:
 
 func gestes() -> void:
 	match session.actuel:
+		"pont.ilario.montre_lettre":
+			montrer($Ilario, $Joueur.position + Vector3.UP)
 		"pont.ilario.regarde_ciel":
 			montrer($Ilario, point("merveille") + Vector3.UP * 55)
 		"pont.ilario.pas_carte", "pont.ilario.pas_journal":
@@ -292,7 +302,7 @@ func gestes() -> void:
 		"treille.merveille.en_bas":
 			montrer($Merveille, point("escalier"))
 		"treille.merveille.ton_nom":
-			montrer($Merveille, $Joueur.position + Vector3.UP)
+			se_presenter()
 		"marche.junior.dessous":
 			montrer($Junior, $Junior.position + Vector3(1, -0.6, 0))
 		"marche.junior.bleue":
@@ -317,8 +327,20 @@ func fin_ecoute() -> void:
 
 func aider(id: String, niveau: int) -> void:
 	super.aider(id, niveau)
-	if id == "treille.merveille.accueil" and niveau == 2:
-		montrer($Merveille, $Joueur.position + Vector3.UP)
+	if id == "treille.merveille.ton_nom" and niveau <= 2 or id == "treille.merveille.accueil" and niveau == 2:
+		se_presenter()
+
+
+func se_presenter() -> void:
+	if presentation:
+		presentation.kill()
+	var voix: AudioStreamPlayer = $Parole/Voix
+	var duree := voix.stream.get_length() if voix.playing else 2.0
+	var coeur: Vector3 = $Merveille.position + Vector3(-0.2, 1.33, 0.35)
+	montrer($Merveille, coeur)
+	presentation = create_tween()
+	presentation.tween_interval(duree * 0.64)
+	presentation.tween_callback(montrer.bind($Merveille, $Joueur.position + Vector3.UP))
 
 
 func continuer(choix: String = "") -> void:
@@ -326,10 +348,12 @@ func continuer(choix: String = "") -> void:
 		return
 	if session.actuel == "beffroi.ines.signature":
 		bloquer()
-		$Pas.play()
-		await get_tree().create_timer($Pas.stream.get_length()).timeout
-		$Joueur/Pivot/Bras/Camera.make_current()
-		$Ilario.global_position = point("haut")
+		await $MiseEnScene.escalier(true)
+		bloque = false
+	elif session.noeud().get("choix", {}).get(choix) == "@carnet":
+		bloquer()
+		await $MiseEnScene.escalier(false)
+		await $MiseEnScene.asseoir(true)
 		bloque = false
 	super.continuer(choix)
 
@@ -343,17 +367,10 @@ func bloquer() -> void:
 	$Joueur.en_dialogue = true
 
 
-func ouvrir_porte() -> void:
-	$Monde/Porte.hide()
-	$Monde/Porte/StaticBody3D.collision_layer = 0
-	$Monde/Avis.hide()
-	$Monde/Ferme.hide()
-
-
 func monter() -> void:
 	enregistrer()
 	bloquer()
-	ouvrir_porte()
+	$MiseEnScene.ouvrir_porte(true)
 	# Les paliers viennent du modèle Blender. La montée est guidée.
 	$Joueur.set_physics_process(false)
 	$Joueur.animations.play("run")
@@ -388,24 +405,11 @@ func sonner() -> void:
 	bloquer()
 	horizon(true)
 	$Cloche.play()
-	var battant := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	for bascule in [-0.8, 0.63, -0.46, 0.32, -0.23, 0.12, 0.0]:
-		battant.tween_property($Monde/Cloche, "rotation:z", bascule, 0.55)
-	$Vue.position = point("vue")
-	$Vue.look_at(point("horizon"))
-	$Vue.make_current()
-	var mouvement := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	mouvement.tween_method(panorama, 0.0, 1.0, 6.0)
-	await mouvement.finished
+	await $MiseEnScene.sonner()
 	session.faits.sonne = true
 	session.entrer("beffroi", "beffroi.ines.enveloppe")
 	bloque = false
 	afficher()
-
-
-func panorama(fraction: float) -> void:
-	$Vue.position = point("vue").lerp(point("panorama"), fraction)
-	$Vue.look_at(point("horizon"))
 
 
 func _physics_process(delta: float) -> void:

@@ -15,7 +15,8 @@ scenes = ["depart", "approche", "choix", "reprise", "ouverture", "course", "arch
 def capturer(largeur, hauteur):
     resolution = f"{largeur}x{hauteur}"
     subprocess.run([
-        godot, "--path", str(racine / "jeu"), "--windowed", "--resolution", resolution,
+        godot, "--path", str(racine / "jeu"), "--audio-driver", "Dummy",
+        "--windowed", "--resolution", resolution,
         "--script", "../outils/captures.gd", "--quit-after", "2400", "--", str(captures),
     ], check=True, timeout=100)
     for nom in scenes:

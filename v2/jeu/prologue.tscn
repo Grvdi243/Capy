@@ -13,6 +13,7 @@
 [ext_resource type="AudioStream" path="res://audio/sons/marche.ogg" id="11"]
 [ext_resource type="AudioStream" path="res://audio/sons/riviere.ogg" id="12"]
 [ext_resource type="Script" path="res://ambiance.gd" id="13"]
+[ext_resource type="Script" path="res://mise_en_scene.gd" id="14"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Nuances"]
 sky_curve = 0.045
@@ -41,9 +42,10 @@ directional_shadow_max_distance = 42.0
 [node name="Joueur" parent="." instance=ExtResource("3")]
 floor_snap_length = 0.34
 [node name="Vue" type="Camera3D" parent="."]
+[node name="MiseEnScene" type="Node" parent="."]
+script = ExtResource("14")
 [node name="Ilario" parent="." instance=ExtResource("4")]
 [node name="Lanterne" type="OmniLight3D" parent="Ilario"]
-position = Vector3(0.56, 1.74, 0.4)
 light_energy = 4.0
 light_color = Color(1,0.54,0.09,1)
 omni_range = 5.0

@@ -14,6 +14,10 @@ var termine := false
 
 
 func _initialize() -> void:
+	# Le pilote virtuel laisse la bande-son au film sans la jouer sur le PC.
+	if AudioServer.get_driver_name() != "Dummy":
+		AudioServer.set_bus_mute(0, true)
+	print("Parcours silencieux · pilote ", AudioServer.get_driver_name())
 	var args := OS.get_cmdline_user_args()
 	dossier = args[0]
 	erreurs = "erreurs" in args
@@ -138,6 +142,14 @@ func examiner(nom: String) -> void:
 	await pause()
 
 
+func toucher_corde(appui: bool) -> void:
+	var bouton: Button = jeu.get_node("Commandes/Parler")
+	var doigt := InputEventScreenTouch.new()
+	doigt.position = bouton.get_global_rect().get_center()
+	doigt.pressed = appui
+	Input.parse_input_event(doigt)
+
+
 func lancer() -> void:
 	var scene: PackedScene = load("res://socle.tscn" if socle else "res://prologue.tscn")
 	jeu = scene.instantiate()
@@ -215,6 +227,11 @@ func lancer() -> void:
 		await aider()
 	await repondre("treille.joueur.prenom")
 	await repondre("treille.joueur.non_merci" if erreurs else "treille.joueur.oui_merci")
+	await create_timer(0.65).timeout
+	verifier(jeu.get_node("Monde/Bol").visible, "bol")
+	verifier(jeu.get_node("Monde/Couvercle").visible == erreurs, "bol de côté")
+	verifier(jeu.get_node("Monde/Bol/Vapeur").emitting != erreurs, "soupe servie")
+	await photo("soupe")
 	await repondre()
 	await repondre("treille.joueur.ou_cloche")
 	await repondre()
@@ -307,28 +324,42 @@ func lancer() -> void:
 	await aller(7.1, -73.3)
 	await aller(11.9, -74.8)
 	verifier(jeu.cible == "corde", "corde")
-	if erreurs:
-		jeu.get_node("Commandes/Parler").button_pressed = true
+	if erreurs and not rapide:
+		toucher_corde(true)
 		await create_timer(0.35).timeout
-		jeu.get_node("Commandes/Parler").button_pressed = false
+		verifier(jeu.traction > 0.0 and not jeu.bloque, "traction tactile")
+		toucher_corde(false)
 		await pause()
 		verifier(not jeu.bloque and jeu.traction == 0.0, "relâcher la corde")
-	var touche := InputEventKey.new()
-	touche.keycode = KEY_E
-	touche.pressed = true
-	Input.parse_input_event(touche)
-	await create_timer(1.4).timeout
-	touche = InputEventKey.new()
-	touche.keycode = KEY_E
-	Input.parse_input_event(touche)
+		toucher_corde(true)
+		await create_timer(1.4).timeout
+		toucher_corde(false)
+	else:
+		var touche := InputEventKey.new()
+		touche.keycode = KEY_E
+		touche.pressed = true
+		Input.parse_input_event(touche)
+		await create_timer(1.4).timeout
+		touche = InputEventKey.new()
+		touche.keycode = KEY_E
+		Input.parse_input_event(touche)
+	verifier(jeu.bloque and jeu.get_node("Cloche").playing, "sonnerie")
 	await photo("cloche")
-	await create_timer(5.0).timeout
+	await create_timer(2.2).timeout
+	await photo("village")
+	await create_timer(6.25).timeout
 	await photo("panorama")
 	await create_timer(1.0).timeout
+	verifier(jeu.get_node("Monde/Enveloppe").visible and jeu.session.actuel == "beffroi.ines.enveloppe", "enveloppe")
+	await photo("enveloppe")
+	await repondre()
+	verifier(not jeu.get_node("Monde/Enveloppe").visible, "lettre ouverte")
 	await photo("vallee")
-	for i in 6:
+	for i in 5:
 		await repondre()
-	await create_timer(2.9).timeout
+	await create_timer(0.94).timeout
+	await photo("retour")
+	await create_timer(1.9).timeout
 	await photo("ilario")
 	await repondre()
 	await repondre("beffroi.joueur.personne")
@@ -338,6 +369,9 @@ func lancer() -> void:
 	for i in 3:
 		await repondre()
 	await repondre("beffroi.joueur.bonne_nuit")
+	await create_timer(4.0).timeout
+	await photo("rebord")
+	await create_timer(1.4).timeout
 	verifier(jeu.session.faits.has("fin") and carnet.visible, "fin")
 	var bilan: Dictionary = jeu.session.journal
 	var attendues := {"pont": 4, "treille": 2, "marche": 4, "berge": 3} if erreurs else {}
@@ -363,8 +397,8 @@ func lancer() -> void:
 func terminer() -> void:
 	jeu.queue_free()
 	await process_frame
-	if rapide:
-		# Laisser le mélangeur audio libérer les dernières prises sur son propre fil.
+	if not film:
+		# Même en fenêtre, le pilote virtuel libère les prises sur son propre fil.
 		OS.delay_msec(180)
 		for i in 12:
 			await process_frame

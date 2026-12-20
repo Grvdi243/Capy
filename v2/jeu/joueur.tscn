@@ -29,6 +29,7 @@ rotation = Vector3(0, 3.141593, 0)
 
 [node name="Sac" type="MeshInstance3D" parent="Modele"]
 position = Vector3(0.23,0.86,0.095)
+mesh = SubResource("Sac")
 
 [node name="Pivot" type="Node3D" parent="."]
 

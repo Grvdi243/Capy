@@ -53,10 +53,15 @@ v2/
 - Clé ElevenLabs : `ELEVENLABS_API_KEY` dans `../.env`, jamais dans le code ni dans un commit.
 - **Avant d'utiliser une API Godot, vérifie-la dans la doc de Godot 4.8.** N'invente aucune fonction ni aucune option.
 
+### Silence pendant les tests
+
+- Glady veut pouvoir travailler sans entendre les essais. Lancer Godot avec `--audio-driver Dummy` pour chaque test en fenêtre, capture et enregistrement. Le mode `--headless` utilise déjà ce pilote. Lancer les tests web avec `--mute-audio` dans une instance Chromium de test isolée.
+- Garder le son des parties normales et la piste audio des vidéos. Ne jamais modifier le volume général du PC ni celui des applications de Glady.
+
 ### Rejouer l'essai T0 depuis `v2/`
 
 - Ouvrir `jeu/project.godot` et lancer `essai.tscn`. Le rendu natif est Mobile. Le profil Web utilise Compatibility sans threads. La barrière et les trois repères viennent de `monde/essai.blend`. Le script `monde/exporter.py` exporte la scène Blender ouverte.
-- Le mannequin de test est celui de Quaternius, sous licence CC0. Les trois animations sont extraites du fichier Godot de Universal Animation Library Standard 1.0 par `python outils/mannequin.py`. Le modèle prêt à jouer est dans `jeu/mannequin.glb`. La licence est dans `monde/LICENCE-Quaternius.txt`.
+- Le mannequin de test est celui de Quaternius, sous licence CC0. Les six animations (repos, marche, sprint, portage, passage à la position assise et repos assis) sont extraites du fichier Godot de Universal Animation Library Standard 1.0 par `python outils/mannequin.py`. Le modèle prêt à jouer est dans `jeu/mannequin.glb`. La licence est dans `monde/LICENCE-Quaternius.txt`.
 - `python outils/tests.py` lance les tests gdUnit4 dans une copie temporaire. La révision testée est téléchargée au premier lancement. `python outils/captures.py` ouvre deux fenêtres successives et refait la planche avec Pillow. Les images individuelles restent dans `dist/captures/`.
 - Exporter le profil Web vers `jeu/export/index.html`, puis lancer `python outils/servir.py 127.0.0.1/32` pour le PC. Le serveur lit l'export au démarrage. Le relancer après tout nouvel export. Pour l'essai Wi-Fi, attendre l'accord de Glady. Le lien privé expire après 24 h et ne doit pas entrer dans Git.
 
@@ -74,10 +79,11 @@ v2/
 
 - À la demande de Glady, les versions de travail sont réunies dans [une seule revue](revues/README.md). Les validations humaines restent distinctes. T4 et le choix des personnages précèdent tout habillage définitif.
 - La scène principale est `jeu/prologue.tscn`. Le modèle source est `monde/prologue.blend`. Avec ce fichier ouvert, `monde/exporter.py` écrit `jeu/prologue.glb`. Conserver les suffixes `-col`, les points `pt-` et le préfixe `Lointain` des éléments révélés par la cloche. Les sons originaux sont reproductibles avec `python outils/sons.py` et FFmpeg.
+- `jeu/mise_en_scene.gd` anime les objets de Blender et pilote les vues de la cloche, de la lettre et des adieux. Les repères `pt-sonnerie`, `pt-contrechamp`, `pt-village`, `pt-joug`, `pt-arrivee`, `pt-assise` et `pt-derniere_vue` appartiennent au modèle. Les décalages de la main et du bassin sont propres au mannequin de test. La vapeur est un effet de Godot.
 - Le prologue et le socle ont chacun leur sauvegarde. Le carnet permet de réécouter six phrases. Le journal de test peut être exporté depuis le générique ou à la reprise. Rien ne doit le transmettre automatiquement. Le journal note une date locale par jour joué, y compris au retour de veille. Consulter le journal à l’accueil ne compte pas comme un retour au jeu.
 - Pendant la montée guidée du beffroi, conserver la sauvegarde du seuil jusqu’à l’arrivée sur le dernier palier. Le trajet intermédiaire traverse des zones où le joueur ne peut pas marcher librement.
 - Le profil Web embarque le pont et le carnet. Après l’export Godot, `python outils/voix_web.py` assemble les cinq ressources de voix par lieu dans `jeu/export/`. `outils/servir.py` le fait automatiquement au démarrage. Sur PC, ouvrir `http://127.0.0.1:8048/` pour le prologue, `/?essai` pour T0 et `/?socle` pour T1.
-- Après import des ressources, `python outils/revues.py` ouvre les fenêtres de capture et assemble les planches. L’option `--film` ajoute la vidéo locale avec FFmpeg. Pour refaire les quatre vignettes du carnet, lancer Godot avec `--path jeu --windowed --resolution 1280x720 --fixed-fps 30 --script ../outils/parcours.gd -- ../dist/recit vignettes` puis réimporter. Les tests de parcours n’écrivent pas dans les sauvegardes des joueurs.
+- Après import des ressources, `python outils/revues.py` ouvre les fenêtres de capture et assemble les planches. L’option `--film` ajoute la vidéo locale avec FFmpeg. Pour refaire les quatre vignettes du carnet, lancer Godot avec `--path jeu --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 30 --script ../outils/parcours.gd -- ../dist/recit vignettes` puis réimporter. Les tests de parcours n’écrivent pas dans les sauvegardes des joueurs.
 
 ## Contenu et langues (règle R8)
 

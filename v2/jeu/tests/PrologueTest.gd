@@ -45,6 +45,9 @@ func test_reprendre_la_lettre_apres_la_cloche() -> void:
 	assert_bool(jeu.get_node("Monde/Barriere").visible).is_false()
 	assert_int(jeu.get_node("Monde/Porte/StaticBody3D").collision_layer).is_equal(0)
 	assert_bool(jeu.get_node("Monde/LointainPont").visible).is_true()
+	assert_bool(jeu.get_node("Monde/Enveloppe").visible).is_false()
+	assert_bool(jeu.get_node("Monde/OiseauA").visible).is_false()
+	assert_bool(jeu.get_node("Monde/VoisinA").position.z < jeu.get_node("Monde/FenetreA").position.z).is_true()
 	assert_bool(jeu.get_node("Joueur").en_dialogue).is_true()
 	jeu.continuer()
 	assert_str(jeu.session.actuel).is_equal("beffroi.ines.3")
@@ -122,3 +125,35 @@ func test_le_journal_distingue_la_reprise_de_la_simple_consultation() -> void:
 	var retour := Partie.new(jeu.session.recit, chemin)
 	assert_int(retour.journal.ouvertures.size()).is_equal(2)
 	assert_int(jeu.session.journal.ouvertures.size()).is_equal(2)
+
+
+func test_la_soupe_refusee_reste_couverte_apres_la_reprise() -> void:
+	var chemin := create_temp_dir("soupe").path_join("partie.json")
+	var jeu := ouvrir(chemin)
+	jeu.commencer("Test")
+	jeu.session.entrer("treille", "treille.merveille.joli_nom")
+	jeu.continuer("treille.joueur.non_merci")
+	jeu.continuer()
+	var reprise := ouvrir(chemin)
+	reprise.commencer("Test")
+	assert_bool(reprise.get_node("Monde/Bol").visible).is_true()
+	assert_bool(reprise.get_node("Monde/Couvercle").visible).is_true()
+	assert_bool(reprise.get_node("Monde/Bol/Vapeur").emitting).is_false()
+	assert_str(reprise.get_node("Joueur").pose).is_equal("idle")
+
+
+func test_reprendre_le_carnet_sur_le_rebord_sans_rejouer_la_fin() -> void:
+	var chemin := create_temp_dir("carnet").path_join("partie.json")
+	var etat := Partie.new({}, chemin)
+	etat.faits = {"cle": true, "ouvert": true, "tour": true, "sonne": true, "fin": true}
+	etat.entrer("carnet", "")
+	etat.position = Vector3(12, 18, -74)
+	assert_bool(etat.sauvegarder()).is_true()
+	var jeu := ouvrir(chemin)
+	jeu.commencer("Test")
+	assert_bool(jeu.get_node("Carnet").visible).is_true()
+	assert_bool(jeu.get_node("Ilario").visible).is_false()
+	assert_bool(jeu.get_node("Pas").playing or jeu.get_node("Cloche").playing).is_false()
+	assert_bool(jeu.get_node("Joueur").position.distance_to(jeu.point("assise")) < 0.6).is_true()
+	assert_bool(jeu.session.position == etat.position).is_true()
+	assert_bool(jeu.bloque).is_false()

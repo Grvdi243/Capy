@@ -6,6 +6,10 @@ var erreur := false
 
 
 func _initialize() -> void:
+	# Garder les tests silencieux même si le script est lancé directement.
+	if AudioServer.get_driver_name() != "Dummy":
+		AudioServer.set_bus_mute(0, true)
+	print("Capture silencieuse · pilote ", AudioServer.get_driver_name())
 	dossier = OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(dossier)
 	lancer.call_deferred()

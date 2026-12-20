@@ -6,6 +6,7 @@ const EPAULE := Vector3(0.82, 1.34, 0)
 
 var depart: Vector3
 var en_dialogue := false
+var pose := "idle"
 var direction_tactile := Vector2.ZERO
 var seuil_chute := -3.0
 var orienter_camera := true
@@ -13,7 +14,7 @@ var orienter_camera := true
 
 func _ready() -> void:
 	$Pivot.position = EPAULE
-	for nom in ["idle", "walk", "run"]:
+	for nom in ["idle", "walk", "run", "tenir", "assis"]:
 		animations.get_animation(nom).loop_mode = Animation.LOOP_LINEAR
 	animations.play("idle")
 
@@ -62,7 +63,7 @@ func _physics_process(delta: float) -> void:
 		global_position = depart
 		velocity = Vector3.ZERO
 
-	var animation := "idle"
+	var animation := pose if en_dialogue else "idle"
 	if axe != Vector3.ZERO:
 		$Modele.rotation.y = lerp_angle($Modele.rotation.y, atan2(-axe.x, -axe.z), 1.0 - exp(-18.0 * delta))
 		if Vector2(velocity.x, velocity.z).length() > 0.1:

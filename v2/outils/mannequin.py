@@ -1,4 +1,4 @@
-"""Isoler trois animations du mannequin CC0 de Quaternius sans toucher au maillage.
+"""Isoler les animations utiles du mannequin CC0 de Quaternius sans toucher au maillage.
 
 Déposer la version Standard 1.0 dans dist/ual.zip depuis le catalogue de Godot
 https://store.godotengine.org/asset/quaternius/universal-animation-library/download/44/
@@ -23,7 +23,8 @@ with zipfile.ZipFile(archive) as source:
 taille = struct.unpack_from("<I", glb, 12)[0]
 scene = json.loads(glb[20:20 + taille])
 donnees = glb[28 + taille:]
-noms = {"Idle_Loop": "idle", "Walk_Loop": "walk", "Sprint_Loop": "run"}
+noms = {"Idle_Loop": "idle", "Walk_Loop": "walk", "Sprint_Loop": "run",
+        "Idle_Torch_Loop": "tenir", "Sitting_Enter": "asseoir", "Sitting_Idle_Loop": "assis"}
 scene["animations"] = [a for a in scene["animations"] if a["name"] in noms]
 
 # Ne conserver que les accès utilisés, avec leurs blocs binaires alignés.

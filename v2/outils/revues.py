@@ -20,6 +20,12 @@ PLANCHES = {
     "03-prologue": ("Du pont au beffroi", "Parcours en formes simples",
                     ("pont", "Le pont du Sud au crépuscule"), ("treille", "La terrasse de Merveille"),
                     ("arche", "Quatre barques sur la berge"), ("vallee", "La lettre après la cloche")),
+    "03-scenes": ("La soupe et la cloche", "Deux décisions chez Merveille",
+                  ("soupe", "Le bol servi"), ("soupe", "Le bol réservé"),
+                  ("cloche", "La cloche pivote sur sa poutre"), ("village", "Les volets s’ouvrent au son de la cloche")),
+    "03-lettre": ("La lettre d’Inés", "Du beffroi au carnet",
+                  ("enveloppe", "L’enveloppe dans la poutre"), ("retour", "Ilario revient avec sa lanterne"),
+                  ("ilario", "La dernière conversation"), ("rebord", "Avant d’ouvrir le carnet")),
     "04-revue": ("Essai de jeu", "Avis de Glady à recueillir",
                  ("route", "Descendre vers le pont"), ("place", "Se repérer depuis la fontaine"),
                  ("marche", "Écouter Junior"), ("chambre", "Tirer la corde")),
@@ -33,7 +39,8 @@ PLANCHES = {
 
 
 def parcours(taille, mode=""):
-    commande = [GODOT, "--path", str(RACINE / "jeu"), "--windowed", "--resolution", taille,
+    commande = [GODOT, "--path", str(RACINE / "jeu"), "--audio-driver", "Dummy",
+                "--windowed", "--resolution", taille,
                 "--disable-vsync", "--fixed-fps", "24" if mode == "film" else "30"]
     if mode == "film":
         commande.extend(["--write-movie", str(RACINE / "dist/partie.avi"), "--quit-after", "14000"])
