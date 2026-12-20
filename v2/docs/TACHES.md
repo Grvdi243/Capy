@@ -5,8 +5,8 @@
 
 | # | Tâche | Qui | Statut |
 |---|---|---|---|
-| T0 | Essai technique Godot (3 jours max) | C | **en cours** |
-| T1 | Socle jouable en formes simples | C | à faire |
+| T0 | Essai technique Godot (3 jours max) | C | **fait sur PC, test iPhone en attente** ([revue](../revues/00-essai.md)) |
+| T1 | Socle jouable en formes simples | C | **en cours** (lancé par Glady en parallèle du test iPhone) |
 | T2 | Script complet du prologue ([PROLOGUE-SCRIPT.md](PROLOGUE-SCRIPT.md)) | Cl → G | **relecture de Glady** |
 | T3 | Le prologue en formes simples, de bout en bout | C | à faire |
 | T4 | **Revue de Glady : est-ce que c'est amusant ?** | G | à faire |
