@@ -2,7 +2,7 @@
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Flame, Heart, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, Flame, Heart, Mic, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
@@ -16,6 +16,9 @@ import { Flag } from '../components/Flag'
 import { Tiles, type TileItem } from '../components/Tiles'
 import { Pairs } from '../components/Pairs'
 import { Scene, type SceneData } from '../components/Scene'
+import { Say } from '../components/Say'
+import { canSpeak } from '../lib/speech'
+import { SPEECH_COURSES } from '../../js/speech.js'
 import { Taunt, type TauntHandle } from '../components/Taunt'
 import s from './Lesson.module.css'
 
@@ -95,7 +98,9 @@ type Step =
   | { id: number; retry?: boolean; kind: 'tiles'; native: boolean; prompt: string; item: TileItem; source?: TileItem; tiles: string[] }
   | { id: number; retry?: boolean; kind: 'pairs'; pairs: { id: number; t: string; tr: string }[]; left: number[]; right: number[] }
   | { id: number; retry?: boolean; kind: 'scene'; lesson: string } // la scène est relue au moment de l'afficher (sceneFor)
-interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number> }
+  | { id: number; retry?: boolean; kind: 'say'; item: TileItem } // prononciation, non notée (src/components/Say.tsx)
+// speech : meilleure note de prononciation par carte « À toi de dire » (id de l'étape → sur 10)
+interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
 
 // La voix d'une phrase de la langue apprise, si elle a un fichier (phrase à étiquettes, ou un seul mot)
 const hasVoice = (it: TileItem) => canTile(it) || tileWords(it.t).length === 1
@@ -137,12 +142,18 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
     // Une scène qui n'est plus montrable (repassée à non relue) : sautée, la leçon continue
     // eslint-disable-next-line react/set-state-in-effect -- rare (scène retirée d'une leçon reprise), sauter tout de suite
     if (ex.kind === 'scene' && !sceneFor(course, ex.lesson)) setRun(r => advance(r, true, pool) as Run)
+    // Prononciation impossible ici (langue sans carte, pas de micro, refusé, quota, « je ne peux pas parler ») : sautée
+    // eslint-disable-next-line react/set-state-in-effect -- comme la scène : sauter tout de suite
+    if (ex.kind === 'say' && !canSpeak(learning, SPEECH_COURSES)) setRun(r => (runDone(advance(r, true, pool)) ? r : advance(r, true, pool) as Run))
   }, [ex, learning]) // eslint-disable-line react-hooks/exhaustive-deps
   if ((!lesson && !review) || !ex) return null
 
   const finish = (done: Run) => {
     clearRun(learning, saveId)
     const { good, total } = runScore(done)
+    // Prononciation : moyenne des meilleures notes des cartes faites (à part : ni réussite ni pièces)
+    const said = Object.values(done.speech ?? {})
+    const speech = said.length ? Math.round(said.reduce((a, b) => a + b, 0) / said.length) : undefined
     const before = state?.me?.coins ?? 0
     // Les pièces sur 10 (l'économie ne dépend pas du nombre d'exercices) : 20 au plus, leçon ou révision.
     // L'écran de fin affiche ce que le serveur a vraiment donné : l'anti-spam (20 s) peut faire 0.
@@ -152,13 +163,13 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
       setView(v => (v?.kind === 'end' && v.lessonId === id ? { ...v, coins } : v))
     }, fail)
     if (review) { // une révision : des pièces (et de l'xp), ni progression ni jeton
-      setView({ kind: 'end', good, total, lessonId: '', review: true })
+      setView({ kind: 'end', good, total, lessonId: '', review: true, speech })
       if (good > 0) pay('')
       return
     }
     if (!lesson) return
     const id = lesson.id
-    setView({ kind: 'end', good, total, lessonId: id })
+    setView({ kind: 'end', good, total, lessonId: id, speech })
     api.completeLesson(id, good, total).then(setProgress, fail).then(() => pay(id))
   }
   const next = (ok: boolean) => {
@@ -208,7 +219,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
   const label = ex.kind === 'new' ? t.newLabel
     : ex.kind === 'pairs' ? t.pairsLabel
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
-    : ex.kind === 'drill' ? t.transform : ex.kind === 'scene' ? '' : ex.reverse ? t.howSay : t.whatMeans
+    : ex.kind === 'drill' ? t.transform : ex.kind === 'scene' || ex.kind === 'say' ? '' : ex.reverse ? t.howSay : t.whatMeans
   const toggleMute = () => { setMuted(!muted); setMutedState(!muted) }
   const progress = run.pos / run.queue.length
   // La phrase de la langue apprise affichée en question (pour le bouton « écouter »)
@@ -239,9 +250,12 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
           transition={{ duration: .22, ease: 'easeOut' }}
         >
           {/* La scène a son badge « Scène » : pas de consigne au-dessus (place gagnée sur petit iPhone) */}
-          {ex.kind !== 'scene' && <p className={s.label}>{ex.retry && <span className={s.retryTag}><RotateCcw size={14} strokeWidth={3} aria-hidden /> {t.retryTag}</span>} {label}</p>}
+          {ex.kind !== 'scene' && ex.kind !== 'say' && <p className={s.label}>{ex.retry && <span className={s.retryTag}><RotateCcw size={14} strokeWidth={3} aria-hidden /> {t.retryTag}</span>} {label}</p>}
 
-          {ex.kind === 'scene' ? (scene && (
+          {ex.kind === 'say' ? (
+            <Say item={ex.item} learning={learning} onNext={() => next(true)}
+              onScore={n => setRun(r => ({ ...r, speech: { ...r.speech, [ex.id]: Math.max(n, r.speech?.[ex.id] ?? 0) } }))} />
+          ) : ex.kind === 'scene' ? (scene && (
             <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={muted} onNext={() => next(true)}
               labels={{ badge: t.sceneBadge, next: t.next, showText: t.sceneShowText, hideText: t.sceneHideText }} />
           )) : ex.kind === 'new' ? (
@@ -262,9 +276,9 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
             </div>
           )}
           {missed && !correction && <span className={s.tryAgain} role="status">{t.tryAgain}</span>}
-          {!missed && streak >= 2 && ex.kind !== 'new' && ex.kind !== 'scene' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
+          {!missed && streak >= 2 && ex.kind !== 'new' && ex.kind !== 'scene' && ex.kind !== 'say' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
 
-          {ex.kind === 'scene' ? null : ex.kind === 'new' ? (
+          {ex.kind === 'scene' || ex.kind === 'say' ? null : ex.kind === 'new' ? (
             <Button onClick={() => next(true)}>{t.next}</Button>
           ) : ex.kind === 'pairs' ? (
             // Une erreur de paire est permise ; au-delà, l'exercice revient à la fin
@@ -355,7 +369,7 @@ function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: 
 }
 
 // ---------------- Fin du quiz ----------------
-export function EndScreen({ good, total, lessonId, review = false, coins }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number }) {
+export function EndScreen({ good, total, lessonId, review = false, coins, speech }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number }) {
   const { t, passed, setView } = useApp()
   const { course } = useLesson()
   // Le verdict n'est connu qu'au retour du serveur (complete_lesson met à jour la progression)
@@ -395,6 +409,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins }: { go
         ) : (
           <span className={s.reward}><CoinIcon size={16} /> {t.coinsCapped}</span>
         )}
+        {speech !== undefined && <span className={s.reward}><Mic size={18} strokeWidth={2.5} aria-hidden /> {t.speechScore(speech)}</span>}
       </div>
       {settled && (
         <motion.p className={s.verdict} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>

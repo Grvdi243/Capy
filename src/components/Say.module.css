@@ -1,0 +1,53 @@
+/* La carte « À toi de dire » : même autocollant que la carte « Nouveau », badge tomate */
+.card {
+  position: relative; display: grid; gap: 8px; justify-items: center; padding: 28px 16px 18px;
+  border: var(--border); border-radius: var(--radius-l); background: var(--card); box-shadow: var(--shadow-lg);
+}
+.badge {
+  position: absolute; top: -14px; left: 16px; display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 10px; border: var(--border); border-radius: 99px; background: var(--tomato); color: var(--on-accent); font-weight: 800; font-size: .85rem;
+}
+.row { display: flex; align-items: center; gap: 10px; justify-content: center; }
+.target { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; color: var(--forest); text-align: center; overflow-wrap: anywhere; }
+.meaning { font-weight: 700; font-size: 1.1rem; color: var(--ink-soft); text-align: center; }
+
+.result { display: grid; gap: 6px; justify-items: center; width: 100%; padding-top: 10px; border-top: 2px dashed var(--ink-soft); }
+.verdict { font-weight: 800; font-size: 1.1rem; text-align: center; }
+.verdict b { display: inline-block; margin-right: 6px; padding: 0 8px; border: var(--border); border-radius: 99px; }
+.good { background: var(--mint); color: var(--forest); }
+.bad { background: var(--tomato-soft); color: var(--tomato-deep); }
+.words { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.words span { padding: 1px 8px; border: var(--border); border-radius: var(--radius-s); font-weight: 800; }
+.ok { background: var(--mint); color: var(--forest); }
+.ko { background: var(--tomato-soft); color: var(--tomato-deep); text-decoration: underline wavy var(--tomato); text-underline-offset: 3px; }
+.heard { font-size: .9rem; font-weight: 600; color: var(--ink-soft); text-align: center; }
+
+.msg { font-weight: 700; color: var(--tomato-deep); text-align: center; }
+.micZone { display: grid; justify-items: center; gap: 6px; }
+.mic {
+  display: grid; place-items: center; width: 76px; height: 76px; border: var(--border); border-radius: 50%;
+  background: var(--tomato); color: var(--on-accent); box-shadow: var(--shadow); cursor: pointer;
+  transition: transform .08s, box-shadow .08s;
+}
+.mic:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: none; }
+.mic:disabled { opacity: .7; cursor: default; }
+.recording { background: var(--forest); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.07); } }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hint { font-weight: 800; color: var(--ink-soft); text-align: center; }
+.approx { font-size: .85rem; font-weight: 600; color: var(--ink-soft); text-align: center; }
+.cant {
+  justify-self: center; padding: 4px 8px; border: 0; background: none; color: var(--ink-soft);
+  font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recording, .spin { animation: none; }
+}
+/* Écran bas (iPhone SE) : tout tient sans défiler */
+@media (max-height: 720px) {
+  .card { padding: 24px 14px 14px; gap: 6px; }
+  .target { font-size: 1.55rem; }
+  .mic { width: 64px; height: 64px; }
+}
