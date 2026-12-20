@@ -8,6 +8,25 @@ from pathlib import Path
 JEU = Path(__file__).resolve().parents[1] / "jeu"
 MOT = re.compile(r"\{prénom\}|P\.D\.|[^\W_]+")
 PRENOM = "{prénom}"
+# Ces entrées sont déclenchées par Godot, en dehors du graphe des répliques.
+ENTREES = {
+    "intro.annonce": "@route",
+    "pont.ilario.salut": "@ouvert",
+    "treille.merveille.accueil": "@marche",
+    "balcon.rocio.tu_as_vu": "@libre",
+    "beffroi.affiche.vieille": "@libre",
+    "marche.junior.pardon": "@indice",
+    "marche.junior.dessous": "@libre",
+    "marche.junior.bleue": "@libre",
+    "marche.junior.la_bas": "@libre",
+    "beffroi.ines.enveloppe": "@carnet",
+}
+FINS = set(ENTREES.values())
+EPREUVES = {
+    "pont.ilario.salut": ("pont.ilario.salut", "pont.ilario.montre_lettre"),
+    "treille.merveille.accueil": ("treille.merveille.accueil",),
+    "marche.junior.pardon": ("marche.junior.ton_nom", "marche.junior.besoin"),
+}
 
 
 def exiger(condition, message):
@@ -35,6 +54,17 @@ def texte(valeur):
     return isinstance(valeur, str) and valeur.strip() and "[À ÉCRIRE]" not in valeur
 
 
+def verifier_libelles(nom, donnees, cles, formats=None):
+    exiger(isinstance(donnees, dict), f"R8 · {nom} · rubrique incorrecte")
+    for cle in cles.split():
+        exiger(texte(donnees.get(cle)), f"R8 · {nom} · libellé absent · {cle}")
+    for cle, valeurs in (formats or {}).items():
+        try:
+            donnees[cle] % valeurs
+        except (ValueError, KeyError, TypeError) as erreur:
+            raise ValueError(f"R8 · {nom} · format invalide · {cle}") from erreur
+
+
 def verifier_voix(ident, ligne, dossier):
     if ligne["personnage"] == "joueur":
         exiger(not {"voix", "lent"} & ligne.keys(), f"R8 · {ident} · le joueur reste muet")
@@ -60,6 +90,9 @@ def verifier_langues(es, fr, dossier):
         exiger(isinstance(table, dict), f"R8 · rubrique incorrecte · {rubrique}")
         for cle, valeur in table.items():
             exiger(texte(valeur), f"R8 · {rubrique} · texte absent pour {cle}")
+    for rubrique in ("narration", "objets"):
+        collisions = es.keys() & fr.get(rubrique, {}).keys()
+        exiger(not collisions, f"R8 · identifiant ambigu entre réplique et {rubrique} · {sorted(collisions)}")
     ecart = es.keys() ^ fr.get("traductions", {}).keys()
     exiger(not ecart, f"R8 · traductions et répliques en désaccord · {sorted(ecart)}")
     for ident, ligne in es.items():
@@ -108,37 +141,71 @@ def verifier_indice(ident, indice, solution, choix, es, fr):
 
 def verifier_choix(ident, choix, es, fr, avis):
     types, tailles = set(), {}
+    libelles = set()
     for cle in choix:
         if cle in fr.get("objets", {}):
             types.add("action")
-            tailles[cle] = len(MOT.findall(fr["objets"][cle]))
+            libelle = fr["objets"][cle]
+            tailles[cle] = len(MOT.findall(libelle))
         else:
             exiger(cle in es and es[cle]["personnage"] == "joueur", f"R8 · {ident} · choix absent ou invalide · {cle}")
             types.add("action" if ".objet." in cle else "phrase")
+            libelle = es[cle]["texte"]
             tailles[cle] = len(es[cle]["mots"])
+        visible = " ".join(libelle.split())
+        exiger(visible not in libelles, f"R2 · {ident} · deux boutons identiques · {cle}")
+        libelles.add(visible)
     exiger(len(types) == 1, f"R2 · {ident} · mélange de phrases et d'actions")
     ecart = max(tailles.values()) - min(tailles.values())
     if ecart > 2:
         avis.add(f"R2 · {ident} · écart de {ecart} mots (maximum 2) · {tailles}")
 
 
+def accessibles(liens, depart):
+    """Suivre aussi les branches facultatives sans boucler sur les nouveaux essais."""
+    restants, vus = [depart], set()
+    while restants:
+        cle = restants.pop()
+        if cle not in vus:
+            vus.add(cle)
+            restants.extend(liens.get(cle, ()))
+    return vus
+
+
+def verifier_cachette(precedents, indices, es, fr):
+    # La description d'une barque ne s'affiche qu'après la fouille.
+    cle = "marche.junior.cache"
+    exiger(cle in es and cle in precedents, "R8 · indice de Junior absent")
+    phrases = (es[cle]["texte"], fr["traductions"][cle])
+    revelations = {normaliser(p) for phrase in phrases for p in re.split(r"[.?!…]", phrase) if p.strip()}
+    for mot, glose in es[cle]["mots"]:
+        if glose == "bleue":
+            revelations.update((normaliser(mot), normaliser(fr["gloses"][glose])))
+    for source in accessibles(precedents, "@indice"):
+        for indice in indices.get(source, ()):
+            for phrase in revelations:
+                exiger(f" {phrase} " not in f" {normaliser(indice)} ", f"R1 · {source} · cachette dévoilée")
+
+
 def verifier_graphe(graphe, es, fr, avis):
     narration = fr.get("narration", {})
     liens = {}
+    precedents, indices = {}, {}
     for ident, noeud in graphe.items():
-        exiger(ident in es or ident in narration or ident.startswith("@"),
+        exiger(ident == "@aides" if ident.startswith("@") else ident in es or ident in narration,
                f"R8 · texte absent pour le nœud {ident}")
         exiger(isinstance(noeud, dict), f"R8 · {ident} · nœud incorrect")
         choix = noeud.get("choix", {})
         exiger(isinstance(choix, dict), f"R8 · {ident} · choix incorrects")
+        exiger(not choix or ident in es, f"R8 · {ident} · seuls les dialogues affichent des choix")
         destinations = list(choix.values())
         if "suite" in noeud:
             destinations.append(noeud["suite"])
         exiger(destinations, f"R8 · {ident} · aucune sortie")
         for cible in destinations:
-            fins = {"@route", "@ouvert", "@libre", "@marche", "@indice", "@carnet"}
-            exiger(texte(cible) and (cible in graphe or cible in fins),
+            exiger(texte(cible) and (cible in graphe or cible in FINS),
                    f"R8 · {ident} · destination inconnue · {cible}")
+            precedents.setdefault(cible, []).append(ident)
         liens[ident] = destinations
         if choix:
             verifier_choix(ident, choix, es, fr, avis)
@@ -146,19 +213,24 @@ def verifier_graphe(graphe, es, fr, avis):
             exiger(texte(noeud["memoire"]) and isinstance(noeud.get("valeurs"), dict)
                    and noeud["valeurs"].keys() == choix.keys(),
                    f"R8 · {ident} · valeurs de mémoire incomplètes")
-        indices = []
+        indices[ident] = [narration[ident]] if ident in narration else []
         for champ, table in (("pensee", narration), ("consigne", fr.get("consignes", {}))):
             if champ in noeud:
                 cle = noeud[champ]
                 exiger(cle in table, f"R8 · {ident} · {champ} inconnue · {cle}")
-                indices.append(table[cle])
+                indices[ident].append(table[cle])
+    # Contrôler aussi les pensées vues avant d'arriver à la question par un choix.
+    for ident, noeud in graphe.items():
         if "solution" in noeud:
+            choix = noeud.get("choix", {})
             solution = noeud["solution"]
             exiger(solution in choix, f"R8 · {ident} · solution hors des choix · {solution}")
-            # Seule la narration avant ce choix peut donner la réponse. Fouiller révèle l'objet ensuite.
-            indices.extend(narration[cle] for cle in narration if cle == ident or graphe.get(cle, {}).get("suite") == ident)
-            for indice in indices:
-                verifier_indice(ident, indice, solution, choix, es, fr)
+            for source in accessibles(precedents, ident):
+                for indice in indices[source]:
+                    verifier_indice(ident, indice, solution, choix, es, fr)
+
+    if "@indice" in precedents:
+        verifier_cachette(precedents, indices, es, fr)
 
     # Une boucle de nouvel essai est permise si une des branches permet d'en sortir.
     sorties = {cible for liste in liens.values() for cible in liste if cible not in graphe}
@@ -166,6 +238,7 @@ def verifier_graphe(graphe, es, fr, avis):
         sorties.update(atteints)
     bloques = graphe.keys() - sorties
     exiger(not bloques, f"R8 · aucune fin accessible depuis {sorted(bloques)}")
+    return liens
 
 
 def graphe_essai(pont):
@@ -175,32 +248,87 @@ def graphe_essai(pont):
     return {pont["demande"]: question, pont["reprise"]: question, pont["accord"]: {"suite": "@ouvert"}}
 
 
-def verifier_prologue(graphe, recherche, es, fr):
+def verifier_carnet(carnet, es, fr):
+    verifier_libelles("carnet", carnet, "intro titre mystere indice continuer suivant retour fin jeu suite "
+                       "rouvrir exporter rejouer question confirmer annuler notice telechargement enregistre erreur",
+                       {"telechargement": ("nom",), "enregistre": ("chemin",)})
     # L'aide et les pages du carnet s'ouvrent en dehors du dialogue.
     expressions = {"saluer", "prenom", "repeter", "ralentir", "ou", "merci"}
     requis = {f"carnet.{nom}" for nom in expressions} | {"aide.joueur.repeter", "aide.joueur.ralentir"}
     exiger(requis <= es.keys(), f"R8 · expressions manquantes · {sorted(requis - es.keys())}")
     pages = {"carnet.ines", "carnet.cahiers", "carnet.pont", "carnet.fin"}
     exiger(pages <= fr["narration"].keys(), "R8 · carnet français incomplet")
+    entrees = carnet.get("tournures")
+    exiger(isinstance(entrees, list) and len(entrees) == len(expressions), "R8 · six tournures attendues")
+    vus, intro = set(), set()
+    for entree in entrees:
+        exiger(isinstance(entree, dict), "R8 · entrée du carnet incorrecte")
+        ident, lieu = entree.get("id"), entree.get("lieu")
+        exiger(ident in es and texte(es[ident].get("voix")), f"R8 · tournure sans voix · {ident}")
+        exiger(lieu in {"pont", "treille", "marche", "beffroi"} and texte(carnet.get("lieux", {}).get(lieu)),
+               f"R8 · lieu absent du carnet · {lieu}")
+        vus.add(ident)
+        if entree.get("intro"):
+            intro.add(ident)
+    exiger(vus == {f"carnet.{nom}" for nom in expressions}, "R8 · tournure absente ou répétée")
+    exiger(intro == {"carnet.repeter", "carnet.ralentir"}, "R8 · aides du carnet initial incomplètes")
+
+
+def verifier_prologue(graphe, liens, recherche, fr):
     points = recherche["descriptions"]
-    exiger(isinstance(points, dict) and recherche.get("solution") in points and texte(recherche.get("objet")),
-           "R8 · solution ou objet de la recherche absent")
-    exiger(len(set(points.values())) == 4 and len(points) == 4, "R8 · quatre descriptions de barque attendues")
+    exiger(isinstance(points, dict) and points.keys() == {"rouge", "jaune", "dehors", "bleue"},
+           "R8 · les quatre points de recherche doivent correspondre aux repères du hameau")
+    exiger(recherche.get("solution") == "bleue" and recherche.get("objet") == "cle",
+           "R8 · recherche en désaccord avec l'indice de Junior ou la porte du beffroi")
+    entrees = ENTREES.copy()
     for point, cle in points.items():
-        exiger(cle in graphe and cle in fr["narration"], f"R8 · description de la barque {point} absente")
+        exiger(cle == f"berge.{point}" and cle in fr["narration"],
+               f"R8 · description incorrecte pour la barque {point}")
+        entrees[cle] = "@libre"
+    visites = set()
+    for debut, fin in entrees.items():
+        exiger(debut in liens, f"R8 · entrée du jeu absente · {debut}")
+        trajet = accessibles(liens, debut)
+        exiger(trajet & FINS == {fin}, f"R8 · {debut} · sortie attendue {fin}, reçu {sorted(trajet & FINS)}")
+        visites.update(trajet)
+    ignores = liens.keys() - visites
+    exiger(not ignores, f"R8 · répliques inaccessibles · {sorted(ignores)}")
+    # En retirant seulement la bonne réponse, aucune branche ne doit encore débloquer le lieu.
+    for debut, questions in EPREUVES.items():
+        for ident in questions:
+            noeud = graphe.get(ident, {})
+            exiger("solution" in noeud, f"R8 · solution obligatoire absente · {ident}")
+            erreurs = [suite for choix, suite in noeud["choix"].items() if choix != noeud["solution"]]
+            if "suite" in noeud:
+                erreurs.append(noeud["suite"])
+            sans_solution = liens | {ident: erreurs}
+            exiger(ENTREES[debut] not in accessibles(sans_solution, debut),
+                   f"R8 · passage possible sans résoudre la question · {ident}")
 
 
 def verifier(jeu=JEU):
     avis = set()
     contenu = jeu / "contenu/es"
+    interface = lire(contenu / "fr/interface.json")
+    verifier_libelles("interface", interface, "jeu chargement prologue prenom confidentialite entree reprendre "
+                      "examiner lire ouvrir tirer marcher tactile parler toucher clavier")
+    parole = lire(contenu / "fr/parole.json")
+    verifier_libelles("parole", parole, "reecouter ralentir lire mot glose traduire suite",
+                      {"glose": ("mot", "sens")})
+    exiger(texte(parole.get("manque")) or parole.get("manque") == "[À ÉCRIRE]",
+           "R8 · marqueur de texte provisoire absent")
     for nom in ("essai", "prologue"):
         es = lire(contenu / f"{nom}.json")
         fr = lire(contenu / "fr" / f"{nom}.json")
         verifier_langues(es, fr, jeu / "audio/voix/es")
         graphe = graphe_essai(lire(jeu / "pont.json")) if nom == "essai" else lire(jeu / "recit.json")
-        verifier_graphe(graphe, es, fr, avis)
-        if nom == "prologue":
-            verifier_prologue(graphe, lire(jeu / "recherche.json"), es, fr)
+        liens = verifier_graphe(graphe, es, fr, avis)
+        if nom == "essai":
+            verifier_libelles("essai", fr.get("interface", {}), "parler reecouter mesure chargement marche",
+                              {"mesure": (1,), "chargement": (1.0,), "marche": (1.0, 1.0)})
+        else:
+            verifier_prologue(graphe, liens, lire(jeu / "recherche.json"), fr)
+            verifier_carnet(lire(contenu / "fr/carnet.json"), es, fr)
         sons = sum(2 for ligne in es.values() if ligne["personnage"] != "joueur")
         print(f"{nom} · {len(es)} textes et traductions · {sons} voix · {len(graphe)} nœuds")
     for message in sorted(avis):

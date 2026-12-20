@@ -18,6 +18,6 @@ Pour découvrir le jeu sans connaître les réponses, commencer par [la fiche d�
 
 Les tests automatisés sont silencieux. Le jeu lancé normalement et la vidéo conservent leurs sons.
 
-Les 31 tests Godot passent. Le contrôle strict du contenu signale un écart à R2. Les 80 captures de contrôle ont les dimensions attendues et ne sont pas noires. L’import et le lancement ont été vérifiés avec Godot 4.8.
+Les 31 tests Godot et les 20 tests du vérificateur de contenu passent. Le contrôle strict du contenu signale un écart à R2. Les 80 captures de contrôle ont les dimensions attendues et ne sont pas noires. L’import et le lancement ont été vérifiés avec Godot 4.8.
 
 Le partage de l’export privé sur le Wi-Fi et l’envoi de trois répliques à ElevenLabs avec consommation de crédits ont été refusés par l’approbation automatique. Le jeu reste local. Les voix de travail ont été produites hors ligne. Aucune publication ni dépense effectuée.

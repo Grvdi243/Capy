@@ -62,7 +62,7 @@ v2/
 
 - Ouvrir `jeu/project.godot` et lancer `essai.tscn`. Le rendu natif est Mobile. Le profil Web utilise Compatibility sans threads. La barrière et les trois repères viennent de `monde/essai.blend`. Le script `monde/exporter.py` exporte la scène Blender ouverte.
 - Le mannequin de test est celui de Quaternius, sous licence CC0. Les six animations (repos, marche, sprint, portage, passage à la position assise et repos assis) sont extraites du fichier Godot de Universal Animation Library Standard 1.0 par `python outils/mannequin.py`. Le modèle prêt à jouer est dans `jeu/mannequin.glb`. La licence est dans `monde/LICENCE-Quaternius.txt`.
-- `python outils/tests.py` lance les tests gdUnit4 dans une copie temporaire. La révision testée est téléchargée au premier lancement. `python outils/captures.py` ouvre deux fenêtres successives et refait la planche avec Pillow. Les images individuelles restent dans `dist/captures/`.
+- `python outils/tests.py` contrôle les fichiers du jeu et teste le vérificateur sur des copies en mémoire, puis lance gdUnit4 dans une copie temporaire. La révision testée est téléchargée au premier lancement. `python outils/captures.py` ouvre deux fenêtres successives et refait la planche avec Pillow. Les images individuelles restent dans `dist/captures/`.
 - Exporter le profil Web vers `jeu/export/index.html`, puis lancer `python outils/servir.py 127.0.0.1/32` pour le PC. Le serveur lit l'export au démarrage. Le relancer après tout nouvel export. Pour l'essai Wi-Fi, attendre l'accord de Glady. Le lien privé expire après 24 h et ne doit pas entrer dans Git.
 
 ### Socle jouable
@@ -74,7 +74,7 @@ v2/
 ### Script en relecture
 
 - La source d’auteur du prologue est `docs/PROLOGUE-SCRIPT.md`. Les fichiers français et espagnols de `jeu/contenu/es/` en donnent une version de travail. `jeu/recit.json` décrit les embranchements et `jeu/recherche.json` les quatre points examinables. Le joueur reste muet. Les prises normales et lentes des habitants sont provisoires et générées hors ligne avec `outils/voix_locales.py`.
-- `python outils/verifier_contenu.py` vérifie les textes, les gloses, les deux pistes de chaque voix, les choix, les indices et les sorties. Ajouter `--strict` avant validation. La différence de longueur entre deux objets au pont reste à arbitrer par les auteurs.
+- `python outils/verifier_contenu.py` vérifie les textes, les gloses, les deux pistes de chaque voix, les choix, les indices, les libellés de l’interface et le carnet. Quand Godot reçoit une nouvelle entrée de dialogue ou une épreuve obligatoire, garder `ENTREES` et `EPREUVES` synchronisés avec les déclencheurs. Le contrôle vérifie les sorties possibles, y compris les détours qui éviteraient la bonne réponse. Ajouter `--strict` avant validation. La différence de longueur entre deux objets au pont reste à arbitrer par les auteurs.
 
 ### Prologue de travail et revue groupée
 
