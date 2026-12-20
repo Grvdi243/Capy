@@ -1,0 +1,88 @@
+// La note de prononciation (js/speech.js) : ce que Scribe a entendu face à la phrase attendue
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { scoreSpeech, phonetic, SPEECH_COURSES } from "../js/speech.js";
+
+const oks = r => r.words.map(w => w.ok);
+
+test("les deux langues ont la carte", () => {
+  assert.deepEqual(SPEECH_COURSES, ["espagnol", "lingala"]);
+});
+
+test("espagnol : exact = 10, ponctuation et majuscules ignorées", () => {
+  const r = scoreSpeech("espagnol", "¿Qué tal?", "Qué tal");
+  assert.equal(r.score, 10);
+  assert.deepEqual(r.words, [{ w: "Qué", ok: true }, { w: "tal", ok: true }]);
+});
+
+test("espagnol : accents ignorés, mais pas le ñ", () => {
+  assert.equal(scoreSpeech("espagnol", "No es dificil.", "No es difícil").score, 10);
+  assert.deepEqual(oks(scoreSpeech("espagnol", "Tengo un ano", "Tengo un año")), [true, true, false]);
+});
+
+test("espagnol : une lettre de travers est une vraie faute", () => {
+  assert.deepEqual(oks(scoreSpeech("espagnol", "Tengo un pero", "Tengo un perro")), [true, true, false]);
+  assert.equal(scoreSpeech("espagnol", "Tengo un pero", "Tengo un perro").score, 7);
+});
+
+test("espagnol : un mot coupé en deux par Scribe reste juste", () => {
+  assert.equal(scoreSpeech("espagnol", "¿A dónde vas?", "¿Adónde vas?").score, 10);
+});
+
+test("espagnol : mots en trop sans pénalité, ordre respecté", () => {
+  assert.equal(scoreSpeech("espagnol", "Eh, bueno, deme dos.", "Bueno, deme dos.").score, 10);
+  // « dos deme » : un seul des deux peut rester dans l'ordre
+  assert.equal(scoreSpeech("espagnol", "Bueno, dos deme.", "Bueno, deme dos.").score, 7);
+});
+
+test("une variante acceptée (alt) : la meilleure note gagne", () => {
+  assert.equal(scoreSpeech("espagnol", "Estoy bien", "Estoy muy bien", ["Estoy bien"]).score, 10);
+  // les mots montrés restent ceux de la phrase attendue la mieux notée
+  assert.deepEqual(scoreSpeech("espagnol", "Estoy bien", "Estoy muy bien", ["Estoy bien"]).words.map(w => w.w), ["Estoy", "bien"]);
+});
+
+test("rien entendu : 0, tout en rouge", () => {
+  const r = scoreSpeech("espagnol", "", "Qué tal");
+  assert.equal(r.score, 0);
+  assert.deepEqual(oks(r), [false, false]);
+});
+
+test("lingala : normalisation phonétique", () => {
+  assert.equal(phonetic("Uzali"), phonetic("Ozali"));
+  assert.equal(phonetic("Hallo"), "alo");
+  assert.equal(phonetic("Mbɔ́tɛ"), phonetic("Mbote"));
+  assert.equal(phonetic("Ndenge"), phonetic("Ndege"));
+  assert.equal(phonetic("mayi"), phonetic("may"));
+});
+
+test("lingala : les confusions de Scribe sur une phrase bien dite passent", () => {
+  assert.equal(scoreSpeech("lingala", "Uzali wapi?", "Ozali wapi ?").score, 10);
+  assert.equal(scoreSpeech("lingala", "Matondo, nazali na libonza mpona yo.", "Matondo, nazali na libonza mpo na yo").score, 10);
+  assert.equal(scoreSpeech("lingala", "Bazaliwa.", "Bazali awa").score, 10); // élision
+  assert.equal(scoreSpeech("lingala", "Pesangaymay.", "Pesa ngai mayi").score, 10); // mots collés
+  // Erreur de Scribe sur un mot court : le début du mot ne pardonne pas (prix à payer, voir ci-dessous)
+  assert.deepEqual(oks(scoreSpeech("lingala", "Hallo, Boni.", "Talo boni ?")), [false, true]);
+});
+
+test("lingala : une autre phrase ne passe pas", () => {
+  assert.ok(scoreSpeech("lingala", "Nalingi kolia", "Ozali wapi ?").score <= 3);
+  assert.equal(scoreSpeech("lingala", "", "Ozali wapi ?").score, 0);
+});
+
+test("lingala : le préfixe compte (c'est la grammaire de la leçon)", () => {
+  assert.deepEqual(oks(scoreSpeech("lingala", "Azali malamu", "Nazali malamu")), [false, true]);
+  assert.deepEqual(oks(scoreSpeech("lingala", "Nazali malamu", "Azali malamu")), [false, true]);
+  assert.deepEqual(oks(scoreSpeech("lingala", "Ozali malamu ?", "Tozali malamu")), [false, true]);
+  assert.deepEqual(oks(scoreSpeech("lingala", "Nazali awa", "Bazali awa")), [false, true]);
+});
+
+test("lingala : une lettre finale avalée passe sur un mot long", () => {
+  assert.equal(scoreSpeech("lingala", "Kende malam.", "Kende malamu").score, 10);
+});
+
+test("lingala : un mot oublié est rouge", () => {
+  const r = scoreSpeech("lingala", "Nazali na libonza", "Nazali na libonza mpo na yo");
+  assert.deepEqual(oks(r).slice(0, 3), [true, true, true]);
+  assert.equal(r.words[3].ok, false); // mpo
+  assert.ok(r.score <= 6);
+});
