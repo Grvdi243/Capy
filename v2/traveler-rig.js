@@ -9,7 +9,8 @@ const files=new Map()
 const carriers=new Map([
  ['neo',{side:'L',grip:.052,reach:.68,bottleDepth:-.14}],
  ['iris',{side:'R',grip:.048,reach:.92,bottleDepth:-.085}],
- ['yara',{side:'R',grip:.05,reach:.85,bottleDepth:-.09}]
+ ['yara',{side:'R',grip:.05,reach:.85,bottleDepth:-.09}],
+ ['malo',{side:'R',grip:.053,reach:1.15,bottleDepth:-.09}]
 ])
 const gestures=['idle','walk','run','talk','wave']
 

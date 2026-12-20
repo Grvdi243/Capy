@@ -108,6 +108,7 @@ def _pose(armature, clip, f, traveler):
     t = tau * f / CLIPS[clip]
     iris=traveler=='iris'
     yara=traveler=='yara'
+    malo=traveler=='malo'
 
     def rotate(name, x=0., y=0., z=0.):
         basis = bones[name].matrix_local.to_quaternion()
@@ -120,6 +121,10 @@ def _pose(armature, clip, f, traveler):
         pose[name].keyframe_insert("location", frame=f)
 
     s, c = sin(t), cos(t)
+    if malo:
+        # La tige pivote dans la broche. Le feutre suit la tête sans flexion.
+        pitch={'run':.24,'walk':.13,'wave':.07}.get(clip,.047)
+        rotate('feather',pitch*(sin(2*t)-.55*(1-c)),pitch*.45*s,pitch*.36*sin(3*t))
     if yara:
         # Le bord du tissu traîne derrière la foulée, les deux mèches
         # répondent avec un léger décalage. Le cadran pivote sur sa bélière.
@@ -134,7 +139,7 @@ def _pose(armature, clip, f, traveler):
     if clip in ('idle','talk','wave'):
         # Fermeture rapide, réouverture plus lente, cinq images à 24 i/s.
         if clip=='idle':
-            peaks=(38,98) if iris else (24,110) if yara else (28,116)
+            peaks={'iris':(38,98),'yara':(24,110),'malo':(32,106)}.get(traveler,(28,116))
         else:
             peaks=(16,) if clip=='talk' else (34,)
         blink=max(_smooth(1-abs(f-p)/(2 if f<p else 4)) for p in peaks)
@@ -150,10 +155,11 @@ def _pose(armature, clip, f, traveler):
         rotate("head", -.1 if running else -.035, -.025*s, .055*c)
         for side, sign in ((".L", 1), (".R", -1)):
             _leg(bones, side, t if sign == 1 else t+pi, running, drop, rotate)
-            if (iris or yara) and side=='.L':
+            if (iris or yara or malo) and side=='.L':
                 # La main accompagne la bandoulière au-dessus de la besace.
                 # Compenser l'inclinaison du buste et amortir le pas au coude.
-                rotate("upper_arm.L", -.61+.027*c, (.40 if yara else .29)-.026*s)
+                pull={'iris':.29,'yara':.40,'malo':.34}[traveler]
+                rotate("upper_arm.L", -.61+.027*c, pull-.026*s)
                 rotate("forearm.L", .56-.045*c, -.14)
                 rotate("hand.L", .14, -.04, -.12)
                 continue
@@ -173,13 +179,17 @@ def _pose(armature, clip, f, traveler):
         rotate("head", .045*s, (.095 if iris else -.09)*salute)
         rotate("shoulder.L", 0, -.12*salute)
         swing=sin(4*t if iris else 3*t)
-        rotate("upper_arm.L", -.19*salute, (-1.32 if iris else -1.18)*salute)
-        rotate("forearm.L", -.16*salute, -(1.65+.24*swing)*salute)
+        # Sous le large bord du chapeau, Malo avance légèrement le poignet.
+        lift={'iris':1.32,'malo':1.06}.get(traveler,1.18)
+        rotate("upper_arm.L", (-.29 if malo else -.19)*salute, -lift*salute)
+        rotate("forearm.L", -.16*salute, -((1.51 if malo else 1.65)+.24*swing)*salute)
         rotate("hand.L", -.24*salute, (.28*swing-.46)*salute)
     else:
         # Deux respirations et un regard latéral. Les semelles restent posées.
         breath=sin(2*t+(.54 if iris else .11)*sin(t))
-        if yara:
+        if malo:
+            glance=-_smooth((f-43)/14)*_smooth((99-f)/23)
+        elif yara:
             glance=_smooth((f-37)/16)*_smooth((97-f)/24)
         elif iris:
             glance=-_smooth((f-53)/18)*_smooth((104-f)/16)
@@ -237,6 +247,8 @@ def rig(objects, points, traveler):
     parents=PARENT.copy()
     if traveler=='yara':
         parents.update({'cape':'spine','compass':'spine','braid.L':'head','braid.R':'head'})
+    if traveler=='malo':
+        parents['feather']='head'
     for name in ("hips", *parents):
         bone = data.edit_bones.new(name)
         bone.head, bone.tail = points[name]
