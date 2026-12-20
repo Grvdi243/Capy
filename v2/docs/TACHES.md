@@ -50,7 +50,7 @@
 **À faire :**
 1. **Personnage et caméra** définitifs dans leur comportement (pas dans leur apparence) : marcher, courir, caméra fluide qui ne passe pas à travers les murs.
 2. **Interaction** : un indice discret quand on peut parler à quelqu'un ou examiner un objet.
-3. **Système de dialogue piloté par les données** (`jeu/contenu/es/*.json`), selon la règle R8 : répliques à identifiant, choix de répliques **et** choix d'actions (montrer un objet, aller quelque part), branches selon l'identifiant choisi, mémoire des **choix volontaires** (R3).
+3. **Système de dialogue piloté par les données** (`jeu/contenu/es/*.json` pour l'espagnol, `jeu/contenu/es/fr/*.json` pour les traductions et les gloses en français), selon la règle R8 et les 6 points figés d'`AGENTS.md` : répliques à identifiant, choix de répliques **et** choix d'actions (montrer un objet, aller quelque part), branches selon l'identifiant choisi, mémoire des **choix volontaires** (R3).
 4. **Échelle d'aide** (R4), sur chaque réplique : ① réécouter ② afficher le texte espagnol ③ toucher un mot pour voir sa glose ④ traduire en français. Le jeu retient localement, par identifiant de réplique, la marche la plus haute utilisée. **Jamais** le texte saisi.
 5. **Recherche d'objets dans le monde** : des points examinables (`pt-…`), dont un seul contient l'objet. Fouiller au mauvais endroit ne donne aucun message d'échec, seulement une description neutre.
 6. **Sauvegarde locale** : la progression reprend où on l'a laissée.

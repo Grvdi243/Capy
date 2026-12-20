@@ -28,14 +28,23 @@ La langue joue le rôle des objets dans un jeu d'aventure classique. Il n'y a pa
 
 | # | Règle | Ce que ça veut dire concrètement |
 |---|---|---|
-| R1 | **Comprendre = avancer** | La bonne action dépend de ce qui vient d'être dit dans la langue apprise. Une consigne en français ne donne jamais la réponse. |
+| R1 | **Comprendre = avancer** | La bonne action dépend de ce qui vient d'être dit dans la langue apprise. Une consigne dans la langue du joueur ne donne jamais la réponse. |
 | R2 | **Les mauvais choix se ressemblent** | Même structure, même longueur, même champ de sens. Seul le sens les départage. Repérer un mot ne suffit pas. |
 | R3 | **Une erreur n'est jamais punie** | Ni pièce retirée, ni habitant vexé, ni porte fermée. L'habitant reformule, montre du doigt ou fait un geste, et on réessaie. Seuls les **choix volontaires** (refuser, mentir, promettre) ont des conséquences. |
-| R4 | **L'échelle d'aide** | Dans cet ordre : ① réécouter ② lire le texte dans la langue apprise ③ toucher un mot pour voir son sens ④ traduire la phrase en français. Chaque marche est gratuite et personne n'est jamais bloqué. Le jeu retient localement la marche la plus haute utilisée par réplique : c'est la mesure du niveau, sans examen. |
+| R4 | **L'échelle d'aide** | Dans cet ordre : ① faire répéter ② faire ralentir (*proposition en attente de validation par Glady* : ces deux marches seraient des phrases que le joueur dit lui-même, dans la langue apprise, par exemple « ¿Puede repetir? » et « Más despacio, por favor ») ③ lire le texte dans la langue apprise ④ toucher un mot pour voir son sens ⑤ traduire la phrase dans la langue du joueur. Chaque marche est gratuite et personne n'est jamais bloqué. Le jeu retient localement la marche la plus haute utilisée par réplique : c'est la mesure du niveau, sans examen. |
 | R5 | **Le monde guide, pas le menu** | Pas de quiz dans un menu, pas de flèche de quête permanente. Les habitants, les enseignes et la géographie orientent le joueur. |
 | R6 | **Chaque tournure revient** | Une tournure apprise revient au moins 3 fois, dans des lieux différents : entendue, utilisée, retrouvée. C'est la révision espacée, cachée dans l'histoire. |
 | R7 | **Tout le texte est écrit à l'avance** | Aucune réplique n'est générée par une IA pendant le jeu. Tout est écrit, relu et doublé avant d'entrer dans le jeu. |
 | R8 | **Le jeu est indépendant de la langue** | Les décisions de jeu passent par des **identifiants** de répliques, jamais par les mots affichés. Ajouter une langue, c'est ajouter des fichiers de contenu, sans toucher au code. |
+
+### Plusieurs langues à apprendre (décidé le 20/12/2026)
+
+Le jeu proposera plusieurs langues à apprendre (espagnol d'abord, puis d'autres, dont le lingala) et, plus tard, plusieurs langues d'interface (français d'abord).
+
+- **Une langue apprise de plus, c'est une adaptation, pas une traduction.** Le **squelette** est commun : scènes, lieux, objets, choix qui débloquent, mémoire des habitants. Chaque langue apprise a **son propre script**, qui peut adapter les détails liés à la langue (jeux de mots, salutations, proverbe du beffroi, prénoms, faux amis). L'histoire et ses émotions restent les mêmes.
+- **Trois sortes de fichiers, toujours séparés** : la logique (le squelette), le texte de la langue apprise (`contenu/<langue>/`), le texte dans la langue du joueur (traductions, gloses, voix intérieure, interface : `contenu/<langue>/<langue du joueur>/`).
+- **Chaque langue apprise est relue par un locuteur natif** avant d'entrer dans le jeu. C'est le vrai coût d'une nouvelle langue.
+- Repoussé à l'arrivée de la deuxième langue (ne pas le construire avant) : les variantes d'épreuves, le genre grammatical du joueur, les prénoms qui changent selon la langue, l'écriture de droite à gauche.
 
 Les répliques espagnoles s'écrivent en espagnol d'Amérique latine (« ustedes », pas de « vosotros »).
 

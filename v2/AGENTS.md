@@ -55,9 +55,18 @@ v2/
 
 ## Contenu et langues (règle R8)
 
-- Chaque réplique a un **identifiant stable** (par ex. `pont.ilario.qui_es_tu`). Le code ne manipule que des identifiants, **jamais du texte en dur**.
-- Une réplique contient : le texte dans la langue apprise, la traduction en français, des gloses mot à mot (facultatives), le personnage qui parle, le fichier de voix.
-- Les choix du joueur sont des répliques eux aussi. La bonne réponse se définit par identifiant, dans les données de la scène.
+Le jeu aura plusieurs langues à apprendre (voir `JEU.md` §4, « Plusieurs langues à apprendre »). Six points sont **figés dès maintenant** :
+
+1. **Des identifiants stables, qui décrivent un sens en français neutre** (`marche.joueur.ou_cle`, jamais `donde_llave`). La logique ne lit que des identifiants, des marqueurs « bon choix » et des clés de mémoire, **jamais du texte**.
+2. **Des fichiers séparés.** Le texte de la langue apprise va dans `jeu/contenu/<langue>/` (par ex. `es/prologue.json`). Le texte dans la langue du joueur (traduction, gloses, voix intérieure, interface) va dans `jeu/contenu/<langue>/<langue du joueur>/` (par ex. `es/fr/prologue.json`).
+3. **Un découpage en mots explicite** pour chaque réplique : une liste de mots, chacun avec sa clé de glose. Ne jamais découper sur les espaces : « muéstramela » et « del » le cassent déjà en espagnol.
+4. **Le prénom du joueur est un jeton** (`{prénom}`), remplacé à l'affichage. Ne jamais construire une phrase en collant des morceaux.
+5. **Les fichiers de voix sont nommés par identifiant et par vitesse** : `audio/voix/<langue>/<id>.normal.ogg` et `<id>.lent.ogg`.
+6. **Un contrôle automatique** vérifie que chaque identifiant utilisé par la logique existe dans les fichiers de langue, avec sa voix et sa traduction.
+
+**Ne construis pas encore** : des variantes d'épreuves selon la langue, le genre grammatical du joueur, des prénoms qui changent selon la langue, l'écriture de droite à gauche. Ces besoins seront conçus à l'arrivée de la deuxième langue, à partir d'un cas réel.
+
+Les choix du joueur sont des répliques eux aussi. La bonne réponse se définit par identifiant, dans les données de la scène.
 - **Tu ne rédiges pas les dialogues.** Claude les écrit et Glady les valide. Si un texte manque, mets un texte provisoire marqué `[À ÉCRIRE]` et signale-le dans ton rapport.
 
 ## Vérification : une tâche n'est terminée que si…
