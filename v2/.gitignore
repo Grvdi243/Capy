@@ -1,5 +1,20 @@
-# Sources de travail locales. Suivre les scripts et les GLB allégés.
+# Ancienne V2 (archive) : sources lourdes restées locales
+archive/Desgin/glb-bruts/
+archive/Desgin/textures/brut/
 Desgin/glb-bruts/
-*.blend
-*.blend[0-9]*
 Desgin/textures/brut/
+dist/
+*.blend1
+*.blend[2-9]
+
+# Les .blend sont versionnés seulement dans monde/ (source du décor)
+*.blend
+!monde/*.blend
+
+# Godot
+jeu/.godot/
+jeu/export/
+
+# Vidéos de revue (lourdes) : garder seulement les images
+revues/*.avi
+revues/*.mp4
