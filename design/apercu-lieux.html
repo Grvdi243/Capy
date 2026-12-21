@@ -124,6 +124,18 @@
       if (q.has('amenager')) a.setEditing(true)
       window.scenes[species] = withUrgency(a, species)
     }
+    // Le cadre agrandi (mode « s'occuper ») : caméra rapprochée, plus de hauteur.
+    // &inconnu=1 : c'est l'animal de l'autre (Espionner), avec ses jouets à lancer
+    const big = q.get('grand')
+    if (big) {
+      const stranger = q.has('inconnu')
+      const a = createAnimal(box(`${big} agrandi`, 'big'), { species: big, nightAt, shiftUp: -0.07, zoom: 1.35, stranger, toys: stranger ? FETCH[big] : [], onStroke: urgence ? () => {} : undefined })
+      a.setMood({ hunger: 90, love: 90 })
+      // &maison=chien-niche-rouge : une déco posée à sa place (console : scenes.big.nap() pour qu'il aille y dormir)
+      if (q.get('maison')) a.setDecor(q.get('maison').split(',').map(id => ({ id })))
+      if (q.has('amenager')) a.setEditing(true)
+      window.scenes.big = withUrgency(a, big)
+    }
     if (visit) {
       const controls = document.createElement('div')
       controls.className = 'chaos'
@@ -132,7 +144,9 @@
       document.querySelector('header').append(controls)
       const change = level => {
         for (const [species, scene] of Object.entries(window.scenes)) {
-          scene.setMess(level ? { level, item: q.has('achats') ? species+'-'+demo[species][0][0] : null } : null)
+          const item = species === 'big' ? q.get('maison')?.split(',')[0]
+            : q.has('achats') ? species+'-'+demo[species][0][0] : null
+          scene.setMess(level ? { level, item: item ?? null } : null)
         }
         for (const [i, button] of Array.from(controls.children).entries()) {
           button.setAttribute('aria-pressed', String(i === level))
@@ -145,18 +159,6 @@
         controls.append(button)
       }
       change([1, 2, 3].includes(Number(q.get('bazar'))) ? Number(q.get('bazar')) : 0)
-    }
-    // Le cadre agrandi (mode « s'occuper ») : caméra rapprochée, plus de hauteur.
-    // &inconnu=1 : c'est l'animal de l'autre (Espionner), avec ses jouets à lancer
-    const big = q.get('grand')
-    if (big) {
-      const stranger = q.has('inconnu')
-      const a = createAnimal(box(`${big} agrandi`, 'big'), { species: big, nightAt, shiftUp: -0.07, zoom: 1.35, stranger, toys: stranger ? FETCH[big] : [], onStroke: urgence ? () => {} : undefined })
-      a.setMood({ hunger: 90, love: 90 })
-      // &maison=chien-niche-rouge : une déco posée à sa place (console : scenes.big.nap() pour qu'il aille y dormir)
-      if (q.get('maison')) a.setDecor(q.get('maison').split(',').map(id => ({ id })))
-      if (q.has('amenager')) a.setEditing(true)
-      window.scenes.big = withUrgency(a, big)
     }
     if (!visit) {
       const [mine, theirs] = (new URLSearchParams(location.search).get('duel') ?? 'chat,capybara').split(',')

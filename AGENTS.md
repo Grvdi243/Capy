@@ -41,6 +41,8 @@ Avec Blender 4.5, `blender -b --factory-startup --python-exit-code 1 -P tools/ba
 
 Vérifier `/Capy/design/apercu-lieux.html?visite=1&bazar=1&achats=1` avec Vite, les trois niveaux puis Ranger, aussi sans achats et avec `&nuit=1`. Les contrôles de cette page ne débitent rien. Voir `tests/bazar.test.mjs`, `tests/chaos.test.mjs` et `docs/superpowers/specs/2026-12-21-bazar-design.md`.
 
+Pour interrompre une sieste, ouvrir l’aperçu avec `?visite=1&grand=chat&maison=chat-arbre-a-chat` ou `?visite=1&grand=chien&maison=chien-niche-rouge`. Lancer `scenes.big.nap()` dans la console, attendre que le compagnon se couche, déclencher un Bazar puis ranger. Vérifier qu’il se retrouve au sol devant le couchage.
+
 ## Village en préparation
 
 Les six bâtiments et la fontaine du prototype sont dans design/village.blend (Blender 4.5). Le navigateur charge design/village.glb, avec un maillage par lieu et les couleurs de sommets. Depuis la racine, `blender -b --factory-startup --python-exit-code 1 -P tools/village_blender.py` régénère les deux fichiers et remplace les retouches manuelles. Conserver les noms des objets, la façade vers +Z après export et les origines au sol. Vérifier les sept arrivées depuis le plan. Les jets et les pavés sont créés par Three.js, les ondulations respectent le mouvement réduit.
