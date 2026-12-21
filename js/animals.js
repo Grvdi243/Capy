@@ -12,8 +12,7 @@
 //  rotateSelected le tourne d'un huitième de tour. Chaque pose est envoyée par onMove(id, x, z, rot).
 //  Vue agrandie (zoom > 1) et Aménager : un doigt à côté de l'animal et des objets fait glisser la
 //  pièce, deux doigts (ou la molette) rapprochent / reculent la caméra.
-//  Option roam : il se promène parfois au fond, puis revient ; onAway(true/false)
-//  prévient l'écran, qui propose alors de l'appeler (call : il revient tout de suite).
+//  Option roam : onAway distingue la promenade (away) du rappel hors champ (canCall).
 //  Jouets : seulement ceux qu'on possède (achetés à la boutique, js/catalog.js), au plus 4.
 //  Le modèle est articulé en code (js/rig.js) : il bouge ses pattes en marchant, s'assoit,
 //  se couche (aussi quand on le caresse longtemps), dort en boule, tourne la tête, remue la queue.
@@ -41,7 +40,7 @@ import { CATALOG, DECOR_SPOTS, DECOR_AREA, decorPosition } from "./catalog.js";
 import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.js";
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
-import { rigAnimal, ROLL } from "./rig.js";
+import { petInFrame, rigAnimal, ROLL } from "./rig.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
@@ -143,7 +142,7 @@ function mudMap() {
  * @param {HTMLElement} container
  * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
  *           decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
- *           roam?: boolean | "manual", onAway?: (away: boolean) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean }} [options]
+ *           roam?: boolean | "manual", onAway?: (state: {away: boolean, canCall: boolean}) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean }} [options]
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
  * memory : clé de sa mémoire (MEMORY) : il reprend ce qu'il faisait dans le cadre précédent.
  */
@@ -225,7 +224,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     decor = [];
     habitat = hab;
     shownSpecies = sp;
-    setAway(false);
+    away = false;
     hungryOnReturn = false;
     world.add(habitat);
     lightRoom(nightAt());
@@ -595,7 +594,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let moodEmoteAt = 4;    // prochaine bulle d'humeur (faim, tristesse, joie)
   let heartAt = 0;        // prochain cœur pendant une caresse
   let pile = null;        // portion posée par terre : { obj, t0, y0 }
-  let away = false;       // rappel possible dès le départ et pendant la pause au fond
+  let away = false;       // en promenade, même si on le voit encore
+  let reported = { away: false, canCall: false };
   let hungryOnReturn = false; // on l'a nourri pendant son absence : il mange en arrivant
   let energy = 0.7;       // 0 épuisé → 1 plein d'énergie : remonte en dormant, baisse en jouant (js/behavior.js)
   // Instantané du cadre précédent, lu tout de suite (en dev, React monte, démonte et remonte :
@@ -618,7 +618,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   function urgentAct(t) {
     if (pinned()) { // en haut du rideau (il y était déjà quand on arrive : même revenu de promenade)
       pet.visible = shadow.visible = true;
-      setAway(false);
+      away = false;
       pet.position.set(perch.x, perch.y, perch.z);
       return { kind: "cling", urgent: true, until: t + 4, start: t };
     }
@@ -686,7 +686,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   }
 
   // ---------- Excursions à la rive, aux fenêtres et au sentier ----------
-  function setAway(v) { if (away !== v) { away = v; onAway?.(v); } }
+  function reportVisibility() {
+    const canCall = ready && !editing && !urgency && !stranger && act.trip !== "back" && !petInFrame(petModel, camera);
+    if (away === reported.away && canCall === reported.canCall) return;
+    reported = { away, canCall };
+    onAway?.(reported);
+  }
   // Ne pas faire la pause juste derrière une bibliothèque, une niche ou un arbre.
   const visibleFromFront = p => !decor.some(({ box, use }) =>
     use !== "floor" && box.max.z > p.z && box.max.y > floorY + .75 + .2 * (box.min.z - p.z) &&
@@ -695,13 +700,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (!ready || calm || stranger || urgency || editing || held || stroking || away) return null;
     const path = planExcursion(walkMap, pet.position, shownSpecies, { visible: visibleFromFront });
     if (!path.length) return null;
-    setAway(true);
+    away = true;
     lastPanAt = -Infinity;
     return { ...stroll(path), trip: "out" };
   }
 
   function comeBack(t, hurry = false) {
-    setAway(false);
+    away = false;
     lastPanAt = -Infinity;
     const path = planExcursion(walkMap, pet.position, shownSpecies, { returning: true });
     if (!path.length || calm) {
@@ -916,7 +921,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       return;
     }
     const toy = hitToy(e);
-    if (toy && away) { setAway(false); act = { kind: "idle", until: t + 2 }; }
+    if (toy && away) { away = false; act = { kind: "idle", until: t + 2 }; }
     if (toy && toy.fetch && !toy.flying && !toy.carried) { // on le prend : lancer ou simple toucher, on verra au lâcher
       grabToy(toy, e);
       return;
@@ -1700,6 +1705,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     glow.visible = Boolean(lamp);
     if (lamp) glow.position.copy(lamp.obj.position).add(tmpV.set(0, .48, .34));
     renderer.render(scene, camera);
+    if (roam) reportVisibility();
   };
   renderer.setAnimationLoop(loop);
 
@@ -1752,11 +1758,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const toy = a.toy ? toys.find(o => o.name === a.toy) : null;
     const bed = a.bed ? decor.find(d => d.id === a.bed && !d.tipped) : null;
     if (a.kind === "away") {
-      if (left > 0) { act = { kind: "away", start: t, until: t + left }; setAway(true); }
+      if (left > 0) { act = { kind: "away", start: t, until: t + left }; away = true; }
       else comeBack(t);
     } else if (a.kind === "walk") {
       if (a.trip === "out") {
-        setAway(true);
+        away = true;
         act = { kind: "walk", to: a.to, route: a.route, trip: "out" };
       } else if (a.trip === "back") {
         hungryOnReturn = a.hungryOnReturn;
@@ -1782,7 +1788,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3();
       return {
         act: act.kind, phase: act.phase ?? null, after: act.after ?? null,
-        x: ready ? pet.position.x : null, z: ready ? pet.position.z : null, away, trip: act.trip ?? null,
+        x: ready ? pet.position.x : null, z: ready ? pet.position.z : null, away, canCall: reported.canCall, trip: act.trip ?? null,
         toys: toys.map(o => {
           v.copy(o.obj.position).project(camera);
           return { name: o.name, x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height, carried: Boolean(o.carried), flying: Boolean(o.flying) };
@@ -1871,13 +1877,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (away || act.trip) { hungryOnReturn = true; comeBack(t, true); return; } // il revient manger
       serveMeal(t);
     },
-    // On l'appelle : en promenade, il revient en trottinant ; sinon il nous regarde
+    // Hors promenade, retrouver le compagnon sans interrompre son repas ou son jeu.
     call() {
-      if (!pet) return;
+      if (!pet || editing || urgency) return;
       playSfx("call");
-      const t = clock.getElapsedTime();
-      if (away || act.trip) comeBack(t, true);
-      else { act = { kind: "attention", until: t + 2.5 }; bounceStart = t; }
+      lastPanAt = -Infinity;
+      if (away || act.trip) comeBack(clock.getElapsedTime(), true);
     },
     // Pause : une seule scène 3D animée à la fois sur téléphone
     setPaused(p) { renderer.setAnimationLoop(p ? null : loop); },

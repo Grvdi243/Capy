@@ -4,6 +4,29 @@ import { readFileSync } from "node:fs";
 import { Box3, DoubleSide, PerspectiveCamera, Raycaster, Scene, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createRain } from "../js/urgences.js";
+import { petInFrame } from "../js/rig.js";
+
+test("rappel hors champ seulement quand tout le corps a quitté le cadre", () => {
+  const camera = new PerspectiveCamera(90, 1, .1, 100);
+  const pet = new Scene();
+  pet.userData.box = new Box3(new Vector3(-1, 0, -.5), new Vector3(1, 2, .5));
+  const visible = (x, y, z) => {
+    pet.position.set(x, y, z);
+    pet.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    return petInFrame(pet, camera);
+  };
+  assert.ok(visible(0, 0, -20), "visible même loin");
+  assert.ok(visible(5.6, 0, -5), "centre hors champ, flanc encore visible");
+  assert.ok(visible(0, -6, -5), "seule la tête dépasse");
+  assert.ok(!visible(7, 0, -5));
+  assert.ok(!visible(0, -8, -5));
+  camera.position.x = 7;
+  assert.ok(visible(7, 0, -5), "retour dans le champ après panoramique");
+  camera.zoom = 2;
+  camera.updateProjectionMatrix();
+  assert.ok(!visible(3, 0, -5), "zoom");
+});
 
 test("l’averse assombrit la scène même avec le plan proche avancé", () => {
   const camera = new PerspectiveCamera(32, 354 / 560, .9, 220);

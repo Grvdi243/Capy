@@ -62,7 +62,7 @@
       const header = document.createElement('header')
       header.innerHTML = '<h1>Chez nos compagnons</h1><nav aria-label="Vues"></nav><p>Fais glisser le décor pour explorer chaque lieu. Pince ou utilise la molette pour zoomer.</p>'
       const selected = walk ? 'Promenade' : q.has('amenager') ? 'Aménager' : q.has('achats') ? 'Après les achats' : q.get('nuit') === '1' ? 'La nuit' : 'Au départ'
-      if (walk) header.querySelector('p').textContent = 'Envoie ton compagnon en promenade et rappelle-le quand tu veux. Pour jouer, lance la balle vers le fond en la glissant vers le haut.'
+      if (walk) header.querySelector('p').textContent = 'Touche ton compagnon en promenade pour le faire revenir. S’il sort du cadre, utilise « Appeler ». Pour lancer la balle, glisse-la vers le haut.'
       for (const [label, mode] of [['Au départ', 'nuit=0'], ['Promenade', 'nuit=0&balade=1'], ['La nuit', 'nuit=1'], ['Après les achats', 'nuit=0&achats=1'], ['Aménager', 'nuit=0&achats=1&amenager=1']]) {
         const a = document.createElement('a')
         a.href = '?visite=1&' + mode
@@ -95,11 +95,11 @@
       if (walk) {
         const button = document.createElement('button')
         const update = () => {
-          const { away, trip, act, x } = a.inspect()
-          const busy = x == null ? 'Chargement…' : trip === 'back' ? 'Retour en cours…' : act === 'fetch' ? 'En jeu…' : ''
-          const label = busy || (away ? 'Appeler' : 'Se promener')
+          const { away, canCall, trip, act, x } = a.inspect()
+          const busy = x == null ? 'Chargement…' : trip === 'back' ? 'Retour en cours…' : act === 'fetch' ? 'En jeu…' : away ? 'En promenade' : ''
+          const label = canCall ? 'Appeler' : busy || 'Se promener'
           if (button.textContent !== label) {
-            button.disabled = Boolean(busy)
+            button.disabled = !canCall && Boolean(busy)
             button.textContent = label
           }
         }
@@ -110,7 +110,7 @@
           update()
           setInterval(update, 200)
           button.onclick = () => {
-            if (a.inspect().away) a.call()
+            if (a.inspect().canCall) a.call()
             else a.walkAway()
             update()
           }

@@ -14,6 +14,14 @@
 // ============================================================
 import * as THREE from "three";
 
+// Après le rendu, les matrices incluent le panoramique, le zoom et la croissance.
+// Tester le volume local de placeModel évite de reparcourir le maillage animé.
+const clip = new THREE.Matrix4(), frustum = new THREE.Frustum();
+export function petInFrame(model, camera) {
+  clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(model.matrixWorld);
+  return frustum.setFromProjectionMatrix(clip).intersectsBox(model.userData.box);
+}
+
 // Anatomie de chaque espèce, en fractions de la boîte englobante (0 = arrière / bas, 1 = avant / haut).
 // legTop : haut des pattes ; backZ / frontZ : milieu des pattes arrière / avant ;
 // neck : où la tête commence (z, y) ; tail : début de la queue (z en dessous, y au-dessus), null = pas de queue

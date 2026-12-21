@@ -31,7 +31,7 @@ interface Props {
   decor?: DecorPlacement[] // déco possédée et sa place (js/catalog.js decorLayout)
   zoom?: number // > 1 : la caméra s'approche (vue agrandie)
   roam?: boolean // son animal peut s'éloigner, onAway indique quand le rappeler
-  onAway?: (away: boolean) => void
+  onAway?: (state: { away: boolean, canCall: boolean }) => void
   mess?: { item: string | null } | null // le bazar (farce de l'autre) : boue + cette déco renversée
   stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
   memory?: string // clé de sa mémoire : d'un cadre à l'autre (agrandi, réduit…), il reprend ce qu'il faisait
@@ -61,7 +61,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
       roam,
       stranger,
       memory,
-      onAway: (away: boolean) => awayRef.current?.(away),
+      onAway: state => awayRef.current?.(state),
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,
     })
     animal.current = a

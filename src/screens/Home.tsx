@@ -112,7 +112,7 @@ function MyPetStage({ big }: { big?: boolean }) {
   const stage = useRef<PetStageHandle>(null)
   const food = qtyOf(state!, FOOD)
   const eating = useRef(false)
-  const [away, setAway] = useState(false) // en promenade, rappel possible
+  const [{ away, canCall }, setAway] = useState({ away: false, canCall: false })
   // Son nom : la fiche s'ouvre d'elle-même sur l'accueil tant qu'il n'en a pas (« Plus tard » : pas avant
   // la prochaine ouverture de l'app) ; le crayon du cadre agrandi permet de le changer
   const [naming, setNaming] = useState(() => !p.name && !big && !sessionStorage.getItem('name_later'))
@@ -218,17 +218,17 @@ function MyPetStage({ big }: { big?: boolean }) {
               <Timer size={14} strokeWidth={2.75} aria-hidden /> {t.urgentLeft(minutes)}{t.urgentHint(ev.kind) && ` · ${t.urgentHint(ev.kind)}`}
             </p>
           )}
-          {!ev && away && (
+          {!ev && canCall && (
             <button className={s.callBtn} onClick={() => stage.current?.call()}>
               <Megaphone size={20} strokeWidth={2.5} aria-hidden /> {t.callPet}
             </button>
           )}
-          {!away && mess && (
+          {!away && !canCall && mess && (
             <button className={cx(s.callBtn, s.tidyBtn)} onClick={() => setRepairing(true)}>
               <Footprints size={20} strokeWidth={2.5} aria-hidden /> {t.tidyUp}
             </button>
           )}
-          {!ev && !away && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          {!ev && !away && !canCall && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Gauges pet={p} compact />
         </div>
         )}

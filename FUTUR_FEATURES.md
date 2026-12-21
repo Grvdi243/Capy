@@ -57,7 +57,7 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - Étapes : 1. nourriture achetée → 2. boutique et inventaire → 3. lieux vides, meubles 3D à l'échelle, arrivée en cadeau → 4. déplacement à la Sims → 5. objets rares par exploits.
 - ✅ **Étapes 1 et 2 livrées** (`migrations/004_shop.sql`) : croquettes achetées, bouton Nourrir dans l'animal agrandi, boutique (croquettes + les 4 jouets 3D existants, ouverts par leçons réussies, un rare à 300). Les lieux de vie restent les dioramas meublés jusqu'à l'étape 3.
 - ✅ Étape 3 livrée autrement : lieux de vie construits en code (grands, qui remplissent le cadre) et 24 objets de déco 3D (8 par espèce) dans la boutique (`migrations/005_deco.sql`), posés à une place fixe ; l'animal dort dans son couchage et mange à sa gamelle.
-- ✅ En plus : squelette en code (assis, couché, dort), promenades au fond du décor avec bouton Appeler, lancer de jouet rapporté.
+- ✅ En plus : squelette en code (assis, couché, dort), promenades au fond du décor, rappel au toucher et bouton Appeler hors champ, lancer de jouet rapporté.
 - ✅ Étape 4 livrée : déplacer sa déco (bouton Aménager, glisser, tourner), places enregistrées (`006_layout.sql`). Repas réaliste (gamelle ou portion par terre, fruits et légumes pour le capybara).
 - **En local, migration 026 à déployer** — La lagune, le salon et la prairie ont des sols en relief et des paysages Blender. Dix nouveaux objets, dont le tapis tissé, portent la boutique à 34 décorations. La zone aménageable s’agrandit et la caméra passe en vue plongeante pour déplacer les meubles.
 - Prochaine étape — L’animation d’arrivée en cadeau et les objets rares par exploits (étape 5).
