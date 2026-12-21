@@ -8,4 +8,5 @@
 - **Partout** : ombres portées, avant-plans, pleine résolution de l'écran, matières éclairées avec reflets et relief (aucun effet « papier collé »).
 - **Ne change pas** : places, zone de jeu, urgences, farces, Aménager.
 - **Approches** : reteinter seulement (les formes restent pointues), décors générés par IA (styles différents entre eux), ou **reprendre les scripts Blender existants** (retenu).
+- **Couleurs du salon** : choisies dans Aménager, gratuites, gardées sur le compte (migration 029, à coller après la 028).
 - **Reste** : les objets de la boutique et le terrain du duel gardent l'ancien style.
