@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shortestAngle, headingTo, buildWalkMap, clearPath, pickTarget, spotNear, actionWeights, chooseAction, energyRate, isNight, sleepChance, planStroll, durationOf } from "../js/behavior.js";
+import { shortestAngle, headingTo, buildWalkMap, clearPath, pickTarget, spotNear, actionWeights, chooseAction, energyRate, isNight, sleepChance, planStroll, planExcursion, durationOf } from "../js/behavior.js";
 
 // Diorama de test : sol plat à 0.3, un rocher haut centré en (1, 0) de rayon 0.4
 const rock = (x, z) => Math.hypot(x - 1, z) < 0.4;
@@ -75,13 +75,63 @@ test("chooseAction suit les poids", () => {
   assert.equal(counts.play, undefined);
 });
 
-test("sortir du cadre : seulement si permis, jamais en mouvements réduits", () => {
-  assert.equal(actionWeights({ hunger: 80, love: 80 }).roam, 0, "par défaut, il reste dans le cadre");
+test("aller au fond : seulement si permis, jamais en mouvements réduits", () => {
+  assert.equal(actionWeights({ hunger: 80, love: 80 }).roam, 0);
   assert.ok(actionWeights({ hunger: 80, love: 80 }, { canRoam: true }).roam > 0);
   assert.equal(actionWeights({ hunger: 80, love: 80 }, { canRoam: true, calm: true }).roam, 0);
   // Triste, il sort rarement : il préfère se coucher
   const sad = actionWeights({ hunger: 10, love: 10 }, { canRoam: true });
   assert.ok(sad.roam < sad.lie);
+});
+
+test("promenade visible : la rive, les fenêtres et le sentier ont chacun leur limite", () => {
+  const room = buildWalkMap(() => 0, { floor: 0, radius: 9.7, step: .3 });
+  for (const [species, back] of [["capybara", -5.4], ["chat", -5.1], ["chien", -7.5]]) {
+    for (const value of [.05, .95]) {
+      const path = planExcursion(room, { x: 0, z: .45 }, species, { rnd: () => value });
+      assert.equal(path.length, 1, "chemin direct sur terrain libre");
+      assert.ok(Math.abs(path[0].z - back) < .01, species);
+      assert.ok(Math.abs(path[0].x) < 2.5);
+      if (species === "capybara") assert.ok(path[0].x <= .3, "la tête reste à gauche des palmes");
+      const [home] = planExcursion(room, path[0], species, { returning: true });
+      assert.ok(Math.abs(home.x) < .3 && home.z > 0 && home.z < 1);
+    }
+  }
+});
+
+test("promenade et rappel en cours de route contournent les meubles", () => {
+  const room = buildWalkMap(() => 0, {
+    floor: 0, radius: 8, step: .3,
+    blocked: (x, z) => Math.abs(x) < 2 && z < -1 && z > -3,
+  });
+  const start = { x: 0, z: .45 };
+  const path = planExcursion(room, start, "chien", { rnd: () => .5 });
+  assert.ok(path.length > 1);
+  assert.ok(path.at(-1).z < -7);
+  let at = start;
+  for (const p of path) {
+    assert.ok(clearPath(room, at, p));
+    let mid = { x: (at.x+p.x)/2, z: (at.z+p.z)/2 };
+    for (const next of planExcursion(room, mid, "chien", { returning: true })) {
+      assert.ok(clearPath(room, mid, next));
+      mid = next;
+    }
+    assert.ok(Math.hypot(mid.x, mid.z - .45) <= .3);
+    at = p;
+  }
+});
+
+test("pas de départ à travers une barrière sans passage", () => {
+  const room = buildWalkMap(() => 0, { floor: 0, radius: 8, step: .3, blocked: (_, z) => z < -1 && z > -2 });
+  assert.deepEqual(planExcursion(room, { x: 0, z: .45 }, "chat"), []);
+});
+
+test("le chat cherche un endroit visible si la bibliothèque masque sa fenêtre", () => {
+  const room = buildWalkMap(() => 0, { floor: 0, radius: 8, step: .3 });
+  const visible = p => p.x > -1;
+  const path = planExcursion(room, { x: 0, z: .45 }, "chat", { rnd: () => .1, visible });
+  assert.ok(visible(path.at(-1)));
+  assert.ok(path.at(-1).z < -4);
 });
 
 import { strangerReaction, strangerWeights, STRANGER } from "../js/behavior.js";

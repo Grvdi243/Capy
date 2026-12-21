@@ -93,3 +93,21 @@ test("le relief extérieur s’étend derrière la zone de jeu", async () => {
     assert.ok(box.max.x > 20 && box.min.x < -20);
   }
 });
+
+test("les deux paysages distinguent les bouquets animés du relief fixe", async () => {
+  for (const species of ["chien", "capybara"]) {
+    const { geometry } = await model("paysages/" + species);
+    const { uv, position } = geometry.attributes;
+    assert.ok(uv && uv.count === position.count, species);
+    let fixed = 0, roots = 0, tips = 0;
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i);
+      if (u === 0) { fixed++; continue; }
+      assert.ok(u > 0 && u < 1 && v > 0 && v < 1);
+      // L'atlas a deux rangées, avec une marge de chaque côté de la vignette.
+      if (v % .5 > .45) roots++;
+      if (v % .5 < .05) tips++;
+    }
+    assert.ok(fixed && roots && tips, species);
+  }
+});

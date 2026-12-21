@@ -17,6 +17,8 @@ Avec Blender 4.5, lancer depuis la racine `blender -b --factory-startup --python
 - `salon` produit chat.glb et charpente.glb dans public/models/paysages/. La charpente se masque en mode Aménager.
 - `objets` produit les dix articles de la migration 026 dans public/models/deco/ et leurs vignettes dans public/shop/.
 
+Les paysages de la lagune et de la prairie utilisent les quatre cases de la texture de feuillage dessinée dans js/vegetation.js. Garder les UV de `spray` dans tools/paysages_blender.py synchronisés avec cette texture. La coordonnée u = 0 réserve les troncs et le relief fixes. Le vent anime les feuilles et les brins d’herbe avec une horloge par lieu. Partager les textures et les géométries, libérer les matériaux de vent avec la pièce. Les hirondelles de js/oiseaux.js et les papillons volent le jour.
+
 Les formes de base de tools/formes_blender.py servent aussi au village. Charger chaque volume fixe avec cloneModel, sans recentrage, avec un seul maillage à couleurs de sommets. Le plan de contact reste à y = 0 pendant le chargement et en cas d’échec. Garder les reliefs hors des collisions et le tapis sous les ombres des pattes (tests/lieux.test.mjs).
 
 La zone DECOR_AREA de js/catalog.js et la fonction SQL place_item doivent rester synchronisées (x de −8 à 8, z de −6 à 4,5). Le client tient aussi compte de l’empreinte après rotation. Les objets `floor` acceptent les meubles et ne bloquent pas les déplacements. Si la farce Bazar en désigne un, le premier meuble de l’inventaire tombe, sinon seule la boue apparaît.
@@ -26,6 +28,8 @@ Vérifier `/Capy/design/apercu-lieux.html?visite=1` avec Vite pour comparer les 
 L’éclairage suit isNight (22 h à 7 h locales) et se recale en cours de session. Dans l’aperçu des lieux, ajouter ?nuit=1 ou ?nuit=0 pour comparer les ambiances. La teinte nocturne ne doit pas modifier les textures partagées. Le point de prise des jouets est exprimé dans le repère de la tête.
 
 Les scènes signalent dans userData.interest une position visible ou null (poisson, plume, papillon ou luciole). Le regard peut la suivre au repos, sans modifier la trajectoire, interrompre une caresse ni distraire l’animal pendant une urgence. Les nouveaux mouvements de décor et le suivi sont suspendus en mouvement réduit.
+
+Tester les promenades, le rappel et le lancer des trois balles sans compte sur `/Capy/design/apercu-lieux.html?visite=1&balade=1`. Ajouter `&achats=1` pour contrôler les détours. En jeu, la promenade est spontanée. `planExcursion` dans js/behavior.js vise la rive (z = −5,4), les fenêtres (−5,1) ou le sentier (−7,5). Le rappel est disponible dès le départ. La caméra reste en retrait pendant la promenade et le lancer. Garder la même limite de fond en main et en vol (`throwLimit` dans js/animals.js). Le mouvement réduit désactive les excursions et le léger déplacement de caméra.
 
 Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels pour une vérification visuelle.
 

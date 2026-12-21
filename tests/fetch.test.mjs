@@ -15,7 +15,7 @@ test("la vitesse suit le geste du doigt, plafonnée", () => {
   assert.equal(v.vz, 0);
   assert.ok(v.vy > 0, "le jouet monte avant de retomber");
   const fast = throwVelocity([{ x: 0, z: 0, t: 0 }, { x: 10, z: 0, t: 0.05 }]);
-  assert.ok(Math.hypot(fast.vx, fast.vz) <= 7 + 1e-9);
+  assert.ok(Math.hypot(fast.vx, fast.vz) <= 8 + 1e-9);
   assert.equal(throwVelocity([{ x: 0, z: 0, t: 0 }]).vx, 0, "sans geste, il tombe sur place");
 });
 
@@ -31,6 +31,17 @@ test("il ne passe pas derrière le mur du fond (ni dans la rivière)", () => {
   const b = { x: 0, y: 0.6, z: 0, vx: 0, vy: 2, vz: -6, spin: 0 };
   fly(b, { floor: 0, minZ: -1.8 });
   assert.ok(b.z >= -1.8);
+});
+
+test("un lancer appuyé s'arrête au fond et laisse le trajet retour à l'animal", () => {
+  for (const minZ of [-5.9, -6.35, -8.3]) {
+    for (const z of [-.5, minZ]) {
+      const speed = throwVelocity([{ x: 0, z: 1.3, t: 0 }, { x: 0, z, t: .1 }]);
+      const ball = { x: 0, y: .6, z, spin: 0, ...speed };
+      assert.ok(Number.isFinite(fly(ball, { minZ })));
+      assert.ok(ball.z >= minZ && ball.z < minZ + 1, `fond ${minZ}, arrêt ${ball.z}`);
+    }
+  }
 });
 
 test("il reste dans la pièce sur les côtés", () => {

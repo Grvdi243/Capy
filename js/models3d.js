@@ -86,6 +86,7 @@ export function groundAt(habitat, x, z) {
 export function disposeScene(scene) {
   scene.traverse(o => {
     if (o.userData.shared) return;
+    o.userData.dispose?.();
     o.geometry?.dispose();
     if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
   });
