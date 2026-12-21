@@ -79,6 +79,9 @@ beforeEach(async () => {
     set session_replication_role = origin;
     delete from public.pet_illnesses;
     delete from public.events where kind = 'pet';
+    -- l'ordre des tests ne compte pas : _illness_kinds revient à la version vide de 024
+    create or replace function public._illness_kinds(p_species text, p_cause text) returns text[]
+    language sql immutable as $$ select array[]::text[] $$;
     insert into public.inventory (user_id, item_id, qty) values ('${A}', 'croquettes', 3)
       on conflict (user_id, item_id) do update set qty = 3;`);
 });
@@ -354,4 +357,126 @@ test("3 jours sans soin : santé 0 (plancher), puis la fièvre", async () => {
   const s = await state();
   assert.equal(s.my_pet.health, 0);
   assert.equal(s.my_pet.illness.kind, "fever");
+});
+
+test("fièvre : started_at part du pic de santé (déjà < 30 au départ de la recherche)", async () => {
+  await openFever();
+  // Santé stockée 20 il y a 12 h (maintenant = 20:00 locales, donc 08:00 au départ) : elle monte de 6/h
+  // jusqu'à ce que l'amour passe sous 50 (+2 h 30 : 35), puis l'amour passe sous 20 (+4 h) et elle
+  // redescend de 9/h : sous 30 à +4 h 33 min 20 s, soit 7 h 26 min 40 s (26 800 s) avant maintenant.
+  await db.exec(`update public.profiles set tz = public.test_tz_at(20) where user_id = '${A}'`);
+  await raw(`hunger = 100, love = 100, health = 20`);
+  await setPet(12);
+  const s = await state();
+  assert.equal(s.my_pet.illness.kind, "fever");
+  const lag = (Date.now() - new Date(s.my_pet.illness.started_at)) / 1000;
+  assert.ok(Math.abs(lag - 26800) < 60, `passée sous 30 il y a ${lag} s (attendu 26800)`);
+});
+
+// ---------- Soigner (Task 3) ----------
+const trousses = (who = A) => one(`select coalesce((select qty from public.inventory where user_id = '${who}' and item_id = 'trousse'), 0)::int`);
+const coins = (who = A) => one(`select coins from public.profiles where user_id = '${who}'`);
+// Un animal malade (fièvre ouverte), santé / ventre / amour posés, n trousses
+async function sickPet({ health = 30, hunger = 10, love = 50, kits = 1 } = {}) {
+  await raw(`hunger = ${hunger}, love = ${love}, health = ${health}, ill_since = now()`);
+  await db.exec(`insert into public.inventory (user_id, item_id, qty) values ('${A}', 'trousse', ${kits})
+                 on conflict (user_id, item_id) do update set qty = ${kits}`);
+  return one(`insert into public.pet_illnesses (owner_id, kind, cause) values ('${A}', 'fever', 'neglect') returning id`);
+}
+
+test("cure : trousse −1, guérie, santé 30 → 70, amour +10, ventre 10 → 50", async () => {
+  const id = await sickPet();
+  const s = await as(A, "select public.cure($1)", [id]);
+  assert.equal(await trousses(), 0);
+  assert.equal(s.my_pet.sick, false);
+  assert.equal(s.my_pet.illness, null);
+  near(s.my_pet.health, 70, 1);
+  near(s.my_pet.love, 60, 0.5);
+  near(s.my_pet.hunger, 50, 0.5);
+  const i = (await db.query(`select cured_at, cured_by from public.pet_illnesses where id = $1`, [id])).rows[0];
+  assert.ok(i.cured_at);
+  assert.equal(i.cured_by, "owner");
+  assert.equal(await one(`select ill_since from public.pets where owner_id = '${A}'`), null);
+});
+
+test("cure : santé 5 → 60", async () => {
+  const id = await sickPet({ health: 5 });
+  const s = await as(A, "select public.cure($1)", [id]);
+  near(s.my_pet.health, 60, 1);
+});
+
+test("cure : ventre déjà au-dessus de 50, amour plafonné à 100", async () => {
+  const id = await sickPet({ hunger: 80, love: 95 });
+  const s = await as(A, "select public.cure($1)", [id]);
+  near(s.my_pet.hunger, 80, 0.5);
+  near(s.my_pet.love, 100, 0.5);
+});
+
+test("cure deux fois : rien de plus", async () => {
+  const id = await sickPet({ kits: 2 });
+  await as(A, "select public.cure($1)", [id]);
+  const c = await coins();
+  const h = (await stored()).health;
+  const s = await as(A, "select public.cure($1)", [id]);
+  assert.equal(await trousses(), 1);
+  assert.equal(await coins(), c);
+  near((await stored()).health, h, 0.01);
+  assert.equal(s.my_pet.sick, false);
+});
+
+test("cure sans trousse : erreur pas de trousse", async () => {
+  const id = await sickPet({ kits: 0 });
+  await assert.rejects(as(A, "select public.cure($1)", [id]), /pas de trousse/);
+  assert.equal(await one(`select cured_at from public.pet_illnesses where id = $1`, [id]), null);
+  assert.notEqual(await one(`select ill_since from public.pets where owner_id = '${A}'`), null);
+});
+
+test("cure d'une maladie d'un autre : erreur", async () => {
+  const id = await sickPet();
+  await assert.rejects(as(B, "select public.cure($1)", [id]), /maladie introuvable/);
+  assert.equal(await trousses(), 1);
+  assert.equal(await one(`select cured_at from public.pet_illnesses where id = $1`, [id]), null);
+  await assert.rejects(as(A, "select public.cure('99999999-9999-9999-9999-999999999999')"), /maladie introuvable/);
+});
+
+test("healed visible 20 min avec reward ∈ {0,5,10,15} ; reward versé sur les pièces", async () => {
+  const seen = new Set();
+  for (let k = 0; k < 40; k++) {
+    await db.exec(`delete from public.pet_illnesses`);
+    const id = await sickPet();
+    const c = await coins();
+    const s = await as(A, "select public.cure($1)", [id]);
+    const r = s.my_pet.healed.reward;
+    assert.ok([0, 5, 10, 15].includes(r), `reward ${r}`);
+    assert.equal(s.my_pet.healed.kind, "fever");
+    assert.equal(await coins(), c + r);
+    assert.equal(await one(`select reward from public.pet_illnesses where id = $1`, [id]), r);
+    seen.add(r);
+  }
+  assert.ok(seen.size > 1, "la surprise varie");
+  // Au bout de 20 min, la convalescence s'efface
+  await db.exec(`update public.pet_illnesses set cured_at = now() - interval '21 minutes'`);
+  assert.equal((await state()).my_pet.healed, null);
+});
+
+test("nouvel animal : 1 trousse ; la trousse est en boutique (soin, 15 pièces)", async () => {
+  const C = "33333333-3333-3333-3333-333333333333";
+  await db.exec(`insert into auth.users values ('${C}')`);
+  await as(C, "select public.register('Solo', 'espagnol')");
+  await as(C, "select public.choose_pet('chien')");
+  assert.equal(await trousses(C), 1);
+  const it = (await db.query(`select kind, price, need_lessons, max_qty, species from public.shop_items where id = 'trousse'`)).rows[0];
+  assert.deepEqual(it, { kind: "care", price: 15, need_lessons: 0, max_qty: 3, species: null });
+  // Achat : accepté jusqu'à 3, refusé au-delà
+  await db.exec(`update public.profiles set coins = 100 where user_id = '${C}'`);
+  await as(C, "select public.buy_item('trousse')");
+  await as(C, "select public.buy_item('trousse')");
+  assert.equal(await trousses(C), 3);
+  await assert.rejects(as(C, "select public.buy_item('trousse')"), /assez/);
+});
+
+test("cure : droits (authenticated seulement)", async () => {
+  const r = await db.query(`select has_function_privilege('anon', 'public.cure(uuid)', 'execute') as a,
+    has_function_privilege('authenticated', 'public.cure(uuid)', 'execute') as u`);
+  assert.deepEqual(r.rows[0], { a: false, u: true });
 });

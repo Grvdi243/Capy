@@ -140,6 +140,7 @@ language sql immutable as $$ select array[]::text[] $$;
 create or replace function public._spawn_illness(p_owner uuid) returns void
 language plpgsql volatile security definer set search_path = public as $$
 declare p public.pets; z text; rest timestamptz; lo timestamptz; hi timestamptz; mid timestamptz; k uuid;
+  w timestamptz;
 begin
   select * into p from public.pets where owner_id = p_owner;
   if not found or p.gauges_locked or p.ill_since is not null then return; end if;
@@ -152,6 +153,11 @@ begin
   hi := now();
   if public._health(p, hi, z) >= 30 then return; end if;
   lo := greatest(p.health_at, coalesce(rest, p.health_at));
+  -- La santé monte jusqu'à w (ventre ou amour passe sous 50) puis ne fait plus que baisser : la recherche
+  -- part du pic, sinon une santé déjà sous 30 au départ ferait dater la maladie trop tôt.
+  w := least(p.hunger_at + make_interval(secs => greatest(0, p.hunger - 50) / public._hunger_per_hour() * 3600),
+             p.love_at   + make_interval(secs => greatest(0, p.love - 50) / public._love_per_hour() * 3600));
+  lo := greatest(lo, least(w, hi));
   if public._health(p, lo, z) < 30 then
     hi := lo;
   else
@@ -342,3 +348,75 @@ revoke all on function public.eat(), public.pet(), public.get_state() from publi
 grant execute on function public.eat(), public.pet(), public.get_state() to authenticated;
 revoke all on function public._illness_kinds(text, text), public._spawn_illness(uuid), public._pet_json(uuid)
   from public, anon, authenticated;
+
+-- ============================================================
+--  Soigner : la trousse de soins (boutique, 15 pièces, 3 au plus) et cure()
+-- ============================================================
+alter table public.shop_items drop constraint if exists shop_items_kind_check;
+alter table public.shop_items add constraint shop_items_kind_check check (kind in ('food', 'toy', 'decor', 'care'));
+
+insert into public.shop_items (id, species, kind, price, need_lessons, max_qty, sort)
+values ('trousse', null, 'care', 15, 0, 3, 1)
+on conflict (id) do nothing;
+
+-- Une trousse offerte à chaque animal déjà là (relançable : pas de doublon, et n'écrase rien)
+insert into public.inventory (user_id, item_id, qty)
+select owner_id, 'trousse', 1 from public.pets
+on conflict (user_id, item_id) do nothing;
+
+-- Choisir son animal (identique à 020) : 3 portions et 1 trousse offertes
+create or replace function public.choose_pet(p_species text) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare me public.profiles;
+begin
+  select * into me from public.profiles where user_id = auth.uid() for update;
+  if not found then raise exception 'profil manquant'; end if;
+  if exists (select 1 from public.pets where owner_id = me.user_id) then raise exception 'déjà choisi'; end if;
+
+  insert into public.pets (owner_id, species) values (me.user_id, p_species);
+  insert into public.inventory (user_id, item_id, qty) values (me.user_id, 'croquettes', 3)
+  on conflict (user_id, item_id) do nothing;
+  insert into public.inventory (user_id, item_id, qty) values (me.user_id, 'trousse', 1)
+  on conflict (user_id, item_id) do nothing;
+  insert into public.events (pair_id, actor_id, kind, species) values (me.pair_id, me.user_id, 'choose', p_species);
+  return public.get_state();
+end $$;
+
+-- Soigner : une trousse, la maladie est guérie ; santé = max(santé + 40, 60), +10 amour, ventre à 50 au moins ;
+-- une fois sur trois une surprise de 5, 10 ou 15 pièces. Rejouée sur une maladie déjà guérie : rien de plus.
+-- Un seul update de l'animal : le déclencheur recalcule la santé depuis les anciennes valeurs puis ajoute
+-- l'écart demandé (cible − santé du moment), il ne l'écrase pas.
+create or replace function public.cure(p_illness uuid) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare me public.profiles; ill public.pet_illnesses; p public.pets; z text;
+        h_now real; target real; r int; n int;
+begin
+  select * into me from public.profiles where user_id = auth.uid();
+  if not found then raise exception 'not authenticated'; end if;
+  select * into ill from public.pet_illnesses where id = p_illness and owner_id = me.user_id for update;
+  if not found then raise exception 'maladie introuvable'; end if;
+  if ill.cured_at is not null then return public.get_state(); end if;
+
+  update public.inventory set qty = qty - 1 where user_id = me.user_id and item_id = 'trousse' and qty > 0;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'pas de trousse'; end if;
+
+  select * into p from public.pets where owner_id = me.user_id;
+  select tz into z from public.profiles where user_id = me.user_id;
+  h_now := public._health(p, now(), z);
+  target := least(100, greatest(h_now + 40, 60));
+  update public.pets
+     set health = health + (target - h_now),
+         love = least(100, public._decay(love, love_at, public._love_per_hour()) + 10), love_at = now(),
+         hunger = greatest(public._decay(hunger, hunger_at, public._hunger_per_hour()), 50), hunger_at = now(),
+         ill_since = null
+   where owner_id = me.user_id;
+
+  r := case when random() < 1 / 3.0 then (5 * (1 + floor(random() * 3)))::int else 0 end;
+  update public.pet_illnesses set cured_at = now(), cured_by = 'owner', reward = r where id = ill.id;
+  if r > 0 then update public.profiles set coins = coins + r where user_id = me.user_id; end if;
+  return public.get_state();
+end $$;
+
+revoke all on function public.choose_pet(text), public.cure(uuid) from public, anon;
+grant execute on function public.choose_pet(text), public.cure(uuid) to authenticated;
