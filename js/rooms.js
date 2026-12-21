@@ -541,7 +541,7 @@ function materialFor(ground) {
   const grain = wood ? canvasTexture("woodGrain", 2048, 2048, woodGrain) : tiled(canvasTexture("sandGrain", 1024, 1024, sandGrain), 4, 4);
   return matiere(wood ? "chat" : "capybara", wood ? 1.25 : .3, {
     vertexColors: true, side: THREE.DoubleSide, roughness: wood ? .2 : .9,
-    color: wood ? new THREE.Color().setRGB(.5, .49, .5) : new THREE.Color().setRGB(.9, .8, .76), // la lumière jade verdit le sable, on le réchauffe ici
+    color: wood ? new THREE.Color().setRGB(.62, .6, .6) : new THREE.Color().setRGB(.93, .84, .79), // la lumière jade verdit le sable, on le réchauffe ici
     map: grain, bumpMap: grain, bumpScale: wood ? .7 : 2,
   });
 }
@@ -709,6 +709,88 @@ function butterfly(g, blue = false) {
   return body;
 }
 
+// Éclats du soleil sur l'eau, qui s'allument et s'éteignent un à un. Le jour seulement.
+function sparkles(g) {
+  const n = 130, rnd = seeded(77), at = new Float32Array(n*3), phase = new Float32Array(n);
+  for (let i = 0; i < n; i++) { at.set([-13+26*rnd(), .015, -6.7-11*rnd()**1.4], i*3); phase[i] = rnd(); }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(at, 3));
+  geometry.setAttribute("phase", new THREE.BufferAttribute(phase, 1));
+  const now = { value: 0 }, density = { value: 1 };
+  const stars = new THREE.Points(geometry, new THREE.ShaderMaterial({
+    uniforms: { now, density }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float phase; uniform float now, density; varying float on;
+      void main(){ on = pow(max(0., sin(now*1.7+phase*43.)), 9.); vec4 v = modelViewMatrix*vec4(position,1.);
+        gl_Position = projectionMatrix*v; gl_PointSize = density*on*(1.+phase)*170./-v.z; }`,
+    // Une étoile à quatre branches fines, nette
+    fragmentShader: `varying float on; void main(){ vec2 p = abs(gl_PointCoord-.5)*2.;
+      float a = max(0., 1.-p.x*p.y*60.-max(p.x,p.y))+max(0.,1.-length(p)*3.2);
+      gl_FragColor = vec4(vec3(1.), min(1.,a)*on); }`,
+  }));
+  stars.onBeforeRender = renderer => { density.value = renderer.getPixelRatio(); };
+  stars.frustumCulled = false;
+  g.add(scenery(stars));
+  (g.userData.daylight ??= []).push(stars);
+  return t => { now.value = t; };
+}
+
+// Quelques pétales d'hibiscus que le vent emporte vers l'eau
+function driftingPetals(g) {
+  const shape = new THREE.PlaneGeometry(.12, .09, 3, 2), p = shape.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, 4*p.getX(i)**2 - 3*p.getY(i)**2);
+  shape.computeVertexNormals();
+  const list = Array.from({ length: 9 }, (_, i) => {
+    const m = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ color: ["#ff5f7c", "#ff9c86", "#ffc1cf"][i%3], side: THREE.DoubleSide }));
+    g.add(scenery(m));
+    return m;
+  });
+  return t => list.forEach((m, i) => {
+    const u = (t*.055 + i*.618) % 1, s = 1.5 + i%4;
+    m.position.set(-6+12*u + .5*Math.sin(t*.9+i), .25+(1-u)*(1.2+.35*s) + .22*Math.sin(t*1.7+2*i), 2.6-1.5*s-1.5*u);
+    m.rotation.set(t*1.3+i, t*.8+2*i, .6*Math.sin(t+i));
+    m.scale.setScalar(Math.min(1, u*12, (1-u)*12));
+  });
+}
+
+// Le soleil entre par les baies : rayons obliques dans l'air et poussière qui y danse. Le jour seulement.
+function sunbeams(g) {
+  const now = { value: 0 };
+  const beam = new THREE.ShaderMaterial({
+    uniforms: { now }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: "varying vec2 p; void main(){ p = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader: `uniform float now; varying vec2 p; void main(){
+      float rays = .62+.24*sin(p.x*19.+.21*now)+.14*sin(p.x*43.-.33*now);
+      float a = rays*smoothstep(0.,.18,p.x)*smoothstep(1.,.82,p.x)*pow(p.y,.8)*smoothstep(1.,.93,p.y);
+      gl_FragColor = vec4(1.,.985,.96,.27*a); }`,
+  });
+  const lights = new THREE.Group();
+  for (const x of [-6.31, -2.12, 2.12, 6.31]) for (const k of [-.42, .42]) {
+    // Du haut de la baie jusqu'à la tache de lumière au sol
+    const quad = new THREE.BufferGeometry(), w = .62;
+    quad.setAttribute("position", new THREE.Float32BufferAttribute([
+      x+k-w, 4, -6.5, x+k+w, 4, -6.5, x+k-w*1.3+1.5, 0, -.3+k, x+k+w*1.3+1.5, 0, -.3+k], 3));
+    quad.setAttribute("uv", new THREE.Float32BufferAttribute([0,1, 1,1, 0,0, 1,0], 2));
+    quad.setIndex([0, 2, 1, 1, 2, 3]);
+    lights.add(new THREE.Mesh(quad, beam));
+  }
+  const n = 90, rnd = seeded(12), base = Array.from({ length: n }, () => [-5+10*rnd(), .3+3.1*rnd(), -5.6+5*rnd(), 6.3*rnd()]);
+  const dust = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
+    size: .05, color: 0xffffff, map: tex("firefly", 64, 64, false), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const place = new THREE.BufferAttribute(new Float32Array(n*3), 3);
+  dust.geometry.setAttribute("position", place);
+  dust.frustumCulled = false;
+  lights.add(dust);
+  g.add(scenery(lights));
+  (g.userData.daylight ??= []).push(lights);
+  const tick = t => {
+    now.value = t;
+    base.forEach(([x, y, z, a], i) => place.setXYZ(i, x+.35*Math.sin(t*.21+a), y+.28*Math.sin(t*.17+2*a), z+.3*Math.cos(t*.19+a)));
+    place.needsUpdate = true;
+  };
+  tick(0);
+  return tick;
+}
+
 const BUILD = {
   chat(g) {
     for (const x of [-6.31, -2.12, 2.12, 6.31]) {
@@ -717,10 +799,12 @@ const BUILD = {
       g.add(patch);
     }
     g.userData.perch = PERCH;
+    const beams = sunbeams(g);
     const plume = backdrop(tex("feather", 192, 96, false), .58, .29, -2);
     plume.visible = false;
     g.add(plume);
     g.userData.tick = t => {
+      beams(t);
       // Une plume portée par le courant d'air traverse le salon puis se pose.
       const p = (t % 13) / 6;
       plume.visible = p < 1;
@@ -747,6 +831,7 @@ const BUILD = {
     g.userData.tick(0);
   },
   capybara(g) {
+    const glint = sparkles(g), petals = driftingPetals(g);
     const far = -21;
     const depth = SHORE - far;
     const water = new THREE.Mesh(new THREE.PlaneGeometry(SPAN, depth+.4), eau(painting("eau", SPAN/6, 3), "capybara"));
@@ -777,6 +862,8 @@ const BUILD = {
       foam.material.opacity = .74 + .15*Math.sin(t*1.6);
       palm.userData.breeze(t);
       const jelly = spring.tick(t);
+      glint(t);
+      petals(t);
       g.userData.interest = jump(t) ?? jelly;
     };
   },
@@ -840,14 +927,12 @@ export function createRoom(species) {
   let swarm;
   const birds = scenery(createFlock(sp));
   g.add(birds);
-  // La source chaude a sa propre faune : ni hirondelles, ni papillon, ni lucioles.
-  const wild = sp !== "capybara";
   const azure = butterfly(g,true);
   birds.visible = azure.visible = false;
   const animate = g.userData.tick;
   g.userData.tick = t => {
     g.userData.wind.value = t;
-    if (wild && !g.userData.night) {
+    if (!g.userData.night) {
       birds.userData.tick(t);
       // Sur la rive, dans les hautes herbes ou dehors au ras des vitres.
       const a = .39*t + (sp === "chien" ? 2 : 0);
@@ -870,6 +955,7 @@ export function createRoom(species) {
     g.userData.night = night;
     if (night) birds.visible = azure.visible = false;
     lightSky(night);
+    for (const o of g.userData.daylight ?? []) o.visible = !night;
     g.userData.exterior(night);
     g.userData.spring?.setNight(night);
     moonlight.visible = night && sp !== "chien";

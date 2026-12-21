@@ -17,7 +17,7 @@ CENTRES = (-6.31, -2.12, 2.12, 6.31)
 HALF_WIDTH = 9.25
 FRONT = 6.60
 THICKNESS = .24
-OAK, HONEY, EDGE, SHADE = "d9b48c", "e6c7a2", "efd6b6", "c39c74"
+OAK, HONEY, EDGE, SHADE = "c98f5b", "d9a470", "e8bd8c", "ab7446"
 
 
 def grid(rows):
@@ -31,8 +31,8 @@ def grid(rows):
 
 def plaster(left, right, central_post=True):
     # La teinte change à proximité des moulures, sous la sablière et au ras du lambris.
-    stops = [(1.17, "d9dcee"), (1.51, "e3e6f4"), (2.5, "e8ebf7"),
-             (3.77, "e6e8f5"), (4.29, "e0e2f1"), (4.56, "d3d5e8"), (HEAD, "cdcfe4")]
+    stops = [(1.17, "7fb0ae"), (1.51, "8fc0bc"), (2.5, "9acac4"),
+             (3.77, "94c5c0"), (4.29, "87b9b5"), (4.56, "74a5a3"), (HEAD, "6b9b9a")]
     # La lumière frise le crépi en bordure des poteaux, sans ombre portée temps réel.
     mid = (left+right)/2
     columns = ((left, False), (mid-.26, False), (mid, True), (mid+.28, False), (right, False))
@@ -45,9 +45,9 @@ def plaster(left, right, central_post=True):
 def fanlight(x):
     # Le haut de la maçonnerie contourne la baie au lieu de passer derrière le verre.
     angles = [pi*(1-i/20) for i in range(21)]
-    grid([[(x+RADIUS*cos(a), WALL, SPRING+RADIUS*sin(a), "dcdef0") for a in angles],
-          [(x+RADIUS*cos(a), WALL, 4.29, "e0e2f1") for a in angles],
-          [(x+RADIUS*cos(a), WALL, HEAD, "cdcfe4") for a in angles]])
+    grid([[(x+RADIUS*cos(a), WALL, SPRING+RADIUS*sin(a), "8abab6") for a in angles],
+          [(x+RADIUS*cos(a), WALL, 4.29, "87b9b5") for a in angles],
+          [(x+RADIUS*cos(a), WALL, HEAD, "6b9b9a") for a in angles]])
 
     matiere(BOIS_DEBOUT)
     # Feuillure, chanfrein intérieur, doucine, filet lumineux puis retour vers le plâtre.
@@ -81,16 +81,16 @@ def fanlight(x):
 def dado(width):
     """Lambris peint : larges lames, joints creusés et arrondis."""
     matiere(LAQUE)
-    box(0, -6.85, SILL/2, width, .22, SILL, "c9c6c4")
+    box(0, -6.85, SILL/2, width, .22, SILL, "3f7274")
     count = round(width*1.9)
     w = width/count
-    profile = [(0, -6.712, "d6d2d0"), (.018, -6.69, "ebe8e5"), (.05, -6.673, "f8f5f1"),
-               (w-.05, -6.673, "f8f5f1"), (w-.018, -6.69, "ebe8e5"), (w, -6.712, "d6d2d0")]
+    profile = [(0, -6.712, "3f7274"), (.018, -6.69, "508688"), (.05, -6.673, "5d9697"),
+               (w-.05, -6.673, "5d9697"), (w-.018, -6.69, "508688"), (w, -6.712, "3f7274")]
     for i in range(count):
         x = i*w - width/2
         grid([[(x+dx, y, z, color) for dx, y, color in profile] for z in (.09, .3, .7, 1.1)])
-    box(0, -6.68, 1.128, width, .15, .11, "fbf8f4")
-    box(0, -6.7, .11, width, .17, .22, "f3efea")
+    box(0, -6.68, 1.128, width, .15, .11, "69a3a2")
+    box(0, -6.7, .11, width, .17, .22, "548b8c")
     matiere(ENDUIT)
 
 
@@ -123,7 +123,7 @@ def side_wall(side):
     width = FRONT-WALL
     dado(width)
     # Le doublage extérieur ferme les faces que la caméra en plongée peut découvrir.
-    box(0, WALL-.13, 2.86, width, .22, 3.40, "cfcedd")
+    box(0, WALL-.13, 2.86, width, .22, 3.40, "86b6b3")
     for i in range(-2, 2):
         plaster(i*width/4, (i+1)*width/4, central_post=False)
     for i in (-1, 0, 1):
@@ -145,12 +145,12 @@ def salon():
     left = -HALF_WIDTH-THICKNESS
     for x in CENTRES:
         plaster(left, x-RADIUS)
-        box((left+x-RADIUS)/2, WALL-.13, 2.9, x-RADIUS-left, .22, 3.4, "cfcedd")
+        box((left+x-RADIUS)/2, WALL-.13, 2.9, x-RADIUS-left, .22, 3.4, "86b6b3")
         fanlight(x)
         left = x+RADIUS
     plaster(left, HALF_WIDTH+THICKNESS)
     box((left+HALF_WIDTH+THICKNESS)/2, WALL-.13, 2.9,
-        HALF_WIDTH+THICKNESS-left, .22, 3.4, "cfcedd")
+        HALF_WIDTH+THICKNESS-left, .22, 3.4, "86b6b3")
     cornice(2*(HALF_WIDTH+THICKNESS))
     for i in range(-2, 3):
         timber(i*4.2)
@@ -169,8 +169,8 @@ def charpente():
                 verts[i] = (x,y-j*(FRONT-WALL),z)
         # Remplissage du pignon latéral jusqu'au faîtage.
         x = HALF_WIDTH*side
-        grid([[(x,WALL,4.78,"cdcfe4"),(x,4,4.78,"cfcedd"),(x,33.25,4.78,"cfcedd")],
-              [(x,WALL,4.89,"dcdef0"),(x,4,10.2,"dedee9"),(x,33.25,10.2,"dedee9")]])
+        grid([[(x,WALL,4.78,"6b9b9a"),(x,4,4.78,"86b6b3"),(x,33.25,4.78,"86b6b3")],
+              [(x,WALL,4.89,"8abab6"),(x,4,10.2,"a5cfca"),(x,33.25,10.2,"a5cfca")]])
     matiere(BOIS)
     # Volige en pente, faces inférieures et poutres en chêne.
     for i in range(24):
@@ -178,7 +178,7 @@ def charpente():
         z = 4.77+i*.225
         d = (4-WALL)/24
         grid([[(-9.33,y+t*d,z+t*.225,col),(9.33,y+t*d,z+t*.225,col)]
-              for t,col in ((0,"c3a184"),(.05,"d9bfa3"),(.95,"dfc7ac"),(1,"c3a184"))])
+              for t,col in ((0,"b57f50"),(.05,"cc9764"),(.95,"d6a473"),(1,"b57f50"))])
     for i in range(-2,3):
         x = 4.2*i
         grid([[(x+dx,y,z+h,col) for dx,h,col in

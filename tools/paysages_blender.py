@@ -266,7 +266,7 @@ def palm(x,d,h,size,lean):
                 row.append((x+lean+reach*t*cos(a)-side*w*sin(a),
                             d+reach*t*sin(a)+side*w*cos(a),
                             z+(.38*w if not side else 0),
-                            blend("468a66","acd07f",.53*t+.036*i+.14*(1-abs(side)))))
+                            blend("2f8f63","a8dc6c",.53*t+.036*i+.14*(1-abs(side)))))
             rows.append(row)
         surface(rows)
 
@@ -290,7 +290,7 @@ def lagoon():
                   (11.5,13,2.83),(-16,14,4),(16.4,16,3.5)]:
         start = len(verts)
         rows = []
-        for radius,height,shade in [(1.13,-.23,"c7a997"),(1,.05,"f3ddc9"),
+        for radius,height,shade in [(1.13,-.23,"c7a997"),(1,.05,"ffe0bd"),
                                     (.9,.18,"dcd7a8"),(.71,.34,"a3c47c"),(.46,.51,"7fae6d"),
                                     (.02,.61,"74a568")]:
             row = []
@@ -306,7 +306,12 @@ def lagoon():
             a = i*2.4
             w = r*rng.uniform(.09,.23)
             roots.append((x+r*.51*cos(a),d+r*.22*sin(a),w*1.46))
-            tone = rng.choice(["d6f693","ffea87","b3f3ba"])
+            tone = rng.choice(["d6f693","b3f3ba","c8f59a"])
+            if i%3 == 0:
+                # Bougainvilliers en fleur sur les îlots
+                for m in range(6):
+                    b = m*2.4
+                    marguerite(x+r*.48*cos(a)+w*1.1*cos(b),-(d+r*.22*sin(a)-w*.9),.45+w*(1.1+.8*sin(b)),w*.42,("ff5fa2","ff86bd","f04c8c")[m%3],"fff0c4",5,.56)
             for j in range(4):
                 spray(x+r*.48*cos(a),d+r*.22*sin(a),.33,w*3.4,w*2.1,
                       j*.81+.29*cos(a),w*1.2,2,tone)

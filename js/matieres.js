@@ -121,7 +121,7 @@ export function eau(map, sp) {
   const waves = vagues().clone();
   waves.repeat.set(30, 5);
   waves.needsUpdate = true;
-  return matiere(sp, .8, { map, color: 0xb2dcdd, roughness: .09, normalMap: waves, normalScale: new THREE.Vector2(.5, .5) });
+  return matiere(sp, .8, { map, color: 0x8fe6e2, roughness: .09, normalMap: waves, normalScale: new THREE.Vector2(.5, .5) });
 }
 
 /** La matière des volumes Blender : chaque objet a son grain, son relief et sa brillance selon l'alpha de ses sommets. */
@@ -160,6 +160,7 @@ export function relief(sp) {
         else if (sorte < .9) { if (sorte < .7) grainUv = grainUv.yx; grain = vec3(1., 0., 0.); force = .8; poli = .4; teinte = 1.; grainUv *= .42; }
         else grainUv *= .75;
         diffuseColor.rgb *= .8 * vColor.rgb * mix(1., hauteur(grainUv) + (sorte > .9 ? .4 : sorte > .5 ? 0. : .3), teinte);`)
+      .replace("#include <emissivemap_fragment>", "if (vColor.a < .1) totalEmissiveRadiance += vColor.rgb * .75;")
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = poli;")
       .replace("#include <normal_fragment_maps>", "normal = creuser(-vViewPosition, normal, faceDirection);");
   };

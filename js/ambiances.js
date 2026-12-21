@@ -9,10 +9,10 @@ const COMMON = {
 };
 
 const MOODS = {
-  // Source chaude dans la jungle : brume blanche et jade, puis l'eau éclaire la nuit.
+  // Source chaude au soleil : ciel franc, vapeur légère, puis l'eau éclaire la nuit.
   capybara: {
-    day: { ambient: 0xf1fffb, ground: 0xb4d2ca, sun: 0xfafffe, power: 1.6, rim: 0xc9fff0, fog: 0xd9f1ea, haze: [2, 34],
-      sky: ["#83cfca", "#bfe9e0", "#eefaf6"], clouds: false, orb: false },
+    day: { ambient: 0xf6fbff, ground: 0xc9cfcf, sun: 0xffffff, power: 2.05, rim: 0xd6f4ff, fog: 0xbfeaf2, haze: [6, 62],
+      sky: ["#2fa9e0", "#7fd6ee", "#d8f6f4"], clouds: true, orb: true },
     night: { ambient: 0x7fb4e8, ground: 0x2f8fa6, sun: 0xa9d4ff, power: .8, rim: 0x3fe6ff, fog: 0x17405a, haze: [3, 42],
       sky: ["#071a2e", "#0f3d57", "#1f7487"], clouds: false, orb: false },
   },

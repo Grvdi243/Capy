@@ -6,7 +6,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import BOIS, ENDUIT, LAQUE, TISSU, adoucir, box, finish, grande_feuille, lathe, marguerite, matiere, mesh, oval, penombre
+from formes_blender import BOIS, ENDUIT, LAQUE, LUEUR, TISSU, adoucir, box, finish, grande_feuille, lathe, marguerite, matiere, mesh, oval, panel, penombre
 
 
 def rushes(x, y, height, bank=False, colors=("63875a", "98af51", "aec465", "80994b", "c6cd74")):
@@ -24,7 +24,27 @@ def rushes(x, y, height, bank=False, colors=("63875a", "98af51", "aec465", "8099
         mesh(points, [(0,1,3,2), (2,3,5,4)], colors[j % 5])
 
 
+def hibiscus(x, y, size, petales, graine):
+    """Buisson à larges feuilles vernies et grandes fleurs."""
+    matiere(LAQUE)
+    for i in range(13):
+        a = i*2.4+graine
+        grande_feuille(x+.1*size*cos(a),y+.08*size*sin(a),.02,a,size*(.5+.07*(i%4)),size*.13,size*(.42+.09*(i%5)),
+                       ("3f8f5e","55a36a","338055")[i%3],"a9d98f")
+    for i in range(6):
+        a = i*2.4+graine
+        color = petales[i%len(petales)]
+        marguerite(x+.34*size*cos(a),y+.2*size+.13*size*sin(a),size*(.5+.12*(i%3)),size*.17,color,"ffd35e",5,.56)
+    matiere(ENDUIT)
+
+
 def bank():
+    hibiscus(-2.6,5.45,.7,("ff5f6d","ff8a7a"),1)
+    hibiscus(1.95,5.4,.72,("ffb03b","ff7d6b"),4)
+    hibiscus(-4.75,-7.35,1.25,("ff5f8a","ff8fae"),2)
+    hibiscus(4.7,-7.35,1.35,("ff6a55","ffb03b"),5)
+    hibiscus(-8.6,-7.35,1.3,("ffb03b","ff5f6d"),0)
+    hibiscus(8.7,-7.35,1.3,("ff5f8a","ff8fae"),3)
     premier_plan(True)
     # Deux petites avancées minérales, au-delà de la ligne d'eau.
     for sign in (-1, 1):
@@ -54,12 +74,13 @@ def drape(x, sign):
             if i and j:
                 k = len(vertices)-1
                 faces.append((k-cols-2, k-cols-1, k, k-1))
-    mesh(vertices, faces, "efc4b8")
-    box(x+sign*1.30,-6.41,1.88,.3,.19,.085,"d9a197")
+    mesh(vertices, faces, "ee8f78")
+    box(x+sign*1.30,-6.41,1.88,.3,.19,.085,"c96752")
 
 
 def lounge():
     plante()
+    vie_du_salon()
     matiere(BOIS)
     box(0,-6.64,.065,18.4,.09,.13,"c8a27e")
     for x in (-6.31, -2.12, 2.12, 6.31):
@@ -69,6 +90,49 @@ def lounge():
             matiere(TISSU)
             drape(x,sign)
             matiere(BOIS)
+
+
+def pot_fleuri(x, y, z, s, pot, petales, graine):
+    matiere(LAQUE)
+    lathe(x,y,[(.11*s,z),(.16*s,z+.2*s),(.18*s,z+.21*s),(.18*s,z+.26*s),(.14*s,z+.26*s)],pot,16)
+    for i in range(6):
+        a = i*2.4+graine
+        grande_feuille(x,y,z+.22*s,a,(.26+.04*(i%3))*s,.055*s,(.16+.05*(i%3))*s,("4f8f63","5fa06d","437f59")[i%3],"a5cf98")
+    for i in range(5):
+        a = i*2.4+graine
+        marguerite(x+.15*s*cos(a),y+.08*s+.04*s*sin(a),z+(.42+.05*(i%3))*s,.075*s,petales[i%len(petales)],"f6c667",5,.5)
+
+
+def vie_du_salon():
+    """Couleurs et vie le long du mur : tableaux, fleurs aux fenêtres, guirlande de petites lampes."""
+    for x, z, w, h, fond, formes in (
+            (-.5,2.95,.46,.62,"f3e3cf",(("e2694f",.15,.06),("f2b53c",.08,-.13))),
+            (.5,2.72,.46,.52,"2f5d62",(("f2c26b",.13,.05),("ee8f78",.07,-.12))),
+            (.5,3.36,.34,.34,"f3e3cf",(("5d9697",.10,0),))):
+        matiere(BOIS)
+        box(x,-6.67,z,w,.06,h,"a56c40")
+        matiere(ENDUIT)
+        box(x,-6.637,z,w-.08,.012,h-.08,fond)
+        for color, radius, dz in formes:
+            for k, tone in enumerate((color,fond,color)):
+                rr = radius*(1-.32*k)
+                panel([(x+rr*cos(i*tau/20),z+dz+rr*sin(i*tau/20)) for i in range(20)],-6.626+.004*k,.004,tone)
+    for i, x in enumerate((-6.31,-2.12,2.12,6.31)):
+        pot_fleuri(x-.55,-6.53,1.3,1.05,("e9a13b","d9634a","f1e6d8","3f7274")[i],("ff8f7a","ffd9cf"),i)
+        pot_fleuri(x+.5,-6.53,1.3,.85,("f1e6d8","e9a13b","d9634a","e9a13b")[i],("fff6ea","ffc65c"),i+3)
+    for span in range(-2,2):
+        previous = None
+        for k in range(13):
+            t = k/12
+            x, z = 4.2*(span+t), 4.42-1.35*t*(1-t)
+            if previous:
+                matiere(LAQUE)
+                a, b = previous
+                mesh([(a,-6.24,b-.007),(x,-6.24,z-.007),(x,-6.24,z+.007),(a,-6.24,b+.007)],[(0,1,2,3)],"4a3a30")
+            previous = (x,z)
+            if k%2:
+                matiere(LUEUR)
+                oval(x,-6.24,z-.07,.043,.043,.058,("ffd98a","ffb08f","fff0c4")[k//2%3],10)
 
 
 def plante():

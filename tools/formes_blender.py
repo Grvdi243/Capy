@@ -6,7 +6,7 @@ from mathutils.bvhtree import BVHTree
 verts, faces, palette = [], [], []
 
 # De quoi l'objet est fait, écrit dans l'alpha de ses sommets et lu par js/matieres.js.
-ENDUIT, BOIS, BOIS_DEBOUT, TISSU, LAQUE = 1, .8, .6, .4, .2
+ENDUIT, BOIS, BOIS_DEBOUT, TISSU, LAQUE, LUEUR = 1, .8, .6, .4, .2, .05
 grains = []
 courante = [ENDUIT]
 
@@ -132,14 +132,14 @@ def penombre(obj, portee=.9, force=.45, sol=True, rayons=28, teinte=(.62, .55, .
         colors[i].color = [c[j]*(1-min(.8, k)*(1-teinte[j])*1.6) for j in range(3)] + [c[3]]
 
 
-def marguerite(x, y, z, s, petal, heart="f0bd58", n=9):
+def marguerite(x, y, z, s, petal, heart="f0bd58", n=9, large=.27):
     """Fleur tournée vers le joueur et un peu vers le ciel : pétales arrondis, cœur bombé."""
     def at(r, a, out):
         u, v = r*cos(a), r*sin(a)
         return (x+u*s, y+(out-.45*v)*s, z+(v*.9+.2*out)*s)
     for k in range(n):
         a = k*tau/n
-        pts = [at(.2,a,.05), at(.62,a-.27,.16), at(.92,a-.2,.1), at(1,a,.06), at(.92,a+.2,.1), at(.62,a+.27,.16)]
+        pts = [at(.2,a,.05), at(.62,a-large,.16), at(.92,a-large*.74,.1), at(1,a,.06), at(.92,a+large*.74,.1), at(.62,a+large,.16)]
         mesh(pts, [(0,1,5),(1,2,4,5),(2,3,4)], petal)
         palette[-6:] = [tint(petal,.84)]+[petal]*5
     rim = [at(.3,j*tau/8,.14) for j in range(8)]

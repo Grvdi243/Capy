@@ -42,7 +42,7 @@ def sand():
         ripple = .5+.5*cos(11*v+1.9*sin(u+.7*sin(2*v))+.8*sin(3*u+v))
         zone = max(0, sin(u-v+.8)*.7+.3*cos(2*u+v))
         level = -.045 + .040*dune + .005*zone*ripple
-        return level, tint("fbe0d3", .945+.07*dune+.032*zone*(ripple-.5))
+        return level, tint("ffd8c2", .945+.07*dune+.032*zone*(ripple-.5))
     terrain(96, surface)
     for i in range(46):
         x, y = rnd.uniform(.12,7.88), rnd.uniform(.12,7.88)
@@ -95,7 +95,7 @@ def wood():
         y = (row+.5)*step
         joint = rnd.uniform(-1.9,1.9)
         for start,end in ((-3.1,joint),(joint,3.1)):
-            color = rnd.choice(("e0bd95","e6c7a1","dbb68c","e9cda9","e2c09a"))
+            color = rnd.choice(("d39a62","dca66e","ca8f58","e0ae78","d69f68"))
             phase = rnd.uniform(0,tau)
             # Coupe : joint, chanfrein arrondi, puis un parement à peine nuancé.
             across = [(-1,-.042,.62),(-.988,-.014,.80),(-.972,-.002,.97),(-.955,0,1)]
