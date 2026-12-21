@@ -20,6 +20,8 @@ Les objets Blender ont des silhouettes distinctes. La tornade forme une colonne 
 
 ## Règles communes
 
+Dans Espionner, chaque bouton annonce le niveau, un titre à double sens et le prix. Le joueur découvre la scène au lancement. Le titre reste le même aux visites suivantes pour qu’il puisse reconnaître ses farces préférées. La fiche de rangement précise la farce reçue.
+
 Lancer coûte 15, 25 ou 35 pièces selon le niveau, sans jeton. Le bouclier bloque la farce et le prix du lancement reste dépensé comme pour l’ancien jeton. Prévenir avant confirmation. Ranger coûte le même prix ou trois phrases réussies.
 
 Conserver une seule farce active par destinataire, le bouclier, le quiz gratuit de trois phrases et la fin après 48 h. Le serveur fixe les coûts et le niveau. Conserver la compatibilité des farces existantes. Aucun dégât permanent, aucune pénalité de santé supplémentaire. Le bouton de rangement reste lisible même dans la tempête. Les urgences ont priorité, notamment les guêpes à toucher. Suspendre les effets pendant l’aménagement. Au rangement, remettre aussitôt la scène dans son état normal sans toucher aux achats ni aux placements.

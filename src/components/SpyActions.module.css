@@ -35,7 +35,7 @@
 .title { overflow-wrap: anywhere; }
 .levels { display: grid; gap: 10px; margin-bottom: 4px; }
 .levels .level {
-  display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; padding: 8px 12px;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 8px; min-height: 52px; padding: 8px 12px;
   text-align: left; font-size: 1rem; line-height: 1.15;
 }
 .number {
@@ -45,8 +45,6 @@
 }
 .cost { display: inline-flex; align-items: center; gap: 3px; }
 .cost svg { background: var(--sun); border-radius: 50%; }
-.description { grid-column: 1 / -1; color: var(--ink-soft); font-weight: 600; font-size: .9rem; line-height: 1.25; }
-.detail { display: none; }
 .shieldNote {
   display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px;
   border: var(--border); border-radius: var(--radius-m); background: var(--sun-soft);
@@ -55,13 +53,10 @@
 .shieldNote svg { flex: none; margin-top: 2px; color: var(--forest); }
 button.confirm:disabled { background: var(--paper-deep); color: var(--ink-soft); box-shadow: none; opacity: 1; }
 
-/* La description choisie reste sous les trois boutons pour qu'ils gardent leur place. */
 @media (max-height: 750px) {
   p.title { font-size: 1.25rem; }
-  .intro, .detail { line-height: 1.25; font-size: .95rem; }
+  .intro { line-height: 1.25; font-size: .95rem; }
   .levels .level { min-height: 48px; padding: 6px 10px; }
-  .description { display: none; }
-  .detail { display: block; font-weight: 700; }
   .shieldNote { padding: 8px; }
   button.confirm { padding: 10px 6px; font-size: 1rem; }
 }

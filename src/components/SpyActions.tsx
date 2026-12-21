@@ -78,15 +78,13 @@ export function SpyActions() {
           {([1, 2, 3] as const).map(n => (
             <Button key={n} className={s.level} variant="secondary" selected={level === n}
               aria-pressed={level === n} onClick={() => setLevel(n)} disabled={busy}
-              aria-label={`${t.level(n)} · ${choices[n].title} · ${MESS_COINS[n]} ${t.coins}. ${choices[n].text}`}>
+              aria-label={`${t.level(n)} · ${choices[n].mystery} · ${MESS_COINS[n]} ${t.coins}`}>
               <span className={s.number}>{n}</span>
-              <span>{choices[n].title}</span>
+              <span>{choices[n].mystery}</span>
               <span className={s.cost}><CoinIcon />{MESS_COINS[n]}</span>
-              <span className={s.description}>{choices[n].text}</span>
             </Button>
           ))}
         </div>
-        <p className={s.detail} aria-live="polite">{choices[level].text}</p>
         <p className={s.shieldNote}><Shield size={18} strokeWidth={2.5} aria-hidden /> {t.prankShield(price)}</p>
         <Button className={s.confirm} variant="accent" loading={busy} disabled={!canPay || messy} onClick={doPrank}>
           {messy ? t.alreadyMess(partner) : canPay ? `${t.prankGo} · ${price} ${t.coins}` : t.notEnoughCoins}
