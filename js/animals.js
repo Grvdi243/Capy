@@ -41,6 +41,7 @@ import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
+import { moodOf } from "./ambiances.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
 import { createFootprints } from "./empreintes.js";
 import { createBazar } from "./bazar.js";
@@ -132,16 +133,17 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   rim.position.set(2, 2, -5);
   scene.add(rim);
 
-  let night = false, nextLightCheck = 0;
+  let night = false, nextLightCheck = 0, haze = [7, 65];
   function lightRoom(dark) {
     night = dark;
-    const outside = dark && shownSpecies !== "chat";
-    ambient.color.setHex(outside ? 0x99bffa : dark ? 0xdec8eb : 0xffffff);
-    ambient.groundColor.setHex(outside ? 0x83678e : dark ? 0x8d7f92 : 0xc9cbce);
-    sun.color.setHex(outside ? 0xd5defa : dark ? 0xece4f5 : 0xffffff);
-    sun.intensity = outside ? 1.12 : dark ? 1.38 : 1.83;
-    rim.color.setHex(dark ? 0x94dfff : 0xe6f1ff);
-    scene.fog.color.setHex(dark ? 0x485579 : 0xc3e6ee);
+    const mood = moodOf(shownSpecies, dark);
+    ambient.color.setHex(mood.ambient);
+    ambient.groundColor.setHex(mood.ground);
+    sun.color.setHex(mood.sun);
+    sun.intensity = mood.power;
+    rim.color.setHex(mood.rim);
+    scene.fog.color.setHex(mood.fog);
+    haze = mood.haze;
     habitat.userData.setNight(dark);
   }
 
@@ -1684,8 +1686,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     camera.position.y += (1-editK) * .075*Math.sin(drift*.63);
     camera.lookAt(target);
     const distance = camera.position.distanceTo(target);
-    scene.fog.near = distance + 7;
-    scene.fog.far = distance + 65;
+    scene.fog.near = distance + haze[0];
+    scene.fog.far = distance + haze[1];
     habitat?.userData.cutaway(editK > .16);
     const lamp = night && decor.find(d => d.id === "chat-lampe" && !d.tipped);
     glow.visible = Boolean(lamp);
