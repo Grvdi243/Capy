@@ -33,6 +33,8 @@ Tester les promenades, le rappel et le lancer des trois balles sans compte sur `
 
 Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels pour une vérification visuelle.
 
+Sur la berge, `js/empreintes.js` dessine les appuis arrière du capybara à chaque demi-cycle de marche. Les traces restent une seconde puis s’effacent en trois secondes. Elles sont absentes en vol, dans l’eau, sur un meuble et en mouvement réduit. Le mode Aménager les efface. Vérifier la promenade jusqu’à la rive, le rappel et le retour au calme avec `?visite=1&balade=1`.
+
 ## Farces (Bazar dans le code)
 
 Dans Espionner, le bouton « Farces » (« Bromas » en espagnol) utilise l’icône FaceGrinning. Conserver les identifiants internes et le paramètre d’aperçu `bazar`.
@@ -44,6 +46,8 @@ Avec Blender 4.5, `blender -b --factory-startup --python-exit-code 1 -P tools/ba
 L’horloge du Bazar démarre quand les accessoires sont prêts. Les effets et le rapprochement de la caméra progressent pendant les premières secondes. Garder les accessoires hors du champ avant leur entrée et décaler les chutes du mobilier. Le maillage `Tree` du séisme utilise les UV de la prairie et le matériau partagé `habitat.userData.foliage`. Seule la pièce libère ce matériau.
 
 Vérifier `/Capy/design/apercu-lieux.html?visite=1&bazar=1&achats=1` avec Vite, les trois niveaux puis Ranger, aussi sans achats et avec `&nuit=1`. Les contrôles de cette page ne débitent rien. Voir `tests/bazar.test.mjs`, `tests/chaos.test.mjs` et `docs/superpowers/specs/2026-12-21-bazar-design.md`.
+
+Les poursuites de l’aspirateur et de l’ours suivent deux courbes fermées. Chaque poursuivant reprend la trace de son animal avec un décalage. Le papier suit le trajet du robot. La caméra suit le duo en restant sous la charpente du salon. La tornade arrive depuis la rive opposée (z = −18,65), passe de l’eau au sable vers z = −6,24 et soulève le capybara vers la huitième seconde. Garder la colonne, le voile et la spirale au sol synchronisés.
 
 Pour rejouer une arrivée en grand, utiliser « Voir en grand » ou `/Capy/design/apercu-lieux.html?visite=1&cinema=capybara&bazar=3&achats=1`. Le sélecteur de compagnon conserve le niveau (0 après Ranger), les achats et la nuit. Rejouer relance le dernier niveau de la scène ouverte. Vérifier 390 × 844 et 664 × 320. Les titres de la démo autonome suivent les libellés français de `src/lib/i18n.ts`.
 

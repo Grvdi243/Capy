@@ -148,7 +148,7 @@ function particles(root, count, color, size, opacity = .87) {
 
 // En plaçant le ciel derrière les acteurs, les nuages peuvent masquer le soleil
 // et les collines sans délaver la silhouette du compagnon ni les accessoires.
-function veil(root, shader, background=false) {
+function veil(root, shader, background=false, depthZ=-4.8) {
   const mesh = surface(root, new THREE.PlaneGeometry(2, 2), `
     varying vec2 v, p;
     varying float ground;
@@ -156,7 +156,7 @@ function veil(root, shader, background=false) {
       v = uv;
       float aspect = projectionMatrix[1][1]/projectionMatrix[0][0];
       p = (uv-.5)*vec2(aspect,1.);
-      vec4 depth = projectionMatrix * modelViewMatrix * vec4(0.,0.,-4.8,1.);
+      vec4 depth = projectionMatrix * modelViewMatrix * vec4(0.,0.,${depthZ.toFixed(1)},1.);
       ground = .5+.5*depth.y/depth.w;
       gl_Position = vec4(position.xy,depth.z/depth.w,1.);
     }`, `
@@ -232,7 +232,7 @@ export function whirlwind(root) {
     float glow = .5+.5*sin(1.38*t-6.*p.x);
     color += vec3(.24,.23,.26)*glow*glow*smoothstep(.55,.78,1.-density);
     float alpha = .63+.37*ceiling;
-  `, true);
+  `, true, -22);
   const wind = veil(root, `
     float mist = clouds(p*vec2(4.,8.)-vec2(.55,.13)*t);
     vec2 q = vec2(p.x-.84*t,p.y+.36*p.x+.024*sin(p.x*9.+t));
@@ -251,41 +251,68 @@ export function whirlwind(root) {
       v = uv;
       float h = uv.y;
       float angle = (uv.x-.5)*3.141593;
-      float radius = .98+2.35*h*h+1.62*exp(-18.*h);
+      float radius = .59+.85*h+1.94*h*h+1.28*exp(-38.*h);
       radius += .11*sin(23.*h+angle*3.-7.2*t)+.08*cos(31.*h-3.*t);
       vec3 pos = vec3(radius*sin(angle),7.3*h,radius*cos(angle));
       gl_Position = projectionMatrix * modelViewMatrix * vec4(pos,1.);
     }`, `
     varying vec2 v;
-    uniform float t, strength;
+    uniform float t, strength, shore;
     void main() {
       float h = v.y;
       float rim = abs(v.x*2.-1.);
       float foot = 1.-smoothstep(.015,.23,h);
-      vec2 q = vec2(v.x-.78*t,h+.066*v.x-.033*rim*rim-.16*t);
+      vec2 q = vec2(v.x-.8435*t,h+.066*v.x-.033*rim*rim-.16*t);
       float rolls = clouds(q*vec2(3.2,15.)+.29*t);
       float twist = clouds(q*vec2(6.,46.)+rolls*1.3);
       float spray = noise2d(q*vec2(34.,103.)+rolls*1.2);
       float debris = smoothstep(.79,.98,spray);
       float streak = smoothstep(.64,.83,twist);
       float fade = (1.-smoothstep(.35,.91,rim+.34*(.5-rolls))) *
-        smoothstep(0.,.019,h)*(1.-smoothstep(.83,1.,h));
+        smoothstep(0.,.006,h)*(1.-smoothstep(.83,1.,h));
       float vapor = smoothstep(.27,.74,.62*rolls+.38*twist);
       vec3 haze = mix(vec3(.23,.29,.45),vec3(.74,.87,.94),vapor);
       vec3 sand = mix(vec3(.65,.39,.2),vec3(1.,.86,.63),vapor);
-      vec3 color = mix(haze,sand,foot);
+      vec3 sprayColor = mix(vec3(.39,.8,.83),vec3(.93,1.,1.),vapor);
+      vec3 color = mix(haze,mix(sprayColor,sand,shore),foot);
       color = mix(color,vec3(.94,1.,1.),streak);
       color = mix(color,vec3(.18,.1,.07),debris);
-      float alpha = .09+.43*vapor+.39*foot+.56*debris+.45*streak;
+      float alpha = .09+.43*vapor+.48*foot+.56*debris+.45*streak;
       gl_FragColor = vec4(color,fade*strength*min(1.,alpha));
     }`);
   vortex.frustumCulled = false;
-  return (t, x, strength=1) => {
-    sky(t, strength);
+  // Spirales au sol, ancrées au même pied que le maillage Blender.
+  const wake = surface(root, new THREE.PlaneGeometry(5.3,5.3), `
+    varying vec2 p;
+    void main() {
+      p = position.xy;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+    }`, `
+    uniform float t, strength, shore;
+    varying vec2 p;
+    void main() {
+      float r = length(p);
+      float a = -2.65*t + 1.9*r;
+      vec2 q = mat2(cos(a),sin(a),-sin(a),cos(a))*p;
+      float eddy = clouds(3.*q+.42*t);
+      float foam = smoothstep(.47,.81,eddy+.19*sin(14.*r+5.*eddy+3.*t));
+      float alpha = (1.-smoothstep(.42,2.4,r+.7*(eddy-.5)))*(.4+.56*foam);
+      vec3 spray = mix(vec3(.07,.46,.54),vec3(.96,1.,1.),foam);
+      vec3 grit = mix(vec3(.29,.16,.1),vec3(1.,.79,.49),foam);
+      gl_FragColor = vec4(mix(spray,grit,shore),alpha*strength);
+    }`);
+  wake.rotation.x = -PI/2;
+  const shore = { value: 0 };
+  wake.material.uniforms.shore = vortex.material.uniforms.shore = shore;
+  return (t, x, y, z, size, beach, strength) => {
+    sky(t, Math.sqrt(strength));
     wind(t, strength);
-    vortex.position.set(x,7.3*(1-strength),-.85);
-    vortex.scale.setScalar(strength);
-    update(vortex,t,strength);
+    shore.value = beach;
+    for (const mesh of [vortex,wake]) {
+      mesh.position.set(x,y+.021,z);
+      mesh.scale.setScalar(size);
+      update(mesh,t,Math.min(1,2*size));
+    }
   };
 }
 
@@ -309,15 +336,19 @@ export function paperTrail(root) {
   const paper = new THREE.Mesh(strip, new THREE.MeshStandardMaterial({ color: 0xfff9e3, side: THREE.DoubleSide }));
   paper.frustumCulled = false;
   root.add(paper);
-  return (a, portion=1) => {
-    paper.visible = portion > 0;
+  const point = new THREE.Vector3(), ahead = new THREE.Vector3();
+  return (sample, distance, length) => {
+    paper.visible = length > 0;
+    if (!paper.visible) return;
     for (let j=0; j<=140; j++) {
-      const u = j/140*portion, b = a-u*14.8;
-      const r = .68*sin(u*5.2)+.18*sin(b*5);
-      const y = .048+.53*Math.exp(-42*u)+.09*(1+sin(b*8+u*24));
+      const along = j/140*length, at = distance-along;
+      sample(at, point);
+      sample(at+.06, ahead);
+      const yaw = Math.atan2(ahead.x-point.x,ahead.z-point.z);
+      const y = .044+.5*Math.exp(-2.8*along)+.055*(1+sin(at*4));
       for (let i=0; i<2; i++) {
-        const d = r+(i-.5)*.37;
-        pos.setXYZ(2*j+i, (2.18+d)*sin(b), y, .15+(1.64+d)*cos(b));
+        const d = .12*sin(at*2.1)+(i-.5)*.37;
+        pos.setXYZ(2*j+i, point.x+d*cos(yaw), y, point.z-d*sin(yaw));
       }
     }
     pos.needsUpdate = true;

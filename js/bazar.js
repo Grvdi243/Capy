@@ -67,8 +67,8 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
   }
   const builders = {
     capybara: [crue, sable, tornade],
-    chien: [miel, poursuite, seisme],
-    chat: [aspirateur, plumes, cartons],
+    chien: [miel, (prop, root) => chase(prop, root, true), seisme],
+    chat: [chase, plumes, cartons],
   };
   const play = builders[species][level - 1](prop, root);
   const drops = new THREE.Group();
@@ -77,7 +77,7 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
   const light = species === "capybara" ? null : atmosphere(root, species, level);
   const { save, restore } = temporaryPoses();
   // Instant représentatif de chaque scène en mouvement réduit.
-  const still = { chat: [6.8, 5.13, 6.4], chien: [5.54, 5.69, 6.4], capybara: [6.4, 6.4, 7.4] }[species][level-1];
+  const still = { chat: [6.8, 5.13, 6.4], chien: [5.54, 5.69, 6.4], capybara: [6.4, 6.4, 10.36] }[species][level-1];
   let time = 0, closed = false, loaded = false;
   const ready = load("bazar/" + species + ".glb").then(model => {
     if (closed) return;
@@ -106,13 +106,13 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
   }).catch(error => console.warn("Accessoires du Bazar indisponibles", error));
 
   return {
-    ready, restore,
+    ready, restore, track: play.track,
     get time() { return time; },
     get center() { return ramp(time, .35, 1.65); },
-    get focus() { return ramp(time, .25, 3.65); },
+    get focus() { return species === "capybara" && level === 3 ? ramp(time, 2, 7.7) : ramp(time, .25, 3.65); },
     get lift() {
       if (level !== 3 || species === "chien") return 0;
-      return species === "chat" ? ramp(time, 2.85, 4.65) : ramp(time, 3.65, 5.45);
+      return species === "chat" ? ramp(time, 2.85, 4.65) : ramp(time, 7.48, 9.38);
     },
     hide() { root.visible = false; },
     tick(dt, frame) {
@@ -143,11 +143,12 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
         if (d.shade) save(d.shade);
       }
       const worry = this.center, run = ramp(t, 1.25, 2.65);
-      const step = sin(15*t);
+      const phase = play.track ? play.track.phase(t) : 15*t;
+      const step = sin(phase);
       pet.position.set(.04*sin(25*t)*run, floorY + .082*step*step*run, .45);
       pet.rotation.set(-.06*worry, .28*sin(4*t)*worry, .06*sin(19*t)*run);
       rig?.pose({
-        walk: .82*run, phase: 15*t, headYaw: .48*sin(4*t)*worry, headRoll: .14*sin(16*t)*run,
+        walk: (play.track ? 1.18 : .82)*run, phase, headYaw: (play.track ? .23 : .48)*sin(4*t)*worry, headRoll: .14*sin(16*t)*run,
         headPitch: (-.2 + .11*step*run)*worry, breath: .04*sin(12*t)*run, tail: .21*sin(14*t)*run,
       });
       light?.(t, ramp(t, .3, 3.7));
@@ -264,31 +265,39 @@ function tornade(prop, root) {
   const funnel = prop("Funnel"), gust = whirlwind(root);
   const leaves = Array.from({ length: 11 }, () => prop("Leaf"));
   return (t, { pet, decor, floorY, camera }) => {
-    const strength = ramp(t, .65, 3.65);
-    const x = 1.35*cos(t*1.08), a = (t-4)*2.65;
-    funnel.visible = strength > 0;
-    funnel.scale.setScalar(1.6*strength);
-    funnel.position.set(x, (1-strength)*7.3, -.85);
-    funnel.rotation.y = t*2.4;
-    gust(t, x, strength);
+    // De la rive opposée à la plage, le pied suit la surface sans tomber du ciel.
+    const approach = ramp(t, .7, 7.8), arrival = ramp(t, .65, 2.45);
+    const x = blend(-1.48+.92*sin(t*.9), 1.35*cos(t*1.08), approach);
+    const z = blend(-18.65, -.85, approach);
+    const shore = ramp(z, -6.65, -5.85), y = blend(-.024, 0, shore);
+    const size = .42*arrival + .58*approach;
+    const spin = 2.65*t, a = spin-21;
+    funnel.visible = size > 0;
+    funnel.scale.setScalar(1.6*size);
+    funnel.position.set(x, y-.025, z);
+    funnel.rotation.y = spin;
+    gust(t, x, y, z, size, shore, ramp(t,.5,7.3));
     leaves.forEach((leaf, i) => {
-      const age = t-.52-i*.13;
-      const h = cycle(age*.34), r = .55 + 2.6*h;
+      const age = t-.52-i*.23, h = cycle(age*.34);
+      const caught = ramp(t, 3.8, 7.25), r = .55 + 2.6*h;
       leaf.visible = age > 0;
-      leaf.position.set(x+r*sin(a+i)-5*(1-ramp(age,0,1.26)), .08+5.25*h, -.85+r*cos(a+i));
+      const sweep = cycle(age*.31);
+      leaf.position.set(blend(-5+10*sweep, x+r*sin(a+i), caught),
+        blend(.06+arc(sweep)*(.28+.06*i), .08+5.25*h, caught),
+        blend(.35+1.86*cos(i*7+sweep), z+r*cos(a+i), caught));
       leaf.rotation.set(i+a, 2*a, a);
     });
     decor.forEach(({ obj, shade }, i) => {
-      const age = t-2.38-(i%6)*.29, k = ramp(age, 0, 1.9);
+      const age = t-6.03-(i%6)*.29, k = ramp(age, 0, 1.9);
       if (!k) return;
       const angle = a+i*2.4, r = 1.66 + .5*sin(i*4);
-      obj.position.lerp(goal.set(x+r*sin(angle), floorY+2.55+1.55*cos(angle*.68+i), -1.35+r*cos(angle)), k);
+      obj.position.lerp(goal.set(x+r*sin(angle), floorY+2.55+1.55*cos(angle*.68+i), z-.5+r*cos(angle)), k);
       obj.rotation.x += age*k*1.62;
       obj.rotation.z += age*k*1.23;
       if (shade) shade.visible = false;
     });
-    const lift = ramp(t, 3.9, 5.5), swing = Math.min(1, camera.aspect);
-    pet.position.lerp(goal.set(swing*(x*.56 + .75*sin(a)), floorY+1.75+.54*sin(a*.74), 1.04+.48*cos(a)), lift);
+    const lift = ramp(t, 7.78, 9.38), swing = Math.min(1, camera.aspect);
+    pet.position.lerp(goal.set(swing*(x*.56 + .75*sin(a)), floorY+1.75+.54*sin(a*.74), 1.46+.33*cos(a)), lift);
     pet.rotation.set(-.28*lift, (a*.72-.66*sin(a*.72))*lift, .68*sin(a)*lift);
   };
 }
@@ -332,35 +341,125 @@ function miel(prop, root) {
   };
 }
 
-function poursuite(prop, root) {
-  const bear = prop("Bear", 1.19), dirt = dust(root, 44, 0xa97743, .11);
+// Le meneur et son poursuivant parcourent la même courbe en mètres, y compris
+// dans les virages. Le dernier tronçon sert aussi d'entrée au poursuivant.
+function chase(prop, root, dog) {
+  const waypoints = dog ? [
+    [0,.45], [3.7,2.9], [6.22,1.35], [5.51,-3.8], [2.4,-5.85], [-2.4,-3.2],
+    [-5.9,-1.7], [-5.6,2.2], [-2.7,3.1], [1.95,-.8], [1,-4.2], [-4.7,-5.65], [-4.2,-2.8],
+  ] : [
+    [0,.45], [-3.34,2.86], [-5.72,1.04], [-4.8,-3.21], [-1.9,-4.65], [2.65,-3.8],
+    [5.66,-1.6], [5.05,2.42], [2.27,2.6], [-1.8,-.81], [-.35,-3.1], [3.84,-2.45],
+  ];
+  const curve = new THREE.CatmullRomCurve3(waypoints.map(([x,z]) => new THREE.Vector3(x,0,z)), true);
+  const length = curve.getLength();
+  const speed = dog ? 5.2 : 4.65, lag = dog ? .75 : .65;
+  const follower = prop(dog ? "Bear" : "Robot", dog ? 1.16 : 1.17);
+  const animate = dog ? gallop(prop, root, follower) : vacuum(prop, root, follower);
+  const pots = [prop(dog ? "Pot" : "Flower"), prop(dog ? "Pot" : "Flower")];
+  const track = { x: 0, z: 0, weight: 0, phase: t => travelled(t)*2.85 };
+  const collisions = new WeakMap();
+  function travelled(t) {
+    const age = Math.max(0, t-1.6);
+    return speed*(age < .8 ? age*age/1.6 : age-.4);
+  }
+  const ahead = new THREE.Vector3(), tangent = new THREE.Vector3();
+
+  function sample(distance, point) {
+    return curve.getPointAt(cycle(distance/length), point);
+  }
+  function follow(distance, obj) {
+    sample(distance, obj.position);
+    sample(distance+.32, ahead);
+    sample(distance-.32, tangent);
+    return Math.atan2(ahead.x-tangent.x, ahead.z-tangent.z);
+  }
+  // Repérer une fois par placement le côté de la piste où éjecter le meuble.
+  function scatter(d, i, t) {
+    const { obj, use } = d;
+    if (use === "floor") return;
+    const { x, z } = obj.position;
+    let hit = collisions.get(obj);
+    if (!hit || hit.x !== x || hit.z !== z) {
+      let best = Infinity, at = 0;
+      for (let m=0; m<length; m+=.25) {
+        sample(m,ahead);
+        const gap = Math.hypot(x-ahead.x,z-ahead.z);
+        if (gap < best) { best = gap; at = m; }
+      }
+      sample(at,ahead);
+      const b = obj.userData.box.max;
+      const push = Math.max(0, .95+Math.max(b.x,b.z)-best);
+      const angle = Math.atan2(x-ahead.x,z-ahead.z);
+      const start = Math.min(2.8+.28*(i%6), 1.65+at/speed);
+      hit = { x, z, start, dx: sin(angle)*push, dz: cos(angle)*push };
+      collisions.set(obj,hit);
+    }
+    const k = ramp(t, hit.start, hit.start+.7);
+    if (!k) return;
+    tip(d, k, hit.dx > 0 ? -1 : 1);
+    obj.position.x += hit.dx*k;
+    obj.position.z += hit.dz*k;
+    obj.position.y += .18*arc(k);
+  }
+  function run(t, { pet, decor, floorY }) {
+    const distance = travelled(t);
+    const behind = speed*(t-2-lag);
+    const yaw = follow(distance, pet);
+    const turn = follow(behind, follower);
+    const sprint = ramp(t,1.45,2.25), stride = track.phase(t);
+    pet.rotation.y = blend(pet.rotation.y, yaw, ramp(t,1.1,1.85));
+    pet.rotation.z = .08*sin(stride)*sprint;
+    pet.position.y = floorY + sprint*(dog ? .21 : .17)*sin(stride)**2;
+    // Une arrivée depuis le bord du lieu, avant de rejoindre la trace.
+    const enter = ramp(t,.35,1.84), side = dog ? -1 : 1;
+    follower.position.x = blend(side*8.15, follower.position.x, enter);
+    follower.position.z = blend(-4.95, follower.position.z, enter);
+    follower.rotation.y = blend(-side*1.12, turn, enter);
+    animate(t, behind, speed, sample);
+    // Garder de l'avance à l'écran tout en montrant le poursuivant.
+    track.weight = ramp(t,1.08,2.6);
+    track.x = blend(follower.position.x, pet.position.x, .57);
+    track.z = blend(follower.position.z, pet.position.z, .57);
+    pots.forEach((pot,i) => {
+      const mark = i ? 14.8 : 4.3;
+      sample(mark, pot.position);
+      const side = Math.sign(pot.position.x), k = ramp(distance, mark-1.32, mark+.7);
+      pot.position.x += side*(.7+.83*k);
+      pot.position.y = .22*k+.29*arc(k);
+      pot.rotation.z = -side*1.52*k;
+    });
+    decor.forEach((d,i) => scatter(d,i,t));
+  }
+  run.track = track;
+  return run;
+}
+
+function gallop(prop, root, bear) {
+  const dirt = dust(root, 44, 0xa97743, .11);
   const arms = [prop("BearArmL", 1, bear), prop("BearArmR", 1, bear)];
   const legs = [prop("BearLegL", 1, bear), prop("BearLegR", 1, bear)];
-  const trail = [prop("Pot", .9), prop("Pot", 1.12)];
-  return (t, { pet, floorY, decor, camera }) => {
-    // Virages en S. L'ours coupe les virages derrière le chien sans le masquer.
-    const a = (t-1.96)*2.12, b = a-2.03;
-    const run = ramp(t, 1.53, 2.92), enter = ramp(t, .35, 3.4);
-    const width = Math.min(1.82, 1.34*camera.aspect);
-    pet.position.set(width*sin(a)*run, floorY+.19*abs(sin(t*11))*run, .45+run*(.71+.56*cos(a*2)));
-    pet.rotation.y = run*(.95*cos(a)-.33*sin(a));
-    pet.rotation.z = -.16*sin(a)*run;
-    const stride = sin(t*7);
-    bear.position.set(blend(-7, (width+.18)*sin(b), enter), .18*abs(stride), blend(-5, -1.27+.66*cos(b*2), enter));
-    const yaw = Math.atan2(pet.position.x-bear.position.x, pet.position.z-bear.position.z);
-    bear.rotation.set(.16+.09*sin(t*14), blend(.72, yaw, ramp(t,2.4,3.55)), .12*stride, "YXZ");
+  return (t, distance) => {
+    const stride = sin(distance*1.55);
+    bear.position.y = .18*stride*stride;
+    bear.rotation.set(.16+.09*sin(distance*3.1), bear.rotation.y, .12*stride, "YXZ");
     for (let i=0; i<2; i++) {
       const side = i ? 1 : -1;
       arms[i].rotation.x = -.3 + side*.55*stride;
       legs[i].rotation.x = -side*(.42+.64*stride);
     }
     dirt(t, bear.position.x, .15, bear.position.z);
-    trail.forEach((o, i) => {
-      const side = i ? 1 : -1, k = ramp(t,2.54+i*1.23,3.3+i*1.23);
-      o.position.set(side*(width+.5*k), .19*k, i ? .38 : -.9);
-      o.rotation.z = -side*1.55*k;
-    });
-    tumble(decor, t, 2.73);
+  };
+}
+
+function vacuum(prop, root, bot) {
+  const roll = prop("Roll"), paper = paperTrail(root);
+  return (t, distance, speed, sample) => {
+    bot.position.y = .02;
+    roll.position.set(bot.position.x-.18*sin(bot.rotation.y),.62,bot.position.z-.18*cos(bot.rotation.y));
+    roll.rotation.set(PI/2, bot.rotation.y+PI/2, 0, "YXZ");
+    roll.rotateY(distance*4);
+    paper(sample, distance-.18, Math.min(19, Math.max(0, t-1.84)*speed));
   };
 }
 
@@ -398,29 +497,6 @@ function seisme(prop, root) {
 }
 
 // Salon
-function aspirateur(prop, root) {
-  const bot = prop("Robot",1.17), roll = prop("Roll"), paper = paperTrail(root);
-  const pots = [prop("Flower"), prop("Flower")];
-  return (t, { pet, decor }) => {
-    const enter = ramp(t,.36,2.4), a = (t-2.4)*1.78-PI/2;
-    const x = blend(-6,2.18*sin(a),enter), z = blend(-3,.15+1.64*cos(a),enter);
-    bot.position.set(x, .02, z);
-    bot.rotation.y = a+1.57;
-    roll.position.set(x-.2*sin(a), .62, z-.2*cos(a));
-    roll.rotation.set(PI/2, a, 0, "YXZ");
-    roll.rotateY(t*9);
-    paper(a, unit((t-2.4)*1.78/14.8));
-    pet.position.y += .76*arc(unit(cycle((a+.42)/PI)*3))*enter;
-    pet.rotation.y = 1.1*sin(a)*enter;
-    pots.forEach((o, i) => {
-      const phase = i*2.7+.86, k = ramp(a, phase-.35,phase+.84);
-      o.position.set((2.19+.41*k)*sin(phase), .21*k, .14+(1.57+.54*k)*cos(phase));
-      o.rotation.set(1.38*k, phase, 0, "YXZ");
-    });
-    tumble(decor, t, 3.46);
-  };
-}
-
 function plumes(prop) {
   const pillows = [prop("Cushion"), prop("Cushion")];
   const feathers = Array.from({ length: 24 }, () => prop("Feather"));

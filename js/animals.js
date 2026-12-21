@@ -42,6 +42,7 @@ import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
+import { createFootprints } from "./empreintes.js";
 import { createBazar } from "./bazar.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
@@ -165,6 +166,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let walkMap = null;    // où il peut marcher (js/behavior.js)
   let ready = false;     // attendre les obstacles avant de planifier une excursion
   let rig = null;        // squelette de l'animal (js/rig.js)
+  let footprints = null;
   let petModel = null;   // le modèle articulé (son échelle sert à relever l'animal : rig.lift)
   const mouth = new THREE.Vector3(); // position du museau dans le repère de la tête
   let habitat = null;    // lieu de vie affiché
@@ -197,6 +199,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pet.add(animal);
     rig = animalRig;
     petModel = animal;
+    footprints = sp === "capybara" && !calm ? createFootprints(world, floorY, animal.userData.box, backLimit(sp)) : null;
     const tip = snoutOf(animal);
     mouth.set(0, tip?.y ?? .5, tip?.z ?? .9);
     if (rig) rig.head.worldToLocal(animal.localToWorld(mouth));
@@ -1138,7 +1141,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // ---------- Taille ----------
   let camDist = 8.6, fullDist = 14; // vue normale ; vue d'ensemble pour aménager
   let followX = 0, followY = 0, followZ = 0, editK = 0, extraDist = 0;
-  let focus = 0, liftView = 0, chaseSpace = 0;
+  let focus = 0, liftView = 0, chaseView = 0, chaseX = 0, chaseZ = 0;
   let tuck = 1;           // tassé dans sa maison (houseTuck)
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
@@ -1559,6 +1562,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
         shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
       }
+      footprints?.tick(t, pet, gait, moving && lift === null && hop.y === 0 && !editing && !panic, decor, night);
     }
     // Portion qui tombe par terre (petit rebond)
     if (pile) {
@@ -1643,21 +1647,36 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const k = Math.min(1, dt * 2);
       pan.x = lerp(pan.x, 0, k); pan.z = lerp(pan.z, 0, k); pan.k = lerp(pan.k, 1, k);
     }
-    pan.x = clamp(pan.x, -PAN_X - baseX, PAN_X - baseX);
-    pan.z = clamp(pan.z, PAN_Z_MIN - baseZ, PAN_Z_MAX - baseZ);
     // Approcher avant l'impact, puis suivre la montée des cartons ou de la tornade.
     // Un retour amorti évite une coupe au rangement ou pendant un soin.
     const ease = calm ? 1 : 1 - Math.exp(-dt*5);
     focus = lerp(focus, panic ? bazar.focus : 0, ease);
     liftView = lerp(liftView, panic ? bazar.lift : 0, ease);
-    chaseSpace = lerp(chaseSpace, panic && shownSpecies === "chien" && mess.level === 2 ? 2.45*bazar.focus : 0, ease);
+    const track = panic && bazar.track;
+    chaseView = lerp(chaseView, track ? track.weight : 0, ease);
+    if (track) {
+      const catchUp = calm ? 1 : 1 - Math.exp(-dt*12);
+      chaseX = lerp(chaseX, track.x, catchUp);
+      chaseZ = lerp(chaseZ, track.z, catchUp);
+    }
     const aim = .55 + followY * (1 - editK);
-    target.set(baseX + pan.x, lerp(aim, 1.02, focus) + .98*liftView, baseZ + pan.z);
-    elevation = lerp(ELEV - .066*focus, clamp(1.13 / camera.aspect, .68, 1.24), editK);
-    viewDir.set(0, Math.sin(elevation), Math.cos(elevation));
+    const centerX = lerp(baseX, chaseX, chaseView), centerZ = lerp(baseZ, chaseZ, chaseView);
+    pan.x = clamp(pan.x, -PAN_X - centerX, PAN_X - centerX);
+    pan.z = clamp(pan.z, PAN_Z_MIN - centerZ, PAN_Z_MAX - centerZ);
+    target.set(centerX + pan.x, lerp(aim, 1.02, focus) + .98*liftView, centerZ + pan.z);
+    // La vue plongeante sépare les deux silhouettes quand elles courent vers le fond.
+    elevation = lerp(ELEV - .066*focus + .32*chaseView, clamp(1.13 / camera.aspect, .68, 1.24), editK);
     const closeUp = clamp(6.32/camera.aspect, 8.65, 13.45);
-    const distanceToPet = lerp(camDist + extraDist, closeUp, focus) + 1.8*liftView + chaseSpace;
-    camera.position.copy(target).addScaledVector(viewDir, lerp(distanceToPet, fullDist, editK) * pan.k);
+    const chaseDist = clamp(12.1/camera.aspect, 11.6, 25.8);
+    const distanceToPet = lerp(lerp(camDist + extraDist, closeUp, focus) + 1.8*liftView, chaseDist, chaseView);
+    // En portrait la caméra recule jusque sous la charpente du salon.
+    // Garder son objectif sous les poutres pendant les poursuites.
+    const distanceToRoom = lerp(distanceToPet, fullDist, editK) * pan.k;
+    if (shownSpecies === "chat" && chaseView > .001 && editK < .01) {
+      elevation = Math.min(elevation, Math.asin(Math.min(1, 8.25/distanceToRoom)));
+    }
+    viewDir.set(0, Math.sin(elevation), Math.cos(elevation));
+    camera.position.copy(target).addScaledVector(viewDir, distanceToRoom);
     // Léger travelling autour du point visé. Figer la phase pendant le geste
     // évite le petit saut de cadrage qu'un retour immédiat au centre produirait.
     if (!calm && !editing && !urgency && !held && !stroking && !fingers.size && t-lastPanAt > PAN_RETURN) drift += dt;
@@ -1848,6 +1867,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     /** @param {boolean} on @param {{ onSelect?: (id: string | null) => void, onMove?: (id: string, x: number, z: number, rot: number) => void } | null} [callbacks] */
     setEditing(on, callbacks = null) {
       if (on !== editing) { panHome = true; lastPanAt = -Infinity; } // on repart de la vue de départ
+      if (on) footprints?.clear();
       editing = on; editCb = callbacks;
       if (!on) selectDecor(null);
     },

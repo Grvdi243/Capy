@@ -51,7 +51,7 @@ for (const species of ["capybara", "chien", "chat"]) {
           assert.deepEqual(obj.position, initial);
           assert.deepEqual(obj.quaternion.toArray(), rotation.toArray());
         }
-        if (i === 119 || i === 159) {
+        if (i === 159 || (i === 119 && !(species === "capybara" && level === 3))) {
           assert.ok(!f.pet.position.equals(new Vector3()));
           assert.ok(!obj.position.equals(initial) || !obj.quaternion.equals(rotation));
         }
@@ -93,8 +93,19 @@ test("Les feuilles annoncent la tornade, les meubles décollent avant le capybar
   assert.ok(f.scene.getObjectByName("Leaf").visible);
   assert.equal(f.scene.getObjectByName("Funnel").visible, false);
   b.restore();
-  b.tick(2.9, f);
-  assert.ok(f.scene.getObjectByName("Funnel").visible);
+  const funnel = f.scene.getObjectByName("Funnel");
+  b.tick(1.4, f);
+  assert.ok(funnel.visible && funnel.position.z < -15);
+  const angle = funnel.rotation.y;
+  b.restore();
+  b.tick(3, f);
+  assert.ok(funnel.position.z > -15 && funnel.position.z < -6);
+  assert.ok(funnel.rotation.y > angle+4);
+  assert.equal(f.decor[0].obj.position.y, .013);
+  b.restore();
+  b.tick(2.45, f);
+  assert.ok(funnel.position.z > -3);
+  assert.ok(Math.abs(funnel.position.y) < .1);
   assert.ok(f.decor[0].obj.position.y > .2);
   assert.ok(f.pet.position.y < .1);
   b.restore();
@@ -103,6 +114,30 @@ test("Les feuilles annoncent la tornade, les meubles décollent avant le capybar
   assert.equal(b.lift, 1);
   b.dispose();
 });
+
+for (const [species, level, pursuer, lag] of [["chat", 1, "Robot", 13], ["chien", 2, "Bear", 15]]) {
+  test(`${pursuer} suit la trace de l'animal du fond jusqu'au devant du lieu`, async () => {
+    const f = fixture();
+    const b = createBazar(f.scene, species, level, false, async () => new Group());
+    await b.ready;
+    const chaser = f.scene.getObjectByName(pursuer);
+    const route = [], extent = new Box3();
+    for (let i=0; i<360; i++) {
+      b.tick(.05, f);
+      route.push(f.pet.position.clone());
+      extent.expandByPoint(f.pet.position);
+      if (i > 65) {
+        const before = route[i-lag], { x, z } = chaser.position;
+        assert.ok(Math.hypot(x-before.x, z-before.z) < .05);
+        assert.ok(Math.hypot(x-f.pet.position.x,z-f.pet.position.z) > 1.65);
+      }
+      b.restore();
+    }
+    assert.ok(extent.min.x < -5 && extent.max.x > 5);
+    assert.ok(extent.min.z < -4 && extent.max.z > 2.4);
+    b.dispose();
+  });
+}
 
 test("Pièce vide et chargement après rangement", async () => {
   const f = fixture();
