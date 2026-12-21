@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { SOUNDS, sfxUrl } from "../js/sfx.js";
+import { SOUNDS, SYNTH, sfxUrl } from "../js/sfx.js";
 import { PROMPTS } from "../tools/gen_sfx.mjs";
 import { CUTS } from "../tools/cut_sfx.mjs";
 
@@ -10,8 +10,8 @@ test("chaque bruitage a son fichier dans public/", () => {
   for (const id of Object.keys(SOUNDS)) assert.ok(existsSync(`public/${sfxUrl(id)}`), `public/${sfxUrl(id)} manquant`);
 });
 
-test("chaque son de SOUNDS vient d'une génération (PROMPTS) ou d'une découpe (CUTS), jamais des deux", () => {
-  assert.deepEqual(Object.keys(SOUNDS).sort(), [...Object.keys(PROMPTS), ...Object.keys(CUTS)].sort());
+test("chaque son vient d’une seule source : génération, découpe ou synthèse locale", () => {
+  assert.deepEqual(Object.keys(SOUNDS).sort(), [...Object.keys(PROMPTS), ...Object.keys(CUTS), ...Object.keys(SYNTH)].sort());
   for (const id of Object.keys(CUTS)) assert.ok(!PROMPTS[id], id);
 });
 

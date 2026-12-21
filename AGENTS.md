@@ -51,6 +51,8 @@ Vérifier `/Capy/design/apercu-lieux.html?visite=1&bazar=1&achats=1` avec Vite, 
 
 Dans le salon au niveau 2, un seul `InstancedMesh` réutilise le coussin Blender pour remplir la pièce. `bazar.covered` bloque les caresses à travers la pile entre deux rendus. Vérifier que le chat, son ombre et les meubles réapparaissent au rangement.
 
+Les repères de `js/bazar-sons.js` suivent l’horloge de `js/bazar.js`. Synchroniser les deux lors des retouches. `python tools/farces_sons.py` régénère les six WAV originaux dans `public/audio/sfx/`. `js/sfx.js` ne charge que ceux de la scène en cours. Les sons suivent le volume des bruitages. Vérifier le silence pendant le rangement et le quiz, et une seule réaction en mouvement réduit. Dans l’aperçu comparatif, seul « Voir en grand » active le son après un premier geste. Toucher Rejouer pour entendre l’arrivée. Voir `tests/farces-sons.test.mjs`.
+
 Les poursuites de l’aspirateur, de la souris géante et de l’ours suivent des courbes fermées. Chaque poursuivant reprend la trace de son animal avec un décalage. Le papier suit le trajet du robot. La caméra suit le duo en restant sous la charpente du salon. La tornade arrive depuis la rive opposée (z = −18,65), passe de l’eau au sable vers z = −6,24 et soulève le capybara vers la huitième seconde. Garder la colonne, le voile et la spirale au sol synchronisés.
 
 Pour rejouer une arrivée en grand, utiliser « Voir en grand » ou `/Capy/design/apercu-lieux.html?visite=1&cinema=capybara&bazar=3&achats=1`. Le sélecteur de compagnon conserve le niveau (0 après Ranger), les achats et la nuit. Rejouer relance le dernier niveau de la scène ouverte. Vérifier 390 × 844 et 664 × 320. Les titres de la démo autonome suivent les libellés français de `src/lib/i18n.ts`.

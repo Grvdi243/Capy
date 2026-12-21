@@ -18,6 +18,12 @@ Le décor reste calme pendant le chargement. La tornade arrive depuis la rive op
 
 Les objets Blender ont des silhouettes distinctes. La tornade forme une colonne continue, le vent soulève le sable et l’eau laisse entrevoir les parties immergées. Dans l’aperçu local, « Voir en grand » isole une scène pour rejouer son arrivée. Dans le jeu, les commandes restent accessibles.
 
+## Bruitages
+
+Chaque scène accompagne les mouvements et les réactions du compagnon. Les cris du capybara répondent aux éclaboussures et aux rafales. Dans la prairie, le bourdonnement, le grognement de l’ours et les craquements du séisme marquent trois dangers distincts. Dans le salon, on entend le moteur, les impacts feutrés ou les couinements de la souris. Quand le tas de coussins remue, le miaulement vient de dessous.
+
+Le volume est un peu plus bas dans Espionner. Les soins, les urgences, la pause et la fiche de rangement interrompent les bruitages. En mouvement réduit, une seule réaction discrète accompagne la pose fixe.
+
 ## Règles communes
 
 Dans Espionner, chaque bouton annonce le niveau, un titre à double sens et le prix. Le joueur découvre la scène au lancement. Le titre reste le même aux visites suivantes pour qu’il puisse reconnaître ses farces préférées. La fiche de rangement précise la farce reçue.

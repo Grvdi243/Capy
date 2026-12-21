@@ -40,7 +40,7 @@ export function SpyActions() {
     setConfirm(false)
     route(next)
     notify('social')
-    if (next.social?.partner_mess) { playSfx('splash'); toast(t.prankDone(partner)) }
+    if (next.social?.partner_mess) toast(t.prankDone(partner))
     else { playSfx('bad'); toast(t.prankBlocked(partner, price)) }
   })
   const onGift = () => run(async () => {

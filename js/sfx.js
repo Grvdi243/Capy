@@ -5,7 +5,8 @@
 //
 //  Web Audio (latence faible, sons superposables), contexte séparé de la musique : couper la
 //  musique ne coupe pas les bruitages, et inversement. Préférence : localStorage.sfx = 'off'.
-//  Tout est téléchargé et décodé au premier toucher (~400 Ko) ; un son pas encore prêt est
+//  Les MP3 sont téléchargés et décodés au premier toucher. Les WAV synthétisés par
+//  tools/farces_sons.py sont chargés à la demande. Un son pas encore prêt est
 //  simplement sauté. Sur iPhone, ils passent même en mode silencieux (playThroughSilentSwitch).
 //
 //  Niveaux : chaque fichier est ramené au même volume perçu (RMS) au décodage, puis multiplié
@@ -13,7 +14,16 @@
 //  hauteur à chaque lecture, pour les sons répétés (pas d'effet mitraillette).
 // ============================================================
 
-export const SOUNDS = {
+export const SYNTH = {
+  growl: { gain: .74, vary: .07 },
+  rattle: { gain: .68, vary: .06 },
+  thump: { gain: .64, vary: .13 },
+  squeak: { gain: .56, vary: .09 },
+  gust: { gain: .58, vary: .05 },
+  vacuum: { gain: .46 },
+};
+
+const common = {
   tap: { gain: 0.3, vary: 0.08 },
   tile: { gain: 0.4, vary: 0.1 },
   good: { gain: 0.8 },
@@ -65,12 +75,16 @@ export const SOUNDS = {
   swat: { gain: 0.7, vary: 0.12 },
 };
 
-export const sfxUrl = id => `audio/sfx/${id}.mp3`;
+export const SOUNDS = { ...common, ...SYNTH };
+export const sfxUrl = id => `audio/sfx/${id}.${SYNTH[id] ? "wav" : "mp3"}`;
 
 const MASTER = 0.9; // à volume 100 %
 const TARGET_RMS = 0.18; // niveau commun avant le gain propre à chaque son
 
-let ctx = null, master = null, loading = false, broken = false;
+let ctx = null, master = null, broken = false;
+const loading = new Set();
+// Un téléchargement interrompu sera repris au prochain geste, y compris pour les WAV.
+const pending = new Set(Object.keys(common));
 const buffers = new Map(); // id → { buffer, norm }
 const lastPlayed = new Map();
 
@@ -87,13 +101,14 @@ export function sfxVolume() {
 export function setSfxVolume(v) {
   const vol = Math.min(1, Math.max(0, v));
   try { localStorage.setItem("sfx_volume", String(vol)); } catch { /* navigation privée */ }
-  if (master) master.gain.setTargetAtTime(MASTER * vol, ctx.currentTime, 0.02);
+  if (master) master.gain.setTargetAtTime(sfxEnabled() ? MASTER * vol : 0, ctx.currentTime, 0.02);
 }
 
 /** Active ou coupe les bruitages (mémorisé). */
 export function setSfxEnabled(on) {
   try { localStorage.setItem("sfx", on ? "on" : "off"); } catch { /* navigation privée */ }
   if (on) unlock();
+  if (master) master.gain.setTargetAtTime(on ? MASTER * sfxVolume() : 0, ctx.currentTime, .02);
 }
 
 // Volume perçu : RMS des passages audibles (le silence de fin ne compte pas), plafonné par la crête
@@ -110,17 +125,22 @@ function normalize(buffer) {
   return Math.min(TARGET_RMS / rms, 0.95 / peak);
 }
 
-async function loadAll() {
-  loading = true;
-  await Promise.all(Object.keys(SOUNDS).map(async id => {
-    try {
-      const res = await fetch(sfxUrl(id));
-      if (!res.ok) throw new Error(`${id} : ${res.status}`);
-      const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
-      buffers.set(id, { buffer, norm: normalize(buffer) });
-    } catch (e) { console.warn("bruitage", e); }
-  }));
-  loading = false;
+export async function prepareSfx(id) {
+  if (!ctx || loading.has(id) || buffers.has(id)) return;
+  pending.add(id);
+  loading.add(id);
+  try {
+    const res = await fetch((import.meta.env?.BASE_URL ?? "/Capy/") + sfxUrl(id));
+    if (!res.ok) throw new Error(`${id} : ${res.status}`);
+    const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+    buffers.set(id, { buffer, norm: normalize(buffer) });
+    pending.delete(id);
+  } catch (e) { console.warn("bruitage", e); }
+  finally { loading.delete(id); }
+}
+
+export function sfxReady() {
+  return ctx?.state === "running" && !document.hidden && sfxEnabled();
 }
 
 // Crée le contexte audio (ou le recrée : iOS peut le laisser « interrupted » ou muet après un
@@ -150,7 +170,7 @@ function unlock() {
     c.resume().catch(() => {});
     setTimeout(() => { if (c === ctx && c.state !== "running" && !document.hidden) broken = true; }, 600);
   }
-  if (!loading && buffers.size < Object.keys(SOUNDS).length) loadAll();
+  for (const id of pending) prepareSfx(id);
 }
 
 /**
@@ -158,7 +178,7 @@ function unlock() {
  * par intervalle, pour les sons déclenchés en rafale), loop (en boucle jusqu'à stop : la pluie ;
  * les bords du fichier, silence d'encodage du MP3, sont sautés). Renvoie { stop } (fondu court), ou null.
  */
-export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false } = {}) {
+export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false, rate = 1, lowpass = 0, pan = 0 } = {}) {
   if (!sfxEnabled() || !ctx || ctx.state !== "running") return null;
   const entry = buffers.get(id), def = SOUNDS[id];
   if (!entry || !def) return null;
@@ -167,7 +187,7 @@ export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false } =
   lastPlayed.set(id, now);
   const src = ctx.createBufferSource();
   src.buffer = entry.buffer;
-  if (def.vary) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * def.vary;
+  src.playbackRate.value = rate * (def.vary ? 1 + (Math.random() * 2 - 1) * def.vary : 1);
   if (loop) {
     src.loop = true;
     src.loopStart = 0.15;
@@ -175,10 +195,25 @@ export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false } =
   }
   const g = ctx.createGain();
   g.gain.value = entry.norm * def.gain * volume;
-  src.connect(g).connect(master);
+  let node = src;
+  if (lowpass) {
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = lowpass;
+    node = node.connect(filter);
+  }
+  if (pan && ctx.createStereoPanner) {
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.value = pan;
+    node = node.connect(stereo);
+  }
+  node.connect(g).connect(master);
+  let ended = false;
+  src.onended = () => { ended = true; };
   src.start(now + delay);
   const c = ctx; // le contexte peut être recréé entre-temps
   return {
+    get ended() { return ended || c.state === "closed"; },
     stop() {
       if (c.state === "closed") return;
       const t = c.currentTime;

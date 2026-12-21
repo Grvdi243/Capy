@@ -118,7 +118,8 @@ export function NewsSheet({ open }: { open: boolean }) {
   useEffect(() => {
     if (!shown) return
     if (!first) { playSfx('bad'); return }
-    playSfx(first.type === 'mess' ? 'splash' : first.type === 'gift' ? 'coins' : first.type === 'blocked' ? 'good' : 'invite')
+    if (first.type === 'mess') return // La scène joue déjà ses propres bruitages.
+    playSfx(first.type === 'gift' ? 'coins' : first.type === 'blocked' ? 'good' : 'invite')
   }, [shown]) // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => {
     setClosing(true)

@@ -80,6 +80,7 @@
   </template>
   <script type="module">
     import { createAnimal } from '../js/animals.js'
+    import { initSfx } from '../js/sfx.js'
     import { FETCH } from '../js/models3d.js'
     import { createArena } from '../js/arena.js'
 
@@ -96,6 +97,7 @@
     const cinema = visit && Object.hasOwn(places, q.get('cinema')) ? q.get('cinema') : null
     const walk = visit && !cinema && q.has('balade')
     if (cinema) {
+      initSfx()
       await import('./apercu-cinema.css')
       document.body.className = 'cinema'
       document.body.append(document.querySelector('#cinema').content.cloneNode(true))

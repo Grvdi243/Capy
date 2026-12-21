@@ -1196,7 +1196,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       }
     }
     const panic = mess && ready && !urgency && !editing && !held && !stroking && act.kind === "idle" && t >= pettingUntil;
-    if (panic) bazar ??= createBazar(scene, shownSpecies, mess.level, calm, cloneModel, habitat.userData.foliage, shadow);
+    if (panic) bazar ??= createBazar(scene, shownSpecies, mess.level, calm, cloneModel, habitat.userData.foliage, shadow, stranger ? .8 : 1);
     // Rond qui pulse là où agir : au pied du palmier (averse), là où poser le coussin (rideau)
     const hintAt = stranger || act.kind === "away" ? null
       : rainy() && shelter && !saved && !act.shelter ? shelter
@@ -1887,7 +1887,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (away || act.trip) comeBack(clock.getElapsedTime(), true);
     },
     // Pause : une seule scène 3D animée à la fois sur téléphone
-    setPaused(p) { renderer.setAnimationLoop(p ? null : loop); },
+    setPaused(p) {
+      if (p) bazar?.hide();
+      renderer.setAnimationLoop(p ? null : loop);
+    },
     // Libère tout quand l'écran disparaît (l'iPhone limite le nombre de contextes WebGL)
     dispose() {
       clearBazar();

@@ -2,6 +2,7 @@
 // le placement continuent de travailler dans la pièce rangée.
 import * as THREE from "three";
 import { shortestAngle } from "./behavior.js";
+import { farceSounds } from "./bazar-sons.js";
 import { alarm, atmosphere, flood, sandstorm, whirlwind, dust, paperTrail } from "./bazar-fx.js";
 
 const { sin, cos, PI, abs } = Math;
@@ -41,7 +42,7 @@ function temporaryPoses() {
 }
 
 // Laisser la pièce intacte tant que les accessoires ne sont pas prêts.
-export function createBazar(scene, species, level, calm, load, foliage, contactShadow) {
+export function createBazar(scene, species, level, calm, load, foliage, contactShadow, volume = 1) {
   const root = new THREE.Group();
   root.name = "Bazar";
   root.userData.scenery = true;
@@ -71,6 +72,7 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
     chat: [(prop, root) => chase(prop, root, "Robot"), pillows, (prop, root) => chase(prop, root, "Mouse")],
   };
   const play = builders[species][level - 1](prop, root);
+  const sounds = farceSounds(species, level, calm, volume);
   const drops = new THREE.Group();
   root.add(drops);
   const sweat = alarm(drops);
@@ -117,7 +119,7 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
       if (species === "chat" && level === 2) return .42*ramp(time, 3.6, 6.7);
       return species === "capybara" && level === 3 ? ramp(time, 7.48, 9.38) : 0;
     },
-    hide() { root.visible = false; },
+    hide() { root.visible = false; sounds.stop(); },
     tick(dt, frame) {
       const { pet, shadow, decor, floorY, height, rig, camera } = frame;
       if (closed || !loaded) return;
@@ -156,6 +158,7 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
       });
       light?.(t, ramp(t, .3, 3.7));
       play(t, frame, calm);
+      sounds.tick(t, play.track);
       covered = !pet.visible;
       for (const { group, shade } of contacts) {
         shade.visible = group.visible && group.position.y < .65 && t > 1;
@@ -175,6 +178,7 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
     },
     dispose() {
       closed = true;
+      sounds.stop();
       restore();
       scene.remove(root);
       const resources = new Set(scenery.map(item => item.fade));
