@@ -44,6 +44,8 @@ interface AppValue {
   endRecovery: () => Promise<void> // nouveau mot de passe enregistré : on entre dans l'app
   toast: (msg: string) => void
   toastMsg: string | null
+  curing: boolean // un soin est en cours d'envoi : pas d'autre geste, même si on change de cadre
+  setCuring: (on: boolean) => void
   fail: (e: unknown) => void
   partnerOnline: boolean
   notify: (event: string, payload?: Record<string, unknown>) => void
@@ -79,6 +81,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [view, setViewState] = useState<View | null>(null)
   const [lang, setLangState] = useState<Lang>(initialLang)
   const [passed, setPassed] = useState<Set<string>>(new Set())
+  const [curing, setCuring] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [partnerOnline, setPartnerOnline] = useState(false)
   const toastTimer = useRef<number | undefined>(undefined)
@@ -289,9 +292,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppValue>(() => ({
     state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
-    toast, toastMsg, fail, partnerOnline, notify, onDuelPoint, leaveDuel,
+    toast, toastMsg, curing, setCuring, fail, partnerOnline, notify, onDuelPoint, leaveDuel,
   }), [state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
-    toast, toastMsg, fail, partnerOnline, notify, onDuelPoint, leaveDuel])
+    toast, toastMsg, curing, fail, partnerOnline, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

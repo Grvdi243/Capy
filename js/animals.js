@@ -471,13 +471,14 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     return { x: o.x + Math.sin(r) * k, z: o.z + Math.cos(r) * k };
   }
   // Devant la porte : en face, sinon un peu de biais (le palmier de la berge, un objet…) ; null si bouché
-  function doorOf(d) {
+  // (leaving : il est à l'intérieur, le chemin part de la maison elle-même)
+  function doorOf(d, leaving = false) {
     const o = d.obj.position, out = d.obj.rotation.y;
     const reach = Math.max(d.box.max.x - d.box.min.x, d.box.max.z - d.box.min.z) / 2 + 0.55;
     for (const turn of [0, 0.45, -0.45, 0.8, -0.8]) {
       for (const extra of [0, 0.5]) {
         const r = reach + extra, p = { x: o.x + Math.sin(out + turn) * r, z: o.z + Math.cos(out + turn) * r };
-        if (walkMap && walkMap.walkable(p.x, p.z) && clearPath(walkMap, { x: pet.position.x, z: pet.position.z }, p)) return p;
+        if (walkMap && walkMap.walkable(p.x, p.z) && (leaving || clearPath(walkMap, { x: pet.position.x, z: pet.position.z }, p))) return p;
       }
     }
     return null;
@@ -695,6 +696,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let illness = null;
   let illLook = null;     // les signes (joues rouges…), accrochés à l'os de la tête
   let moanDue = false;    // il vient d'apparaître malade : il lève la tête vers nous et gémit
+  let refuseAt = -Infinity; // on lui a proposé à manger, malade : il détourne la tête (refuse)
+  const REFUSE = 1.8;     // durée (s)
+  let refuseSide = 1;     // de quel côté, choisi une fois (sinon la tête changerait de côté en route)
   let healDue = 0;        // guéri à cet instant : il fête ça dès qu'il le peut (voir tickHeal)
   const falling = [];     // signes qui tombent à la fin de la convalescence : { look, t0, y0, s0 }
   const sick = () => Boolean(illness && !illness.convalescent);
@@ -790,8 +794,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     aimRay.set(camera.position, cure.obj.position.clone().sub(camera.position).normalize());
     if (aimRay.distanceToPoint(headPoint(headAt)) < CURE_REACH) giveCure(); // sinon il revient à sa place (loop)
   }
-  // Le soin est posé : petit gémissement, puis l'écran soigne (côté serveur) ; s'il est toujours malade
-  // 8 s plus tard (pas de réseau…), l'outil revient
+  // Le soin est posé : petit gémissement, puis l'écran soigne (côté serveur) ; l'écran retire
+  // onCure pendant la demande et le redonne si elle échoue : l'outil revient aussitôt (syncCure). Sinon, 8 s
   function giveCure() {
     const t = clock.getElapsedTime();
     cure.sent = t;
@@ -834,14 +838,20 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     cureRing.material.opacity = calm ? 0.85 : 0.9 * (1 - p * 0.7);
   }
   // Guéri : il se relève, s'ébroue, puis saute de joie (cœurs). D'abord il finit son saut, revient dans le
-  // cadre, ou sort de son couchage par le chemin habituel (6 s au plus)
+  // cadre, ou sort de son couchage par le chemin habituel ; dans sa maison, toujours par la porte (10 s au plus)
   function tickHeal(t) {
     if (urgency || sick()) { healDue = 0; return; }
     if (act.kind === "away") { comeBack(t, true); return; }
     if (act.kind === "leap" || act.trip === "back") return;
-    if (t - healDue < 6) {
+    if (t - healDue < 10) {
       if (act.kind === "lie" && act.bed) { act = afterActivity(t); return; }
-      if (inHouse() && act.kind === "walk") return;
+      const home = inHouse();
+      if (home) {
+        stroking = false; // caressé, il resterait à l'intérieur
+        const to = act.kind !== "walk" && doorOf(home, true);
+        if (to) act = { kind: "walk", to, then: null, emoted: true };
+        if (act.kind === "walk") { act.hurry = true; return; }
+      }
     }
     healDue = 0;
     stroking = false;
@@ -1722,6 +1732,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           pitch = clamp(Math.atan2(eyeY - interest.y, Math.hypot(dx, dz)), -.4, .34);
         }
       }
+      // Il refuse de manger : la tête se détourne de nous (réveillé s'il dormait), le corps continue ce qu'il faisait
+      if (t - refuseAt < REFUSE && act.kind !== "leap" && !urgency) {
+        yaw = refuseSide * 0.95;
+        if (act.kind === "look") want = heading; // il ne se balance plus
+        pitch = -0.1;
+        sleepTarget = 0;
+      }
       heading += shortestAngle(heading, want) * Math.min(1, dt * 5);
       energy = Math.min(1, Math.max(0, energy + energyRate(act.kind, Boolean(act.sleep) && sleeping > 0.5) * dt));
       lying = lerp(lying, lieTarget, Math.min(1, dt * (lieTarget ? 2 : 4)));
@@ -1962,6 +1979,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3();
       return {
         act: act.kind, phase: act.phase ?? null, after: act.after ?? null,
+        // où il est, son cap, où regarde sa tête, et s'il est dans sa maison
+        at: pet && { x: pet.position.x, z: pet.position.z, heading, headYaw, inHouse: Boolean(inHouse()) },
         // malade : l'outil du soin et le rond sur sa tête, dans la page (px), pour viser dans un test
         sick: sick(), cure: cureReady() ? { tool: toScreen(cure.obj.position.clone().setY(cure.obj.position.y + 0.25)), ring: toScreen(headPoint(new THREE.Vector3())) } : null,
         toys: toys.map(o => {
@@ -2065,6 +2084,14 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const t = clock.getElapsedTime();
       if (away || act.trip) { hungryOnReturn = true; comeBack(t, true); return; } // il revient manger
       serveMeal(t);
+    },
+    /** Malade, on lui propose à manger : il détourne la tête, sans bouger de sa place. */
+    refuse() {
+      if (!pet) return;
+      const t = clock.getElapsedTime();
+      if (t - refuseAt < REFUSE) return; // il le fait déjà
+      refuseAt = t;
+      refuseSide = shortestAngle(heading, camHeading()) > 0 ? -1 : 1;
     },
     // On l'appelle : hors du cadre ou en train de partir, il revient en trottinant ; sinon il nous regarde
     call() {

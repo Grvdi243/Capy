@@ -79,6 +79,7 @@
 }
 .callBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .cureBtn { background: var(--tomato); color: var(--on-accent); }
+:is(.cureBtn, .cureAction):disabled { opacity: .6; } /* soin en cours d'envoi */
 .tidyBtn { background: var(--tomato-soft); color: var(--tomato); }
 
 /* Urgence (migration 013) : bulle tomate, et l'indice avec le temps qui reste */
