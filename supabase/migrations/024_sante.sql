@@ -106,3 +106,239 @@ create trigger pets_lock before insert or update on public.pets
 revoke all on function public._health_down_per_hour(), public._health_up_per_hour(),
   public._health(public.pets, timestamptz, text), public._pets_health(), public._pets_lock()
   from public, anon, authenticated;
+
+-- ============================================================
+--  Les maladies (au plus une ouverte par animal). Seules celles mises en scène dans l'app sont
+--  tirées (_illness_kinds, vide ici : aucune maladie, l'app d'avant reste compatible ; 025 ouvre
+--  la fièvre une fois l'app à jour en ligne, comme 014 à 016 pour les urgences).
+-- ============================================================
+create table if not exists public.pet_illnesses (
+  id         uuid primary key default gen_random_uuid(),
+  owner_id   uuid not null references public.profiles (user_id) on delete cascade,
+  kind       text not null check (kind in ('fever', 'paw', 'cold', 'sting', 'plant', 'hairball',
+                                           'swallowed', 'thorn', 'river_water', 'sunburn')),
+  cause      text not null check (cause in ('neglect', 'urgency', 'random')),
+  started_at timestamptz not null default now(),
+  cured_at   timestamptz,
+  cured_by   text check (cured_by in ('owner', 'partner')), -- celui qui a fourni le soin
+  reward     int not null default 0,                         -- surprise de la guérison (pièces)
+  seen_at    timestamptz,                                    -- le propriétaire l'a reçue
+  seen_news  boolean not null default false                  -- vue dans « Pendant ton absence »
+);
+create unique index if not exists pet_illnesses_one_open on public.pet_illnesses (owner_id) where cured_at is null;
+alter table public.pet_illnesses enable row level security;
+revoke all on public.pet_illnesses from anon, authenticated;
+
+-- Les maladies prêtes dans l'app, par espèce et par cause : aucune pour l'instant
+create or replace function public._illness_kinds(p_species text, p_cause text) returns text[]
+language sql immutable as $$ select array[]::text[] $$;
+
+-- Crée la maladie due (paresseux, sans cron). Rien s'il est verrouillé, déjà malade, ou guéri il y a
+-- moins de 3 jours (le répit). Négligence : santé (calculée maintenant) sous 30 → fièvre, datée de
+-- l'heure exacte du passage sous 30 (la santé monte puis baisse : recherche par dichotomie).
+-- Deux appels en même temps : l'index unique partiel n'en laisse passer qu'une.
+create or replace function public._spawn_illness(p_owner uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare p public.pets; z text; rest timestamptz; lo timestamptz; hi timestamptz; mid timestamptz; k uuid;
+begin
+  select * into p from public.pets where owner_id = p_owner;
+  if not found or p.gauges_locked or p.ill_since is not null then return; end if;
+  if exists (select 1 from public.pet_illnesses where owner_id = p_owner and cured_at is null) then return; end if;
+  select max(cured_at) + interval '3 days' into rest from public.pet_illnesses where owner_id = p_owner;
+  if rest > now() then return; end if;
+  if not coalesce('fever' = any(public._illness_kinds(p.species, 'neglect')), false) then return; end if;
+
+  select tz into z from public.profiles where user_id = p_owner;
+  hi := now();
+  if public._health(p, hi, z) >= 30 then return; end if;
+  lo := greatest(p.health_at, coalesce(rest, p.health_at));
+  if public._health(p, lo, z) < 30 then
+    hi := lo;
+  else
+    for i in 1..20 loop
+      mid := lo + (hi - lo) / 2;
+      if public._health(p, mid, z) < 30 then hi := mid; else lo := mid; end if;
+    end loop;
+  end if;
+
+  insert into public.pet_illnesses (owner_id, kind, cause, started_at)
+  values (p_owner, 'fever', 'neglect', hi)
+  on conflict do nothing
+  returning id into k;
+  if k is not null then
+    update public.pets set ill_since = now() where owner_id = p_owner;
+  end if;
+end $$;
+
+-- État calculé d'un animal (identique à 017, avec la santé et la maladie) : sick = une maladie ouverte
+-- (remplace l'ancienne règle « sous 20 depuis 10 h » ; champ gardé pour l'app d'avant)
+create or replace function public._pet_json(p_owner uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare p public.pets; hr real := public._hunger_per_hour(); lr real := public._love_per_hour();
+        z text; ill public.pet_illnesses; done public.pet_illnesses;
+begin
+  select * into p from public.pets where owner_id = p_owner;
+  if not found then return null; end if;
+  select tz into z from public.profiles where user_id = p_owner;
+  select * into ill from public.pet_illnesses where owner_id = p_owner and cured_at is null;
+  select * into done from public.pet_illnesses
+   where owner_id = p_owner and cured_at > now() - interval '20 minutes' order by cured_at desc limit 1;
+  return json_build_object(
+    'species', p.species,
+    'name',    p.name,
+    'hunger',  public._decay(p.hunger, p.hunger_at, hr),
+    'love',    public._decay(p.love,   p.love_at,   lr),
+    'xp',      p.xp,
+    'health',  round(public._health(p, now(), z))::int,
+    'sick',    p.ill_since is not null,
+    'illness', case when ill.id is null then null else json_build_object(
+                 'id', ill.id, 'kind', ill.kind, 'cause', ill.cause, 'started_at', ill.started_at) end,
+    -- la convalescence : guérie depuis moins de 20 min (le signe reste visible)
+    'healed',  case when done.id is null then null else json_build_object(
+                 'kind', done.kind, 'cured_at', done.cured_at, 'reward', done.reward) end
+  );
+end $$;
+
+-- Une portion : +25 ventre (identique à 007), refusée s'il est malade (la portion reste)
+create or replace function public.eat() returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare me public.profiles; h real; n int; ill timestamptz;
+begin
+  select * into me from public.profiles where user_id = auth.uid();
+  -- Sinon un repas passerait alors qu'il devrait être malade. Le refus annule aussi cette création :
+  -- le get_state suivant la refait, à l'identique (started_at = heure du passage sous 30).
+  perform public._spawn_illness(me.user_id);
+  select public._decay(hunger, hunger_at, public._hunger_per_hour()), ill_since into h, ill
+    from public.pets where owner_id = me.user_id;
+  if h is null then raise exception 'pas encore d''animal'; end if;
+  if ill is not null then raise exception 'il est malade'; end if;
+  if h >= 90 then raise exception 'il n''a plus faim'; end if;
+  update public.inventory set qty = qty - 1 where user_id = me.user_id and item_id = 'croquettes' and qty > 0;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'plus de croquettes'; end if;
+  update public.pets set hunger = least(100, h + 25), hunger_at = now() where owner_id = me.user_id;
+  insert into public.events (pair_id, actor_id, kind, amount) values (me.pair_id, me.user_id, 'eat', 25);
+  return public.get_state();
+end $$;
+
+-- Caresse (identique à 023) : malade, elle est comptée (anti-spam inchangé) mais ne donne pas d'amour
+create or replace function public.pet() returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare me public.profiles; h real; sulk boolean;
+begin
+  select * into me from public.profiles where user_id = auth.uid();
+  if not found or not exists (select 1 from public.pets where owner_id = me.user_id) then
+    raise exception 'pas encore d''animal';
+  end if;
+  perform public._spawn_illness(me.user_id);
+  if not exists (
+    select 1 from public.events where actor_id = me.user_id and kind = 'pet' and created_at > now() - interval '2 seconds'
+  ) then
+    if not exists (select 1 from public.pets where owner_id = me.user_id and ill_since is not null) then
+      sulk := exists (select 1 from public.pranks where to_id = me.user_id and resolved_at is null
+                       and created_at > now() - interval '48 hours');
+      select public._decay(hunger, hunger_at, public._hunger_per_hour()) into h from public.pets where owner_id = me.user_id;
+      update public.pets
+         set love = least(100, public._decay(love, love_at, public._love_per_hour())
+                    + (case when h < 30 then 10 else 20 end) * (case when sulk then 0.5 else 1 end)),
+             love_at = now()
+       where owner_id = me.user_id;
+    end if;
+    insert into public.events (pair_id, actor_id, kind, amount) values (me.pair_id, me.user_id, 'pet', 1);
+  end if;
+  return public.get_state();
+end $$;
+
+-- Ce que voit chacun (identique à 013, plus la création des maladies)
+create or replace function public.get_state() returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare me public.profiles; partner public.profiles; pr public.pairs; last_duel uuid; sp text;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  select * into me from public.profiles where user_id = auth.uid();
+  if not found then return json_build_object('me', null); end if;
+
+  if me.pair_id is not null then
+    perform public._settle_duels(me.pair_id);                          -- peut verser un pot
+    perform public._expire_pranks(me.pair_id);
+    select * into me from public.profiles where user_id = auth.uid();  -- solde à jour
+    select * into pr from public.pairs where id = me.pair_id;
+    select * into partner from public.profiles where pair_id = me.pair_id and user_id <> me.user_id;
+    select id into last_duel from public.duels
+     where pair_id = me.pair_id
+       and (status in ('pending', 'live') or (status = 'done' and ends_at > now() - interval '10 minutes'))
+     order by created_at desc limit 1;
+  end if;
+  select species into sp from public.pets where owner_id = me.user_id;
+
+  -- Maladies : la mienne, et celle de l'autre (vue en espionnant) ; avant les urgences
+  perform public._spawn_illness(me.user_id);
+  if partner.user_id is not null then
+    perform public._spawn_illness(partner.user_id);
+  end if;
+
+  -- Urgences : création, règlement (avant le « vu » : une urgence jamais vue à temps reste ratée), puis vue
+  perform public._spawn_event(me.user_id);
+  perform public._settle_events(me.user_id);
+  update public.pet_events set seen_at = now(), deadline = greatest(deadline, now() + interval '30 minutes')
+   where owner_id = me.user_id and resolved_at is null and seen_at is null;
+  if partner.user_id is not null then
+    perform public._spawn_event(partner.user_id);
+    perform public._settle_events(partner.user_id);
+  end if;
+
+  return json_build_object(
+    'me', json_build_object('name', me.name, 'learning', me.learning, 'coins', me.coins),
+    'pair', case when me.pair_id is null then null else json_build_object(
+      'code', case when pr.code_expires_at > now() then pr.code end,
+      'code_expires_at', pr.code_expires_at) end,
+    'partner', case when partner.user_id is null then null
+               else json_build_object('name', partner.name, 'learning', partner.learning) end,
+    'my_pet', public._pet_json(me.user_id),
+    'partner_pet', case when partner.user_id is null then null else public._pet_json(partner.user_id) end,
+    'events', (
+      select coalesce(json_agg(e), '[]'::json) from (
+        select pf.name, ev.kind, ev.species, ev.created_at, (ev.actor_id = me.user_id) as mine
+        from public.events ev join public.profiles pf on pf.user_id = ev.actor_id
+        where ev.pair_id = me.pair_id
+        order by ev.created_at desc limit 6
+      ) e
+    ),
+    'duel_topic', case when partner.user_id is null then null else 'duel:' || me.pair_id::text end,
+    'duel_max_stake', case when partner.user_id is null then 0 else least(me.coins, partner.coins) end,
+    'duel', case when last_duel is null then null else public._duel_json(last_duel) end,
+    'lessons_passed', public._lessons_passed(me.user_id),
+    'inventory', (
+      select coalesce(json_agg(json_build_object('id', item_id, 'qty', qty, 'x', pos_x, 'z', pos_z, 'rot', rot) order by acquired_at), '[]'::json)
+        from public.inventory where user_id = me.user_id and qty > 0
+    ),
+    'partner_items', case when partner.user_id is null then '[]'::json else (
+      select coalesce(json_agg(json_build_object('id', i.item_id, 'x', i.pos_x, 'z', i.pos_z, 'rot', i.rot) order by i.acquired_at), '[]'::json)
+        from public.inventory i join public.shop_items s on s.id = i.item_id
+       where i.user_id = partner.user_id and i.qty > 0 and s.kind in ('toy', 'decor')
+    ) end,
+    'shop', case when sp is null then '[]'::json else (
+      select coalesce(json_agg(json_build_object('id', id, 'kind', kind, 'price', price,
+               'need_lessons', need_lessons, 'max_qty', max_qty) order by sort, id), '[]'::json)
+        from public.shop_items where species is null or species = sp
+    ) end,
+    'social', case when partner.user_id is null then null else public._social_json(me.user_id, partner.user_id) end,
+    -- Mon urgence en cours, et celle de l'autre (vue en espionnant)
+    'event', (select json_build_object('id', id, 'kind', kind, 'started_at', started_at, 'deadline', deadline)
+                from public.pet_events where owner_id = me.user_id and resolved_at is null),
+    'partner_event', case when partner.user_id is null then null else (
+      select json_build_object('kind', kind, 'deadline', deadline)
+        from public.pet_events where owner_id = partner.user_id and resolved_at is null) end,
+    -- Urgences ratées pas encore vues (« Pendant ton absence » ; à part de social.news,
+    -- que l'app d'avant 013 ne saurait pas afficher)
+    'event_news', (
+      select coalesce(json_agg(json_build_object('kind', kind, 'penalty', penalty, 'at', resolved_at) order by resolved_at), '[]'::json)
+        from public.pet_events where owner_id = me.user_id and outcome = 'missed' and not seen_news)
+  );
+end $$;
+
+-- Droits : les RPC pour les connectés seulement ; les fonctions internes pour personne
+revoke all on function public.eat(), public.pet(), public.get_state() from public, anon;
+grant execute on function public.eat(), public.pet(), public.get_state() to authenticated;
+revoke all on function public._illness_kinds(text, text), public._spawn_illness(uuid), public._pet_json(uuid)
+  from public, anon, authenticated;

@@ -13,6 +13,7 @@ import { PGlite } from "@electric-sql/pglite";
 const ROOT = fileURLToPath(new URL("../supabase/", import.meta.url));
 const db = new PGlite();
 const A = "11111111-1111-1111-1111-111111111111";
+const B = "22222222-2222-2222-2222-222222222222"; // l'autre, relié à A
 const DAY = "2026-12-21"; // un jour quelconque, fuseau UTC : 08:00 = 08:00Z
 
 async function as(uid, sql, params) {
@@ -46,7 +47,7 @@ before(async () => {
     create schema realtime;
     create table realtime.messages (topic text, extension text);
     create function realtime.topic() returns text language sql as $$ select '' $$;
-    insert into auth.users values ('${A}');
+    insert into auth.users values ('${A}'), ('${B}');
   `);
   await db.exec(readFileSync(ROOT + "schema.sql", "utf8"));
   const m = readFileSync(ROOT + "migrations/024_sante.sql", "utf8");
@@ -54,6 +55,10 @@ before(async () => {
   await db.exec(m); // relançable
   await as(A, "select public.register('Glady', 'espagnol')");
   await as(A, "select public.choose_pet('chat')");
+  await as(B, "select public.register('Christina', 'lingala')");
+  await as(B, "select public.choose_pet('chien')");
+  const code = (await as(A, "select public.create_pair()")).pair.code;
+  await as(B, "select public.join_pair($1)", [code]);
   // Test seulement : le fuseau POSIX qui met « maintenant » (le vrai now()) à h heures, UTC virtuel.
   // '<V>-02:00' = UTC+2 (signe inversé en POSIX).
   await db.exec(`
@@ -67,6 +72,15 @@ beforeEach(async () => {
   await db.exec(`update public.profiles set tz = 'UTC'`);
   await db.exec(`update public.pets set gauges_locked = false`);
   await raw(`hunger = 100, hunger_at = now(), love = 100, love_at = now(), health = 100, health_at = now(), ill_since = null`);
+  await db.exec(`
+    set session_replication_role = replica;
+    update public.pets set hunger = 100, hunger_at = now(), love = 100, love_at = now(),
+           health = 100, health_at = now(), ill_since = null where owner_id = '${B}';
+    set session_replication_role = origin;
+    delete from public.pet_illnesses;
+    delete from public.events where kind = 'pet';
+    insert into public.inventory (user_id, item_id, qty) values ('${A}', 'croquettes', 3)
+      on conflict (user_id, item_id) do update set qty = 3;`);
 });
 
 test("négligé 8 h de jour : santé sous 30", async () => {
@@ -175,4 +189,169 @@ test("déverrouillé : repart de 100 maintenant", async () => {
   const s = await stored();
   assert.equal(s.health, 100);
   assert.ok(Math.abs(s.health_at - s.now) < 2000, "health_at = maintenant");
+});
+
+// ---------- Les maladies (Task 2) ----------
+// La fièvre par négligence, comme 025 l'ouvrira (dans 024, _illness_kinds est vide)
+const openFever = () => db.exec(`
+  create or replace function public._illness_kinds(p_species text, p_cause text) returns text[]
+  language sql immutable as $$ select case when p_cause = 'neglect' then array['fever'] else array[]::text[] end $$;`);
+// Ventre et amour à 0, santé à 10 : il devrait avoir la fièvre
+const neglected = () => raw(`hunger = 0, love = 0, health = 10`);
+const state = () => as(A, "select public.get_state()");
+const illnesses = (who = A) => one(`select count(*)::int from public.pet_illnesses where owner_id = '${who}'`);
+const croquettes = () => one(`select qty from public.inventory where user_id = '${A}' and item_id = 'croquettes'`);
+const healthTz = (at, tz) => one(`select public._health(p, $1::timestamptz, $2) from public.pets p where owner_id = '${A}'`, [at, tz]);
+
+test("024 seule : aucune maladie, eat marche", async () => {
+  await raw(`hunger = 50, love = 0, health = 10`);
+  const s = await state();
+  assert.equal(s.my_pet.sick, false);
+  assert.equal(s.my_pet.illness, null);
+  assert.equal(s.my_pet.health, 10);
+  assert.equal(await illnesses(), 0);
+  const e = await as(A, "select public.eat()");
+  near(e.my_pet.hunger, 75, 0.5);
+  assert.equal(await croquettes(), 2);
+  assert.equal(await illnesses(), 0);
+});
+
+test("santé < 30 → fièvre, my_pet.sick, illness.kind = 'fever'", async () => {
+  await openFever();
+  await neglected();
+  const s = await state();
+  assert.equal(s.my_pet.sick, true);
+  assert.equal(s.my_pet.illness.kind, "fever");
+  assert.equal(s.my_pet.illness.cause, "neglect");
+  assert.ok(s.my_pet.illness.id);
+  assert.equal(s.my_pet.health, 10);
+  assert.equal(s.my_pet.healed, null);
+  assert.notEqual(await one(`select ill_since from public.pets where owner_id = '${A}'`), null);
+});
+
+test("santé ≥ 30 : pas de fièvre", async () => {
+  await openFever();
+  await raw(`hunger = 0, love = 0, health = 31`);
+  const s = await state();
+  assert.equal(s.my_pet.sick, false);
+  assert.equal(s.my_pet.illness, null);
+  assert.equal(await illnesses(), 0);
+});
+
+test("fièvre : started_at = l'heure où la santé est passée sous 30", async () => {
+  await openFever();
+  // Plein à 08:00 (« maintenant » = 20:00 locales) : l'amour passe sous 20 à 12:00,
+  // la santé sous 30 après 7 h 46 min 40 s de négligence (100 − 9 × 70/9), à 19:46:40
+  await db.exec(`update public.profiles set tz = public.test_tz_at(20) where user_id = '${A}'`);
+  await setPet(12);
+  const s = await state();
+  assert.equal(s.my_pet.illness.kind, "fever");
+  const lag = (Date.now() - new Date(s.my_pet.illness.started_at)) / 1000;
+  assert.ok(Math.abs(lag - 800) < 60, `passée sous 30 il y a ${lag} s (attendu 800)`);
+});
+
+test("malade : eat refuse, la portion reste", async () => {
+  await openFever();
+  await neglected();
+  await state();
+  await assert.rejects(as(A, "select public.eat()"), /il est malade/);
+  assert.equal(await croquettes(), 3);
+  // Sans get_state avant : eat voit aussi qu'il devrait déjà être malade
+  await db.exec(`delete from public.pet_illnesses`);
+  await neglected();
+  await raw(`ill_since = null`);
+  await assert.rejects(as(A, "select public.eat()"), /il est malade/);
+  assert.equal(await croquettes(), 3);
+});
+
+test("malade : une caresse ne donne pas d'amour", async () => {
+  await openFever();
+  await raw(`hunger = 0, love = 10, health = 10`); // pas de get_state : pet() crée la maladie lui-même
+  const s = await as(A, "select public.pet()");
+  assert.equal(s.my_pet.sick, true);
+  assert.ok(s.my_pet.love <= 10, `amour ${s.my_pet.love}`);
+  // la caresse est quand même comptée (anti-spam)
+  assert.equal(await one(`select count(*)::int from public.events where actor_id = '${A}' and kind = 'pet'`), 1);
+});
+
+test("deux _spawn_illness de suite : une seule maladie", async () => {
+  await openFever();
+  await neglected();
+  await db.exec(`select public._spawn_illness('${A}'); select public._spawn_illness('${A}');`);
+  assert.equal(await illnesses(), 1);
+  // Même si ill_since était perdu, l'index unique partiel empêche une 2e maladie ouverte
+  await raw(`ill_since = null`);
+  await db.exec(`select public._spawn_illness('${A}')`);
+  assert.equal(await illnesses(), 1);
+  await assert.rejects(db.exec(`insert into public.pet_illnesses (owner_id, kind, cause) values ('${A}', 'fever', 'neglect')`));
+});
+
+test("verrouillé : jamais malade", async () => {
+  await openFever();
+  await raw(`hunger = 0, love = 0, health = 10`);
+  await setPet(72);
+  await raw(`gauges_locked = true`);
+  const s = await state();
+  assert.equal(s.my_pet.sick, false);
+  assert.equal(s.my_pet.health, 100);
+  assert.equal(await illnesses(), 0);
+});
+
+test("répit : guérie il y a 2 jours, santé < 30 → pas de maladie", async () => {
+  await openFever();
+  await db.exec(`insert into public.pet_illnesses (owner_id, kind, cause, started_at, cured_at, cured_by)
+                 values ('${A}', 'fever', 'neglect', now() - interval '3 days', now() - interval '2 days', 'owner')`);
+  await neglected();
+  const s = await state();
+  assert.equal(s.my_pet.sick, false);
+  assert.equal(await illnesses(), 1);
+  // Après 3 jours, le répit est fini
+  await db.exec(`update public.pet_illnesses set cured_at = now() - interval '3 days 1 minute' where owner_id = '${A}'`);
+  assert.equal((await state()).my_pet.sick, true);
+  assert.equal(await illnesses(), 2);
+});
+
+test("healed : guérie depuis moins de 20 min", async () => {
+  await db.exec(`insert into public.pet_illnesses (owner_id, kind, cause, cured_at, cured_by, reward)
+                 values ('${A}', 'fever', 'neglect', now() - interval '10 minutes', 'owner', 10)`);
+  const h = (await state()).my_pet.healed;
+  assert.equal(h.kind, "fever");
+  assert.equal(h.reward, 10);
+  assert.ok(h.cured_at);
+  await db.exec(`update public.pet_illnesses set cured_at = now() - interval '21 minutes'`);
+  assert.equal((await state()).my_pet.healed, null);
+});
+
+test("get_state crée aussi la maladie de l'autre", async () => {
+  await openFever();
+  await db.exec(`
+    set session_replication_role = replica;
+    update public.pets set hunger = 0, love = 0, health = 10 where owner_id = '${B}';
+    set session_replication_role = origin;`);
+  const s = await state();
+  assert.equal(s.partner_pet.sick, true);
+  assert.equal(s.partner_pet.illness.kind, "fever");
+  assert.equal(s.my_pet.sick, false);
+  assert.equal(await illnesses(B), 1);
+});
+
+test("négligence pendant le passage à l'heure d'été (Europe/Brussels, 29/03/2026)", async () => {
+  // Ventre et amour à 0 dès 06:00Z (08:00 heure d'été) : 9/h de 08:00 à 22:00 locales = 06:00Z à 20:00Z
+  await raw(`hunger = 0, hunger_at = '2026-03-29 06:00Z', love = 0, love_at = '2026-03-29 06:00Z',
+             health = 100, health_at = '2026-03-29 06:00Z'`);
+  near(await healthTz(`2026-03-29 12:00Z`, "Europe/Brussels"), 100 - 9 * 6); // en UTC ce serait 4 h
+  near(await healthTz(`2026-03-29 22:00Z`, "Europe/Brussels"), 0);           // 14 h de jour : 126, plancher
+  // À cheval sur le changement d'heure : 21:00 → 22:00 CET le 28 (1 h), puis 08:00 → 10:00 CEST le 29 (2 h)
+  await raw(`hunger_at = '2026-03-28 20:00Z', love_at = '2026-03-28 20:00Z', health = 100, health_at = '2026-03-28 20:00Z'`);
+  near(await healthTz(`2026-03-29 08:00Z`, "Europe/Brussels"), 100 - 9 * 3);
+});
+
+test("3 jours sans soin : santé 0 (plancher), puis la fièvre", async () => {
+  await openFever();
+  await raw(`hunger = 0, love = 0, health = 100`);
+  await setPet(72);
+  assert.equal(await healthAt(new Date().toISOString()), 0);
+  const s = await state();
+  assert.equal(s.my_pet.health, 0);
+  assert.equal(s.my_pet.illness.kind, "fever");
 });
