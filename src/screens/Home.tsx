@@ -132,7 +132,7 @@ function CareActions({ onEat, onArrange, food, sick, kits, curing, onCure }: {
 // Le cadre de mon animal (à caresser), sur l'accueil ou agrandi en plein écran.
 // Coin en haut à droite : agrandir / réduire.
 function MyPetStage({ big }: { big?: boolean }) {
-  const { t, state, route, fail, setView, toast, curing, setCuring } = useApp()
+  const { t, state, route, refresh, fail, setView, toast, curing, setCuring } = useApp()
   const [, redraw] = useState(0) // maladie de dev : son avancée est hors de React
   const p = withDevIllness(state!.my_pet!)
   const stage = useRef<PetStageHandle>(null)
@@ -172,7 +172,7 @@ function MyPetStage({ big }: { big?: boolean }) {
   const kits = ill?.id === 'dev' ? DEV_KITS : qtyOf(state!, CURE_KIT)
   const [showHow, setShowHow] = useState(false) // Soigner touché : l'indice explique le geste
   const onCureButton = () => {
-    if (kits === 0) { toast(t.noKit); setView({ kind: 'shop' }); return }
+    if (kits === 0) { toast(t.noKit); setView({ kind: 'shop', tab: 'care' }); return }
     if (!big) { setView({ kind: 'pet' }); return }
     setShowHow(true)
     if (canCall) stage.current?.call() // hors champ : la vue le retrouve, et le flacon avec lui
@@ -223,9 +223,9 @@ function MyPetStage({ big }: { big?: boolean }) {
     if (p.hunger >= FULL_BELLY) { toast(t.notHungry); return }
     eating.current = true
     api.eat()
-      .then(st => { stage.current?.eat(); route(st) }, fail)
+      .then(st => { stage.current?.eat(); route(st) }, e => { fail(e); refresh() }) // refusé : il vient peut-être de tomber malade
       .finally(() => { eating.current = false })
-  }, [food, p.hunger, sick, petName, t, toast, setView, route, fail])
+  }, [food, p.hunger, sick, petName, t, toast, setView, route, refresh, fail])
 
   // Caresses : un cœur à chaque geste (pas s'il est malade : il ne la ressent pas), mais le serveur ne compte qu'une caresse toutes les 2 s (+20 d'amour)
   const [hearts, setHearts] = useState<FloatingHeart[]>([])

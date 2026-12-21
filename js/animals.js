@@ -31,7 +31,7 @@
 //  « wasps » = des guêpes tournent autour du chien : on les tape une par une (js/urgences.js
 //  createWasps) ; la dernière partie, il est soulagé, puis onDone().
 //  Maladie (setIllness, js/illness.js, migration 024) : malade, il se couche, gémit quand on le caresse
-//  (pas de cœurs), ne joue plus (il regarde le jouet), ne sort pas du cadre, marche lentement ; les signes
+//  (pas de cœurs), ne joue plus (il regarde le jouet), ne part plus se promener (déjà parti, il rentre), marche lentement ; les signes
 //  (joues rouges de la fièvre) sont accrochés à sa tête. Avec onCure (son animal) : l'outil du soin attend
 //  en bas du cadre ; glissé jusqu'au rond tomate sur sa tête, onCure(). Guéri : il s'ébroue et saute de joie.
 //  Chez l'autre (stranger) : on regarde seulement, mais on peut lui lancer son jouet ; il le

@@ -2,10 +2,10 @@
 /* Ce qui ouvre les objets : le nombre de leçons réussies */
 .lessons { margin: -8px 0 -6px 2px; font-size: .8rem; font-weight: 800; color: var(--ink-soft); }
 
-/* Onglets : À manger · Jouets · Déco (étiquettes collées côte à côte) */
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* Onglets : À manger · Jouets · Déco · Soins (étiquettes collées côte à côte) */
+.tabs { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
 .tab {
-  min-height: 38px; padding: 4px 8px; border: var(--border); border-radius: var(--radius-s);
+  min-height: 38px; padding: 4px 6px; white-space: nowrap; border: var(--border); border-radius: var(--radius-s);
   background: var(--card); color: var(--ink); font-weight: 800; font-size: .92rem; box-shadow: var(--shadow);
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }

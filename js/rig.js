@@ -9,7 +9,7 @@
 //                                  └─ poitrine ┬─ patte avant gauche / droite
 //                                              └─ tête (pivot au cou)
 //  Repère du modèle : face vers +z, y vers le haut, x sur le côté.
-//  API : rigAnimal(group, species) → { pose, lift, curled, head, legs, snout, headBox } ou null (modèle sans maillage)
+//  API : rigAnimal(group, species) → { pose, lift, curled, head, legs, snout, headBox, cheek } ou null (modèle sans maillage)
 //        legs = os des pattes [arrière G, arrière D, avant G, avant D] ; snout / headBox : repère de l'os de la tête
 //        p = { lie, sit, sleep, walk, phase, headYaw, headPitch, headRoll, breath, tail }
 // ============================================================
