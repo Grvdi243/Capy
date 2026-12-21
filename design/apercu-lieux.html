@@ -2,6 +2,7 @@
 <!-- Aperçu des lieux de vie (js/rooms.js) et du terrain du duel (js/arena.js), au format téléphone.
      Outil de dev : npm run dev → /Capy/design/apercu-lieux.html
      ?visite=1&bazar=1&achats=1 : choix des trois niveaux puis rangement local.
+     ?visite=1&cinema=capybara&bazar=3&achats=1 : une seule farce en grand.
      ?visite=1 : visite interactive des trois lieux de vie.
      ?visite=1&balade=1 : promener, rappeler et lancer la balle sans compte.
      ?achats=1 : exemple après les achats. Ajouter &amenager=1 pour tester le placement.
@@ -35,6 +36,9 @@
     .visit a[aria-current=true], .visit button[aria-pressed=true] { background: #21573f; color: #fffaf0; border-color: #1c2a22; box-shadow: 2px 3px #1c2a22; }
     .visit figure { width: calc((100% - 48px) / 3); }
     .visit figcaption { margin-bottom: 10px; font: bold 23px Georgia,serif; }
+    .visit figcaption:has(a) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .visit figcaption a { padding: 6px 12px; font: 600 14px "Segoe UI", sans-serif; }
+    .visit figcaption a:hover { box-shadow: 2px 2px #1c2a22; }
     .visit .room { height: clamp(330px, min(55vh, 37vw), 540px); }
     @media (max-width: 825px) {
       .visit figure { width: 100%; }
@@ -43,6 +47,37 @@
   </style>
 </head>
 <body>
+  <template id="cinema">
+    <header>
+      <div class="ticket">
+        <a aria-label="Retour au comparatif" title="Retour au comparatif">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        </a>
+        <h1 aria-live="polite"></h1>
+      </div>
+      <label class="ticket">
+        <select aria-label="Compagnon">
+          <option value="capybara">Capybara</option>
+          <option value="chat">Chat</option>
+          <option value="chien">Chien</option>
+        </select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+    </header>
+    <footer>
+      <div class="ticket levels" role="group" aria-label="Niveau du Bazar">
+        <span>Niveau</span>
+        <button aria-label="Niveau 1">1</button>
+        <button aria-label="Niveau 2">2</button>
+        <button aria-label="Niveau 3">3</button>
+      </div>
+      <button class="ticket replay" aria-label="Rejouer" title="Rejouer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>
+        <span>Rejouer</span>
+      </button>
+      <button class="ticket tidy">Ranger</button>
+    </footer>
+  </template>
   <script type="module">
     import { createAnimal } from '../js/animals.js'
     import { FETCH } from '../js/models3d.js'
@@ -57,9 +92,14 @@
     }
     const q = new URLSearchParams(location.search)
     const visit = q.has('visite')
-    const walk = visit && q.has('balade')
     const places = { capybara: 'La lagune', chat: 'Le salon', chien: 'La prairie' }
-    if (visit) {
+    const cinema = visit && Object.hasOwn(places, q.get('cinema')) ? q.get('cinema') : null
+    const walk = visit && !cinema && q.has('balade')
+    if (cinema) {
+      await import('./apercu-cinema.css')
+      document.body.className = 'cinema'
+      document.body.append(document.querySelector('#cinema').content.cloneNode(true))
+    } else if (visit) {
       document.body.className = 'visit'
       const header = document.createElement('header')
       header.innerHTML = '<h1>Chez nos compagnons</h1><nav aria-label="Vues"></nav><p>Fais glisser le décor pour explorer chaque lieu. Pince ou utilise la molette pour zoomer.</p>'
@@ -80,7 +120,7 @@
       chat: [['tapis-tisse', 0, .35], ['bibliotheque', -2.8, -5], ['lampe', -1.3, -4.6], ['pot-fleuri', 2.6, -2.7]],
       chien: [['boite-lettres', 2.05, -2], ['arche-fleurie', 2.25, -5.3], ['pommier', -3.35, -3.8]],
     }
-    const urgence = q.get('urgence')
+    const urgence = cinema ? null : q.get('urgence')
     const nightAt = visit || q.has('nuit') ? () => q.get('nuit') === '1' : undefined
     // Urgence : seulement pour l'espèce concernée ; touchable (onStroke) pour essayer le geste
     const withUrgency = (a, species) => {
@@ -89,9 +129,16 @@
       return a
     }
     window.scenes = {}
-    for (const species of ['capybara', 'chat', 'chien']) {
+    for (const species of cinema ? [cinema] : Object.keys(places)) {
       const frame = box(visit ? places[species] : species, 'room')
-      const a = createAnimal(frame, { species, zoom: visit ? 1.12 : 1, nightAt, shiftUp: -0.07,
+      if (visit && !cinema && !walk && !q.has('amenager')) {
+        const link = document.createElement('a')
+        link.textContent = 'Voir en grand'
+        link.dataset.cinema = species
+        link.setAttribute('aria-label', 'Voir en grand · ' + places[species])
+        frame.previousElementSibling.append(link)
+      }
+      const a = createAnimal(frame, { species, zoom: visit ? 1.12 : 1, nightAt, shiftUp: cinema ? 0 : -0.07,
         toys: walk ? [{ chat: 'balle-grelot', capybara: 'balle', chien: 'ballon-pagne' }[species]] : [],
         roam: walk ? 'manual' : false, onStroke: urgence || walk ? () => {} : undefined })
       if (walk) {
@@ -121,12 +168,12 @@
       }
       a.setMood({ hunger: 90, love: 90 })
       if (q.has('achats')) a.setDecor(demo[species].map(([item, x, z]) => ({ id: species + '-' + item, x, z })))
-      if (q.has('amenager')) a.setEditing(true)
+      if (!cinema && q.has('amenager')) a.setEditing(true)
       window.scenes[species] = withUrgency(a, species)
     }
     // Le cadre agrandi (mode « s'occuper ») : caméra rapprochée, plus de hauteur.
     // &inconnu=1 : c'est l'animal de l'autre (Espionner), avec ses jouets à lancer
-    const big = q.get('grand')
+    const big = !cinema && q.get('grand')
     if (big) {
       const stranger = q.has('inconnu')
       const a = createAnimal(box(`${big} agrandi`, 'big'), { species: big, nightAt, shiftUp: -0.07, zoom: 1.35, stranger, toys: stranger ? FETCH[big] : [], onStroke: urgence ? () => {} : undefined })
@@ -136,17 +183,65 @@
       if (q.has('amenager')) a.setEditing(true)
       window.scenes.big = withUrgency(a, big)
     }
-    if (visit) {
+    const initial = [1, 2, 3].includes(Number(q.get('bazar'))) ? Number(q.get('bazar')) : 0
+    const preview = (species, level) => {
+      const params = new URLSearchParams({ visite: '1' })
+      if (species) params.set('cinema', species)
+      params.set('bazar', level)
+      for (const key of ['achats', 'nuit']) if (q.has(key)) params.set(key, q.get(key))
+      return '?' + params
+    }
+    const play = level => {
+      for (const [species, scene] of Object.entries(window.scenes)) {
+        const item = species === 'big' ? q.get('maison')?.split(',')[0]
+          : q.has('achats') ? species+'-'+demo[species][0][0] : null
+        scene.setMess(level ? { level, item: item ?? null } : null)
+      }
+    }
+    if (cinema) {
+      // Titres de src/lib/i18n.ts, sans importer le client Supabase dans la démo.
+      const titles = {
+        capybara: ['Les pattes dans l’eau', 'Tempête de sable', 'Tornade'],
+        chat: ['Aspirateur fou', 'Pluie de plumes', 'Avalanche de cartons'],
+        chien: ['Piège au miel', 'Alerte à l’ours', 'Séisme'],
+      }
+      const select = document.querySelector('select')
+      const levels = document.querySelectorAll('.levels button')
+      const tidy = document.querySelector('.tidy')
+      let level = q.has('bazar') ? initial : 1
+      let replay = level || 1
+      const change = next => {
+        level = next
+        play(level)
+        if (level) replay = level
+        const title = level ? titles[cinema][level - 1] : places[cinema]
+        document.title = title + ' · Bazar'
+        document.querySelector('h1').textContent = title
+        document.querySelector('header a').href = preview(null, level)
+        levels.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === level)))
+        tidy.disabled = !level
+        history.replaceState(null, '', preview(cinema, level))
+      }
+      select.value = cinema
+      select.onchange = () => {
+        const next = select.value
+        select.value = cinema // Garder le bon nom au retour avec le bouton du navigateur.
+        location.assign(preview(next, level))
+      }
+      levels.forEach((b, i) => b.onclick = () => change(i + 1))
+      tidy.onclick = () => change(0)
+      document.querySelector('.replay').onclick = () => change(replay)
+      change(level)
+    } else if (visit) {
       const controls = document.createElement('div')
       controls.className = 'chaos'
       controls.setAttribute('role', 'group')
       controls.setAttribute('aria-label', 'Bazar')
       document.querySelector('header').append(controls)
       const change = level => {
-        for (const [species, scene] of Object.entries(window.scenes)) {
-          const item = species === 'big' ? q.get('maison')?.split(',')[0]
-            : q.has('achats') ? species+'-'+demo[species][0][0] : null
-          scene.setMess(level ? { level, item: item ?? null } : null)
+        play(level)
+        for (const link of document.querySelectorAll('a[data-cinema]')) {
+          link.href = preview(link.dataset.cinema, level)
         }
         for (const [i, button] of Array.from(controls.children).entries()) {
           button.setAttribute('aria-pressed', String(i === level))
@@ -158,7 +253,7 @@
         button.onclick = () => change(i)
         controls.append(button)
       }
-      change([1, 2, 3].includes(Number(q.get('bazar'))) ? Number(q.get('bazar')) : 0)
+      change(initial)
     }
     if (!visit) {
       const [mine, theirs] = (new URLSearchParams(location.search).get('duel') ?? 'chat,capybara').split(',')
