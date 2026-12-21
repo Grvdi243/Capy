@@ -42,7 +42,7 @@ def sand():
         ripple = .5+.5*cos(11*v+1.9*sin(u+.7*sin(2*v))+.8*sin(3*u+v))
         zone = max(0, sin(u-v+.8)*.7+.3*cos(2*u+v))
         level = -.045 + .040*dune + .005*zone*ripple
-        return level, tint("f1dac6", .945+.07*dune+.032*zone*(ripple-.5))
+        return level, tint("fbe0d3", .945+.07*dune+.032*zone*(ripple-.5))
     terrain(96, surface)
     for i in range(46):
         x, y = rnd.uniform(.12,7.88), rnd.uniform(.12,7.88)
@@ -98,13 +98,13 @@ def wood():
             color = rnd.choice(("e0bd95","e6c7a1","dbb68c","e9cda9","e2c09a"))
             phase = rnd.uniform(0,tau)
             # Coupe : joint, chanfrein arrondi, puis un parement à peine nuancé.
-            across = [(-1,-.034,.62),(-.988,-.014,.80),(-.972,-.002,.97),(-.955,0,1)]
+            across = [(-1,-.042,.62),(-.988,-.014,.80),(-.972,-.002,.97),(-.955,0,1)]
             across += [(-.955+1.91*t/8,0,1) for t in range(1,8)]
             across += [(-u,z,k) for u,z,k in reversed(across[:4])]
             columns = 15
-            ends = [(start,-.034,.62),(start+.006,-.014,.80),(start+.014,-.002,.97)]
+            ends = [(start,-.042,.62),(start+.006,-.014,.80),(start+.014,-.002,.97)]
             run = [(start+.022+(end-start-.044)*t/(columns-1),0,1) for t in range(columns)]
-            stop = [(end-.014,-.002,.97),(end-.006,-.014,.80),(end,-.034,.62)]
+            stop = [(end-.014,-.002,.97),(end-.006,-.014,.80),(end,-.042,.62)]
             verts, colors, faces = [], [], []
             rows = ends+run+stop
             n = len(across)

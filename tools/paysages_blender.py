@@ -8,7 +8,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import faces, finish, mesh, palette, verts
+from formes_blender import faces, finish, marguerite, mesh, palette, verts
 
 
 # x = droite, d = distance vers le fond (z négatif dans Three), h = hauteur.
@@ -96,7 +96,7 @@ def hills():
 
 
 def meadow_height(x,d):
-    k = min(1, (d-8.7)/3)
+    k = min(1, max(0, (d-8.7)/3))
     return k*(.17+.27*sin(.39*x+d*.6)+.14*sin(x*.75-d*.6)
               +min(1,abs(x/6))*(.48+.38*cos(.83*x+d*.5)))
 
@@ -125,7 +125,7 @@ def meadow():
     roots = []
     # Le sentier est découpé dans le relief pour suivre chaque ondulation.
     for j in range(33):
-        d = 8.7+j*.55
+        d = 8.7+j*.55 if j else 8.3   # passe sous la pelouse : aucun jour au raccord
         x0 = trail(d)
         w = .14+.43*exp(-.15*(d-8.7))
         row = []
@@ -134,7 +134,7 @@ def meadow():
             r = abs(i)
             off = (0,w*.85,w+.1)[r] if r<3 else w+.1+.485*(r-2)+.78*max(0,r-21)**1.27
             x = x0+sign*off
-            h = meadow_height(x,d)
+            h = meadow_height(x,d) - (0 if j else .07)
             tint = .46 + .25*sin(.9*x-.87*d)+.18*cos(.73*x+d*.42)+.11*rng.random()
             color = blend("649755","e5db68",tint)
             if r < 2:
@@ -194,15 +194,12 @@ def undergrowth():
                 mound(u,v,h+s*.8,s*.36,s*.36,s*.95,"d8c7b0","fbf3e6",10)
                 mound(u,v,h+s*1.85,s*1.05,s*1.05,s*.55,"b9695a","d98d76",14)
             continue
-        for k in range(3):
+        for k in range(2):
             u, v, s = x+rnd.uniform(-.3,.3), d+rnd.uniform(-.2,.2), rnd.uniform(.075,.11)
             top = h+rnd.uniform(.26,.46)
             tuft(u,v,h,top-h)
             petal = ("fffdf8","ffe3dc","f4ecff")[(i+k)%3]
-            for m in range(9):
-                a = m*tau/9
-                mound(u+s*cos(a),v-.02,top+s*sin(a),s*.42,s*.16,s*.42,blend(petal,"c9b8c4",.25),petal,6)
-            mound(u,v-.05,top,s*.5,s*.24,s*.5,"dd9c43","f3c262",8)
+            marguerite(u,-v+.03,top,s*1.35,petal)
 
 
 def tree(rng,x,d,size,small=False):
@@ -222,7 +219,7 @@ def tree(rng,x,d,size,small=False):
             trunk(x+.28*lean,d,h+y*.50,y*.56,bx-x-.28*lean,size*.024,bd-d)
         if not small:
             # Un cœur de feuillage plein : le houppier est rond et dense, sans jour au milieu.
-            mound(bx,bd,h+y,w*1.12,w*1.02,w*.95,blend("3f7a5c",tone,.10),blend("6fa668",tone,.38),10)
+            mound(bx,bd,h+y-.1*w,w*.78,w*.72,w*.62,"3d7455",blend("4f8f5c",tone,.2),6)
         for j in range(3 if small else 10):
             theta = j*2.4+a
             k = twigs.uniform(.44,1.0)

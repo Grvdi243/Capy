@@ -6,11 +6,10 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import adoucir, box, finish, mesh, oval, penombre
+from formes_blender import adoucir, box, finish, grande_feuille, lathe, marguerite, mesh, oval, penombre
 
 
-def rushes(x, y, height, bank=False):
-    colors = ("63875a", "98af51", "aec465", "80994b", "c6cd74")
+def rushes(x, y, height, bank=False, colors=("63875a", "98af51", "aec465", "80994b", "c6cd74")):
     for j in range(13):
         a = j * 2.4
         dx, dy = cos(a), sin(a)
@@ -26,6 +25,7 @@ def rushes(x, y, height, bank=False):
 
 
 def bank():
+    premier_plan(True)
     # Deux petites avancées minérales, au-delà de la ligne d'eau.
     for sign in (-1, 1):
         for j in range(11):
@@ -39,7 +39,7 @@ def bank():
 
 def drape(x, sign):
     # Chaque pan se resserre autour d'une embrasse avant de s'évaser vers le sol.
-    cols, rows = 40, 16
+    cols, rows = 28, 11
     vertices, faces = [], []
     for i in range(rows+1):
         t = i/rows
@@ -59,6 +59,7 @@ def drape(x, sign):
 
 
 def lounge():
+    plante()
     box(0,-6.64,.065,18.4,.09,.13,"c8a27e")
     for x in (-6.31, -2.12, 2.12, 6.31):
         box(x,-6.5,4.4,3.8,.075,.075,"b08c6a")
@@ -67,7 +68,34 @@ def lounge():
             drape(x,sign)
 
 
+def plante():
+    """Au premier plan du salon, au bord du cadre : une grande plante dans un pot de grès."""
+    x, y = -2.05, 5.35
+    lathe(x,y,[(.2,-.02),(.27,.02),(.31,.2),(.3,.36),(.33,.38),(.33,.43),(.27,.43),(.26,.36)],"e9e4e4",28)
+    for i in range(11):
+        a = i*2.4
+        grande_feuille(x+.05*cos(a),y+.05*sin(a),.36,a,.52+.05*(i%4),.15+.012*(i%3),.42+.055*(i%6),
+                       ("5b9271","6ba57c","4f8568")[i%3],"b9d9b4")
+
+
+def premier_plan(rives=False):
+    """Deux bouquets au bord bas du cadre, devant la zone de jeu : ils donnent l'échelle et la profondeur."""
+    # Volontairement dissymétrique : une masse à gauche, un rappel plus bas à droite.
+    touffes = [(-1.72,5.2,.72),(-1.42,5.5,.42),(-2.15,5.05,.86),(-2.7,5.3,.66),(-3.4,5.1,.8),
+               (1.95,5.45,.46),(2.35,5.1,.62),(3.05,5.3,.74)]
+    for j,(x,y,h) in enumerate(touffes):
+        if rives:
+            rushes(x,y,h*.86,True)
+            if j not in (1,6):
+                oval(x+(.5 if x<0 else -.5)*h,y-.12,.03,.17+.26*h,.15+.18*h,.09+.2*h,("e6d3c6","cfb7ac","dcc7ba","c4aea6")[j%4],20)
+            continue
+        rushes(x,y,h*.7,False,("7fae4a","8fbf55","9cc75e","86b54e","b0d272"))
+        for k in range(1+j%3):
+            marguerite(x+.15*cos(j+2.4*k),y+.1+.05*k,h*(.92-.2*k),.105-.014*k,("fffdf8","ffe3dc","f4ecff")[(j+k)%3])
+
+
 def garden():
+    premier_plan()
     for j in range(44):
         x = (j-21.5)*.44 + .1*sin(j)
         y = -7.06 + .37*cos(j*2.2)
@@ -91,7 +119,7 @@ def build():
         if species == 'capybara':
             adoucir(obj, 0)
         if species == 'chat':
-            adoucir(obj, .02)
+            adoucir(obj, .02, 1, 80)
             penombre(obj, .3, .45)
         collection = bpy.data.collections.new("COL_" + species)
         bpy.context.scene.collection.children.link(collection)

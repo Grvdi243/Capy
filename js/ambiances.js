@@ -18,7 +18,7 @@ const MOODS = {
   },
   chat: {
     day: COMMON.day,
-    night: { ...COMMON.night, ambient: 0xdec8eb, ground: 0x8d7f92, sun: 0xece4f5, power: 1.38 },
+    night: { ...COMMON.night, ambient: 0xc9cbf6, ground: 0x85829c, sun: 0xe2e4fa, power: 1.38 },
   },
   chien: COMMON,
 };

@@ -128,8 +128,23 @@ export function createAnimal(container, { species = "capybara", look = null, onS
   const ambient = new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.55);
   scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffffff, 1.65);
-  sun.position.set(-4, 5, 4);
+  sun.position.set(-10, 12.5, 10);
   scene.add(sun);
+  // Ombres portées de l'animal, des jouets et des meubles. Un seul plan transparent les reçoit,
+  // posé sur le sol de chaque lieu : les décors et leurs matières n'ont pas à les calculer.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 9, bottom: -9, near: 1, far: 36 });
+  sun.shadow.bias = -.0006;
+  const caught = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), new THREE.ShadowMaterial({ color: 0x2a2546, opacity: .3, depthWrite: false }));
+  caught.rotation.x = -Math.PI / 2;
+  caught.receiveShadow = true;
+  caught.renderOrder = 2;
+  caught.raycast = () => {};
+  scene.add(caught);
+  const casts = obj => { obj.traverse(o => { if (o.isMesh && !o.userData.pelage && !o.material.transparent) o.castShadow = true; }); return obj; };
   const rim = new THREE.DirectionalLight(0xe6f1ff, 1.35);
   rim.position.set(2, 2, -5);
   scene.add(rim);
@@ -146,6 +161,8 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     scene.fog.color.setHex(mood.fog);
     haze = mood.haze;
     habitat.userData.setNight(dark);
+    caught.material.opacity = shownSpecies === "chien" ? .42 : dark ? .24 : .3;
+    caught.position.y = floorY + (shownSpecies === "chien" ? .045 : .006); // au ras des brins sur la pelouse
   }
 
   const shadow = new THREE.Mesh(
@@ -215,7 +232,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     pet.position.set(0, floorY, PET_Z);
     pet.rotation.y = FACING;
     pet.rotation.order = "YXZ"; // cap, puis inclinaison propre (accroché au rideau), puis roulis
-    world.add(pet);
+    world.add(casts(pet));
     buildShelter(hab.userData.shelter);
     perch = hab.userData.perch ?? null;
     cushion = null; // libéré avec l'ancienne pièce
@@ -283,7 +300,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     if (want && !cushion) {
       const obj = createCushion();
       obj.position.set(perch.cushion.x, floorY, perch.cushion.z);
-      world.add(obj);
+      world.add(casts(obj));
       cushion = { obj, drag: null };
     } else if (!want && cushion) {
       world.remove(cushion.obj);
@@ -325,7 +342,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     }
     selectDecor(null);
     decor = objs.map((obj, i) => {
-      world.add(obj);
+      world.add(casts(obj));
       setPlace(obj, items[i]);
       const use = CATALOG[items[i].id].use;
       // Garder l'ombre hors du maillage mesuré pour les collisions et le toucher.
@@ -493,7 +510,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     const obj = createFoodPile(mangeFruits(shownSpecies, look));
     obj.scale.setScalar(PILE_SCALE);
     obj.position.set(p.x, floorY + 1.4, p.z);
-    world.add(obj);
+    world.add(casts(obj));
     pile = { obj, t0: t, y0: floorY + 1.4 };
     act = { kind: "eat", face: p, pile: true, start: t + 0.7, until: t + 4.5, emoted: true };
     mealSound(0.25);
@@ -521,7 +538,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
       model.position.y -= TOY_HEIGHT / 2;
       pivot.add(model);
       obj.add(pivot);
-      world.add(obj);
+      world.add(casts(obj));
       return { name: names[i], obj, pivot, baseY, hopAt: -10, spin: ry, fetch: FETCH[sp].includes(names[i]) };
     });
     buildMap();
@@ -1176,8 +1193,15 @@ export function createAnimal(container, { species = "capybara", look = null, onS
 
   // ---------- Animation ----------
   let shownGrowth = growth, drift = 0;
+  // Pleine résolution de l'écran ; un appareil qui ne suit pas repasse à 2 points par pixel, toujours net.
+  let slow = 0;
+  function keepSmooth(raw) {
+    slow = raw > 1/34 && raw < .25 ? slow + 1 : Math.max(0, slow - 2);
+    if (slow > 90 && renderer.getPixelRatio() > 2) { renderer.setPixelRatio(2); slow = 0; }
+  }
   const loop = () => {
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
+    if (ready) keepSmooth(raw);
     const t = clock.elapsedTime;
     if (habitat && t >= nextLightCheck) {
       nextLightCheck = t + 15;
@@ -1911,6 +1935,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
       renderer.setAnimationLoop(null);
       observer.disconnect();
       disposeScene(scene);
+      sun.dispose(); // la carte des ombres
       renderer.dispose();
       renderer.forceContextLoss();
       el.remove();

@@ -494,7 +494,7 @@ function painting(key, rx = 1, ry = 1) {
 
 const SHORE = -6.24;
 const LAND = {
-  chat: { ground: "parquet", far: BACK_Z, night: 0xbb8290 },
+  chat: { ground: "parquet", far: BACK_Z, night: 0x8f96d6 },
   chien: { ground: "herbe", far: -8.7, night: 0x596fba },
   capybara: { ground: "sable", far: SHORE, night: 0x4f86b8 },
 };
@@ -504,6 +504,7 @@ const LAND = {
 function sky(g, sp) {
   const view = backdrop(null, 220, 80, -63, { y: -11, transparent: false });
   view.material.fog = false;
+  view.renderOrder = -5; // le ciel d'abord : le bord fondu des feuilles se pose sur lui, pas sur la page
   g.add(view);
   // Petits cumulus en volume, derrière les collines.
   const cloud = new THREE.SphereGeometry(1, 12, 8);
@@ -555,6 +556,7 @@ function materialFor(ground) {
     const grain = wood ? canvasTexture("woodGrain", 2048, 2048, woodGrain) : tiled(canvasTexture("sandGrain", 1024, 1024, sandGrain), 4, 4);
     surfaces.set(ground, new THREE.MeshStandardMaterial({
       vertexColors: true, side: THREE.DoubleSide, roughness: wood ? .72 : .95,
+      color: wood ? 0xffffff : new THREE.Color().setRGB(1.24, 1.13, 1.1), // la lumière jade verdit le sable, on le réchauffe ici
       map: grain, bumpMap: grain, bumpScale: wood ? .35 : .5,
     }));
   }
@@ -837,7 +839,7 @@ export function createRoom(species) {
   const lightSky = sky(g, sp);
   const moonlight = decal(null, sp === "chat" ? 18.52 : SPAN, DEPTH, 0, DEPTH/2 + LAND[sp].far,
     { y: .0005, opacity: sp === "chat" ? .19 : .46 });
-  moonlight.material.color.setHex(sp === "chat" ? 0x703963 : 0x223f79);
+  moonlight.material.color.setHex(sp === "chat" ? 0x4a4a92 : 0x223f79);
   moonlight.renderOrder = -1;
   moonlight.visible = false;
   g.add(moonlight);

@@ -113,3 +113,37 @@ def penombre(obj, portee=.9, force=.45, sol=True, rayons=28, teinte=(.62, .55, .
         k = force*hidden/rayons*1.6
         c = colors[i].color
         colors[i].color = [c[j]*(1-min(.8, k)*(1-teinte[j])*1.6) for j in range(3)] + [1]
+
+
+def marguerite(x, y, z, s, petal, heart="f0bd58", n=9):
+    """Fleur tournée vers le joueur et un peu vers le ciel : pétales arrondis, cœur bombé."""
+    def at(r, a, out):
+        u, v = r*cos(a), r*sin(a)
+        return (x+u*s, y+(out-.45*v)*s, z+(v*.9+.2*out)*s)
+    for k in range(n):
+        a = k*tau/n
+        pts = [at(.2,a,.05), at(.62,a-.27,.16), at(.92,a-.2,.1), at(1,a,.06), at(.92,a+.2,.1), at(.62,a+.27,.16)]
+        mesh(pts, [(0,1,5),(1,2,4,5),(2,3,4)], petal)
+        palette[-6:] = [tint(petal,.84)]+[petal]*5
+    rim = [at(.3,j*tau/8,.14) for j in range(8)]
+    mesh(rim+[at(0,0,.34)], [(j,(j+1)%8,8) for j in range(8)], heart)
+
+
+def tint(color, k):
+    return "".join(f"{min(255, int(v*k)):02x}" for v in bytes.fromhex(color))
+
+
+def grande_feuille(x, y, z, angle, length, width, rise, dark, light):
+    """Feuille large qui s'arque : pli le long de la nervure, pointe retombante."""
+    dx, dy = cos(angle), sin(angle)
+    pts, colors, n = [], [], 9
+    for i in range(n):
+        t = i/(n-1)
+        w = width*max(.03, sin(pi*min(1,.06+.94*t))**.7)
+        up = z + rise*(1.5*t-.95*t*t*t)
+        for side in (-1,-.5,0,.5,1):
+            pts.append((x+dx*length*t-dy*w*side, y+dy*length*t+dx*w*side, up+.24*w*abs(side)))
+            colors.append(light if side == 0 else tint(dark, 1+.22*t+(.1 if side < 0 else 0)))
+    faces = [(5*i+j,5*i+j+1,5*i+j+6,5*i+j+5) for i in range(n-1) for j in range(4)]
+    mesh(pts, faces, dark)
+    palette[-len(pts):] = colors

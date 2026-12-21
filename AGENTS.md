@@ -25,6 +25,14 @@ La zone DECOR_AREA de js/catalog.js et la fonction SQL place_item doivent rester
 
 Vérifier `/Capy/design/apercu-lieux.html?visite=1` avec Vite pour comparer les trois lieux avant et après les achats et tester Aménager sans compte. Exécuter aussi `node tools/sql_deco_lieux_test.mjs` avec @electric-sql/pglite installé localement. La migration additive 026_deco_lieux.sql est indépendante du chantier santé 024–025. Ne jamais lancer schema.sql sur une base existante.
 
+Style des lieux (22/12/2026, Glady) : accordé aux compagnons, décor de film d’animation. Matières vraies et proportions normales (ni plastique, ni maison de poupée), arêtes arrondies, tout net en haute définition (jamais de flou de profondeur ni de texture étirée), profondeur par les plans : bouquets, galets ou plante au bord bas du cadre (z > 4,5, hors zone de jeu), ombres portées, lointains éclaircis par la brume.
+
+- `adoucir` (biseau, normales lissées) et `penombre` (creux assombris, cuits dans les couleurs) de tools/formes_blender.py finissent les modèles du salon.
+- Fil du bois et grain du sable : `woodGrain` et `sandGrain` dans js/vegetation.js, multipliés par les couleurs de sommets.
+- Dans js/animals.js, `casts(obj)` fait porter une ombre à l’animal, aux jouets et aux meubles. Seul le plan `caught` les reçoit. Passer tout nouvel objet mobile par `casts`.
+- Rendu à la pleine résolution de l’écran (3 au plus), ramené à 2 si l’appareil ne suit pas (`keepSmooth`).
+- Dessiner le ciel en premier (`renderOrder` −5) : les bords lissés des feuilles se fondent dessus.
+
 Les lumières, la brume et le ciel restent neutres (blanc ou bleuté) : Glady a refusé le voile jaune (21/12/2026). Ne pas remettre de lumière crème ou orangée générale. L’éclairage suit isNight (22 h à 7 h locales) et se recale en cours de session. Dans l’aperçu des lieux, ajouter ?nuit=1 ou ?nuit=0 pour comparer les ambiances. La teinte nocturne ne doit pas modifier les textures partagées. Le point de prise des jouets est exprimé dans le repère de la tête.
 
 Les scènes signalent dans userData.interest une position visible ou null (poisson, plume, papillon ou luciole). Le regard peut la suivre au repos, sans modifier la trajectoire, interrompre une caresse ni distraire l’animal pendant une urgence. Les nouveaux mouvements de décor et le suivi sont suspendus en mouvement réduit.
