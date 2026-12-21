@@ -89,14 +89,14 @@ export function createSpring({ shore, far, span, halo }) {
   root.add(spill);
 
   // Nappes de vapeur debout, de plus en plus hautes vers le fond
-  for (const [z, height, power, seed] of [[-15.5, 6, .85, 3], [-11.2, 4.4, .7, 11], [-7.3, 2.7, .6, 23]]) {
+  for (const [z, height, power, seed] of [[-15.5, 6, 1.15, 3], [-11.2, 4.8, 1.1, 11], [-7.3, 3.2, .95, 23]]) {
     const steam = veil(46, height, shared, `
       uniform float power, seed;
       void main(){
         vec2 q = vec2(p.x*.34+seed, p.y*.5-t*.13);
         float puff = fbm(q+.9*fbm(q*1.4+vec2(t*.05,-t*.07)));
         float a = smoothstep(.36,.78,puff+.28*(1.-v.y));
-        a *= smoothstep(.55,.9,face)*smoothstep(.04,.26,v.y)*pow(1.-v.y,1.15)*smoothstep(0.,.12,v.x)*smoothstep(0.,.12,1.-v.x);
+        a *= smoothstep(.55,.9,face)*smoothstep(.03,.16,v.y)*pow(1.-v.y,1.15)*smoothstep(0.,.12,v.x)*smoothstep(0.,.12,1.-v.x);
         gl_FragColor = vec4(mix(vec3(.96,1.,.985),vec3(.22,.62,.78),night), a*power*mix(1.,.5,night));
         #include <colorspace_fragment>
       }`, { power: { value: power }, seed: { value: seed } });
