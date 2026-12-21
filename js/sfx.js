@@ -63,6 +63,11 @@ export const SOUNDS = {
   shake: { gain: 0.7, vary: 0.05 },
   buzz: { gain: 0.4 },
   swat: { gain: 0.7, vary: 0.12 },
+  // Maladie (migration 024) : il gémit quand on le caresse malade ; la guérison
+  whimper_chat: { gain: 0.7, vary: 0.05 },
+  whimper_chien: { gain: 0.7, vary: 0.05 },
+  whimper_capybara: { gain: 0.7, vary: 0.05 },
+  heal: { gain: 0.8 },
 };
 
 export const sfxUrl = id => `audio/sfx/${id}.mp3`;

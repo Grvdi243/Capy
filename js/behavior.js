@@ -87,7 +87,10 @@ export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "
 // canRoam : il peut sortir du cadre (seulement son propre animal, qu'on peut rappeler)
 // energy (0 à 1) : fatigué, il se couche (et s'endort) ; reposé, il joue et se balade.
 // night : la nuit (heure de l'appareil, isNight), il dort beaucoup plus.
-export function actionWeights({ hunger, love }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false } = {}) {
+// sick : malade (migration 024), il ne fait que se coucher, s'asseoir, rester là et regarder autour :
+// ni jeu, ni balade, ni sortie du cadre, quelles que soient son humeur, son énergie et l'heure.
+export function actionWeights({ hunger, love, sick = false }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false } = {}) {
+  if (sick) return { walk: 0, lie: 8, sit: 2, sniff: 0, look: 1, play: 0, idle: 2, roam: 0 };
   const sad = hunger < 35 || love < 35;
   const happy = hunger > 75 && love > 75;
   const w = sad

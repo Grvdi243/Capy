@@ -186,3 +186,15 @@ test("strangerFetch : heureux, il le rapporte plus souvent ; malheureux, il boud
 test("strangerFetch : mouvements réduits, il ne bouge pas (il boude)", () => {
   for (let i = 0; i < 50; i++) assert.equal(strangerFetch({ calm: true }), "ignore");
 });
+
+test("malade : ni jeu, ni balade, ni sortie", () => {
+  const w = actionWeights({ hunger: 90, love: 90, sick: true }, { canRoam: true, hasToys: true, energy: 0.9 });
+  assert.equal(w.play, 0);
+  assert.equal(w.walk, 0);
+  assert.equal(w.roam, 0);
+  assert.equal(w.sniff, 0);
+  assert.deepEqual({ lie: w.lie, sit: w.sit, idle: w.idle, look: w.look }, { lie: 8, sit: 2, idle: 2, look: 1 });
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 500; k++) assert.ok(["lie", "sit", "idle", "look"].includes(chooseAction({ hunger: 90, love: 90, sick: true }, { canRoam: true }, rnd)));
+});

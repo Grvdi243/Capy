@@ -9,7 +9,8 @@
 //                                  └─ poitrine ┬─ patte avant gauche / droite
 //                                              └─ tête (pivot au cou)
 //  Repère du modèle : face vers +z, y vers le haut, x sur le côté.
-//  API : rigAnimal(group, species) → { pose, lift, curled, head } ou null (modèle sans maillage)
+//  API : rigAnimal(group, species) → { pose, lift, curled, head, legs, snout, headBox } ou null (modèle sans maillage)
+//        legs = os des pattes [arrière G, arrière D, avant G, avant D] ; snout / headBox : repère de l'os de la tête
 //        p = { lie, sit, sleep, walk, phase, headYaw, headPitch, headRoll, breath, tail }
 // ============================================================
 import * as THREE from "three";
@@ -223,5 +224,34 @@ export function rigAnimal(group, species) {
     const side = sink.roll * Math.min(1, Math.abs(Math.sin(roll)) / Math.sin(ROLL));
     return Math.max(posed, side);
   }
-  return { pose, lift, curled, head };
+  // ----- Pour y accrocher des objets (signes de maladie, js/illness.js) -----
+  // La tête, dans le repère de son os (au repos, les os ne sont pas tournés : on soustrait sa place) :
+  // headBox = boîte des points de la tête ; snout = bout du museau (point le plus en avant de la tête).
+  const faceKey = `face:${species}`;
+  if (!geo.userData[faceKey]) {
+    const pos = geo.attributes.position, v = new THREE.Vector3(), box = new THREE.Box3();
+    let tip = null;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const uy = (v.y - min.y) / size.y, uz = (v.z - min.z) / size.z;
+      if (uz < a.neck[0] + 0.04 || uy < a.neck[1] - 0.05) continue;
+      box.expandByPoint(v);
+      if (!tip || v.z > tip.z) tip = v.clone();
+    }
+    const at = new THREE.Vector3(...abs.head);
+    // La joue (côté droit ; la gauche est son reflet) : la surface du visage, à mi-chemin entre le
+    // milieu de la tête et le museau, sous les yeux (mesurée sur les points : la boîte compte les oreilles)
+    const cz = THREE.MathUtils.lerp((box.min.z + box.max.z) / 2, tip?.z ?? at.z, 0.55);
+    const cy = THREE.MathUtils.lerp(box.min.y, box.max.y, 0.35);
+    let cx = 0;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      if (Math.abs(v.z - cz) < size.z * 0.03 && Math.abs(v.y - cy) < size.y * 0.03) cx = Math.max(cx, Math.abs(v.x));
+    }
+    geo.userData[faceKey] = { box: box.translate(at.clone().negate()), snout: (tip ?? at.clone()).sub(at), cheek: new THREE.Vector3(cx, cy, cz).sub(at) };
+  }
+  const face = geo.userData[faceKey];
+  /** Bout du museau, boîte de la tête et surface de la joue droite, dans le repère de l'os de la tête (copies). */
+  const snout = face.snout.clone(), headBox = face.box.clone(), cheek = face.cheek.clone();
+  return { pose, lift, curled, head, legs, snout, headBox, cheek };
 }

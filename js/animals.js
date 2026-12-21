@@ -2,7 +2,7 @@
 //  Un animal 3D dans son lieu de vie (construit en code, js/rooms.js : il remplit tout le cadre),
 //  avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
-//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, setEditing, rotateSelected, setPaused, dispose }
+//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, setUrgency, setIllness, setEditing, rotateSelected, setPaused, dispose }
 //  Déco possédée (option decor, ids de js/catalog.js) : posée à sa place (DECOR_SPOTS), l'animal
 //  en fait le tour ; il va dormir dans son panier (use: "bed") et manger à sa gamelle (use: "bowl").
 //  Repas (eat) : à la gamelle s'il en a une, sinon une portion tombe par terre devant lui
@@ -31,6 +31,10 @@
 //  salon (PERCH) : on glisse le coussin (fourni) sous lui, il saute dessus, puis onDone().
 //  « wasps » = des guêpes tournent autour du chien : on les tape une par une (js/urgences.js
 //  createWasps) ; la dernière partie, il est soulagé, puis onDone().
+//  Maladie (setIllness, js/illness.js, migration 024) : malade, il se couche, gémit quand on le caresse
+//  (pas de cœurs), ne joue plus (il regarde le jouet), ne sort pas du cadre, marche lentement ; les signes
+//  (joues rouges de la fièvre) sont accrochés à sa tête. Avec onCure (son animal) : l'outil du soin attend
+//  en bas du cadre ; glissé jusqu'au rond tomate sur sa tête, onCure(). Guéri : il s'ébroue et saute de joie.
 //  Chez l'autre (stranger) : on regarde seulement, mais on peut lui lancer son jouet ; il le
 //  rapporte… ou pas (strangerFetch de js/behavior.js : rapporter, garder, narguer, bouder).
 //  Espèces : "capybara", "chat", "chien"
@@ -46,6 +50,7 @@ import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingT
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
 import { CUSHION_TOP, createCushion, createRain, createWasps } from "./urgences.js";
+import { createCureTool, createIllnessLook } from "./illness.js";
 
 export const SPECIES = {
   capybara: { fr: "Capybara", es: "Capibara" },
@@ -100,6 +105,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // Au-delà de MEMORY_FRESH secondes, il garde seulement sa place et son cap (l'activité est oubliée).
 const MEMORY = new Map();
 const MEMORY_FRESH = 5 * 60;
+// Malade, il gémit en levant la tête à l'ouverture du cadre ; pas à chaque aller-retour accueil ↔ agrandi
+const MOANED = new Map(); // clé de mémoire → dernière fois (s)
+const MOAN_AGAIN = 120;
 
 // ---------- Le bazar (farce de l'autre, migration 010) : boue et traces de pattes au sol ----------
 const MUD = "#6e4f33"; // --mud de global.css
@@ -233,6 +241,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pet.add(animal);
     rig = animalRig;
     petModel = animal;
+    illLook = null;            // l'ancien est parti avec l'ancienne pièce
+    attachLook();
     const tip = snoutOf(animal);
     mouth.set(0, tip?.y ?? .5, tip?.z ?? .9);
     if (rig) rig.head.worldToLocal(animal.localToWorld(mouth));
@@ -657,6 +667,139 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     urgency?.onDone?.();
   }
 
+  // ---------- Maladie (setIllness, js/illness.js, migration 024) ----------
+  // illness : null, ou { kind, onCure, convalescent }. Malade (pas encore soigné) : il se couche surtout
+  // (actionWeights), gémit, ne joue plus, ne sort pas du cadre, marche lentement. Convalescent (soigné
+  // il y a moins de 20 min) : les signes restent visibles, il se comporte normalement.
+  let illness = null;
+  let illLook = null;     // les signes (joues rouges…), accrochés à l'os de la tête
+  let moanDue = false;    // il vient d'apparaître malade : il lève la tête vers nous et gémit
+  const falling = [];     // signes qui tombent à la fin de la convalescence : { look, t0, y0, s0 }
+  const sick = () => Boolean(illness && !illness.convalescent);
+  // Ce qu'un malade ne fait pas (hors urgence) : jouer, rapporter, partir se promener
+  const unfitWhenSick = a => ["play", "chase", "fetch", "away"].includes(a.kind) || (a.kind === "walk" && Boolean(a.then || a.trip === "out"));
+  function attachLook() {
+    if (illLook || !illness || !rig) return;
+    illLook = createIllnessLook(illness.kind, rig, shownSpecies);
+  }
+  // Fin de convalescence : le signe se détache, tombe et rétrécit (disparaît tout de suite en mouvements réduits)
+  function dropLook(look, t) {
+    if (calm || !look.group.parent) { look.dispose(); return; }
+    world.attach(look.group);
+    falling.push({ look, t0: t, y0: look.group.position.y, s0: look.group.scale.clone() });
+  }
+  // L'outil du soin (son animal seulement, onCure donné) : il attend en bas du cadre ; on le glisse jusqu'au
+  // rond tomate qui pulse sur sa tête. Lâché à moins de CURE_REACH de la tête (écart entre la tête et la
+  // ligne de visée du doigt : ce qu'on voit à l'écran), onCure() ; ailleurs, il revient à sa place.
+  let cure = null;        // { obj, drag, from, dist, sent, placed } (from : où le doigt l'a pris)
+  const CURE_REACH = 0.6;
+  const CURE_REST = new THREE.Vector2(0, -0.8); // sa place : en bas du cadre, au milieu (coordonnées écran)
+  const cureRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 40),
+    new THREE.MeshBasicMaterial({ color: 0xd9472f, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false }));
+  cureRing.renderOrder = 11;
+  cureRing.visible = false;
+  scene.add(cureRing);
+  const toolRay = new THREE.Raycaster(), toolPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const headAt = new THREE.Vector3(), restAt = new THREE.Vector3(), aimRay = new THREE.Ray();
+  function syncCure() {
+    const want = sick() && Boolean(illness.onCure) && !stranger;
+    if (want && !cure) {
+      const obj = createCureTool(illness.kind);
+      // volume invisible, plus large que le flacon : facile à prendre au doigt
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 0.28;
+      obj.add(hit);
+      obj.visible = false; // posé à sa place à la première image
+      scene.add(obj);
+      cure = { obj, drag: false, dist: 0, sent: 0, placed: false };
+    } else if (!want && cure) {
+      scene.remove(cure.obj);
+      disposeScene(cure.obj);
+      cure = null;
+    }
+  }
+  // Le point visé sur sa tête (entre le milieu de la tête et le museau), dans le monde
+  function headPoint(v) {
+    if (rig) return rig.head.localToWorld(rig.headBox.getCenter(v).lerp(rig.snout, 0.35));
+    return v.set(pet.position.x, pet.position.y + ANIMAL_HEIGHT * shownGrowth * 0.8, pet.position.z);
+  }
+  const toScreen = v => {
+    const r = renderer.domElement.getBoundingClientRect(), p = v.clone().project(camera);
+    return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
+  };
+  // l'outil et le rond : pas pendant l'aménagement ni une urgence, ni quand il est hors du cadre
+  const cureReady = () => Boolean(cure) && !cure.sent && Boolean(pet) && pet.visible && act.kind !== "away" && !editing && !urgency;
+  const hitsTool = e => { aim(e); return cure.obj.visible && raycaster.intersectObject(cure.obj, true).length > 0; };
+  const hitsCureRing = e => { const p = toScreen(headPoint(headAt)); return Math.hypot(p.x - e.clientX, p.y - e.clientY) < 48; };
+  function grabTool(e) {
+    cure.drag = true;
+    cure.from = { x: e.clientX, y: e.clientY, moved: false };
+    cure.dist = camera.position.distanceTo(cure.obj.position);
+    el.setPointerCapture?.(e.pointerId);
+  }
+  function dragTool(e) { // il suit le doigt, à la même distance de nous : il passe devant l'animal
+    if (!cure.from.moved && Math.hypot(e.clientX - cure.from.x, e.clientY - cure.from.y) < 12) return;
+    cure.from.moved = true;
+    aim(e);
+    raycaster.ray.at(cure.dist, cure.obj.position);
+  }
+  function dropTool() {
+    cure.drag = false;
+    if (!cureReady() || !cure.from.moved) return; // simple toucher : il faut le glisser jusqu'à lui
+    aimRay.set(camera.position, cure.obj.position.clone().sub(camera.position).normalize());
+    if (aimRay.distanceToPoint(headPoint(headAt)) < CURE_REACH) giveCure(); // sinon il revient à sa place (loop)
+  }
+  // Le soin est posé : petit gémissement, puis l'écran soigne (côté serveur) ; s'il est toujours malade
+  // 8 s plus tard (pas de réseau…), l'outil revient
+  function giveCure() {
+    const t = clock.getElapsedTime();
+    cure.sent = t;
+    cure.obj.visible = false;
+    emotes.show("sick", 1.2, t);
+    playSfx(`whimper_${shownSpecies}`, { volume: 0.6 });
+    act = { kind: "attention", until: t + 2.5, emoted: true };
+    illness.onCure?.();
+  }
+  // À chaque image (caméra placée) : l'outil à sa place en bas du cadre (il sautille : « prends-moi »),
+  // le rond qui pulse sur sa tête, les signes qui tombent
+  function tickCure(t, dt) {
+    for (let i = falling.length - 1; i >= 0; i--) {
+      const f = falling[i], k = Math.min(1, (t - f.t0) / 0.7);
+      f.look.group.position.y = f.y0 - (f.y0 - floorY) * k * k;
+      f.look.group.scale.copy(f.s0).multiplyScalar(1 - 0.7 * k);
+      if (k >= 1) { f.look.dispose(); falling.splice(i, 1); }
+    }
+    if (cure?.sent && sick() && t - cure.sent > 8) cure.sent = 0; // pas guéri (réseau ?) : l'outil revient
+    const ready = cureReady();
+    cureRing.visible = ready;
+    if (!cure) return;
+    cure.obj.visible = ready;
+    if (!ready || cure.drag) return;
+    camera.updateMatrixWorld();
+    toolRay.setFromCamera(CURE_REST, camera);
+    toolPlane.constant = -(floorY + 0.05);
+    if (toolRay.ray.intersectPlane(toolPlane, restAt)) {
+      if (!cure.placed) { cure.obj.position.copy(restAt); cure.placed = true; }
+      cure.obj.position.lerp(restAt, Math.min(1, dt * 6));                  // revient à sa place s'il a été lâché ailleurs
+      cure.obj.position.y = Math.max(cure.obj.position.y, restAt.y) + (calm ? 0 : Math.abs(Math.sin(t * 3)) * 0.05);
+    }
+    cure.obj.rotation.y = calm ? 0 : Math.sin(t * 1.3) * 0.3;
+    const p = (t * 1.2) % 1;
+    headPoint(cureRing.position);
+    cureRing.quaternion.copy(camera.quaternion);                              // face à nous
+    cureRing.scale.setScalar((calm ? 0.45 : 0.32 + p * 0.25) * shownGrowth);
+    cureRing.material.opacity = calm ? 0.85 : 0.9 * (1 - p * 0.7);
+  }
+  // Guéri : il se relève, s'ébroue, puis saute de joie (cœurs)
+  function recover(t) {
+    if (!pet) return;
+    stroking = false;
+    act = { kind: "heal", start: t, until: t + 2.8, emoted: true };
+    emotes.clear();
+    playSfx("shake");
+    playSfx("heal", { delay: 0.9 });
+  }
+
   // ---------- Excursions hors du cadre ----------
   // Demi-largeur visible au sol, à la profondeur de l'animal (dépend du cadre et du zoom)
   const probe = new THREE.Vector3();
@@ -700,7 +843,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (urgency) return urgentAct(t);
     const from = { x: pet.position.x, z: pet.position.z };
     const night = nightAt();
-    const kind = walkMap ? chooseAction(mood, { hasToys: toys.length > 0, calm, canRoam: roam, energy, night }) : "idle";
+    const kind = walkMap ? chooseAction({ ...mood, sick: sick() }, { hasToys: toys.length > 0, calm, canRoam: roam, energy, night }) : "idle";
     if (kind === "roam") { // il part d'un côté du cadre ; il disparaît une fois sorti
       const to = offstage(Math.random() < 0.5 ? -1 : 1);
       return { kind: "walk", to, then: null, trip: "out" };
@@ -765,6 +908,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
 
   // Aller jouer avec un jouet (touché, ou choisi par l'animal)
   function goPlay(toy, t) {
+    if (sick()) { act = { kind: "watch", toy, until: t + 2.5 }; return; } // malade : il le regarde, sans bouger
     const from = { x: pet.position.x, z: pet.position.z };
     const to = walkMap && spotNear(walkMap, from, { x: toy.obj.position.x, z: toy.obj.position.z });
     act = to ? { kind: "walk", to, then: toy, bouts: 1 } : { kind: "play", toy, until: t + 1.4, start: t, bouts: 0 };
@@ -855,8 +999,18 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       }
       if (!hitsPet(e)) return;
       const t = clock.getElapsedTime();
+      if (sick()) { // malade : trop mal pour réagir, il gémit
+        emotes.show("sick", 1.6, t);
+        playSfx(`whimper_${shownSpecies}`, { volume: 0.6, every: 2 });
+        act = { kind: "moan", start: t, until: t + 1.6, emoted: true };
+        return;
+      }
       if (t < trustUntil) startStroke(t, e); else poked(t, e);
       return;
+    }
+    if (cureReady()) { // malade : on prend l'outil du soin (mouvements réduits : toucher le rond suffit)
+      if (hitsTool(e)) { grabTool(e); return; }
+      if (calm && hitsCureRing(e)) { giveCure(); return; }
     }
     if (!onStroke || !pet || act.kind === "away") { startPan(e); return; } // scène décorative, ou il est hors du cadre
     const t = clock.getElapsedTime();
@@ -890,7 +1044,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       return;
     }
     if (!hitsPet(e)) { startPan(e); return; } // à côté de lui : on se déplace dans la pièce
-    playSfx(`hello_${shownSpecies}`, { every: 3 });
+    playSfx(sick() ? `whimper_${shownSpecies}` : `hello_${shownSpecies}`, { every: 3 });
     startStroke(t, e);
     bounceStart = t;
   });
@@ -906,6 +1060,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (movePan(e)) return;
     if (editing) { dragDecor(e); return; }
     if (cushion?.drag) { dragCushion(e); return; }
+    if (cure?.drag) { dragTool(e); return; }
     if (held) { dragToy(e); return; }
     if (!stroking) return;
     travelled += Math.hypot(e.clientX - last.x, e.clientY - last.y);
@@ -915,7 +1070,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     act = { kind: "attention", until: t + 2.5, ...(stranger && { stranger: true, accepted: true, emoted: true }) }; // reste avec nous tant qu'on le caresse
     if (travelled > 70 && hitsPet(e)) {
       travelled = 0;
-      playSfx(`pet_${shownSpecies}`, { every: 2.2 });
+      if (sick()) { // malade : pas de ronronnement ni de cœurs, un petit gémissement (la caresse compte quand même)
+        playSfx(`whimper_${shownSpecies}`, { every: 2.2, volume: 0.7 });
+        emotes.show("sick", 1.6, t);
+      } else playSfx(`pet_${shownSpecies}`, { every: 2.2 });
       onStroke?.(e.clientX, e.clientY); // rien côté serveur pour l'animal de l'autre
     }
   });
@@ -945,6 +1103,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     playSfx("throw");
     const o = toy.obj.position;
     toy.flying = { x: o.x, y: o.y, z: o.z, spin: toy.obj.rotation.y, ...throwVelocity(samples) };
+    if (sick()) { act = { kind: "watch", toy, until: t + 3, emoted: true }; return; } // malade : il le regarde voler, sans bouger
     if (!stranger) { act = { kind: "fetch", toy, phase: "chase" }; return; }
     // Lancé par un inconnu : il le rapporte… s'il en a envie
     const kind = strangerFetch({ last: lastFetch, calm, mood });
@@ -962,7 +1121,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const from = { x: pet.position.x, z: pet.position.z };
     return (walkMap && pickTarget(walkMap, from, Math.random, { min: 2.2, max: 4 })) || { x: from.x > 0 ? -1.5 : 1.5, z: from.z - 1 };
   };
-  const stop = () => { stroking = false; if (held) releaseToy(); if (sel?.dragging) dropDecor(); if (cushion?.drag) dropCushion(); };
+  const stop = () => { stroking = false; if (held) releaseToy(); if (sel?.dragging) dropDecor(); if (cushion?.drag) dropCushion(); if (cure?.drag) dropTool(); };
 
   // ---------- Aménager : déplacer et tourner la déco ----------
   let editing = false;
@@ -1161,6 +1320,22 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if ((act.kind === "away" || act.trip === "out") && !pinned()) comeBack(t, true);
       else { act = urgentAct(t); stroking = false; }
     }
+    // Malade (hors urgence) : il ne joue pas, ne rapporte pas, ne part pas se promener (revient s'il était parti)
+    if (pet && sick() && !urgency && unfitWhenSick(act)) {
+      if (act.kind === "away" || act.trip === "out") comeBack(t);
+      else act = nextAction(t);
+    }
+    // Il vient d'apparaître malade (une fois la mémoire du cadre précédent reprise) : il lève la tête et gémit
+    if (pet && moanDue && !pending && sick() && !urgency && act.kind !== "away" && act.trip !== "out") {
+      moanDue = false;
+      const key = memory ?? `${shownSpecies}:${stranger}`, now = performance.now() / 1000;
+      if (!(now - (MOANED.get(key) ?? -Infinity) < MOAN_AGAIN)) {
+        MOANED.set(key, now);
+        act = { kind: "moan", start: t, until: t + 2.4, emoted: true };
+        emotes.show("sick", 2, t + 0.3);
+        playSfx(`whimper_${shownSpecies}`, { volume: stranger ? 0.5 : 0.8, delay: 0.3 });
+      }
+    }
     // Rond qui pulse là où agir : au pied du palmier (averse), là où poser le coussin (rideau)
     const hintAt = stranger || act.kind === "away" ? null
       : rainy() && shelter && !saved && !act.shelter ? shelter
@@ -1180,6 +1355,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const petting = t < pettingUntil;
       const sad = mood.hunger < 35 || mood.love < 35;
       const happy = mood.hunger > 75 && mood.love > 75;
+      const ill = sick();
       if (trustUntil && t > trustUntil) {
         trustUntil = 0;
         if (act.accepted || t < pettingUntil + 0.5) { // « bon, ça suffit » : pfff, et il s'en va
@@ -1212,24 +1388,25 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         act.emoted = true;
         if (act.kind === "sniff") emotes.show("question", 1.6, t);
         else if (act.kind === "walk" && act.then) emotes.show("bang", 1.3, t);
-        else if (act.kind === "attention") emotes.show("heart", 1.6, t);
+        else if (act.kind === "attention") emotes.show(ill ? "sick" : "heart", 1.6, t);
         else if (act.kind === "play") emotes.show("star", 1.4, t);
       }
-      // La sieste (Zzz) seulement s'il va bien : triste ou affamé, couché, il montre ce qui ne va pas
-      if (act.kind === "lie" && act.sleep && sleeping > 0.8 && !emotes.kind) emotes.show("zzz", 2.4, t);
+      // La sieste (Zzz) seulement s'il va bien : triste, affamé ou malade, couché, il montre ce qui ne va pas
+      if (act.kind === "lie" && act.sleep && sleeping > 0.8 && !emotes.kind && !ill) emotes.show("zzz", 2.4, t);
       if (t > moodEmoteAt && ["idle", "walk", "look", "lie"].includes(act.kind) && !emotes.kind) {
-        if (mess && Math.random() < 0.5) emotes.show("huff", 1.8, t);
+        if (ill) emotes.show("sick", 2.2, t);
+        else if (mess && Math.random() < 0.5) emotes.show("huff", 1.8, t);
         else if (mood.hunger < 35) emotes.show("hungry", 2.2, t);
         else if (sad) emotes.show("sad", 2.2, t);
         else if (happy) emotes.show("note", 2, t);
-        moodEmoteAt = t + (sad ? 5 : 8) + Math.random() * 5;
+        moodEmoteAt = t + (sad || ill ? 5 : 8) + Math.random() * 5;
       }
-      if (petting && t > heartAt) { emotes.heart(t); heartAt = t + 0.35; }
+      if (petting && !ill && t > heartAt) { emotes.heart(t); heartAt = t + 0.35; } // malade : pas de cœurs
 
       // ----- Ce que fait l'animal -----
       let want = heading;     // cap visé
       let moving = false;
-      let pitch = sad ? 0.15 : 0;   // tête : basse s'il est triste
+      let pitch = sad || ill ? 0.15 : 0;   // tête : basse s'il est triste ou malade
       let yaw = 0;
       let lieTarget = 0, sitTarget = 0, sleepTarget = 0;
       let lift = null;        // accroché ou en saut : hauteur imposée (pas le sol)
@@ -1241,7 +1418,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         const dist = Math.hypot(dx, dz);
         want = headingTo(pet.position.x, pet.position.z, act.to.x, act.to.z);
         if (Math.abs(shortestAngle(heading, want)) < 0.4) { // il se tourne d'abord, puis avance
-          const step = Math.min(dist, (act.flee ? 2.6 : act.hurry ? 1.2 : sad ? 0.32 : 0.6) * dt);
+          const step = Math.min(dist, (act.flee ? 2.6 : act.hurry ? 1.2 : sad || ill ? 0.32 : 0.6) * dt);
           pet.position.x += (dx / (dist || 1)) * step;
           pet.position.z += (dz / (dist || 1)) * step;
           moving = step > 0;
@@ -1417,6 +1594,14 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         if (k >= 1) landOnCushion(t);
       } else if (act.kind === "shake") { // il s'ébroue pour sécher
         want = camHeading();
+      } else if (act.kind === "moan") { // malade : couché, il lève la tête vers nous et gémit
+        lieTarget = 1;
+        want = camHeading();
+        pitch = -0.3;
+      } else if (act.kind === "heal") { // guéri : debout, il s'ébroue, puis saute de joie (cœurs)
+        want = camHeading();
+        if (!act.hopped && t - act.start > 1.1) { act.hopped = true; bounceStart = t; emotes.show("heart", 1.6, t); }
+        if (act.hopped && t - act.start < 2.4 && t > heartAt) { emotes.heart(t); heartAt = t + 0.25; }
       } else if (act.kind === "attention") {
         want = act.face ? headingTo(pet.position.x, pet.position.z, act.face.x, act.face.z) : camHeading();
         if (cuddled) lieTarget = 1;
@@ -1446,7 +1631,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       }
       // Un détail dans son champ de vision attire son regard, sans détourner ses pas.
       const interest = habitat.userData.interest;
-      if (interest && !calm && !sad && !petting && !urgency && !act.glance && (act.kind === "idle" || act.kind === "sit")) {
+      if (interest && !calm && !sad && !ill && !petting && !urgency && !act.glance && (act.kind === "idle" || act.kind === "sit")) {
         const dx = interest.x - pet.position.x, dz = interest.z - pet.position.z;
         const angle = shortestAngle(heading, Math.atan2(dx, dz));
         if (Math.abs(angle) < 1.75) {
@@ -1465,13 +1650,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       headPitch = lerp(headPitch, pitch, Math.min(1, dt * 4));
 
       // ----- Posture -----
-      shownGrowth = lerp(shownGrowth, growth * (sad ? 0.95 : 1), 0.05);
-      const slow = sad || lying > 0.5;
+      shownGrowth = lerp(shownGrowth, growth * (sad || ill ? 0.95 : 1), 0.05);
+      const slow = sad || ill || lying > 0.5;
       const dog = shownSpecies === "chien", cat = shownSpecies === "chat";
       breathPhase += dt * (slow ? 1.2 : dog ? 2.9 : cat ? 2.25 : 1.85);
       const breath = calm ? 0 : Math.sin(breathPhase) * (slow ? 0.014 : 0.02);
       // Sauts : quand on le touche, en jouant, et de temps en temps s'il est heureux
-      const hop = jump(calm ? -1 : t - bounceStart);
+      const hop = jump(calm || ill ? -1 : t - bounceStart); // malade : pas de petits sauts
       const step = walking * Math.sin(gait) ** 2;
       const stretch = hop.sy * (1 + step * (dog ? 0.032 : 0.016));
       const sy = shownGrowth * (1 + breath * 0.35) * stretch;
@@ -1483,7 +1668,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       pet.rotation.y = heading;
       // Squelette : pattes, tête, queue (la queue bat s'il est heureux ou qu'on le caresse)
       const excited = act.kind === "watch" || act.kind === "fetch" || act.kind === "chase" || act.kind === "play";
-      const eager = happy || petting || excited;
+      const eager = (happy || petting || excited) && !ill;
       const wag = calm ? 0 : cat ? Math.sin(t * 2.3 + Math.sin(t * 1.6)) * (eager ? .44 : .22)
         : eager ? Math.sin(t * 9) * (.44 + .13 * Math.sin(t * 3)) : Math.sin(t * 1.6) * .15;
       // Tête penchée, comme un chiot curieux, quand il nous regarde
@@ -1494,9 +1679,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const nod = calm ? 0 : walking * Math.sin(2 * gait - .7) * (dog ? .06 : .032);
       rig?.pose({ lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait,
         headYaw, headPitch: headPitch + nod - breath, headRoll, breath, tail: wag });
-      const roll = act.kind === "playdead" ? (t - act.start > 0.35 ? ROLL : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 :
+      // fièvre : de petites salves de frissons (js/illness.js) ; guéri : il s'ébroue
+      const look = illLook?.tick(t);
+      const shiver = ill && !calm ? look?.shiver ?? 0 : 0;
+      const roll = act.kind === "heal" && !calm && t - act.start < 1.1 ? Math.sin(t * 40) * 0.2 * Math.min(1, (1.1 - (t - act.start)) * 3)
+        : act.kind === "playdead" ? (t - act.start > 0.35 ? ROLL : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 :
         act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 || calm ? 0 : walking * Math.sin(gait) * (cat ? .018 : .04);
-      pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving || ["hiss", "shake", "shiver"].includes(act.kind) ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
+      pet.rotation.z = lerp(pet.rotation.z, roll + Math.sin(t * 55) * 0.03 * shiver, petting || moving || shiver > 0 || ["hiss", "shake", "shiver", "heal"].includes(act.kind) ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
       // Accroché au rideau : debout contre lui, le nez en l'air ; il se redresse pendant le saut
       const tilt = act.kind === "cling" ? -1.2 : act.kind === "drop" ? -1.2 * (1 - dropK) : 0;
       pet.rotation.x = lerp(pet.rotation.x, tilt, act.kind === "cling" || act.kind === "drop" ? 1 : 0.2);
@@ -1596,6 +1785,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pan.z = clamp(pan.z, PAN_Z_MIN - baseZ, PAN_Z_MAX - baseZ);
     target.set(baseX + pan.x, 0.55 + followY * (1 - editK), baseZ + pan.z);
     camera.position.copy(target).addScaledVector(viewDir, lerp(camDist, fullDist, editK) * pan.k);
+    tickCure(t, dt);
     renderer.render(scene, camera);
   };
   renderer.setAnimationLoop(loop);
@@ -1671,6 +1861,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3();
       return {
         act: act.kind, phase: act.phase ?? null, after: act.after ?? null,
+        // malade : l'outil du soin et le rond sur sa tête, dans la page (px), pour viser dans un test
+        sick: sick(), cure: cureReady() ? { tool: toScreen(cure.obj.position.clone().setY(cure.obj.position.y + 0.25)), ring: toScreen(headPoint(new THREE.Vector3())) } : null,
         toys: toys.map(o => {
           v.copy(o.obj.position).project(camera);
           return { name: o.name, x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height, carried: Boolean(o.carried), flying: Boolean(o.flying) };
@@ -1721,6 +1913,25 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         emotes.show("bang", 1, t);
         if (pet) act = urgentAct(t);
       } else if (pet && act.urgent) act = { kind: "idle", until: t + 1, start: t };
+    },
+    /**
+     * Maladie : null, ou sa sorte (fever…). onCure : l'outil du soin est proposé (son animal seulement) ;
+     * convalescent : soigné il y a moins de 20 min, les signes restent mais il se comporte normalement.
+     * Malade → guéri (null ou convalescent) : il s'ébroue et saute de joie ; convalescent → null : le signe tombe.
+     * @param {string | null} kind @param {{ onCure?: () => void, convalescent?: boolean }} [opts]
+     */
+    setIllness(kind, { onCure, convalescent = false } = {}) {
+      const t = clock.getElapsedTime();
+      const was = illness, wasSick = sick();
+      illness = kind ? { kind, onCure, convalescent: Boolean(convalescent) } : null;
+      if ((was?.kind ?? null) !== (kind ?? null)) { // autre maladie, ou plus rien : les signes changent
+        if (illLook) { if (!kind && was?.convalescent) dropLook(illLook, t); else illLook.dispose(); }
+        illLook = null;
+        attachLook();
+      }
+      syncCure();
+      if (wasSick && !sick()) { moanDue = false; recover(t); }
+      else if (!wasSick && sick()) moanDue = true;
     },
     setToys(list) { toyNames = list; placeToys(); },
     setDecor(list) {

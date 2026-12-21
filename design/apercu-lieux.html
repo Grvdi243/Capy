@@ -4,7 +4,10 @@
      ?duel=chat,capybara : les deux animaux du duel (moi, l'autre)
      ?urgence=rain : l'averse sur la berge (cadres du capybara ; toucher le palmier l'abrite)
      ?urgence=curtain&grand=chat : le chat coincé en haut du rideau (glisser le coussin sous lui)
-     ?urgence=wasps&grand=chien : les guêpes autour du chien (les taper) -->
+     ?urgence=wasps&grand=chien : les guêpes autour du chien (les taper)
+     ?maladie=fever&grand=chat : malade (fièvre), dans tous les cadres ; le cadre agrandi a l'outil du soin
+       (le glisser sur le rond de sa tête : guéri, puis convalescent 6 s ici au lieu de 20 min)
+     &soin=0 : sans l'outil (comme chez l'autre) -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -43,11 +46,24 @@
       if (urgence && of[urgence] === species) a.setUrgency(urgence, { onDone: () => { document.title = 'réglée'; console.log('urgence réglée') } })
       return a
     }
+    // Maladie : malade dans tous les cadres ; le cadre agrandi peut être soigné (outil en bas du cadre)
+    const maladie = q.get('maladie')
+    const withIllness = (a, cure) => {
+      if (!maladie) return a
+      const onCure = () => {
+        console.log('soigné')
+        document.title = 'soigné'
+        a.setIllness(maladie, { convalescent: true })                       // guéri : il s'ébroue, saute de joie
+        setTimeout(() => a.setIllness(null), 6000)                          // fin de convalescence : le signe tombe
+      }
+      a.setIllness(maladie, cure && q.get('soin') !== '0' ? { onCure } : {})
+      return a
+    }
     window.scenes = {}
     for (const species of ['capybara', 'chat', 'chien']) {
       const a = createAnimal(box(species, 'room'), { species, nightAt, shiftUp: -0.07, onStroke: urgence ? () => {} : undefined })
       a.setMood({ hunger: 90, love: 90 })
-      window.scenes[species] = withUrgency(a, species)
+      window.scenes[species] = withIllness(withUrgency(a, species), false)
     }
     // Le cadre agrandi (mode « s'occuper ») : caméra rapprochée, plus de hauteur.
     // &inconnu=1 : c'est l'animal de l'autre (Espionner), avec ses jouets à lancer
@@ -58,7 +74,7 @@
       a.setMood({ hunger: 90, love: 90 })
       // &maison=chien-niche-rouge : une déco posée à sa place (console : scenes.big.nap() pour qu'il aille y dormir)
       if (q.get('maison')) a.setDecor(q.get('maison').split(',').map(id => ({ id })))
-      window.scenes.big = withUrgency(a, big)
+      window.scenes.big = withIllness(withUrgency(a, big), !stranger)
     }
     const [mine, theirs] = (new URLSearchParams(location.search).get('duel') ?? 'chat,capybara').split(',')
     const arena = createArena(box(`duel : ${mine} contre ${theirs}`, 'arena'), {
