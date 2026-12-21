@@ -35,13 +35,13 @@ function textureSemis() {
   return semis;
 }
 
-// Ce que reflètent les yeux : un couchant, sombre en haut, ambré en bas, et une petite fenêtre de lumière
+// Ce que reflètent les yeux : un couchant très doux, sombre en haut, ambré en bas (pas de bande vive : elle coupait la pupille en deux), et une petite fenêtre de lumière
 let ciel = null;
 function refletYeux() {
   if (ciel) return ciel;
   const c = document.createElement("canvas"); c.width = 1024; c.height = 512;
   const g = c.getContext("2d"), f = g.createLinearGradient(0, 0, 0, 512);
-  for (const [k, v] of [[0, "#10141c"], [.3, "#28313d"], [.42, "#434b57"], [.49, "#b98d5e"], [.515, "#f3bd7c"], [.56, "#a8703a"], [.72, "#5b3a20"], [1, "#150e0a"]]) f.addColorStop(k, v);
+  for (const [k, v] of [[0, "#10141c"], [.3, "#222a35"], [.44, "#343a44"], [.52, "#5c4a3a"], [.6, "#6b4a2c"], [.74, "#3f2918"], [1, "#120c09"]]) f.addColorStop(k, v);
   g.fillStyle = f; g.fillRect(0, 0, 1024, 512);
   g.fillStyle = "#fff"; g.filter = "blur(2px)";
   for (const x of [660, 716]) for (const y of [96, 142]) g.fillRect(x, y, 50, 40); // fenêtre à quatre carreaux
@@ -51,14 +51,14 @@ function refletYeux() {
 }
 
 /** Prépare une fois pour toutes les matières d'un compagnon (partagées entre les scènes). */
-export function matieres(peaux, teinte = [.88, .88, .94]) {
+export function matieres(peaux, teinte = [.88, .88, .94], reflet = 0) { // reflet : descend la petite fenêtre quand la paupière du haut la cache
   for (const { material: m } of peaux) {
     if (m.userData.pret) continue;
     m.userData.pret = true;
-    if (/^Yeux/.test(m.name)) { m.envMap = refletYeux(); m.envMapIntensity = 1.5; m.roughness = .04; continue; }
+    if (/^Yeux/.test(m.name)) { m.envMap = refletYeux(); m.envMapRotation.x = reflet; m.envMapIntensity = 1.5; m.roughness = .04; continue; }
     if (/Trait/.test(m.name)) continue;
     // Les photos sont prises dans une lumière plus sombre et plus froide que celle de nos décors
-    if (/^(Corps|Assis|Debout|Pelage)$/.test(m.name)) m.color.multiply(new THREE.Color(...teinte));
+    if (/^(Corps|Assis|Debout|Pelage|Paupiere)$/.test(m.name)) m.color.multiply(new THREE.Color(...teinte));
     // Peau douce : un peu de lumière la traverse, les ombres ne durcissent pas
     m.emissive = m.color.clone(); m.emissiveMap = m.map; m.emissiveIntensity = .17;
   }

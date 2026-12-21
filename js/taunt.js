@@ -66,7 +66,7 @@ export function createTaunt(container, species, look = null) {
   resize();
 
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  let start = 0, side = 1, kind = "laugh", running = false;
+  let avant = 0, start = 0, side = 1, kind = "laugh", running = false;
 
   function frame() {
     const t = performance.now() / 1000, e = t - start;
@@ -103,6 +103,8 @@ export function createTaunt(container, species, look = null) {
       rotY = -facingIn;
       p.walk = calm ? 0 : 1;
     }
+    p.vitesse = calm || e < .02 ? 0 : Math.abs(x - pet.position.x) / Math.max(1 / 240, e - avant); // le pas suit sa vraie vitesse
+    avant = e;
     pet.position.set(x, y, 0);
     pet.rotation.set(0, rotY, rotZ);
     rig?.pose(p);

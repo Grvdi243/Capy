@@ -16,21 +16,29 @@ const FERME = 2.6;  // angle d'une paupière fermée (même valeur que dans Blen
 const COTES = [["G", 1], ["D", -1]];
 
 // Réglages par famille : assis = bascule du corps, pli = pattes repliées,
+// replie : pli des pattes couché (pli sinon) ; pain : couché, les pattes trop courtes pour se plier rentrent sous lui (part cachée), comme un pain de mie ;
 // tete / dort : ampleur du hochement et tête posée en dormant ; queue : [abaissée couché, enroulée]
 const REGLAGES = {
   chat:   { assis: .5, pli: 1.35, tete: .8, dort: [.42, -.45], queue: [-1.0, .75], oreille: .3 },
-  renard: { assis: .36, pli: 1.3, tete: .7, dort: [.2, -.4], queue: [-.45, .55], oreille: .3 },
-  alpaga: { assis: .3, pli: 1.2, tete: .7, dort: [.32, -.4], queue: [0, .2], oreille: .4 },
-  agneau: { tete: .5, dort: [.16, -.25], queue: [0, 0], oreille: .3, penche: .2 },
+  renard: { assis: .36, pli: 1.3, replie: .12, pain: .3, tete: .7, dort: [.2, -.4], queue: [-.45, .55], oreille: .3 },
+  alpaga: { assis: .3, pli: 1.2, pain: .5, tete: .7, dort: [.32, -.4], queue: [0, .2], oreille: .4, reflet: .55 },
+  lemur:  { assis: .5, pli: 1.3, tete: .75, dort: [.4, -.4], queue: [-.7, .6], oreille: .25, triste: .24 },
   canard: { tete: .8, dort: [.3, -.75], queue: [0, 0] },
 };
 
-// Une patte pendant le pas : appui (elle recule au sol), puis elle se lève et revient devant
-function pas(cycle) {
+// ----- La démarche -----
+// Une patte dans le cycle : appui (posée, elle recule exactement à la vitesse du corps : elle ne glisse pas), puis
+// lever. Renvoie [place de l'avant (1) vers l'arrière (-1), hauteur de 0 à 1] ; ni la place ni la vitesse ne sautent.
+export function pas(cycle, appui) {
   const u = cycle - Math.floor(cycle);
-  if (u < .6) return [-1 + 2 * u / .6, 0];
-  const k = (u - .6) / .4;
-  return [1 - 2 * smooth(0, 1, k), sin(PI * k)];
+  if (u < appui) return [1 - 2 * u / appui, 0];
+  const k = (u - appui) / (1 - appui), m = -2 * (1 - appui) / appui, k2 = k * k, k3 = k2 * k;
+  return [-(2 * k3 - 3 * k2 + 1) + (k3 - 2 * k2 + k) * m + (3 * k2 - 2 * k3) + (k3 - k2) * m, sin(PI * k) ** 2];
+}
+/** L'allure à une vitesse donnée (unités de la pièce par seconde, animal d'échelle 1) : pas par seconde, part d'appui, 0 marche -> 1 course. */
+export function allure(v, oiseau = false) {
+  const course = smooth(.8, 2.2, v);
+  return { cadence: oiseau ? min(5, 1.6 + 1.5 * v) : min(2.5, 1 + .6 * v), appui: .64 - .2 * course, course };
 }
 
 /** Le squelette d'un compagnon posé par placeModel, ou null si ce modèle n'en est pas un. */
@@ -46,92 +54,121 @@ export function squelette(group, look) {
   const model = group.children[0];
   const echelle = model.scale.y;                   // unités du modèle -> pièce
   const H = c.tall / echelle;                      // hauteur du modèle, dans ses unités
-  matieres(peaux, c.teinte);
-  pelage(peaux.find(p => p.material.name === "Corps"), H, c.meches);
-  // Le chat a deux corps : assis (la sculpture d'origine, au repos) et debout (pour marcher et se coucher)
+  matieres(peaux, c.teinte, R.reflet);
+  for (const p of peaux) p.userData.poils = p.geometry.attributes._poil && /^(Corps|Assis|Debout)$/.test(p.material.name) ? pelage(p, H, c.meches, peaux.some(q => q.material.name === "Assis") ? 7500 : 15000) : [];
+  // Le chat et le lémur ont deux corps : assis (la sculpture d'origine, au repos) et debout (pour marcher et se coucher)
   const assis = peaux.filter(p => p.material.name === "Assis"), debout = peaux.filter(p => /^(Debout|Pelage)$/.test(p.material.name));
   let pose_assise = false, change = -1;
   function choisisCorps(p, couche) {
     if (!assis.length) return false;
     const vouluAssis = p.walk < (pose_assise ? .3 : .12) && couche < .06;
     if (vouluAssis !== pose_assise) { pose_assise = vouluAssis; change = p.t; }
-    for (const m of assis) m.visible = pose_assise;
-    for (const m of debout) m.visible = !pose_assise;
+    for (const m of assis) for (const x of [m, ...m.userData.poils]) x.visible = pose_assise;
+    for (const m of debout) for (const x of [m, ...m.userData.poils]) x.visible = !pose_assise;
     // Un petit tassement cache le passage de l'un à l'autre
     const k = (p.t - change) / .22;
     os.racine.scale.y = k >= 0 && k < 1 ? 1 - .1 * sin(PI * k) : 1;
     return pose_assise;
   }
   const tourne = (nom, x = 0, y = 0, z = 0) => os[nom]?.rotation.set(x, y, z);
-  const monte = (nom, y) => { if (os[nom]) os[nom].position.y = repos[nom].y + y; };
 
-  // Cadence : la longueur du pas suit celle des pattes, elles ne glissent pas trop au sol
-  const patte = (os.patte_ar_G ? repos.racine.y + repos.bassin.y + repos.patte_ar_G.y : 0) * echelle;
-  const cadence = c.corps === "quatre" ? min(1.15, max(.6, .57 * .6 / (2 * patte * sin(.45)))) : 1;
+  // ----- Les pattes : le pied suit une trajectoire, la patte vise ce point et s'allonge ou se tasse un peu (pattes de peluche :
+  // plier un genou enroulait la peau du renard et de l'alpaga) -----
+  // Repère du modèle : y vers le haut, z vers l'avant. Un angle a (autour de x) vise (-cos a, -sin a) en (y, z).
+  const angle = (y, z) => Math.atan2(-z, -y);
+  const jambes = [];
+  if (c.corps === "quatre") for (const [k, s] of COTES) for (const av of [true, false]) {
+    const nom = `${av ? "av" : "ar"}_${k}`, tronc = av ? "poitrine" : "bassin", ph = repos["patte_" + nom], pg = repos["genou_" + nom];
+    let bas = Infinity, z = 0, n = 0; const pts = [];
+    for (const peau of peaux) {
+      if (/^(Assis|Paupiere|Trait)/.test(peau.material.name)) continue;
+      const { position: P, skinIndex: I, skinWeight: Q } = peau.geometry.attributes, g = peau.skeleton.bones.indexOf(os["genou_" + nom]);
+      for (let i = 0; i < P.count; i++) for (let e = 0; e < 4; e++)
+        if (I.getComponent(i, e) === g && Q.getComponent(i, e) > .5) { pts.push([P.getY(i), P.getZ(i)]); bas = min(bas, P.getY(i)); }
+    }
+    for (const [y, zz] of pts) if (y < bas + .02 * H) { z += zz; n++; }
+    const hy = repos[tronc].y + ph.y, hz = repos[tronc].z + ph.z;       // hanche, depuis la racine
+    const fy = bas - repos.racine.y, fz = z / n - repos.racine.z;       // pied au repos, depuis la racine
+    jambes.push({ nom, s, av, hy, hz, fy, fz,
+      // pas : arrière gauche, avant gauche, arrière droite, avant droite ; en course, les diagonales partent ensemble
+      depart: (s > 0 ? 0 : .5) + (av ? .25 : 0) });
+  }
+  const L = jambes.length ? jambes.reduce((m, j) => m + j.hy - j.fy, 0) / 4 : .1 * H;  // longueur d'une patte
 
   let allonge = 0; // pattes avant plus longues, assis (ajusteAssis)
 
-  // ----- Les corps : p = commande, haut = 1 debout, 0 couché ; renvoie ce que la tête doit compenser -----
+  // ----- Les corps : p = commande, haut = 1 debout, 0 couché ; renvoie ce que la tête doit compenser [x, y, z] -----
+  // p.foulee : distance (unités du modèle) parcourue pendant l'appui d'un pied ; p.appui, p.course : voir allure()
   const corps = {
     quatre(p, { couche, haut, f }) {
-      const bascule = -R.assis * p.sit * haut, sway = sin(f) * p.walk * haut * .05;
-      tourne("racine", bascule, 0, .08 * p.sleep);
-      tourne("bassin", 0, .28 * p.sleep + sway, sway * .8);
-      tourne("poitrine", 0, -sway, -sway * .8);
-      for (const [k, s] of COTES) for (const av of [true, false]) {
-        const [a, leve] = pas(f / (2 * PI) + (av === (s > 0) ? .5 : 0));
-        const nom = `${av ? "av" : "ar"}_${k}`, pli = av ? R.pli * couche : R.pli * max(couche, p.sit);
-        const marche = .45 * a * p.walk * haut;
-        tourne("patte_" + nom, marche - .22 * leve * p.walk * haut - pli - bascule * (av ? 1 : .6), 0, av ? 0 : s * .18 * p.sit * haut);
-        tourne("genou_" + nom, .75 * leve * p.walk * haut + (av ? .25 * couche : .35 * max(couche, p.sit)));
-        if (av) os["patte_" + nom].scale.y = 1 + allonge * p.sit * haut;
+      const w = min(1, p.walk) * haut, vif = 1 + p.course, S = sin(f);
+      const bascule = -R.assis * p.sit * haut + .05 * p.course * w * sin(2 * f + .6);
+      const roulis = .035 * S * w, lacet = .05 * S * w;
+      tourne("racine", bascule, 0, .08 * p.sleep + roulis);
+      tourne("bassin", 0, .28 * p.sleep + lacet, roulis * .5);
+      tourne("poitrine", 0, -lacet, -roulis * .9);
+      corps.cote = .035 * L * S * w;                       // le poids passe d'un côté à l'autre
+      const descend = -(.07 + .04 * p.course) * L * w;     // genoux souples : le pied garde de la réserve
+      corps.saut = descend + .025 * L * vif * cos(2 * f - .5) * w;
+      const ik = smooth(0, .35, w), cb = cos(bascule), sb = sin(bascule);
+      for (const j of jambes) {
+        const { nom, s, av } = j, pli = max((R.replie ?? R.pli * (1 - .6 * (R.pain ?? 0))) * couche, av ? 0 : R.pli * p.sit * haut);
+        const patte = os["patte_" + nom];
+        let x1 = -pli - bascule * (av ? 1 : .6), x2 = R.replie !== undefined && couche > p.sit ? 0 : av ? .25 * couche : .35 * max(couche, p.sit), long = 1;
+        if (ik > 0) {
+          const [a, leve] = pas(f / (2 * PI) + j.depart + (av ? .25 * p.course : 0), p.appui);
+          // cible du pied vue de la hanche, dans le repère de la racine inclinée
+          const ty = j.fy - corps.saut + leve * L * (.2 + .12 * p.course) * w, tz = j.fz + a * p.foulee / 2;
+          const vy = ty * cb + tz * sb - j.hy, vz = tz * cb - ty * sb - j.hz;
+          const y0 = j.fy - j.hy, z0 = j.fz - j.hz, d = min(1.25 * -y0, max(.45 * -y0, Math.hypot(vy, vz)));
+          const k = Math.sqrt(max(.01 * y0 * y0, d * d - z0 * z0)) / -y0, vise = angle(vy, vz) - angle(k * y0, z0);
+          x1 += (vise - x1) * ik; x2 += (.5 * leve * w - x2) * ik; long += (k - 1) * ik;   // le bout de la patte traîne un peu quand elle se lève
+        }
+        patte.rotation.set(x1, 0, av ? 0 : s * .18 * p.sit * haut);
+        tourne("genou_" + nom, x2);
+        patte.scale.y = long * (av ? 1 + allonge * p.sit * haut : 1) * (1 - (R.pain ?? 0) * couche);
       }
-      return -bascule * .85;
+      return [-bascule * .85, lacet * .6, -roulis * .8];
     },
-    debout(p, { couche, haut, f }) {          // l'agneau, sculpté assis, avance par petits bonds
-      const bond = abs(sin(f / 2)) * min(1, p.walk) * haut, elan = cos(f / 2) * sin(f / 2) * p.walk * haut;
-      const penche = (R.penche ?? .42) * couche + max(0, p.headPitch) * .35 * haut + .1 * p.walk * haut;
-      tourne("racine", penche - .3 * elan, 0, .06 * p.sleep);
-      tourne("poitrine", -.08 * p.sit * haut);
+    oiseau(p, { couche, haut, f }) {          // il se dandine au-dessus du pied posé, les ailes battent quand il est content
+      const w = min(1, p.walk) * haut, S = sin(f);
+      const penche = max(0, p.headPitch) * .55 * haut + (.05 + .14 * p.course) * w, lacet = .09 * cos(f) * w, roulis = -.1 * S * w;
+      os.racine.rotation.set(penche, lacet, roulis, "YXZ");
+      tourne("bassin", 0, -lacet * 1.4, 0);
+      corps.cote = .014 * H * S * w;
+      corps.saut = (.012 + .012 * abs(cos(f))) * H * w - .055 * H * max(couche, p.sit * haut);
+      const aile = .06 * w * (1 + sin(2 * f)) + p.joie * (.35 + .3 * sin(16 * p.t)) + p.course * w * (.3 + .2 * sin(2 * f));
+      const inverse = q.copy(os.racine.quaternion).invert();
       for (const [k, s] of COTES) {
-        tourne("patte_ar_" + k, -penche + .5 * elan);
-        tourne("patte_av_" + k, -.25 * bond - .35 * couche + .06 * sin(1.7 * p.t + s), 0, s * .12 * bond);
-      }
-      corps.saut = .075 * H * bond;
-      return -penche * .55;
-    },
-    oiseau(p, { couche, haut, f }) {          // il se dandine, les ailes battent quand il est content
-      const penche = max(0, p.headPitch) * .55 * haut + .06 * p.walk;
-      tourne("racine", penche, .1 * sin(f) * p.walk * haut, .13 * sin(f) * p.walk * haut);
-      tourne("bassin", .05 * sin(2 * f) * p.walk);
-      const aile = .1 * p.walk * (1 + sin(2 * f)) + p.joie * (.35 + .3 * sin(16 * p.t)) + .25 * max(0, p.walk - .75);
-      for (const [k, s] of COTES) {
-        const [a, leve] = pas(f / (2 * PI) + (s > 0 ? .5 : 0));
-        tourne("patte_ar_" + k, .5 * a * p.walk * haut - penche, 0, -.13 * sin(f) * p.walk * haut);
-        monte("patte_ar_" + k, .03 * H * leve * p.walk * haut + .055 * H * max(couche, p.sit));
+        const [a, leve] = pas(f / (2 * PI) + (s > 0 ? 0 : .5), p.appui), pied = os["patte_ar_" + k], r0 = repos["patte_ar_" + k];
+        // Les pieds restent où ils sont posés pendant que le corps se balance au-dessus d'eux
+        pied.position.set(r0.x - corps.cote, r0.y - corps.saut + .035 * H * leve * w, r0.z + a * p.foulee / 2).applyQuaternion(inverse);
+        pied.quaternion.setFromEuler(e.set((.45 * leve - .25 * max(0, -a) * leve) * w, 0, 0)).premultiply(inverse);
         tourne("patte_av_" + k, 0, 0, s * aile);
       }
-      return -penche * .4;
+      return [-penche * .4 + .05 * sin(2 * f + .4) * w, -lacet * .8, -roulis * .75];
     },
   };
+  const q = new THREE.Quaternion(), e = new THREE.Euler();
 
   // ----- Vie propre : clignements, oreilles, queue qui suit avec un peu de retard -----
-  let avant = 0, joie = 0, triste = 0, clin = 1 + 3 * Math.random(), tic = 2 + 4 * Math.random(), coteTic = 0, retard = 0;
+  let avant = 0, cycle = Math.random() * 2 * PI, vitesse = 0, joie = 0, triste = 0, clin = 1 + 3 * Math.random(), tic = 2 + 4 * Math.random(), coteTic = 0, retard = 0;
   const vif = !(typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   function applique(p, sol) {
     const couche = max(p.lie, p.sleep);
     if (choisisCorps(p, couche)) { p = { ...p, sit: 0, walk: 0 }; }
-    const haut = 1 - couche, f = p.phase * cadence;
-    corps.saut = 0;
-    const compense = corps[c.corps](p, { couche, haut, f });
-    os.racine.position.y = repos.racine.y + corps.saut + sol;
+    const haut = 1 - couche, f = p.phase;
+    const [cx, cy, cz] = corps[c.corps](p, { couche, haut, f });
+    // Le tassement (choisisCorps) écrase vers le sol, pas vers la hanche : les pattes restent posées
+    os.racine.position.set(repos.racine.x + corps.cote, repos.racine.y * os.racine.scale.y + corps.saut + sol, repos.racine.z);
     if (os.poitrine) os.poitrine.scale.x = 1 + p.breath;
     const [baisse, tourneTete] = R.dort, eveil = 1 - p.sleep;
-    tourne("tete", compense + p.headPitch * R.tete * eveil + baisse * p.sleep + .1 * couche * eveil - .1 * p.joie * haut,
-      p.headYaw * eveil + tourneTete * p.sleep, p.headRoll * haut + .1 * p.joie * sin(5 * p.t) * haut);
+    tourne("tete", cx + .02 * sin(2 * f - .9) * p.walk * haut + p.headPitch * R.tete * eveil + baisse * p.sleep + .1 * couche * eveil - .1 * p.joie * haut,
+      cy + p.headYaw * eveil + tourneTete * p.sleep, cz + p.headRoll * haut + .1 * p.joie * sin(5 * p.t) * haut);
     // Queue : chaque segment suit le précédent
     const [tombe, enroule] = R.queue;
+    p.tail += .22 * sin(f - .8) * p.walk * haut; p.suite += .22 * sin(f - 1.6) * p.walk * haut; // elle balance avec le pas
     tourne("queue1", tombe * couche, p.tail * .55 * eveil + enroule * p.sleep);
     tourne("queue_a1", 0, p.tail * .4);
     tourne("queue_a2", 0, p.suite * .5);
@@ -139,15 +176,17 @@ export function squelette(group, look) {
     tourne("queue3", 0, p.suite * .5 * eveil + enroule * p.sleep);
     // Oreilles : en arrière quand il dort, est caressé ou triste ; elles rebondissent en marchant
     if (R.oreille) COTES.forEach(([k, s], i) => tourne("oreille_" + k,
-      -R.oreille * (max(p.sleep, .7 * p.joie, .8 * p.triste)) - R.oreille * .45 * p.walk * haut * sin(2 * f - .9), 0,
+      -R.oreille * (max(p.sleep, .7 * p.joie, .8 * p.triste)) - R.oreille * (.18 + .3 * p.course) * p.walk * haut * sin(2 * f - .9), 0,
       -s * R.oreille * (.55 * max(p.joie, p.triste) + .8 * (coteTic === i ? p.tic : 0))));
-    const ferme = max(p.clin, smooth(.35, .85, p.sleep), .97 * p.joie, .36 * p.triste);
-    tourne("paupiere_G", FERME * ferme);
-    tourne("paupiere_D", FERME * ferme);
+    const ferme = max(p.clin, smooth(.35, .85, p.sleep), .97 * p.joie, (R.triste ?? .36) * p.triste);
+    for (const [k] of COTES) {     // ouverte, elle rentre dans l'œil : rien ne dépasse autour, même de profil
+      tourne("paupiere_" + k, FERME * ferme);
+      os["paupiere_" + k].scale.setScalar(.8 + .2 * smooth(0, .12, ferme));
+    }
   }
 
   // ----- Le sol : on mesure une fois chaque attitude, pour qu'il pose toujours au sol, ni dedans ni au-dessus -----
-  const neutre = { lie: 0, sit: 0, sleep: 0, walk: 0, phase: 0, headYaw: 0, headPitch: 0, headRoll: 0, breath: 0, tail: 0, suite: 0, joie: 0, triste: 0, clin: 0, tic: 0, t: 0 };
+  const neutre = { lie: 0, sit: 0, sleep: 0, walk: 0, phase: 0, headYaw: 0, headPitch: 0, headRoll: 0, breath: 0, tail: 0, suite: 0, joie: 0, triste: 0, clin: 0, tic: 0, t: 0, foulee: 0, appui: .64, course: 0 };
   function mesure(p, roll = 0, un = 2, zone = null) {
     applique({ ...neutre, ...p }, 0);
     group.updateMatrixWorld(true);
@@ -173,7 +212,7 @@ export function squelette(group, look) {
     return allonge;
   }
   const cache = peaux[0].geometry.userData;
-  allonge = cache.allonge ??= c.corps === "quatre" ? ajusteAssis() : 0;
+  allonge = cache.allonge ??= c.corps === "quatre" && !assis.length ? ajusteAssis() : 0;
   if (!cache.sols) {
     const bas = p => -mesure(p).min.y / echelle;
     cache.sols = { sit: bas({ sit: 1 }), lie: bas({ lie: 1 }), sleep: bas({ lie: 1, sleep: 1 }) };
@@ -184,7 +223,11 @@ export function squelette(group, look) {
   const { sols, boule, flanc } = cache;
   applique(neutre, 0);
 
-  function pose({ lie = 0, sit = 0, sleep = 0, walk = 0, phase = 0, headYaw = 0, headPitch = 0, headRoll = 0, breath = 0, tail = 0, joie: content = 0, triste: peine = 0 }) {
+  /**
+   * vitesse (unités / s, ramenée à un animal d'échelle 1) : il règle lui-même son pas pour que ses pieds ne glissent pas.
+   * Sans vitesse (duel, moquerie, farces) : il marche sur place au rythme de phase.
+   */
+  function pose({ vitesse: v, lie = 0, sit = 0, sleep = 0, walk = 0, phase = 0, headYaw = 0, headPitch = 0, headRoll = 0, breath = 0, tail = 0, joie: content = 0, triste: peine = 0 }) {
     const t = performance.now() / 1000, dt = min(.1, max(0, t - avant));
     avant = t;
     joie += (content - joie) * min(1, 7 * dt);
@@ -192,9 +235,17 @@ export function squelette(group, look) {
     retard += (tail - retard) * min(1, 9 * dt);
     if (t > clin + .2) clin = t + (Math.random() < .2 ? .12 : 2 + 3.5 * Math.random());
     if (t > tic + .5) { tic = t + 2 + 5 * Math.random(); coteTic = Math.random() < .5 ? 0 : 1; }
+    let pasDe = { cadence: 0, appui: .55, course: max(0, walk - .8) }, foulee = .7 * L * walk;
+    if (v !== undefined) {
+      vitesse += (v - vitesse) * min(1, 14 * dt);
+      pasDe = allure(vitesse, c.corps === "oiseau");
+      cycle = (cycle + 2 * PI * pasDe.cadence * dt) % (2 * PI * 1000);
+      phase = cycle;
+      foulee = pasDe.appui * vitesse / pasDe.cadence / echelle;
+    }
     const couche = max(lie, sleep);
     const etendu = couche > 0 ? sols.lie + (sols.sleep - sols.lie) * min(1, sleep / couche) : 0;
-    applique({ lie, sit, sleep, walk, phase, headYaw, headPitch, headRoll, breath, tail, suite: retard, joie, triste, t,
+    applique({ lie, sit, sleep, walk, phase, foulee, appui: pasDe.appui, course: pasDe.course, headYaw, headPitch, headRoll, breath, tail, suite: retard, joie, triste, t,
       clin: vif && t > clin ? sin(PI * min(1, (t - clin) / .2)) : 0,
       tic: vif && t > tic ? sin(4 * PI * min(1, (t - tic) / .5)) * (1 - min(1, (t - tic) / .5)) : 0,
     }, couche * etendu + (1 - couche) * sit * sols.sit);
@@ -202,6 +253,7 @@ export function squelette(group, look) {
 
   return {
     pose,
+    foulees: () => cycle,        // où il en est de son pas, en radians (empreintes)
     // Le sol des attitudes est déjà dans pose() : il ne reste que le roulis (« faire le mort »)
     lift: (_p, roll = 0) => flanc * min(1, abs(sin(roll)) / sin(ROLL)),
     curled: boule,

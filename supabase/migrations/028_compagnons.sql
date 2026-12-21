@@ -12,7 +12,7 @@ alter table public.pets add constraint pets_look_check check (look is null or (s
   ('chat', 'chat-blanc'), ('chat', 'chat-gris'),
   ('chien', 'renard-vanille'), ('chien', 'renard-roux'),
   ('chien', 'alpaga-beige'), ('chien', 'alpaga-noir'),
-  ('chien', 'agneau-rose'), ('chien', 'agneau-boucle'),
+  ('chien', 'lemur-cendre'), ('chien', 'lemur-roux'),
   ('capybara', 'cygne'), ('capybara', 'caneton')));
 
 -- L'apparence part avec l'animal (la sienne et celle de l'autre)

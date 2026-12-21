@@ -7,7 +7,7 @@ import { DECOR_AREA } from "./catalog.js";
 import { bark, foliageAtlas, sandGrain, windMaterial, woodGrain } from "./vegetation.js";
 import { createFlock } from "./oiseaux.js";
 import { moodOf } from "./ambiances.js";
-import { eau, eclairer, matiere, relief } from "./matieres.js";
+import { eau, eclairer, matiere, relief, teintesSalon } from "./matieres.js";
 import { createSpring } from "./source.js";
 
 // Couleurs alignées avec src/styles/global.css
@@ -630,9 +630,10 @@ function landscape(g, sp) {
   const both = { vertexColors: true, side: THREE.DoubleSide };
   const foliage = windMaterial(matiere(sp, .35, { ...both, map: atlas, bumpMap: atlas, bumpScale: 2.4, roughness: .52 }),time);
   const grass = sp === "chien" ? windMaterial(matiere(sp, .2, { ...both, map: floor.material.map, roughness: .62 }),time,true) : null;
-  const skin = grass ?? materialFor(ground), solid = relief(sp);
+  const skin = grass ?? materialFor(ground), teintes = teintesSalon(), solid = relief(sp, teintes);
   const own = [foliage, skin, solid];
   g.userData.lit = own;
+  g.userData.setSalon = teintes.choisir;
   g.userData.wind = time;
   g.userData.foliage = foliage;
   g.userData.dispose = () => own.forEach(m => m.dispose());
@@ -642,7 +643,7 @@ function landscape(g, sp) {
     volume(g, "paysages/"+(wood ? "chien" : sp), foliage),
   ];
   if (wood) {
-    const walls = relief(sp, true); // murs et lambris prennent les couleurs choisies (AMBIANCES_SALON)
+    const walls = relief(sp, teintes, true); // murs et lambris prennent les couleurs choisies (AMBIANCES_SALON)
     own.push(walls);
     loads.push(volume(g, "paysages/chat", walls), volume(extension, "paysages/charpente", walls));
   }
@@ -653,6 +654,7 @@ function landscape(g, sp) {
     if (guide) guide.visible = open;
   };
   g.userData.exterior = night => {
+    base.material.color.setHex(night ? 0x5f7396 : 0xffffff);
     // La lumière de la nuit fait l'essentiel ; ici, seulement une pointe de bleu.
     grass?.color.setHex(night ? 0x9db0d8 : 0xe2e2e2);
     foliage.color.setHex(night ? 0x9db2e0 : 0xffffff);

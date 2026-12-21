@@ -59,9 +59,9 @@
     import { FETCH } from '../js/models3d.js'
     import { COMPAGNONS, FAMILLES } from '../js/compagnons.js'
     import { CATALOG } from '../js/catalog.js'
-    import { AMBIANCES_SALON, choisirSalon } from '../js/matieres.js'
-    let salon = 'naturel'
-    const teindre = id => { salon = id; choisirSalon(id) }
+    import { AMBIANCES_SALON } from '../js/matieres.js'
+    let salon = 'naturel', scene = null
+    const teindre = id => { salon = id; scene?.setSalon(id) }
     const $ = s => document.querySelector(s), q = new URLSearchParams(location.search)
     if (AMBIANCES_SALON[q.get('salon')]) teindre(q.get('salon'))
     const LIEUX = { chat: 'au salon', chien: 'dans la prairie', capybara: 'à la lagune' }
@@ -87,14 +87,14 @@
     $('.retour').onclick = () => dialog.close()
     dialog.onclick = e => { if (e.target === dialog) dialog.close() }
 
-    let nuit = q.get('nuit') === '1', scene = null
+    let nuit = q.get('nuit') === '1'
     function vivre(look) {
       initSfx()
       const c = COMPAGNONS[look], espece = c.species
       document.body.className = 'vie'
       $('#nom').textContent = `${c.fr}, ${LIEUX[espece]}`
       scene?.dispose(); $('#cadre').replaceChildren()
-      scene = window.scene = createAnimal($('#cadre'), { species: espece, look, zoom: 1.2, shiftUp: -.05, roam: 'manual', onStroke: () => {},
+      scene = window.scene = createAnimal($('#cadre'), { species: espece, look, salon, zoom: 1.2, shiftUp: -.05, roam: 'manual', onStroke: () => {},
         toys: FETCH[espece].slice(0, 1), nightAt: () => nuit })
       scene.setMood({ hunger: 80, love: 90 })
       const lit = Object.keys(CATALOG).find(id => CATALOG[id].species === espece && CATALOG[id].use === 'bed')

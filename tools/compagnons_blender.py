@@ -8,7 +8,7 @@ import bpy, bmesh, sys, math
 from mathutils import Vector as V, Matrix, Quaternion
 ident, src, sortie = sys.argv[-3:]
 FAMILLE = {'chat-blanc': 'chat', 'chat-gris': 'chat', 'renard-roux': 'renard', 'renard-vanille': 'renard',
-           'alpaga-beige': 'alpaga', 'alpaga-noir': 'alpaga', 'agneau-rose': 'agneau', 'agneau-boucle': 'agneau',
+           'alpaga-beige': 'alpaga', 'alpaga-noir': 'alpaga', 'lemur-cendre': 'lemur', 'lemur-roux': 'lemur',
            'caneton': 'canard', 'cygne': 'canard'}[ident]
 bpy.ops.wm.open_mainfile(filepath=src, use_scripts=False)
 D = bpy.data
@@ -135,7 +135,7 @@ def uv_seule(o, garde=None):
     uv[0].name = 'UVMap'
 
 LIN = lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
-def couleur(o, im, garde):
+def couleur(o, im, garde, rang=.5):
     """Couleur médiane (linéaire) de la texture sur les points choisis."""
     w, h = im.size; px = im.pixels[:]; uv = o.data.uv_layers[0].data; s = ([], [], [])
     for l in o.data.loops:
@@ -143,7 +143,7 @@ def couleur(o, im, garde):
             u, v = uv[l.index].uv; i = 4 * (min(h - 1, int(v % 1 * h)) * w + min(w - 1, int(u % 1 * w)))
             for k in range(3): s[k].append(px[i + k])
     assert s[0], 'aucun point pour la couleur'
-    return tuple(LIN(sorted(c)[len(c) // 2]) for c in s)
+    return tuple(LIN(sorted(c)[int(len(c) * rang)]) for c in s)
 
 # ---------- Pièces ----------
 estoeil = lambda o: o.name.lower() in ('left eye', 'right eye')
@@ -161,16 +161,27 @@ def iles(o):
         lo, hi = V(map(min, zip(*ps))), V(map(max, zip(*ps))); info[k] = ((lo + hi) / 2, hi - lo)
     return [info[tete(i)] for i in range(len(pere))]
 
+def deplie_oeil(o):
+    """Un dépliage neuf, centré sur le regard (-Y) : certains yeux d'origine se replient sur eux-mêmes, l'iris y était coupé en deux."""
+    me = o.data
+    for l in list(me.uv_layers): me.uv_layers.remove(l)
+    uv = me.uv_layers.new(name='UVMap'); ps_ = [v.co for v in me.vertices]; c = (V(map(min, zip(*ps_))) + V(map(max, zip(*ps_)))) / 2
+    for l in me.loops:
+        d_ = (me.vertices[l.vertex_index].co - c).normalized(); r_ = math.acos(max(-1, min(1, -d_.y))) / math.pi * .49; h_ = math.hypot(d_.x, d_.z) or 1
+        uv.data[l.index].uv = (.5 + r_ * d_.x / h_, .5 + r_ * d_.z / h_)
+
 corps = fige(next(o for o in source if o.name == 'Body'))
 yeux = {}
 acc = []
 faits = {}
 for o in source:
     if estoeil(o):
-        k = o.material_slots[0].material
+        k = o.name      # une image par œil : deux yeux d'un même matériau n'ont pas toujours le même dépliage (l'alpaga louchait)
         for md in o.modifiers: md.show_viewport = md.show_render = False
+        deplie_oeil(o)
         if k not in faits: faits[k] = mat('Yeux' + str(len(faits) or ''), image=cuit([o], 512, 'T_oeil' + str(len(faits))), rough=.05)
-        n = fige(o); uv_seule(n); met(n, faits[k]); yeux['G' if 'left' in o.name.lower() else 'D'] = n
+        n = fige(o); bm = bmesh.new(); bm.from_mesh(n.data)      # globe parfois à l'envers (alpaga) : plus aucun reflet ; après la cuisson, qui lit ces normales
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(n.data); bm.free(); met(n, faits[k]); yeux['G' if 'left' in o.name.lower() else 'D'] = n
     elif o.name != 'Body':
         n = fige(o, 4000 if o.name in ('Necklace', 'Collar', 'Horns') else 1200)
         if not n.material_slots: D.objects.remove(n); continue
@@ -188,6 +199,18 @@ if acc:   # tous les accessoires dans une seule petite image
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT')
     na = relief(acc, 1024, 'N_accessoires'); ta = cuit(acc, 1024, 'T_accessoires'); ma = avec_relief(mat('Accessoires', image=ta, rough=.42), na)
     for o in acc: uv_seule(o, 'atlas'); met(o, ma)
+
+def deplie_bruit(o, grand):
+    """Un second dépliage, de densité égale partout, pour la grosseur des poils. 1 unité = la plus grande dimension du corps."""
+    me = o.data; me.uv_layers.active = me.uv_layers.new(name='bruit'); choisir(o)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.002)
+    bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+    me = o.data; me.calc_loop_triangles(); n1 = me.uv_layers['bruit']; au = 0
+    for t in me.loop_triangles:
+        a, b, c = (n1.data[l].uv for l in t.loops); au += abs((b - a).cross(c - a)) / 2
+    ech = math.sqrt(sum(p.area for p in me.polygons) / au) / grand
+    for d_ in n1.data: d_.uv *= ech
+    me.uv_layers.active = me.uv_layers[0]; me.uv_layers[0].active_render = True
 
 # ---------- Coiffure : direction et longueur moyennes des poils autour de chaque point ----------
 if meches:
@@ -226,17 +249,7 @@ if meches:
             p = tot.normalized() * min(plafond, lg / w) * f_
             if p.length > best.length: best = p
         best = best * degage(v.co); maxi = max(maxi, best.length); att.data[v.index].vector = (best.x, best.z, -best.y)    # repère de three.js
-    # Un second dépliage, de densité égale partout, pour la grosseur des poils
-    n1 = corps.data.uv_layers.new(name='bruit'); corps.data.uv_layers.active = n1; choisir(corps)
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.002)
-    bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-    me = corps.data; me.calc_loop_triangles(); au = 0
-    n1 = me.uv_layers['bruit']
-    for t in me.loop_triangles:
-        a, b, c = (n1.data[l].uv for l in t.loops); au += abs((b - a).cross(c - a)) / 2
-    ech = math.sqrt(surface / au) / max(corps.dimensions)      # 1 unité = la plus grande dimension du corps
-    for d_ in n1.data: d_.uv *= ech
-    me.uv_layers.active = me.uv_layers[0]; me.uv_layers[0].active_render = True
+    deplie_bruit(corps, grand)
     print('COIFFURE', len(paquets[0]), 'longs', len(paquets[1]), 'courts, plus long', round(maxi, 4))
 
 # ---------- Squelettes ----------
@@ -332,8 +345,9 @@ if FAMILLE == 'chat':
 elif FAMILLE == 'alpaga':
     f = quadrupede(-.25, .32, .17, .28, .11, (-.22, .62), (-.6, .8), (-.12, .14),
                    (.28, -.27, 1.12, lambda p: lisse(1.10, 1.2, p.z) * lisse(.14, .22, abs(p.x))),
-                   ([(.42, .47)], lambda p: [('queue1', lisse(.41, .46, p.y) * lisse(.28, .33, p.z) * lisse(.1, .08, abs(p.x)))]), .13)
-    piece(corps, f); RIGIDE = lambda o: f if o['nom'] in ('Blanket', 'Hooves', 'Necklace') else 'tete'
+                   ([(.42, .47)], lambda p: [('queue1', lisse(.41, .46, p.y) * lisse(.28, .33, p.z) * lisse(.1, .08, abs(p.x)))]), .13, .14)
+    piece(corps, f); haut_ = lambda p, i: f(V((p.x, p.y, max(p.z, .32))), i)      # tapis et collier suivent le dos, pas les pattes
+    RIGIDE = lambda o: f if o['nom'] == 'Hooves' else haut_ if o['nom'] in ('Blanket', 'Necklace') else 'tete'
 elif FAMILLE == 'renard':
     H = lambda n: arma.matrix_world @ arma.data.bones['DEF-' + n].head_local
     OS.update(racine=(None, V((0, .25, .30))), bassin=('racine', V((0, .42, .31))), poitrine=('racine', V((0, .08, .31))), tete=('poitrine', H('spine.009')),
@@ -348,6 +362,8 @@ elif FAMILLE == 'renard':
             OS[a] = (pere, H(f'{p}thigh.{l}')); OS[b] = (a, H(f'{p}shin.{l}'))
             for k, x in (('thigh', a), ('shin', b), ('foot', b), ('toe', b)):
                 vers[f'{p}{k}.{l}'] = x; vers[f'{p}{k}.{l}.001'] = x
+    axes = {f'{nom}_{c}': [H(f'{p}{o}.{l}') for o in ('thigh', 'shin', 'foot', 'toe')] for c, l in (('G', 'L'), ('D', 'R')) for p, nom in (('', 'ar'), ('front_', 'av'))}
+    print('PATTES', {k: [tuple(round(c, 3) for c in q) for q in v] for k, v in axes.items() if k[-1] == 'G'})
     noms = {g.index: g.name.replace('DEF-', '') for g in corps.vertex_groups}; table = []
     for v in corps.data.vertices:
         w = {}
@@ -355,23 +371,98 @@ elif FAMILLE == 'renard':
             k = vers.get(noms.get(g.group))
             if k: w[k] = w.get(k, 0) + g.weight
         s = sum(w.values()) or 1; w = {k: x / s for k, x in w.items()} or {'poitrine': 1}
+        for k in [k for k in w if k[:5] in ('patte', 'genou')]:      # le ventre suit le tronc, pas les pattes : couché, il pendait en pointe
+            axe = min(math.hypot(v.co.x - q.x, v.co.y - q.y) for q in axes[k[6:]]); x = w[k] * (1 - lisse(.145, .07, axe)); w[k] -= x; t = 'poitrine' if '_av_' in k else 'bassin'; w[t] = w.get(t, 0) + x
         o = lisse(.56, .625, v.co.z) * lisse(.03, .06, abs(v.co.x)) if 'tete' in w else 0
         if o: x = w['tete']; w['tete'] = x * (1 - o); w['oreille_' + cote(v.co.x)] = x * o
         table.append(w)
     it = iter(table); piece(corps, lambda p, i: next(it))
-elif FAMILLE == 'agneau':      # sculpté assis, il avance par petits bonds
-    b = ident == 'agneau-rose'; zc = .33 if b else .42; ye, ze = (0, .55) if b else (0, .6)
-    OS.update(racine=(None, V((0, .02, .04))), bassin=('racine', V((0, .06, .06))), poitrine=('racine', V((0, .02, .12))), tete=('poitrine', V((0, .0, zc))),
-              queue1=('bassin', V((0, .19, .08))))
-    paire('oreille', 'tete', .24, ye, ze); paire('patte_av', 'racine', .09, -.17, .07); paire('patte_ar', 'racine', .2, -.06, .06)
-    def f(p, ile):
-        h = lisse(zc - .05, zc + .06, p.z); o = lisse(.25, .31, abs(p.x)) * lisse(ze - .12, ze - .06, p.z) * lisse(ze + .1, ze + .06, p.z)
-        q = 1 if b and max(ile[1]) < .15 and ile[0].y > .15 else 0
-        av = lisse(-.15, -.21, p.y) * lisse(.13, .07, p.z) * lisse(.18, .15, abs(p.x)); ar = lisse(.17, .24, abs(p.x)) * lisse(-.02, -.08, p.y) * lisse(.17, .1, p.z)
-        hb = lisse(.05, .16, p.z)
-        return partage(p, [('queue1', q), ('oreille_' + cote(p.x), h * o), ('tete', h), ('patte_av_' + cote(p.x), av), ('patte_ar_' + cote(p.x), ar)], {'bassin': 1 - hb, 'poitrine': hb})
-    piece(corps, f)
-    RIGIDE = lambda o: (lambda p, i: {('patte_av_' if abs(p.x) < .18 else 'patte_ar_') + cote(p.x): 1}) if o['nom'] == 'Hooves' else 'tete'
+elif FAMILLE == 'lemur':
+    # Sculpté assis, comme le chat. Trois morceaux : la tête (toujours visible), le corps assis d'origine (au repos),
+    # et un corps à quatre pattes modelé ici, queue rayée dressée, pour marcher et se coucher.
+    COU = .212; roux = ident == 'lemur-roux'
+    def roussit(c):      # second lémur : même dessin, pelage roux et crème
+        l = .3 * c[0] + .59 * c[1] + .11 * c[2]; pal = [(0, (.012, .007, .005)), (.05, (.045, .017, .009)), (.23, (.42, .145, .042)), (.45, (.72, .40, .19)), (.72, (1, .86, .66)), (1.01, (1, .95, .85))]
+        for (x, a), (y, b_) in zip(pal, pal[1:]):
+            if l < y: k = (l - x) / (y - x); return tuple(p_ + (q_ - p_) * k for p_, q_ in zip(a, b_))
+        return pal[-1][1]
+    import numpy as np
+    if roux:
+        px = np.array(tex.pixels[:], dtype=np.float32).reshape(-1, 4); v = px[:, :3]; lin = np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4)
+        l = lin @ np.array([.3, .59, .11]); xs = [0, .05, .23, .45, .72, 1]; ps = np.array([roussit((x, x, x)) for x in xs]); out = np.stack([np.interp(l, xs, ps[:, i]) for i in range(3)], 1)
+        px[:, :3] = np.where(out <= .0031308, out * 12.92, 1.055 * out ** (1 / 2.4) - .055); tex.pixels = px.ravel().tolist(); tex.update(); tex.pack()
+    else:                # la texture est claire : la photo est bien plus contrastée (dos presque noir, face claire)
+        px = np.array(tex.pixels[:], dtype=np.float32).reshape(-1, 4); v = px[:, :3]; out = np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4) ** 1.85
+        px[:, :3] = np.where(out <= .0031308, out * 12.92, 1.055 * out ** (1 / 2.4) - .055); tex.pixels = px.ravel().tolist(); tex.update(); tex.pack()
+    # Couleur d'origine de chaque point du cou, pour que le corps debout s'y raccorde sans trait
+    tw, th = tex.size; tp = np.array(tex.pixels[:], dtype=np.float32).reshape(th, tw, 4); vu = {}
+    for l in corps.data.loops: vu.setdefault(l.vertex_index, corps.data.uv_layers[0].data[l.index].uv.copy())
+    autour = KDTree(len(corps.data.vertices)); peinte = {}
+    for v in corps.data.vertices:
+        u = vu[v.index]; peinte[v.index] = tuple(LIN(float(x)) for x in tp[min(th - 1, int(u.y % 1 * th)), min(tw - 1, int(u.x % 1 * tw)), :3]); autour.insert(v.co, v.index)
+    autour.balance()
+    def voisine(p): return tuple(sum(peinte[i][k] for _, i, _ in autour.find_n(p, 6)) / 6 for k in range(3))
+    dos = couleur(corps, tex, lambda p: .1 < p.z < .2 and p.y > .06 and abs(p.x) < .1)
+    clair = couleur(corps, tex, lambda p: .12 < p.z < .2 and p.y < -.07 and abs(p.x) < .025)
+    sombre = tuple(c * .22 for c in dos); anneau = tuple(min(1, c * 1.15) for c in clair)
+    long_ = [p.length for a, p in meches if a.z < .2 and a.y > .05 and abs(a.x) < .1]; ras = sorted(long_)[len(long_) // 2]; touffu = sorted(p.length for _, p in meches)[int(.9 * len(meches))]
+    print('LEMUR dos', dos, 'clair', clair, 'poil', round(ras, 4), round(touffu, 4))
+    assis = corps.copy(); assis.data = corps.data.copy(); S.collection.objects.link(assis); met(assis, avec_relief(mat('Assis', image=tex, rough=.6), norm))
+    for o, haut_ in ((corps, True), (assis, False)):
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, COU), plane_no=(0, 0, 1), clear_inner=haut_, clear_outer=not haut_)
+        bm.to_mesh(o.data); bm.free()
+    boules = []
+    def tube(a, b, ra, rb, n=14):
+        for i in range(n + 1): k = i / n; boules.append((V(a).lerp(V(b), k), ra + (rb - ra) * k))
+    tube((0, -.005, .150), (0, .185, .152), .088, .088)       # corps
+    tube((0, -.012, .150), (0, .002, .225), .092, .104)       # poitrail et cou
+    for s in (1, -1):
+        tube((s * .050, -.030, .125), (s * .054, -.036, .034), .042, .034); tube((s * .054, -.052, .026), (s * .054, -.038, .026), .031, .032, 3)
+        tube((s * .050, .190, .130), (s * .060, .206, .034), .056, .035); tube((s * .060, .188, .026), (s * .060, .204, .026), .031, .032, 3)
+    qp = [V(q) for q in ((0, .245, .175), (0, .305, .190), (0, .350, .235), (0, .368, .300), (0, .362, .370), (0, .335, .430), (0, .290, .462))]
+    for i in range(6): tube(qp[i], qp[i + 1], .026 + .0015 * i, .0275 + .0015 * i if i < 5 else .024, 8)
+    bm = bmesh.new()
+    for c, r in boules: bmesh.ops.create_icosphere(bm, subdivisions=3, radius=r, matrix=Matrix.Translation(c))
+    me = D.meshes.new('debout'); bm.to_mesh(me); bm.free()
+    debout = D.objects.new('debout', me); S.collection.objects.link(debout); choisir(debout)
+    r = debout.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = .005; r.use_smooth_shade = True
+    a = debout.modifiers.new('s', 'SMOOTH'); a.factor = .5; a.iterations = 12
+    for x in ('r', 's'): bpy.ops.object.modifier_apply(modifier=x)
+    for v in debout.data.vertices: v.co.z = max(0, v.co.z)
+    allege(debout, 9000); debout.data.shade_smooth()
+    def le_long(p):      # abscisse le long de la queue
+        best = (9, 0); s_ = 0
+        for a, b_ in zip(qp, qp[1:]):
+            d_ = b_ - a; k = min(1, max(0, (p - a).dot(d_) / d_.length_squared)); best = min(best, ((a + d_ * k - p).length, s_ + k * d_.length)); s_ += d_.length
+        return best[1] / s_
+    enqueue = lambda p: max(lisse(.262, .285, p.y), lisse(.25, .27, p.z) if p.y > .2 else 0)
+    # Couleurs peintes point par point (dos, plastron clair, mains sombres, anneaux de la queue), puis cuites
+    teint = debout.data.color_attributes.new('teint', 'FLOAT_COLOR', 'POINT'); poil = debout.data.attributes.new('_POIL', 'FLOAT_VECTOR', 'POINT')
+    mix = lambda a, b_, k: tuple(x + (y - x) * k for x, y in zip(a, b_))
+    for v in debout.data.vertices:
+        p, n_ = v.co, v.normal; q = enqueue(p); c = mix(dos, clair, .9 * lisse(-.03, -.075, p.y) * lisse(.075, .045, abs(p.x)) * lisse(.085, .12, p.z))
+        c = mix(c, clair, .55 * lisse(-.5, -.9, n_.z) * lisse(.05, .08, p.z)); c = mix(c, sombre, lisse(.06, .035, p.z))
+        if q: u = le_long(p); c = mix(c, mix(anneau, sombre, lisse(-.35, .35, math.sin(2 * math.pi * 6.5 * u + .6))) if u < .95 else sombre, q)
+        if p.z > .15 and not q: c = mix(c, voisine(p), lisse(.15, .195, p.z))
+        teint.data[v.index].color = (*c, 1)
+        sens = V((0, .15, .6)) if q else V((0, 1, 0))      # couché vers l'arrière, vers le bout sur la queue
+        lg = ras * lisse(.012, .05, p.z) * (1 - q) + .62 * touffu * q; w = (n_ * .75 + sens * .55 + V((0, 0, -.35 * (1 - q)))).normalized() * lg
+        poil.data[v.index].vector = (w.x, w.z, -w.y)
+    choisir(debout); debout.data.uv_layers.new(name='UVMap'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.006); bpy.ops.object.mode_set(mode='OBJECT')
+    m = D.materials.new('peint'); m.use_nodes = True; t = m.node_tree.nodes.new('ShaderNodeVertexColor'); t.layer_name = 'teint'; m.node_tree.links.new(t.outputs[0], m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+    met(debout, m); im = cuit([debout], 512, 'T_debout'); met(debout, mat('Debout', image=im, rough=.6)); debout.data.color_attributes.remove(debout.data.color_attributes['teint'])
+    deplie_bruit(debout, grand)
+    fo = lambda p: lisse(.185, .205, abs(p.x)) * lisse(.36, .39, p.z)
+    def fq(p):
+        t = enqueue(p); return [('queue3', t * lisse(.33, .40, p.z)), ('queue2', t * lisse(.20, .26, p.z)), ('queue1', t)]
+    f = quadrupede(-.035, .2, .055, .125, .06, (.0, .215), (0, 1), (-.012, .03), (.185, .0, .42, fo),
+                   ([(.255, .175), (.34, .22), (.365, .34)], fq), .06, .065)
+    piece(debout, f)
+    cou = lambda p: lisse(COU - .012, COU + .03, p.z)      # même fondu de part et d'autre de la coupe
+    piece(corps, lambda p, i: (lambda t, o: {'tete': t * (1 - o), 'oreille_' + cote(p.x): t * o, 'poitrine': 1 - t})(cou(p), fo(p)))
+    piece(assis, lambda p, i: (lambda t, b_: {'tete': t, 'racine': (1 - t) * b_, 'poitrine': (1 - t) * (1 - b_)})(cou(p), lisse(.13, .04, p.z)))
 elif FAMILLE == 'canard':
     OS.update(racine=(None, V((0, .01, .05))), bassin=('racine', V((0, .04, .05))), poitrine=('racine', V((0, .0, .06))),
               tete=('poitrine', V((0, .0, .115))), queue1=('bassin', V((0, .08, .06))))
@@ -407,7 +498,7 @@ def trait(nom, c, r, regard, m):
             vs.append(Quaternion((1, 0, 0), -FERME) @ (q0 @ V((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))) * r + c)
         if i: k = 2 * i; fs.append((k - 2, k - 1, k + 1, k))
     return nappe(nom, vs, fs, m)
-encre = mat('Trait', (.04, .025, .02))
+encre = mat('Trait', {'alpaga-noir': (.2, .15, .13), 'lemur-cendre': (.42, .34, .3), 'lemur-roux': (.6, .34, .17)}.get(ident, (.04, .025, .02)))
 def sphere(o):
     """Globe réel d'après ses points : centre par moindres carrés (un œil peut être une calotte)."""
     import numpy as np
@@ -417,12 +508,12 @@ def sphere(o):
 globes = {k: sphere(o) for k, o in yeux.items()}
 print('PEAU'); print('YEUX', {k: ([round(x, 3) for x in c], round(r, 3)) for k, (c, r) in globes.items()})
 def pres(p):
-    c, r = globes[cote(p.x)]; e = (p - c).length / r; return 1.12 < e < (2.4 if FAMILLE == 'renard' else 1.7) and p.y < c.y - .1 * r
-peau = mat('Paupiere', couleur(corps, tex, pres), rough=.8)
+    c, r = globes[cote(p.x)]; e = (p - c).length / r; return (1.03 if FAMILLE == 'lemur' else 1.12) < e < {'renard': 2.4, 'lemur': 1.25}.get(FAMILLE, 1.7) and p.y < c.y - .1 * r
+peau = mat('Paupiere', couleur(corps, tex, pres, .12 if FAMILLE == 'lemur' else .5), rough=.8)
 for k, o in yeux.items():
     c, r = globes[k]; s = 1 if k == 'G' else -1; regard = V((s * .3, -.95, 0)).normalized()
     c2 = c; piece(o, 'tete')
-    piece(calotte('p' + k, c2, r * 1.018, Quaternion((1, 0, 0), -FERME) @ regard, 1.5, peau), 'paupiere_' + k)
+    piece(calotte('p' + k, c2, r * 1.018, Quaternion((1, 0, 0), -FERME) @ regard, 1.8 if FAMILLE == 'lemur' else 1.5, peau), 'paupiere_' + k)
     piece(trait('t' + k, c2, r * 1.026, regard, encre), 'paupiere_' + k)
     OS['paupiere_' + k] = ('tete', c2)
 

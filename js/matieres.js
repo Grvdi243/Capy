@@ -133,22 +133,26 @@ export const AMBIANCES_SALON = {
   corail:  { fr: "Corail", es: "Coral", rideaux: "#ee8f78", murs: "#94c5c0", lambris: "#5d9697" },
   lilas:   { fr: "Lilas", es: "Lila", rideaux: "#e2a6c4", murs: "#cfc4e6", lambris: "#a394c4" },
 };
-const teintes = { rideaux: { value: new THREE.Color(1, 1, 1) }, murs: { value: new THREE.Color(1, 1, 1) }, lambris: { value: new THREE.Color(1, 1, 1) } };
-export function choisirSalon(id) {
-  const base = AMBIANCES_SALON.naturel, choix = AMBIANCES_SALON[id] ?? base;
-  for (const k of Object.keys(teintes)) {
-    const a = new THREE.Color(choix[k]), b = new THREE.Color(base[k]);
-    teintes[k].value.setRGB(a.r/b.r, a.g/b.g, a.b/b.b, THREE.LinearSRGBColorSpace);
+/** Les teintes d'une pièce : à passer à `relief`, puis `choisir(id)` les change en direct. */
+export function teintesSalon() {
+  const uniforms = { rideaux: { value: new THREE.Color(1, 1, 1) }, murs: { value: new THREE.Color(1, 1, 1) }, lambris: { value: new THREE.Color(1, 1, 1) } };
+  function choisir(id) {
+    const base = AMBIANCES_SALON.naturel, choix = AMBIANCES_SALON[id] ?? base;
+    for (const k of Object.keys(uniforms)) {
+      const a = new THREE.Color(choix[k]), b = new THREE.Color(base[k]);
+      uniforms[k].value.setRGB(a.r/b.r, a.g/b.g, a.b/b.b, THREE.LinearSRGBColorSpace);
+    }
   }
+  return { uniforms, choisir };
 }
 
 /** La matière des volumes Blender : chaque objet a son grain, son relief et sa brillance selon l'alpha de ses sommets. */
-export function relief(sp, mur = false) {
+export function relief(sp, teintes, mur = false) {
   const m = matiere(sp, .5, { vertexColors: true, side: THREE.DoubleSide });
   m.customProgramCacheKey = () => "relief:"+mur;
   m.onBeforeCompile = shader => {
     shader.uniforms.details = { value: details() };
-    Object.assign(shader.uniforms, teintes);
+    Object.assign(shader.uniforms, teintes.uniforms);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 lieu; varying vec3 face;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nlieu = position; face = normal;");

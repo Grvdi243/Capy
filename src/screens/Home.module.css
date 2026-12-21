@@ -54,6 +54,12 @@
 .badgeEmpty { background: var(--tomato); }
 
 /* ---------- Aménager : barre d'outils en bas du cadre ---------- */
+/* Couleurs du salon : une pastille par ambiance, rideaux à gauche, murs à droite */
+.swatches { display: flex; justify-content: center; gap: 8px; }
+.swatch { pointer-events: auto; width: 48px; height: 48px; padding: 4px; border: 2px solid var(--ink); border-radius: 50%; background: var(--card); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
+.swatch > span { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.swatch[aria-checked='true'] { background: var(--forest); outline: 3px solid var(--forest); outline-offset: 1px; }
+.swatch:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
 .editBar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .editBtn {
   pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;

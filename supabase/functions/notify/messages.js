@@ -67,9 +67,9 @@ export const TEXTS = {
 
 // Le nom par défaut d'un animal sans nom
 const YOUR_PET = {
-  fr: { chat: "Ton chat", renard: "Ton renard", alpaga: "Ton alpaga", agneau: "Ton agneau",
+  fr: { chat: "Ton chat", renard: "Ton renard", alpaga: "Ton alpaga", lemur: "Ton lémur",
         canard: "Ton canard" },
-  es: { chat: "Tu gato", renard: "Tu zorro", alpaga: "Tu alpaca", agneau: "Tu cordero",
+  es: { chat: "Tu gato", renard: "Tu zorro", alpaga: "Tu alpaca", lemur: "Tu lémur",
         canard: "Tu pato" },
 };
 // Une apparence (js/compagnons.js) commence par son animal ; seuls les canards font exception

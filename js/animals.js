@@ -106,13 +106,13 @@ const MEMORY_FRESH = 5 * 60;
 
 /**
  * @param {HTMLElement} container
- * @param {{ species?: string, look?: string | null, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
+ * @param {{ species?: string, look?: string | null, salon?: string | null, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
  *           decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
  *           roam?: boolean | "manual", onAway?: (state: {away: boolean, canCall: boolean}) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean }} [options]
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
  * memory : clé de sa mémoire (MEMORY) : il reprend ce qu'il faisait dans le cadre précédent.
  */
-export function createAnimal(container, { species = "capybara", look = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
+export function createAnimal(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
@@ -203,6 +203,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     disposeScene(world);       // l'ancienne pièce (géométries, matériaux) ; les textures sont partagées
     world.clear();
     const hab = createRoom(sp);
+    hab.userData.setSalon(salon);
     toys = [];
     decor = [];
     habitat = hab;
@@ -555,6 +556,8 @@ export function createAnimal(container, { species = "capybara", look = null, onS
   let headYaw = 0, headPitch = 0, headRoll = 0, breathPhase = 0;
   let strokeStart = 0;    // début de la caresse en cours : au bout d'un moment, il se couche
   let gait = 0;           // phase de la démarche
+  const trace = { x: 0, z: 0, cap: 0 };       // place et cap à l'image d'avant : vitesse réelle, pour le pas des compagnons
+  let elan = 0;           // 0 -> 1 : il démarre et s'arrête en douceur
   let groundY = 0;        // sol sous les pattes (lissé)
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const clock = new THREE.Clock();
@@ -856,7 +859,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
   el.style.touchAction = "none";
   el.addEventListener("pointerdown", e => {
     if (fingers.size && startPan(e)) return; // deuxième doigt pendant qu'on se déplace : pincer
-    if (editing) { grabDecor(e); return; }
+    if (editing) { peekUntil = 0; grabDecor(e); return; } // un geste ramène le plan
     if (stranger) { // l'animal de l'autre : il réagit, ou se laisse caresser s'il a accepté
       if (!pet || urgency) return; // pendant son urgence, on regarde seulement
       const toy = hitToy(e);
@@ -986,6 +989,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
 
   // ---------- Aménager : déplacer et tourner la déco ----------
   let editing = false;
+  let peekUntil = 0;     // Aménager : montrer les fenêtres de près jusque-là (nouvelle couleur)
   /** @type {{ onSelect?: (id: string | null) => void, onMove?: (id: string, x: number, z: number, rot: number) => void } | null} */
   let editCb = null;
   let sel = null;         // objet choisi : { d, start: { x, z, rot }, dragging, ok, dx, dz }
@@ -1301,7 +1305,9 @@ export function createAnimal(container, { species = "capybara", look = null, onS
         want = headingTo(pet.position.x, pet.position.z, act.to.x, act.to.z);
         if (Math.abs(shortestAngle(heading, want)) < 0.4) { // il se tourne d'abord, puis avance
           const speed = act.flee ? 2.6 : act.trip ? (act.hurry ? 2.2 : 1.05) : act.hurry ? 1.2 : sad ? 0.32 : 0.6;
-          const step = Math.min(dist, speed * dt);
+          elan = lerp(elan, 1, Math.min(1, dt * 5));
+          const freine = act.route?.length || act.bed || act.bowl || act.then ? 1 : Math.min(1, .25 + dist * 2.5);
+          const step = Math.min(dist, speed * dt * Math.max(.2, elan) * freine);
           pet.position.x += (dx / (dist || 1)) * step;
           pet.position.z += (dz / (dist || 1)) * step;
           moving = step > 0;
@@ -1525,7 +1531,11 @@ export function createAnimal(container, { species = "capybara", look = null, onS
       lying = lerp(lying, lieTarget, Math.min(1, dt * (lieTarget ? 2 : 4)));
       sitting = lerp(sitting, sitTarget, Math.min(1, dt * (sitTarget ? 2.5 : 4)));
       sleeping = lerp(sleeping, sleepTarget, Math.min(1, dt * (sleepTarget ? 0.8 : 4)));
-      walking = lerp(walking, moving ? 1 : 0, Math.min(1, dt * 8));
+      if (!moving) elan = 0;
+      const pivot = Math.abs(shortestAngle(trace.cap, heading)) / Math.max(dt, 1e-3);  // il se tourne : il piétine, il ne glisse pas
+      const pace = lift === null ? Math.hypot(pet.position.x - trace.x, pet.position.z - trace.z) / Math.max(dt, 1e-3) : 0;
+      Object.assign(trace, { x: pet.position.x, z: pet.position.z, cap: heading });
+      walking = lerp(walking, moving ? 1 : rig?.foulees && pivot > .35 && act.kind !== "spin" ? .7 : 0, Math.min(1, dt * 8));
       headYaw = lerp(headYaw, yaw, Math.min(1, dt * 4));
       headPitch = lerp(headPitch, pitch, Math.min(1, dt * 4));
 
@@ -1537,7 +1547,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
       const breath = calm ? 0 : Math.sin(breathPhase) * (slow ? 0.014 : 0.02);
       // Sauts : quand on le touche, en jouant, et de temps en temps s'il est heureux
       const hop = jump(calm ? -1 : t - bounceStart);
-      const step = walking * Math.sin(gait) ** 2;
+      const step = rig?.foulees ? 0 : walking * Math.sin(gait) ** 2; // les compagnons ont leur propre rebond (js/squelette.js)
       const stretch = hop.sy * (1 + step * (dog ? 0.032 : 0.016));
       const sy = shownGrowth * (1 + breath * 0.35) * stretch;
       const sxz = shownGrowth * (1 - breath * 0.5) / Math.sqrt(stretch);
@@ -1556,11 +1566,11 @@ export function createAnimal(container, { species = "capybara", look = null, onS
       const listen = dog ? .32 : cat ? -.21 : .14;
       const inclination = petting ? .12 * Math.sin(t * 5) : curious ? listen : 0;
       headRoll = lerp(headRoll, calm ? 0 : inclination, 1 - Math.exp(-dt * 6));
-      const nod = calm ? 0 : walking * Math.sin(2 * gait - .7) * (dog ? .06 : .032);
-      rig?.pose({ lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait,
+      const nod = calm || rig?.foulees ? 0 : walking * Math.sin(2 * gait - .7) * (dog ? .06 : .032);
+      rig?.pose({ vitesse: Math.min(3, pace) / pet.scale.x, lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait,
         headYaw, headPitch: headPitch + nod - breath, headRoll, breath, tail: wag, joie: petting || cuddled ? 1 : 0, triste: sad ? 1 : 0 });
       const roll = act.kind === "playdead" ? (t - act.start > 0.35 ? ROLL : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 :
-        act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 || calm ? 0 : walking * Math.sin(gait) * (cat ? .018 : .04);
+        act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 || calm || rig?.foulees ? 0 : walking * Math.sin(gait) * (cat ? .018 : .04);
       pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving || ["hiss", "shake", "shiver"].includes(act.kind) ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
       // Accroché au rideau : debout contre lui, le nez en l'air ; il se redresse pendant le saut
       const upright = -1.2;
@@ -1589,7 +1599,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
         shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
         shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
       }
-      footprints?.tick(t, pet, gait, moving && lift === null && hop.y === 0 && !editing && !panic, decor, night);
+      footprints?.tick(t, pet, rig?.foulees?.() ?? gait, moving && lift === null && hop.y === 0 && !editing && !panic, decor, night);
     }
     // Portion qui tombe par terre (petit rebond)
     if (pile) {
@@ -1667,7 +1677,8 @@ export function createAnimal(container, { species = "capybara", look = null, onS
       // perché (en haut de son arbre à chat) : la vue monte avec lui, sinon il sort du cadre par le haut
       followY = lerp(followY, Math.max(0, groundY - floorY - 0.3) * 0.8, Math.min(1, dt * 1.5));
     }
-    editK = lerp(editK, editing ? 1 : 0, Math.min(1, dt * 3));
+    // Une nouvelle couleur : la vue descend un instant vers les fenêtres, puis revient au plan
+    editK = lerp(editK, editing && t > peekUntil ? 1 : 0, Math.min(1, dt * 3));
     // Déplacement au doigt (voir « Se déplacer dans la pièce ») : borné à la pièce, puis retour en douceur
     const baseX = lerp(followX, 0, editK), baseZ = lerp(followZ, -.75, editK);
     if (!fingers.size && (editing ? panHome : t - lastPanAt > PAN_RETURN)) {
@@ -1891,11 +1902,17 @@ export function createAnimal(container, { species = "capybara", look = null, onS
         buildMap();
       } else placeDecor();
     },
+    /** Les couleurs du salon (AMBIANCES_SALON de js/matieres.js), changées en direct. */
+    setSalon(id) {
+      if (editing && id !== salon) peekUntil = clock.elapsedTime + 2.6;
+      salon = id;
+      habitat?.userData.setSalon(id);
+    },
     /** @param {boolean} on @param {{ onSelect?: (id: string | null) => void, onMove?: (id: string, x: number, z: number, rot: number) => void } | null} [callbacks] */
     setEditing(on, callbacks = null) {
       if (on !== editing) { panHome = true; lastPanAt = -Infinity; } // on repart de la vue de départ
       if (on) footprints?.clear();
-      editing = on; editCb = callbacks;
+      editing = on; editCb = callbacks; peekUntil = 0;
       if (!on) selectDecor(null);
     },
     rotateSelected() { rotateSelected(); },

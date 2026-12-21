@@ -21,6 +21,7 @@ import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
 import { LetterCard } from '../components/Letters'
 import { PageHead } from './Games'
+import { AMBIANCES_SALON } from '../../js/matieres.js'
 import s from './Home.module.css'
 
 function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
@@ -107,7 +108,7 @@ function CareActions({ onEat, onArrange, food }: { onEat: () => void; onArrange:
 // Le cadre de mon animal (à caresser), sur l'accueil ou agrandi en plein écran.
 // Coin en haut à droite : agrandir / réduire.
 function MyPetStage({ big }: { big?: boolean }) {
-  const { t, state, route, fail, setView, toast } = useApp()
+  const { t, lang, state, route, fail, setView, toast } = useApp()
   const p = state!.my_pet!
   const stage = useRef<PetStageHandle>(null)
   const food = qtyOf(state!, FOOD)
@@ -150,8 +151,20 @@ function MyPetStage({ big }: { big?: boolean }) {
   useEffect(() => {
     stage.current?.setEditing(editing, editing ? { onSelect: setSelected, onMove } : null)
   }, [editing, onMove])
+  // Les couleurs du salon : elles changent tout de suite, puis sont gardées sur le compte (l'autre les voit).
+  // Base pas encore migrée (029) : pas de choix en ligne ; en dev, on peut l'essayer sans rien enregistrer.
+  const saved = p.salon ?? 'naturel'
+  const [salonPick, setSalonPick] = useState<string | null>(null)
+  const salon = salonPick ?? saved
+  const canPaint = p.species === 'chat' && (p.salon !== undefined || import.meta.env.DEV)
+  const paint = (id: string) => {
+    if (id === salon) return
+    setSalonPick(id)
+    if (p.salon === undefined) return
+    api.setSalon(id).then(route, fail).finally(() => setSalonPick(now => (now === id ? null : now)))
+  }
   const onArrange = () => {
-    if (decorList.length === 0) { toast(t.noDecor); setView({ kind: 'shop' }); return }
+    if (decorList.length === 0 && !canPaint) { toast(t.noDecor); setView({ kind: 'shop' }); return }
     setEditing(true)
   }
 
@@ -180,7 +193,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} paused={repairing && !ev} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} paused={repairing && !ev} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone}>
         <div className={s.top}>
           <p className={cx(s.bubble, ev && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : away && !mess ? t.awayStatus(animalOf(p), p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}</p>
           {!editing && (
@@ -203,7 +216,16 @@ function MyPetStage({ big }: { big?: boolean }) {
         {big && !editing && <CareActions onEat={onEat} onArrange={onArrange} food={food} />}
         {editing ? (
           <div className={s.bottom}>
-            {!selected && <p className={s.hint}><Hand size={14} aria-hidden /> {t.arrangeHint}</p>}
+            {!selected && decorList.length > 0 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.arrangeHint}</p>}
+            {canPaint && (
+              <div className={s.swatches} role="radiogroup" aria-label={t.salonColors}>
+                {Object.entries(AMBIANCES_SALON).map(([id, a]) => (
+                  <button key={id} className={s.swatch} role="radio" aria-checked={id === salon} aria-label={a[lang]} title={a[lang]} onClick={() => paint(id)}>
+                    <span style={{ background: `linear-gradient(90deg, ${a.rideaux} 50%, ${a.murs} 50%)` }} aria-hidden />
+                  </button>
+                ))}
+              </div>
+            )}
             <div className={s.editBar}>
               <button className={s.editBtn} disabled={!selected} onClick={() => stage.current?.rotate()}>
                 <RotateCw size={20} strokeWidth={2.5} aria-hidden /> {t.rotate}
@@ -364,7 +386,7 @@ export function SpyScreen() {
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (
-        <PetStage className={s.spyStage} stranger urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
+        <PetStage className={s.spyStage} stranger urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
           <div className={s.top}>
             <p className={cx(s.bubble, ev && s.urgentBubble)}>
               {ev ? t.urgentTheirs(ev.kind, t.theirPet(animalOf(op), partner, op.name))

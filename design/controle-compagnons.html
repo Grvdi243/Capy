@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Contrôle des compagnons, image par image. ?vue=visage|marche|poses|face & m=alpaga-beige,cygne ; &clin=0.5 -->
+<html lang="fr"><head><meta charset="UTF-8" /><title>Contrôle</title><style>body{margin:0;background:#e9dfca}canvas{display:block}</style></head><body>
+<script type="module">
+  import * as THREE from 'three'
+  import { COMPAGNONS } from '../js/compagnons.js'
+  import { animalPath, placeModel } from '../js/models3d.js'
+  import { rigAnimal } from '../js/rig.js'
+  const q = new URLSearchParams(location.search), vue = q.get('vue') ?? 'visage'
+  const looks = q.get('m')?.split(',') ?? Object.keys(COMPAGNONS)
+  const tour = 2 * Math.PI
+  const VUES = {
+    visage: [[{}, 0], [{}, .5], [{}, -.5], [{}, 1.57], [{ joie: 1 }, .3], [{ triste: 1 }, .3], [{ lie: 1, sleep: 1 }, .5]],
+    marche: Array.from({ length: 8 }, (_, i) => [{ walk: +(q.get('walk') ?? 1), phase: i / 8 }, 1.57]),
+    face: Array.from({ length: 8 }, (_, i) => [{ walk: 1, phase: i / 8 }, .35]),
+    poses: [[{}, .7], [{}, 1.57], [{}, 3.6], [{ sit: 1 }, .7], [{ sit: 1 }, 1.57], [{ lie: 1 }, .7], [{ lie: 1 }, 1.57], [{ lie: 1, sleep: 1 }, .7], [{ headPitch: .62 }, 1.57], [{ headYaw: .7 }, .2]],
+  }
+  const poses = VUES[vue], W = +(q.get('w') ?? 230), Hh = +(q.get('h') ?? 230)
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+  r.setSize(W * poses.length, Hh * looks.length); document.body.append(r.domElement); r.setScissorTest(true); r.setClearColor(0xe9dfca)
+  const cases = []
+  for (const [y, look] of looks.entries()) for (const [x, [p, cap]] of poses.entries()) {
+    const c = COMPAGNONS[look], s = new THREE.Scene()
+    s.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.55)); const l = new THREE.DirectionalLight(0xffffff, 1.75); l.position.set(-3, 5, 5); s.add(l)
+    const m = await placeModel(animalPath(c.species, look), { height: c.tall }), rig = rigAnimal(m, c.species, look)
+    m.rotation.y = cap; s.add(m)
+    const sol = new THREE.Mesh(new THREE.CircleGeometry(1.6, 40), new THREE.MeshLambertMaterial({ color: 0xc9a36c })); sol.rotation.x = -Math.PI / 2; s.add(sol)
+    const cam = new THREE.PerspectiveCamera(20, W / Hh, .1, 50)
+    const pose = { ...p, phase: (p.phase ?? 0) * tour }
+    for (let i = 0; i < 60; i++) { rig.pose(pose); await 0 }
+    cases.push({ s, cam, rig, pose, m, x, y })
+  }
+  window.cases = cases
+  window.montre = () => { for (const { s, cam, rig, pose, m, x, y } of cases) {
+    rig.pose(pose); m.updateMatrixWorld(true)
+    if (vue === 'visage') { const t = new THREE.Vector3(); let n = 0; m.traverse(o => { if (o.isBone && /^paupiere/.test(o.name)) { t.add(o.getWorldPosition(new THREE.Vector3())); n++ } }); t.divideScalar(n); cam.position.set(t.x, t.y + .25, t.z + 3.4); cam.lookAt(t) }
+    else { cam.position.set(0, 1.3, 6.6); cam.lookAt(0, .85, 0) }
+    r.setViewport(x * W, (looks.length - 1 - y) * Hh, W, Hh); r.setScissor(x * W, (looks.length - 1 - y) * Hh, W, Hh); r.render(s, cam)
+  } }
+  let n = 0; r.setAnimationLoop(() => { montre(); if (++n > 40) document.title = 'Prêt' })
+</script></body></html>
