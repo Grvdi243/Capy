@@ -1,0 +1,95 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Box3, DoubleSide, PerspectiveCamera, Raycaster, Scene, Vector3 } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { createRain } from "../js/urgences.js";
+
+test("l’averse assombrit la scène même avec le plan proche avancé", () => {
+  const camera = new PerspectiveCamera(32, 354 / 560, .9, 220);
+  const rain = createRain(new Scene(), camera);
+  rain.set(true);
+  rain.tick(1.5, 0, 0);
+  const veil = camera.children.find(o => o.visible && o.material.opacity > 0);
+  assert.ok(veil && -veil.position.z > camera.near && -veil.position.z < camera.far);
+  rain.set(false);
+  rain.tick(2, 0, 0);
+  assert.equal(veil.visible, false);
+});
+
+for (const species of ["capybara", "chat", "chien"]) {
+  test(`décor ${species} — maillage léger, couleurs intégrées, zone de jeu libre`, async () => {
+    const data = readFileSync(new URL(`../public/models/lieux/${species}.glb`, import.meta.url));
+    assert.ok(data.length < 500_000);
+    const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
+    const meshes = [];
+    scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+    assert.equal(meshes.length, 1);
+    const { geometry, material } = meshes[0];
+    const { position, color } = geometry.attributes;
+    assert.equal(color.count, position.count);
+    assert.ok(material.vertexColors && !material.map);
+    assert.ok(geometry.index.count / 3 < 10000);
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      assert.ok(Math.abs(x) > 8 || z <= -6.15 || z >= 4.5 || y <= .015,
+        `volume dans la zone de jeu en ${x},${y},${z}`);
+    }
+  });
+}
+
+async function model(path) {
+  const data = readFileSync(new URL(`../public/models/${path}.glb`, import.meta.url));
+  assert.ok(data.length < 850_000, path);
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
+  const meshes = [];
+  scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  assert.equal(meshes.length, 1, path);
+  const mesh = meshes[0];
+  const { color, position } = mesh.geometry.attributes;
+  assert.equal(color.count, position.count);
+  assert.ok(mesh.geometry.index.count / 3 <= 25000);
+  assert.ok(mesh.material.vertexColors && !mesh.material.map);
+  mesh.material.side = DoubleSide;
+  scene.updateMatrixWorld(true);
+  return mesh;
+}
+
+test("les lames et les rides sont en creux, les pousses dépassent du sol", async () => {
+  for (const species of ["capybara", "chat", "chien"]) {
+    const mesh = await model("sols/"+species);
+    const { min, max } = new Box3().setFromObject(mesh);
+    const w = species === "chat" ? 6.2 : 8;
+    const d = species === "chat" ? 6.65 : 8;
+    assert.ok(min.x <= -w/2+.001 && max.x >= w/2-.001);
+    assert.ok(min.z <= .001 && max.z >= d-.001);
+    assert.ok(min.y < -.02 && max.y - min.y > .035);
+    assert.ok(species === "chien" ? max.y > .15 : max.y < .05);
+  }
+});
+
+test("les baies ouvrent sur le paysage et les retours du salon ferment les côtés", async () => {
+  const room = await model("paysages/chat");
+  const frame = await model("paysages/charpente");
+  const hits = (mesh, x,y,z,dx,dy,dz) => new Raycaster(
+    new Vector3(x,y,z), new Vector3(dx,dy,dz)
+  ).intersectObject(mesh).length;
+  for (const sign of [-1, 1]) {
+    for (const x of [2.12,6.31]) {
+      assert.equal(hits(room,sign*(x+.48),2.5,0,0,0,-1), 0);
+      assert.ok(hits(room,sign*x,2.5,0,0,0,-1));
+    }
+    for (const z of [-6,0,6.5]) assert.ok(hits(room,0,2,z,sign,0,0));
+    assert.ok(hits(frame,0,2,9,sign,0,0));
+  }
+  assert.ok(hits(frame,1,1,-2,0,1,0));
+});
+
+test("le relief extérieur s’étend derrière la zone de jeu", async () => {
+  for (const species of ["chien","capybara"]) {
+    const mesh = await model("paysages/"+species);
+    const box = new Box3().setFromObject(mesh);
+    assert.ok(box.max.z < -8 && box.min.z < -35 && box.max.y > 2);
+    assert.ok(box.max.x > 20 && box.min.x < -20);
+  }
+});

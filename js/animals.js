@@ -41,9 +41,9 @@
 // ============================================================
 import * as THREE from "three";
 import { FETCH, TOYS, animalPath, decoPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
-import { CATALOG, DECOR_SPOTS } from "./catalog.js";
-import { BACK_Z, backLimit, contactShadow, createRoom } from "./rooms.js";
-import { stepThrown, throwVelocity } from "./fetch.js";
+import { CATALOG, DECOR_SPOTS, DECOR_AREA, decorPosition } from "./catalog.js";
+import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.js";
+import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { rigAnimal, ROLL } from "./rig.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
@@ -60,12 +60,12 @@ export const SPECIES = {
 
 // Demi-largeur (unités 3D) à garder visible autour de l'animal (la pièce est plus grande :
 // la caméra le suit doucement sur les côtés, jusqu'à CAM_FOLLOW)
-const FIT_HALF_WIDTH = 3.3;
+const FIT_HALF_WIDTH = 3.68;
 // Demi-hauteur à garder visible : dans un cadre bas (petit iPhone), on recule aussi
-const FIT_HALF_HEIGHT = 3;
-const CAM_FOLLOW = 2.4;      // écart maximal de la caméra par rapport au centre
-const WALK_RADIUS = 4.2;     // zone de balade (bornée devant et au fond)
-const WALK_FRONT = 2.4;
+const FIT_HALF_HEIGHT = 3.18;
+const CAM_FOLLOW = 7;      // écart maximal de la caméra par rapport au centre
+const WALK_RADIUS = 9.7;     // zone de balade (bornée devant et au fond)
+const WALK_FRONT = 4.2;
 const ANIMAL_HEIGHT = 1.7;   // taille adulte (× croissance)
 const CARRY_SCALE = 0.7;     // un jouet rapporté est un peu réduit dans la gueule
 
@@ -162,34 +162,31 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-  // Direction fixe ; la distance s'adapte à la largeur du cadre (voir resize)
-  // Vue plongeante de trois quarts (~25°) : on voit le sol de la pièce et le fond
+  const camera = new THREE.PerspectiveCamera(32, 1, .9, 220);
+  // Vue à hauteur de l'animal (15°), puis plongée progressive pour aménager.
+  scene.fog = new THREE.Fog(0xffedc4, 20, 85);
   const target = new THREE.Vector3(0, 0.55, 0);
-  const viewDir = new THREE.Vector3(0, 3.5, 7.5).normalize();
+  const viewDir = new THREE.Vector3(0, 2.00, 7.5).normalize();
 
   const ambient = new THREE.HemisphereLight(0xfff8ec, 0xc89271, 1.55);
   scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xfff4df, 1.65);
-  sun.position.set(3, 5, 4);
+  sun.position.set(-4, 5, 4);
   scene.add(sun);
   const rim = new THREE.DirectionalLight(0xffdc9a, 1.35);
-  rim.position.set(-3, 1, -5);
+  rim.position.set(2, 2, -5);
   scene.add(rim);
 
   let night = false, nextLightCheck = 0;
   function lightRoom(dark) {
     night = dark;
     const outside = dark && shownSpecies !== "chat";
-    ambient.color.setHex(outside ? 0x94bbef : 0xfff8ec);
-    ambient.groundColor.setHex(outside ? 0x8c7081 : 0xc89271);
+    ambient.color.setHex(outside ? 0x99bffa : dark ? 0xdec8eb : 0xfffaeb);
+    ambient.groundColor.setHex(outside ? 0x83678e : dark ? 0xad7971 : 0xe7b391);
     sun.color.setHex(outside ? 0xf2d6ae : dark ? 0xffdbac : 0xfff4df);
-    sun.intensity = outside ? 1.12 : 1.65;
-    rim.color.setHex(dark ? 0x94dfff : 0xffdc9a);
-    if (scene.fog) scene.fog.color.setHex(outside ? 0x26476a : habitat.userData.fog.color);
-    renderer.domElement.style.background = outside
-      ? "radial-gradient(circle at 28% 7%, #fff8cc 0 11px, #fff4bc30 12px 19px, transparent 20px), linear-gradient(#142e54, #60869e)"
-      : "";
+    sun.intensity = outside ? 1.12 : dark ? 1.38 : 1.83;
+    rim.color.setHex(dark ? 0x94dfff : 0xffda97);
+    scene.fog.color.setHex(dark ? 0x485579 : shownSpecies === "capybara" ? 0xffdcaf : 0xc3e6ee);
     habitat.userData.setNight(dark);
   }
 
@@ -198,7 +195,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     new THREE.MeshBasicMaterial({ map: contactShadow(), transparent: true, opacity: 0.39, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = 3;
   scene.add(shadow);
+  const glow = lampGlow();
+  glow.visible = false;
+  scene.add(glow);
   const emotes = createEmotes(scene);
 
   // ---------- Contenu : lieu de vie, animal, jouets (chargés à part, affichés dès qu'ils sont prêts) ----------
@@ -212,7 +213,6 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let petModel = null;   // le modèle articulé (son échelle sert à relever l'animal : rig.lift)
   const mouth = new THREE.Vector3(); // position du museau dans le repère de la tête
   let habitat = null;    // lieu de vie affiché
-  let heightAt = null;   // hauteur du décor en (x, z), mise en cache
   let shownSpecies = null;
   let decor = [];        // { id, obj, box, use } : la déco posée
   let loadId = 0, toyLoadId = 0, decorLoadId = 0;
@@ -232,9 +232,6 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     habitat = hab;
     shownSpecies = sp;
     world.add(habitat);
-    // Brume d'horizon propre au lieu (null dans le salon) : ce qui est loin pâlit
-    const f = hab.userData.fog;
-    scene.fog = f ? new THREE.Fog(f.color, f.near, f.far) : null;
     lightRoom(nightAt());
     floorY = groundAt(habitat, 0, PET_Z);
     pet = new THREE.Group();
@@ -255,12 +252,6 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     cushion = null; // libéré avec l'ancienne pièce
     syncCushion();
     shadow.position.set(0, floorY + 0.02, PET_Z);
-    const heights = new Map();
-    heightAt = (x, z) => {
-      const k = `${x.toFixed(2)},${z.toFixed(2)}`;
-      if (!heights.has(k)) heights.set(k, groundAt(habitat, x, z));
-      return heights.get(k);
-    };
     buildMap();
     act = { kind: "idle", until: clock.getElapsedTime() + 1.5 };
     saved = false;
@@ -270,13 +261,14 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   }
 
   // Carte des endroits plats : les jouets et la déco posés sont réservés
-  const inDecor = (x, z, margin = 0.35) => decor.some(({ box: b }) =>
+  const inDecor = (x, z, margin = 0.35) => decor.some(({ box: b, use }) => use !== "floor" &&
     x > b.min.x - margin && x < b.max.x + margin && z > b.min.z - margin && z < b.max.z + margin);
   function buildMap() {
-    if (!heightAt) return; // la pièce n'est pas encore chargée : la carte sera faite à son arrivée
-    walkMap = buildWalkMap(heightAt, {
+    if (!habitat) return;
+    // Les trois sols de jeu sont plans. Éviter un lancer de rayon pour chaque case.
+    walkMap = buildWalkMap(() => floorY, {
       floor: floorY, radius: WALK_RADIUS, step: 0.3, clearance: 0.25,
-      blocked: (x, z) => z > WALK_FRONT || z < BACK_Z + 1 || inDecor(x, z) || nearTrunk(x, z) ||
+      blocked: (x, z) => Math.abs(x) > 7.8 || z > WALK_FRONT || z < BACK_Z + 1 || inDecor(x, z) || nearTrunk(x, z) ||
         toys.some(t => Math.hypot(t.obj.position.x - x, t.obj.position.z - z) < 0.45),
     });
   }
@@ -330,14 +322,23 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
 
   // Déco possédée : chaque objet à sa place (choisie en aménageant, sinon sa place par défaut), à sa taille
   const myDecorList = sp => decorList.filter(d => CATALOG[d.id]?.kind === "decor" && CATALOG[d.id].species === sp);
+  // Le tapis et le bassin affleurent juste au-dessus du sol, sous les ombres des pattes.
+  const floorLift = d => d.use === "floor" ? 0.002 : 0;
+  const fitDecor = (obj, x, z) => decorPosition(x, z, shownSpecies, backLimit(shownSpecies), obj.userData.box.max, obj.rotation.y);
   function setPlace(obj, item) {
     const c = CATALOG[item.id];
     const [dx, dz, drot] = DECOR_SPOTS[c.spot];
-    const x = item.x ?? dx, z = item.z ?? dz;
-    obj.position.set(x, groundAt(habitat, x, z), z);
     obj.rotation.y = item.rot ?? drot;
+    const { x, z } = fitDecor(obj, item.x ?? dx, item.z ?? dz);
+    obj.position.set(x, groundAt(habitat, x, z) + floorLift(c), z);
     obj.rotation.z = 0; // redressé (le bazar le renverse à nouveau : applyMess)
     obj.updateMatrixWorld(true);
+  }
+  function alignShade({ shade, box }) {
+    if (!shade) return;
+    box.getCenter(shade.position);
+    shade.position.y = floorY + .018;
+    shade.scale.set((box.max.x-box.min.x)*.76, (box.max.z-box.min.z)*.76, 1);
   }
   async function placeDecor() {
     const id = ++decorLoadId;
@@ -346,12 +347,26 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const items = myDecorList(sp);
     const objs = await Promise.all(items.map(d => placeModel(decoPath(d.id), CATALOG[d.id].size)));
     if (id !== decorLoadId || sp !== shownSpecies) return;
-    for (const d of decor) world.remove(d.obj);
+    for (const d of decor) {
+      world.remove(d.obj);
+      if (d.shade) world.remove(d.shade);
+    }
     selectDecor(null);
     decor = objs.map((obj, i) => {
       world.add(obj);
       setPlace(obj, items[i]);
-      return { id: items[i].id, obj, box: new THREE.Box3().setFromObject(obj), use: CATALOG[items[i].id].use };
+      const use = CATALOG[items[i].id].use;
+      // Garder l'ombre hors du maillage mesuré pour les collisions et le toucher.
+      const shade = use === "floor" ? null : shadow.clone();
+      if (shade) {
+        shade.visible = true;
+        shade.userData.shared = true;
+        shade.renderOrder = 2;
+        world.add(shade);
+      }
+      const d = { id: items[i].id, obj, box: new THREE.Box3().setFromObject(obj), use, shade };
+      alignShade(d);
+      return d;
     });
     applyMess();
     buildMap();
@@ -371,8 +386,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   function applyMess() {
     mud.visible = Boolean(mess);
     mud.position.y = floorY + 0.015;
+    // Le tirage serveur inclut les tapis et les nénuphars. Les deux inventaires
+    // suivent l'ordre d'achat, donc les deux joueurs voient tomber le même meuble.
+    const item = CATALOG[mess?.item]?.use === "floor"
+      ? decor.find(d => d.use !== "floor")?.id
+      : mess?.item;
     for (const d of decor) {
-      const tip = Boolean(mess && mess.item === d.id);
+      const tip = item === d.id;
       if (tip === Boolean(d.tipped)) continue;
       d.tipped = tip;
       if (tip) { // couché sur le côté, posé au sol
@@ -386,6 +406,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       }
       d.obj.updateMatrixWorld(true);
       d.box.setFromObject(d.obj);
+      alignShade(d);
     }
     buildMap();
   }
@@ -810,8 +831,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     probe.set(target.x + 1, floorY, PET_Z).project(camera);
     return 1 / Math.max(0.05, Math.abs(probe.x));
   }
-  // Assez loin pour être hors du cadre même quand la caméra l'a suivi jusqu'au bout
-  const offstage = side => ({ x: side * (visibleHalfWidth() + CAM_FOLLOW + 1.3), z: PET_Z + (Math.random() - 0.5) * 0.8 });
+  // Le suivi est suspendu quand il sort. Partir du cadrage courant.
+  const offstage = side => ({
+    x: side * (Math.max(0, followX*side) + visibleHalfWidth() + 1.3),
+    z: PET_Z + (Math.random() - .5) * .8,
+  });
   function setAway(v) { if (away !== v) { away = v; onAway?.(v); } }
   // Revenir dans le cadre : depuis le bord où il est sorti, vers un point libre
   function comeBack(t, hurry = false) {
@@ -1090,9 +1114,16 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     }
     aim(e);
     dragPlane.constant = -(floorY + 0.6);
-    if (!raycaster.ray.intersectPlane(dragPlane, dragHit)) return;
+    const ray = raycaster.ray;
+    const back = backLimit(shownSpecies);
+    // Près de l'horizon, le rayon rencontre le mur avant le plan du jouet.
+    // Mesurer aussi x à cette profondeur pour le garder sous le doigt.
+    if (!ray.intersectPlane(dragPlane, dragHit) || dragHit.z < back) {
+      ray.at((back - ray.origin.z) / ray.direction.z, dragHit);
+    }
     const o = held.toy.obj.position;
-    o.set(dragHit.x, floorY + 0.6, Math.max(backLimit(shownSpecies), dragHit.z));
+    const { maxX, maxZ } = THROW_BOUNDS;
+    o.set(clamp(dragHit.x, -maxX, maxX), floorY + 0.6, clamp(dragHit.z, back, maxZ));
     const now = performance.now() / 1000;
     held.samples.push({ x: o.x, z: o.z, t: now });
     held.samples = held.samples.filter(p => now - p.t < 0.12);
@@ -1139,11 +1170,24 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   ring.visible = false;
   scene.add(ring);
   const tmpBox = new THREE.Box3(), tmpV = new THREE.Vector3();
-  const decorAt = e => { aim(e); return decor.find(d => raycaster.intersectObject(d.obj, true).length > 0); };
+  function decorAt(e) {
+    aim(e);
+    let floor;
+    for (const d of decor) {
+      if (!raycaster.intersectObject(d.obj, true).length) continue;
+      if (d.use !== "floor") return d; // Le meuble posé sur un tapis reste saisissable.
+      floor = d;
+    }
+    return floor;
+  }
   // Il chevauche un autre objet ? (boîtes au sol, avec un peu de tolérance)
   function overlaps(d) {
-    tmpBox.setFromObject(d.obj).expandByScalar(-0.08);
-    return decor.some(o => o !== d && o.box.intersectsBox(tmpBox));
+    if (d.use === "floor") return false;
+    // Pendant le glissement, le meuble est soulevé au-dessus des petits objets.
+    const { min, max } = tmpBox.setFromObject(d.obj).expandByScalar(-0.08);
+    return decor.some(o => o !== d && o.use !== "floor" &&
+      min.x <= o.box.max.x && max.x >= o.box.min.x &&
+      min.z <= o.box.max.z && max.z >= o.box.min.z);
   }
   function showRing(ok = true) {
     if (!sel) { ring.visible = false; return; }
@@ -1182,19 +1226,18 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const hit = floorHit(e);
     if (!hit) return;
     const o = sel.d.obj;
-    o.position.set(
-      Math.max(-5.6, Math.min(5.6, hit.x + sel.dx)),
-      floorY + 0.25,                                   // soulevé pendant qu'on le déplace
-      Math.max(BACK_Z + 0.7, Math.min(2.6, hit.z + sel.dz)),
-    );
+    const { x, z } = fitDecor(o, hit.x + sel.dx, hit.z + sel.dz);
+    o.position.set(x, floorY + (sel.d.use === "floor" ? floorLift(sel.d) : .25), z);
     o.updateMatrixWorld(true);
     sel.ok = !overlaps(sel.d);
+    if (sel.d.shade) sel.d.shade.position.set(o.position.x, floorY+.018, o.position.z);
     showRing(sel.ok);
   }
   // Posé : à sa nouvelle place si elle est libre, sinon il revient où il était
   function commitDecor() {
     const { d } = sel;
     d.box.setFromObject(d.obj);
+    alignShade(d);
     sel.start = { x: d.obj.position.x, z: d.obj.position.z, rot: d.obj.rotation.y };
     buildMap();
     editCb?.onMove?.(d.id, d.obj.position.x, d.obj.position.z, d.obj.rotation.y);
@@ -1202,10 +1245,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   function dropDecor() {
     const o = sel.d.obj;
     sel.dragging = false;
-    o.position.y = floorY;
+    o.position.y = floorY + floorLift(sel.d);
     if (!sel.ok) { o.position.x = sel.start.x; o.position.z = sel.start.z; }
     o.updateMatrixWorld(true);
     if (sel.ok) commitDecor();
+    else alignShade(sel.d);
     sel.ok = true;
     showRing();
   }
@@ -1213,8 +1257,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (!sel) return;
     const o = sel.d.obj;
     o.rotation.y += Math.PI / 4;
+    Object.assign(o.position, fitDecor(o, o.position.x, o.position.z));
     o.updateMatrixWorld(true);
-    if (overlaps(sel.d)) { o.rotation.y -= Math.PI / 4; o.updateMatrixWorld(true); showRing(false); return; }
+    if (overlaps(sel.d)) {
+      o.rotation.y = sel.start.rot;
+      o.position.set(sel.start.x, floorY + floorLift(sel.d), sel.start.z);
+      o.updateMatrixWorld(true);
+      showRing(false);
+      return;
+    }
     commitDecor();
     showRing();
   }
@@ -1228,9 +1279,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // suivre l'animal PAN_RETURN s après le dernier geste ; en entrant dans Aménager ou en en sortant,
   // elle repart de la vue de départ.
   const canExplore = () => editing || zoom > 1;
-  const PAN_X = 4.2, PAN_Z_MIN = BACK_Z + 2, PAN_Z_MAX = 1.8, PAN_RETURN = 6;
+  const { side: PAN_X, back: PAN_Z_MIN, front: PAN_Z_MAX } = DECOR_AREA;
+  const PAN_RETURN = 6;
   const ZOOM_MIN = 0.6, ZOOM_MAX = 1.5;
-  const ELEV = Math.asin(viewDir.y);  // angle de la vue au-dessus du sol (~25°)
+  const ELEV = Math.asin(viewDir.y);
+  let elevation = ELEV;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const pan = { x: 0, z: 0, k: 1 };   // décalage de la caméra, facteur de distance
   const fingers = new Map();          // doigts du geste : pointerId → dernière position
@@ -1259,7 +1312,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     // Unités 3D par pixel à la distance du point visé ; en profondeur, le sol est vu en biais
     const perPx = 2 * camera.position.distanceTo(target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / (el.clientHeight || 1);
     pan.x -= dx * perPx;
-    pan.z -= dy * perPx / Math.sin(ELEV);
+    pan.z -= dy * perPx / Math.sin(elevation);
     return true;
   }
   const endPan = e => {
@@ -1279,7 +1332,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
 
   // ---------- Taille ----------
   let camDist = 8.6, fullDist = 14; // vue normale ; vue d'ensemble pour aménager
-  let followX = 0, followY = 0, editK = 0;
+  let followX = 0, followY = 0, followZ = 0, editK = 0, extraDist = 0;
   let tuck = 1;           // tassé dans sa maison (houseTuck)
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
@@ -1291,7 +1344,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     // zoom > 1 (animal agrandi) : on s'approche de l'animal
     camDist = Math.max(8.6, FIT_HALF_WIDTH / (halfH * camera.aspect), FIT_HALF_HEIGHT / halfH) / zoom;
-    fullDist = Math.max(12, 6.4 / (halfH * camera.aspect), 5 / halfH);
+    // Inclure les deux coins les plus proches et les grands meubles du dernier rang.
+    fullDist = Math.max(3.75 + 9.35 / (halfH * camera.aspect), 6.7 / halfH);
     camera.position.copy(target).addScaledVector(viewDir, camDist);
     camera.lookAt(target);
     if (shiftUp) camera.setViewOffset(w, h, 0, h * shiftUp, w, h);
@@ -1771,15 +1825,23 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (pet && act.kind !== "away" && act.trip !== "out") {
       // Pendant l'averse, la vue se cale entre lui et le palmier : on voit l'abri à toucher
       // Accroché au rideau : entre lui et le coussin, pour voir les deux
-      const goal = rainy() && shelter && !saved ? (pet.position.x + shelter.x) * 0.45
-        : pinned() && cushion ? (perch.x + cushion.obj.position.x) * 0.3 : pet.position.x * 0.6;
+      const rain = rainy() && shelter && !saved;
+      const cling = pinned() && cushion;
+      const x = pet.position.x, z = pet.position.z;
+      const goal = rain ? (x + shelter.x) / 2
+        : cling ? (perch.x + cushion.obj.position.x) * .3 : x - clamp(.3*x, -1, 1);
+      const depth = rain ? (z+shelter.z)/2 : cling ? -1 : z - clamp(z, -1.8, .9);
+      const width = rain ? Math.abs(x-goal) + 1.45 : 0;
+      const dist = width / (camera.aspect * Math.tan(camera.fov*Math.PI/360));
+      extraDist = lerp(extraDist, Math.max(0, dist + Math.abs(z-depth) - camDist), Math.min(1, dt * 3));
+      followZ = lerp(followZ, depth, Math.min(1, dt * 1.5));
       followX = lerp(followX, Math.max(-CAM_FOLLOW, Math.min(CAM_FOLLOW, goal)), Math.min(1, dt * 1.2));
       // perché (en haut de son arbre à chat) : la vue monte avec lui, sinon il sort du cadre par le haut
       followY = lerp(followY, Math.max(0, groundY - floorY - 0.3) * 0.8, Math.min(1, dt * 1.5));
     }
     editK = lerp(editK, editing ? 1 : 0, Math.min(1, dt * 3));
     // Déplacement au doigt (voir « Se déplacer dans la pièce ») : borné à la pièce, puis retour en douceur
-    const baseX = lerp(followX, 0, editK), baseZ = lerp(0, -1.8, editK);
+    const baseX = lerp(followX, 0, editK), baseZ = lerp(followZ, -.75, editK);
     if (!fingers.size && (editing ? panHome : t - lastPanAt > PAN_RETURN)) {
       const k = Math.min(1, dt * 2);
       pan.x = lerp(pan.x, 0, k); pan.z = lerp(pan.z, 0, k); pan.k = lerp(pan.k, 1, k);
@@ -1787,7 +1849,17 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pan.x = clamp(pan.x, -PAN_X - baseX, PAN_X - baseX);
     pan.z = clamp(pan.z, PAN_Z_MIN - baseZ, PAN_Z_MAX - baseZ);
     target.set(baseX + pan.x, 0.55 + followY * (1 - editK), baseZ + pan.z);
-    camera.position.copy(target).addScaledVector(viewDir, lerp(camDist, fullDist, editK) * pan.k);
+    elevation = lerp(ELEV, clamp(1.13 / camera.aspect, .68, 1.24), editK);
+    viewDir.set(0, Math.sin(elevation), Math.cos(elevation));
+    camera.position.copy(target).addScaledVector(viewDir, lerp(camDist + extraDist, fullDist, editK) * pan.k);
+    camera.lookAt(target);
+    const distance = camera.position.distanceTo(target);
+    scene.fog.near = distance + 7;
+    scene.fog.far = distance + 65;
+    habitat?.userData.cutaway(editK > .16);
+    const lamp = night && decor.find(d => d.id === "chat-lampe" && !d.tipped);
+    glow.visible = Boolean(lamp);
+    if (lamp) glow.position.copy(lamp.obj.position).add(tmpV.set(0, .48, .34));
     tickCure(t, dt);
     renderer.render(scene, camera);
   };
@@ -1807,7 +1879,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     else if (a.kind === "play") s = { kind: "play", left, toy: a.toy?.name, bouts: a.bouts };
     return {
       species: shownSpecies, savedAt: performance.now() / 1000, x: pet.position.x, z: pet.position.z,
-      heading, lying, sitting, sleeping, followX, energy, act: s,
+      heading, lying, sitting, sleeping, followX, followZ, energy, act: s,
       toys: toys.filter(o => !o.flying && !o.carried).map(o => ({ name: o.name, x: o.obj.position.x, z: o.obj.position.z, spin: o.spin })),
     };
   }
@@ -1830,6 +1902,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pet.position.x = m.x;
     pet.position.z = m.z;
     heading = m.heading;
+    followZ = m.followZ ?? 0;
     followX = m.followX; // la caméra ne glisse pas depuis le centre
     const a = m.act;
     if (!fresh || !a) { act = { kind: "idle", until: t + 0.5, start: t }; return; }
@@ -1947,6 +2020,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           setPlace(decor[i].obj, item);
           decor[i].tipped = false; // redressé par setPlace ; applyMess le renverse à nouveau
           decor[i].box.setFromObject(decor[i].obj);
+          alignShade(decor[i]);
         });
         applyMess();
       } else placeDecor();

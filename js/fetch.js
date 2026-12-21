@@ -5,6 +5,7 @@
 // ============================================================
 
 export const GRAVITY = 9.8;
+export const THROW_BOUNDS = { maxX: 9, maxZ: 8 }; // mêmes limites en main et en vol
 const MAX_SPEED = 7;    // un lancer trop fort part quand même, mais pas à l'autre bout du monde
 const LIFT = 2.4;       // le jouet monte un peu avant de retomber
 
@@ -26,7 +27,7 @@ export function throwVelocity(samples) {
  * Un pas de vol. Modifie b ({ x, y, z, vx, vy, vz, spin }) et renvoie true quand le jouet est arrêté.
  * floor : hauteur du sol ; minZ : devant le mur du fond (ou la rivière) ; maxX / maxZ : bords de la pièce.
  */
-export function stepThrown(b, dt, { floor = 0, minZ = -2, maxX = 9, maxZ = 8 } = {}) {
+export function stepThrown(b, dt, { floor = 0, minZ = -2, maxX = THROW_BOUNDS.maxX, maxZ = THROW_BOUNDS.maxZ } = {}) {
   b.vy -= GRAVITY * dt;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
   b.spin += Math.hypot(b.vx, b.vz) * dt * 3;
