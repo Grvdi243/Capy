@@ -8,7 +8,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js'
 import type { GameState, LessonProgress } from './types'
 
 // Constantes d'affichage : à garder alignées avec le SQL
-export const PET_COOLDOWN_MS = 4000
+export const PET_COOLDOWN_MS = 2000 // une caresse comptée toutes les 2 s, +20 d'amour (migration 023)
 export const COINS_PER_WORD = 2
 export const FOOD_GAIN = 25   // une portion de croquettes : +25 ventre (eat)
 export const FULL_BELLY = 90  // au-delà, il n'a plus faim (eat refuse)

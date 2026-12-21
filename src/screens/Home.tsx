@@ -164,7 +164,7 @@ function MyPetStage({ big }: { big?: boolean }) {
       .finally(() => { eating.current = false })
   }, [food, p.hunger, t, toast, setView, route, fail])
 
-  // Caresses : un cœur à chaque geste, mais le serveur ne compte qu'une caresse toutes les 4 s
+  // Caresses : un cœur à chaque geste, mais le serveur ne compte qu'une caresse toutes les 2 s (+20 d'amour)
   const [hearts, setHearts] = useState<FloatingHeart[]>([])
   const lastPet = useRef(0)
   const onStroke = useCallback((x: number, y: number) => {
