@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shortestAngle, headingTo, buildWalkMap, clearPath, pickTarget, spotNear, actionWeights, chooseAction, energyRate, isNight, sleepChance, planStroll, durationOf } from "../js/behavior.js";
+import { shortestAngle, headingTo, buildWalkMap, clearPath, pickTarget, spotNear, actionWeights, chooseAction, energyRate, isNight, sleepChance, planStroll, durationOf, illnessView } from "../js/behavior.js";
 
 // Diorama de test : sol plat à 0.3, un rocher haut centré en (1, 0) de rayon 0.4
 const rock = (x, z) => Math.hypot(x - 1, z) < 0.4;
@@ -197,4 +197,15 @@ test("malade : ni jeu, ni balade, ni sortie", () => {
   let seed = 3;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let k = 0; k < 500; k++) assert.ok(["lie", "sit", "idle", "look"].includes(chooseAction({ hunger: 90, love: 90, sick: true }, { canRoam: true }, rnd)));
+});
+
+test("illnessView : malade, convalescent, ou rien", () => {
+  const none = { illness: null, convalescent: false };
+  assert.deepEqual(illnessView({ illness: { kind: "fever" }, healed: null }), { illness: "fever", convalescent: false });
+  assert.deepEqual(illnessView({ illness: null, healed: { kind: "fever" } }), { illness: "fever", convalescent: true });
+  assert.deepEqual(illnessView({ illness: { kind: "paw" }, healed: { kind: "fever" } }), { illness: "paw", convalescent: false }); // retombé malade
+  assert.deepEqual(illnessView({ illness: null, healed: null }), none);
+  assert.deepEqual(illnessView({ sick: true, hunger: 0, love: 0 }), none); // base d'avant 024 : pas de maladie à soigner
+  assert.deepEqual(illnessView(null), none);
+  assert.deepEqual(illnessView(undefined), none);
 });

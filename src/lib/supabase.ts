@@ -11,8 +11,7 @@ import type { GameState, LessonProgress } from './types'
 export const PET_COOLDOWN_MS = 2000 // une caresse comptée toutes les 2 s, +20 d'amour (migration 023)
 export const COINS_PER_WORD = 2
 export const FOOD_GAIN = 25   // une portion de croquettes : +25 ventre (eat)
-export const CURE_KIT = 'trousse'  // la trousse de soins (boutique, 15 pièces, 3 au plus)
-export const HEALTH_SICK = 30     // sous ce seuil de santé, la fièvre (migration 024)
+export { CURE_KIT } from '../../js/catalog.js' // la trousse de soins (boutique, 15 pièces, 3 au plus)
 export const FULL_BELLY = 90  // au-delà, il n'a plus faim (eat refuse)
 // Farces et gentillesses (migration 010)
 export const MAX_TOKENS = 3       // réserve de jetons d'action

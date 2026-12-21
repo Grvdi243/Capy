@@ -81,6 +81,19 @@ export function spotNear(map, from, toy, reach = 0.75) {
   return null;
 }
 
+/**
+ * Ce que la scène montre de sa santé, d'après l'état du serveur (_pet_json, migration 024) : la sorte de
+ * maladie en cours, ou celle dont il vient de guérir (convalescent : signes visibles, comportement normal).
+ * Champs absents (base d'avant 024, où « sick » était déduit des jauges) : rien.
+ * @param {{ illness?: { kind: string } | null, healed?: { kind: string } | null } | null | undefined} pet
+ * @returns {{ illness: string | null, convalescent: boolean }}
+ */
+export function illnessView(pet) {
+  if (pet?.illness) return { illness: pet.illness.kind, convalescent: false };
+  if (pet?.healed) return { illness: pet.healed.kind, convalescent: true };
+  return { illness: null, convalescent: false };
+}
+
 export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "roam"];
 
 // Poids de chaque activité selon l'humeur : triste → se couche ; heureux → joue et se balade.

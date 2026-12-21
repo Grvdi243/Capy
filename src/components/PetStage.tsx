@@ -16,6 +16,7 @@ export interface PetStageHandle {
   // Aménager : onSelect(objet choisi ou null), onMove(objet posé à sa nouvelle place)
   setEditing: (on: boolean, cb?: { onSelect: (id: string | null) => void; onMove: (id: string, x: number, z: number, rot: number) => void } | null) => void
   rotate: () => void
+  showCure: () => void // l'outil du soin saute sur place, pour se montrer
 }
 export type DecorPlacement = { id: string; x: number | null; z: number | null; rot: number | null }
 const NO_DECOR: DecorPlacement[] = []
@@ -78,6 +79,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
     call: () => animal.current?.call(),
     setEditing: (on, cb) => animal.current?.setEditing(on, cb ?? null),
     rotate: () => animal.current?.rotateSelected(),
+    showCure: () => animal.current?.showCure(),
   }), [])
 
   useEffect(() => { animal.current?.setSpecies(species) }, [species])

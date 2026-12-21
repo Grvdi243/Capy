@@ -40,6 +40,7 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .feedAction .actionIcon { background: var(--sun); color: var(--on-sun); }
+.cureAction .actionIcon { background: var(--tomato); color: var(--on-accent); }
 .action:active .actionIcon { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .actionLabel {
   padding: 1px 8px; border-radius: 99px; background: var(--card); border: var(--border);
@@ -77,12 +78,18 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .callBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.cureBtn { background: var(--tomato); color: var(--on-accent); }
 .tidyBtn { background: var(--tomato-soft); color: var(--tomato); }
 
 /* Urgence (migration 013) : bulle tomate, et l'indice avec le temps qui reste */
 .urgentBubble { background: var(--tomato-soft); }
 .urgentBubble::after { border-top-color: var(--tomato-soft); }
 .hint.urgentHint { background: var(--tomato); }
+/* Malade (migration 024) : l'indice sous la bulle (le bas du cadre est pour le flacon du soin) */
+.cureHint {
+  position: absolute; top: calc(100% + 18px); left: 0; width: max-content; max-width: min(320px, 82vw);
+  font-family: var(--font-body); line-height: 1.3;
+}
 
 .hint {
   justify-self: center; display: inline-flex; align-items: center; gap: 6px;
@@ -243,6 +250,7 @@
   .wideTile .tileSub, .spyTile:not(button) .tileSub { display: block; }
   /* Mon animal agrandi : colonne de boutons resserrée */
   .actions { gap: 6px; }
+  .actions.withCure { grid-template-columns: auto auto; gap: 10px 14px; } /* 4 boutons : 2 par ligne */
   .actionIcon { width: 46px; height: 46px; }
   .actionIcon svg { width: 22px; height: 22px; }
   .bubble { font-size: .88rem; }
