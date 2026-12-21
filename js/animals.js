@@ -1543,7 +1543,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
         act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 || calm ? 0 : walking * Math.sin(gait) * (cat ? .018 : .04);
       pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving || ["hiss", "shake", "shiver"].includes(act.kind) ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
       // Accroché au rideau : debout contre lui, le nez en l'air ; il se redresse pendant le saut
-      const upright = COMPAGNONS[look]?.corps === "debout" ? -.12 : -1.2; // le lapin est déjà debout
+      const upright = -1.2;
       const tilt = act.kind === "cling" ? upright : act.kind === "drop" ? upright * (1 - dropK) : 0;
       pet.rotation.x = lerp(pet.rotation.x, tilt, act.kind === "cling" || act.kind === "drop" ? 1 : 0.2);
 

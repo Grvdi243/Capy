@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { COMPAGNONS } from "./compagnons.js";
 import { ROLL } from "./rig.js";
+import { matieres, pelage } from "./pelage.js";
 
 const { sin, cos, max, min, abs, PI } = Math;
 const smooth = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -20,11 +21,8 @@ const REGLAGES = {
   chat:   { assis: .5, pli: 1.35, tete: .8, dort: [.42, -.45], queue: [-1.0, .75], oreille: .3 },
   renard: { assis: .36, pli: 1.3, tete: .7, dort: [.2, -.4], queue: [-.45, .55], oreille: .3 },
   alpaga: { assis: .3, pli: 1.2, tete: .7, dort: [.32, -.4], queue: [0, .2], oreille: .4 },
-  vache:  { assis: .26, pli: 1.2, tete: .5, dort: [.16, -.35], queue: [0, .5], oreille: .25 },
-  lapin:  { tete: .6, dort: [.3, -.3], queue: [0, 0], oreille: .55 },
+  agneau: { tete: .5, dort: [.16, -.25], queue: [0, 0], oreille: .3, penche: .2 },
   canard: { tete: .8, dort: [.3, -.75], queue: [0, 0] },
-  phoque: { tete: .5, dort: [.12, -.3], queue: [0, .25] },
-  tortue: { tete: .7, dort: [.4, -.25], queue: [0, 0] },
 };
 
 // Une patte pendant le pas : appui (elle recule au sol), puis elle se lève et revient devant
@@ -48,6 +46,22 @@ export function squelette(group, look) {
   const model = group.children[0];
   const echelle = model.scale.y;                   // unités du modèle -> pièce
   const H = c.tall / echelle;                      // hauteur du modèle, dans ses unités
+  matieres(peaux, c.teinte);
+  pelage(peaux.find(p => p.material.name === "Corps"), H);
+  // Le chat a deux corps : assis (la sculpture d'origine, au repos) et debout (pour marcher et se coucher)
+  const assis = peaux.filter(p => p.material.name === "Assis"), debout = peaux.filter(p => /^(Debout|Pelage)$/.test(p.material.name));
+  let pose_assise = false, change = -1;
+  function choisisCorps(p, couche) {
+    if (!assis.length) return false;
+    const vouluAssis = p.walk < (pose_assise ? .3 : .12) && couche < .06;
+    if (vouluAssis !== pose_assise) { pose_assise = vouluAssis; change = p.t; }
+    for (const m of assis) m.visible = pose_assise;
+    for (const m of debout) m.visible = !pose_assise;
+    // Un petit tassement cache le passage de l'un à l'autre
+    const k = (p.t - change) / .22;
+    os.racine.scale.y = k >= 0 && k < 1 ? 1 - .1 * sin(PI * k) : 1;
+    return pose_assise;
+  }
   const tourne = (nom, x = 0, y = 0, z = 0) => os[nom]?.rotation.set(x, y, z);
   const monte = (nom, y) => { if (os[nom]) os[nom].position.y = repos[nom].y + y; };
 
@@ -74,9 +88,9 @@ export function squelette(group, look) {
       }
       return -bascule * .85;
     },
-    debout(p, { couche, haut, f }) {          // le lapin avance par petits bonds
+    debout(p, { couche, haut, f }) {          // l'agneau, sculpté assis, avance par petits bonds
       const bond = abs(sin(f / 2)) * min(1, p.walk) * haut, elan = cos(f / 2) * sin(f / 2) * p.walk * haut;
-      const penche = .42 * couche + max(0, p.headPitch) * .35 * haut + .1 * p.walk * haut;
+      const penche = (R.penche ?? .42) * couche + max(0, p.headPitch) * .35 * haut + .1 * p.walk * haut;
       tourne("racine", penche - .3 * elan, 0, .06 * p.sleep);
       tourne("poitrine", -.08 * p.sit * haut);
       for (const [k, s] of COTES) {
@@ -99,25 +113,6 @@ export function squelette(group, look) {
       }
       return -penche * .4;
     },
-    phoque(p, { couche, haut, f }) {          // il ondule, poussé par ses deux nageoires
-      const dresse = -.27 * p.sit * haut - .05 * p.walk;
-      tourne("racine", dresse + .06 * sin(f) * p.walk, 0, .03 * sin(f / 2) * p.walk);
-      tourne("queue1", -.16 * sin(f - .8) * p.walk - dresse * 1.1, 0);
-      const [a, leve] = pas(f / (2 * PI));
-      for (const [k, s] of COTES)
-        tourne("patte_av_" + k, -dresse * .6, s * (.45 * a * p.walk - .25 * couche), s * (.3 * leve * p.walk - .55 * p.sit * haut) + s * p.joie * .2 * abs(sin(7 * p.t)));
-      return -dresse * .7;
-    },
-    tortue(p, { couche, haut, f }) {          // elle rame, une nageoire après l'autre
-      const dresse = -.16 * p.sit * haut;
-      tourne("racine", dresse + .03 * sin(2 * f) * p.walk, .05 * sin(f) * p.walk, .05 * sin(f) * p.walk);
-      for (const [k, s] of COTES) for (const av of [true, false]) {
-        const [a, leve] = pas(f / (2 * PI) + (av === (s > 0) ? .5 : 0));
-        tourne(`patte_${av ? "av" : "ar"}_${k}`, av ? -dresse : 0, s * a * (av ? .5 : .35) * p.walk * haut + s * (av ? -.2 : 0) * couche,
-          s * (.32 * leve * p.walk + (av ? .28 * couche - .15 * p.sit * haut : .1 * couche)));
-      }
-      return -dresse * .7;
-    },
   };
 
   // ----- Vie propre : clignements, oreilles, queue qui suit avec un peu de retard -----
@@ -125,7 +120,9 @@ export function squelette(group, look) {
   const vif = !(typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   function applique(p, sol) {
-    const couche = max(p.lie, p.sleep), haut = 1 - couche, f = p.phase * cadence;
+    const couche = max(p.lie, p.sleep);
+    if (choisisCorps(p, couche)) { p = { ...p, sit: 0, walk: 0 }; }
+    const haut = 1 - couche, f = p.phase * cadence;
     corps.saut = 0;
     const compense = corps[c.corps](p, { couche, haut, f });
     os.racine.position.y = repos.racine.y + corps.saut + sol;
@@ -135,8 +132,9 @@ export function squelette(group, look) {
       p.headYaw * eveil + tourneTete * p.sleep, p.headRoll * haut + .1 * p.joie * sin(5 * p.t) * haut);
     // Queue : chaque segment suit le précédent
     const [tombe, enroule] = R.queue;
-    if (c.corps !== "phoque") tourne("queue1", tombe * couche, p.tail * .55 * eveil + enroule * p.sleep);
-    else os.queue1.rotation.y = p.tail * .35 * eveil + enroule * p.sleep;
+    tourne("queue1", tombe * couche, p.tail * .55 * eveil + enroule * p.sleep);
+    tourne("queue_a1", 0, p.tail * .4);
+    tourne("queue_a2", 0, p.suite * .5);
     tourne("queue2", tombe * .3 * couche, p.suite * .6 * eveil + enroule * p.sleep);
     tourne("queue3", 0, p.suite * .5 * eveil + enroule * p.sleep);
     // Oreilles : en arrière quand il dort, est caressé ou triste ; elles rebondissent en marchant
@@ -156,7 +154,7 @@ export function squelette(group, look) {
     const inverse = new THREE.Matrix4().copy(group.matrixWorld).invert().premultiply(new THREE.Matrix4().makeRotationZ(roll));
     const v = new THREE.Vector3(), box = new THREE.Box3();
     for (const peau of peaux) {
-      if (/Paupiere|Trait|Reflet/.test(peau.material.name)) continue;
+      if (!peau.visible || /Paupiere|Trait/.test(peau.material.name)) continue;
       const m = new THREE.Matrix4().multiplyMatrices(inverse, peau.matrixWorld), pos = peau.geometry.attributes.position;
       for (let i = 0; i < pos.count; i += un) {
         if (zone && (pos.getZ(i) > repos.racine.z) !== (zone === "avant")) continue;

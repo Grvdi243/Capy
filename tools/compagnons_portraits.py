@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 R = Path(__file__).parent.parent
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:5173') + '/Capy/design/apercu-compagnons.html?portrait='
 LOOKS = re.findall(r'^  "([a-z-]+)": \[|, "([a-z-]+)": \[', (R / 'js/compagnons.js').read_text('utf-8'), re.M)
-LOOKS = [a or b for a, b in LOOKS]
+LOOKS = list(dict.fromkeys(a or b for a, b in LOOKS))
 def lot(looks):
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']); g = b.new_page(viewport={'width': 384, 'height': 384}, device_scale_factor=2, reduced_motion='reduce')  # sans clignement

@@ -22,7 +22,7 @@
     s.add(new THREE.HemisphereLight(0xfffaeb, 0xe7b391, 1.7)); const l = new THREE.DirectionalLight(0xfff4df, 1.9); l.position.set(-3, 5, 5); s.add(l)
     const m = await placeModel(animalPath(c.species, look), { height: c.tall }); const rig = rigAnimal(m, c.species, look); m.rotation.y = cap; s.add(m)
     if (!portrait) { const sol = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshLambertMaterial({ color: 0xc9a36c })); sol.rotation.x = -Math.PI / 2; s.add(sol) }
-    const cam = new THREE.PerspectiveCamera(24, W / Hh, .1, 50), b = m.userData.box, g = portrait ? Math.max(b.max.y, (b.max.z - b.min.z) * .86, (b.max.x - b.min.x) * .98) : 2.1
+    const cam = new THREE.PerspectiveCamera(24, W / Hh, .1, 50), b = m.userData.box, g = portrait ? Math.max(b.max.y, (b.max.z - b.min.z) * .86, (b.max.x - b.min.x) * .98) * 1.14 : 2.1
     cam.position.set(0, g * (portrait ? .62 : .75), g * (portrait ? 2.62 : 2.75)); cam.lookAt(0, portrait ? b.max.y * .49 : .72, 0)
     scenes.push({ s, cam, rig, p, x, y })
   } }))
@@ -31,6 +31,6 @@
     for (const { s, cam, rig, p, x, y } of scenes) {
       rig.pose(p); r.setViewport(x * W, (looks.length - 1 - y) * Hh, W, Hh); r.setScissor(x * W, (looks.length - 1 - y) * Hh, W, Hh); r.render(s, cam)
     }
-    if (++n > 45) document.title = 'Prêt'
+    if (++n > 25) document.title = 'Prêt'
   })
 </script></body></html>
