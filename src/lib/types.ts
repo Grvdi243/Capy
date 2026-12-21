@@ -1,10 +1,12 @@
 // Forme des données renvoyées par les RPC (supabase/schema.sql + migrations/003_duel.sql, 004_shop.sql)
 
 export type Learning = 'lingala' | 'espagnol'
-export type Species = 'capybara' | 'chat' | 'chien'
+export type Species = 'capybara' | 'chat' | 'chien' // le lieu : lagune, salon, prairie (boutique, jouets, farces)
+export type Animal = Species | 'renard' | 'alpaga' | 'agneau' | 'canard' // ce qu'on voit (js/compagnons.js animalDe)
 
 export interface Pet {
   species: Species
+  look?: string | null // apparence (js/compagnons.js) ; null : ancien animal, à choisir ; absent : base d'avant la migration 028
   name?: string | null // donné par celui qui l'a reçu (name_pet), null tant qu'il n'en a pas
   hunger: number
   love: number

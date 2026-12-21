@@ -14,6 +14,8 @@
 // ============================================================
 import * as THREE from "three";
 import { animalPath, placeModel, disposeScene } from "./models3d.js";
+import { tailleDe } from "./compagnons.js";
+import { rigAnimal } from "./rig.js";
 import { createField } from "./rooms.js";
 
 const ANIMAL_HEIGHT = 1.5;  // taille sur le terrain (× croissance)
@@ -114,7 +116,7 @@ export function createArena(container, { mine, theirs }) {
     team.add(shadow);
     const a = { holder, shadow, side, mouth: null, body: null, back: 0.8, pullAt: -10, stumbleAt: -10 };
     // Les modèles regardent vers +z : on les tourne face au foulard. Chargés à part (cache partagé).
-    placeModel(animalPath(who.species), { height: ANIMAL_HEIGHT * who.growth }).then(body => {
+    placeModel(animalPath(who.species, who.look), { height: ANIMAL_HEIGHT * who.growth * (tailleDe(who.look) ?? 1.7) / 1.7 }).then(body => {
       if (disposed) return;
       const box = body.userData.box;
       a.mouth = new THREE.Vector3(0, box.max.y * 0.6, box.max.z * 0.92); // le museau, à l'avant
@@ -122,6 +124,7 @@ export function createArena(container, { mine, theirs }) {
       body.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
       holder.add(body);
       a.body = body;
+      if (tailleDe(who.look)) a.rig = rigAnimal(body, who.species, who.look); // les compagnons tirent des quatre pattes
     });
     return a;
   }
@@ -191,6 +194,8 @@ export function createArena(container, { mine, theirs }) {
     // Le gagnant se dandine, le perdant se tasse
     if (a.body) {
       a.body.rotation.x = won ? Math.sin(t * 8) * 0.12 : 0;
+      a.rig?.pose({ walk: result ? .2 : .35 + .6 * Math.max(yank, stumble), phase: (won ? 9 : 5) * t + 6 * yank, headPitch: lost ? .35 : -.12 * yank,
+        tail: Math.sin(t * (won ? 16 : 7)) * .3, joie: won ? 1 : 0, triste: lost ? 1 : 0 });
       a.body.scale.y = lerp(a.body.scale.y, lost ? 0.85 : 1, 0.1);
     }
   }

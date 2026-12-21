@@ -1,7 +1,6 @@
 // ============================================================
 //  La portion posée par terre quand l'animal n'a pas de gamelle (formes Three.js simples).
-//  Chat et chien : un petit tas de croquettes. Capybara : pastèque et carotte (il ne mange
-//  pas de croquettes). API : createFoodPile(species) → THREE.Group (à libérer avec disposeFood).
+//  Un petit tas de croquettes, ou pastèque et carotte (fruits : js/compagnons.js mangeFruits). API : createFoodPile(fruits) → THREE.Group (à libérer avec disposeFood).
 //  Couleurs alignées avec le thème de l'app.
 // ============================================================
 import * as THREE from "three";
@@ -48,9 +47,9 @@ function fruits(g) {
   g.add(carrot, leaves);
 }
 
-export function createFoodPile(species) {
+export function createFoodPile(withFruits) {
   const g = new THREE.Group();
-  if (species === "capybara") fruits(g); else kibble(g);
+  if (withFruits) fruits(g); else kibble(g);
   return g;
 }
 

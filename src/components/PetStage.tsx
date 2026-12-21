@@ -22,6 +22,7 @@ const NO_DECOR: DecorPlacement[] = []
 
 interface Props {
   species: Species
+  look?: string | null // son apparence (js/compagnons.js) ; sans elle, l'ancien animal du lieu
   mood: { hunger: number; love: number }
   growth?: number
   shiftUp?: number
@@ -42,7 +43,7 @@ interface Props {
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, className, children, ref }: Props) {
+export function PetStage({ species, look = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -54,6 +55,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
   useEffect(() => {
     const a = createAnimal(box.current!, {
       species,
+      look,
       shiftUp,
       toys,
       decor,
@@ -76,7 +78,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
     rotate: () => animal.current?.rotateSelected(),
   }), [])
 
-  useEffect(() => { animal.current?.setSpecies(species) }, [species])
+  useEffect(() => { animal.current?.setSpecies(species, look) }, [species, look])
   const toysKey = toys.join(',')
   useEffect(() => { animal.current?.setToys(toysKey ? toysKey.split(',') : []) }, [toysKey])
   const decorKey = JSON.stringify(decor)

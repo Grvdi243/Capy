@@ -176,6 +176,33 @@ def meadow():
             mound(x,d,h+size*.74,s,s,s,"ffb43d",rng.choice(["fffac8","ffc28e","fffefd"]),4)
     shade_ground(0,soil_end,roots)
     copse(rng)
+    undergrowth()
+
+
+def undergrowth():
+    """Au bord du pré : grandes marguerites, trèfles et quelques champignons des bois."""
+    rnd = Random(412)
+    for i in range(17):
+        x, d = -8.4+i*1.05+rnd.uniform(-.3,.3), rnd.uniform(8.95,10.2)
+        if abs(x-trail(d)) < .8:
+            continue
+        h = meadow_height(x,d)-.02
+        if i%4 == 1:
+            for k in range(3):
+                s = (.15,.105,.075)[k]*rnd.uniform(.9,1.15)
+                u, v = x+(0,.2,-.16)[k], d-(0,.1,.12)[k]
+                mound(u,v,h+s*.8,s*.36,s*.36,s*.95,"d8c7b0","fbf3e6",10)
+                mound(u,v,h+s*1.85,s*1.05,s*1.05,s*.55,"b9695a","d98d76",14)
+            continue
+        for k in range(3):
+            u, v, s = x+rnd.uniform(-.3,.3), d+rnd.uniform(-.2,.2), rnd.uniform(.075,.11)
+            top = h+rnd.uniform(.26,.46)
+            tuft(u,v,h,top-h)
+            petal = ("fffdf8","ffe3dc","f4ecff")[(i+k)%3]
+            for m in range(9):
+                a = m*tau/9
+                mound(u+s*cos(a),v-.02,top+s*sin(a),s*.42,s*.16,s*.42,blend(petal,"c9b8c4",.25),petal,6)
+            mound(u,v-.05,top,s*.5,s*.24,s*.5,"dd9c43","f3c262",8)
 
 
 def tree(rng,x,d,size,small=False):
@@ -193,6 +220,9 @@ def tree(rng,x,d,size,small=False):
         bx, bd = x+lean+r*cos(a), d+r*sin(a)
         if i and not small:
             trunk(x+.28*lean,d,h+y*.50,y*.56,bx-x-.28*lean,size*.024,bd-d)
+        if not small:
+            # Un cœur de feuillage plein : le houppier est rond et dense, sans jour au milieu.
+            mound(bx,bd,h+y,w*1.12,w*1.02,w*.95,blend("3f7a5c",tone,.10),blend("6fa668",tone,.38),10)
         for j in range(3 if small else 10):
             theta = j*2.4+a
             k = twigs.uniform(.44,1.0)
@@ -232,7 +262,7 @@ def palm(x,d,h,size,lean):
                 row.append((x+lean+reach*t*cos(a)-side*w*sin(a),
                             d+reach*t*sin(a)+side*w*cos(a),
                             z+(.38*w if not side else 0),
-                            blend("397c55","b3c953",.53*t+.036*i+.14*(1-abs(side)))))
+                            blend("468a66","acd07f",.53*t+.036*i+.14*(1-abs(side)))))
             rows.append(row)
         surface(rows)
 
@@ -247,7 +277,7 @@ def lagoon():
             x = .7*i
             d = 18.5 + j*.86 + .53*sin(x*.85)
             h = -.23 + .66*sin(pi*j/10)**.65 * (1+.28*cos(.67*x))
-            color = blend("f3d09d","74a575",j*.45)
+            color = blend("efd9c6","7fb08a",j*.45)
             row.append((x,d,h,color))
         rows.append(row)
     surface(rows)
@@ -256,9 +286,9 @@ def lagoon():
                   (11.5,13,2.83),(-16,14,4),(16.4,16,3.5)]:
         start = len(verts)
         rows = []
-        for radius,height,shade in [(1.13,-.23,"b98b74"),(1,.05,"f7d693"),
-                                    (.9,.18,"e2cf84"),(.71,.34,"99b651"),(.46,.51,"739c4e"),
-                                    (.02,.61,"69994d")]:
+        for radius,height,shade in [(1.13,-.23,"c7a997"),(1,.05,"f3ddc9"),
+                                    (.9,.18,"dcd7a8"),(.71,.34,"a3c47c"),(.46,.51,"7fae6d"),
+                                    (.02,.61,"74a568")]:
             row = []
             for j in range(28):
                 a = tau*j/28
@@ -280,7 +310,7 @@ def lagoon():
             a = pi*(1+rng.random())
             w = rng.uniform(.14,.46)
             roots.append((x+.94*r*cos(a),d+.45*r*sin(a),w*1.55))
-            mound(x+.94*r*cos(a),d+.45*r*sin(a),.1,w,w*.84,w*.72,"966d58","f0c699",6)
+            mound(x+.94*r*cos(a),d+.45*r*sin(a),.1,w,w*.84,w*.72,"a08d8a","ecdccf",12)
         for i in range(36):
             a = i*2.4
             tuft(x+.78*r*cos(a),d+.37*r*sin(a),.22,.13+.27*rng.random())

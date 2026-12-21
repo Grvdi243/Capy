@@ -67,7 +67,7 @@ export function matieres(peaux, teinte = [.88, .88, .94]) {
 const COURBE = "vec3 pousse(vec3 n, vec3 p, float t) { return (n * length(p) * (1. - t) + p * t) * t; }\n"; // droit à la racine, couché à la pointe
 // Un ruban vu de dos garde l'éclairage de la peau : sans cela, une mèche sur deux serait noire
 const DOUX = "#include <normal_fragment_begin>\n normal = normalize(vNormal);\n nonPerturbedNormal = normal;\n";
-function poilu(base, nom, attributs, normale, position, fragment, uniforms) {
+function poilu(base, nom, cle, attributs, normale, position, fragment, uniforms) {
   const m = base.clone();
   m.name = nom; m.normalMap = null; m.roughness = .95; m.userData = { pret: true };
   m.alphaToCoverage = true;
@@ -80,21 +80,21 @@ function poilu(base, nom, attributs, normale, position, fragment, uniforms) {
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D semis; varying float vT; varying float vNu; varying vec2 vS;\n")
       .replace("#include <map_fragment>", "#include <map_fragment>\n" + fragment).replace("#include <normal_fragment_begin>", DOUX);
   };
-  m.customProgramCacheKey = () => "pelage:" + nom;
+  m.customProgramCacheKey = () => `pelage:${nom}:${cle}`; // les réglages sont écrits dans le programme
   return m;
 }
 
-function couches(corps, H) {
+function couches(corps, H, epaisseur) {
   const src = corps.geometry, geo = new THREE.InstancedBufferGeometry();
   geo.index = src.index;
   for (const k of ["position", "normal", "uv", "uv1", "_poil", "skinIndex", "skinWeight"]) geo.setAttribute(k, src.attributes[k]);
   geo.setAttribute("couche", new THREE.InstancedBufferAttribute(Float32Array.from({ length: COUCHES }, (_, i) => (i + 1) / (COUCHES + 1)), 1));
   geo.instanceCount = COUCHES;
-  const mat = poilu(corps.material, "Couches",
+  const mat = poilu(corps.material, "Couches", `${H}/${epaisseur}`,
     "attribute vec3 _poil; attribute vec2 uv1; attribute float couche; varying float vT; varying float vNu; varying vec2 vS;\n",
     "#include <beginnormal_vertex>",
-    `vT = couche; vS = uv1 * 2.6; vNu = length(_poil) / ${H.toFixed(5)};
-     vec3 transformed = position + pousse(normal, _poil, couche);`,
+    `vT = couche; vS = uv1 * ${(2.6 / Math.sqrt(epaisseur)).toFixed(2)}; vNu = length(_poil) / ${H.toFixed(5)};
+     vec3 transformed = position + pousse(normal, _poil, couche * ${epaisseur > 1.5 ? "0.72" : "1."});`,
     `if (vNu < .004) discard;
      vec4 brin = texture2D(semis, vS);
      float plein = clamp((brin.r - vT * .96) / max(fwidth(brin.r), .02) + .5, 0., 1.);
@@ -104,7 +104,7 @@ function couches(corps, H) {
   return [geo, mat];
 }
 
-function meches(corps, H, nombre) {
+function meches(corps, H, nombre, epaisseur) {
   const { position: P, normal: N, uv: U, _poil: Q, skinIndex: SI, skinWeight: SW } = corps.geometry.attributes, I = corps.geometry.index;
   const rnd = hasard(21), v = () => new THREE.Vector3(), a = v(), b = v(), c = v(), n = v(), q = v(), x = v(), y = v();
   const cumul = []; let total = 0;
@@ -139,25 +139,26 @@ function meches(corps, H, nombre) {
   const inst = (nom, tab, k) => geo.setAttribute(nom, new THREE.InstancedBufferAttribute(tab, k));
   inst("racine", racine, 3); inst("normal", normale, 3); inst("pointe", pointe, 3); inst("uv", uv, 2); inst("skinIndex", si, 4); inst("skinWeight", sw, 4); inst("graine", graine, 3);
   geo.instanceCount = nombre;
-  const mat = poilu(corps.material, "Meches",
+  const mat = poilu(corps.material, "Meches", `${H}/${epaisseur}`,
     "attribute vec3 racine; attribute vec3 pointe; attribute vec3 graine; varying float vT; varying float vNu; varying vec2 vS;\n",
     "#include <beginnormal_vertex>",
     `vT = position.y; vNu = graine.z; vS = uv;
      vec3 cote = normalize(cross(pointe, graine.xyz - vec3(0., 0., .5) + normal * .01));
-     vec3 transformed = racine + pousse(normal, pointe, vT) * 1.08 + cote * position.x * ${(H * .0024).toFixed(6)} * (1. - .8 * vT);`,
-    "diffuseColor.rgb *= mix(.62, 1.12, vT) * (.86 + .28 * vNu);\n", { semis: { value: textureSemis() } });
+     vec3 transformed = racine + pousse(normal, pointe, vT) * 1.08 + cote * position.x * ${(H * .0024 * epaisseur).toFixed(6)} * (1. - .8 * vT);`,
+    `diffuseColor.rgb *= mix(${epaisseur > 1.5 ? ".42, 1.2" : ".62, 1.12"}, vT) * (.86 + .28 * vNu);\n`, { semis: { value: textureSemis() } });
   mat.side = THREE.DoubleSide;
   return [geo, mat];
 }
 
 /**
  * Fait pousser le pelage d'un corps qui a une coiffure (_poil). H : hauteur du modèle, dans ses unités.
+ * epaisseur : grosseur des mèches (js/compagnons.js MECHES).
  * Les géométries sont calculées une fois par modèle, puis partagées.
  */
-export function pelage(corps, H, nombre = 15000) {
+export function pelage(corps, H, epaisseur = 1, nombre = 15000) {
   if (!corps?.geometry.attributes._poil) return [];
   const cache = corps.geometry.userData;
-  cache.pelage ??= [couches(corps, H), meches(corps, H, nombre)];
+  cache.pelage ??= [couches(corps, H, epaisseur), meches(corps, H, nombre, epaisseur)];
   return cache.pelage.map(([geo, mat]) => {
     const p = new THREE.SkinnedMesh(geo, mat);
     p.position.copy(corps.position); p.quaternion.copy(corps.quaternion); p.scale.copy(corps.scale);

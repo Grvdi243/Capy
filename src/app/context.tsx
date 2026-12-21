@@ -63,7 +63,8 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
   if (!loggedIn) return 'auth'
   if (!s) return 'loading'
   if (!s.me) return 'profile'
-  if (!s.my_pet) return 'choose' // chacun choisit son propre animal, seul ou lié
+  // Chacun choisit son propre animal, seul ou lié ; un animal d'avant les compagnons choisit sa nouvelle apparence
+  if (!s.my_pet || s.my_pet.look === null) return 'choose'
   return 'home'
 }
 

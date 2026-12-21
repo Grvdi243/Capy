@@ -2,22 +2,30 @@
 // correspondent aux coordonnées UV de spray() dans tools/paysages_blender.py.
 import * as THREE from "three";
 
+// Feuille à bout arrondi, contour franc, nervure fine : douce de forme, nette de près.
 function leaf(c, x, y, angle, length, width, shade, light) {
+  const w = width*.62;
+  const outline = () => {
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.bezierCurveTo(-w*1.25, -length*.28, -w, -length*.92, 0, -length);
+    c.bezierCurveTo(w, -length*.92, w*1.25, -length*.28, 0, 0);
+  };
   c.save();
   c.translate(x, y);
   c.rotate(angle);
-  c.beginPath();
-  c.moveTo(0, 0);
-  c.quadraticCurveTo(-width, -length*.4, width*.18, -length);
-  c.quadraticCurveTo(width, -length*.42, 0, 0);
-  c.fillStyle = shade;
+  const tone = c.createLinearGradient(-w*.6, -length, w*.6, 0);
+  tone.addColorStop(0, light);
+  tone.addColorStop(1, shade);
+  outline();
+  c.fillStyle = tone;
   c.fill();
   c.beginPath();
-  c.moveTo(0, 0);
-  c.quadraticCurveTo(-width, -length*.4, width*.18, -length);
-  c.quadraticCurveTo(-width*.17, -length*.53, 0, 0);
-  c.fillStyle = light;
-  c.fill();
+  c.moveTo(0, -length*.08);
+  c.lineTo(0, -length*.84);
+  c.lineWidth = Math.max(1, width*.045);
+  c.strokeStyle = light;
+  c.stroke();
   c.restore();
 }
 
@@ -31,8 +39,8 @@ function branch(c, x, y, dx, dy, thickness, color) {
 }
 
 export function foliageAtlas(c, w, h, rnd) {
-  const greens = ["#174b41", "#246044", "#357548", "#568d3f", "#7ba738",
-    "#9dbd42", "#bbd453", "#e4e878", "#fff3ac"];
+  const greens = ["#2b6552", "#37775a", "#4a8b5d", "#629f5c", "#7fb45f",
+    "#99c566", "#b4d57a", "#d0e598", "#ebf4c4"];
   for (let tile = 0; tile < 4; tile++) {
     c.save();
     c.translate(tile%2*w/2, Math.floor(tile/2)*h/2);
@@ -94,14 +102,14 @@ export function foliageAtlas(c, w, h, rnd) {
 
 // Fibres verticales et cicatrices laissées par les anciennes palmes.
 export function bark(c, w, h, rnd) {
-  c.fillStyle = "#b97e4e";
+  c.fillStyle = "#c9a283";
   c.fillRect(0,0,w,h);
   for (let i=0; i<1400; i++) {
     branch(c, w*rnd(), h*rnd(), 7*rnd()-3.5, 9+90*rnd(), 1+5*rnd(),
-      i%2 ? "#72381f52" : "#ffd6914a");
+      i%2 ? "#8a5f4a3a" : "#f3dcc440");
   }
   for (let i=0; i<22; i++) {
-    for (const [dy, color, size] of [[6,"#ffdf95aa",5],[0,"#60332599",6]]) {
+    for (const [dy, color, size] of [[6,"#f0dac4aa",5],[0,"#7d574888",5]]) {
       c.beginPath();
       for (let x=0; x<=w; x+=4)
         c.lineTo(x, dy + (i+.35)*h/22 + 7*Math.sin(x*.025+i) + 2*Math.sin(x*.154-i));
@@ -118,6 +126,11 @@ export function windMaterial(map, time, lawn = false) {
   const m = new THREE.MeshBasicMaterial({
     map, side: THREE.DoubleSide, vertexColors: true, alphaTest: lawn ? 0 : .36,
   });
+  if (!lawn) {
+    // Bords de feuilles lissés par l'anticrénelage, sans laisser voir la page derrière le cadre
+    Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor,
+      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
+  }
   m.customProgramCacheKey = () => lawn ? "herbe" : "feuillage";
   m.onBeforeCompile = shader => {
     shader.uniforms.breezeTime = time;
@@ -141,4 +154,31 @@ export function windMaterial(map, time, lawn = false) {
     `);
   };
   return m;
+}
+
+// Matières nettes de près, multipliées par la couleur des sommets (blanc = inchangé). Raccord sur les bords.
+export function woodGrain(c, w, h, rnd) {
+  c.fillStyle = "#fff"; c.fillRect(0,0,w,h);
+  for (let i=0; i<520; i++) {
+    const y = h*rnd(), x = w*rnd(), length = w*(.12+.5*rnd()), wave = 2+9*rnd(), p = 6.3*rnd(), n = 1+Math.floor(3*rnd());
+    c.strokeStyle = `rgba(122,78,44,${(.07+.17*rnd()).toFixed(3)})`;
+    c.lineWidth = .8+1.7*rnd();
+    for (const shift of [0,-w]) {
+      c.beginPath();
+      for (let u=0; u<=length; u+=16) c.lineTo(x+u+shift, y+wave*Math.sin((x+u)/w*2*Math.PI*n+p));
+      c.stroke();
+    }
+  }
+  for (let i=0; i<5200; i++) {
+    c.fillStyle = `rgba(104,64,36,${(.08+.16*rnd()).toFixed(3)})`;
+    c.fillRect(w*rnd(), h*rnd(), 6+26*rnd(), 1.1);
+  }
+}
+export function sandGrain(c, w, h, rnd) {
+  c.fillStyle = "#fff"; c.fillRect(0,0,w,h);
+  for (let i=0; i<46000; i++) {
+    c.fillStyle = i%3 ? `rgba(150,104,84,${(.05+.16*rnd()).toFixed(3)})` : "rgba(255,255,255,.55)";
+    const s = .9+1.5*rnd();
+    c.fillRect(w*rnd(), h*rnd(), s, s);
+  }
 }

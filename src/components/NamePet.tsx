@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
+import { animalOf } from '../lib/game'
 import type { Pet } from '../lib/types'
 import { Button, Field } from './ui'
 import { Sheet, sheetStyles as s } from './Sheet'
@@ -29,7 +30,7 @@ function NameForm({ pet, onClose }: { pet: Pet; onClose: () => void }) {
   }
   return (
     <form className={s.form} onSubmit={submit}>
-      <p className={s.title}>{pet.name ? t.nameRename(pet.name) : t.nameArrived(pet.species)}</p>
+      <p className={s.title}>{pet.name ? t.nameRename(pet.name) : t.nameArrived(animalOf(pet))}</p>
       {!pet.name && <p className={s.text}>{t.nameAsk}</p>}
       <Field
         label={t.nameLabel} hideLabel placeholder={t.nameLabel} value={name} onChange={e => setName(e.target.value)}

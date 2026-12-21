@@ -1,5 +1,6 @@
-from math import cos, sin, tau, pi
+from math import cos, sin, tau, pi, radians
 import bpy
+from mathutils.bvhtree import BVHTree
 
 # Un maillage par lieu, une palette par sommet. x = droite, y = vers le joueur, z = hauteur.
 verts, faces, palette = [], [], []
@@ -69,3 +70,46 @@ def oval(x, y, z, w, d, h, color, n=8):
 
 def disk(x, y, z, r, color):
     panel([(x+r*cos(i*tau/20), z+r*sin(i*tau/20)) for i in range(20)], y, .06, color)
+
+
+def adoucir(obj, rayon=.02, segments=2, angle=40):
+    """Arêtes arrondies puis normales lissées : la matière prend la lumière sans angle vif."""
+    if rayon:
+        mod = obj.modifiers.new("Adouci", "BEVEL")
+        mod.width, mod.segments = rayon, segments
+        mod.limit_method, mod.angle_limit = "ANGLE", radians(angle)
+        mod.use_clamp_overlap = True
+        ready = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        data = bpy.data.meshes.new_from_object(ready)
+        obj.modifiers.clear()
+        obj.data = data
+        # Le biseau peut renommer la couleur active : l'export lit celle-ci.
+        data.color_attributes.active_color = data.color_attributes["Pigment"]
+    obj.data.shade_smooth()
+    obj.data.set_sharp_from_angle(angle=radians(52))
+
+
+def penombre(obj, portee=.9, force=.45, sol=True, rayons=28, teinte=(.62, .55, .66)):
+    """Pénombre douce cuite dans les couleurs : les creux et le ras du sol s'assombrissent."""
+    data = obj.data
+    tree = BVHTree.FromPolygons([v.co[:] for v in data.vertices], [p.vertices[:] for p in data.polygons])
+    colors = data.color_attributes["Pigment"].data
+    for i, v in enumerate(data.vertices):
+        n = v.normal
+        side = n.orthogonal().normalized()
+        other = n.cross(side)
+        hidden = 0
+        for k in range(rayons):
+            r = ((k+.5)/rayons)**.5
+            a = k*2.39996
+            ray = side*(r*cos(a)) + other*(r*sin(a)) + n*(1-r*r)**.5
+            start = v.co + n*.012
+            hit = tree.ray_cast(start, ray, portee)[3]
+            if sol and ray.z < 0 < start.z:
+                ground = -start.z/ray.z
+                hit = min(hit or 9, ground) if ground < portee else hit
+            if hit:
+                hidden += 1-hit/portee
+        k = force*hidden/rayons*1.6
+        c = colors[i].color
+        colors[i].color = [c[j]*(1-min(.8, k)*(1-teinte[j])*1.6) for j in range(3)] + [1]

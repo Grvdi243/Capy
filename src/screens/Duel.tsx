@@ -128,8 +128,8 @@ export function DuelScreen({ duel }: { duel: Duel }) {
   // Le terrain 3D : créé à l'arrivée, libéré en sortant (limite de contextes WebGL sur iPhone)
   useEffect(() => {
     const a = createArena(arenaBox.current!, {
-      mine: { species: st.my_pet!.species, growth: growthOf(st.my_pet!.xp) },
-      theirs: { species: st.partner_pet!.species, growth: growthOf(st.partner_pet!.xp) },
+      mine: { species: st.my_pet!.species, look: st.my_pet!.look, growth: growthOf(st.my_pet!.xp) },
+      theirs: { species: st.partner_pet!.species, look: st.partner_pet!.look, growth: growthOf(st.partner_pet!.xp) },
     }) as Arena
     arena.current = a
     a.setTug((tugPosition(scoresRef.current.me, scoresRef.current.them) - 50) / 45)

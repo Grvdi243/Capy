@@ -11,17 +11,17 @@ import s from './Taunt.module.css'
 export interface TauntHandle { play: () => void }
 const CORNERS = ['tl', 'tr', 'bl', 'br'] as const
 
-export function Taunt({ species, ref }: { species: Species; ref?: Ref<TauntHandle> }) {
+export function Taunt({ species, look, ref }: { species: Species; look?: string | null; ref?: Ref<TauntHandle> }) {
   const box = useRef<HTMLDivElement>(null)
   const taunt = useRef<ReturnType<typeof createTaunt> | null>(null)
   const last = useRef<string>('')
   const lastLaugh = useRef<string>('')
 
   useEffect(() => {
-    const t = createTaunt(box.current!, species)
+    const t = createTaunt(box.current!, species, look)
     taunt.current = t
     return () => { t.dispose(); taunt.current = null }
-  }, [species])
+  }, [species, look])
 
   useImperativeHandle(ref, () => ({
     play: () => {

@@ -19,7 +19,7 @@
   const scenes = []
   await Promise.all(looks.map(async (look, y) => { for (const [x, [, p, cap]] of poses.entries()) {
     const c = COMPAGNONS[look], s = new THREE.Scene()
-    s.add(new THREE.HemisphereLight(0xfffaeb, 0xe7b391, 1.7)); const l = new THREE.DirectionalLight(0xfff4df, 1.9); l.position.set(-3, 5, 5); s.add(l)
+    s.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.55)); const l = new THREE.DirectionalLight(0xffffff, 1.75); l.position.set(-3, 5, 5); s.add(l)
     const m = await placeModel(animalPath(c.species, look), { height: c.tall }); const rig = rigAnimal(m, c.species, look); m.rotation.y = cap; s.add(m)
     if (!portrait) { const sol = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshLambertMaterial({ color: 0xc9a36c })); sol.rotation.x = -Math.PI / 2; s.add(sol) }
     const cam = new THREE.PerspectiveCamera(24, W / Hh, .1, 50), b = m.userData.box, g = portrait ? Math.max(b.max.y, (b.max.z - b.min.z) * .86, (b.max.x - b.min.x) * .98) * 1.14 : 2.1

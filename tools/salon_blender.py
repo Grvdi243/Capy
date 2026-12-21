@@ -7,7 +7,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import beam, box, finish, mesh, oval, palette, panel, verts
+from formes_blender import adoucir, beam, box, finish, mesh, palette, panel, penombre, verts
 
 # Repère des outils Capy : x = droite, y = profondeur vers le joueur, z = hauteur.
 WALL = -6.72
@@ -17,7 +17,7 @@ CENTRES = (-6.31, -2.12, 2.12, 6.31)
 HALF_WIDTH = 9.25
 FRONT = 6.60
 THICKNESS = .24
-OAK, HONEY, EDGE, SHADE = "c57a42", "e09a51", "ffd48a", "945237"
+OAK, HONEY, EDGE, SHADE = "d9b48c", "e6c7a2", "efd6b6", "c39c74"
 
 
 def grid(rows):
@@ -31,23 +31,23 @@ def grid(rows):
 
 def plaster(left, right, central_post=True):
     # La teinte change à proximité des moulures, sous la sablière et au ras du lambris.
-    stops = [(1.17, "ebba80"), (1.51, "ffdfa4"), (2.5, "ffebbc"),
-             (3.77, "ffe3b2"), (4.29, "fbd49a"), (4.56, "dda46d"), (HEAD, "d59b67")]
+    stops = [(1.17, "d9dcee"), (1.51, "e3e6f4"), (2.5, "e8ebf7"),
+             (3.77, "e6e8f5"), (4.29, "e0e2f1"), (4.56, "d3d5e8"), (HEAD, "cdcfe4")]
     # La lumière frise le crépi en bordure des poteaux, sans ombre portée temps réel.
     mid = (left+right)/2
     columns = ((left, False), (mid-.26, False), (mid, True), (mid+.28, False), (right, False))
     if not central_post:
         columns = ((left, True), (left+.28, False), (right-.28, False), (right, True))
-    grid([[(x, WALL, z, "dfae76" if shade else color) for x, shade in columns]
+    grid([[(x, WALL, z, color if shade else color) for x, shade in columns]
           for z, color in stops])
 
 
 def fanlight(x):
     # Le haut de la maçonnerie contourne la baie au lieu de passer derrière le verre.
     angles = [pi*(1-i/20) for i in range(21)]
-    grid([[(x+RADIUS*cos(a), WALL, SPRING+RADIUS*sin(a), "edb579") for a in angles],
-          [(x+RADIUS*cos(a), WALL, 4.29, "fbd49a") for a in angles],
-          [(x+RADIUS*cos(a), WALL, HEAD, "cc935d") for a in angles]])
+    grid([[(x+RADIUS*cos(a), WALL, SPRING+RADIUS*sin(a), "dcdef0") for a in angles],
+          [(x+RADIUS*cos(a), WALL, 4.29, "e0e2f1") for a in angles],
+          [(x+RADIUS*cos(a), WALL, HEAD, "cdcfe4") for a in angles]])
 
     # Feuillure, chanfrein intérieur, doucine, filet lumineux puis retour vers le plâtre.
     # Un même profil suit les deux montants et le cintre.
@@ -76,35 +76,22 @@ def fanlight(x):
 
 
 def dado(width):
-    box(0, -6.85, SILL/2, width, .22, SILL, "6e7453")
-    # Les joints sont formés par les bords biseautés de chaque lame.
-    count = round(width*4)
+    """Lambris peint : larges lames, joints creusés et arrondis."""
+    box(0, -6.85, SILL/2, width, .22, SILL, "c9c6c4")
+    count = round(width*1.9)
+    w = width/count
+    profile = [(0, -6.712, "d6d2d0"), (.018, -6.69, "ebe8e5"), (.05, -6.673, "f8f5f1"),
+               (w-.05, -6.673, "f8f5f1"), (w-.018, -6.69, "ebe8e5"), (w, -6.712, "d6d2d0")]
     for i in range(count):
-        x = i*width/count - width/2
-        sage = ("bcc48c", "b6be84", "b9c697", "bdc790", "b2bf8d")[i % 5]
-        grid([[(x+dx*4*width/count, y, z, dark if dark else color)
-               for dx, y, color in [(0, -6.707, "909b70"), (.022, -6.67, "d8d79a"),
-                                    (.236, -6.67, sage), (.25, -6.707, "768562")]]
-              for z, dark in [(.09, "869065"), (.25, None), (.95, None), (1.1, "848960")]])
-    box(0, -6.69, 1.113, width, .124, .086, "abb07b")
-    box(0, -6.686, 1.165, width, .159, .038, "dcd59b")
-    box(0, -6.714, .09, width, .18, .18, OAK)
-    box(0, -6.678, .18, width, .135, .032, HONEY)
+        x = i*w - width/2
+        grid([[(x+dx, y, z, color) for dx, y, color in profile] for z in (.09, .3, .7, 1.1)])
+    box(0, -6.68, 1.128, width, .15, .11, "fbf8f4")
+    box(0, -6.7, .11, width, .17, .22, "f3efea")
 
 
 def timber(x):
     box(x, -6.645, 2.844, .228, .24, 3.35, OAK)
-    box(x-.08, -6.52, 2.844, .024, .036, 3.35, HONEY)
-    box(x, -6.603, 3.366, .293, .258, .12, SHADE)
-    box(x, -6.61, 3.45, .343, .287, .056, HONEY)
-    oval(x, -6.47, 3.366, .042, .018, .042, EDGE, 6)
-    # Veines en pointe de fuseau sur le parement du chêne.
-    for offset, z, h, color in ((.043, 1.94, .46, "b56c39"),
-                                (-.007, 2.74, .38, "d88b45"),
-                                (.067, 3.89, .30, "ad603a")):
-        u = x+offset+.019*sin(x+z)
-        mesh([(u, -6.522, z-h), (u+.015, -6.522, z), (u-.007, -6.522, z+h),
-              (u-.011, -6.522, z)], [(0, 1, 2, 3)], color)
+    box(x, -6.605, 3.43, .33, .28, .13, HONEY)
     for side in (-1, 1):
         # Aisseliers courbes à la jonction des poteaux et de la poutre.
         path = [(.09, 3.45), (.22, 3.46), (.26, 3.79), (.355, 4.085),
@@ -127,7 +114,7 @@ def side_wall(side):
     width = FRONT-WALL
     dado(width)
     # Le doublage extérieur ferme les faces que la caméra en plongée peut découvrir.
-    box(0, WALL-.13, 2.86, width, .22, 3.40, "e3af73")
+    box(0, WALL-.13, 2.86, width, .22, 3.40, "cfcedd")
     for i in range(-2, 2):
         plaster(i*width/4, (i+1)*width/4, central_post=False)
     for i in (-1, 0, 1):
@@ -136,8 +123,6 @@ def side_wall(side):
         x = end*(width/2-.133)
         box(x, -6.75, 2.27, .266, .456, 4.54, OAK)
         box(x, -6.52, 2.27, .206, .032, 4.54, HONEY)
-        for z in (.173, 1.132, 4.44):
-            box(x, -6.683, z, .265, .39, .13, SHADE)
     cornice(width)
     # Les sommets de formes_blender ont déjà l'axe de profondeur inversé.
     for i in range(start, len(verts)):
@@ -150,12 +135,12 @@ def salon():
     left = -HALF_WIDTH-THICKNESS
     for x in CENTRES:
         plaster(left, x-RADIUS)
-        box((left+x-RADIUS)/2, WALL-.13, 2.9, x-RADIUS-left, .22, 3.4, "eeb77a")
+        box((left+x-RADIUS)/2, WALL-.13, 2.9, x-RADIUS-left, .22, 3.4, "cfcedd")
         fanlight(x)
         left = x+RADIUS
     plaster(left, HALF_WIDTH+THICKNESS)
     box((left+HALF_WIDTH+THICKNESS)/2, WALL-.13, 2.9,
-        HALF_WIDTH+THICKNESS-left, .22, 3.4, "eeb77a")
+        HALF_WIDTH+THICKNESS-left, .22, 3.4, "cfcedd")
     cornice(2*(HALF_WIDTH+THICKNESS))
     for i in range(-2, 3):
         timber(i*4.2)
@@ -174,19 +159,19 @@ def charpente():
                 verts[i] = (x,y-j*(FRONT-WALL),z)
         # Remplissage du pignon latéral jusqu'au faîtage.
         x = HALF_WIDTH*side
-        grid([[(x,WALL,4.78,"b87c49"),(x,4,4.78,"d78c50"),(x,33.25,4.78,"c8814b")],
-              [(x,WALL,4.89,"d7985a"),(x,4,10.2,"f5c486"),(x,33.25,10.2,"eebb75")]])
+        grid([[(x,WALL,4.78,"cdcfe4"),(x,4,4.78,"cfcedd"),(x,33.25,4.78,"cfcedd")],
+              [(x,WALL,4.89,"dcdef0"),(x,4,10.2,"dedee9"),(x,33.25,10.2,"dedee9")]])
     # Volige en pente, faces inférieures et poutres en chêne.
     for i in range(24):
         y = WALL+i*(4-WALL)/24
         z = 4.77+i*.225
         d = (4-WALL)/24
         grid([[(-9.33,y+t*d,z+t*.225,col),(9.33,y+t*d,z+t*.225,col)]
-              for t,col in ((0,"935236"),(.06,"bb7444"),(.95,"dfa167"),(1,"a35d39"))])
+              for t,col in ((0,"c3a184"),(.05,"d9bfa3"),(.95,"dfc7ac"),(1,"c3a184"))])
     for i in range(-2,3):
         x = 4.2*i
         grid([[(x+dx,y,z+h,col) for dx,h,col in
-               ((-.13,.06,OAK),(-.13,-.19,SHADE),(.13,-.19,"87432a"),(.13,.06,OAK))]
+               ((-.13,.06,OAK),(-.13,-.19,SHADE),(.13,-.19,SHADE),(.13,.06,OAK))]
               for y,z in ((WALL,4.8),(4,10.2))])
     box(0,18.55,10.19,18.6,29.3,.14,OAK)
 
@@ -200,9 +185,13 @@ def build():
     bpy.context.scene.collection.children.link(collection)
     salon()
     obj = finish("SM_Env_Salon", 0)
+    adoucir(obj, .018)
+    penombre(obj, .6, .3)
+    obj.data.calc_loop_triangles()
+    print("salon", len(obj.data.loop_triangles), "triangles", flush=True)
     collection.objects.link(obj)
     bpy.context.scene.collection.objects.unlink(obj)
-    assert len(obj.data.loop_triangles) < 20_000
+    assert len(obj.data.loop_triangles) <= 25_000
     obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(out / "chat.glb"), use_selection=True,
                               export_format="GLB", export_vertex_color="ACTIVE",
@@ -211,6 +200,7 @@ def build():
     obj.select_set(False)
     charpente()
     frame = finish("SM_Charpente", 0)
+    adoucir(frame, .018, 1)
     frame.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(out/"charpente.glb"), use_selection=True,
                               export_format="GLB", export_vertex_color="ACTIVE",

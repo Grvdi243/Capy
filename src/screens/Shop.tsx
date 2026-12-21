@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Check, Lock, Sparkles } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api } from '../lib/supabase'
+import { eatsAs } from '../lib/game'
 import type { ShopItem } from '../lib/types'
 import { itemImage, itemName, shopStatus } from '../../js/catalog.js'
 import { playSfx } from '../../js/sfx.js'
@@ -76,7 +77,8 @@ export function ShopScreen() {
   const st = state!
   const items = (st.shop ?? []).filter(i => i.kind === tab)
   const species = st.my_pet?.species ?? 'chat'
-  const nameOf = (id: string) => itemName(id, species, lang)
+  const eats = st.my_pet ? eatsAs(st.my_pet) : species
+  const nameOf = (id: string) => itemName(id, eats, lang)
   const qtyOf = (id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
   const tabs: [Tab, string][] = [['food', t.shopFood], ['toy', t.shopToys], ['decor', t.shopDecor]]
 
@@ -95,7 +97,7 @@ export function ShopScreen() {
 
       {tab === 'food' && items.map(item => (
         <div key={item.id} className={cx(s.card, s.foodCard)}>
-          <span className={s.foodIcon}>{species === 'capybara' ? <FruitIcon /> : <KibbleIcon />}</span>
+          <span className={s.foodIcon}>{eats === 'capybara' ? <FruitIcon /> : <KibbleIcon />}</span>
           <span className={s.body}>
             <span className={s.name}>{nameOf(item.id)}</span>
             <span className={s.sub}>{t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>

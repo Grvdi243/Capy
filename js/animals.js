@@ -41,7 +41,7 @@ import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
-import { COMPAGNONS, tailleDe } from "./compagnons.js";
+import { COMPAGNONS, animalDe, mangeFruits, tailleDe } from "./compagnons.js";
 import { moodOf } from "./ambiances.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
 import { createFootprints } from "./empreintes.js";
@@ -106,7 +106,7 @@ const MEMORY_FRESH = 5 * 60;
 
 /**
  * @param {HTMLElement} container
- * @param {{ species?: string, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
+ * @param {{ species?: string, look?: string | null, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
  *           decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
  *           roam?: boolean | "manual", onAway?: (state: {away: boolean, canCall: boolean}) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean }} [options]
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
@@ -115,7 +115,7 @@ const MEMORY_FRESH = 5 * 60;
 export function createAnimal(container, { species = "capybara", look = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -178,6 +178,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
   let decor = [];        // { id, obj, box, use } : la déco posée
   let loadId = 0, toyLoadId = 0, decorLoadId = 0;
 
+  const voix = () => animalDe({ species: shownSpecies, look });
   async function setSpecies(name, wanted = look) {
     const id = ++loadId;
     ready = false;
@@ -475,7 +476,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
   // Bruitages du repas : la portion qui tombe (croquettes versées, ou fruit posé), puis la mastication
   // (le capybara ne mange pas de croquettes : pastèque et carotte)
   function mealSound(delay) {
-    const fruit = shownSpecies === "capybara";
+    const fruit = mangeFruits(shownSpecies, look);
     playSfx(fruit ? "bounce" : "pour", { delay });
     playSfx(fruit ? "eat_fruit" : "eat_kibble", { delay: delay + 0.6 });
   }
@@ -489,7 +490,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     const dx = camera.position.x - pet.position.x, dz = camera.position.z - pet.position.z;
     const d = Math.hypot(dx, dz) || 1, reach = 1.05 * shownGrowth;
     const p = { x: pet.position.x + (dx / d) * reach, z: Math.min(WALK_FRONT + 0.4, pet.position.z + (dz / d) * reach) };
-    const obj = createFoodPile(shownSpecies);
+    const obj = createFoodPile(mangeFruits(shownSpecies, look));
     obj.scale.setScalar(PILE_SCALE);
     obj.position.set(p.x, floorY + 1.4, p.z);
     world.add(obj);
@@ -592,7 +593,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
   function goShelter(t) {
     if (!shelter || saved) return;
     emotes.show("bang", 1, t);
-    playSfx(`hello_${shownSpecies}`);
+    playSfx(`hello_${voix()}`);
     if (calm) { pet.position.x = shelter.spot.x; pet.position.z = shelter.spot.z; arriveShelter(t); return; }
     act = { kind: "walk", to: shelter.spot, then: null, hurry: true, shelter: true, urgent: true, emoted: true };
   }
@@ -628,7 +629,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     act = { kind: "attention", urgent: true, until: t + 2.5, emoted: true };
     bounceStart = t;
     emotes.show("heart", 1.6, t);
-    playSfx(`hello_${shownSpecies}`);
+    playSfx(`hello_${voix()}`);
     urgency?.onDone?.();
   }
   function landOnCushion(t) {
@@ -816,11 +817,11 @@ export function createAnimal(container, { species = "capybara", look = null, onS
       act = { kind: "walk", to, then: null, flee: true, hurry: true, stranger: true, emoted: true };
       emotes.show("bang", 1.2, t);
       playSfx("zip");
-      playSfx(`stranger_${shownSpecies}`, { volume: 0.6, delay: 0.15 });
+      playSfx(`stranger_${voix()}`, { volume: 0.6, delay: 0.15 });
     } else if (kind === "hiss") { // il se gonfle et crache (le chat), grogne (le chien), souffle (le capybara)
       act = { kind: "hiss", stranger: true, start: t, until: t + 1.7, emoted: true };
       emotes.show("angry", 1.7, t);
-      playSfx(`stranger_${shownSpecies}`);
+      playSfx(`stranger_${voix()}`);
     } else if (kind === "snub") { // il nous tourne le dos, s'assoit, puis jette un œil par-dessus l'épaule
       act = { kind: "snub", stranger: true, start: t, until: t + 3.2, emoted: true };
       emotes.show("huff", 1.5, t);
@@ -837,7 +838,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
       startStroke(t, e);
       bounceStart = t;
       emotes.show("heart", 1.2, t);
-      playSfx(`hello_${shownSpecies}`);
+      playSfx(`hello_${voix()}`);
     }
   }
 
@@ -891,7 +892,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     }
     if (!hitsPet(e)) { startPan(e); return; } // à côté de lui : on se déplace dans la pièce
     if (away) { comeBack(t, true); return; }
-    playSfx(`hello_${shownSpecies}`, { every: 3 });
+    playSfx(`hello_${voix()}`, { every: 3 });
     startStroke(t, e);
     bounceStart = t;
   });
@@ -916,7 +917,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     act = { kind: "attention", until: t + 2.5, ...(stranger && { stranger: true, accepted: true, emoted: true }) }; // reste avec nous tant qu'on le caresse
     if (travelled > 70 && hitsPet(e)) {
       travelled = 0;
-      playSfx(`pet_${shownSpecies}`, { every: 2.2 });
+      playSfx(`pet_${voix()}`, { every: 2.2 });
       onStroke?.(e.clientX, e.clientY); // rien côté serveur pour l'animal de l'autre
     }
   });
@@ -1204,7 +1205,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
       }
     }
     const panic = mess && ready && !urgency && !editing && !held && !stroking && act.kind === "idle" && t >= pettingUntil;
-    if (panic) bazar ??= createBazar(scene, shownSpecies, mess.level, calm, cloneModel, habitat.userData.foliage, shadow, stranger ? .8 : 1);
+    if (panic) bazar ??= createBazar(scene, shownSpecies, mess.level, calm, cloneModel, habitat.userData.foliage, shadow, stranger ? .8 : 1, voix());
     // Rond qui pulse là où agir : au pied du palmier (averse), là où poser le coussin (rideau)
     const hintAt = stranger || act.kind === "away" ? null
       : rainy() && shelter && !saved && !act.shelter ? shelter
@@ -1239,7 +1240,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
         if (act.kind === "eat") { // repas fini : la portion a disparu, il est content
           removePile();
           emotes.show("heart", 1.4, t);
-          playSfx(`hello_${shownSpecies}`);
+          playSfx(`hello_${voix()}`);
           bounceStart = t;
           moodEmoteAt = t + 6;
           act = { kind: "idle", until: t + 1.5 };
@@ -1345,7 +1346,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
           act.phase = "away";
           act.away = farSpot();
           emotes.show("haha", 1.6, t);
-          playSfx(`stranger_${shownSpecies}`, { volume: 0.5 });
+          playSfx(`stranger_${voix()}`, { volume: 0.5 });
           bounceStart = t;
         } else if (act.phase === "away" && dist <= 0.06) { // gardé pour lui : il le pose et joue tout seul
           const toy = act.toy;
@@ -1366,7 +1367,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
           buildMap();
           act = { kind: "attention", until: t + 2.5, emoted: true };
           emotes.show("heart", 1.6, t);
-          playSfx(`hello_${shownSpecies}`);
+          playSfx(`hello_${voix()}`);
           bounceStart = t + 0.1;
         }
       } else if (act.kind === "chase") { // il court après le jouet qu'il vient de pousser
@@ -1440,7 +1441,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
         gait += dt * 5;
         lift = perch.y + Math.sin(t * 2.3) * 0.03;
         if (!emotes.kind && t > urgentEmoteAt) { emotes.show(Math.random() < 0.5 ? "bang" : "sad", 1.6, t); urgentEmoteAt = t + 3 + Math.random() * 2; }
-        if (!stranger) playSfx("hello_chat", { every: 7, volume: 0.6 });
+        if (!stranger) playSfx(`hello_${voix()}`, { every: 7, volume: 0.6 });
       } else if (act.kind === "swat") { // il se retourne vers une guêpe, tête levée, et claque des mâchoires
         want = act.to;
         pitch = -0.35 + Math.abs(Math.sin((t - act.start) * 14)) * 0.2;

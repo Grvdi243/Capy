@@ -34,25 +34,28 @@ def terrain(n, sample):
 
 
 def sand():
+    """Sable fin rosé : larges dunes très douces, quelques rides fines, galets polis à demi enfouis."""
     rnd = Random(879)
     def surface(x, y):
         u, v = x*tau/8, y*tau/8
-        phase = 9*v + 2.45*sin(u+.66*sin(2*v)) + .61*sin(3*u+v)
-        crest = (.5+.5*cos(phase+.54*sin(phase)))**2
-        swell = sin(2*u+v)*sin(2*v-u)
-        level = -.049 + .045*crest + .004*swell
-        k = .972 + .071*crest + .032*swell + .016*sin(3*u-4*v)
-        return level, tint("f6cb90", k)
-    terrain(88, surface)
-    # Grains de quartz et petits éclats d'ocre à demi enfouis dans les rides.
-    for i in range(340):
-        x, y = rnd.uniform(.08,7.92), rnd.uniform(.08,7.92)
-        z = surface(x,y)[0]
-        r = rnd.uniform(.014,.054) * (2 if i%17 == 0 else 1)
-        pts = [(x-4+r*cos(a), y+.74*r*sin(a), z-.008) for a in (0,1.52,3.3,4.7)]
-        pts.append((x-4-.22*r,y,z+.48*r))
-        color = rnd.choice(("fff0b8","f1b878","dda267","ffdea6"))
-        mesh(pts, [(j,4,(j+1)%4) for j in range(4)], color)
+        dune = .5+.5*sin(u+1.1*sin(v)+.4)*cos(v-.5*sin(u))
+        ripple = .5+.5*cos(11*v+1.9*sin(u+.7*sin(2*v))+.8*sin(3*u+v))
+        zone = max(0, sin(u-v+.8)*.7+.3*cos(2*u+v))
+        level = -.045 + .040*dune + .005*zone*ripple
+        return level, tint("f1dac6", .945+.07*dune+.032*zone*(ripple-.5))
+    terrain(96, surface)
+    for i in range(46):
+        x, y = rnd.uniform(.12,7.88), rnd.uniform(.12,7.88)
+        r = rnd.uniform(.016,.04) * (1.5 if i%9 == 0 else 1)
+        z, turn, flat = surface(x,y)[0], rnd.uniform(0,tau), rnd.uniform(.62,.9)
+        color = rnd.choice(("f7ebe2","dcc0b2","c9b3ad","ead2c2"))
+        pts, n = [], 12
+        for k,h in ((1,-.15),(.93,.22),(.68,.44),(.3,.55)):
+            for a in range(n):
+                px, py = r*k*cos(a*tau/n), r*flat*k*sin(a*tau/n)
+                pts.append((x-4+px*cos(turn)-py*sin(turn), y+px*sin(turn)+py*cos(turn), z+h*r))
+        rings = [(m*n+a, m*n+(a+1)%n, m*n+n+(a+1)%n, m*n+n+a) for m in range(3) for a in range(n)]
+        mesh(pts, rings+[range(3*n,4*n)], color)
 
 
 def lawn():
@@ -63,69 +66,61 @@ def lawn():
         return -.018+.012*k, tint("95bb51", .95+.11*k)
     terrain(28, field)
     # Chaque pousse est courbée dans son propre plan, sombre à la racine.
-    for i in range(780):
+    for i in range(620):
         x, y = rnd.uniform(.06,7.94), rnd.uniform(.06,7.94)
         h = rnd.uniform(.067,.162) * (1.42 if i%7 == 0 else 1) * (1+.25*sin(2*x-y))
-        tone = rnd.choice(("8ab449","b3cb59","7ba343","8bb844","bacd61"))
+        tone = rnd.choice(("8dba50","aacb62","83ad4c","93be54","b4d070"))
         for j in range(3+i%4):
             a = j*2.4 + i
             dx, dy = cos(a), sin(a)
             lean = rnd.uniform(.56,1.15)
             length = h*rnd.uniform(.56,1.18)
-            w = rnd.uniform(.019,.046)
+            w = rnd.uniform(.026,.052)
             verts = []
-            for t, width in ((0,w),(.56,w*.77),(1,0)):
+            for t, width in ((0,w*.8),(.5,w),(.86,w*.62),(1,0)):
                 bend = .035 + lean*length*t*t
                 for sign in ((-1,1) if width else (1,)):
                     verts.append((x-4+dx*bend+dy*width*sign+.062*t*t,
                                   y+dy*bend-dx*width*sign, length*t-.022))
-            painted(verts, [(0,1,3,2),(2,3,4)],
-                    ["74983a"]*2+[tone]*2+[tint(tone,1.12)])
+            painted(verts, [(0,1,3,2),(2,3,5,4),(4,5,6)],
+                    ["7da346"]*2+[tone]*2+[tint(tone,1.07)]*2+[tint(tone,1.12)])
 
 
 def wood():
+    """Larges lames de chêne clair, chants adoucis ; le fil du bois reste un simple souffle de teinte."""
     rnd = Random(859)
-    step = 6.65/9
-    for row in range(9):
+    count = 7
+    step = 6.65/count
+    for row in range(count):
         y = (row+.5)*step
-        joint = rnd.uniform(-1.92,1.92)
+        joint = rnd.uniform(-1.9,1.9)
         for start,end in ((-3.1,joint),(joint,3.1)):
-            # Raccord extérieur du module à plat, coupe des lames décalée dans chaque rang.
-            color = rnd.choice(("de995a","e3a464","df9959","e9ae6e","d59152","dfa264"))
-            x0, x1 = start, end
+            color = rnd.choice(("e0bd95","e6c7a1","dbb68c","e9cda9","e2c09a"))
+            phase = rnd.uniform(0,tau)
+            # Coupe : joint, chanfrein arrondi, puis un parement à peine nuancé.
+            across = [(-1,-.034,.62),(-.988,-.014,.80),(-.972,-.002,.97),(-.955,0,1)]
+            across += [(-.955+1.91*t/8,0,1) for t in range(1,8)]
+            across += [(-u,z,k) for u,z,k in reversed(across[:4])]
+            columns = 15
+            ends = [(start,-.034,.62),(start+.006,-.014,.80),(start+.014,-.002,.97)]
+            run = [(start+.022+(end-start-.044)*t/(columns-1),0,1) for t in range(columns)]
+            stop = [(end-.014,-.002,.97),(end-.006,-.014,.80),(end,-.034,.62)]
             verts, colors, faces = [], [], []
-            for inset,z,k in ((0,-.045,.52),(.008,-.022,.76),(.026,-.004,1.07),(.045,0,1)):
-                a = x0+(inset if x0>-3 or row%3 == 0 else inset*.065)
-                b = x1-(inset if x1<3 or row%3 == 0 else inset*.065)
-                d = step/2-inset
-                verts.extend([(a,y-d,z),(a,y+d,z),(b,y+d,z),(b,y-d,z)])
-                colors.extend([tint(color,k)]*4)
-                n = len(verts)-4
-                if n:
-                    for j in range(4):
-                        m = (j+1)%4
-                        faces.append((n-4+j,n-4+m,n+m,n+j))
-            faces.append((12,13,14,15))
+            rows = ends+run+stop
+            n = len(across)
+            for a,(x,zx,kx) in enumerate(rows):
+                # Bord extérieur du module : pas de joint, sauf sur les rangs de coupe.
+                edge = (x < -2.99 or x > 2.99) and row%3
+                if edge:
+                    zx, kx = 0, 1
+                for b,(u,zy,ky) in enumerate(across):
+                    grain = .022*sin(3.1*u*2+phase+.55*sin(x*.9+phase)) + .012*sin(9*u+2*phase+.3*sin(x*1.7))
+                    verts.append((x, y+u*step/2, min(zx,zy)))
+                    colors.append(tint(color, min(kx,ky)*(1+grain)))
+                    if a and b:
+                        k = len(verts)-1
+                        faces.append((k-n-1,k-1,k,k-n))
             painted(verts, faces, colors)
-            # Filets de bois plus clairs ou plus foncés, interrompus à chaque coupe.
-            for j in range(14):
-                a = rnd.uniform(x0+.09,x1-.3)
-                b = rnd.uniform(a+.13,x1-.075)
-                cy = y+rnd.uniform(-.27,.27)
-                w = rnd.uniform(.004,.016)
-                path = []
-                for i in range(10):
-                    t = i/9
-                    v = cy+.012*sin(6*t+j)+.008*sin(12*t+i*.1)
-                    path.extend([(a+(b-a)*t, v+sign*w*(.03+sin(pi*t)),.0008) for sign in (-1,1)])
-                mesh(path,[(k,k+1,k+3,k+2) for k in range(0,18,2)],tint(color,rnd.choice((.87,.94,1.09))))
-            if rnd.random() < .58:
-                x = rnd.uniform(x0+.33,x1-.33)
-                cy = y+rnd.uniform(-.13,.13)
-                for r in (.045,.086,.117):
-                    loop = [(x+2.25*rr*cos(a), cy+.59*rr*sin(a), .0015)
-                            for a in [tau*i/20 for i in range(20)] for rr in (r,r-.011)]
-                    mesh(loop,[(i,i+1,(i+3)%40,(i+2)%40) for i in range(0,40,2)],tint(color,.83))
 
 
 def build():

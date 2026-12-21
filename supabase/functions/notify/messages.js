@@ -67,22 +67,26 @@ export const TEXTS = {
 
 // Le nom par défaut d'un animal sans nom
 const YOUR_PET = {
-  fr: { chat: "Ton chat", chien: "Ton chien", capybara: "Ton capybara" },
-  es: { chat: "Tu gato", chien: "Tu perro", capybara: "Tu capibara" },
+  fr: { chat: "Ton chat", chien: "Ton chien", capybara: "Ton capybara", renard: "Ton renard", alpaga: "Ton alpaga", agneau: "Ton agneau",
+        canard: "Ton canard" },
+  es: { chat: "Tu gato", chien: "Tu perro", capybara: "Tu capibara", renard: "Tu zorro", alpaga: "Tu alpaca", agneau: "Tu cordero",
+        canard: "Tu pato" },
 };
+// Une apparence (js/compagnons.js) commence par son animal ; seuls les canards font exception
+const animalOf = v => (["cygne", "caneton"].includes(v.look) ? "canard" : v.look?.split("-")[0]) || v.species;
 
 // La « famille » de la notification : une nouvelle remplace l'ancienne de la même famille
 const TAGS = { hungry: "pet", lonely: "pet", sick: "pet", urgent: "urgent", note: "note", prank: "social", gift: "social",
                partner_lesson: "lesson", lesson: "lesson" };
 
 // Le message d'une sorte, dans la langue voulue (français par défaut).
-// vars : { pet, species, partner, event } ; rnd : tirage (pour les tests)
+// vars : { pet, species, look, partner, event } ; rnd : tirage (pour les tests)
 export function messageFor(kind, lang, vars = {}, rnd = Math.random) {
   const k = (kind === "urgent" && TEXTS[`urgent_${vars.event}`]) || TEXTS[kind];
   if (!k) throw new Error(`sorte inconnue : ${kind}`);
   const l = k[lang] ? lang : "fr";
   const m = k[l];
-  const pet = vars.pet || YOUR_PET[l][vars.species] || (l === "es" ? "Tu mascota" : "Ton animal");
+  const pet = vars.pet || YOUR_PET[l][animalOf(vars)] || (l === "es" ? "Tu mascota" : "Ton animal");
   const partner = vars.partner || (l === "es" ? "Tu pareja" : "Ton binôme");
   const fill = s => s.replaceAll("{pet}", pet).replaceAll("{partner}", partner);
   const body = m.body[Math.min(m.body.length - 1, Math.floor(rnd() * m.body.length))];

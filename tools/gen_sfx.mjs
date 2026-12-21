@@ -42,6 +42,19 @@ export const PROMPTS = {
   // L'animal de l'autre, touché par un inconnu (Espionner) : réactions drôles
   stranger_chat: { d: 1.2, p: 0.75, text: "An annoyed cat hissing sharply at a stranger, short angry hiss, close up, clean, no background" },
   stranger_chien: { d: 1.5, p: 0.7, text: "A small dog giving a low grumpy growl then one indignant bark at a stranger, comedic, close up, clean" },
+  // Les compagnons (js/compagnons.js) : chacun sa voix
+  hello_renard: { d: 1, p: 0.7, text: "A single short cute baby fox yip, friendly and curious, close up, clean, no background" },
+  pet_renard: { d: 2.5, p: 0.7, text: "A small fox making soft happy chirping and purring sounds while being petted, close up, clean" },
+  stranger_renard: { d: 1.5, p: 0.7, text: "A small fox giving a short grumpy chattering bark at a stranger, comedic, close up, clean" },
+  hello_alpaga: { d: 1, p: 0.7, text: "A single short gentle alpaca hum, cute and curious, close up, clean, no background" },
+  pet_alpaga: { d: 2.5, p: 0.7, text: "An alpaca humming softly and contentedly while being petted, close up, clean" },
+  stranger_alpaga: { d: 1.5, p: 0.7, text: "An alpaca giving an indignant grumpy hum then a short snort at a stranger, comedic, close up, clean" },
+  hello_agneau: { d: 1, p: 0.7, text: "A single short cute baby lamb bleat, soft and friendly, close up, clean, no background" },
+  pet_agneau: { d: 2.5, p: 0.7, text: "A baby lamb making soft happy little bleats while being petted, close up, clean" },
+  stranger_agneau: { d: 1.5, p: 0.7, text: "A baby lamb giving one loud indignant bleat then a small snort at a stranger, comedic, close up, clean" },
+  hello_canard: { d: 1, p: 0.7, text: "Two short cute duckling peeps, friendly, close up, clean, no background" },
+  pet_canard: { d: 2.5, p: 0.7, text: "A fluffy duckling peeping softly and happily while being petted, close up, clean" },
+  stranger_canard: { d: 1.5, p: 0.7, text: "A small duckling giving an outraged burst of fast squeaky quacks at a stranger, comedic, close up, clean" },
   stranger_capybara: { d: 1.2, p: 0.7, text: "A capybara making an annoyed huffing grunt through its nose, grumpy and funny, close up, clean" },
   huff: { d: 0.8, p: 0.75, text: "Cartoon annoyed exhale through the nose, short comedic pfff sound, dismissive" },
   zip: { d: 0.8, p: 0.75, text: "Cartoon zip sound of a character running away very fast, quick whoosh with comedic skid, classic animation" },
@@ -89,7 +102,7 @@ if (process.argv[1]?.endsWith("gen_sfx.mjs")) { // lancé en script (pas import�
     redo.includes(id) || (!redo.length && (!only || only.includes(id)) && !existsSync(`${OUT}/${id}.mp3`)));
   console.log(`${todo.length} son(s) à générer, ${todo.reduce((s, id) => s + PROMPTS[id].d, 0)} s en tout`);
   if (flag("--dry-run")) { console.log(todo.join(", ")); process.exit(0); }
-  process.loadEnvFile(".env");
+  process.loadEnvFile(process.env.CAPY_ENV ?? ".env"); // CAPY_ENV : depuis une copie de travail (worktree)
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) { console.error("ELEVENLABS_API_KEY absente de .env"); process.exit(1); }
   mkdirSync(SRC, { recursive: true }); mkdirSync(OUT, { recursive: true });

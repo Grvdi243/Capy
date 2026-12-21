@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { cloneModel } from "./models3d.js";
 import { DECOR_AREA } from "./catalog.js";
-import { bark, foliageAtlas, windMaterial } from "./vegetation.js";
+import { bark, foliageAtlas, sandGrain, windMaterial, woodGrain } from "./vegetation.js";
 import { createFlock } from "./oiseaux.js";
 import { moodOf } from "./ambiances.js";
 import { createSpring } from "./source.js";
@@ -40,7 +40,7 @@ function canvasTexture(key, w, h, draw, repeat = true) {
   draw(canvas.getContext("2d"), w, h, seeded(key.length * 977 + w));
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 16;
   if (repeat) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   textures.set(key, tex);
   return tex;
@@ -223,7 +223,7 @@ const DRAW = {
   // Sable mouillé au bord de l'eau : plus sombre vers l'eau (en haut), fondu vers la plage
   wetSand(c, w, h) {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "rgba(150, 112, 64, .55)"); g.addColorStop(1, "rgba(150, 112, 64, 0)");
+    g.addColorStop(0, "rgba(168, 128, 112, .5)"); g.addColorStop(1, "rgba(168, 128, 112, 0)");
     c.fillStyle = g; c.fillRect(0, 0, w, h);
   },
   // Écume : ligne blanche ondulée, petites bulles (transparente)
@@ -327,7 +327,7 @@ export const PALM = { x: 2.6, z: -1.5, r: 0.45, spot: { x: 1.75, z: -0.85 } };
 // Le salon : le rideau intérieur de la fenêtre de droite, où le chat reste coincé (urgence « rideau ») ;
 // y = hauteur de ses pattes arrière ; cushion = où le coussin attend, spot = où le poser (sous lui)
 export const PERCH = { x: 1.03, y: 1.9, z: BACK_Z + 0.3, cushion: { x: -1.6, z: 1.2 }, spot: { x: 1.03, z: BACK_Z + 1.55 } };
-const PALM_GREENS = ["#256641", "#73953b", "#276749", "#86a738", "#468034"];
+const PALM_GREENS = ["#3f8463", "#6da565", "#468f66", "#7fb36a", "#569a62"];
 function palmTree() {
   const g = new THREE.Group();
   const curve = new THREE.CatmullRomCurve3([
@@ -351,9 +351,9 @@ function palmTree() {
   for (let f = 0; f < 15; f++) {
     const ang = f * 2.4, L = 1.97 - .033*f + .2*Math.sin(f);
     const dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
-    const pos = [], idx = [], colors = [], S = 25;
+    const pos = [], idx = [], colors = [], S = 19;
     const base = new THREE.Color(PALM_GREENS[f % PALM_GREENS.length]);
-    const tip = new THREE.Color(f % 2 ? "#d5d664" : "#b8ce65");
+    const tip = new THREE.Color(f % 2 ? "#cfe39a" : "#b5d98c");
     function point(s, span, drop, tone) {
       const y = (1.38 + .094*f)*s - (2.48 - .031*f)*s*s - drop;
       pos.push(dir.x*s*L + side.x*span, y, dir.z*s*L + side.z*span);
@@ -369,14 +369,16 @@ function palmTree() {
       for (const sign of [-1,1]) {
         const k = pos.length/3;
         const span = sign*(.34+.099*rnd())*Math.sin(Math.PI*s)**.67;
-        const shade = .81 + .35*rnd(), bend = .035+.16*Math.abs(span);
+        const shade = .9 + .18*rnd(), bend = .035+.16*Math.abs(span);
         const sag = Math.abs(span)*(.72+.38*rnd());
         point(s,0,0,shade);
-        point(s+.038,0,0,shade*1.35);
+        point(s+.066,0,0,shade*1.2);
         point(s+bend*.42,span*.58,sag*.34,shade*.83);
-        point(s+bend*.42+.032,span*.58,sag*.33,shade*1.28);
-        point(s+bend,span,sag,shade*.75);
-        idx.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4);
+        point(s+bend*.42+.064,span*.58,sag*.33,shade*1.16);
+        point(s+bend,span*.94,sag*.9,shade*.84);
+        point(s+bend+.036,span*.94,sag*.88,shade*1.05);
+        point(s+bend+.03,span*1.06,sag,shade*.95);
+        idx.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4,k+3,k+5,k+4,k+4,k+5,k+6);
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -389,7 +391,7 @@ function palmTree() {
     fronds.push(leaf);
     g.add(leaf);
   }
-  const nut = new THREE.MeshLambertMaterial({ color: "#754129" });
+  const nut = new THREE.MeshLambertMaterial({ color: "#9a6a50" });
   for (const [dx, dz] of [[0.12, 0.08], [-0.1, 0.12], [0.02, -0.13]]) {
     const c = new THREE.Mesh(new THREE.SphereGeometry(.134,12,8), nut);
     c.position.set(top.x + dx, top.y - 0.14, top.z + dz);
@@ -473,7 +475,7 @@ function painting(key, rx = 1, ry = 1) {
     const base = document.createElement("canvas");
     base.width = base.height = 1;
     const ctx = base.getContext("2d");
-    ctx.fillStyle = ({ sable: "#f6d290", herbe: "#a7bd59", parquet: "#d39861", eau: "#68c5c3" })[key] ?? "#ffdeaa";
+    ctx.fillStyle = ({ sable: "#f1dac6", herbe: "#a7bd59", parquet: "#d9bd9f", eau: "#68c5c3" })[key] ?? "#ffdeaa";
     ctx.fillRect(0, 0, 1, 1);
     const map = new THREE.Texture(base);
     map.needsUpdate = true;
@@ -481,7 +483,7 @@ function painting(key, rx = 1, ry = 1) {
     image.onload = () => { map.dispose(); map.image = image; map.needsUpdate = true; };
     image.src = `${import.meta.env.BASE_URL}lieux/${key}.webp`;
     map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 4;
+    map.anisotropy = 16;
     map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
     map.repeat.set(rx, ry);
     if (key === "herbe" || key === "sable") map.offset.set(.5 - rx/2, .5 - ry + .7);
@@ -550,19 +552,10 @@ const surfaces = new Map();
 function materialFor(ground) {
   if (!surfaces.has(ground)) {
     const wood = ground === "parquet";
-    const bump = canvasTexture(ground+"Bump", 512, 512, (c,w,h,rnd) => {
-      c.fillStyle = "#888"; c.fillRect(0,0,w,h);
-      for (let i=0; i<(wood ? 3400 : 46000); i++) {
-        c.fillStyle = rnd()>.5 ? "#fff5" : "#0005";
-        c.fillRect(w*rnd(), h*rnd(), wood ? 2+rnd()*38 : 1.6, 1.3);
-      }
-    });
-    bump.colorSpace = THREE.NoColorSpace;
+    const grain = wood ? canvasTexture("woodGrain", 2048, 2048, woodGrain) : tiled(canvasTexture("sandGrain", 1024, 1024, sandGrain), 4, 4);
     surfaces.set(ground, new THREE.MeshStandardMaterial({
-      // Sable clair : les couleurs du modèle tirent sur l'orange, on remonte le bleu.
-      color: ground === "sable" ? new THREE.Color(.98, 1.17, 2.1) : 0xffffff,
-      vertexColors: true, side: THREE.DoubleSide, roughness: wood ? .66 : .92,
-      bumpMap: bump, bumpScale: wood ? .006 : .009,
+      vertexColors: true, side: THREE.DoubleSide, roughness: wood ? .72 : .95,
+      map: grain, bumpMap: grain, bumpScale: wood ? .35 : .5,
     }));
   }
   return surfaces.get(ground);
@@ -633,7 +626,7 @@ function landscape(g, sp) {
   g.add(scenery(base));
   if (wood) {
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(19,.51,13.56),
-      new THREE.MeshLambertMaterial({ color: "#81442f" }));
+      new THREE.MeshLambertMaterial({ color: "#b08c6a" }));
     plinth.position.set(0,-.305,-.18);
     g.add(scenery(plinth));
     g.add(decal(tex("shade", 16, 64), 18.5, 1.65, 0, far+.825));
@@ -646,7 +639,7 @@ function landscape(g, sp) {
   const extension = new THREE.Group();
   g.add(extension);
   const time = { value: 0 };
-  const atlas = canvasTexture("feuillages",1024,1024,foliageAtlas,false);
+  const atlas = canvasTexture("feuillages",2048,2048,foliageAtlas,false);
   atlas.flipY = false; // même convention UV que le GLB
   const foliage = windMaterial(atlas,time);
   const grass = sp === "chien" ? windMaterial(floor.material.map,time,true) : null;
@@ -678,8 +671,8 @@ function landscape(g, sp) {
 function sunlight(c, w, h) {
   const r = w*.32;
   c.translate(w*.5, h*.07);
-  c.fillStyle = "#ffedac";
-  c.filter = "blur(5px)";
+  c.fillStyle = "#fff9f0";
+  c.filter = "blur(2px)";
   c.beginPath();
   c.moveTo(-r,0); c.lineTo(r,0); c.lineTo(r,h*.62);
   c.ellipse(0,h*.62,r,h*.23,0,0,Math.PI);
@@ -690,7 +683,7 @@ function sunlight(c, w, h) {
 }
 
 function dapple(c, w, h, rnd) {
-  c.filter = "blur(13px)";
+  c.filter = "blur(4px)";
   c.fillStyle = "#28454b";
   for (let i=0; i<190; i++) {
     const a = 2*Math.PI*rnd(), r = .19+.19*rnd();
@@ -833,7 +826,7 @@ export function createRoom(species) {
   BUILD[sp](g);
   landscape(g, sp);
   const shadows = decal(canvasTexture("leaves", 512, 512, dapple, false), 18, 14, 0, -.55, { opacity: .14 });
-  g.add(shadows);
+  if (sp !== "chat") g.add(shadows); // le parquet reste net sous la lumière des baies
   g.userData.room = sp;
   // Les matériaux appartiennent à cette pièce. Les textures, elles, sont en cache commun.
   const original = new Map();

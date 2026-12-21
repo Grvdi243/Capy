@@ -2,7 +2,7 @@
 //  L'animal de l'autre vient narguer pendant une leçon ratée (pur spectacle, rien côté serveur).
 //  Un petit cadre 3D transparent posé dans un coin de l'écran (src/components/Taunt.tsx) :
 //  il arrive en courant depuis le bord, se moque, puis repart.
-//  API : createTaunt(container, species) → { play(side), dispose }
+//  API : createTaunt(container, species, look) → { play(side), dispose }
 //  - side : -1 il arrive par la gauche, +1 par la droite (le bord de l'écran collé au cadre)
 //  Deux moqueries tirées au hasard : « laugh » (assis, il se tord de rire, bulle HA HA) et
 //  « wiggle » (il tourne le dos et remue le derrière en regardant par-dessus l'épaule).
@@ -22,7 +22,12 @@ const SPOT = 0.3;      // où il s'arrête, près du bord (|x|)
 const ease = k => 1 - (1 - k) ** 3;
 const smooth = k => k * k * (3 - 2 * k);
 
-export function createTaunt(container, species) {
+/**
+ * @param {HTMLElement} container
+ * @param {string} species
+ * @param {string | null} [look]
+ */
+export function createTaunt(container, species, look = null) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -42,9 +47,9 @@ export function createTaunt(container, species) {
   pet.visible = false;
   scene.add(pet);
   let rig = null, headY = HEIGHT, disposed = false;
-  placeModel(animalPath(species), { height: HEIGHT }).then(body => {
+  placeModel(animalPath(species, look), { height: HEIGHT }).then(body => {
     if (disposed) return;
-    rig = rigAnimal(body, species);
+    rig = rigAnimal(body, species, look);
     headY = body.userData.box.max.y;
     pet.add(body);
   });

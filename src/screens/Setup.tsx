@@ -1,12 +1,12 @@
 // Écrans de mise en place : profil manquant, choix de son animal, invitation (liaison, depuis l'accueil)
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Heart } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
-import type { Learning, Species } from '../lib/types'
-import { SPECIES } from '../../js/animals.js'
+import type { Animal, Learning, Species } from '../lib/types'
+import { COMPAGNONS, FAMILLES } from '../../js/compagnons.js'
 import { Button, Card, Field, Screen, Spacer, TopBar } from '../components/ui'
-import { PetStage } from '../components/PetStage'
+import { Sheet } from '../components/Sheet'
 import { LearningChoice } from './Auth'
 import { PageHead } from './Games'
 import s from './screens.module.css'
@@ -88,29 +88,69 @@ export function InviteScreen() {
   )
 }
 
-export function ChooseScreen() {
-  const { t, lang, route } = useApp()
+type Family = { fr: string; es: string; lieu: Species; looks: string[] }
+const ANIMALS = Object.entries(FAMILLES) as [Animal, Family][]
+const picture = (look: string) => `${import.meta.env.BASE_URL}models/compagnons/${look}.webp`
+
+// Les deux versions d'un animal, puis le bouton qui confirme
+function Versions({ animal, family, go }: { animal: Animal; family: Family; go: string }) {
+  const { t, lang, route, state } = useApp()
   const { busy, run } = useAction()
-  const [chosen, setChosen] = useState<Species>('capybara')
+  const [look, setLook] = useState<string | null>(null)
+  return (
+    <>
+      <h3 className={s.whichTitle}>{t.chooseWhich(family[lang])}</h3>
+      <div className={s.versions} role="radiogroup" aria-label={t.chooseWhich(family[lang])}>
+        {family.looks.map(id => {
+          const c = COMPAGNONS[id]
+          return (
+            <Button key={id} variant="secondary" className={s.animalCard} selected={id === look} role="radio" aria-checked={id === look} onClick={() => setLook(id)}>
+              <img src={picture(id)} alt="" width={320} height={320} />
+              <span>{c[lang]}</span>
+              <small>{c.sexe === 'f' ? t.female : t.male}</small>
+            </Button>
+          )
+        })}
+      </div>
+      <Button data-animal={animal} disabled={!look} loading={busy}
+        onClick={() => run(async () => route(await (state?.my_pet ? api.chooseLook(look!) : api.choosePet(family.lieu, look!))))}>
+        <Heart size={22} aria-hidden /> {go}
+      </Button>
+    </>
+  )
+}
+
+// Choisir son animal, puis l'une de ses deux versions dans une fiche. Un animal d'avant les compagnons
+// passe aussi par ici, une fois : il choisit parmi ceux de son lieu et garde tout le reste.
+export function ChooseScreen() {
+  const { t, lang, state } = useApp()
+  const old = state?.my_pet
+  const animals = old ? ANIMALS.filter(([, f]) => f.lieu === old.species) : ANIMALS
+  const [open, setOpen] = useState<Animal | null>(null)
+  const [shown, setShown] = useState<Animal>(animals[0][0]) // reste affiché pendant que la fiche se referme
+  const close = useCallback(() => setOpen(null), [])
+  const goText = (a: Animal) => (old ? t.newLookGo : t.adopt(a))
+  const [only, onlyFamily] = animals[0]
   return (
     <Screen>
       <TopBar />
-      <h2 className={s.title}>{t.chooseTitle}</h2>
-      <PetStage className={s.chooseStage} species={chosen} mood={{ hunger: 90, love: 90 }} />
-      <div className={s.species} role="radiogroup">
-        {(Object.entries(SPECIES) as [Species, { fr: string; es: string }][]).map(([key, sp]) => (
-          <Button
-            key={key} variant="secondary" className={s.speciesBtn} selected={key === chosen}
-            role="radio" aria-checked={key === chosen} onClick={() => setChosen(key)}
-          >
-            {sp[lang]}
-          </Button>
-        ))}
-      </div>
-      <p className={s.help}>{t.chooseHelp}</p>
-      <Button loading={busy} onClick={() => run(async () => route(await api.choosePet(chosen)))}>
-        <Heart size={22} aria-hidden /> {t.adopt(chosen)}
-      </Button>
+      <h2 className={s.title}>{old ? t.newLookTitle : t.chooseTitle}</h2>
+      <p className={s.help}>{old ? t.newLookHelp : t.chooseHelp}</p>
+      {animals.length === 1 ? <Versions animal={only} family={onlyFamily} go={goText(only)} /> : (
+        <div className={s.animals}>
+          {animals.map(([a, f]) => (
+            <Button key={a} variant="secondary" className={s.animalCard} aria-haspopup="dialog" onClick={() => { setShown(a); setOpen(a) }}>
+              <img src={picture(f.looks[0])} alt="" width={320} height={320} />
+              <span>{f[lang]}</span>
+            </Button>
+          ))}
+        </div>
+      )}
+      <Spacer />
+      <Sheet open={open !== null} onClose={close} label={t.chooseTitle}>
+        <Versions key={shown} animal={shown} family={FAMILLES[shown as keyof typeof FAMILLES] as Family} go={goText(shown)} />
+        <Button variant="ghost" onClick={close}>{t.back2animals}</Button>
+      </Sheet>
     </Screen>
   )
 }

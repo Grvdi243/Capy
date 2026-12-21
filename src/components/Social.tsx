@@ -9,6 +9,7 @@ import { motion } from 'motion/react'
 import { Bug, CloudRain, Footprints, Gift, Shield, ShieldCheck, ShieldOff, Siren, Sparkles } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api, MESS_COINS } from '../lib/supabase'
+import { animalOf } from '../lib/game'
 import type { GameState, Social, SocialNews } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { makeTiles } from '../../js/course.js'
@@ -147,7 +148,7 @@ export function NewsSheet({ open }: { open: boolean }) {
           return (
             <li key={`e${i}`} className={cx(s.newsItem, s.mess)}>
               <span className={s.newsIcon}><Icon size={20} strokeWidth={2.5} aria-hidden /></span>
-              {t.eventMissed(n.kind, t.myPet(myPet.species, myPet.name), n.penalty >= 25)}
+              {t.eventMissed(n.kind, t.myPet(animalOf(myPet), myPet.name), n.penalty >= 25)}
             </li>
           )
         })}

@@ -92,10 +92,12 @@ const scores = {
 };
 
 const audio = { play: playSfx, ready: sfxReady, prepare: prepareSfx };
-export function farceSounds(species, level, calm, volume = 1, player = audio) {
+// voix : le compagnon qui crie à la place de l'animal du lieu
+export function farceSounds(species, level, calm, volume = 1, player = audio, voix = species) {
   const cues = calm
     ? [cue(0, "hello_"+species, .5, species === "chat" && level === 2 ? mutedMeow : {})]
     : scores[species][level-1];
+  const voice = id => id.replace(/^(hello|stranger|pet)_\w+$/, "$1_"+voix);
   const playing = new Set();
   let last = 0, loop = null, prepared = false, reacted = false;
   function stop() {
@@ -111,7 +113,7 @@ export function farceSounds(species, level, calm, volume = 1, player = audio) {
       return;
     }
     if (!prepared) {
-      for (const id of new Set(cues.map(c => c.id))) player.prepare(id);
+      for (const id of new Set(cues.map(c => voice(c.id)))) player.prepare(id);
       prepared = true;
     }
     for (const sound of playing) if (sound.ended) playing.delete(sound);
@@ -126,7 +128,7 @@ export function farceSounds(species, level, calm, volume = 1, player = audio) {
         if (hit <= from || t-hit > .2) continue;
       }
       const pan = c.pan ?? (track ? track.x*.075 : 0);
-      const sound = player.play(c.id, {
+      const sound = player.play(voice(c.id), {
         volume: volume*c.volume, loop: c.loop, rate: c.rate, lowpass: c.lowpass, pan,
       });
       if (!sound) continue;

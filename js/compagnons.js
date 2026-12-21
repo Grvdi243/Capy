@@ -24,13 +24,20 @@ const NOMS = {
 
 // Correction de couleur (rouge, vert, bleu) pour retrouver celles des photos sous nos lumières
 const TEINTES = {
-  "chat-blanc": [.88, .89, .97], "chat-gris": [.86, .8, .92], "renard-roux": [1, .92, .82], "renard-vanille": [1.02, 1.04, 1.16],
-  "alpaga-beige": [.7, .69, .72], "alpaga-noir": [.22, .22, .25], "agneau-rose": [.72, .68, .74], "agneau-boucle": [.72, .72, .82],
-  "cygne": [.86, .86, .96], "caneton": [.85, .76, .76],
+  "chat-blanc": [.93, .93, .97], "chat-gris": [.92, .82, 1.02], "renard-roux": [1, .92, .78], "renard-vanille": [1.12, 1.16, 1.34],
+  "alpaga-beige": [.76, .73, .72], "alpaga-noir": [.22, .22, .25], "agneau-rose": [.76, .68, .74], "agneau-boucle": [.76, .74, .82],
+  "cygne": [.9, .89, .98], "caneton": [.92, .8, .76],
 };
+// Mèches épaisses et bien séparées (1 : pelage lisse)
+const MECHES = { "agneau-rose": 2.1, "agneau-boucle": 1.25 };
 
 // La première version est la femelle, la seconde le mâle
 export const COMPAGNONS = Object.fromEntries(Object.entries(FAMILLES).flatMap(([famille, f]) =>
-  f.looks.map((look, i) => [look, { look, famille, species: f.lieu, corps: f.corps, sexe: i ? "m" : "f", fr: NOMS[look][0], es: NOMS[look][1], tall: f.tall, teinte: TEINTES[look] }])));
+  f.looks.map((look, i) => [look, { look, famille, species: f.lieu, corps: f.corps, sexe: i ? "m" : "f", fr: NOMS[look][0], es: NOMS[look][1], tall: f.tall, teinte: TEINTES[look], meches: MECHES[look] ?? 1, fruits: f.lieu === "capybara" || ["alpaga", "agneau"].includes(famille) }])));
+
+/** L'animal d'une fiche du serveur, pour les textes et la voix : « renard », ou l'ancien animal du lieu. */
+export const animalDe = pet => COMPAGNONS[pet.look]?.famille ?? pet.species;
+/** Mange-t-il des fruits et légumes (ou des croquettes) ? */
+export const mangeFruits = (species, look) => COMPAGNONS[look]?.fruits ?? species === "capybara";
 
 export const tailleDe = look => COMPAGNONS[look]?.tall;

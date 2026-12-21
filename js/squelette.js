@@ -47,7 +47,7 @@ export function squelette(group, look) {
   const echelle = model.scale.y;                   // unités du modèle -> pièce
   const H = c.tall / echelle;                      // hauteur du modèle, dans ses unités
   matieres(peaux, c.teinte);
-  pelage(peaux.find(p => p.material.name === "Corps"), H);
+  pelage(peaux.find(p => p.material.name === "Corps"), H, c.meches);
   // Le chat a deux corps : assis (la sculpture d'origine, au repos) et debout (pour marcher et se coucher)
   const assis = peaux.filter(p => p.material.name === "Assis"), debout = peaux.filter(p => /^(Debout|Pelage)$/.test(p.material.name));
   let pose_assise = false, change = -1;

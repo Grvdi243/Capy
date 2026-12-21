@@ -6,7 +6,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import box, finish, mesh, oval
+from formes_blender import adoucir, box, finish, mesh, oval, penombre
 
 
 def rushes(x, y, height, bank=False):
@@ -33,13 +33,13 @@ def bank():
             y = -7.95 + .68*cos(j*2.7 + sign)
             size = .29 + .48*(.5+.5*sin(j*4+sign))
             oval(x,y,.015,size,.73*size,size*(.58+.22*cos(j)),
-                 ("c59a79","e9c29b","aa8c79","d7b597")[j%4])
+                 ("cfb7ac","e6d3c6","b9a7a3","dcc7ba")[j%4],18)
             rushes(x+.23,y-.27,.47+size*.83, True)
 
 
 def drape(x, sign):
     # Chaque pan se resserre autour d'une embrasse avant de s'évaser vers le sol.
-    cols, rows = 24, 12
+    cols, rows = 40, 16
     vertices, faces = [], []
     for i in range(rows+1):
         t = i/rows
@@ -47,24 +47,23 @@ def drape(x, sign):
         mid = x + sign*(1.39-.35*width)
         for j in range(cols+1):
             u = j/cols
-            a = tau*(u*4+.08*sin(t*5))
+            a = tau*(u*4+.05*sin(t*5)+.03*sin(9*u))
             vertices.append((mid + (u-.5)*width,
-                             -6.46 + .12*width*cos(a) + .038*sin(pi*u),
+                             -6.45 + .15*width*cos(a) + .038*sin(pi*u),
                              .07 + 4.31*t + .045*sin(a)*(1-t)**5))
             if i and j:
                 k = len(vertices)-1
                 faces.append((k-cols-2, k-cols-1, k, k-1))
-    mesh(vertices, faces, "ec9870" if sign == 1 else "ffa678")
-    box(x+sign*1.30,-6.41,1.88,.32,.16,.096,"eeb353")
-    oval(x+sign*1.18,-6.32,1.86,.079,.062,.079,"ffdb86")
+    mesh(vertices, faces, "efc4b8")
+    box(x+sign*1.30,-6.41,1.88,.3,.19,.085,"d9a197")
 
 
 def lounge():
-    box(0,-6.64,.065,18.4,.09,.13,"875437")
+    box(0,-6.64,.065,18.4,.09,.13,"c8a27e")
     for x in (-6.31, -2.12, 2.12, 6.31):
-        box(x,-6.5,4.4,3.8,.075,.075,"945035")
+        box(x,-6.5,4.4,3.8,.075,.075,"b08c6a")
         for sign in (-1, 1):
-            oval(x+sign*1.9,-6.5,4.4,.106,.08,.08,"dfa34f")
+            oval(x+sign*1.9,-6.5,4.4,.085,.08,.08,"c8a27e")
             drape(x,sign)
 
 
@@ -89,10 +88,11 @@ def build():
     for species, draw, offset in [("capybara",bank,-22), ("chat",lounge,0), ("chien",garden,22)]:
         draw()
         obj = finish("SM_Env_" + species, 0)
+        if species == 'capybara':
+            adoucir(obj, 0)
         if species == 'chat':
-            for face in obj.data.polygons:
-                if len(face.vertices) == 4:
-                    face.use_smooth = True
+            adoucir(obj, .02)
+            penombre(obj, .3, .45)
         collection = bpy.data.collections.new("COL_" + species)
         bpy.context.scene.collection.children.link(collection)
         collection.objects.link(obj)

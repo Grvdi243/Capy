@@ -42,7 +42,7 @@ function temporaryPoses() {
 }
 
 // Laisser la pièce intacte tant que les accessoires ne sont pas prêts.
-export function createBazar(scene, species, level, calm, load, foliage, contactShadow, volume = 1) {
+export function createBazar(scene, species, level, calm, load, foliage, contactShadow, volume = 1, voix = species) {
   const root = new THREE.Group();
   root.name = "Bazar";
   root.userData.scenery = true;
@@ -72,7 +72,7 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
     chat: [(prop, root) => chase(prop, root, "Robot"), pillows, (prop, root) => chase(prop, root, "Mouse")],
   };
   const play = builders[species][level - 1](prop, root);
-  const sounds = farceSounds(species, level, calm, volume);
+  const sounds = farceSounds(species, level, calm, volume, undefined, voix);
   const drops = new THREE.Group();
   root.add(drops);
   const sweat = alarm(drops);
