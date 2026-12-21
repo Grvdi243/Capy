@@ -26,6 +26,7 @@ drop function if exists public.get_capybara(), public.feed(int), public.pet(), p
   public._lessons_passed(uuid), public.buy_item(text), public.eat(), public.place_item(text, real, real, real),
   public._hunger_per_hour(), public._love_per_hour(), public._reward_cooldown(), public._duel_reward(uuid),
   public.name_pet(text), public._note_text(text), public._expire_pranks(uuid), public._social_json(uuid, uuid),
+  public._mess_price(int), public.prank_mess(int), public.repair_mess(text, uuid),
   public.prank_mess(), public.repair_mess(text), public.gift_food(), public.send_note(text, text),
   public.open_note(uuid), public.answer_note(uuid, text), public.mark_seen(),
   public._event_chance(), public._event_rand(uuid, date, text), public._event_slot(uuid, date, text),
@@ -1133,18 +1134,19 @@ end $$;
 revoke all on function public._pet_json(uuid) from public, anon, authenticated;
 
 -- ============================================================
---  Farces et gentillesses (identique à migrations/010_social.sql), depuis Espionner
+--  Farces et gentillesses (migrations 010 et 027), depuis Espionner
 --
 --  Le but reste d'apprendre : on agit, on se protège et on répare grâce aux leçons.
 --  - Jetons d'action : +1 par leçon réussie (8/10 ou plus, révisions comprises), au plus 1 par
 --    leçon toutes les 12 h (sinon refaire 3 fois la leçon 1 remplirait la réserve), réserve de 3.
---    Une farce coûte 1 jeton, même si elle est bloquée.
+--    Les jetons ne sont plus dépensés pour les farces.
 --  - Bouclier : une leçon réussie (qui a rapporté un jeton) dans les dernières 24 h protège de la
 --    prochaine farce ; consommé quand il en bloque une, et l'auteur le voit.
---  - « Mettre le bazar » : une déco de l'autre renversée + de la boue. Tant que c'est là, ses
+--  - « Mettre le bazar » coûte 15, 25 ou 35 pièces selon le niveau, même si le bouclier bloque.
+--    Une déco de l'autre est renversée si possible. Tant que c'est le bazar, ses
 --    caresses donnent moitié moins d'amour (il boude). Au plus un bazar ouvert par personne
 --    (index unique partiel) ; il disparaît tout seul après 48 h (règlement paresseux, sans cron).
---    Réparé par un mini-quiz (validé côté client, comme le duel) ou 15 pièces.
+--    Réparé par un mini-quiz (validé côté client, comme le duel) ou au même prix que le lancement.
 --  - « Offrir à manger » : 10 pièces du donneur → 1 portion chez l'autre (réserve plafonnée), 3 par jour.
 --  - « Mot doux » : une phrase dans la langue que l'autre apprend + son sens. L'autre la traduit,
 --    puis découvre le sens voulu (caché jusque-là) ; 5 pièces pour l'effort, juste ou pas, une
@@ -1170,7 +1172,8 @@ create table if not exists public.pranks (
   from_id     uuid not null references public.profiles (user_id) on delete cascade,
   to_id       uuid not null references public.profiles (user_id) on delete cascade,
   kind        text not null check (kind in ('mess')),
-  item        text,                       -- la déco renversée (null : il n'en a pas, seulement la boue)
+  item        text,                       -- la déco renversée, si disponible
+  level       integer not null default 1 check (level between 1 and 3),
   created_at  timestamptz not null default now(),
   resolved_at timestamptz,
   resolution  text check (resolution in ('shield', 'quiz', 'coins', 'expired')),
@@ -1280,49 +1283,56 @@ begin
 end $$;
 
 -- ---------- Farce : mettre le bazar ----------
-create or replace function public.prank_mess() returns json
+-- Tarif commun au lancement, au rangement et aux deux vues du lieu.
+create or replace function public._mess_price(p_level integer) returns integer
+language sql immutable strict set search_path = public as $$
+  select case p_level when 1 then 15 when 2 then 25 when 3 then 35 end;
+$$;
+
+create or replace function public.prank_mess(p_level integer) returns json
 language plpgsql volatile security definer set search_path = public as $$
-declare me public.profiles; partner public.profiles; deco text;
+declare me public.profiles; partner public.profiles; deco text; price int := public._mess_price(p_level);
 begin
+  if price is null then raise exception 'niveau invalide'; end if;
   select * into me from public.profiles where user_id = auth.uid() for update;
   partner := public._partner_of(me);
-  if me.action_tokens < 1 then raise exception 'pas de jeton : réussis une leçon'; end if;
   perform public._expire_pranks(me.pair_id);
   if exists (select 1 from public.pranks where to_id = partner.user_id and resolved_at is null) then
     raise exception 'c''est déjà le bazar chez l''autre';
   end if;
-  update public.profiles set action_tokens = action_tokens - 1 where user_id = me.user_id;
+  update public.profiles set coins = coins - price where user_id = me.user_id and coins >= price;
+  if not found then raise exception 'pas assez de pièces'; end if;
   if partner.shield_at > now() - interval '24 hours' then
-    -- Bloqué : le bouclier tombe, le jeton est perdu, les deux le voient
+    -- Le bouclier absorbe la farce, le lancement reste payé.
     update public.profiles set shield_at = null where user_id = partner.user_id;
-    insert into public.pranks (pair_id, from_id, to_id, kind, resolved_at, resolution, seen_from)
-    values (me.pair_id, me.user_id, partner.user_id, 'mess', now(), 'shield', true);
+    insert into public.pranks (pair_id, from_id, to_id, kind, level, resolved_at, resolution, seen_from)
+    values (me.pair_id, me.user_id, partner.user_id, 'mess', p_level, now(), 'shield', true);
   else
     select i.item_id into deco
       from public.inventory i join public.shop_items s on s.id = i.item_id
      where i.user_id = partner.user_id and i.qty > 0 and s.kind = 'decor'
      order by random() limit 1;
-    insert into public.pranks (pair_id, from_id, to_id, kind, item)
-    values (me.pair_id, me.user_id, partner.user_id, 'mess', deco);
+    insert into public.pranks (pair_id, from_id, to_id, kind, level, item)
+    values (me.pair_id, me.user_id, partner.user_id, 'mess', p_level, deco);
   end if;
   return public.get_state();
 end $$;
 
--- Réparer le bazar chez soi : 'quiz' (mini-quiz réussi, gratuit) ou 'coins' (15 pièces)
-create or replace function public.repair_mess(p_how text) returns json
+-- La confirmation ou le quiz ne valent que pour la farce affichée.
+create or replace function public.repair_mess(p_how text, p_id uuid) returns json
 language plpgsql volatile security definer set search_path = public as $$
-declare me public.profiles; pr public.pranks; k int;
+declare me public.profiles; pr public.pranks; price int;
 begin
-  if p_how not in ('quiz', 'coins') then raise exception 'réparation inconnue'; end if;
+  if p_how is null or p_how not in ('quiz', 'coins') then raise exception 'réparation inconnue'; end if;
   select * into me from public.profiles where user_id = auth.uid() for update;
   if not found or me.pair_id is null then raise exception 'pas encore de paire'; end if;
   perform public._expire_pranks(me.pair_id);
-  select * into pr from public.pranks where to_id = me.user_id and resolved_at is null for update;
+  select * into pr from public.pranks where id = p_id and to_id = me.user_id and resolved_at is null for update;
   if not found then raise exception 'rien à réparer'; end if;
   if p_how = 'coins' then
-    update public.profiles set coins = coins - 15 where user_id = me.user_id and coins >= 15;
-    get diagnostics k = row_count;
-    if k <> 1 then raise exception 'pas assez de pièces'; end if;
+    price := public._mess_price(pr.level);
+    update public.profiles set coins = coins - price where user_id = me.user_id and coins >= price;
+    if not found then raise exception 'pas assez de pièces'; end if;
   end if;
   update public.pranks set resolved_at = now(), resolution = p_how, seen_to = true where id = pr.id;
   return public.get_state();
@@ -1433,9 +1443,11 @@ language sql stable security definer set search_path = public as $$
     'shield', coalesce(me.shield_at > now() - interval '24 hours', false),
     -- Le bazar chez moi, et chez l'autre (vu en espionnant : « déjà en désordre »)
     'mess', (select json_build_object('id', id, 'item', item, 'created_at', created_at,
+                                      'level', level, 'price', public._mess_price(level),
                                       'expires_at', created_at + interval '48 hours')
                from public.pranks where to_id = p_me and resolved_at is null),
-    'partner_mess', (select json_build_object('id', id, 'item', item, 'created_at', created_at)
+    'partner_mess', (select json_build_object('id', id, 'item', item, 'created_at', created_at,
+                                              'level', level, 'price', public._mess_price(level))
                        from public.pranks where to_id = p_partner and resolved_at is null),
     -- Pas encore vu : farces subies (ou bloquées), fin de mes farces, cadeaux reçus
     'news', (
@@ -1528,15 +1540,15 @@ begin
 end $$;
 
 -- ---------- Droits ----------
-revoke all on function public.prank_mess(), public.repair_mess(text), public.gift_food(),
+revoke all on function public.prank_mess(integer), public.repair_mess(text, uuid), public.gift_food(),
   public.send_note(text, text), public.open_note(uuid), public.answer_note(uuid, text), public.mark_seen()
   from public, anon;
-grant execute on function public.prank_mess(), public.repair_mess(text), public.gift_food(),
+grant execute on function public.prank_mess(integer), public.repair_mess(text, uuid), public.gift_food(),
   public.send_note(text, text), public.open_note(uuid), public.answer_note(uuid, text), public.mark_seen()
   to authenticated;
 -- Fonctions internes : appelées seulement par les RPC (Supabase accorde EXECUTE par défaut)
 revoke all on function public._note_text(text), public._expire_pranks(uuid), public._partner_of(public.profiles),
-  public._social_json(uuid, uuid) from public, anon, authenticated;
+  public._mess_price(integer), public._social_json(uuid, uuid) from public, anon, authenticated;
 
 -- ============================================================
 --  Notifications (identique à migrations/012_push.sql) (Web Push), étape 1 : l'abonnement de chaque appareil.
