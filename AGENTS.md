@@ -2,34 +2,15 @@
 
 Lire CLAUDE.md pour le parcours et les contraintes produit. Capy est une application d’apprentissage des langues ouverte à toutes les combinaisons linguistiques. Les langues de test ne définissent ni son identité visuelle ni la géographie du village. Dans le parcours envisagé, chaque leçon correspond à un bâtiment à débloquer avec son animal. Conserver le grain, les contours encre, les ombres décalées et les trois thèmes. Aucun emoji dans l’interface.
 
-Les couleurs de l’interface sont dans src/styles/global.css. Les palmes et le vol d’oiseaux sont des masques SVG dans src/styles. Les textures des lieux combinent les peintures WebP de public/lieux/ et le dessin sur canvas dans js/rooms.js. Préserver la graine et le nombre de tirages aléatoires lors des retouches.
+Les couleurs de l’interface sont dans src/styles/global.css. Les palmes et le vol d’oiseaux sont des masques SVG dans src/styles. Les textures des lieux sont dessinées dans js/rooms.js. Préserver la graine et le nombre de tirages aléatoires lors des retouches.
 
 La connexion passe en deux colonnes à partir de 860 × 540 px. Vérifier aussi 320 × 664 px, le français et l’espagnol. Les décors ne doivent intercepter aucun geste. Respecter prefers-reduced-motion pour les animations CSS.
 
 Les trois animaux utilisent le squelette procédural de js/rig.js. js/animals.js pilote la démarche, la respiration, les sauts et la lumière. Les décors animés passent par userData.tick dans js/rooms.js, désactivé en mouvement réduit. Utiliser scenery pour exclure les objets décoratifs des interactions. Vérifier les trois lieux sur /Capy/design/apercu-lieux.html avec le serveur Vite.
 
-## Lieux de vie et boutique
-
-Avec Blender 4.5, lancer depuis la racine `blender -b --factory-startup --python-exit-code 1 -P tools/lieux_blender.py` pour régénérer design/lieux.blend et les trois GLB de public/models/lieux/ (rochers de la lagune, rideaux du salon, bord de la prairie). Remplacer `lieux` dans le nom du script par le nom de la source souhaitée. Chaque script réécrit le .blend correspondant dans design/ et ses exports, retouches manuelles comprises.
-
-- `sols` produit les modules en relief dans public/models/sols/.
-- `paysages` produit les reliefs extérieurs dans public/models/paysages/. Le salon donne sur la prairie.
-- `salon` produit chat.glb et charpente.glb dans public/models/paysages/. La charpente se masque en mode Aménager.
-- `objets` produit les dix articles de la migration 026 dans public/models/deco/ et leurs vignettes dans public/shop/.
-
-Les paysages de la lagune et de la prairie utilisent les quatre cases de la texture de feuillage dessinée dans js/vegetation.js. Garder les UV de `spray` dans tools/paysages_blender.py synchronisés avec cette texture. La coordonnée u = 0 réserve les troncs et le relief fixes. Le vent anime les feuilles et les brins d’herbe avec une horloge par lieu. Partager les textures et les géométries, libérer les matériaux de vent avec la pièce. Les hirondelles de js/oiseaux.js et les papillons volent le jour.
-
-Les formes de base de tools/formes_blender.py servent aussi au village. Charger chaque volume fixe avec cloneModel, sans recentrage, avec un seul maillage à couleurs de sommets. Le plan de contact reste à y = 0 pendant le chargement et en cas d’échec. Garder les reliefs hors des collisions et le tapis sous les ombres des pattes (tests/lieux.test.mjs).
-
-La zone DECOR_AREA de js/catalog.js et la fonction SQL place_item doivent rester synchronisées (x de −8 à 8, z de −6 à 4,5). Le client tient aussi compte de l’empreinte après rotation. Les objets `floor` acceptent les meubles et ne bloquent pas les déplacements. Si la farce Bazar en désigne un, le premier meuble de l’inventaire tombe, sinon seule la boue apparaît.
-
-Vérifier `/Capy/design/apercu-lieux.html?visite=1` avec Vite pour comparer les trois lieux avant et après les achats et tester Aménager sans compte. Exécuter aussi `node tools/sql_deco_lieux_test.mjs` avec @electric-sql/pglite installé localement. La migration additive 026_deco_lieux.sql est indépendante du chantier santé 024–025. Ne jamais lancer schema.sql sur une base existante.
-
 L’éclairage suit isNight (22 h à 7 h locales) et se recale en cours de session. Dans l’aperçu des lieux, ajouter ?nuit=1 ou ?nuit=0 pour comparer les ambiances. La teinte nocturne ne doit pas modifier les textures partagées. Le point de prise des jouets est exprimé dans le repère de la tête.
 
 Les scènes signalent dans userData.interest une position visible ou null (poisson, plume, papillon ou luciole). Le regard peut la suivre au repos, sans modifier la trajectoire, interrompre une caresse ni distraire l’animal pendant une urgence. Les nouveaux mouvements de décor et le suivi sont suspendus en mouvement réduit.
-
-Tester les promenades, le rappel et le lancer des trois balles sans compte sur `/Capy/design/apercu-lieux.html?visite=1&balade=1`. Ajouter `&achats=1` pour contrôler les détours. En jeu, la promenade est spontanée. `planExcursion` dans js/behavior.js vise la rive (z = −5,4), les fenêtres (−5,1) ou le sentier (−7,5). `onAway` sépare l’activité de promenade (`away`) de l’affichage du bouton Appeler (`canCall`). Après le rendu, `petInFrame` teste le volume du modèle dans le champ de la caméra. Le bouton apparaît seulement hors champ. Tant que l’animal est visible en promenade, le toucher le rappelle. Vérifier aussi un panoramique et un zoom. La caméra reste en retrait pendant la promenade et le lancer. Garder la même limite de fond en main et en vol (`throwLimit` dans js/animals.js). Le mouvement réduit désactive les excursions et le léger déplacement de caméra.
 
 Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels pour une vérification visuelle.
 

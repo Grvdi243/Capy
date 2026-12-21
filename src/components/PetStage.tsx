@@ -16,8 +16,6 @@ export interface PetStageHandle {
   // Aménager : onSelect(objet choisi ou null), onMove(objet posé à sa nouvelle place)
   setEditing: (on: boolean, cb?: { onSelect: (id: string | null) => void; onMove: (id: string, x: number, z: number, rot: number) => void } | null) => void
   rotate: () => void
-  refuse: () => void // malade, on lui propose à manger : il détourne la tête
-  showCure: () => void // l'outil du soin saute sur place, pour se montrer
 }
 export type DecorPlacement = { id: string; x: number | null; z: number | null; rot: number | null }
 const NO_DECOR: DecorPlacement[] = []
@@ -32,29 +30,25 @@ interface Props {
   toys?: string[] // jouets possédés, posés autour de l'animal (noms de modèles, js/catalog.js ownedToys)
   decor?: DecorPlacement[] // déco possédée et sa place (js/catalog.js decorLayout)
   zoom?: number // > 1 : la caméra s'approche (vue agrandie)
-  roam?: boolean // son animal peut s'éloigner, onAway indique quand le rappeler
-  onAway?: (state: { away: boolean, canCall: boolean }) => void
+  roam?: boolean // il peut sortir du cadre (son propre animal) ; onAway prévient quand il est parti / revenu
+  onAway?: (away: boolean) => void
   mess?: { item: string | null } | null // le bazar (farce de l'autre) : boue + cette déco renversée
   stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
   memory?: string // clé de sa mémoire : d'un cadre à l'autre (agrandi, réduit…), il reprend ce qu'il faisait
   urgency?: string | null // urgence en cours (migration 013) : « rain » = averse ; null sinon
   onUrgencyDone?: () => void // le geste de l'urgence est fait (ex. abrité sous le palmier)
-  illness?: string | null // maladie en cours (migration 024) : « fever »… ; null sinon
-  convalescent?: boolean // soigné il y a moins de 20 min : les signes restent, il se comporte normalement
-  onCure?: () => void // son animal : l'outil du soin est proposé ; posé sur lui → onCure (sinon, pas d'outil)
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, className, children, ref }: Props) {
+export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
   const awayRef = useRef(onAway)
   const doneRef = useRef(onUrgencyDone)
-  const cureRef = useRef(onCure)
-  useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway; doneRef.current = onUrgencyDone; cureRef.current = onCure }, [onStroke, onAway, onUrgencyDone, onCure])
+  useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway; doneRef.current = onUrgencyDone }, [onStroke, onAway, onUrgencyDone])
 
   // Création / libération de la scène (une seule par cadre)
   useEffect(() => {
@@ -67,7 +61,7 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
       roam,
       stranger,
       memory,
-      onAway: state => awayRef.current?.(state),
+      onAway: (away: boolean) => awayRef.current?.(away),
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,
     })
     animal.current = a
@@ -80,8 +74,6 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
     call: () => animal.current?.call(),
     setEditing: (on, cb) => animal.current?.setEditing(on, cb ?? null),
     rotate: () => animal.current?.rotateSelected(),
-    refuse: () => animal.current?.refuse(),
-    showCure: () => animal.current?.showCure(),
   }), [])
 
   useEffect(() => { animal.current?.setSpecies(species) }, [species])
@@ -95,10 +87,6 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
   useEffect(() => { animal.current?.setMess(messItem === null ? null : { item: messItem || null }) }, [messItem])
   useEffect(() => { animal.current?.setPaused(Boolean(paused)) }, [paused])
   useEffect(() => { animal.current?.setUrgency(urgency, { onDone: () => doneRef.current?.() }) }, [urgency])
-  const canCure = Boolean(onCure)
-  useEffect(() => {
-    animal.current?.setIllness(illness, { convalescent, onCure: canCure ? () => cureRef.current?.() : undefined })
-  }, [illness, convalescent, canCure])
 
   return (
     <div ref={box} className={`${s.stage} ${className ?? ''}`}>

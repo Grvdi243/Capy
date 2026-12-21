@@ -10,14 +10,7 @@ export interface Pet {
   love: number
   xp: number
   sick: boolean
-  health?: number // 0 à 100 (absent avant la migration 024 : lire `?? 100`)
-  illness?: Illness | null
-  healed?: Healed | null
 }
-
-export type IllnessKind = 'fever' | 'paw' | 'cold' | 'sting' | 'plant' | 'hairball' | 'swallowed' | 'thorn' | 'river_water' | 'sunburn'
-export interface Illness { id: string; kind: IllnessKind; cause: 'neglect' | 'urgency' | 'random'; started_at: string }
-export interface Healed { kind: IllnessKind; cured_at: string; reward: number }
 
 export interface GameEvent {
   name: string
@@ -47,7 +40,7 @@ export interface Duel {
 // Un objet de la boutique (prix et déblocage décidés par le serveur ; noms dans js/catalog.js)
 export interface ShopItem {
   id: string
-  kind: 'food' | 'care' | 'toy' | 'decor'
+  kind: 'food' | 'toy' | 'decor'
   price: number
   need_lessons: number
   max_qty: number

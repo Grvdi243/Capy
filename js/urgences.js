@@ -49,7 +49,7 @@ export function createRain(scene, camera) {
   // ---------- Voile devant la caméra : le jour baisse ----------
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(4, 4),
     new THREE.MeshBasicMaterial({ color: VEIL, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
-  veil.position.z = -(camera.near + 0.1);
+  veil.position.z = -0.3;
   veil.renderOrder = 999;
   camera.add(veil);
   if (!camera.parent) scene.add(camera); // la caméra doit être dans la scène pour dessiner son voile

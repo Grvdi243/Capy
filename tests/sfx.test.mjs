@@ -35,8 +35,3 @@ test("gains et variations plausibles", () => {
     assert.ok(!s.vary || (s.vary > 0 && s.vary < 0.3), id);
   }
 });
-
-test("les sons de la maladie : gémissement de chaque espèce et guérison", () => {
-  for (const sp of ["capybara", "chat", "chien"]) assert.ok(SOUNDS[`whimper_${sp}`] && PROMPTS[`whimper_${sp}`], `whimper_${sp}`);
-  assert.ok(SOUNDS.heal && PROMPTS.heal, "heal");
-});

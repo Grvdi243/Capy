@@ -112,7 +112,7 @@ function speak(learning: string, it: TileItem) {
 export function QuizScreen({ review = false, reviewOf }: { review?: boolean; reviewOf?: string }) {
   const { t, state, passed, setView, setProgress, route, fail } = useApp()
   const { learning, course, lesson } = useLesson()
-  const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet?.species // son animal vient narguer quand on se trompe (pas s'il est malade)
+  const rival = state?.partner_pet?.species // son animal vient narguer quand on se trompe
   // Révision : les leçons réussies (ou celle choisie), les phrases ratées ou pas vues depuis longtemps d'abord
   const scope = useMemo(() => (reviewOf && passed.has(reviewOf) ? new Set([reviewOf]) : passed), []) // eslint-disable-line react-hooks/exhaustive-deps
   const pool = useMemo(() => (review ? reviewPool(course, scope) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps

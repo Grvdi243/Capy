@@ -35,7 +35,7 @@ function Screens() {
         {home && linked && view?.kind === 'spy' && <SpyScreen key="spy" />}
         {home && view?.kind === 'pet' && <PetScreen key="pet" />}
         {home && view?.kind === 'invite' && <InviteScreen key="invite" />}
-        {home && view?.kind === 'shop' && <ShopScreen key="shop" start={view.tab} />}
+        {home && view?.kind === 'shop' && <ShopScreen key="shop" />}
         {home && linked && view?.kind === 'duel' && <DuelScreen key={`duel-${view.duel.id}`} duel={view.duel} />}
       </AnimatePresence>
       <AnimatePresence>{toastMsg && <Toast key="toast" message={toastMsg} />}</AnimatePresence>

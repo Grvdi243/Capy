@@ -57,10 +57,9 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - Étapes : 1. nourriture achetée → 2. boutique et inventaire → 3. lieux vides, meubles 3D à l'échelle, arrivée en cadeau → 4. déplacement à la Sims → 5. objets rares par exploits.
 - ✅ **Étapes 1 et 2 livrées** (`migrations/004_shop.sql`) : croquettes achetées, bouton Nourrir dans l'animal agrandi, boutique (croquettes + les 4 jouets 3D existants, ouverts par leçons réussies, un rare à 300). Les lieux de vie restent les dioramas meublés jusqu'à l'étape 3.
 - ✅ Étape 3 livrée autrement : lieux de vie construits en code (grands, qui remplissent le cadre) et 24 objets de déco 3D (8 par espèce) dans la boutique (`migrations/005_deco.sql`), posés à une place fixe ; l'animal dort dans son couchage et mange à sa gamelle.
-- ✅ En plus : squelette en code (assis, couché, dort), promenades au fond du décor, rappel au toucher et bouton Appeler hors champ, lancer de jouet rapporté.
+- ✅ En plus : squelette en code (assis, couché, dort), sorties hors du cadre avec bouton Appeler, lancer de jouet rapporté.
 - ✅ Étape 4 livrée : déplacer sa déco (bouton Aménager, glisser, tourner), places enregistrées (`006_layout.sql`). Repas réaliste (gamelle ou portion par terre, fruits et légumes pour le capybara).
-- **En local, migration 026 à déployer** — La lagune, le salon et la prairie ont des sols en relief et des paysages Blender. Dix nouveaux objets, dont le tapis tissé, portent la boutique à 34 décorations. La zone aménageable s’agrandit et la caméra passe en vue plongeante pour déplacer les meubles.
-- Prochaine étape — L’animation d’arrivée en cadeau et les objets rares par exploits (étape 5).
+- Prochaine : l'animation d'arrivée en cadeau, un tapis dessiné en code, les objets rares par exploits (étape 5).
 - Idées d'origine ci-dessous (l'offre de cadeau à l'autre est reportée) :
 - Les pièces 🪙 gagnées au quiz (2 par bonne réponse, plafond 100/jour) servent à acheter des objets.
 - **D'abord pour son propre animal** : nourriture, accessoires, et plus tard son évolution.
@@ -87,13 +86,9 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - **À rediscuter** : des voix dans le duel, aujourd'hui volontairement absentes (deux téléphones côte à côte, un point par seconde). Le duel a désormais des bruitages courts (`js/sfx.js`).
 - **Option** : la voix de Glady sur les mots lingala, enregistrée avec MediaRecorder et stockée dans un bucket Supabase privé.
 
-## 4. 🤒 Santé, maladies et soins (conçu le 21/12/2026)
-Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
-- **Étape 1 en ligne (21/12/2026)** (socle + fièvre) : jauge Santé, fièvre par négligence, animal malade (repas refusé, caresses sans effet), trousse de soins (15 pièces) posée d'un geste, surprise en pièces à la guérison, notification (`migrations/024_sante.sql`, puis `025_maladie_fievre.sql` une fois l'app en ligne).
-- Étape 2, à venir : séquelles des urgences ratées (patte, rhume, piqûres).
-- Étape 3, à venir : maladies au hasard.
-- Étape 4, à venir : offrir un soin depuis Espionner, la maladie dans « Pendant ton absence », objet rare en surprise.
-- **Avant une sortie publique** : un mode vacances (sinon une absence rend l'animal malade).
+## 4. 🤒 État malade visible
+- Déjà calculé côté serveur (ventre ou amour < 20 depuis plus de 6 h).
+- À ajouter : un rendu 3D malade (teinte, thermomètre, animation plus lente).
 
 ## 5. 💀 Barre de vie et mort
 - Une barre de vie qui baisse si l'animal est négligé trop longtemps.

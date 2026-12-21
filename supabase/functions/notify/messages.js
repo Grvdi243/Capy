@@ -25,14 +25,6 @@ export const TEXTS = {
     fr: { title: "{pet}", body: ["Je ne me sens pas bien du tout… viens vite.", "Je suis malade. J'ai besoin de toi."] },
     es: { title: "{pet}", body: ["No me siento nada bien… ven rápido.", "Estoy enfermo. Te necesito."] },
   },
-  sick_fever: {
-    fr: { title: "{pet}", body: ["J'ai de la fièvre… j'ai trop chaud et je n'ai plus faim. Tu viens me soigner ?",
-                                 "Je suis tout chaud et tout mou. Je crois que j'ai de la fièvre.",
-                                 "J'ai de la fièvre. Je reste couché en t'attendant."] },
-    es: { title: "{pet}", body: ["Tengo fiebre… tengo mucho calor y ya no tengo hambre. ¿Vienes a curarme?",
-                                 "Estoy calientito y sin fuerzas. Creo que tengo fiebre.",
-                                 "Tengo fiebre. Me quedo acostado esperándote."] },
-  },
   urgent: {
     fr: { title: "{pet}", body: ["Au secours, viens vite !"] },
     es: { title: "{pet}", body: ["¡Socorro, ven rápido!"] },
@@ -84,12 +76,9 @@ const TAGS = { hungry: "pet", lonely: "pet", sick: "pet", urgent: "urgent", note
                partner_lesson: "lesson", lesson: "lesson" };
 
 // Le message d'une sorte, dans la langue voulue (français par défaut).
-// vars : { pet, species, partner, event, illness } ; rnd : tirage (pour les tests)
-// Urgence et maladie : la phrase de leur sorte (urgent_rain, sick_fever…) si elle existe, la générale sinon.
+// vars : { pet, species, partner, event } ; rnd : tirage (pour les tests)
 export function messageFor(kind, lang, vars = {}, rnd = Math.random) {
-  const k = (kind === "urgent" && TEXTS[`urgent_${vars.event}`])
-         || (kind === "sick" && TEXTS[`sick_${vars.illness}`])
-         || TEXTS[kind];
+  const k = (kind === "urgent" && TEXTS[`urgent_${vars.event}`]) || TEXTS[kind];
   if (!k) throw new Error(`sorte inconnue : ${kind}`);
   const l = k[lang] ? lang : "fr";
   const m = k[l];

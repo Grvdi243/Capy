@@ -5,8 +5,7 @@
 // ============================================================
 
 export const GRAVITY = 9.8;
-export const THROW_BOUNDS = { maxX: 9, maxZ: 8 }; // mêmes limites en main et en vol
-const MAX_SPEED = 8;    // un geste franc atteint le sentier depuis le premier plan
+const MAX_SPEED = 7;    // un lancer trop fort part quand même, mais pas à l'autre bout du monde
 const LIFT = 2.4;       // le jouet monte un peu avant de retomber
 
 /**
@@ -27,7 +26,7 @@ export function throwVelocity(samples) {
  * Un pas de vol. Modifie b ({ x, y, z, vx, vy, vz, spin }) et renvoie true quand le jouet est arrêté.
  * floor : hauteur du sol ; minZ : devant le mur du fond (ou la rivière) ; maxX / maxZ : bords de la pièce.
  */
-export function stepThrown(b, dt, { floor = 0, minZ = -2, maxX = THROW_BOUNDS.maxX, maxZ = THROW_BOUNDS.maxZ } = {}) {
+export function stepThrown(b, dt, { floor = 0, minZ = -2, maxX = 9, maxZ = 8 } = {}) {
   b.vy -= GRAVITY * dt;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
   b.spin += Math.hypot(b.vx, b.vz) * dt * 3;
@@ -37,7 +36,7 @@ export function stepThrown(b, dt, { floor = 0, minZ = -2, maxX = THROW_BOUNDS.ma
     else b.vy = 0;
   }
   if (b.y === floor && b.vy === 0) { const k = Math.max(0, 1 - 2.2 * dt); b.vx *= k; b.vz *= k; }
-  if (b.z < minZ) { b.z = minZ; b.vz = Math.abs(b.vz) * 0.06; } // rebond amorti au fond
+  if (b.z < minZ) { b.z = minZ; b.vz = Math.abs(b.vz) * 0.5; }   // rebondit sur le fond
   if (b.z > maxZ) { b.z = maxZ; b.vz = -Math.abs(b.vz) * 0.5; }
   if (Math.abs(b.x) > maxX) { b.x = Math.sign(b.x) * maxX; b.vx = -b.vx * 0.5; }
   return b.y === floor && b.vy === 0 && Math.hypot(b.vx, b.vz) < 0.05;

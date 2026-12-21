@@ -2,21 +2,16 @@
 // (get_state → shop) ; noms et images de js/catalog.js. On y arrive depuis l'animal agrandi.
 import { useState } from 'react'
 import { Check, Lock, Sparkles } from 'lucide-react'
-import { useApp, type ShopTab } from '../app/context'
+import { useApp } from '../app/context'
 import { api } from '../lib/supabase'
 import type { ShopItem } from '../lib/types'
-import { CURE_KIT, itemImage, itemName, shopStatus } from '../../js/catalog.js'
+import { itemImage, itemName, shopStatus } from '../../js/catalog.js'
 import { playSfx } from '../../js/sfx.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
 import { PageHead } from './Games'
 import s from './Shop.module.css'
 
 const RARE_PRICE = 300
-
-// En dev, ?maladie=… : la trousse se voit dans la boutique même si la base n'a pas encore la migration 024
-// (la vraie ligne, dès qu'elle existe, la remplace ; l'acheter avant échoue, sans rien débiter)
-const DEV_KIT: ShopItem | null = import.meta.env.DEV && new URLSearchParams(location.search).has('maladie')
-  ? { id: CURE_KIT, kind: 'care', price: 15, need_lessons: 0, max_qty: 3 } : null
 
 // Une gamelle de croquettes, dessinée (pas d'emoji)
 function KibbleIcon() {
@@ -73,17 +68,17 @@ function BuyButton({ item, name, short }: { item: ShopItem; name: string; short?
   )
 }
 
-export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
+type Tab = 'food' | 'toy' | 'decor'
+
+export function ShopScreen() {
   const { t, lang, state, setView } = useApp()
-  const [tab, setTab] = useState<ShopTab>(start)
+  const [tab, setTab] = useState<Tab>('food')
   const st = state!
-  const all = st.shop ?? []
-  const items = (DEV_KIT && !all.some(i => i.id === CURE_KIT) ? [...all, DEV_KIT] : all).filter(i => i.kind === tab)
-  const rows = tab === 'food' || tab === 'care' // une ligne par objet, avec la réserve ; sinon une grille
+  const items = (st.shop ?? []).filter(i => i.kind === tab)
   const species = st.my_pet?.species ?? 'chat'
   const nameOf = (id: string) => itemName(id, species, lang)
   const qtyOf = (id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
-  const tabs: [ShopTab, string][] = [['food', t.shopFood], ['toy', t.shopToys], ['decor', t.shopDecor], ['care', t.shopCare]]
+  const tabs: [Tab, string][] = [['food', t.shopFood], ['toy', t.shopToys], ['decor', t.shopDecor]]
 
   return (
     <Screen>
@@ -96,25 +91,20 @@ export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
           </button>
         ))}
       </div>
-      {!rows && <p className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</p>}
+      {tab !== 'food' && <p className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</p>}
 
-      {tab === 'care' && items.length === 0 && <p className={s.lessons}>{t.shopCareEmpty}</p>}
-      {rows && items.map(item => (
+      {tab === 'food' && items.map(item => (
         <div key={item.id} className={cx(s.card, s.foodCard)}>
-          <span className={s.foodIcon}>
-            {item.kind === 'care'
-              ? <img src={`${import.meta.env.BASE_URL}${itemImage(item.id)}`} alt="" width={56} height={56} />
-              : species === 'capybara' ? <FruitIcon /> : <KibbleIcon />}
-          </span>
+          <span className={s.foodIcon}>{species === 'capybara' ? <FruitIcon /> : <KibbleIcon />}</span>
           <span className={s.body}>
             <span className={s.name}>{nameOf(item.id)}</span>
-            <span className={s.sub}>{item.kind === 'care' ? t.kitSub : t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
+            <span className={s.sub}>{t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
           </span>
           <BuyButton item={item} name={nameOf(item.id)} />
         </div>
       ))}
 
-      {!rows && (
+      {tab !== 'food' && (
         <div className={cx(s.grid, tab === 'decor' && s.grid3)}>
           {items.map(item => {
             const img = itemImage(item.id)

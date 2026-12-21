@@ -40,7 +40,6 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .feedAction .actionIcon { background: var(--sun); color: var(--on-sun); }
-.cureAction .actionIcon { background: var(--tomato); color: var(--on-accent); }
 .action:active .actionIcon { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .actionLabel {
   padding: 1px 8px; border-radius: 99px; background: var(--card); border: var(--border);
@@ -70,7 +69,7 @@
 .bigScreen { gap: 0; }
 .bigStage { flex: 1 1 0; min-height: 0; }
 
-/* Rappeler son animal en promenade (cliquable malgré la scène) */
+/* Appeler son animal parti hors du cadre (cliquable malgré la scène) */
 .callBtn {
   pointer-events: auto; justify-self: center; display: inline-flex; align-items: center; gap: 8px;
   min-height: 48px; padding: 8px 18px; border: var(--border); border-radius: 99px; box-shadow: var(--shadow);
@@ -78,19 +77,12 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .callBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
-.cureBtn { background: var(--tomato); color: var(--on-accent); }
-:is(.cureBtn, .cureAction):disabled { opacity: .6; } /* soin en cours d'envoi */
 .tidyBtn { background: var(--tomato-soft); color: var(--tomato); }
 
 /* Urgence (migration 013) : bulle tomate, et l'indice avec le temps qui reste */
 .urgentBubble { background: var(--tomato-soft); }
 .urgentBubble::after { border-top-color: var(--tomato-soft); }
 .hint.urgentHint { background: var(--tomato); }
-/* Malade (migration 024) : l'indice sous la bulle (le bas du cadre est pour le flacon du soin) */
-.cureHint {
-  position: absolute; top: calc(100% + 18px); left: 0; width: max-content; max-width: min(320px, 82vw);
-  font-family: var(--font-body); line-height: 1.3;
-}
 
 .hint {
   justify-self: center; display: inline-flex; align-items: center; gap: 6px;
@@ -103,15 +95,13 @@
   display: grid; gap: 8px; padding: 7px 12px;
   background: var(--card); border: var(--border); border-radius: 99px; box-shadow: var(--shadow);
 }
-.gauges.compact { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.gauges.compact { grid-template-columns: 1fr 1fr; gap: 14px; }
 .gauge { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 7px; }
 .gaugeLabel { display: inline-flex; align-items: center; }
 .track { height: 10px; border-radius: 99px; border: 2px solid var(--ink); background: var(--paper-deep); overflow: hidden; }
 .fill { height: 100%; border-right: 2px solid var(--ink); }
 .belly { background: repeating-linear-gradient(-45deg, var(--sun) 0 7px, #f6c560 7px 14px); }
 .love { background: repeating-linear-gradient(-45deg, var(--rose) 0 7px, #ea82a3 7px 14px); }
-.health { background: repeating-linear-gradient(-45deg, var(--health) 0 7px, var(--health-light) 7px 14px); }
-.healthIcon { color: var(--health-deep); }
 .bellyIcon { color: #c98a10; }
 .loveIcon { color: var(--rose); }
 .low { animation: blink 1s ease-in-out infinite; }
@@ -251,7 +241,6 @@
   .wideTile .tileSub, .spyTile:not(button) .tileSub { display: block; }
   /* Mon animal agrandi : colonne de boutons resserrée */
   .actions { gap: 6px; }
-  .actions.withCure { grid-template-columns: auto auto; gap: 10px 14px; } /* 4 boutons : 2 par ligne */
   .actionIcon { width: 46px; height: 46px; }
   .actionIcon svg { width: 22px; height: 22px; }
   .bubble { font-size: .88rem; }

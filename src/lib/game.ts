@@ -6,7 +6,7 @@ import { itemName } from '../../js/catalog.js'
 export type StatusKey = 'sick' | 'starving' | 'hungry' | 'lonely' | 'happy' | 'ok'
 
 export function statusKey(p: Pet): StatusKey {
-  if (p.illness || p.sick) return 'sick'
+  if (p.sick) return 'sick'
   if (p.hunger < 15) return 'starving'
   if (p.hunger < 35) return 'hungry'
   if (p.love < 35) return 'lonely'

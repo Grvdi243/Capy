@@ -2,7 +2,7 @@
 //  La « vie » de l'animal dans sa pièce, sans 3D ni DOM (testée par node --test).
 //  - où il peut marcher : carte des points plats du décor (sans les jouets posés)
 //  - quoi faire ensuite : se balader, se coucher (ou dormir), s'asseoir, renifler, regarder autour, jouer,
-//    se promener au fond (« roam »), selon son humeur, son énergie et l'heure
+//    partir hors du cadre un moment (« roam »), selon son humeur, son énergie et l'heure (sa « vraie vie »)
 // ============================================================
 
 const TAU = Math.PI * 2;
@@ -43,7 +43,6 @@ export function buildWalkMap(heightAt, { radius = 1.9, step = 0.25, floor, toler
   }
   const cellAt = (x, z) => cells.get(key(Math.round(x / step), Math.round(z / step)));
   return {
-    step, cellAt,
     points: [...cells.values()],
     walkable: (x, z) => Boolean(cellAt(x, z)),
     height: (x, z) => cellAt(x, z)?.y ?? floor,
@@ -59,54 +58,6 @@ export function clearPath(map, a, b, step = 0.15) {
     if (!map.walkable(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
   }
   return true;
-}
-
-// Une destination au fond, encore visible à travers le cadre. Pour le rappel, viser le
-// premier plan depuis la position réelle au moment de l'appel, même en plein trajet.
-export function planExcursion(map, from, species, { returning = false, rnd = Math.random, visible = () => true } = {}) {
-  const { step, cellAt } = map;
-  const end = returning ? { x: 0, z: .6 } : {
-    // À la lagune, la palme retombe du côté droit du cadre.
-    x: species === "chat" ? (rnd() < .5 ? -2.1 : 2.1) : species === "capybara" ? rnd()*1.8 - 1.5 : (rnd() - .5) * 3,
-    z: { capybara: -5.4, chat: -5.1, chien: -7.5 }[species],
-  };
-  const eligible = p => returning || (p.z <= end.z + 1.5 && visible(p));
-  const candidate = cellAt(end.x, end.z);
-  const direct = candidate && eligible(candidate) ? candidate : null;
-  if (direct && clearPath(map, from, direct)) return [direct];
-
-  // Chercher seulement parmi les cases reliées au départ. En cas d'obstacle sur
-  // la destination elle-même, retenir l'endroit accessible le plus proche.
-  const start = cellAt(from.x, from.z);
-  if (!start) return [];
-  const queue = [start], parent = new Map([[start, null]]);
-  const distance = p => Math.hypot(p.x - end.x, p.z - end.z);
-  let best = null;
-  const directions = [[0, -step], [0, step], [-step, 0], [step, 0]];
-  for (let i = 0; i < queue.length; i++) {
-    const p = queue[i];
-    if (eligible(p) && (!best || distance(p) < distance(best))) best = p;
-    if (p === direct) break;
-    for (const [dx, dz] of directions) {
-      const next = cellAt(p.x + dx, p.z + dz);
-      if (!next || parent.has(next)) continue;
-      parent.set(next, p);
-      queue.push(next);
-    }
-  }
-  // Raccourcir les détours de la grille sans rogner les coins des meubles.
-  const path = [];
-  for (let p = best; p; p = parent.get(p)) path.push(p);
-  const route = [];
-  let at = from;
-  while (path.length) {
-    const i = path.findIndex(p => clearPath(map, at, p));
-    if (i < 0) return [];
-    at = path[i];
-    route.push(at);
-    path.length = i;
-  }
-  return route;
 }
 
 // Une destination praticable, à une distance raisonnable, joignable en ligne droite
@@ -130,36 +81,20 @@ export function spotNear(map, from, toy, reach = 0.75) {
   return null;
 }
 
-/**
- * Ce que la scène montre de sa santé, d'après l'état du serveur (_pet_json, migration 024) : la sorte de
- * maladie en cours, ou celle dont il vient de guérir (convalescent : signes visibles, comportement normal).
- * Champs absents (base d'avant 024, où « sick » était déduit des jauges) : rien.
- * @param {{ illness?: { kind: string } | null, healed?: { kind: string } | null } | null | undefined} pet
- * @returns {{ illness: string | null, convalescent: boolean }}
- */
-export function illnessView(pet) {
-  if (pet?.illness) return { illness: pet.illness.kind, convalescent: false };
-  if (pet?.healed) return { illness: pet.healed.kind, convalescent: true };
-  return { illness: null, convalescent: false };
-}
-
 export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "roam"];
 
 // Poids de chaque activité selon l'humeur : triste → se couche ; heureux → joue et se balade.
-// canRoam : il peut s'éloigner (seulement son propre animal, qu'on peut rappeler)
+// canRoam : il peut sortir du cadre (seulement son propre animal, qu'on peut rappeler)
 // energy (0 à 1) : fatigué, il se couche (et s'endort) ; reposé, il joue et se balade.
 // night : la nuit (heure de l'appareil, isNight), il dort beaucoup plus.
-// sick : malade (migration 024), il ne fait que se coucher, s'asseoir, rester là et regarder autour :
-// ni jeu, ni balade, ni promenade au loin, quelles que soient son humeur, son énergie et l'heure.
-export function actionWeights({ hunger, love, sick = false }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false } = {}) {
-  if (sick) return { walk: 0, lie: 8, sit: 2, sniff: 0, look: 1, play: 0, idle: 2, roam: 0 };
+export function actionWeights({ hunger, love }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false } = {}) {
   const sad = hunger < 35 || love < 35;
   const happy = hunger > 75 && love > 75;
   const w = sad
     ? { walk: 1, lie: 6, sit: 1, sniff: 1, look: 1, play: 0, idle: 2, roam: 0.3 }
     : happy
-      ? { walk: 4, lie: 1, sit: 1.5, sniff: 1, look: 1, play: 4, idle: 1, roam: 2.5 }
-      : { walk: 4, lie: 2, sit: 2, sniff: 2, look: 2, play: 2, idle: 2, roam: 2 };
+      ? { walk: 4, lie: 1, sit: 1.5, sniff: 1, look: 1, play: 4, idle: 1, roam: 1 }
+      : { walk: 4, lie: 2, sit: 2, sniff: 2, look: 2, play: 2, idle: 2, roam: 0.8 };
   if (energy < 0.3) { w.lie *= 4; w.play *= 0.15; w.walk *= 0.4; w.roam *= 0.3; }        // fatigué
   else if (energy > 0.75) { w.lie *= 0.35; w.play *= 1.8; w.walk *= 1.4; w.roam *= 1.3; } // plein d'énergie
   if (night) { w.lie *= 3; w.play *= 0.4; w.walk *= 0.5; w.roam *= 0.4; }
@@ -177,17 +112,9 @@ export function chooseAction(mood, opts, rnd = Math.random) {
   return "idle";
 }
 
-// Vitesse de marche (unités/s). En promenade, le trajet est long : il trotte ; malade, il revient au pas,
-// sans se traîner comme dans la pièce (il mettrait près d'une demi-minute à rentrer du sentier).
-export function walkSpeed({ flee, trip, hurry }, { sad = false, ill = false } = {}) {
-  if (flee) return 2.6;
-  if (trip) return ill ? (hurry ? 1.3 : 0.8) : hurry ? 2.2 : 1.05;
-  return hurry ? 1.2 : sad || ill ? 0.32 : 0.6;
-}
-
 // Durée (s) d'une activité sur place ; nap = une vraie sieste
 export function durationOf(action, rnd = Math.random) {
-  const [min, max] = { lie: [8, 16], nap: [35, 90], sit: [4, 9], sniff: [1.6, 2.6], look: [2, 3.5], idle: [1.5, 3.5], away: [10, 22] }[action] ?? [2, 3];
+  const [min, max] = { lie: [8, 16], nap: [35, 90], sit: [4, 9], sniff: [1.6, 2.6], look: [2, 3.5], idle: [1.5, 3.5], away: [20, 60] }[action] ?? [2, 3];
   return min + rnd() * (max - min);
 }
 

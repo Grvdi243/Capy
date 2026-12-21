@@ -3,14 +3,13 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Bandage, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
-import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
+import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, statusKey } from '../lib/game'
-import type { EventKind, GameState, IllnessKind, Pet, PetEvent } from '../lib/types'
+import type { EventKind, GameState, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, visibleLessons } from '../../js/course.js'
-import { illnessView } from '../../js/behavior.js'
 import { FOOD, decorLayout, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
@@ -29,14 +28,13 @@ function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
   const rows = [
     { key: 'belly', label: t.belly, value: pet.hunger, Icon: Utensils },
     { key: 'love', label: t.love, value: pet.love, Icon: Heart },
-    { key: 'health', label: t.health, value: pet.health ?? 100, Icon: Bandage },
   ] as const
   return (
     <div className={cx(s.gauges, compact && s.compact)}>
       {rows.map(({ key, label, value, Icon }) => (
         <div className={s.gauge} key={key}>
           <span className={s.gaugeLabel} title={label}>
-            <Icon size={16} strokeWidth={2.75} className={key === 'belly' ? s.bellyIcon : key === 'love' ? s.loveIcon : s.healthIcon} aria-hidden />
+            <Icon size={16} strokeWidth={2.75} className={key === 'belly' ? s.bellyIcon : s.loveIcon} aria-hidden />
           </span>
           <div className={s.track} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
             <motion.div
@@ -73,19 +71,6 @@ function useUrgency(state: GameState) {
     ?? (DEV_URGENCY && !devDone ? { id: 'dev', kind: DEV_URGENCY, started_at: '', deadline: devDeadline } : null)
   return { ev, endDev: () => setDevDone(true) }
 }
-// Maladie (migration 024). En dev, ?maladie=fever rend malades mon animal et celui de l'autre, sans la base
-// (soigné sur place, convalescent 20 s) ; &trousses=0 : sans trousse. Gardé d'un cadre à l'autre (accueil, agrandi).
-const DEV_PARAMS = import.meta.env.DEV ? new URLSearchParams(location.search) : null
-const DEV_ILLNESS = (DEV_PARAMS?.get('maladie') ?? null) as IllnessKind | null
-const DEV_KITS = Number(DEV_PARAMS?.get('trousses') ?? 1)
-let devStage: 'ill' | 'healed' | null = DEV_ILLNESS ? 'ill' : null
-function withDevIllness(pet: Pet): Pet {
-  if (!DEV_ILLNESS || !devStage || pet.illness) return pet
-  return devStage === 'ill'
-    ? { ...pet, sick: true, health: 22, illness: { id: 'dev', kind: DEV_ILLNESS, cause: 'neglect', started_at: '' } }
-    : { ...pet, sick: false, health: 62, healed: { kind: DEV_ILLNESS, cured_at: '', reward: 10 } }
-}
-
 // Minutes qui restent avant la fin (au moins 1), rafraîchies toutes les 20 s
 function useMinutesLeft(deadline: string | undefined) {
   const [now, setNow] = useState(() => Date.now())
@@ -98,20 +83,10 @@ function useMinutesLeft(deadline: string | undefined) {
 }
 
 // Mode « s'occuper » : la colonne de boutons à droite du cadre agrandi
-// (malade : Soigner en premier, avec le nombre de trousses)
-function CareActions({ onEat, onArrange, food, sick, kits, curing, onCure }: {
-  onEat: () => void; onArrange: () => void; food: number; sick: boolean; kits: number; curing: boolean; onCure: () => void
-}) {
+function CareActions({ onEat, onArrange, food }: { onEat: () => void; onArrange: () => void; food: number }) {
   const { t, setView } = useApp()
   return (
-    <div className={cx(s.actions, sick && s.withCure)}>
-      {sick && (
-        <button className={cx(s.action, s.cureAction)} onClick={onCure} disabled={curing} aria-busy={curing || undefined} aria-label={`${t.cure} (${t.kits(kits)})`}>
-          <span className={s.actionIcon}><Bandage size={24} strokeWidth={2.5} aria-hidden /></span>
-          <span className={s.actionLabel}>{t.cure}</span>
-          <span className={cx(s.badge, kits === 0 && s.badgeEmpty)} aria-hidden>{kits}</span>
-        </button>
-      )}
+    <div className={s.actions}>
       <button className={cx(s.action, s.feedAction)} onClick={onEat} aria-label={`${t.feedPet} (${t.portions(food)})`}>
         <span className={s.actionIcon}><Utensils size={24} strokeWidth={2.5} aria-hidden /></span>
         <span className={s.actionLabel}>{t.feedPet}</span>
@@ -132,13 +107,12 @@ function CareActions({ onEat, onArrange, food, sick, kits, curing, onCure }: {
 // Le cadre de mon animal (à caresser), sur l'accueil ou agrandi en plein écran.
 // Coin en haut à droite : agrandir / réduire.
 function MyPetStage({ big }: { big?: boolean }) {
-  const { t, state, route, refresh, fail, setView, toast, curing, setCuring } = useApp()
-  const [, redraw] = useState(0) // maladie de dev : son avancée est hors de React
-  const p = withDevIllness(state!.my_pet!)
+  const { t, state, route, fail, setView, toast } = useApp()
+  const p = state!.my_pet!
   const stage = useRef<PetStageHandle>(null)
   const food = qtyOf(state!, FOOD)
   const eating = useRef(false)
-  const [{ away, canCall }, setAway] = useState({ away: false, canCall: false })
+  const [away, setAway] = useState(false) // parti se promener hors du cadre
   // Son nom : la fiche s'ouvre d'elle-même sur l'accueil tant qu'il n'en a pas (« Plus tard » : pas avant
   // la prochaine ouverture de l'app) ; le crayon du cadre agrandi permet de le changer
   const [naming, setNaming] = useState(() => !p.name && !big && !sessionStorage.getItem('name_later'))
@@ -165,42 +139,6 @@ function MyPetStage({ big }: { big?: boolean }) {
       .finally(() => { resolving.current = false })
   }, [ev, t, petName, toast, route, fail, endDev])
 
-  // Malade : on le soigne d'un geste dans le cadre agrandi (l'outil n'est proposé qu'avec une trousse) ;
-  // l'urgence passe avant
-  const ill = p.illness ?? null
-  const sick = Boolean(ill)
-  const kits = ill?.id === 'dev' ? DEV_KITS : qtyOf(state!, CURE_KIT)
-  const [showHow, setShowHow] = useState(false) // Soigner touché : l'indice explique le geste
-  const onCureButton = () => {
-    if (kits === 0) { toast(t.noKit); setView({ kind: 'shop', tab: 'care' }); return }
-    if (!big) { setView({ kind: 'pet' }); return }
-    setShowHow(true)
-    if (canCall) stage.current?.call() // hors champ : la vue le retrouve, et le flacon avec lui
-    stage.current?.showCure()
-  }
-  const onCured = useCallback((pet: Pet) => {
-    if (pet.illness) return // toujours malade : rien à annoncer
-    const reward = pet.healed?.reward ?? 0
-    toast(t.cured(petName) + (reward > 0 ? ` ${t.cureGift(reward)}` : ''))
-  }, [t, petName, toast])
-  // Le soin est posé : le serveur prend la trousse et le guérit. L'outil n'est plus proposé pendant l'envoi ;
-  // échec : il reste malade, l'outil revient aussitôt
-  const onCure = useCallback(() => {
-    if (!ill || curing) return
-    if (ill.id === 'dev') {
-      devStage = 'healed'
-      redraw(n => n + 1)
-      onCured({ ...p, illness: null, healed: { kind: ill.kind, cured_at: '', reward: 10 } })
-      setTimeout(() => { devStage = null; redraw(n => n + 1) }, 20_000)
-      return
-    }
-    setCuring(true)
-    api.cure(ill.id)
-      .then(st => { route(st); if (st.my_pet) onCured(st.my_pet) })
-      .catch(fail)
-      .finally(() => setCuring(false))
-  }, [ill, p, curing, setCuring, onCured, route, fail])
-
   // Aménager : on déplace sa déco ; chaque pose est enregistrée côté serveur (l'autre la voit)
   const [editing, setEditing] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
@@ -218,59 +156,31 @@ function MyPetStage({ big }: { big?: boolean }) {
   // Nourrir : une portion de croquettes (achetée), s'il a faim
   const onEat = useCallback(() => {
     if (eating.current) return
-    if (sick) { stage.current?.refuse(); toast(t.sickNoFood(petName)); return } // le serveur refuserait
     if (food === 0) { toast(t.noFood); setView({ kind: 'shop' }); return }
     if (p.hunger >= FULL_BELLY) { toast(t.notHungry); return }
     eating.current = true
     api.eat()
-      .then(st => { stage.current?.eat(); route(st) }, e => { fail(e); refresh() }) // refusé : il vient peut-être de tomber malade
+      .then(st => { stage.current?.eat(); route(st) }, fail)
       .finally(() => { eating.current = false })
-  }, [food, p.hunger, sick, petName, t, toast, setView, route, refresh, fail])
+  }, [food, p.hunger, t, toast, setView, route, fail])
 
-  // Caresses : un cœur à chaque geste (pas s'il est malade : il ne la ressent pas), mais le serveur ne compte qu'une caresse toutes les 2 s (+20 d'amour)
+  // Caresses : un cœur à chaque geste, mais le serveur ne compte qu'une caresse toutes les 2 s (+20 d'amour)
   const [hearts, setHearts] = useState<FloatingHeart[]>([])
   const lastPet = useRef(0)
   const onStroke = useCallback((x: number, y: number) => {
-    if (!sick) {
-      const id = Date.now() + Math.random()
-      setHearts(h => [...h, { id, x, y }])
-      setTimeout(() => setHearts(h => h.filter(k => k.id !== id)), 1000)
-    }
+    const id = Date.now() + Math.random()
+    setHearts(h => [...h, { id, x, y }])
+    setTimeout(() => setHearts(h => h.filter(k => k.id !== id)), 1000)
     if (Date.now() - lastPet.current < PET_COOLDOWN_MS) return
     lastPet.current = Date.now()
     api.pet().then(route, fail)
-  }, [sick, route, fail])
+  }, [route, fail])
 
   return (
     <>
-      <PetStage
-        ref={stage}
-        className={big ? s.bigStage : s.myStage}
-        zoom={big ? 1.35 : 1}
-        species={p.species}
-        mood={p}
-        growth={growthOf(p.xp)}
-        shiftUp={-0.07}
-        onStroke={onStroke}
-        toys={myToys(state!)}
-        decor={myDecor(state!)}
-        mess={mess}
-        roam
-        memory="mine"
-        onAway={setAway}
-        urgency={ev?.kind ?? null}
-        onUrgencyDone={onUrgencyDone}
-        {...illnessView(p)}
-        onCure={big && kits > 0 && !curing ? onCure : undefined}
-      >
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone}>
         <div className={s.top}>
-          <p className={cx(s.bubble, (ev || ill) && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : ill ? t.illnessStatus(ill.kind, petName) : away ? t.awayStatus(p.species, p.name) : `${petName} ${mess ? t.sulkInMess : t.status[statusKey(p)]}`}
-            {ill && big && !ev && !editing && !curing && !canCall && (
-              <span className={cx(s.hint, s.cureHint)} role="status">
-                <Bandage size={14} strokeWidth={2.75} aria-hidden /> {kits === 0 ? t.noKit : showHow ? t.cureHow : t.cureHint}
-              </span>
-            )}
-          </p>
+          <p className={cx(s.bubble, ev && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : away ? t.awayStatus(p.species, p.name) : `${petName} ${mess ? t.sulkInMess : t.status[statusKey(p)]}`}</p>
           {!editing && (
             <div className={s.topButtons}>
               <ShieldChip />
@@ -288,7 +198,7 @@ function MyPetStage({ big }: { big?: boolean }) {
             </div>
           )}
         </div>
-        {big && !editing && <CareActions onEat={onEat} onArrange={onArrange} food={food} sick={sick && !ev} kits={kits} curing={curing} onCure={onCureButton} />}
+        {big && !editing && <CareActions onEat={onEat} onArrange={onArrange} food={food} />}
         {editing ? (
           <div className={s.bottom}>
             {!selected && <p className={s.hint}><Hand size={14} aria-hidden /> {t.arrangeHint}</p>}
@@ -308,24 +218,17 @@ function MyPetStage({ big }: { big?: boolean }) {
               <Timer size={14} strokeWidth={2.75} aria-hidden /> {t.urgentLeft(minutes)}{t.urgentHint(ev.kind) && ` · ${t.urgentHint(ev.kind)}`}
             </p>
           )}
-          {/* Hors champ : Appeler seul, le reste revient avec lui */}
-          {!ev && canCall && (
+          {!ev && away && (
             <button className={s.callBtn} onClick={() => stage.current?.call()}>
               <Megaphone size={20} strokeWidth={2.5} aria-hidden /> {t.callPet}
             </button>
           )}
-          {!ev && !canCall && ill && !big && (
-            <button className={cx(s.callBtn, s.cureBtn)} onClick={onCureButton} disabled={curing} aria-busy={curing || undefined}>
-              <Bandage size={20} strokeWidth={2.5} aria-hidden /> {t.cure}
-            </button>
-          )}
-          {/* Malade : on range après l'avoir soigné (la place est prise par Soigner sur l'accueil, par le flacon en agrandi) */}
-          {!away && !canCall && mess && !(ill && (!big || kits > 0)) && (
+          {!away && mess && (
             <button className={cx(s.callBtn, s.tidyBtn)} onClick={() => setRepairing(true)}>
               <Footprints size={20} strokeWidth={2.5} aria-hidden /> {t.tidyUp}
             </button>
           )}
-          {!ev && !ill && !away && !canCall && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          {!ev && !away && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Gauges pet={p} compact />
         </div>
         )}
@@ -357,7 +260,7 @@ export function HomeScreen() {
   const { t, state, passed, setView, partnerOnline } = useApp()
   const st = state!
   const me = st.me!
-  const op = st.partner_pet && withDevIllness(st.partner_pet)
+  const op = st.partner_pet
   const partner = st.partner?.name ?? ''
 
   // Les leçons : uniquement la langue qu'on apprend
@@ -447,37 +350,23 @@ export function PetScreen() {
 // Caméra : on « espionne » l'animal de l'autre, en direct, avec son statut et ses jauges
 export function SpyScreen() {
   const { t, state } = useApp()
-  const op = state!.partner_pet && withDevIllness(state!.partner_pet)
+  const op = state!.partner_pet
   const partner = state!.partner?.name ?? ''
   const ev = state!.partner_event // son urgence : on la voit, on ne peut rien faire (v1)
-  const ill = op?.illness // sa maladie : on la voit, c'est à l'autre de le soigner
   return (
     <Screen className={s.spyScreen}>
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (
-        <PetStage
-          className={s.spyStage}
-          stranger
-          species={op.species}
-          mood={op}
-          growth={growthOf(op.xp)}
-          shiftUp={-0.07}
-          toys={ownedToys(partnerIds(state!), op.species)}
-          decor={decorLayout(partnerItems(state!), op.species)}
-          mess={state!.social?.partner_mess}
-          urgency={ev?.kind ?? null}
-          {...illnessView(op)}
-        >
+        <PetStage className={s.spyStage} stranger urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
           <div className={s.top}>
-            <p className={cx(s.bubble, (ev || ill) && s.urgentBubble)}>
+            <p className={cx(s.bubble, ev && s.urgentBubble)}>
               {ev ? t.urgentTheirs(ev.kind, t.theirPet(op.species, partner, op.name))
-                : ill ? t.illnessStatus(ill.kind, t.theirPet(op.species, partner, op.name))
                 : `${t.theirPet(op.species, partner, op.name)} ${state!.social?.partner_mess ? t.sulkInMess : t.status[statusKey(op)]}`}
             </p>
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
           </div>
-          <SpyActions sick={Boolean(ill)} petName={t.theirPet(op.species, partner, op.name)} />
+          <SpyActions />
           <div className={s.bottom}>
             <Gauges pet={op} compact />
           </div>
