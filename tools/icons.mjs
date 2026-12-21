@@ -34,7 +34,7 @@ for (const [, theme, block] of css.matchAll(/\[data-swatch="(\w+)"\]\s*\{([^}]*)
     start_url: "./",
     scope: "./",
     display: "standalone",
-    background_color: ink, // même fond que l'ouverture (Splash.tsx)
+    background_color: paper, // même fond que l'ouverture (Splash.tsx)
     theme_color: paper,
     icons: [icon(192, "any"), icon(512, "any"), icon(512, "maskable")],
   }, null, 2) + "\n");

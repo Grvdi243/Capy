@@ -1,4 +1,5 @@
 // Aiguillage : l'écran se déduit de l'état serveur, une « vue » peut passer par-dessus l'accueil
+import { useCallback, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { AppProvider, useApp } from './app/context'
 import { Brand, Toast } from './components/ui'
@@ -14,20 +15,22 @@ import { DuelScreen } from './screens/Duel'
 
 function Screens() {
   const { screen, view, toastMsg, state } = useApp()
-  const home = screen === 'home'
+  const [entered, setEntered] = useState(false) // l'ouverture est finie : les écrans peuvent se monter
+  const enter = useCallback(() => setEntered(true), [])
+  const home = entered && screen === 'home'
   const linked = Boolean(state?.partner_pet)
   return (
     <>
       <AnimatePresence mode="wait">
-        {screen === 'loading' && (
+        {entered && screen === 'loading' && (
           <motion.div key="loading" className="loading" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: .3 } }} exit={{ opacity: 0 }}>
             <Brand />
           </motion.div>
         )}
-        {screen === 'auth' && <AuthScreen key="auth" />}
-        {screen === 'reset' && <AuthScreen key="reset" recovery />}
-        {screen === 'profile' && <ProfileScreen key="profile" />}
-        {screen === 'choose' && <ChooseScreen key="choose" />}
+        {entered && screen === 'auth' && <AuthScreen key="auth" />}
+        {entered && screen === 'reset' && <AuthScreen key="reset" recovery />}
+        {entered && screen === 'profile' && <ProfileScreen key="profile" />}
+        {entered && screen === 'choose' && <ChooseScreen key="choose" />}
         {home && !view && <HomeScreen key="home" />}
         {home && view?.kind === 'lesson' && <LessonScreen key="lesson" />}
         {home && view?.kind === 'quiz' && <QuizScreen key={view.review ? `review${view.reviewOf ?? ''}` : 'quiz'} review={view.review} reviewOf={view.reviewOf} />}
@@ -40,7 +43,7 @@ function Screens() {
         {home && linked && view?.kind === 'duel' && <DuelScreen key={`duel-${view.duel.id}`} duel={view.duel} />}
       </AnimatePresence>
       <AnimatePresence>{toastMsg && <Toast key="toast" message={toastMsg} />}</AnimatePresence>
-      <Splash ready={screen !== 'loading'} />
+      <Splash ready={screen !== 'loading'} onDone={enter} />
     </>
   )
 }
