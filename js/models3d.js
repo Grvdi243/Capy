@@ -1,5 +1,5 @@
 // ============================================================
-//  Modèles 3D (GLB) : animaux, jouets et déco (public/models/). Les lieux de vie sont construits en code (js/rooms.js).
+//  Modèles 3D (GLB) : animaux, jouets, déco et volumes des lieux (public/models/).
 //  Chaque fichier est chargé une seule fois puis cloné : géométries et
 //  textures sont partagées entre les scènes (accueil, carte de l'autre, duel).
 //  Les clones portent userData.shared : ne jamais les « dispose » un par un.
@@ -31,8 +31,18 @@ const loader = new GLTFLoader();
 const cache = new Map();
 
 function load(path) {
-  if (!cache.has(path)) cache.set(path, loader.loadAsync(BASE + path).then(g => g.scene));
+  if (!cache.has(path)) cache.set(path, loader.loadAsync(BASE + path).then(g => g.scene, error => {
+    cache.delete(path); // permettre un nouvel essai après une coupure réseau
+    throw error;
+  }));
   return cache.get(path);
+}
+
+// Les volumes fixes des lieux ont déjà leur position et leur échelle dans Blender.
+export async function cloneModel(path) {
+  const model = (await load(path)).clone(true);
+  model.traverse(o => { o.userData.shared = true; });
+  return model;
 }
 
 /**
@@ -43,9 +53,7 @@ function load(path) {
  * @param {{ height?: number, width?: number }} size
  */
 export async function placeModel(path, size) {
-  const src = await load(path);
-  const model = src.clone(true);
-  model.traverse(o => { o.userData.shared = true; });
+  const model = await cloneModel(path);
   const box = new THREE.Box3().setFromObject(model);
   const dims = box.getSize(new THREE.Vector3());
   const scale = size.height ? size.height / dims.y : size.width / Math.max(dims.x, dims.z);

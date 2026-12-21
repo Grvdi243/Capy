@@ -8,6 +8,8 @@ La connexion passe en deux colonnes à partir de 860 × 540 px. Vérifier aussi 
 
 Les trois animaux utilisent le squelette procédural de js/rig.js. js/animals.js pilote la démarche, la respiration, les sauts et la lumière. Les décors animés passent par userData.tick dans js/rooms.js, désactivé en mouvement réduit. Utiliser scenery pour exclure les objets décoratifs des interactions. Vérifier les trois lieux sur /Capy/design/apercu-lieux.html avec le serveur Vite.
 
+Les volumes fixes de la berge, du salon et du verger sont dans design/lieux.blend (Blender 4.5). Depuis la racine, `blender -b --factory-startup --python-exit-code 1 -P tools/lieux_blender.py` régénère ce fichier et les trois GLB de public/models/lieux/ en remplaçant les retouches manuelles. Les formes de base de tools/formes_blender.py servent aussi au village. Chaque lieu garde son origine au sol et un seul maillage à couleurs de sommets. Charger avec cloneModel sans recentrage. Le décor dessiné reste jouable pendant le chargement ou en cas d’échec. Le tapis doit rester sous les ombres des pattes et les volumes hors de la zone de jeu (tests/lieux.test.mjs).
+
 L’éclairage suit isNight (22 h à 7 h locales) et se recale en cours de session. Dans l’aperçu des lieux, ajouter ?nuit=1 ou ?nuit=0 pour comparer les ambiances. La teinte nocturne ne doit pas modifier les textures partagées. Le point de prise des jouets est exprimé dans le repère de la tête.
 
 Les scènes signalent dans userData.interest une position visible ou null (poisson, plume, papillon ou luciole). Le regard peut la suivre au repos, sans modifier la trajectoire, interrompre une caresse ni distraire l’animal pendant une urgence. Les nouveaux mouvements de décor et le suivi sont suspendus en mouvement réduit.

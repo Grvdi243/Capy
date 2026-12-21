@@ -1,6 +1,6 @@
 // ============================================================
-//  Lieux de vie construits en code (plus de modèle 3D) : ils remplissent tout le cadre.
-//  Une pièce par espèce, vide au départ (on la remplit avec la boutique) :
+//  Lieux de vie : volumes Blender sur des sols et des horizons dessinés.
+//  Une pièce par espèce, à aménager avec la boutique :
 //    chat     → salon : parquet qui fuit vers le fond, mur crème, frise de pagne, fenêtres, rideaux,
 //               taches de soleil au sol
 //    chien    → jardin : pelouse, pas japonais, palissade, haie, arbres et collines au loin
@@ -19,6 +19,7 @@
 //        createField() → le terrain du duel (js/arena.js). Les textures sont partagées.
 // ============================================================
 import * as THREE from "three";
+import { cloneModel } from "./models3d.js";
 
 // Couleurs alignées avec src/styles/global.css
 const INK = "#1c2a22", CARD = "#fffaf0", PAPER = "#f4ecdc", PAPER_DEEP = "#eadfc8";
@@ -746,6 +747,7 @@ const BUILD = {
     g.add(base);
     // Ombre au pied du mur, sur le sol : le coin de la pièce se creuse
     g.add(decal(tex("shade", 16, 64), SPAN, 1.4, 0, BACK_Z + 0.7));
+    g.add(decal(contactShadow(), 3.8, 1.35, 0, -5.06, { opacity: .42 }));
     const poster = plane(1.38, 1.08, tex("print", 256, 200, false), { flat: true });
     poster.position.set(0, 1.94, BACK_Z + .03);
     g.add(scenery(poster));
@@ -802,6 +804,8 @@ const BUILD = {
       g.add(s);
     });
     g.add(decal(tex("shade", 16, 64), SPAN, 0.9, 0, BACK_Z + 0.45)); // ombre de la palissade
+    g.add(decal(contactShadow(), 4.7, 1.5, -2.44, -5.12, { opacity: .35 }));
+    g.add(decal(tex("canopy", 256, 256, false), 5.2, 4.7, 3.13, -4.25, { opacity: .15 }));
     const fence = plane(SPAN, 1.5, tiled(canvasTexture("fence", 256, 256, DRAW.fence), SPAN / 1.6, 1), { transparent: true, flat: true });
     fence.position.set(0, 0.75, BACK_Z);
     g.add(fence);
@@ -923,6 +927,8 @@ const BUILD = {
 };
 
 const FOGS = { chien: FOG, capybara: FOG, chat: null }; // le salon est fermé : pas de brume
+// Même peinture mate que le village. Le matériau par défaut du glTF est métallique.
+const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
 
 // Un seul lot de points pour toute la berge ou le jardin.
 function fireflies(g) {
@@ -961,6 +967,23 @@ export function createRoom(species) {
   const g = new THREE.Group();
   const sp = BUILD[species] ? species : "capybara";
   BUILD[sp](g);
+  let lamp, dark = false;
+  // Ne pas retarder l'animal si le décor arrive plus tard ou si le réseau coupe.
+  // Ces volumes partagés prennent la lumière, sans modification de leur matériau.
+  cloneModel(`lieux/${sp}.glb`).then(model => {
+    model.traverse(o => { if (o.isMesh) o.material = paint; });
+    g.add(scenery(model));
+    if (sp === "chat") {
+      lamp = backdrop(tex("firefly", 64, 64, false), 1.4, 1.4, -4.84, { x: .78, y: .81 });
+      lamp.material.color.setHex(0xffbf55);
+      lamp.material.blending = THREE.AdditiveBlending;
+      lamp.material.alphaTest = 0;
+      lamp.material.depthWrite = false;
+      lamp.material.opacity = .48;
+      lamp.visible = dark;
+      g.add(lamp);
+    }
+  }).catch(error => console.warn("Décor Blender indisponible", sp, error));
   g.userData.room = species;
   g.userData.fog = FOGS[sp];
   // Les matériaux appartiennent à cette pièce. Les textures, elles, sont en cache commun.
@@ -979,6 +1002,8 @@ export function createRoom(species) {
     }
   };
   g.userData.setNight = night => {
+    dark = night;
+    if (lamp) lamp.visible = night;
     if (sp !== "chat" && night) swarm ??= fireflies(g);
     if (swarm) swarm.lights.visible = night;
     if (g.userData.butterfly) g.userData.butterfly.visible = !night;
