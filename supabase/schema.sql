@@ -832,7 +832,7 @@ begin
   );
 end $$;
 
--- ---------- Déplacer sa déco (identique à migrations/006_layout.sql) ----------
+-- ---------- Déplacer sa déco (006_layout.sql, zone agrandie par 026_deco_lieux.sql) ----------
 
 alter table public.inventory add column if not exists pos_x real;
 alter table public.inventory add column if not exists pos_z real;
@@ -842,7 +842,7 @@ create or replace function public.place_item(p_item text, p_x real, p_z real, p_
 language plpgsql volatile security definer set search_path = public as $$
 declare n int;
 begin
-  if p_x is null or p_z is null or p_rot is null or abs(p_x) > 6 or p_z < -5.5 or p_z > 3 or abs(p_rot) > 100 then
+  if p_x is null or p_z is null or p_rot is null or abs(p_x) > 8 or p_z < -6 or p_z > 4.5 or abs(p_rot) > 100 then
     raise exception 'place invalide';
   end if;
   update public.inventory i set pos_x = p_x, pos_z = p_z, rot = p_rot
@@ -2015,6 +2015,21 @@ update public.shop_items s set price = v.price
     ('capybara-hamac', 75), ('capybara-hutte-paille', 100), ('capybara-bassin-pierres', 175), ('capybara-hutte-bambou', 200)
   ) as v(id, price)
  where s.id = v.id;
+
+-- 026 : objets des lieux de vie. Ajout au catalogue uniquement, sans attribution automatique.
+insert into public.shop_items (id, species, kind, price, need_lessons, max_qty, sort) values
+  ('chat-pot-fleuri',       'chat',     'decor', 20, 0, 1, 115),
+  ('chat-tapis-tisse',      'chat',     'decor', 30, 1, 1, 125),
+  ('chat-lampe',            'chat',     'decor', 30, 2, 1, 135),
+  ('chat-bibliotheque',     'chat',     'decor', 60, 4, 1, 155),
+  ('chien-boite-lettres',   'chien',    'decor', 25, 1, 1, 125),
+  ('chien-arche-fleurie',   'chien',    'decor', 45, 3, 1, 145),
+  ('chien-pommier',         'chien',    'decor', 75, 5, 1, 165),
+  ('capybara-bouee',        'capybara', 'decor', 20, 0, 1, 115),
+  ('capybara-nenuphars',    'capybara', 'decor', 35, 2, 1, 135),
+  ('capybara-ponton',       'capybara', 'decor', 80, 5, 1, 155)
+on conflict (id) do update set species = excluded.species, kind = excluded.kind, price = excluded.price,
+  need_lessons = excluded.need_lessons, max_qty = excluded.max_qty, sort = excluded.sort;
 
 -- ============================================================
 --  Mode solo et se délier (identique à migrations/020_solo.sql)

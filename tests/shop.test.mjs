@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CATALOG, DECOR_SPOTS, FOOD, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
+import { CATALOG, DECOR_SPOTS, FOOD, decorLayout, decorPosition, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
 const SPECIES = ["capybara", "chat", "chien"];
 
-// 004 et 005 : le catalogue ; 019 : la balle du capybara ajoutée, ses pierres retirées
-const sql = ["004_shop.sql", "005_deco.sql", "019_prix_balle.sql"]
+// 004 et 005 : catalogue initial ; 019 : balle du capybara ; 026 : objets des lieux de vie.
+const sql = ["004_shop.sql", "005_deco.sql", "019_prix_balle.sql", "026_deco_lieux.sql"]
   .map(f => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8")).join("\n");
 const removed = new Set([...sql.matchAll(/delete from public\.shop_items where id = '([a-z0-9-]+)'/g)].map(m => m[1]));
 const rows = [...sql.matchAll(/\('([a-z0-9-]+)',\s+(null|'[a-z]+'),\s+'([a-z]+)',\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+)\)/g)]
@@ -68,11 +68,12 @@ test("jouets possédés : ceux de mon espèce, dans l'ordre d'achat", () => {
 test("chaque objet de déco a son modèle, son image, une place libre et une taille", () => {
   for (const sp of SPECIES) {
     const items = Object.entries(CATALOG).filter(([, c]) => c.kind === "decor" && c.species === sp);
-    assert.equal(items.length, 8, sp);
+    assert.equal(items.length, sp === "chat" ? 12 : 11, sp);
     const spots = items.map(([, c]) => c.spot);
     assert.equal(new Set(spots).size, spots.length, `${sp} : deux objets à la même place`);
     for (const [id, c] of items) {
       assert.ok(c.spot >= 0 && c.spot < DECOR_SPOTS.length, id);
+      assert.ok(c.fr && c.es, id);
       assert.ok((c.size.height || c.size.width) > 0, id);
       assert.ok(existsSync(new URL(`../public/models/deco/${id}.glb`, import.meta.url)), `modèle ${id}`);
       assert.ok(existsSync(new URL(`../public/${itemImage(id)}`, import.meta.url)), `image ${id}`);
@@ -80,6 +81,35 @@ test("chaque objet de déco a son modèle, son image, une place libre et une tai
     assert.ok(items.some(([, c]) => c.use === "bed"), `${sp} : un endroit où dormir`);
     assert.ok(items.some(([, c]) => c.use === "bowl"), `${sp} : un endroit où manger`);
     assert.ok(rows.some(r => r.species === sp && r.kind === "decor" && r.price >= 400), `${sp} : une déco rare`);
+  }
+});
+
+test("les décos des lieux ne se posent qu'une fois possédées, dans la bonne pièce", () => {
+  const rug = { id: "chat-tapis-tisse", x: 1.5, z: 0.6, rot: 0.8 };
+  const items = [rug, "chien-pommier", "capybara-nenuphars", "capybara-ponton"];
+  assert.deepEqual(decorLayout([], "chat"), []);
+  assert.deepEqual(decorLayout(items, "chat"), [rug]);
+  assert.deepEqual(ownedDecor(items.slice(1), "chien"), ["chien-pommier"]);
+  assert.equal(CATALOG[rug.id].use, "floor");
+  assert.equal(CATALOG["capybara-nenuphars"].use, "floor");
+  assert.equal(CATALOG["capybara-ponton"].use, "bed");
+});
+
+test("le bord du tapis ou du bassin reste devant le mur ou la rive, même après rotation", () => {
+  for (const [back, half] of [[-6.35, { x: 2.13, z: 1.6825 }], [-5.9, { x: 0.675, z: 0.54 }]]) {
+    for (let i = 0; i < 8; i++) {
+      const rot = i * Math.PI / 4;
+      const species = back === -6.35 ? "chat" : "capybara";
+      const { x, z } = decorPosition(8, -6, species, back, half, rot);
+      const corners = [-half.x, half.x].flatMap(x => [-half.z, half.z].map(dz => z + dz * Math.cos(rot) - x * Math.sin(rot)));
+      assert.ok(Math.abs(Math.min(...corners) - back) < 1e-8);
+      assert.equal(decorPosition(0, 1.7, species, back, half, rot).z, 1.7);
+      if (species === "chat") {
+        assert.ok(x + half.x*Math.abs(Math.cos(rot)) + half.z*Math.abs(Math.sin(rot)) <= 9.051);
+        const front = decorPosition(-8, 4.5, species, back, half, rot);
+        assert.ok(front.z - Math.min(...corners) + z <= 6.601);
+      }
+    }
   }
 });
 
