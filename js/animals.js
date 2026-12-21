@@ -779,7 +779,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
   };
-  const hitsPet = e => { aim(e); return Boolean(pet) && raycaster.intersectObject(pet, true).length > 0; };
+  const hitsPet = e => { aim(e); return Boolean(pet) && !bazar?.covered && raycaster.intersectObject(pet, true).length > 0; };
   const hitToy = e => { aim(e); return toys.find(t => raycaster.intersectObject(t.obj, true).length > 0); };
 
   // ---------- Un inconnu le touche (Espionner) : il ne se laisse pas faire ----------
@@ -1647,7 +1647,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const k = Math.min(1, dt * 2);
       pan.x = lerp(pan.x, 0, k); pan.z = lerp(pan.z, 0, k); pan.k = lerp(pan.k, 1, k);
     }
-    // Approcher avant l'impact, puis suivre la montée des cartons ou de la tornade.
+    // Approcher avant l'impact, puis suivre la montée des coussins ou de la tornade.
     // Un retour amorti évite une coupe au rangement ou pendant un soin.
     const ease = calm ? 1 : 1 - Math.exp(-dt*5);
     focus = lerp(focus, panic ? bazar.focus : 0, ease);

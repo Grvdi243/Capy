@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Group, Scene, PerspectiveCamera, Box3, Vector3 } from "three";
+import { Group, Scene, PerspectiveCamera, Box3, Vector3, Matrix4 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createBazar } from "../js/bazar.js";
 
@@ -15,16 +15,18 @@ function fixture() {
   return { scene, camera, pet, shadow, decor, floorY: 0, height: 1.7 };
 }
 
+async function loadProps(path) {
+  const data = readFileSync(new URL("../public/models/" + path, import.meta.url));
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
+  scene.traverse(o => { o.userData.shared = true; });
+  return scene;
+}
+
 for (const species of ["capybara", "chien", "chat"]) {
   for (const level of [1, 2, 3]) {
     test(`Bazar ${species} ${level} : pose, dégâts, arrêt et restauration`, async () => {
       const f = fixture();
-      const effect = createBazar(f.scene, species, level, false, async path => {
-        const data = readFileSync(new URL("../public/models/" + path, import.meta.url));
-        const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
-        scene.traverse(o => { o.userData.shared = true; });
-        return scene;
-      });
+      const effect = createBazar(f.scene, species, level, false, loadProps);
       effect.tick(2, f);
       assert.equal(effect.time, 0);
       assert.equal(f.scene.children[0].visible, false);
@@ -115,15 +117,17 @@ test("Les feuilles annoncent la tornade, les meubles décollent avant le capybar
   b.dispose();
 });
 
-for (const [species, level, pursuer, lag] of [["chat", 1, "Robot", 13], ["chien", 2, "Bear", 15]]) {
+for (const [species, level, pursuer, lag] of [["chat", 1, "Robot", 13], ["chien", 2, "Bear", 15], ["chat", 3, "Mouse", 15]]) {
   test(`${pursuer} suit la trace de l'animal du fond jusqu'au devant du lieu`, async () => {
     const f = fixture();
     const b = createBazar(f.scene, species, level, false, async () => new Group());
     await b.ready;
     const chaser = f.scene.getObjectByName(pursuer);
+    assert.ok(chaser);
     const route = [], extent = new Box3();
     for (let i=0; i<360; i++) {
       b.tick(.05, f);
+      assert.equal(b.lift, 0);
       route.push(f.pet.position.clone());
       extent.expandByPoint(f.pet.position);
       if (i > 65) {
@@ -156,10 +160,10 @@ test("Pièce vide et chargement après rangement", async () => {
   assert.equal(f.scene.children.length, 0);
 });
 
-test("Une farce sans GLB ne fait pas léviter le chat", async t => {
+test("Une farce sans GLB laisse le chat visible dans sa pièce", async t => {
   const f = fixture();
   t.mock.method(console, "warn", () => {});
-  const b = createBazar(f.scene, "chat", 3, false, async () => { throw new Error("Hors ligne"); });
+  const b = createBazar(f.scene, "chat", 2, false, async () => { throw new Error("Hors ligne"); });
   await b.ready;
   b.tick(8, f);
   assert.equal(b.time, 0);
@@ -167,6 +171,56 @@ test("Une farce sans GLB ne fait pas léviter le chat", async t => {
   assert.deepEqual(f.pet.position, new Vector3());
   assert.equal(f.scene.children[0].visible, false);
   b.dispose();
+});
+
+test("Les coussins couvrent le salon progressivement et cachent le chat jusqu’au rangement", async () => {
+  const f = fixture();
+  const b = createBazar(f.scene, "chat", 2, false, loadProps);
+  await b.ready;
+  const batch = f.scene.getObjectByProperty("isInstancedMesh", true);
+  assert.ok(batch);
+  let disposed = false, geometryDisposed = false;
+  batch.addEventListener("dispose", () => { disposed = true; });
+  batch.geometry.addEventListener("dispose", () => { geometryDisposed = true; });
+  b.tick(2.5, f);
+  assert.ok(f.pet.visible && batch.count > 0);
+  const early = batch.count;
+  b.restore();
+  b.tick(8, f);
+  assert.ok(batch.count > early);
+  assert.ok(!f.pet.visible && !f.shadow.visible);
+  const bounds = new Box3(), matrix = new Matrix4();
+  for (let i=0; i<batch.count; i++) {
+    batch.getMatrixAt(i, matrix);
+    bounds.expandByPoint(new Vector3().setFromMatrixPosition(matrix));
+  }
+  assert.ok(bounds.min.x < -6 && bounds.max.x > 6);
+  assert.ok(bounds.min.z < -4 && bounds.max.z > 3 && bounds.max.y > f.height);
+  b.restore();
+  assert.ok(f.pet.visible && f.shadow.visible);
+  assert.equal(b.covered, true, "Le chat reste inaccessible sous la pile entre deux rendus");
+  b.hide();
+  assert.equal(b.covered, false);
+  b.tick(40, f);
+  assert.ok(!f.pet.visible);
+  b.dispose();
+  assert.ok(f.pet.visible && f.shadow.visible && disposed && !geometryDisposed);
+  assert.equal(f.scene.children.length, 0);
+});
+
+test("En mouvement réduit, le salon est déjà plein et le tas reste fixe", async () => {
+  const f = fixture();
+  const b = createBazar(f.scene, "chat", 2, true, loadProps);
+  await b.ready;
+  b.tick(.05, f);
+  assert.equal(f.pet.visible, false);
+  const batch = f.scene.getObjectByProperty("isInstancedMesh", true);
+  const pose = batch.instanceMatrix.array.slice();
+  b.restore();
+  b.tick(5, f);
+  assert.deepEqual(batch.instanceMatrix.array, pose);
+  b.dispose();
+  assert.ok(f.pet.visible);
 });
 
 test("Au premier sursaut, l'animal ne refait pas les tours de sa promenade", async () => {

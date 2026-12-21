@@ -1,12 +1,12 @@
 # Farces en trois niveaux
 
-Dans Espionner, choisir une farce pour le compagnon de l’autre. Les deux joueurs retrouvent la même catastrophe en ouvrant le lieu, jusqu’au rangement. L’animal sursaute, s’agite ou tente de fuir. La farce laisse des dégâts visibles même si la pièce est vide. Un gag par espèce, une menace qui occupe l’écran au niveau 2, puis le décor entier qui cède au niveau 3.
+Dans Espionner, choisir une farce pour le compagnon de l’autre. Les deux joueurs retrouvent la même catastrophe en ouvrant le lieu, jusqu’au rangement. L’animal sursaute, s’agite ou tente de fuir. La farce laisse des dégâts visibles même si la pièce est vide. Un gag par espèce, une menace qui occupe l’écran au niveau 2, puis une catastrophe ou une poursuite géante au niveau 3.
 
 | Lieu | 1 | 2 | 3 |
 | --- | --- | --- | --- |
 | Lagune | L’eau monte jusqu’au ventre, les meubles flottent à moitié immergés. Un poisson bondit sur la tête du capybara. | Les rafales de sable voilent le paysage par vagues. Des dunes enterrent les meubles, la silhouette du capybara reste perceptible. | Une tornade traverse la berge à plusieurs reprises. Les débris, les meubles puis l’animal décollent et tournent. |
 | Prairie | Le chien secoue le museau coincé dans un pot de miel. L’essaim le pique et les pots de fleurs basculent. | Un ours gourmand poursuit le chien. Leurs passages couchent les objets et labourent la prairie. | Le sol se fissure, les meubles basculent et les arbres s’abattent par à-coups. Le chien perd l’équilibre. |
-| Salon | Un aspirateur fou poursuit le chat à travers le salon, déroule du papier et renverse les pots. | Les coussins éclatent en rafale, le chat se baisse sous les nuages de plumes et le mobilier bascule. | Une avalanche de cartons envahit le salon et emporte le chat sur une pile instable. |
+| Salon | Un aspirateur fou poursuit le chat à travers le salon, déroule du papier et renverse les pots. | Une pluie de coussins remplit la pièce et recouvre le chat. | Une souris plus grande que le chat le poursuit dans tout le salon. |
 
 ## Approches
 
@@ -14,7 +14,7 @@ Une animation brève suivie de dégâts fixes coûterait moins de travail au té
 
 ## Entrée en scène
 
-Le décor reste calme pendant le chargement. La tornade arrive depuis la rive opposée, soulève des embruns puis du sable. Les feuilles s’envolent avant les meubles, puis le capybara décolle vers la huitième seconde. La caméra suit le chien et l’ours à travers la prairie, le chat et l’aspirateur dans le salon. Les poursuivants empruntent les mêmes virages que leur cible. Les cartons rebondissent avant de soulever le chat. Les mouvements se poursuivent jusqu’au rangement.
+Le décor reste calme pendant le chargement. La tornade arrive depuis la rive opposée, soulève des embruns puis du sable. Les feuilles s’envolent avant les meubles, puis le capybara décolle vers la huitième seconde. La caméra suit le chien et l’ours à travers la prairie, le chat et son poursuivant dans le salon. Les poursuivants empruntent les mêmes virages que leur cible. Les coussins rebondissent avant de se tasser. Le sommet de la pile remue encore une fois le chat caché. Les mouvements se poursuivent jusqu’au rangement.
 
 Les objets Blender ont des silhouettes distinctes. La tornade forme une colonne continue, le vent soulève le sable et l’eau laisse entrevoir les parties immergées. Dans l’aperçu local, « Voir en grand » isole une scène pour rejouer son arrivée. Dans le jeu, les commandes restent accessibles.
 

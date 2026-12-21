@@ -162,8 +162,8 @@ const fr = {
     },
     chat: {
       1: { title: 'Aspirateur fou', text: 'L’aspirateur poursuit le chat dans tout le salon en déroulant du papier.' },
-      2: { title: 'Pluie de plumes', text: 'Les coussins éclatent et le chat se met à couvert.' },
-      3: { title: 'Avalanche de cartons', text: 'Le chat dérive sur une pile de cartons qui menace de s’écrouler.' },
+      2: { title: 'Pluie de coussins', text: 'Les coussins envahissent le salon et cachent le chat sous une montagne de tissu.' },
+      3: { title: 'Souris géante', text: 'Une souris plus grande que le chat le poursuit dans tout le salon.' },
     },
   },
   prankShield: (n: number) => `Une leçon réussie protège de la prochaine farce pendant 24 h. Si le bouclier bloque la tienne, tu paies quand même ${n} pièces.`,
@@ -398,8 +398,8 @@ const es: Texts = {
     },
     chat: {
       1: { title: 'Aspiradora loca', text: 'La aspiradora persigue al gato por toda la sala y desenrolla papel.' },
-      2: { title: 'Lluvia de plumas', text: 'Los cojines estallan y el gato busca refugio.' },
-      3: { title: 'Avalancha de cajas', text: 'El gato va a la deriva sobre una pila de cajas a punto de caer.' },
+      2: { title: 'Lluvia de cojines', text: 'Los cojines llenan la sala hasta esconder al gato.' },
+      3: { title: 'Ratón gigante', text: 'Un ratón más grande que el gato lo persigue por toda la sala.' },
     },
   },
   prankShield: n => `Aprobar una lección protege de la próxima broma durante 24 h. Si el escudo bloquea la tuya, igual pagas ${n} monedas.`,

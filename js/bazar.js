@@ -49,12 +49,12 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
   scene.add(root);
   const props = [], contacts = [];
   const scenery = [];
-  const footprint = { Robot: .96, Bear: 1.22, Pot: .58, Flower: .58, Box: .91 };
-  function prop(name, scale = 1, parent = root) {
+  const footprint = { Robot: .96, Bear: 1.22, Pot: .58, Flower: .58, Mouse: 1.21 };
+  function prop(name, scale = 1, parent = root, instantiate = null) {
     const group = new THREE.Group();
     group.name = name;
     group.scale.setScalar(scale);
-    props.push(group);
+    props.push({ group, instantiate });
     if (footprint[name] && contactShadow) {
       const shade = contactShadow.clone();
       shade.userData.shared = true;
@@ -67,8 +67,8 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
   }
   const builders = {
     capybara: [crue, sable, tornade],
-    chien: [miel, (prop, root) => chase(prop, root, true), seisme],
-    chat: [chase, plumes, cartons],
+    chien: [miel, (prop, root) => chase(prop, root, "Bear"), seisme],
+    chat: [(prop, root) => chase(prop, root, "Robot"), pillows, (prop, root) => chase(prop, root, "Mouse")],
   };
   const play = builders[species][level - 1](prop, root);
   const drops = new THREE.Group();
@@ -77,14 +77,15 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
   const light = species === "capybara" ? null : atmosphere(root, species, level);
   const { save, restore } = temporaryPoses();
   // Instant représentatif de chaque scène en mouvement réduit.
-  const still = { chat: [6.8, 5.13, 6.4], chien: [5.54, 5.69, 6.4], capybara: [6.4, 6.4, 10.36] }[species][level-1];
+  const still = { chat: [6.8, 10.1, 7.23], chien: [5.54, 5.69, 6.4], capybara: [6.4, 6.4, 10.36] }[species][level-1];
   let time = 0, closed = false, loaded = false;
+  let covered = false;
   const ready = load("bazar/" + species + ".glb").then(model => {
     if (closed) return;
-    for (const group of props) {
+    for (const { group, instantiate } of props) {
       const source = model.getObjectByName(group.name);
       if (!source) continue;
-      const copy = source.clone();
+      const copy = instantiate ? instantiate(source) : source.clone();
       const material = group.name === "Tree" && foliage ? foliage : paint;
       copy.material = material;
       // Les arbres et les pots sont déjà sur place quand survient la catastrophe.
@@ -107,12 +108,14 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
 
   return {
     ready, restore, track: play.track,
+    // restore() rétablit le maillage entre deux images, même sous la pile.
+    get covered() { return root.visible && covered; },
     get time() { return time; },
     get center() { return ramp(time, .35, 1.65); },
     get focus() { return species === "capybara" && level === 3 ? ramp(time, 2, 7.7) : ramp(time, .25, 3.65); },
     get lift() {
-      if (level !== 3 || species === "chien") return 0;
-      return species === "chat" ? ramp(time, 2.85, 4.65) : ramp(time, 7.48, 9.38);
+      if (species === "chat" && level === 2) return .42*ramp(time, 3.6, 6.7);
+      return species === "capybara" && level === 3 ? ramp(time, 7.48, 9.38) : 0;
     },
     hide() { root.visible = false; },
     tick(dt, frame) {
@@ -153,6 +156,7 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
       });
       light?.(t, ramp(t, .3, 3.7));
       play(t, frame, calm);
+      covered = !pet.visible;
       for (const { group, shade } of contacts) {
         shade.visible = group.visible && group.position.y < .65 && t > 1;
         shade.position.set(group.position.x, .018, group.position.z);
@@ -164,10 +168,10 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
         pet.rotation.y = angles.y + shortestAngle(angles.y, pet.rotation.y)*worry;
         pet.rotation.z = blend(angles.z, pet.rotation.z, worry);
       }
-      drops.visible = run > .2;
+      drops.visible = pet.visible && run > .2;
       if (drops.visible) sweat(t, frame);
       shadow.position.set(pet.position.x, floorY + .02, pet.position.z);
-      shadow.visible = pet.position.y - floorY < .45 * height;
+      shadow.visible = pet.visible && pet.position.y - floorY < .45 * height;
     },
     dispose() {
       closed = true;
@@ -175,6 +179,7 @@ export function createBazar(scene, species, level, calm, load, foliage, contactS
       scene.remove(root);
       const resources = new Set(scenery.map(item => item.fade));
       root.traverse(o => {
+        if (o.isInstancedMesh) o.dispose();
         if (o.userData.shared) return;
         if (o.geometry) resources.add(o.geometry);
         if (o.material && o.material !== paint) resources.add(o.material);
@@ -343,7 +348,8 @@ function miel(prop, root) {
 
 // Le meneur et son poursuivant parcourent la même courbe en mètres, y compris
 // dans les virages. Le dernier tronçon sert aussi d'entrée au poursuivant.
-function chase(prop, root, dog) {
+function chase(prop, root, kind) {
+  const dog = kind === "Bear", mouse = kind === "Mouse", robot = kind === "Robot";
   const waypoints = dog ? [
     [0,.45], [3.7,2.9], [6.22,1.35], [5.51,-3.8], [2.4,-5.85], [-2.4,-3.2],
     [-5.9,-1.7], [-5.6,2.2], [-2.7,3.1], [1.95,-.8], [1,-4.2], [-4.7,-5.65], [-4.2,-2.8],
@@ -351,11 +357,11 @@ function chase(prop, root, dog) {
     [0,.45], [-3.34,2.86], [-5.72,1.04], [-4.8,-3.21], [-1.9,-4.65], [2.65,-3.8],
     [5.66,-1.6], [5.05,2.42], [2.27,2.6], [-1.8,-.81], [-.35,-3.1], [3.84,-2.45],
   ];
-  const curve = new THREE.CatmullRomCurve3(waypoints.map(([x,z]) => new THREE.Vector3(x,0,z)), true);
+  const curve = new THREE.CatmullRomCurve3(waypoints.map(([x,z]) => new THREE.Vector3(mouse ? -x : x,0,z)), true);
   const length = curve.getLength();
-  const speed = dog ? 5.2 : 4.65, lag = dog ? .75 : .65;
-  const follower = prop(dog ? "Bear" : "Robot", dog ? 1.16 : 1.17);
-  const animate = dog ? gallop(prop, root, follower) : vacuum(prop, root, follower);
+  const speed = robot ? 4.65 : 5.2, lag = robot ? .65 : .75;
+  const follower = prop(kind, robot ? 1.17 : dog ? 1.16 : 1.08);
+  const animate = robot ? vacuum(prop, root, follower) : gallop(prop, root, follower, kind);
   const pots = [prop(dog ? "Pot" : "Flower"), prop(dog ? "Pot" : "Flower")];
   const track = { x: 0, z: 0, weight: 0, phase: t => travelled(t)*2.85 };
   const collisions = new WeakMap();
@@ -410,9 +416,9 @@ function chase(prop, root, dog) {
     const sprint = ramp(t,1.45,2.25), stride = track.phase(t);
     pet.rotation.y = blend(pet.rotation.y, yaw, ramp(t,1.1,1.85));
     pet.rotation.z = .08*sin(stride)*sprint;
-    pet.position.y = floorY + sprint*(dog ? .21 : .17)*sin(stride)**2;
+    pet.position.y = floorY + sprint*(robot ? .17 : .21)*sin(stride)**2;
     // Une arrivée depuis le bord du lieu, avant de rejoindre la trace.
-    const enter = ramp(t,.35,1.84), side = dog ? -1 : 1;
+    const enter = ramp(t,.35,1.84), side = robot ? 1 : -1;
     follower.position.x = blend(side*8.15, follower.position.x, enter);
     follower.position.z = blend(-4.95, follower.position.z, enter);
     follower.rotation.y = blend(-side*1.12, turn, enter);
@@ -435,20 +441,23 @@ function chase(prop, root, dog) {
   return run;
 }
 
-function gallop(prop, root, bear) {
-  const dirt = dust(root, 44, 0xa97743, .11);
-  const arms = [prop("BearArmL", 1, bear), prop("BearArmR", 1, bear)];
-  const legs = [prop("BearLegL", 1, bear), prop("BearLegR", 1, bear)];
+function gallop(prop, root, animal, kind) {
+  const mouse = kind === "Mouse";
+  const dirt = dust(root, mouse ? 24 : 44, mouse ? 0xffdcab : 0xa97743, mouse ? .075 : .11);
+  const arms = ["L","R"].map(side => prop(kind+"Arm"+side, 1, animal));
+  const legs = ["L","R"].map(side => prop(kind+"Leg"+side, 1, animal));
+  const tail = mouse ? prop("MouseTail", 1, animal) : null;
   return (t, distance) => {
-    const stride = sin(distance*1.55);
-    bear.position.y = .18*stride*stride;
-    bear.rotation.set(.16+.09*sin(distance*3.1), bear.rotation.y, .12*stride, "YXZ");
+    const phase = distance*(mouse ? 1.96 : 1.55), stride = sin(phase);
+    animal.position.y = .18*stride*stride;
+    animal.rotation.set(.16+.09*sin(2*phase), animal.rotation.y, .12*stride, "YXZ");
+    if (tail) tail.rotation.set(.14*sin(phase-.65), .52*sin(phase*.5), .12*stride);
     for (let i=0; i<2; i++) {
       const side = i ? 1 : -1;
       arms[i].rotation.x = -.3 + side*.55*stride;
       legs[i].rotation.x = -side*(.42+.64*stride);
     }
-    dirt(t, bear.position.x, .15, bear.position.z);
+    dirt(t, animal.position.x, .15, animal.position.z);
   };
 }
 
@@ -497,77 +506,87 @@ function seisme(prop, root) {
 }
 
 // Salon
-function plumes(prop) {
-  const pillows = [prop("Cushion"), prop("Cushion")];
-  const feathers = Array.from({ length: 24 }, () => prop("Feather"));
-  return (t, { pet, decor, camera }) => {
-    const width = Math.min(1.44, camera.aspect*1.88);
-    pet.rotation.x = .28*abs(sin(t*4));
-    pet.position.x = width*.36*sin(t*3);
-    pillows.forEach((o, i) => {
-      const age = (t-.6-i*2.38)%4.76, side = i ? -1 : 1;
-      const u = unit(age/1.64), z = i ? .97 : -.26;
-      o.visible = age > 0 && age < 1.64;
-      o.position.set(side*(width+5*(1-u)**2), .22+1.35*u+.83*arc(u), z);
-      o.rotation.set(2*u, .45*i, 3.8*u);
-      o.scale.setScalar(1.16+.48*ramp(u,.73,1));
-      const burst = age-1.64;
-      for (let j=0; j<12; j++) {
-        const f = feathers[i*12+j], fly = unit(burst/3.05);
-        f.visible = burst >= 0;
-        if (!f.visible) continue;
-        const drift = 1-(1-fly)**4;
-        f.position.set(side*width+drift*(2.88*sin(j*7)+.42*cos(6*t+j)-side*.68),
-          .07+1.5*(1-fly)+(.82+.71*sin(j))*arc(unit(fly*1.8)), z+4*sin(9*j)*drift);
-        f.rotation.set(j+t*2, sin(t*3+j), j+fly*7.5);
-        f.scale.setScalar((1.24+(j%5)*.24)*(1-ramp(fly,.87,1)));
-      }
-      const recoil = arc(unit(burst/.64));
-      pet.rotation.z += side*.33*recoil;
-      pet.position.y += .33*recoil;
-      pet.rotation.x += .17*recoil;
+// Un seul maillage Blender instancié. Le premier rang amortit les suivants,
+// puis les derniers coussins forment un tas qui remue au-dessus du chat.
+function pillows(prop, root) {
+  const palette = [0xe95853, 0x449e96, 0xffbb55, 0x6e8ac8, 0xff9778, 0xffe6b3];
+  const pile = [];
+  function drop(x, z, layer, start) {
+    const i = pile.length, seed = i*13.47;
+    const size = 1.58+.16*sin(seed);
+    pile.push({
+      x: x+.17*sin(seed*3), z: z+.15*cos(seed*5),
+      y: .29+.405*layer, size, layer, start,
+      yaw: .65*sin(seed*2) + (i%4 === 1 ? PI/2 : 0),
+      pitch: (.13+.02*layer)*sin(seed+.6), roll: (.16+.015*layer)*cos(seed*1.3),
+      drift: sin(seed*1.7), duration: 1.06+.17*cos(seed),
+      tint: palette[Math.floor(cycle(seed*.73+.1)*palette.length)],
     });
-    tumble(decor, t, 2.3);
-  };
-}
-
-function cartons(prop) {
-  // x, z, hauteur de la pile, taille, instant de départ
-  const pile = [
-    [-2.4,-2.8,0,1.56,.54], [1.32,-2.7,0,1.27,1.08], [-1.17,-1,0,1.12,1.42],
-    [2.4,-.54,0,1.55,1.78], [-2.53,.39,0,1.38,1.98], [1.53,1.12,0,1.04,2.44],
-    [-2.65,-2.68,1.3,1.23,2.96], [1.6,-2.62,1.06,1.21,3.3], [-1.84,2,0,1.41,3.55],
-    [2.23,-.49,1.31,1.19,3.8], [-1.07,-1,.94,1.07,4.14], [1.12,-2.7,2.08,1.24,4.52],
-  ];
-  const boxes = pile.map(([, , , size]) => prop("Box",size));
-  const raft = [prop("Box", 1.24), prop("Box", 1.13)];
-  const showers = [prop("Box",1.33),prop("Box",1.19)];
-  return (t, { pet, floorY, decor }) => {
-    const first = ramp(t,2.9,3.76), next = ramp(t,3.76,4.62);
-    const x = next*(.48*sin(t*2.4) + .1*sin(t*7)), roll = next*.17*sin(4*t);
-    raft.forEach((o, i) => {
-      const slide = i ? next : first, side = i ? -1 : 1;
-      o.visible = slide > 0;
-      o.position.set(x*.78-i*.11+side*4*(1-slide), 1.04*i+4.8*(1-slide)**2, .74);
-      o.rotation.set(0, .45*sin(t+i), roll*(i+.58)+side*2.7*(1-slide));
+  }
+  // Premiers impacts de part et d'autre du chat, puis une vague du fond
+  // aux premiers plans. Décaler les rangs évite d'aligner les coutures.
+  for (let row=-4; row<=4; row++) {
+    for (let col=-5; col<=5; col++) {
+      const first = row === 0 && Math.abs(col) === 1;
+      const start = first ? (col < 0 ? .42 : 1.1)
+        : 1.62 + (row+4)*.26 + 1.6*cycle(col*.618+row*.36);
+      drop(col*1.56+.48*(row%2), .45+row*1.33, 0, start);
+    }
+  }
+  for (let row=-2; row<=2; row++) {
+    for (let col=-3; col<=3; col++) {
+      if (Math.abs(col)+Math.abs(row) > 3) continue;
+      drop(col*1.42+.4, .45+row*1.2, 1, 4.38+1.23*cycle(col*.36+row*.41));
+    }
+  }
+  drop(-1.45,.35,2,5.15);
+  drop(1.38,.36,2,5.36);
+  drop(0,-.58,2,5.45);
+  drop(0,.58,2,5.55);
+  drop(.04,1.64,2,5.77);
+  drop(-.58,.44,3,6.06);
+  drop(.63,.67,3,6.22);
+  drop(.06,.68,4,6.85);
+  pile.sort((a,b) => a.start-b.start);
+  const pose = new THREE.Object3D();
+  let batch;
+  prop("Cushion", 1, root, source => {
+    batch = new THREE.InstancedMesh(source.geometry, paint, pile.length);
+    batch.name = source.name;
+    batch.userData.shared = true;
+    batch.frustumCulled = false;
+    const color = new THREE.Color();
+    pile.forEach(({ tint, layer }, i) => {
+      batch.setColorAt(i, color.setHex(tint).multiplyScalar(layer ? 1 : .84));
     });
-    pet.position.set(x-.12*next, floorY+1.04*first+.95*next+.91*(arc(first)+arc(next))+.09*abs(sin(10*t)), .78);
-    pet.rotation.z = roll*1.7;
-    boxes.forEach((o,i) => {
-      const [x,z,height,,start] = pile[i];
-      const age = t-start, h = 9*(1-unit(age/1.04)**2);
-      o.visible = age >= 0;
-      const bounce = .36*arc(unit((age-1.04)/.41));
-      o.position.set(x+h*.28*sin(i), height+h+bounce, z-h*.3);
-      o.rotation.set(.05*sin(i)+h*.3, i, .09*cos(i)+h*.51+bounce*.6);
-    });
-    showers.forEach((o, i) => {
-      const u = (t-4.45-1.93*i)%3.86;
-      o.visible = u >= 0 && u < 2;
-      const side = i ? 1 : -1;
-      o.position.set(side*(1.46+4*ramp(u,1.04,2)), 7*(1-unit(u/1.14)**2)+1.4*arc(unit((u-1.14)/.86)), 2.74);
-      o.rotation.set(.19*u, u, side*(u-1.14)*2.8);
-    });
-    tumble(decor, t, 2.16);
+    batch.count = 0;
+    return batch;
+  });
+  return (t, { pet, decor, floorY }) => {
+    if (!batch) return;
+    const duck = ramp(t, 4.65, 6.12);
+    pet.position.x = .55*sin(4*t)*(1-duck);
+    pet.position.y = floorY+.38*arc(unit((t-1.42)/.55))-.89*duck;
+    pet.rotation.x = .22*duck;
+    if (t >= 6.12) pet.visible = false;
+    tumble(decor, t, 2.48);
+    const wriggle = ramp(t, 7.8, 8.4)*arc(unit(cycle((t-8.4)/3.4)*3.2));
+    let count = 0;
+    for (const p of pile) {
+      if (t < p.start) break;
+      const age = t-p.start, landing = age-p.duration;
+      const fall = 1-unit(age/p.duration)**2;
+      const bounce = .43*arc(unit(landing/.42)) + .09*arc(unit((landing-.42)/.23));
+      const squash = .28*arc(unit((landing+.05)/.18));
+      const lift = p.layer >= 2 ? wriggle*p.layer*.042 : 0;
+      pose.position.set(p.x+p.drift*fall+lift*sin(t*8), p.y+8*fall+bounce+lift-.13*squash, p.z-.6*fall);
+      pose.rotation.set(p.pitch+fall*2.35, p.yaw+fall*p.drift, p.roll+p.drift*(fall*3+bounce)+lift, "YXZ");
+      const width = p.size*(1+.28*squash);
+      pose.scale.set(width,p.size*(1-squash),width);
+      pose.updateMatrix();
+      batch.setMatrixAt(count++,pose.matrix);
+    }
+    batch.count = count;
+    batch.instanceMatrix.needsUpdate = true;
   };
 }
