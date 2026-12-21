@@ -1,12 +1,15 @@
 """Blender 4.5 — accessoires du Bazar. x à droite, y vers le joueur, z en hauteur."""
-from math import cos, sin, tau, pi
+from math import cos, sin, tau, pi, exp
 from pathlib import Path
+from random import Random
 import sys
 import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import beam, box, finish, lathe, mesh, oval, panel
+from formes_blender import beam, box, faces, finish, lathe, mesh, oval, palette, panel, verts
+# Les surfaces peintes des paysages utilisent la profondeur d = -y, vers le fond.
+from paysages_blender import blend, foliage_uv, spray, surface
 
 INK = "30212d"
 CREAM = "fff4c9"
@@ -24,12 +27,34 @@ def loft(rows, color):
 
 
 def fish():
-    # Profil fuselé, tête à droite. Les deux flancs restent visibles dans les sauts.
-    panel([(-.33,-.135), (-.15,-.03), (-.15,.03), (-.33,.135), (-.29,0)], 0, .04, CORAL)
-    panel([(-.12,.08), (.115,.085), (-.025,.18), (-.14,.176)], 0, .036, CORAL)
-    sections = [(-.205,.03), (-.07,.121), (.08,.16), (.195,.139), (.28,.094), (.32,.036)]
-    loft([[(x, -.76*r*cos(i*tau/10), r*sin(i*tau/10)) for i in range(10)]
-          for x,r in sections], "ff9219")
+    # Voile plissé de la nageoire caudale et ventre doré.
+    for sign in (-1,1):
+        rows = []
+        for i in range(6):
+            t = i/5
+            row = []
+            for j in range(10):
+                u = j/9
+                x = -.137-t*(.159+.034*sin(3.43*u))
+                z = sign*(.018*u+t*(.004+.134*u**1.55))
+                y = .019*sin(j*2.7)*t+.041*t*t
+                row.append((x,y,z,blend("d33121","ff9d38",.48*t+.22*cos(j*2.7))))
+            rows.append(row)
+        surface(rows[::sign])
+    panel([(-.123,.082), (.109,.086), (.062,.15), (-.017,.187),
+           (-.097,.190), (-.145,.162), (-.112,.139)], 0, .026, CORAL)
+    rows = []
+    for x,r in [(-.205,.03),(-.132,.069),(-.07,.121),(.028,.153),(.08,.16),
+                (.143,.156),(.195,.139),(.247,.114),(.28,.094),(.32,.036)]:
+        row = []
+        for i in range(18):
+            a = tau*i/18
+            tone = .64-.52*sin(a)+.045*sin(x*35+i)
+            color = blend("ee4021","ffad19",tone)
+            row.append((x,.76*r*cos(a),r*sin(a),blend(color,"fff3bd",max(0,-sin(a))**4)))
+        rows.append(row)
+    surface(rows, True)
+    faces.append(range(len(verts)-18,len(verts)))
     for s in (-1, 1):
         oval(.045,s*.116,-.02,.079,.023,.064,CREAM)
         oval(-.035,s*.14,-.035,.069,.021,.04,CORAL)
@@ -40,41 +65,63 @@ def fish():
 
 
 def dune():
-    # Vent de travers, crête déportée et fin liseré de sable clair.
-    def ring(r,z):
-        return [(1.48*r*cos(a)+.46*z, -.9*r*sin(a)+.15*z,
-                 z*(1+.18*r*sin(3*a+.4))) for a in (i*tau/24 for i in range(24))]
-    loft([ring(1,0), ring(.86,.14), ring(.56,.44)], "e7aa59")
-    loft([ring(.56,.44), ring(.29,.689), ring(.10,.795)], "ffda84")
+    # Crête sinueuse, face au vent étirée et pente d'avalanche plus courte.
+    rows = []
+    for j in range(-8,9):
+        v = j/8
+        row = []
+        for i in range(-12,13):
+            u = i/12
+            crest = .205*sin(5*u+.8) - .21*u - .086
+            d = crest + (1.11-abs(crest)*.42)*v*(1-.96*u**4)
+            x = 1.49*u + .14*v*(1-u*u)
+            height = .84*(1-u*u)**1.39*(.91+.14*sin(4*u-.3)+.052*sin(9*u+.91))
+            slope = (1-abs(v))**(1.63 if v > 0 else .92)
+            ripple = sin(27*v+3*u+.63*sin(7*u))
+            tone = .18+.33*slope+.19*(v >= 0)+.05*ripple+.055*sin(7*u+v)
+            color = blend("b86b3d","ffd180",tone)
+            color = blend(color,"fff2b0",.64*exp(-abs(v*13)))
+            row.append((x,d,height*slope*(1+.013*ripple),color))
+        rows.append(row)
+    surface(rows)
 
 
 def funnel():
-    # Cœur sombre et bourrelets en hélice. L'axe ploie vers le sommet.
-    def point(t, a, dr=0, dz=0):
-        r = .175 + 1.02*t**1.45 + dr
-        return (.18*sin(t*tau)+r*cos(a), .10*sin(9*t)+r*sin(a), t*4.2+dz)
-
-    loft([[point(i/32, -j*tau/24) for j in range(24)] for i in range(33)], "526885")
-
-    def spiral(start, end, phase, width, thick, color):
-        rings = []
-        steps = round(155*(end-start))
-        for i in range(steps+1):
-            t = start+(end-start)*i/steps
-            a = -tau*5.2*t+phase
-            fade = min(1, .06+min(i,steps-i)*.32)
-            rings.append([point(t, a, (.5+t)*width*fade*cos(j*tau/8)+width*.6,
-                                -thick*fade*sin(j*tau/8)) for j in range(8)])
-        loft(rings, color)
-
-    spiral(.065, .942, 0, .121, .299, "8eacca")
-    spiral(.07, .943, 2.45, .092, .105, "bfdeea")
-    for i in range(5):
-        spiral(.052+.19*i, .145+.19*i, -.32, .195, .045, "e6f4f3")
-    for i in range(9):
-        a = i*tau/9
-        oval(.97*cos(a),.97*sin(a),4.04+.125*cos(3*a),.56,.56,.464,
-             ("96b6d2","7791b5","c1d9e8")[i%3],10)
+    # Un seul tourbillon continu. La section vrille et la crête s'enroule
+    # sur elle-même autour de l'œil, sans jonction visible avec la colonne.
+    rows = []
+    n = 40
+    profile = []
+    for i in range(80):
+        t = i/79
+        width = .155 + .318*t + .46*t*t + .495*t**7
+        profile.append((t,width,4.03*t))
+    profile.extend([(1.016,1.486,4.134),(1.034,1.496,4.223),(1.05,1.46,4.32),
+                    (1.07,1.36,4.407),(1.089,1.208,4.461),(1.11,1.024,4.482),
+                    (1.13,.822,4.46),(1.154,.658,4.388),(1.18,.54,4.271),
+                    (1.21,.43,4.065),(1.24,.316,3.8),(1.27,.15,3.26)])
+    for t,width,z in profile:
+        row = []
+        x = .255*sin(6.27*t-.2)*sin(min(t,1)*pi)**.72
+        d = .104*sin(7*t)
+        crown = min(1,max(0,(t-.73)*3.2))
+        for j in range(n):
+            a = tau*j/n
+            phase = a-tau*(2.85*t-.85*t*t)+.145*sin(9*t+2*a)
+            fold = sin(3*phase+.61*sin(8*t+a))
+            curl = sin(7*phase+1.6*sin(11*t+3*a))
+            eddy = sin(4*a+16*t)+.49*cos(9*a-21*t)
+            radius = width*(1+.073*fold+.032*curl+.047*crown*eddy)
+            h = z + crown*width*.097*eddy
+            light = .44+.283*fold+.149*curl+.135*sin(13*phase)+.12*sin(a+7*t)
+            color = blend("32435e","aac9de",light)
+            color = blend(color,"d7eef8",min(1,.17*t+.38*crown+.28*max(fold,0)**5))
+            color = blend(color,"233651",max(0,(t-1.11)*6.25))
+            row.append((x+radius*cos(a),d+radius*sin(a),h,color))
+        rows.append(row)
+    start = len(verts)
+    surface(rows, True)
+    faces.extend((range(start+n-1,start-1,-1), range(len(verts)-n,len(verts))))
 
 
 def leaf():
@@ -157,11 +204,34 @@ def bear_leg(s):
         oval(.325*s+.104*k,.362-s*.238-.035*abs(k),.178,.046,.04,.043,MUZZLE,6)
 
 
+def pelage(y,z,w,d,h,base,light,n):
+    """Fourrure nuancée, volumes plus pleins sur le bas du ventre et les joues."""
+    rows = []
+    for k in range(10):
+        a = (k-4.5)*pi/10
+        r = cos(a)*(1-.13*sin(a))
+        row = []
+        for i in range(n):
+            u = i*tau/n
+            tone = .45+.32*sin(a)-.17*sin(u)+.05*cos(3*u+2*a)
+            row.append((w*r*cos(u),d*r*sin(u)-y,z+h*sin(a),blend(base,light,tone)))
+        rows.append(row)
+    start = len(verts)
+    surface(rows, True)
+    faces.extend((range(start+n-1,start-1,-1), range(len(verts)-n,len(verts))))
+
+
 def bear():
-    oval(0,0,.847,.618,.482,.68,FUR,16)
-    oval(0,.354,.836,.418,.183,.517,"e79456",14)
+    pelage(0,.847,.618,.482,.68,"582b26","af5e34",18)
+    pelage(.354,.836,.418,.183,.517,"af5532","ffbb6e",16)
     oval(0,-.48,.606,.142,.135,.149,SHADE)
-    oval(0,.028,1.623,.642,.523,.555,FUR,20)
+    pelage(.028,1.623,.642,.523,.555,"713028","b86436",24)
+    # Mèches rabattues par la course.
+    for i in range(3):
+        x = -.138+.104*i
+        loft([[(x+.094*t+r*cos(a),.262-.128*t-r*sin(a),1.978+(.23-.013*i)*t)
+               for a in (j*tau/7 for j in range(7))]
+              for t,r in [(0,.086),(.65,.069),(1,.007)]], "a9522c")
     for s in (-1,1):
         oval(.461*s,0,1.995,.213,.134,.211,SHADE,12)
         oval(.461*s,.105,1.995,.146,.069,.143,"e79161",12)
@@ -169,9 +239,10 @@ def bear():
         oval(.253*s,.476,1.73,.102,.041,.124,CREAM,12)
         oval(.232*s,.509,1.723,.062,.032,.087,INK,12)
         oval(.232*s-.016,.535,1.762,.019,.01,.024,"ffffff")
-        beam(.145*s,1.827,.343*s,1.918,.455,.049,.057,SHADE)
+        beam(.145*s,1.828,.343*s,1.908,.458,.046,.054,SHADE)
+        beam(.343*s,1.908,.394*s,1.893,.444,.032,.047,SHADE)
         oval(.379*s,.43,1.541,.074,.026,.043,"ec7b56")
-    oval(0,.533,1.503,.298,.188,.23,MUZZLE,16)
+    pelage(.533,1.503,.298,.188,.23,"dd894e","ffdc9b",16)
     oval(0,.687,1.447,.146,.049,.093,INK,12)
     oval(.042,.721,1.395,.078,.037,.049,"ff7370",10)
     oval(0,.705,1.605,.147,.086,.092,INK,14)
@@ -179,48 +250,98 @@ def bear():
 
 
 def tree():
-    lathe(0,0,[(.31,0),(.204,.46),(.131,1.56),(.089,2.52)],"864a32",10)
-    for s in (-1,1):
-        beam(0,1.27+.13*s,.818*s,2.24,0,.176,.195,"9e5934")
-        beam(.07*s,.07,.533*s,.09,0,.116,.14,"864a32")
-    for i in range(7):
-        a = tau*i/7
-        oval(.74*cos(a),.68*sin(a),2.382+.21*cos(3*a),.68,.632,.598,
-             ("548742","81a339","387751","8cb648")[i%4],10)
-    for i in range(3):
-        a = tau*i/3+.22
-        oval(.41*cos(a),.46*sin(a),3.01+.117*sin(2*a),.793,.723,.735,
-             ("719f40","a0c043","75a951")[i],12)
-    for x,y,z in [(-.79,.891,2.42),(.18,1.151,2.31),(.975,.828,2.267),(-.23,1.077,2.948)]:
-        oval(x,y,z,.117,.123,.119,CORAL)
-        oval(x+.068,y,z+.118,.085,.043,.039,"e1d650")
+    # Même atlas que la prairie, sur un tronc courbé, avec contreforts et fourches.
+    rng = Random(493)
+    def wood(nodes, n):
+        rows = []
+        for x,d,z,r in nodes:
+            row = []
+            for j in range(n):
+                a = j*tau/n
+                radius = r*(1+.132*sin(3*a+z)+.065*cos(7*a))
+                tone = .29+.093*z+.22*cos(a+.6)+.102*sin(5*a+z)
+                row.append((x+radius*cos(a),d+radius*sin(a),z,
+                            blend("452835","d39858",tone)))
+            rows.append(row)
+        surface(rows, True)
+
+    wood([(0,0,0,.285),(.033,.016,.225,.196),(.053,.05,.535,.164),
+          (-.075,.042,1.08,.136),(-.113,0,1.39,.121),(-.057,-.072,1.78,.094),
+          (.126,-.08,2.25,.079),(.102,-.031,2.91,.039)],10)
+    for i in range(6):
+        a = i*tau/6
+        wood([(.41*cos(a),.41*sin(a),.006,.095),(.21*cos(a),.21*sin(a),.17,.102),
+              (.056*cos(a),.066*sin(a),.45,.08)],5)
+    for i in range(8):
+        a = 2.4*i
+        r = 0 if i==0 else .69+.18*sin(2.8*i)
+        x,d = .096+r*cos(a),r*sin(a)
+        z = 3.04 if not i else 1.65+.151*i
+        if i:
+            start = z-.757
+            wood([(-.066,0,start,.074),(.29*x,.41*d,start+.281,.063),
+                  (.81*x,.65*d,z-.326,.052),(x,d,z+.105,.021)],6)
+            wood([(.65*x,.57*d,z-.422,.039),(.87*x-.22*sin(a),.75*d+.22*cos(a),z-.22,.028),
+                  (x-.324*sin(a),d+.324*cos(a),z+.033,.012)],5)
+        for j in range(10):
+            theta = a+j*2.4
+            w = .78 if i==0 else rng.uniform(.465,.675)
+            rise = rng.uniform(.72,1.24)
+            tone = blend("78a397","fff6b8",.45*rise+.16*(z-1.6)+.14*sin(theta))
+            spray(x+.27*w*cos(theta),d+.31*w*sin(theta),z-.255*w,
+                  w*rng.uniform(1.43,2.02),w*rise,theta,w*rng.uniform(-1.06,1.06),i%2,tone)
 
 
 def crack():
-    # Brèches de largeur décroissante, flanc de terre et ramifications.
-    def fracture(path, width, base):
+    # Les lèvres du sol se soulèvent de chaque côté de la faille.
+    # Le fond reste juste au-dessus du terrain, dans l'ombre.
+    def fissure(path, width, offset, branch=False):
         rows = []
-        for i,(x,y) in enumerate(path):
-            j = min(i+1,len(path)-1)
-            k = max(0,i-1)
-            dx,dy = path[j][0]-path[k][0],path[j][1]-path[k][1]
-            r = width*(1-.98*i/(len(path)-1))/(dx*dx+dy*dy)**.5
-            rows.append([(x-s*dy*r,y+s*dx*r,base+z)
-                         for s,z in [(-1,0),(-1,.018),(1,.018),(1,0)]])
-        loft(rows,"4a2b28")
+        for i,(x,d) in enumerate(path):
+            j,k = min(i+1,len(path)-1), max(0,i-1)
+            dx,dd = path[j][0]-path[k][0], path[j][1]-path[k][1]
+            t = i/(len(path)-1)
+            taper = (1-t)**.82 if branch else sin(t*pi)**.54
+            r = width*(.015+taper)*(.87+.22*sin(4.62*i))
+            length = (dx*dx+dd*dd)**.5
+            c,s = dx/length,dd/length
+            row = []
+            for u,h,pigment in [(1.89,0,"809551"),(1.41,.44,"a79949"),(1.06,.66,"bf8248"),
+                                (.74,.25,"552e2a"),(.53,.06,"2b1522"),(-.58,.06,"211623"),
+                                (-.88,.32,"613333"),(-1,.74,"aa6339"),(-1.53,.46,"878f40"),
+                                (-1.84,0,"668447")]:
+                w = u*r*(1+.19*sin(4*i+u))
+                height = h*r*(.81+.45*cos(i*4.4+u))
+                row.append((x-w*s,d+w*c,offset+height,pigment))
+            rows.append(row)
+        surface(rows)
 
-    for i in range(8):
-        a = tau*i/8
-        dx,dy = cos(a),sin(a)
-
-        def at(r,off):
-            return 2*r*dx-off*dy, 1.5*r*dy+off*dx
-
-        path = [at(j/6,.14*sin(j*4+i)*sin(j*pi/6)) for j in range(7)]
-        fracture(path,.102,.001*i)
-        fracture([path[2],at(.37,.28),at(.49,.245),at(.555,.465)],.049,.009)
-        x,y = path[2]
-        bead(x-.127*dy,y+.127*dx,.066,.136,.092,.07,"aa713f")
+    fault = [(-2,0),(-1.82,-.124),(-1.57,-.102),(-1.33,.034),(-1.18,-.025),
+             (-.95,.162),(-.6,.248),(-.38,.118),(-.16,.202),(.171,-.051),
+             (.425,.028),(.614,-.16),(.976,-.144),(1.205,-.29),(1.31,-.17),
+             (1.59,-.121),(1.7,-.02),(2,.143)]
+    fissure(fault,.203,0)
+    for start, path in [
+        (2,[(-1.44,.293),(-1.56,.418),(-1.479,.67),(-1.62,.935)]),
+        (4,[(-1.10,-.44),(-1.22,-.486),(-1.17,-.74),(-1.52,-1.03)]),
+        (6,[(-.74,.61),(-.675,.751),(-.89,1.041),(-.772,1.327)]),
+        (7,[(-.45,-.325),(-.18,-.479),(-.28,-.85),(-.177,-1.018),(-.29,-1.5)]),
+        (9,[(.187,.422),(.391,.689),(.313,.816),(.478,1.115),(.353,1.5)]),
+        (11,[(.558,-.452),(.762,-.608),(.802,-.92),(1.098,-1.107)]),
+        (12,[(.89,.211),(1.071,.443),(.988,.618),(1.33,.972)]),
+        (14,[(1.484,-.49),(1.678,-.539),(1.818,-.858)]),
+    ]:
+        fissure([fault[start],*path],.11,.005,True)
+    # Mottes arrachées sur les bords, le côté exposé garde sa mince couche d'herbe.
+    for i,(x,d) in enumerate(fault[2:-2]):
+        r = .083+.039*cos(i*7.52)
+        d += (-1)**i*(.25+.103*sin(2*i))
+        rows = []
+        for w,z,c in [(1,0,"713e29"),(.84,1,"b27846"),(.72,1.31,"b5bc50")]:
+            rows.append([(x+w*r*cos(a),d+.79*w*r*sin(a),r*z*(1+.31*sin(a+i)),c)
+                         for a in (tau*j/5+i for j in range(5))])
+        surface(rows, True)
+        faces.append(range(len(verts)-5,len(verts)))
 
 
 def robot():
@@ -256,50 +377,121 @@ def roll():
 
 
 def cushion():
-    # Carré gonflé, coins pincés et galon doré.
-    def ring(r,z):
-        points = []
-        for i in range(32):
-            a = i*tau/32
-            u,v = cos(a),-sin(a)
-            scale = r/(max(abs(u),abs(v))+.067*sin(4*a)**2)
-            points.append((.6*scale*u,.469*scale*v,z*(1-.46*r*abs(sin(2*a))**4)))
-        return points
+    # Deux pièces de tissu froncées autour du bouton central. Les plis
+    # suivent la tension du galon, qui remonte en pointe aux quatre coins.
+    def point(a,r,z):
+        u,v = cos(a),sin(a)
+        corner = abs(sin(2*a))**7
+        radius = r*(1+.116*corner)/(u**8+v**8)**.125
+        rise = z*(1-.48*corner*r*r+.087*sin(16*a)*r**3)
+        return (.545*radius*u,.444*radius*v,rise+.048*r*r*sin(6*a+.6))
 
+    n = 48
     for side in (-1,1):
-        rows = [ring(1,.018*side),ring(.78,.117*side),ring(.49,.178*side),
-                ring(.272,.174*side),ring(.067,.129*side)]
-        loft(rows[::side],"e44959")
-        oval(0,0,.142*side,.066,.066,.035,GOLD)
-    loft([ring(1.026,-.022),ring(1.026,.022)],"ffda82")
+        rows = []
+        for r,z in [(1,.008),(.942,.068),(.802,.122),(.612,.164),(.36,.178),(.197,.155),(.053,.102)]:
+            row = []
+            for j in range(n):
+                a = tau*j/n
+                tone = z*3.13+.176*sin(12*a+.5)*r+.09*cos(20*a+r*3)+.19*r
+                color = blend("a71c43","ff7263",tone)
+                row.append((*point(a,r,z*side),color))
+            rows.append(row)
+        surface(rows[::side], True)
+        oval(0,0,.117*side,.063,.063,.039,GOLD,12)
+        # Points de surpiqûre en fil de lin sur les deux faces.
+        for j in range(n):
+            a = tau*j/n
+            corners = [point(a+t,r,.075*side) for t,r in
+                       [(0,.931),(.074,.931),(.074,.954),(0,.954)]]
+            mesh([(x,-d,h) for x,d,h in corners],[(0,1,2,3)],"fff0c1")
+    rows = []
+    for r,z,c in [(.982,-.026,"cd6136"),(1.015,-.014,"ffd78a"),
+                  (1.019,.008,"ffe59c"),(.983,.025,"ef963b")]:
+        rows.append([(*point(tau*j/n,r,z),c) for j in range(n)])
+    surface(rows, True)
 
 
 def feather():
-    panel([(-.175,-.039),(-.089,-.072),(.039,-.055),(.018,-.033),
-           (.091,-.046),(.203,.066),(.04,.068),(-.037,.031),
-           (-.024,.055),(-.11,.03)],0,.011,"fffef2")
-    beam(-.211,-.066,.165,.047,0,.013,.019,"e4c09b")
+    # Rachis cambré et barbes de longueurs inégales. Les deux faces sont
+    # visibles dans le vol avec le matériau DoubleSide du Bazar.
+    def quill(t):
+        return -.208+.412*t, .036*sin(4*t), .173*t*t-.068*t
+
+    spine = []
+    for i in range(10):
+        t = i/9
+        x,y,z = quill(t)
+        r = .009-.007*t
+        spine.append([(x,y-r*cos(j*tau/4),z+r*sin(j*tau/4)) for j in range(4)])
+    loft(spine,"d29e65")
+    for s in (-1,1):
+        rows = []
+        for i in range(16):
+            u = i/15
+            x,y,z = quill(.165+.835*u)
+            w = .001+.071*sin(pi*u)**.74*(1.07-.3*u)
+            if i in ((4,10) if s==1 else (7,12)):
+                w *= .32
+            rows.append([(x,-y,z,"ffe9c2"),
+                         (x+.41*w,-y-.022*sin(4*u),z+s*w,"fffefd" if s==1 else "fff9ed")])
+        surface(rows[::s])
 
 
 def carton():
-    kraft, tape = "cf8946", "ffe59e"
-    box(0,0,.405,.996,.996,.79,kraft)
-    box(0,0,.033,1,1,.066,"b87438")
-    box(0,0,.8,.955,.955,.018,"804224")
+    # Carton creux. Les faces plissées, la tranche des rabats et les découpes
+    # des poignées restent visibles quand les caisses dégringolent.
+    box(0,0,.022,.988,.988,.044,"9d5a31")
+    box(0,0,.044,.94,.94,.012,"653b26")
     for s in (-1,1):
-        # Rabats pliés sur le dessus, fente centrale.
-        beam(.491*s,.801,.034*s,.851,0,.025,.995,"ebb168")
-        box(0,.501*s,.412,.162,.017,.813,tape)
-        box(s*.269,.501*s,.511,.315,.019,.214,CREAM)
-        for k in range(5):
-            box(s*(.19+.03*k),.513*s,.544,.009+.003*(k%3),.006,.095,INK)
-        box(s*.28,.514*s,.45,.198,.006,.02,"ad6044")
-        # Paire de flèches sur le coin opposé.
+        # Plis de compression et reflets du papier kraft au bord des angles.
+        rows = []
+        for j,z in enumerate([0,.045,.112,.166,.328,.522,.656,.693]):
+            row = []
+            for i,x in enumerate([-.495,-.449,-.362,-.141,.053,.262,.411,.489]):
+                crease = .021*sin(i*2.64+j*2.7)*exp(-((z-.137)/.078)**2)
+                dent = (.031*sin(i*1.6)+.016*cos(j*2.4))*abs(x)**2
+                tone = .45+.32*z+.11*sin(i*3+j)+3*crease
+                row.append((s*x,-s*(.486+crease+dent),z+crease*.4,
+                            blend("934f2f","ffc17a",tone)))
+            rows.append(row)
+        surface(rows)
+        box(0,.456*s,.351,.979,.033,.678,"975329")
+        # Oculus découpé dans les deux parois latérales. Les quatre contours
+        # donnent à voir la tranche intérieure lorsque le carton tourne.
+        rim = [(-.47,0),(.47,0),(.47,.467),(.47,.545),(.47,.69),
+               (.15,.69),(-.15,.69),(-.47,.69),(-.47,.545),(-.47,.467)]
+        hole = [(-.137,.451),(.137,.451),(.174,.48),(.174,.528),(.137,.561),
+                (.089,.561),(-.089,.561),(-.137,.561),(-.174,.528),(-.174,.48)]
+        surface([[(s*x,s*d,z,color) for d,z in contour]
+                 for contour,x,color in [(rim,.493,"e7a255"),(hole,.504,"bf743e"),
+                                           (hole,.46,"633820"),(rim,.459,"94532b")]], True)
+        # Ruban coupé en biseau et papier d'expédition imprimé.
+        panel([(-.096,.002),(.066,.002),(.083,.641),(.011,.602),(-.054,.653)],s*.497,.034,"f5c780")
+        box(s*.277,.504*s,.437,.313,.012,.245,"8d4e2c")
+        box(s*.261,.514*s,.454,.31,.012,.237,CREAM)
+        for k in range(9):
+            box(s*(.161+.024*k),.522*s,.504,.008+.005*(k%3),.007,.085,INK)
+        for k in range(2):
+            box(s*(.245-.018*k),.522*s,.407-.031*k,.202-.038*k,.006,.013,"8e5840")
         for x in (.206,.339):
-            box(-s*x,.508*s,.246,.048,.022,.171,"75412c")
-            panel([(-s*x-.061,.308),(-s*x+.061,.308),(-s*x,.393)],.511*s,.022,"75412c")
-        box(s*.501,0,.625,.019,.341,.094,"3c2829")
-        box(s*.501,0,.164,.015,.984,.085,"e7a255")
+            box(-s*x,.491*s,.314,.048,.025,.15,"933c28")
+            panel([(-s*x-.061,.381),(-s*x+.061,.381),(-s*x,.466)],.492*s,.026,"933c28")
+        box(-.273*s,.491*s,.213,.263,.028,.019,"933c28")
+        # Deux petits rabats rentrés, deux grands partiellement relevés.
+        beam(.49*s,.683,.264*s,.596,0,.028,.907,"b5773e")
+        flap = []
+        for i in range(7):
+            x = -.49+i*.163
+            edge = .126+.055*sin(i*1.24+s)
+            z = .794+.051*sin(2.4*i+s)+.026*s
+            flap.append([(x,s*y,h) for y,h in [(.5,.688),(.5,.715),(.32,.731),
+                         (edge,z), (edge,z-.026),(.32,.705)]])
+        loft(flap[::s],"ebb271" if s==1 else "d99756")
+        # Le bord du carton est plus clair que le kraft.
+        for i in range(1,len(flap)+1):
+            palette[-6*i+3] = "f8ce90"
+            palette[-6*i+4] = "d48d48"
 
 
 # Pivots de l'ours dans le repère Blender, avec les épaules et hanches à profondeur nulle.
@@ -334,6 +526,11 @@ def build():
         for name,draw,_ in items:
             draw()
             obj = finish(name,0)
+            if name == "Tree":
+                uv = obj.data.uv_layers.new(name="Feuillage")
+                for loop in obj.data.loops:
+                    uv.data[loop.index].uv = foliage_uv.get(loop.vertex_index, (0,0))
+                foliage_uv.clear()
             group.objects.link(obj)
             bpy.context.scene.collection.objects.unlink(obj)
             if name in BEAR_PIVOTS:

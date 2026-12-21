@@ -41,6 +41,25 @@ for (const [species, expected] of Object.entries(sizes)) {
         assert.ok(mesh.matrix.equals(new Matrix4()), name);
       }
       assert.equal(geometry.attributes.position.count, geometry.attributes.color.count);
+      if (name === "Tree") {
+        const { position, uv } = geometry.attributes;
+        assert.equal(uv?.count, position.count);
+        const tiles = new Set();
+        let trunk = 0;
+        for (let i = 0; i < uv.count; i++) {
+          const u = uv.getX(i), v = uv.getY(i);
+          if (u === 0) { trunk++; continue; }
+          assert.ok(u > 0 && u < 1 && v > 0 && v < .5);
+          tiles.add(Math.floor(u * 2));
+        }
+        assert.ok(trunk && tiles.size === 2, "tronc fixe et deux motifs de rameaux de la prairie");
+      }
+      if (name === "Funnel") {
+        const { color } = geometry.attributes;
+        const tones = new Set();
+        for (let i = 0; i < color.count; i++) tones.add(color.getY(i));
+        assert.ok(tones.size > 64, "préserver les nuances de la colonne orageuse");
+      }
       triangles += geometry.index.count / 3;
       const bounds = new Box3().setFromObject(mesh);
       const size = bounds.getSize(new Vector3());
