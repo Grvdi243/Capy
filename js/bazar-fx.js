@@ -1,5 +1,5 @@
-// Effets temporaires : une seule surface pour l'eau, un voile pour le sable,
-// des nuages de points et des rubans pour les particules et les traînées.
+// Effets temporaires du Bazar. Tous les shaders avancent sur l'horloge de la
+// farce pour figer aussi les vagues et les nuages en mouvement réduit.
 import * as THREE from "three";
 
 const { sin, cos, PI } = Math;
@@ -15,7 +15,8 @@ export function alarm(root) {
   const geo = new THREE.ShapeGeometry(shape);
   const ink = new THREE.MeshBasicMaterial({ color: 0x203841 });
   const water = new THREE.MeshBasicMaterial({ color: 0x80e9fa });
-  const drops = Array.from({ length: 4 }, () => {
+  const head = new THREE.Vector3();
+  const drops = Array.from({ length: 2 }, () => {
     const edge = new THREE.Mesh(geo, ink), fill = new THREE.Mesh(geo, water);
     fill.position.z = .012;
     fill.scale.set(.74, .82, 1);
@@ -23,67 +24,110 @@ export function alarm(root) {
     root.add(edge);
     return edge;
   });
-  return (t, { pet, height, floorY }) => {
-    const { x, y, z } = pet.position;
+  return (t, { pet, height, floorY, rig, mouth }) => {
+    // Le pivot est au cou. Suivre la tête quand le compagnon se retourne.
+    if (rig && mouth) rig.head.localToWorld(head.copy(mouth).multiplyScalar(.48));
+    else head.copy(pet.position).y += .5*height;
+    const appear = Math.max(0, Math.min(1, (t-1.6)*2.5));
     drops.forEach((o, i) => {
-      const side = i < 2 ? -1 : 1, high = i%2;
-      const k = .5+.5*sin(t*9+i*3);
-      o.position.set(x+side*(.35*height+.2*k+.17*high), y-floorY+height*(1.07-.14*high)+.23*k, z+.38);
-      o.rotation.z = -side*(.65+.65*high);
-      o.scale.setScalar(.76+.46*k);
+      const side = i ? 1 : -1;
+      const phase = wrap((t-1.6)*.92+i*.26);
+      o.position.set(head.x+side*height*(.26+.2*phase),
+        head.y-floorY+height*(.46+.2*phase-.105*i), head.z+.25);
+      o.rotation.z = -side*(.65+.43*i);
+      o.scale.setScalar((1.06-.22*i)*appear*sin(PI*phase)**2);
     });
   };
 }
 
+// Bruit interpolé partagé par les nuages, les courants et la poussière.
+// On tourne les octaves pour ne pas voir le quadrillage, même en pose fixe.
+const turbulence = `
+  float hash(vec2 p) {
+    vec3 q = fract(p.xyx * vec3(.1031, .11369, .13787));
+    q += dot(q, q.yzx + 19.19);
+    return fract((q.x+q.y)*q.z);
+  }
+  float noise2d(vec2 p) {
+    vec2 a=floor(p), b=fract(p);
+    b=b*b*(3.-2.*b);
+    return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),
+      mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.)),b.x),b.y);
+  }
+  float clouds(vec2 p) {
+    const mat2 stepUV = mat2(1.69,1.31,-1.31,1.69);
+    float d = .53*noise2d(p);
+    p = stepUV*p+13.2;
+    d += .26*noise2d(p);
+    p = stepUV*p-7.5;
+    return d + .14*noise2d(p) + .07*noise2d(stepUV*p);
+  }
+`;
+
 function surface(root, geometry, vertexShader, fragmentShader) {
-  const uniforms = { t: { value: 0 }, night: { value: 0 } };
+  const uniforms = { t: { value: 0 }, strength: { value: 0 } };
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-    uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms, vertexShader, fragmentShader: turbulence + fragmentShader, transparent: true, depthWrite: false,
   }));
   mesh.renderOrder = 5;
   root.add(mesh);
   return mesh;
 }
 
+function update(mesh, t, strength) {
+  mesh.visible = strength > 0;
+  mesh.material.uniforms.t.value = t;
+  mesh.material.uniforms.strength.value = strength;
+}
+
 export function flood(root) {
   const water = surface(root, new THREE.PlaneGeometry(32, 30, 96, 96), `
-    uniform float t;
+    uniform float t, strength;
     varying vec2 p;
+    varying float front;
     void main() {
       p = position.xy;
-      float h = .046*sin(p.y*4.+t*3.+sin(p.x*2.))+.03*cos(p.x*3.-t*2.);
+      front = p.y + mix(-6.3,9.,strength) + .48*sin(p.x*1.6+t) + .27*cos(3.1*p.x-t);
+      float crest = exp(-2.7*front*front);
+      float h = .056*sin(p.y*3.+t*3.+sin(p.x*2.))+.038*cos(p.x*2.6-t*2.);
+      h += crest*(.22+.07*cos(3.*p.x+t));
       gl_Position = projectionMatrix * modelViewMatrix * vec4(p,h,1.);
     }`, `
     uniform float t, night;
     varying vec2 p;
+    varying float front;
     void main(){
-      vec2 q = p*vec2(2.,11.);
-      float ripples = sin(q.y+t*2.+1.8*sin(q.x+t)) + cos(1.7*q.y+sin(q.x*1.6)+t*3.);
-      float light = smoothstep(1.28,1.9,ripples);
-      float wave = .5+.26*sin(p.x*1.5+t+sin(p.y*4.))+.24*cos(p.y*2.+t);
-      vec3 sea = mix(vec3(.035,.48,.59),vec3(.18,.85,.77),wave);
-      sea = mix(sea, vec3(.87,1.,.96), light*.76);
-      gl_FragColor = vec4(sea*mix(vec3(1.),vec3(.49,.62,.78),night),.69+light*.23);
+      if (front < -.36) discard;
+      vec2 q = p*vec2(.62,1.1) + vec2(-.21,.64)*t;
+      float depth = clouds(q);
+      float swell = noise2d(q*vec2(1.7,3.8) + depth*1.8 - t*.43);
+      float bubbles = noise2d(q*vec2(6.,7.) + swell*2.4);
+      float shore = front + .7*(bubbles-.5);
+      if (shore < 0.) discard;
+      vec3 sea = mix(vec3(.01,.38,.53),vec3(.17,.85,.76),
+        smoothstep(.16,.88,depth*.75+swell*.25));
+      // Filaments de lumière sous l'eau et reflets du ciel sur les vaguelettes.
+      float lace = 1.-smoothstep(.012,.085,abs(bubbles+.27*swell-.62));
+      float gleam = noise2d(q*vec2(3.4,11.)+depth*2.);
+      float glint = smoothstep(.70,.96,gleam+.22*swell-.13);
+      sea += vec3(.13,.14,.08)*lace*swell;
+      sea = mix(sea, vec3(1.,.94,.72), glint*.73);
+      // Le bourrelet d'écume se déchire en plaques autour du compagnon.
+      float wake = length((p+vec2(0.,.45))*vec2(.96,.81))+.38*(depth-.5);
+      float eddy = (1.-smoothstep(.7,1.9,wake))*(.5+.5*sin(14.*wake-4.*t+1.6*swell));
+      float foam = 1.-smoothstep(.06,1.1,shore);
+      foam += smoothstep(.75,1.,swell)*.32 + (.28+.44*bubbles)*eddy;
+      foam = smoothstep(.42,.64,foam+.44*bubbles);
+      sea = mix(sea, vec3(.89,1.,.96),foam);
+      gl_FragColor = vec4(sea*mix(vec3(1.),vec3(.39,.55,.72),night),
+        (.72+.24*foam+.04*glint)*smoothstep(0.,.09,shore));
     }`);
   water.rotation.x = -PI/2;
-  const rings = Array.from({ length: 5 }, () => {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.96, 1, 50),
-      new THREE.MeshBasicMaterial({ color: 0xe9ffff, transparent: true, depthWrite: false }));
-    ring.rotation.x = -PI/2;
-    ring.renderOrder = 6;
-    root.add(ring);
-    return ring;
-  });
-  return (t, y, night) => {
+  water.material.uniforms.night = { value: 0 };
+  return (t, y, night, rise=1) => {
     water.position.y = y;
-    water.material.uniforms.t.value = t;
+    update(water, t, rise);
     water.material.uniforms.night.value = night ? 1 : 0;
-    rings.forEach((o, i) => {
-      const r = wrap(t*.72+i*.2);
-      o.scale.setScalar(.41+1.6*r);
-      o.position.set(i<3 ? 0 : 2*cos(i*3), y+.064, i<3 ? .45 : -1);
-      o.material.opacity = .8*(1-r);
-    });
   };
 }
 
@@ -95,72 +139,158 @@ function particles(root, count, color, size, opacity = .87) {
   clouds.frustumCulled = false;
   clouds.renderOrder = 7;
   root.add(clouds);
-  return pos;
+  return clouds;
+}
+
+// En plaçant le ciel derrière les acteurs, les nuages peuvent masquer le soleil
+// et les collines sans délaver la silhouette du compagnon ni les accessoires.
+function veil(root, shader, background=false) {
+  const mesh = surface(root, new THREE.PlaneGeometry(2, 2), `
+    varying vec2 v, p;
+    varying float ground;
+    void main() {
+      v = uv;
+      float aspect = projectionMatrix[1][1]/projectionMatrix[0][0];
+      p = (uv-.5)*vec2(aspect,1.);
+      vec4 depth = projectionMatrix * modelViewMatrix * vec4(0.,0.,-4.8,1.);
+      ground = .5+.5*depth.y/depth.w;
+      gl_Position = vec4(position.xy,depth.z/depth.w,1.);
+    }`, `
+    varying vec2 v, p;
+    varying float ground;
+    uniform float t, strength;
+    void main() {
+      vec2 uv = v*2.-1.;
+      float edge = smoothstep(.08,1.92,dot(uv,uv));
+      ${shader}
+      ${background ? "alpha *= smoothstep(0.,.17,v.y-ground);" : ""}
+      gl_FragColor = vec4(color,clamp(alpha,0.,1.)*strength);
+    }`);
+  mesh.material.depthTest = background;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = background ? 4 : 9;
+  return (t, strength=1) => update(mesh, t, strength);
+}
+
+export function atmosphere(root, species, level) {
+  const quake = species === "chien" && level === 3;
+  return veil(root, `
+    vec3 color = mix(vec3(.24,.09,.16),vec3(.07,.08,.19),v.y);
+    float alpha = .31*edge;
+    ${quake ? `
+      vec2 q = vec2(p.x*7.,v.y*9.-t*.65);
+      float dust = clouds(q+clouds(q*.62+t*.31)*2.1);
+      float haze = (1.-smoothstep(.05,.45,v.y+.3*(.5-dust)))*smoothstep(.25,.74,dust);
+      color = mix(color,vec3(.99,.78,.51),sqrt(haze));
+      alpha += .62*haze;` : ""}
+  `);
 }
 
 export function sandstorm(root) {
-  const veil = surface(root, new THREE.PlaneGeometry(2, 2), `
-    varying vec2 v;
-    void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, `
-    uniform float t;
-    varying vec2 v;
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-    float noise(vec2 p){
-      vec2 a=floor(p), b=fract(p);
-      b=b*b*(3.-2.*b);
-      return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),
-        mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.)),b.x),b.y);
-    }
-    void main(){
-      vec2 p=v*vec2(3.,7.)-vec2(t*2.5,t*.48);
-      p.y+=.45*sin(p.x*2.+t*1.2);
-      float d=.6*noise(p)+.28*noise(p*3.+t)+.12*noise(p*9.);
-      float grit=hash(floor(gl_FragCoord.xy)+floor(t*18.));
-      vec3 sand=mix(vec3(.72,.37,.11),vec3(1.,.87,.55),d)+.075*grit;
-      float eye=1.-smoothstep(.06,.30,length(v-vec2(.5,.46)));
-      gl_FragColor=vec4(sand,clamp(.63+.65*d+.12*sin(t*3.)-.38*eye,.32,.98));
-    }`);
-  veil.material.depthTest = false;
-  veil.frustumCulled = false;
-  const pos = particles(root, 950, 0xffe6a3, .037);
-  return t => {
-    veil.material.uniforms.t.value = t;
-    for (let i=0; i<pos.count; i++) {
-      const x = wrap(t*(.67+.12*sin(i))+i*.618)*14-7;
-      pos.setXYZ(i, x, wrap(i*.127)*6+.14*x+.15*sin(t*4+i), 4.5*sin(5*i));
-    }
-    pos.needsUpdate = true;
+  const sky = veil(root, `
+    vec2 q = p*vec2(4.,6.)-vec2(.85,.21)*t;
+    float billow = clouds(q+clouds(q*.7+.29*t)*2.8);
+    float light = smoothstep(.24,.8,billow+.18*p.y);
+    vec3 color = mix(vec3(.59,.26,.12),vec3(1.,.79,.44),light);
+    float alpha = .63+.35*smoothstep(.52,.79,v.y+.14*billow);
+  `, true);
+  const gust = veil(root, `
+    vec2 q = vec2(p.x-.64*t,p.y-.19*p.x);
+    q.y += .03*sin(9.*q.x+3.1*t)+.074*noise2d(q*5.+.32*t);
+    float rolls = clouds(q*vec2(3.1,7.)+vec2(.72*t,0.));
+    float swirl = clouds(q*vec2(5.,12.)+rolls*2.7);
+    float body = smoothstep(.33,.79,.55*rolls+.45*swirl);
+    float glow = smoothstep(.42,.78,swirl+.12*rolls);
+    float stream = noise2d(q*vec2(6.,120.)+rolls*1.35);
+    float grains = noise2d(q*vec2(28.,250.)-vec2(7.*t,0.));
+    float streak = smoothstep(.78,.97,stream)+smoothstep(.88,.98,grains);
+    vec3 color = mix(vec3(.7,.32,.11),vec3(1.,.77,.41),glow);
+    color = mix(color,vec3(1.,.92,.68),min(1.,.76*streak+.25*body));
+    float cover = smoothstep(.105,.5,length(vec2(p.x,p.y+.06))+.17*(rolls-.5));
+    float alpha = .043 + (.12+.82*body)*(.13+.87*cover)+(.16+.22*cover)*streak;
+  `);
+  return (t, strength=1) => {
+    sky(t, strength);
+    gust(t, strength);
   };
 }
 
 export function whirlwind(root) {
-  const pos = particles(root, 460, 0xffefcf, .088);
-  const geo = new THREE.PlaneGeometry(1,1,1,200);
-  const ribbon = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-    color: 0xd9f4f9, transparent: true, opacity: .63, side: THREE.DoubleSide, depthWrite: false,
-  }));
-  ribbon.frustumCulled = false;
-  root.add(ribbon);
-  const strip = geo.attributes.position;
-  return (t, x) => {
-    for (let j=0; j<=200; j++) {
-      const h = j/200, a = 30*h + 9*t, r = .55+1.68*h+.14*sin(16*h+t*2);
-      const width = .06*sin(PI*h);
-      strip.setXYZ(2*j, x+r*cos(a), .1+4.4*h-width, -.85+r*sin(a));
-      strip.setXYZ(2*j+1, x+r*cos(a), .1+4.4*h+width, -.85+r*sin(a));
-    }
-    strip.needsUpdate = true;
-    for (let i=0; i<pos.count; i++) {
-      const h = wrap(.48*t+.618*i), r = .48+1.94*h+.22*sin(i*7), a = 9*t+i;
-      pos.setXYZ(i, x+cos(a)*r, h*5, -.8+sin(a)*r);
-    }
-    pos.needsUpdate = true;
+  const sky = veil(root, `
+    vec2 q = vec2(p.x*3.2-.19*t,p.y*5.7+.13*t);
+    float layers = clouds(q*.83-.15*t);
+    float storm = clouds(q*1.72+vec2(layers*2.7,layers*1.4));
+    float density = .58*layers+.42*storm;
+    float ceiling = smoothstep(.47,.86,v.y+.54*(density-.5));
+    float light = smoothstep(.18,.73,1.-density-.24*ceiling);
+    vec3 color = mix(vec3(.085,.087,.19),vec3(.44,.62,.71),light);
+    // Lueur diffuse, lente et localisée dans les trouées des nuages.
+    float glow = .5+.5*sin(1.38*t-6.*p.x);
+    color += vec3(.24,.23,.26)*glow*glow*smoothstep(.55,.78,1.-density);
+    float alpha = .63+.37*ceiling;
+  `, true);
+  const wind = veil(root, `
+    float mist = clouds(p*vec2(4.,8.)-vec2(.55,.13)*t);
+    vec2 q = vec2(p.x-.84*t,p.y+.36*p.x+.024*sin(p.x*9.+t));
+    float rain = smoothstep(.82,.99,noise2d(q*vec2(11.,153.)));
+    vec3 color = mix(vec3(.035,.044,.145),vec3(.46,.61,.72),smoothstep(.46,.89,mist));
+    color = mix(color,vec3(.82,.93,.97),rain);
+    float shadow = (1.-smoothstep(ground-.15,ground+.23,v.y))*smoothstep(.09,.4,length(p));
+    float alpha = .11+.39*edge+.27*shadow+.24*mist*mist+.22*rain;
+  `);
+  // Voile courbe devant le cône. Le profil évasé à sa base incorpore le
+  // sable qui tourbillonne au sol. Les deux bords s'effacent dans la brume.
+  const vortex = surface(root, new THREE.PlaneGeometry(1,1,44,52), `
+    uniform float t;
+    varying vec2 v;
+    void main() {
+      v = uv;
+      float h = uv.y;
+      float angle = (uv.x-.5)*3.141593;
+      float radius = .98+2.35*h*h+1.62*exp(-18.*h);
+      radius += .11*sin(23.*h+angle*3.-7.2*t)+.08*cos(31.*h-3.*t);
+      vec3 pos = vec3(radius*sin(angle),7.3*h,radius*cos(angle));
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(pos,1.);
+    }`, `
+    varying vec2 v;
+    uniform float t, strength;
+    void main() {
+      float h = v.y;
+      float rim = abs(v.x*2.-1.);
+      float foot = 1.-smoothstep(.015,.23,h);
+      vec2 q = vec2(v.x-.78*t,h+.066*v.x-.033*rim*rim-.16*t);
+      float rolls = clouds(q*vec2(3.2,15.)+.29*t);
+      float twist = clouds(q*vec2(6.,46.)+rolls*1.3);
+      float spray = noise2d(q*vec2(34.,103.)+rolls*1.2);
+      float debris = smoothstep(.79,.98,spray);
+      float streak = smoothstep(.64,.83,twist);
+      float fade = (1.-smoothstep(.35,.91,rim+.34*(.5-rolls))) *
+        smoothstep(0.,.019,h)*(1.-smoothstep(.83,1.,h));
+      float vapor = smoothstep(.27,.74,.62*rolls+.38*twist);
+      vec3 haze = mix(vec3(.23,.29,.45),vec3(.74,.87,.94),vapor);
+      vec3 sand = mix(vec3(.65,.39,.2),vec3(1.,.86,.63),vapor);
+      vec3 color = mix(haze,sand,foot);
+      color = mix(color,vec3(.94,1.,1.),streak);
+      color = mix(color,vec3(.18,.1,.07),debris);
+      float alpha = .09+.43*vapor+.39*foot+.56*debris+.45*streak;
+      gl_FragColor = vec4(color,fade*strength*min(1.,alpha));
+    }`);
+  vortex.frustumCulled = false;
+  return (t, x, strength=1) => {
+    sky(t, strength);
+    wind(t, strength);
+    vortex.position.set(x,7.3*(1-strength),-.85);
+    vortex.scale.setScalar(strength);
+    update(vortex,t,strength);
   };
 }
 
 export function dust(root, n, color, size) {
-  const pos = particles(root, n, color, size);
+  const cloud = particles(root, n, color, size);
+  const pos = cloud.geometry.attributes.position;
   return (t,x,y,z) => {
+    cloud.visible = y >= 0;
+    if (!cloud.visible) return;
     for (let i=0; i<n; i++) {
       const u = wrap(t*1.46+i*.618);
       pos.setXYZ(i, x+1.26*u*sin(i*9), Math.max(.05,y+u*(1.9+sin(i)-2.5*u)), z+u*cos(13*i));
@@ -175,9 +305,10 @@ export function paperTrail(root) {
   const paper = new THREE.Mesh(strip, new THREE.MeshStandardMaterial({ color: 0xfff9e3, side: THREE.DoubleSide }));
   paper.frustumCulled = false;
   root.add(paper);
-  return a => {
+  return (a, portion=1) => {
+    paper.visible = portion > 0;
     for (let j=0; j<=140; j++) {
-      const u = j/140, b = a-u*14.8;
+      const u = j/140*portion, b = a-u*14.8;
       const r = .68*sin(u*5.2)+.18*sin(b*5);
       const y = .048+.53*Math.exp(-42*u)+.09*(1+sin(b*8+u*24));
       for (let i=0; i<2; i++) {
