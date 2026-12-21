@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Aperçu des lieux de vie (js/rooms.js) et du terrain du duel (js/arena.js), au format téléphone.
      Outil de dev : npm run dev → /Capy/design/apercu-lieux.html
+     ?visite=1&bazar=1&achats=1 : choix des trois niveaux puis rangement local.
      ?visite=1 : visite interactive des trois lieux de vie.
      ?visite=1&balade=1 : promener, rappeler et lancer la balle sans compte.
      ?achats=1 : exemple après les achats. Ajouter &amenager=1 pour tester le placement.
@@ -30,7 +31,8 @@
     .visit a, .visit button { padding: 7px 15px; border-radius: 22px; background: #fffaf0; border: 2px solid; color: inherit; text-decoration: none; font-weight: 600; }
     .visit button { cursor: pointer; margin-top: 14px; font-size: 15px; }
     .visit button:disabled { opacity: .6; cursor: default; }
-    .visit a[aria-current=true] { background: #21573f; color: #fffaf0; border-color: #1c2a22; box-shadow: 2px 3px #1c2a22; }
+    .visit .chaos { display:flex; flex-wrap:wrap; gap:8px; }
+    .visit a[aria-current=true], .visit button[aria-pressed=true] { background: #21573f; color: #fffaf0; border-color: #1c2a22; box-shadow: 2px 3px #1c2a22; }
     .visit figure { width: calc((100% - 48px) / 3); }
     .visit figcaption { margin-bottom: 10px; font: bold 23px Georgia,serif; }
     .visit .room { height: clamp(330px, min(55vh, 37vw), 540px); }
@@ -121,6 +123,28 @@
       if (q.has('achats')) a.setDecor(demo[species].map(([item, x, z]) => ({ id: species + '-' + item, x, z })))
       if (q.has('amenager')) a.setEditing(true)
       window.scenes[species] = withUrgency(a, species)
+    }
+    if (visit) {
+      const controls = document.createElement('div')
+      controls.className = 'chaos'
+      controls.setAttribute('role', 'group')
+      controls.setAttribute('aria-label', 'Bazar')
+      document.querySelector('header').append(controls)
+      const change = level => {
+        for (const [species, scene] of Object.entries(window.scenes)) {
+          scene.setMess(level ? { level, item: q.has('achats') ? species+'-'+demo[species][0][0] : null } : null)
+        }
+        for (const [i, button] of Array.from(controls.children).entries()) {
+          button.setAttribute('aria-pressed', String(i === level))
+        }
+      }
+      for (const [i, label] of ['Ranger', 'Bazar 1 · 15 pièces', 'Bazar 2 · 25 pièces', 'Bazar 3 · 35 pièces'].entries()) {
+        const button = document.createElement('button')
+        button.textContent = label
+        button.onclick = () => change(i)
+        controls.append(button)
+      }
+      change([1, 2, 3].includes(Number(q.get('bazar'))) ? Number(q.get('bazar')) : 0)
     }
     // Le cadre agrandi (mode « s'occuper ») : caméra rapprochée, plus de hauteur.
     // &inconnu=1 : c'est l'animal de l'autre (Espionner), avec ses jouets à lancer

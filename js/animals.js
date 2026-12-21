@@ -35,13 +35,14 @@
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
-import { FETCH, TOYS, animalPath, decoPath, toyPath, placeModel, groundAt, disposeScene } from "./models3d.js";
+import { FETCH, TOYS, animalPath, decoPath, toyPath, placeModel, cloneModel, groundAt, disposeScene } from "./models3d.js";
 import { CATALOG, DECOR_SPOTS, DECOR_AREA, decorPosition } from "./catalog.js";
 import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.js";
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
+import { createBazar } from "./bazar.js";
 import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
 import { CUSHION_TOP, createCushion, createRain, createWasps } from "./urgences.js";
@@ -99,44 +100,6 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // Au-delà de MEMORY_FRESH secondes, il garde seulement sa place et son cap (l'activité est oubliée).
 const MEMORY = new Map();
 const MEMORY_FRESH = 5 * 60;
-
-// ---------- Le bazar (farce de l'autre, migration 010) : boue et traces de pattes au sol ----------
-const MUD = "#6e4f33"; // --mud de global.css
-let mudTexture = null; // dessinée une fois (hasard à graine : toujours la même), jamais libérée
-function mudMap() {
-  if (mudTexture) return mudTexture;
-  const canvas = document.createElement("canvas");
-  canvas.width = 1024; canvas.height = 512;
-  const c = canvas.getContext("2d");
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const blob = (x, y, r) => { // flaque irrégulière, avec des éclaboussures autour
-    c.beginPath();
-    for (let a = 0; a <= Math.PI * 2 + 0.01; a += Math.PI / 10) {
-      const k = r * (0.75 + rnd() * 0.45);
-      c.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k * 0.55);
-    }
-    c.fill();
-    for (let i = 0; i < 7; i++) {
-      const a = rnd() * Math.PI * 2, d = r * (1.1 + rnd() * 0.6);
-      c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.55, 4 + rnd() * 9, 0, Math.PI * 2); c.fill();
-    }
-  };
-  const paw = (x, y, s, a) => { // une empreinte : coussinet + quatre doigts
-    c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s * 0.6);
-    c.beginPath(); c.ellipse(0, 6, 11, 9, 0, 0, Math.PI * 2); c.fill();
-    for (const [dx, dy] of [[-12, -8], [-4, -14], [4, -14], [12, -8]]) { c.beginPath(); c.ellipse(dx, dy, 4.5, 5.5, 0, 0, Math.PI * 2); c.fill(); }
-    c.restore();
-  };
-  c.fillStyle = MUD;
-  c.globalAlpha = 0.85;
-  for (const [x, y, r] of [[250, 300, 95], [700, 220, 120], [520, 400, 70], [860, 380, 60], [140, 160, 55]]) blob(x, y, r);
-  c.globalAlpha = 0.75;
-  for (let i = 0; i < 9; i++) paw(330 + i * 42, 290 - i * 12 + (i % 2 ? 16 : -16), 1.1, Math.PI / 2 - 0.25);
-  mudTexture = new THREE.CanvasTexture(canvas);
-  mudTexture.colorSpace = THREE.SRGBColorSpace;
-  return mudTexture;
-}
 
 /**
  * @param {HTMLElement} container
@@ -216,6 +179,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const animal = await placeModel(animalPath(sp), { height: ANIMAL_HEIGHT });
     const animalRig = rigAnimal(animal, sp);
     if (id !== loadId) return; // une autre espèce a été demandée entre-temps
+    clearBazar();
     pile = null;               // libérée avec le reste de la pièce
     disposeScene(world);       // l'ancienne pièce (géométries, matériaux) ; les textures sont partagées
     world.clear();
@@ -327,7 +291,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     obj.rotation.y = item.rot ?? drot;
     const { x, z } = fitDecor(obj, item.x ?? dx, item.z ?? dz);
     obj.position.set(x, groundAt(habitat, x, z) + floorLift(c), z);
-    obj.rotation.z = 0; // redressé (le bazar le renverse à nouveau : applyMess)
+    obj.rotation.z = 0;
     obj.updateMatrixWorld(true);
   }
   function alignShade({ shade, box }) {
@@ -368,43 +332,17 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     buildMap();
     if (act.bed || act.bowl || (act.kind === "walk" && !act.trip)) act = { kind: "idle", until: clock.getElapsedTime() + 1 };
   }
-  // ---------- Le bazar : boue au sol, une déco renversée (inutilisable : gamelle, panier…) ----------
-  let mess = null; // null, ou { item } : id de la déco renversée (ou null : seulement la boue)
-  const mud = new THREE.Mesh(
-    new THREE.PlaneGeometry(7, 3.5),
-    new THREE.MeshBasicMaterial({ map: mudMap(), transparent: true, depthWrite: false }),
-  );
-  mud.rotation.x = -Math.PI / 2;
-  mud.position.set(0, 0.015, PET_Z + 0.2);
-  mud.renderOrder = 1;
-  mud.visible = false;
-  scene.add(mud);
+  // Le serveur désigne l'objet inutilisable. Les autres dégâts sont visuels.
+  let mess = null, bazar = null;
+  function clearBazar() {
+    bazar?.dispose();
+    bazar = null;
+  }
   function applyMess() {
-    mud.visible = Boolean(mess);
-    mud.position.y = floorY + 0.015;
-    // Le tirage serveur inclut les tapis et les nénuphars. Les deux inventaires
-    // suivent l'ordre d'achat, donc les deux joueurs voient tomber le même meuble.
     const item = CATALOG[mess?.item]?.use === "floor"
       ? decor.find(d => d.use !== "floor")?.id
       : mess?.item;
-    for (const d of decor) {
-      const tip = item === d.id;
-      if (tip === Boolean(d.tipped)) continue;
-      d.tipped = tip;
-      if (tip) { // couché sur le côté, posé au sol
-        const baseY = d.obj.position.y;
-        d.obj.rotation.z = 1.35;
-        d.obj.updateMatrixWorld(true);
-        d.obj.position.y += baseY - new THREE.Box3().setFromObject(d.obj).min.y;
-      } else {
-        d.obj.rotation.z = 0;
-        d.obj.position.y = groundAt(habitat, d.obj.position.x, d.obj.position.z);
-      }
-      d.obj.updateMatrixWorld(true);
-      d.box.setFromObject(d.obj);
-      alignShade(d);
-    }
-    buildMap();
+    for (const d of decor) d.tipped = item === d.id;
   }
 
   // Un point praticable juste devant un objet de déco (pour s'y rendre)
@@ -736,6 +674,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // Activité suivante, tirée selon l'humeur, son énergie et l'heure (la nuit, il dort beaucoup)
   function nextAction(t) {
     if (urgency) return urgentAct(t);
+    if (mess) return { kind: "idle", until: t + 2 };
     // Dans l'aperçu interactif, laisser le compagnon et la balle à portée du geste.
     if (roam === "manual") return { kind: "idle", until: t + 4, start: t, glance: Math.random() < .5 };
     const from = { x: pet.position.x, z: pet.position.z };
@@ -1236,6 +1175,16 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if ((act.kind === "away" || act.trip === "out") && !pinned()) comeBack(t, true);
       else { act = urgentAct(t); stroking = false; }
     }
+    // Un Bazar interrompt les activités spontanées, jamais les soins ou les jeux.
+    if (mess && ready && !urgency && !editing && !held && !stroking) {
+      if (away || act.trip === "out") comeBack(t, true);
+      else if (["lie", "look", "sniff", "sit"].includes(act.kind) ||
+          (act.kind === "walk" && !act.then && !act.bowl && !act.trip && !act.stranger && !act.flee)) {
+        act = { kind: "idle", until: t + 2 };
+      }
+    }
+    const panic = mess && ready && !urgency && !editing && !held && !stroking && act.kind === "idle" && t >= pettingUntil;
+    const airborne = panic && mess.level === 3 && shownSpecies !== "chien";
     // Rond qui pulse là où agir : au pied du palmier (averse), là où poser le coussin (rideau)
     const hintAt = stranger || act.kind === "away" ? null
       : rainy() && shelter && !saved && !act.shelter ? shelter
@@ -1291,7 +1240,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       // La sieste (Zzz) seulement s'il va bien : triste ou affamé, couché, il montre ce qui ne va pas
       if (act.kind === "lie" && act.sleep && sleeping > 0.8 && !emotes.kind) emotes.show("zzz", 2.4, t);
       if (t > moodEmoteAt && ["idle", "walk", "look", "lie"].includes(act.kind) && !emotes.kind) {
-        if (mess && Math.random() < 0.5) emotes.show("huff", 1.8, t);
+        if (panic) emotes.show("bang", 1.1, t);
         else if (mood.hunger < 35) emotes.show("hungry", 2.2, t);
         else if (sad) emotes.show("sad", 2.2, t);
         else if (happy) emotes.show("note", 2, t);
@@ -1598,7 +1547,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         // relevé de ce que la pose (pattes repliées, sur le flanc) ferait passer sous le sol
         const raise = rig && petModel ? rig.lift({ lie: lying, sit: sitting, sleep: sleeping }, pet.rotation.z) * pet.scale.y * petModel.scale.y : 0;
         pet.position.y = groundY + y + raise;
-        emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
+        if (!panic) emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
         shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
         shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
       }
@@ -1660,7 +1609,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       // Accroché au rideau : entre lui et le coussin, pour voir les deux
       const rain = rainy() && shelter && !saved;
       const cling = pinned() && cushion;
-      const x = pet.position.x, z = pet.position.z;
+      const x = panic ? 0 : pet.position.x, z = panic ? PET_Z : pet.position.z;
       const chase = act.kind === "fetch" && act.phase === "chase" && act.toy.obj.position;
       const strolling = away || act.trip;
       const distant = strolling || act.kind === "fetch";
@@ -1687,10 +1636,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     }
     pan.x = clamp(pan.x, -PAN_X - baseX, PAN_X - baseX);
     pan.z = clamp(pan.z, PAN_Z_MIN - baseZ, PAN_Z_MAX - baseZ);
-    target.set(baseX + pan.x, 0.55 + followY * (1 - editK), baseZ + pan.z);
+    // Garder le chat sur ses cartons et le capybara aspiré dans le cadre, même en paysage.
+    target.set(baseX + pan.x, airborne ? 1.48 : .55 + followY * (1 - editK), baseZ + pan.z);
     elevation = lerp(ELEV, clamp(1.13 / camera.aspect, .68, 1.24), editK);
     viewDir.set(0, Math.sin(elevation), Math.cos(elevation));
-    camera.position.copy(target).addScaledVector(viewDir, lerp(camDist + extraDist, fullDist, editK) * pan.k);
+    const distanceToPet = panic ? Math.max(camDist, airborne ? 13.8 : 11.6) : camDist + extraDist;
+    camera.position.copy(target).addScaledVector(viewDir, lerp(distanceToPet, fullDist, editK) * pan.k);
     // Léger travelling autour du point visé. Figer la phase pendant le geste
     // évite le petit saut de cadrage qu'un retour immédiat au centre produirait.
     if (!calm && !editing && !urgency && !held && !stroking && !fingers.size && t-lastPanAt > PAN_RETURN) drift += dt;
@@ -1704,7 +1655,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const lamp = night && decor.find(d => d.id === "chat-lampe" && !d.tipped);
     glow.visible = Boolean(lamp);
     if (lamp) glow.position.copy(lamp.obj.position).add(tmpV.set(0, .48, .34));
+    if (panic) {
+      bazar ??= createBazar(scene, shownSpecies, mess.level, calm, cloneModel);
+      glow.visible = false;
+      bazar.tick(dt, { pet, shadow, decor, floorY, rig, mouth, camera, night, height: ANIMAL_HEIGHT * shownGrowth });
+      emotes.tick(t, pet.position.x, pet.position.y + ANIMAL_HEIGHT * shownGrowth, pet.position.z);
+    } else bazar?.hide();
     renderer.render(scene, camera);
+    // Les matrices du dernier rendu restent disponibles pour le toucher.
+    bazar?.restore();
     if (roam) reportVisibility();
   };
   renderer.setAnimationLoop(loop);
@@ -1810,8 +1769,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     },
     setMood(next) { mood = { ...mood, ...next }; },
     setGrowth(g) { growth = g; },
-    /** Le bazar : null, ou { item } (déco renversée, ou null pour seulement la boue). */
-    setMess(m) { mess = m ? { item: m.item ?? null } : null; applyMess(); },
+    /** @param {{ item: string | null, level?: number } | null} m */
+    setMess(m) {
+      clearBazar();
+      mess = m ? { item: m.item ?? null, level: [2,3].includes(m.level) ? m.level : 1 } : null;
+      applyMess();
+    },
     setSpecies,
     /**
      * Urgence en cours : null, ou "rain" (averse : pluie, il frissonne ; toucher le palmier l'abrite,
@@ -1856,11 +1819,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         items.forEach((item, i) => {
           if (sel?.d === decor[i]) return;
           setPlace(decor[i].obj, item);
-          decor[i].tipped = false; // redressé par setPlace ; applyMess le renverse à nouveau
           decor[i].box.setFromObject(decor[i].obj);
           alignShade(decor[i]);
         });
         applyMess();
+        buildMap();
       } else placeDecor();
     },
     /** @param {boolean} on @param {{ onSelect?: (id: string | null) => void, onMove?: (id: string, x: number, z: number, rot: number) => void } | null} [callbacks] */
@@ -1888,6 +1851,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     setPaused(p) { renderer.setAnimationLoop(p ? null : loop); },
     // Libère tout quand l'écran disparaît (l'iPhone limite le nombre de contextes WebGL)
     dispose() {
+      clearBazar();
       rainSound?.stop();
       buzzSound?.stop();
       if (memory && pet && !pending) MEMORY.set(memory, snapshot()); // pas encore restauré : on garde l'ancien

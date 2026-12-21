@@ -21,7 +21,7 @@ Les paysages de la lagune et de la prairie utilisent les quatre cases de la text
 
 Les formes de base de tools/formes_blender.py servent aussi au village. Charger chaque volume fixe avec cloneModel, sans recentrage, avec un seul maillage à couleurs de sommets. Le plan de contact reste à y = 0 pendant le chargement et en cas d’échec. Garder les reliefs hors des collisions et le tapis sous les ombres des pattes (tests/lieux.test.mjs).
 
-La zone DECOR_AREA de js/catalog.js et la fonction SQL place_item doivent rester synchronisées (x de −8 à 8, z de −6 à 4,5). Le client tient aussi compte de l’empreinte après rotation. Les objets `floor` acceptent les meubles et ne bloquent pas les déplacements. Si la farce Bazar en désigne un, le premier meuble de l’inventaire tombe, sinon seule la boue apparaît.
+La zone DECOR_AREA de js/catalog.js et la fonction SQL place_item doivent rester synchronisées (x de −8 à 8, z de −6 à 4,5). Le client tient aussi compte de l’empreinte après rotation. Les objets `floor` acceptent les meubles et ne bloquent pas les déplacements. Si le Bazar désigne un tapis, le premier meuble de l’inventaire est inutilisable pendant la farce. Les scènes fonctionnent aussi dans une pièce vide.
 
 Vérifier `/Capy/design/apercu-lieux.html?visite=1` avec Vite pour comparer les trois lieux avant et après les achats et tester Aménager sans compte. Exécuter aussi `node tools/sql_deco_lieux_test.mjs` avec @electric-sql/pglite installé localement. La migration additive 026_deco_lieux.sql est indépendante du chantier santé 024–025. Ne jamais lancer schema.sql sur une base existante.
 
@@ -32,6 +32,14 @@ Les scènes signalent dans userData.interest une position visible ou null (poiss
 Tester les promenades, le rappel et le lancer des trois balles sans compte sur `/Capy/design/apercu-lieux.html?visite=1&balade=1`. Ajouter `&achats=1` pour contrôler les détours. En jeu, la promenade est spontanée. `planExcursion` dans js/behavior.js vise la rive (z = −5,4), les fenêtres (−5,1) ou le sentier (−7,5). `onAway` sépare l’activité de promenade (`away`) de l’affichage du bouton Appeler (`canCall`). Après le rendu, `petInFrame` teste le volume du modèle dans le champ de la caméra. Le bouton apparaît seulement hors champ. Tant que l’animal est visible en promenade, le toucher le rappelle. Vérifier aussi un panoramique et un zoom. La caméra reste en retrait pendant la promenade et le lancer. Garder la même limite de fond en main et en vol (`throwLimit` dans js/animals.js). Le mouvement réduit désactive les excursions et le léger déplacement de caméra.
 
 Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels pour une vérification visuelle.
+
+## Bazar
+
+La migration additive `supabase/migrations/027_bazar.sql` doit précéder le déploiement du client. Elle remplace les anciennes signatures des RPC, sans toucher aux comptes ni aux achats. Les farces existantes restent au niveau 1. `prank_mess(p_level)` coûte 15, 25 ou 35 pièces selon le niveau, y compris si le bouclier bloque la tentative. Aucun jeton requis. `repair_mess(p_how, p_id)` vérifie la farce et prélève le même montant ou accepte le quiz gratuit de trois phrases. Expiration à 48 h. Garder `_mess_price` et `MESS_COINS` alignés. Tester avec `node tools/sql_bazar_test.mjs` en local.
+
+Avec Blender 4.5, `blender -b --factory-startup --python-exit-code 1 -P tools/bazar_blender.py` régénère `design/bazar.blend` et les trois GLB de `public/models/bazar/`. Conserver noms et pivots, notamment les quatre membres de l’ours. `js/bazar.js` joue les neuf scènes et `js/bazar-fx.js` les effets. `setMess({item, level})` dans `js/animals.js` anime les objets pendant le rendu uniquement. Conserver les angles d’origine pour Aménager. Les urgences et les gestes de soin ont priorité. En mouvement réduit, les poses de la farce sont fixes.
+
+Vérifier `/Capy/design/apercu-lieux.html?visite=1&bazar=1&achats=1` avec Vite, les trois niveaux puis Ranger, aussi sans achats et avec `&nuit=1`. Les contrôles de cette page ne débitent rien. Voir `tests/bazar.test.mjs`, `tests/chaos.test.mjs` et `docs/superpowers/specs/2026-12-21-bazar-design.md`.
 
 ## Village en préparation
 
