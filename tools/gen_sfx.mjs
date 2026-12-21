@@ -28,11 +28,7 @@ export const PROMPTS = {
   buy: { d: 1.5, p: 0.7, text: "Coins placed on a wooden shop counter followed by a small bright shop bell ding" },
   // Les animaux
   hello_chat: { d: 1, p: 0.7, text: "A single short cute friendly cat meow, close up, clean, no background" },
-  hello_chien: { d: 1, p: 0.7, text: "A single short happy small dog bark, friendly, close up, clean, no background" },
-  hello_capybara: { d: 1, p: 0.7, text: "A capybara making soft short squeaky whistling chirps, cute and friendly, close up, clean, no background" },
   pet_chat: { d: 2.5, p: 0.7, text: "A cat purring contentedly, warm close up purr, soft and relaxing, clean, no background" },
-  pet_chien: { d: 2.5, p: 0.7, text: "A small dog happily panting with a soft content whine of joy while being petted, close up, clean" },
-  pet_capybara: { d: 2.5, p: 0.7, text: "A capybara making soft content purring clicks and tiny happy squeaks while being petted, close up, clean" },
   pour: { d: 1.2, p: 0.75, text: "Dry pet kibble poured into a ceramic bowl, short, close up" },
   eat_kibble: { d: 3, p: 0.7, text: "A small pet eating dry kibble, crunchy chewing and munching, close up, clean, no background" },
   eat_fruit: { d: 3, p: 0.7, text: "An animal munching juicy watermelon and a crunchy carrot, wet crunchy chewing, close up, clean" },
@@ -41,7 +37,6 @@ export const PROMPTS = {
   call: { d: 1.2, p: 0.75, text: "A person whistling a short friendly two-note call for their pet, outdoors, clean" },
   // L'animal de l'autre, touché par un inconnu (Espionner) : réactions drôles
   stranger_chat: { d: 1.2, p: 0.75, text: "An annoyed cat hissing sharply at a stranger, short angry hiss, close up, clean, no background" },
-  stranger_chien: { d: 1.5, p: 0.7, text: "A small dog giving a low grumpy growl then one indignant bark at a stranger, comedic, close up, clean" },
   // Les compagnons (js/compagnons.js) : chacun sa voix
   hello_renard: { d: 1, p: 0.7, text: "A single short cute baby fox yip, friendly and curious, close up, clean, no background" },
   pet_renard: { d: 2.5, p: 0.7, text: "A small fox making soft happy chirping and purring sounds while being petted, close up, clean" },
@@ -55,7 +50,6 @@ export const PROMPTS = {
   hello_canard: { d: 1, p: 0.7, text: "Two short cute duckling peeps, friendly, close up, clean, no background" },
   pet_canard: { d: 2.5, p: 0.7, text: "A fluffy duckling peeping softly and happily while being petted, close up, clean" },
   stranger_canard: { d: 1.5, p: 0.7, text: "A small duckling giving an outraged burst of fast squeaky quacks at a stranger, comedic, close up, clean" },
-  stranger_capybara: { d: 1.2, p: 0.7, text: "A capybara making an annoyed huffing grunt through its nose, grumpy and funny, close up, clean" },
   huff: { d: 0.8, p: 0.75, text: "Cartoon annoyed exhale through the nose, short comedic pfff sound, dismissive" },
   zip: { d: 0.8, p: 0.75, text: "Cartoon zip sound of a character running away very fast, quick whoosh with comedic skid, classic animation" },
   boing: { d: 1, p: 0.75, text: "Cartoon spinning sound followed by a dizzy wobbly boing, comedic, classic animation" },

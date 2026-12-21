@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { COMPAGNONS, FAMILLES, animalDe, mangeFruits } from "../js/compagnons.js";
+import { COMPAGNONS, FAMILLES, animalDe, lookDe, mangeFruits } from "../js/compagnons.js";
 import { SOUNDS } from "../js/sfx.js";
 import { messageFor } from "../supabase/functions/notify/messages.js";
 
@@ -29,8 +29,12 @@ test("chaque compagnon a sa voix, et sa notification quand il n'a pas de nom", (
   }
 });
 
-test("un ancien animal reste lui-même tant qu'il n'a pas choisi", () => {
-  assert.equal(animalDe({ species: "chien", look: null }), "chien");
+test("sans choix, un compagnon habite quand même le lieu : les anciens animaux ont disparu", () => {
+  for (const sp of ["chat", "chien", "capybara"]) {
+    assert.equal(COMPAGNONS[lookDe(sp, null)].species, sp);
+    assert.ok(!existsSync(`public/models/${sp}.glb`), sp);
+  }
+  assert.equal(animalDe({ species: "chien", look: null }), "renard");
   assert.equal(animalDe({ species: "chien", look: "agneau-rose" }), "agneau");
   assert.equal(mangeFruits("capybara", null), true);
   assert.equal(mangeFruits("chien", "renard-roux"), false);

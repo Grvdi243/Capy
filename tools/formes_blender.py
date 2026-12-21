@@ -5,12 +5,23 @@ from mathutils.bvhtree import BVHTree
 # Un maillage par lieu, une palette par sommet. x = droite, y = vers le joueur, z = hauteur.
 verts, faces, palette = [], [], []
 
+# De quoi l'objet est fait, écrit dans l'alpha de ses sommets et lu par js/matieres.js.
+ENDUIT, BOIS, BOIS_DEBOUT, TISSU, LAQUE = 1, .8, .6, .4, .2
+grains = []
+courante = [ENDUIT]
+
+
+def matiere(sorte):
+    """Les formes suivantes sont faites de cette matière."""
+    courante[0] = sorte
+
 
 def mesh(points, polygons, color):
     start = len(verts)
     verts.extend((x, -y, z) for x, y, z in points)
     faces.extend(tuple(start + i for i in f) for f in polygons)
     palette.extend([color] * len(points))
+    grains.extend([courante[0]] * len(points))
 
 
 def finish(name, offset):
@@ -18,15 +29,17 @@ def finish(name, offset):
     data.from_pydata(verts, [], faces)
     assert not data.validate(), name
     colors = data.color_attributes.new(name="Pigment", type="BYTE_COLOR", domain="POINT")
-    swatches = {c: [v / 255 for v in bytes.fromhex(c)] + [1] for c in set(palette)}
-    for entry, color in zip(colors.data, palette):
-        entry.color_srgb = swatches[color]
+    swatches = {c: [v / 255 for v in bytes.fromhex(c)] for c in set(palette)}
+    for entry, color, grain in zip(colors.data, palette, grains):
+        entry.color_srgb = swatches[color] + [grain]
     obj = bpy.data.objects.new(name, data)
     bpy.context.collection.objects.link(obj)
     obj.location.x = offset
     verts.clear()
     faces.clear()
     palette.clear()
+    grains.clear()
+    matiere(ENDUIT)
     return obj
 
 
@@ -40,7 +53,11 @@ def panel(points, y, depth, color):
 
 def box(x, y, z, w, d, h, color):
     a, b = w/2, h/2
+    sorte = courante[0]
+    if sorte == BOIS and h > w:
+        matiere(BOIS_DEBOUT)   # le fil suit la longueur de la pièce
     panel([(x-a, z-b), (x+a, z-b), (x+a, z+b), (x-a, z+b)], y, d, color)
+    matiere(sorte)
 
 
 def beam(x1, z1, x2, z2, y, w, d, color):
@@ -112,7 +129,7 @@ def penombre(obj, portee=.9, force=.45, sol=True, rayons=28, teinte=(.62, .55, .
                 hidden += 1-hit/portee
         k = force*hidden/rayons*1.6
         c = colors[i].color
-        colors[i].color = [c[j]*(1-min(.8, k)*(1-teinte[j])*1.6) for j in range(3)] + [1]
+        colors[i].color = [c[j]*(1-min(.8, k)*(1-teinte[j])*1.6) for j in range(3)] + [c[3]]
 
 
 def marguerite(x, y, z, s, petal, heart="f0bd58", n=9):

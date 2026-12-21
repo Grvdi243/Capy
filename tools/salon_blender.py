@@ -7,7 +7,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import adoucir, beam, box, finish, mesh, palette, panel, penombre, verts
+from formes_blender import BOIS, BOIS_DEBOUT, ENDUIT, LAQUE, adoucir, beam, box, finish, matiere, mesh, palette, panel, penombre, verts
 
 # Repère des outils Capy : x = droite, y = profondeur vers le joueur, z = hauteur.
 WALL = -6.72
@@ -49,6 +49,7 @@ def fanlight(x):
           [(x+RADIUS*cos(a), WALL, 4.29, "e0e2f1") for a in angles],
           [(x+RADIUS*cos(a), WALL, HEAD, "cdcfe4") for a in angles]])
 
+    matiere(BOIS_DEBOUT)
     # Feuillure, chanfrein intérieur, doucine, filet lumineux puis retour vers le plâtre.
     # Un même profil suit les deux montants et le cintre.
     rings = []
@@ -62,6 +63,7 @@ def fanlight(x):
         ring.append((x+r, y, SILL, color))
         rings.append(ring)
     grid(rings)
+    matiere(BOIS)
     # Petits bois en éventail et traverse du bas. Les quatre carreaux restent ouverts.
     box(x, -6.84, 2.68, .082, .095, 2.78, HONEY)
     for z, h in ((SPRING, .093), (2.08, .069), (1.336, .132)):
@@ -73,10 +75,12 @@ def fanlight(x):
     box(x, -6.73, 1.215, 2.93, .38, .11, OAK)
     box(x, -6.706, 1.271, 2.99, .395, .056, HONEY)
     box(x, -6.507, 1.29, 2.97, .024, .022, EDGE)
+    matiere(ENDUIT)
 
 
 def dado(width):
     """Lambris peint : larges lames, joints creusés et arrondis."""
+    matiere(LAQUE)
     box(0, -6.85, SILL/2, width, .22, SILL, "c9c6c4")
     count = round(width*1.9)
     w = width/count
@@ -87,9 +91,11 @@ def dado(width):
         grid([[(x+dx, y, z, color) for dx, y, color in profile] for z in (.09, .3, .7, 1.1)])
     box(0, -6.68, 1.128, width, .15, .11, "fbf8f4")
     box(0, -6.7, .11, width, .17, .22, "f3efea")
+    matiere(ENDUIT)
 
 
 def timber(x):
+    matiere(BOIS)
     box(x, -6.645, 2.844, .228, .24, 3.35, OAK)
     box(x, -6.605, 3.43, .33, .28, .13, HONEY)
     for side in (-1, 1):
@@ -98,15 +104,18 @@ def timber(x):
                 (.51, 4.31), (.83, 4.53), (.56, 4.54), (.09, 4.09)]
         profile = [(x+side*u, z) for u, z in path]
         panel(profile if side > 0 else profile[::-1], -6.625, .16, HONEY)
+    matiere(ENDUIT)
 
 
 def cornice(width):
+    matiere(BOIS)
     box(0, -6.764, 4.658, width, .46, .28, OAK)
     box(0, -6.68, 4.53, width, .32, .044, SHADE)
     box(0, -6.548, 4.625, width, .055, .029, HONEY)
     # La vue Aménager découvre le chant horizontal du mur.
     box(0, -6.76, 4.822, width, .51, .056, HONEY)
     box(0, -6.545, 4.842, width, .047, .021, EDGE)
+    matiere(ENDUIT)
 
 
 def side_wall(side):
@@ -119,6 +128,7 @@ def side_wall(side):
         plaster(i*width/4, (i+1)*width/4, central_post=False)
     for i in (-1, 0, 1):
         timber(i*width/4)
+    matiere(BOIS)
     for end in (-1, 1):
         x = end*(width/2-.133)
         box(x, -6.75, 2.27, .266, .456, 4.54, OAK)
@@ -161,6 +171,7 @@ def charpente():
         x = HALF_WIDTH*side
         grid([[(x,WALL,4.78,"cdcfe4"),(x,4,4.78,"cfcedd"),(x,33.25,4.78,"cfcedd")],
               [(x,WALL,4.89,"dcdef0"),(x,4,10.2,"dedee9"),(x,33.25,10.2,"dedee9")]])
+    matiere(BOIS)
     # Volige en pente, faces inférieures et poutres en chêne.
     for i in range(24):
         y = WALL+i*(4-WALL)/24

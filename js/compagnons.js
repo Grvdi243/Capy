@@ -35,9 +35,13 @@ const MECHES = { "agneau-rose": 2.1, "agneau-boucle": 1.25 };
 export const COMPAGNONS = Object.fromEntries(Object.entries(FAMILLES).flatMap(([famille, f]) =>
   f.looks.map((look, i) => [look, { look, famille, species: f.lieu, corps: f.corps, sexe: i ? "m" : "f", fr: NOMS[look][0], es: NOMS[look][1], tall: f.tall, teinte: TEINTES[look], meches: MECHES[look] ?? 1, fruits: f.lieu === "capybara" || ["alpaga", "agneau"].includes(famille) }])));
 
-/** L'animal d'une fiche du serveur, pour les textes et la voix : « renard », ou l'ancien animal du lieu. */
-export const animalDe = pet => COMPAGNONS[pet.look]?.famille ?? pet.species;
-/** Mange-t-il des fruits et légumes (ou des croquettes) ? */
-export const mangeFruits = (species, look) => COMPAGNONS[look]?.fruits ?? species === "capybara";
+// Qui habite un lieu quand rien n'est encore choisi (accueil de l'app, compte d'avant les compagnons)
+export const HABITANT = { chat: "chat-blanc", chien: "renard-roux", capybara: "caneton" };
+export const lookDe = (species, look) => COMPAGNONS[look] ? look : HABITANT[species] ?? HABITANT.capybara;
 
-export const tailleDe = look => COMPAGNONS[look]?.tall;
+/** L'animal d'une fiche du serveur, pour les textes et la voix : « renard ». */
+export const animalDe = pet => COMPAGNONS[lookDe(pet.species, pet.look)].famille;
+/** Mange-t-il des fruits et légumes (ou des croquettes) ? */
+export const mangeFruits = (species, look) => COMPAGNONS[lookDe(species, look)].fruits;
+/** Sa hauteur adulte dans la pièce. */
+export const tailleDe = look => COMPAGNONS[look].tall;

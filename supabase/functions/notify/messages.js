@@ -67,13 +67,13 @@ export const TEXTS = {
 
 // Le nom par défaut d'un animal sans nom
 const YOUR_PET = {
-  fr: { chat: "Ton chat", chien: "Ton chien", capybara: "Ton capybara", renard: "Ton renard", alpaga: "Ton alpaga", agneau: "Ton agneau",
+  fr: { chat: "Ton chat", renard: "Ton renard", alpaga: "Ton alpaga", agneau: "Ton agneau",
         canard: "Ton canard" },
-  es: { chat: "Tu gato", chien: "Tu perro", capybara: "Tu capibara", renard: "Tu zorro", alpaga: "Tu alpaca", agneau: "Tu cordero",
+  es: { chat: "Tu gato", renard: "Tu zorro", alpaga: "Tu alpaca", agneau: "Tu cordero",
         canard: "Tu pato" },
 };
 // Une apparence (js/compagnons.js) commence par son animal ; seuls les canards font exception
-const animalOf = v => (["cygne", "caneton"].includes(v.look) ? "canard" : v.look?.split("-")[0]) || v.species;
+const animalOf = v => (["cygne", "caneton"].includes(v.look) ? "canard" : v.look?.split("-")[0]) || { chat: "chat", chien: "renard", capybara: "canard" }[v.species];
 
 // La « famille » de la notification : une nouvelle remplace l'ancienne de la même famille
 const TAGS = { hungry: "pet", lonely: "pet", sick: "pet", urgent: "urgent", note: "note", prank: "social", gift: "social",

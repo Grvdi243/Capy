@@ -6,7 +6,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import adoucir, box, finish, grande_feuille, lathe, marguerite, mesh, oval, penombre
+from formes_blender import BOIS, ENDUIT, LAQUE, TISSU, adoucir, box, finish, grande_feuille, lathe, marguerite, matiere, mesh, oval, penombre
 
 
 def rushes(x, y, height, bank=False, colors=("63875a", "98af51", "aec465", "80994b", "c6cd74")):
@@ -60,17 +60,21 @@ def drape(x, sign):
 
 def lounge():
     plante()
+    matiere(BOIS)
     box(0,-6.64,.065,18.4,.09,.13,"c8a27e")
     for x in (-6.31, -2.12, 2.12, 6.31):
         box(x,-6.5,4.4,3.8,.075,.075,"b08c6a")
         for sign in (-1, 1):
             oval(x+sign*1.9,-6.5,4.4,.085,.08,.08,"c8a27e")
+            matiere(TISSU)
             drape(x,sign)
+            matiere(BOIS)
 
 
 def plante():
     """Au premier plan du salon, au bord du cadre : une grande plante dans un pot de grès."""
     x, y = -2.05, 5.35
+    matiere(LAQUE)
     lathe(x,y,[(.2,-.02),(.27,.02),(.31,.2),(.3,.36),(.33,.38),(.33,.43),(.27,.43),(.26,.36)],"e9e4e4",28)
     for i in range(11):
         a = i*2.4

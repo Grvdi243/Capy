@@ -41,7 +41,7 @@ import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
-import { COMPAGNONS, animalDe, mangeFruits, tailleDe } from "./compagnons.js";
+import { COMPAGNONS, animalDe, lookDe, mangeFruits, tailleDe } from "./compagnons.js";
 import { moodOf } from "./ambiances.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
 import { createFootprints } from "./empreintes.js";
@@ -130,20 +130,15 @@ export function createAnimal(container, { species = "capybara", look = null, onS
   const sun = new THREE.DirectionalLight(0xffffff, 1.65);
   sun.position.set(-10, 12.5, 10);
   scene.add(sun);
-  // Ombres portées de l'animal, des jouets et des meubles. Un seul plan transparent les reçoit,
-  // posé sur le sol de chaque lieu : les décors et leurs matières n'ont pas à les calculer.
+  // Ombres portées de l'animal, des jouets et des meubles. Le sol, les galets et les murs les reçoivent
+  // (receiveShadow dans js/rooms.js).
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 9, bottom: -9, near: 1, far: 36 });
   sun.shadow.bias = -.0006;
-  const caught = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), new THREE.ShadowMaterial({ color: 0x2a2546, opacity: .3, depthWrite: false }));
-  caught.rotation.x = -Math.PI / 2;
-  caught.receiveShadow = true;
-  caught.renderOrder = 2;
-  caught.raycast = () => {};
-  scene.add(caught);
+  sun.shadow.normalBias = .025;
   const casts = obj => { obj.traverse(o => { if (o.isMesh && !o.userData.pelage && !o.material.transparent) o.castShadow = true; }); return obj; };
   const rim = new THREE.DirectionalLight(0xe6f1ff, 1.35);
   rim.position.set(2, 2, -5);
@@ -161,8 +156,6 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     scene.fog.color.setHex(mood.fog);
     haze = mood.haze;
     habitat.userData.setNight(dark);
-    caught.material.opacity = shownSpecies === "chien" ? .42 : dark ? .24 : .3;
-    caught.position.y = floorY + (shownSpecies === "chien" ? .045 : .006); // au ras des brins sur la pelouse
   }
 
   const shadow = new THREE.Mesh(
@@ -200,7 +193,8 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     const id = ++loadId;
     ready = false;
     const sp = TOYS[name] ? name : "capybara";
-    const height = tailleDe(wanted) ?? ANIMAL_HEIGHT;
+    wanted = lookDe(sp, wanted);
+    const height = tailleDe(wanted);
     const animal = await placeModel(animalPath(sp, wanted), { height });
     const animalRig = rigAnimal(animal, sp, wanted);
     if (id !== loadId) return; // une autre espèce a été demandée entre-temps
@@ -224,8 +218,7 @@ export function createAnimal(container, { species = "capybara", look = null, onS
     petModel = animal;
     look = wanted;
     tall = height;
-    // un phoque ou une tortue ne laisse pas de traces de pattes
-    footprints = sp === "capybara" && !calm && (!COMPAGNONS[wanted] || COMPAGNONS[wanted].corps === "oiseau") ? createFootprints(world, floorY, animal.userData.box, backLimit(sp)) : null;
+    footprints = sp === "capybara" && !calm && COMPAGNONS[wanted].corps === "oiseau" ? createFootprints(world, floorY, animal.userData.box, backLimit(sp)) : null;
     const tip = snoutOf(animal, tall);
     mouth.set(0, tip?.y ?? .5, tip?.z ?? .9);
     if (rig) rig.head.worldToLocal(animal.localToWorld(mouth));

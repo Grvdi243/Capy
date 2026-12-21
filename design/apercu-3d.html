@@ -19,7 +19,7 @@
     import * as THREE from 'three'
     import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
-    const names = new URLSearchParams(location.search).get('m')?.split(',') ?? ['capybara', 'chat', 'chien']
+    const names = new URLSearchParams(location.search).get('m')?.split(',') ?? ['compagnons/chat-blanc', 'compagnons/renard-roux', 'compagnons/caneton']
     // De face, de profil, de dos : on voit ce qui a été inventé. ?a=1 : un seul angle (beaucoup de modèles)
     const angles = new URLSearchParams(location.search).get('a') === '1' ? [0.6] : [0, Math.PI / 2, Math.PI]
     if (angles.length === 1) document.body.style.setProperty('--cols', 4)

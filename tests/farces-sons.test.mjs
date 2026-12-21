@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { farceSounds } from "../js/bazar-sons.js";
+import { animalDe } from "../js/compagnons.js";
 import { SOUNDS } from "../js/sfx.js";
 
 function scene(species, level, calm = false) {
@@ -42,7 +43,7 @@ test("Les neuf farces ont une voix, une ambiance et un arrêt au rangement", () 
     const { events, mix, run } = scene(pet, i+1);
     run(15);
     assert.ok(events.some(e => e.id === effect), effect);
-    assert.ok(events.some(e => e.id.endsWith("_"+pet)), pet);
+    assert.ok(events.some(e => e.id.endsWith("_"+animalDe({ species: pet }))), pet);
     assert.ok(events.length < 45 && events.some(e => e.time > 9), effect);
     mix.stop();
     assert.ok(events.every(e => e.stopped));

@@ -1,13 +1,12 @@
-// Les appuis arrière du capybara restent visibles après son passage.
+// Les appuis arrière du caneton restent visibles après son passage.
 import * as THREE from "three";
-import { ANATOMY } from "./rig.js";
 
 // À la course (2,6 unités/s, 11 radians/unité), 40 appuis couvrent 4 secondes.
 const COUNT = 40, LIFE = 4;
 const corners = [[-1,-1], [-1,1], [1,1], [1,-1]];
 
 export function createFootprints(world, floorY, box, backLimit) {
-  const { legX, backZ } = ANATOMY.capybara;
+  const legX = .2, backZ = .17; // place des pattes, en fractions de la boîte du modèle
   const ankle = (box.max.x-box.min.x)*legX;
   const heel = box.min.z + (box.max.z-box.min.z)*backZ;
   const geometry = new THREE.BufferGeometry();

@@ -7,6 +7,7 @@ import { DECOR_AREA } from "./catalog.js";
 import { bark, foliageAtlas, sandGrain, windMaterial, woodGrain } from "./vegetation.js";
 import { createFlock } from "./oiseaux.js";
 import { moodOf } from "./ambiances.js";
+import { eau, eclairer, matiere, relief } from "./matieres.js";
 import { createSpring } from "./source.js";
 
 // Couleurs alignées avec src/styles/global.css
@@ -146,18 +147,6 @@ const DRAW = {
     grad.addColorStop(.85, "rgba(28,42,34,.12)");
     grad.addColorStop(1, "rgba(28,42,34,0)");
     c.fillStyle = grad; c.fillRect(0,0,w,h);
-  },
-  canopy(c, w, h) {
-    c.translate(w/2,h/2); c.fillStyle = INK;
-    for (let i=0; i<8; i++) {
-      c.rotate(Math.PI/4);
-      const length = 99 + 18*Math.cos(3*i);
-      c.beginPath(); c.moveTo(-9,0);
-      c.quadraticCurveTo(35,-44,length,0);
-      c.lineTo(79,2); c.lineTo(61,-6); c.lineTo(72,7);
-      c.lineTo(46,8); c.lineTo(32,0); c.lineTo(37,13);
-      c.quadraticCurveTo(20,18,-9,0); c.fill();
-    }
   },
   // Ombre douce (occlusion) : sombre en haut, transparente en bas
   shade(c, w, h) {
@@ -343,7 +332,7 @@ function palmTree() {
     vertices.setXYZ(i,axis.x+r*vertices.getX(i),axis.y,axis.z+r*vertices.getZ(i));
   }
   trunk.computeVertexNormals();
-  g.add(new THREE.Mesh(trunk,new THREE.MeshLambertMaterial({ map: canvasTexture("bark",256,1024,bark) })));
+  g.add(new THREE.Mesh(trunk,matiere("capybara", .4, { map: canvasTexture("bark",256,1024,bark), bumpMap: canvasTexture("bark",256,1024,bark), bumpScale: 5, roughness: .75 })));
   const top = curve.getPoint(1);
   // Les folioles se plient de chaque côté de la côte, avec un peu de jour entre les pointes.
   const fronds = [];
@@ -386,22 +375,21 @@ function palmTree() {
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const leaf = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const leaf = new THREE.Mesh(geo, matiere("capybara", .32, { vertexColors: true, side: THREE.DoubleSide, roughness: .46 }));
     leaf.position.copy(top);
     fronds.push(leaf);
     g.add(leaf);
   }
-  const nut = new THREE.MeshLambertMaterial({ color: "#9a6a50" });
+  const nut = matiere("capybara", .6, { color: "#9a6a50", roughness: .4 });
   for (const [dx, dz] of [[0.12, 0.08], [-0.1, 0.12], [0.02, -0.13]]) {
     const c = new THREE.Mesh(new THREE.SphereGeometry(.134,12,8), nut);
     c.position.set(top.x + dx, top.y - 0.14, top.z + dz);
     g.add(c);
   }
-  // Ombre des palmes sur le sable : là où l'on est à l'abri
-  const shade = decal(tex("canopy", 256, 256, false), 3.8, 3.4, top.x, top.z, { y: .006, opacity: .16 });
-  g.add(shade, decal(contactShadow(), 1.12, .92, 0, 0, { opacity: .38 }));
+  // Son ombre sur le sable est une vraie ombre portée : elle bouge avec les palmes.
+  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  g.add(decal(contactShadow(), 1.12, .92, 0, 0, { opacity: .38 }));
   g.userData.breeze = t => {
-    shade.rotation.z = .045 * Math.sin(t * 1.6);
     for (let i = 0; i < fronds.length; i++) {
       fronds[i].rotation.z = .045 * Math.sin(t * 1.6 + i * .72) + .022 * Math.sin(t * 3);
       fronds[i].rotation.x = .035 * Math.cos(t * 2 + i);
@@ -547,32 +535,28 @@ function sky(g, sp) {
   };
 }
 
-const paint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-const surfaces = new Map();
-
+// Parquet verni où se lisent les baies, sable mat au grain visible
 function materialFor(ground) {
-  if (!surfaces.has(ground)) {
-    const wood = ground === "parquet";
-    const grain = wood ? canvasTexture("woodGrain", 2048, 2048, woodGrain) : tiled(canvasTexture("sandGrain", 1024, 1024, sandGrain), 4, 4);
-    surfaces.set(ground, new THREE.MeshStandardMaterial({
-      vertexColors: true, side: THREE.DoubleSide, roughness: wood ? .72 : .95,
-      color: wood ? 0xffffff : new THREE.Color().setRGB(1.24, 1.13, 1.1), // la lumière jade verdit le sable, on le réchauffe ici
-      map: grain, bumpMap: grain, bumpScale: wood ? .35 : .5,
-    }));
-  }
-  return surfaces.get(ground);
+  const wood = ground === "parquet";
+  const grain = wood ? canvasTexture("woodGrain", 2048, 2048, woodGrain) : tiled(canvasTexture("sandGrain", 1024, 1024, sandGrain), 4, 4);
+  return matiere(wood ? "chat" : "capybara", wood ? 1.25 : .3, {
+    vertexColors: true, side: THREE.DoubleSide, roughness: wood ? .2 : .9,
+    color: wood ? new THREE.Color().setRGB(.5, .49, .5) : new THREE.Color().setRGB(.9, .8, .76), // la lumière jade verdit le sable, on le réchauffe ici
+    map: grain, bumpMap: grain, bumpScale: wood ? .7 : 2,
+  });
 }
 
 // Un seul exemplaire en mémoire GPU, répété par modules visibles. Les coordonnées
 // des pattes et des achats restent sur le plan de contact, jamais sur une pousse.
-async function surface(g, sp, floor, extension, grass) {
-  const { ground, far } = LAND[sp];
+async function surface(g, sp, floor, extension, skin, grass) {
+  const { far } = LAND[sp];
   const model = await cloneModel(`sols/${sp}.glb`);
   const wood = sp === "chat";
   const w = wood ? 6.2 : 8, d = wood ? 6.65 : 8;
   model.traverse(o => {
     if (!o.isMesh) return;
-    o.material = grass ?? materialFor(ground);
+    o.material = skin;
+    o.receiveShadow = true;
     const geo = o.geometry;
     if (geo.attributes.uv) return;
     const pos = geo.attributes.position;
@@ -592,9 +576,9 @@ async function surface(g, sp, floor, extension, grass) {
   floor.visible = false;
 }
 
-async function volume(g, path, material = paint) {
+async function volume(g, path, material, cast = false) {
   const model = await cloneModel(path+".glb");
-  model.traverse(o => { if (o.isMesh) o.material = material; });
+  model.traverse(o => { if (o.isMesh) { o.material = material; o.receiveShadow = true; o.castShadow = cast; } });
   g.add(scenery(model));
 }
 
@@ -643,18 +627,22 @@ function landscape(g, sp) {
   const time = { value: 0 };
   const atlas = canvasTexture("feuillages",2048,2048,foliageAtlas,false);
   atlas.flipY = false; // même convention UV que le GLB
-  const foliage = windMaterial(atlas,time);
-  const grass = sp === "chien" ? windMaterial(floor.material.map,time,true) : null;
+  const both = { vertexColors: true, side: THREE.DoubleSide };
+  const foliage = windMaterial(matiere(sp, .35, { ...both, map: atlas, bumpMap: atlas, bumpScale: 2.4, roughness: .52 }),time);
+  const grass = sp === "chien" ? windMaterial(matiere(sp, .2, { ...both, map: floor.material.map, roughness: .62 }),time,true) : null;
+  const skin = grass ?? materialFor(ground), solid = relief(sp);
+  const own = [foliage, skin, solid];
+  g.userData.lit = own;
   g.userData.wind = time;
   g.userData.foliage = foliage;
-  g.userData.dispose = () => { foliage.dispose(); grass?.dispose(); };
+  g.userData.dispose = () => own.forEach(m => m.dispose());
   const loads = [
-    surface(g, sp, floor, extension, grass),
-    volume(g, "lieux/"+sp),
+    surface(g, sp, floor, extension, skin, grass),
+    volume(g, "lieux/"+sp, solid, true),
     volume(g, "paysages/"+(wood ? "chien" : sp), foliage),
   ];
   if (wood) {
-    loads.push(volume(g, "paysages/chat"), volume(extension, "paysages/charpente"));
+    loads.push(volume(g, "paysages/chat", solid), volume(extension, "paysages/charpente", solid));
   }
   let guide;
   g.userData.cutaway = open => {
@@ -663,8 +651,10 @@ function landscape(g, sp) {
     if (guide) guide.visible = open;
   };
   g.userData.exterior = night => {
-    grass?.color.setHex(night ? 0x5979a4 : 0xffffff);
-    foliage.color.setHex(night ? 0x6683bc : 0xffffff);
+    // La lumière de la nuit fait l'essentiel ; ici, seulement une pointe de bleu.
+    grass?.color.setHex(night ? 0x9db0d8 : 0xe2e2e2);
+    foliage.color.setHex(night ? 0x9db2e0 : 0xffffff);
+    for (const m of g.userData.lit) eclairer(m, sp, night);
   };
   for (const load of loads) load.catch(error => console.warn("Volume Blender indisponible", sp, error));
 }
@@ -759,7 +749,7 @@ const BUILD = {
   capybara(g) {
     const far = -21;
     const depth = SHORE - far;
-    const water = plane(SPAN, depth+.4, painting("eau", SPAN/6, 3), { flat: true });
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(SPAN, depth+.4), eau(painting("eau", SPAN/6, 3), "capybara"));
     water.rotation.x = -Math.PI/2;
     water.position.set(0, -.024, far+depth/2);
     const foam = decal(tiled(tex("foam", 256, 32), SPAN/3.6, 1), SPAN, .41, 0, SHORE, { opacity: .86 });
@@ -767,6 +757,8 @@ const BUILD = {
     for (const sign of [-1, 1]) {
       g.add(decal(contactShadow(), 6.5, 2.45, sign*6.28, -7.91, { opacity: .37, y: -.012 }));
     }
+    // Le sable mouillé brille : il reflète le ciel au bord de l'eau
+    wet.material = matiere("capybara", 1.1, { map: tex("wetSand", 16, 64), transparent: true, depthWrite: false, roughness: .16 });
     const palm = palmTree();
     const jump = riverJump(g);
     const spring = createSpring({ shore: SHORE, far, span: SPAN, halo: canvasTexture("halo", 128, 128, (c,w) => {
@@ -780,6 +772,7 @@ const BUILD = {
     g.add(scenery(water), wet, foam, palm);
     g.userData.tick = t => {
       water.position.x = .085*Math.sin(t*.72);
+      water.material.normalMap.offset.set(.012*t, -.03*t);
       foam.position.z = SHORE + .07*Math.sin(t*1.6);
       foam.material.opacity = .74 + .15*Math.sin(t*1.6);
       palm.userData.breeze(t);
@@ -836,6 +829,7 @@ export function createRoom(species) {
     const m = o.material;
     if (m?.isMeshBasicMaterial && !original.has(m)) original.set(m, m.color.clone());
   });
+  g.traverse(o => { if (o.material?.userData?.brillance && !g.userData.lit.includes(o.material)) g.userData.lit.push(o.material); });
   const lightSky = sky(g, sp);
   const moonlight = decal(null, sp === "chat" ? 18.52 : SPAN, DEPTH, 0, DEPTH/2 + LAND[sp].far,
     { y: .0005, opacity: sp === "chat" ? .19 : .46 });

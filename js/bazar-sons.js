@@ -1,5 +1,6 @@
 // Repères sur l’horloge des animations de bazar.js, en secondes.
 // Les cris du compagnon restent au centre. Les poursuivants et chocs se déplacent.
+import { animalDe } from "./compagnons.js";
 import { playSfx, prepareSfx, sfxReady } from "./sfx.js";
 
 const cue = (at, id, volume, options = {}) => ({ at, id, volume, ...options });
@@ -8,9 +9,9 @@ const scores = {
   capybara: [
     [
       cue(.64, "rain", .58, { loop: true, rate: .74, lowpass: 2400 }),
-      cue(1.7, "hello_capybara", .66, { rate: 1.19 }),
+      cue(1.7, "hello_canard", .66, { rate: 1.19 }),
       cue(3.4, "splash", .46, { repeat: 6.2, pan: -.38, rate: 1.2 }),
-      cue(4.75, "stranger_capybara", .8, { repeat: 6.2, rate: 1.23 }),
+      cue(4.75, "stranger_canard", .8, { repeat: 6.2, rate: 1.23 }),
       cue(8.2, "splash", .53, { repeat: 6.2, pan: .42 }),
     ],
     [
@@ -18,8 +19,8 @@ const scores = {
       cue(2.4, "pull", .43),
       cue(2.68, "gust", .75, { repeat: 4.66, pan: .4, rate: 1.18 }),
       cue(5.01, "gust", .61, { repeat: 4.66, pan: -.4, rate: 1.31 }),
-      cue(3.58, "stranger_capybara", .8, { repeat: 9.32, rate: .88 }),
-      cue(7.5, "hello_capybara", .69, { repeat: 9.32, rate: 1.1 }),
+      cue(3.58, "stranger_canard", .8, { repeat: 9.32, rate: .88 }),
+      cue(7.5, "hello_canard", .69, { repeat: 9.32, rate: 1.1 }),
     ],
     [
       cue(.7, "gust", .22, { pan: -.34, rate: .78 }),
@@ -27,9 +28,9 @@ const scores = {
       cue(5.1, "splash", .48),
       cue(5.89, "gust", .86, { repeat: 4.74, pan: .34, rate: .8 }),
       cue(6.08, "rattle", .52),
-      cue(8, "stranger_capybara", .82),
+      cue(8, "stranger_canard", .82),
       cue(8.26, "gust", .64, { repeat: 4.74, pan: -.34, rate: 1.02 }),
-      cue(9.26, "hello_capybara", .87, { repeat: 7.11, rate: 1.32 }),
+      cue(9.26, "hello_canard", .87, { repeat: 7.11, rate: 1.32 }),
     ],
   ],
   chien: [
@@ -37,13 +38,13 @@ const scores = {
       cue(.72, "throw", .45),
       cue(1.78, "boing", .69, { rate: .88 }),
       cue(1.88, "buzz", .65, { loop: true }),
-      cue(2.72, "hello_chien", .64, { rate: 1.23, repeat: 8/.91 }),
+      cue(2.72, "hello_renard", .64, { rate: 1.23, repeat: 8/.91 }),
       cue(4.12, "thump", .72, { pan: -.5 }),
       cue(6.02, "huff", .47, { repeat: 8/.91 }),
     ],
     [
       cue(.62, "growl", .75, { pan: -.5 }),
-      cue(1.64, "hello_chien", .72, { rate: 1.16, repeat: 8.6 }),
+      cue(1.64, "hello_renard", .72, { rate: 1.16, repeat: 8.6 }),
       cue(2.96, "rattle", .36, { rate: 1.44, pan: .38 }),
       cue(4.98, "thump", .64, { pan: -.36 }),
       cue(2.1, "thump", .27, { rate: .68, repeat: .78 }),
@@ -52,11 +53,11 @@ const scores = {
     ],
     [
       cue(1.15, "rattle", .47),
-      cue(2.5, "hello_chien", .67, { repeat: 3*Math.PI, rate: 1.13 }),
+      cue(2.5, "hello_renard", .67, { repeat: 3*Math.PI, rate: 1.13 }),
       cue(3.05, "rattle", .59, { repeat: Math.PI, rate: .86 }),
       cue(3.76, "thump", .95, { rate: .6, pan: -.6 }),
       cue(5.14, "thump", .93, { rate: .63, pan: .6 }),
-      cue(7.48, "stranger_chien", .58, { repeat: 3*Math.PI, rate: 1.25 }),
+      cue(7.48, "stranger_renard", .58, { repeat: 3*Math.PI, rate: 1.25 }),
     ],
   ],
   chat: [
@@ -93,9 +94,9 @@ const scores = {
 
 const audio = { play: playSfx, ready: sfxReady, prepare: prepareSfx };
 // voix : le compagnon qui crie à la place de l'animal du lieu
-export function farceSounds(species, level, calm, volume = 1, player = audio, voix = species) {
+export function farceSounds(species, level, calm, volume = 1, player = audio, voix = animalDe({ species })) {
   const cues = calm
-    ? [cue(0, "hello_"+species, .5, species === "chat" && level === 2 ? mutedMeow : {})]
+    ? [cue(0, "hello_"+voix, .5, species === "chat" && level === 2 ? mutedMeow : {})]
     : scores[species][level-1];
   const voice = id => id.replace(/^(hello|stranger|pet)_\w+$/, "$1_"+voix);
   const playing = new Set();

@@ -14,7 +14,7 @@
 // ============================================================
 import * as THREE from "three";
 import { animalPath, placeModel, disposeScene } from "./models3d.js";
-import { tailleDe } from "./compagnons.js";
+import { lookDe, tailleDe } from "./compagnons.js";
 import { rigAnimal } from "./rig.js";
 import { createField } from "./rooms.js";
 
@@ -116,7 +116,7 @@ export function createArena(container, { mine, theirs }) {
     team.add(shadow);
     const a = { holder, shadow, side, mouth: null, body: null, back: 0.8, pullAt: -10, stumbleAt: -10 };
     // Les modèles regardent vers +z : on les tourne face au foulard. Chargés à part (cache partagé).
-    placeModel(animalPath(who.species, who.look), { height: ANIMAL_HEIGHT * who.growth * (tailleDe(who.look) ?? 1.7) / 1.7 }).then(body => {
+    placeModel(animalPath(who.species, who.look), { height: ANIMAL_HEIGHT * who.growth * tailleDe(lookDe(who.species, who.look)) / 1.7 }).then(body => {
       if (disposed) return;
       const box = body.userData.box;
       a.mouth = new THREE.Vector3(0, box.max.y * 0.6, box.max.z * 0.92); // le museau, à l'avant
@@ -124,7 +124,7 @@ export function createArena(container, { mine, theirs }) {
       body.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
       holder.add(body);
       a.body = body;
-      if (tailleDe(who.look)) a.rig = rigAnimal(body, who.species, who.look); // les compagnons tirent des quatre pattes
+      a.rig = rigAnimal(body, who.species, who.look); // ils tirent des quatre pattes
     });
     return a;
   }

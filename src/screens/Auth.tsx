@@ -1,4 +1,4 @@
-// Connexion / inscription. Capy (le capybara 3D) accueille et pose les questions dans sa bulle :
+// Connexion / inscription. Capy (le caneton 3D) accueille et pose les questions dans sa bulle :
 // connexion = email + mot de passe ; inscription = prénom → langue → email + mot de passe.
 import { useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'

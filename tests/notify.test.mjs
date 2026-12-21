@@ -27,8 +27,8 @@ test("messageFor : la langue demandée, le français sinon, et la famille (tag)"
 test("messageFor : nom de l'animal, prénom de l'autre, et à défaut « Ton chat »", () => {
   const first = () => 0;
   assert.equal(messageFor("hungry", "fr", { pet: "Biscuit", species: "chat" }, first).title, "Biscuit");
-  assert.equal(messageFor("hungry", "fr", { species: "chien" }, first).title, "Ton chien");
-  assert.equal(messageFor("hungry", "es", { species: "capybara" }, first).title, "Tu capibara");
+  assert.equal(messageFor("hungry", "fr", { species: "chien" }, first).title, "Ton renard");
+  assert.equal(messageFor("hungry", "es", { species: "capybara" }, first).title, "Tu pato");
   const p = messageFor("prank", "fr", { pet: "Mango", partner: "Christina" }, first);
   assert.match(p.body, /^Christina a mis le bazar/);
   assert.doesNotMatch(p.title + p.body, /[{}]/);

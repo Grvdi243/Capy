@@ -2,7 +2,7 @@
 
 export type Learning = 'lingala' | 'espagnol'
 export type Species = 'capybara' | 'chat' | 'chien' // le lieu : lagune, salon, prairie (boutique, jouets, farces)
-export type Animal = Species | 'renard' | 'alpaga' | 'agneau' | 'canard' // ce qu'on voit (js/compagnons.js animalDe)
+export type Animal = 'chat' | 'renard' | 'alpaga' | 'agneau' | 'canard' // ce qu'on voit (js/compagnons.js animalDe)
 
 export interface Pet {
   species: Species

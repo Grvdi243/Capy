@@ -6,7 +6,7 @@ Les couleurs de l’interface sont dans src/styles/global.css. Les palmes et le 
 
 La connexion passe en deux colonnes à partir de 860 × 540 px. Vérifier aussi 320 × 664 px, le français et l’espagnol. Les décors ne doivent intercepter aucun geste. Respecter prefers-reduced-motion pour les animations CSS.
 
-Les trois animaux utilisent le squelette procédural de js/rig.js. js/animals.js pilote la démarche, la respiration, les sauts et la lumière. Les décors animés passent par userData.tick dans js/rooms.js, désactivé en mouvement réduit. Utiliser scenery pour exclure les objets décoratifs des interactions. Vérifier les trois lieux sur /Capy/design/apercu-lieux.html avec le serveur Vite.
+Les compagnons (js/compagnons.js) arrivent articulés de Blender et bougent avec js/squelette.js. L’ancien capybara, l’ancien chat et l’ancien chien ont été supprimés le 22/12/2026. `species` (chat, chien, capybara) ne désigne plus que le lieu, et `lookDe` donne son habitant par défaut. js/animals.js pilote la démarche, la respiration, les sauts et la lumière. Les décors animés passent par userData.tick dans js/rooms.js, désactivé en mouvement réduit. Utiliser scenery pour exclure les objets décoratifs des interactions. Vérifier les trois lieux sur /Capy/design/apercu-lieux.html avec le serveur Vite.
 
 ## Lieux de vie et boutique
 
@@ -28,8 +28,9 @@ Vérifier `/Capy/design/apercu-lieux.html?visite=1` avec Vite pour comparer les 
 Style des lieux (22/12/2026, Glady) : accordé aux compagnons, décor de film d’animation. Matières vraies et proportions normales (ni plastique, ni maison de poupée), arêtes arrondies, tout net en haute définition (jamais de flou de profondeur ni de texture étirée), profondeur par les plans : bouquets, galets ou plante au bord bas du cadre (z > 4,5, hors zone de jeu), ombres portées, lointains éclaircis par la brume.
 
 - `adoucir` (biseau, normales lissées) et `penombre` (creux assombris, cuits dans les couleurs) de tools/formes_blender.py finissent les modèles du salon.
+- Aucun effet « papier collé » : tout volume est éclairé, reflète son lieu et a du relief (js/matieres.js : `matiere`, `relief`, `eau`, `reflets`). Pas de MeshBasicMaterial pour un volume. `matiere(BOIS | TISSU | LAQUE | ENDUIT)` dans formes_blender.py écrit la matière dans l’alpha des sommets, lue par `relief`.
 - Fil du bois et grain du sable : `woodGrain` et `sandGrain` dans js/vegetation.js, multipliés par les couleurs de sommets.
-- Dans js/animals.js, `casts(obj)` fait porter une ombre à l’animal, aux jouets et aux meubles. Seul le plan `caught` les reçoit. Passer tout nouvel objet mobile par `casts`.
+- Dans js/animals.js, `casts(obj)` fait porter une ombre à l’animal, aux jouets et aux meubles. Le sol et les volumes du décor les reçoivent. Passer tout nouvel objet mobile par `casts`.
 - Rendu à la pleine résolution de l’écran (3 au plus), ramené à 2 si l’appareil ne suit pas (`keepSmooth`).
 - Dessiner le ciel en premier (`renderOrder` −5) : les bords lissés des feuilles se fondent dessus.
 

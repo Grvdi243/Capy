@@ -122,10 +122,8 @@ export function bark(c, w, h, rnd) {
 
 // Le temps appartient à la pièce. Les mêmes sommets et textures peuvent
 // servir simultanément à une scène animée et à une scène au repos.
-export function windMaterial(map, time, lawn = false) {
-  const m = new THREE.MeshBasicMaterial({
-    map, side: THREE.DoubleSide, vertexColors: true, alphaTest: lawn ? 0 : .36,
-  });
+export function windMaterial(m, time, lawn = false) {
+  m.alphaTest = lawn ? 0 : .36;
   if (!lawn) {
     // Bords de feuilles lissés par l'anticrénelage, sans laisser voir la page derrière le cadre
     Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor,
@@ -146,11 +144,16 @@ export function windMaterial(map, time, lawn = false) {
       transformed.z += weight*.24*flutter;
       vColor.rgb *= 1. + weight*(1.45*gust + .65*flutter);
       `);
+    // Les brins gardent leur volume mais regardent le ciel : la pelouse prend la lumière d'un seul tenant.
+    if (lawn) shader.vertexShader = shader.vertexShader.replace("#include <beginnormal_vertex>",
+      "#include <beginnormal_vertex>\n objectNormal = normalize(objectNormal*sign(objectNormal.y+.0001)*.8 + vec3(0.,.75,0.));");
     shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", lawn ? `
       vec3 strokes = texture2D(map, vMapUv).rgb;
       diffuseColor.rgb *= clamp(.47 + strokes * vec3(1.44,.89,2.95), .57, 1.43);
     ` : `
       if (vMapUv.x > .001) diffuseColor *= texture2D(map, vMapUv);
+    `).replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>
+      ${lawn ? "" : "if (vMapUv.x > .001)"} { normal = normalize(vNormal); nonPerturbedNormal = normal; }
     `);
   };
   return m;

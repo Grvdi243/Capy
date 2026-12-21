@@ -22,8 +22,8 @@ test("les découpes : source présente dans design/sons/fournis, durée courte",
   }
 });
 
-test("les sons propres à chaque espèce existent pour les trois animaux", () => {
-  for (const sp of ["capybara", "chat", "chien", "renard", "alpaga", "agneau", "canard"]) {
+test("les sons propres à chaque espèce existent pour chaque compagnon", () => {
+  for (const sp of ["chat", "renard", "alpaga", "agneau", "canard"]) {
     assert.ok(SOUNDS[`hello_${sp}`], `hello_${sp}`);
     assert.ok(SOUNDS[`pet_${sp}`], `pet_${sp}`);
   }

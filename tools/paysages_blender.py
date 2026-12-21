@@ -5,6 +5,7 @@ from random import Random
 import sys
 
 import bpy
+from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -50,9 +51,10 @@ def mound(x, d, h, w, length, height, bottom, top, n=7):
 # Les quatre motifs dessinés dans js/vegetation.js sont partagés par les deux paysages.
 # u = 0 réserve les sommets du terrain, des pierres et du bois, immobiles.
 foliage_uv = {}
+foliage_normal = {}
 
 
-def spray(x, d, h, w, height, angle, tilt, tile, color="ffffff"):
+def spray(x, d, h, w, height, angle, tilt, tile, color="ffffff", centre=None):
     """Plan incliné ancré à sa base. Les bouquets se recouvrent en profondeur."""
     dx, dd = .5*w*cos(angle), .5*w*sin(angle)
     tx, td = -tilt*sin(angle), tilt*cos(angle)
@@ -61,6 +63,13 @@ def spray(x, d, h, w, height, angle, tilt, tile, color="ffffff"):
           (x+dx+tx,-d-dd-td,h+height), (x-dx+tx,-d+dd-td,h+height)],
          [(0,1,2,3)], color)
     for i, (u,v) in enumerate(((0,0),(1,0),(1,1),(0,1))):
+        # La lumière tourne autour du houppier entier, pas autour de chaque carte de feuilles.
+        a,b,c = verts[start+i]
+        if centre:
+            normal = Vector((a-centre[0], b-centre[1], c-centre[2]+.12*w))
+        else:
+            normal = Vector(((u-.5)*1.1, .55, .35+.75*v))
+        foliage_normal[start+i] = normal.normalized()
         foliage_uv[start+i] = ((tile%2 + .01 + .98*u)/2, (1-tile//2 + .01 + .98*v)/2)
 
 
@@ -217,16 +226,14 @@ def tree(rng,x,d,size,small=False):
         bx, bd = x+lean+r*cos(a), d+r*sin(a)
         if i and not small:
             trunk(x+.28*lean,d,h+y*.50,y*.56,bx-x-.28*lean,size*.024,bd-d)
-        if not small:
-            # Un cœur de feuillage plein : le houppier est rond et dense, sans jour au milieu.
-            mound(bx,bd,h+y-.1*w,w*.78,w*.72,w*.62,"3d7455",blend("4f8f5c",tone,.2),6)
         for j in range(3 if small else 10):
             theta = j*2.4+a
             k = twigs.uniform(.44,1.0)
             shade = blend("719898",tone,.34+.64*k)
             spray(bx+w*.74*cos(theta),bd+w*.71*sin(theta),h+y+w*(k-1.42),
                   w*twigs.uniform(1.48,2.42),w*twigs.uniform(1.2,1.84),
-                  theta,w*twigs.uniform(-1.35,1.35),i%2,shade)
+                  theta,w*twigs.uniform(-1.35,1.35),i%2,shade,
+                  (x+lean,-d,h+size*.52))
 
 
 def tuft(x,d,h,s):
@@ -338,6 +345,9 @@ def build():
         bpy.context.scene.collection.objects.unlink(obj)
         for face in obj.data.polygons:
             face.use_smooth = True
+        obj.data.normals_split_custom_set_from_vertices(
+            [foliage_normal.get(v.index, v.normal) for v in obj.data.vertices])
+        foliage_normal.clear()
         count = len(obj.data.loop_triangles)
         assert 0 < count <= 25_000, (species, count)
         print(species, count, "triangles", flush=True)

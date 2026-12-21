@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneRigged } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { COMPAGNONS } from "./compagnons.js";
+import { lookDe } from "./compagnons.js";
 
 const BASE = `${import.meta.env.BASE_URL}models/`;
 
@@ -25,8 +25,8 @@ export const FETCH = {
   chien: ["baton", "ballon-pagne", "mandarine", "poulet"],
 };
 
-// look : un compagnon de js/compagnons.js ; sans lui, l'animal d'origine du lieu
-export const animalPath = (species, look) => COMPAGNONS[look] ? `compagnons/${look}.glb` : `${species}.glb`;
+// look : un compagnon de js/compagnons.js  ; sans lui, celui qui habite le lieu
+export const animalPath = (species, look) => `compagnons/${lookDe(species, look)}.glb`;
 export const toyPath = (species, toy) => `jouets/${species}-${toy}.glb`;
 export const decoPath = id => `deco/${id}.glb`;
 
