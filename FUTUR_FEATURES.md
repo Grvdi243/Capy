@@ -129,6 +129,7 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - Prochaine étape : **Compléter le trou** (phrase avec un mot masqué, de préférence un mot du « mot à mot » ; la traduction toujours affichée ; jamais un leurre qui donnerait une phrase acceptée).
 - ✅ Leçons par structure de phrase, phrases à reconstruire, révisions.
 - ✅ Programme complet écrit : 10 leçons de lingala (toutes relues par Glady) et 11 d'espagnol.
+- **En cours : chapitre 2, les mots de tous les jours** (22/12/2026, spec `docs/superpowers/specs/2026-12-22-lecons-quotidien-design.md`), 14 leçons par langue. Lot 1 écrit avec ses voix (compter, lettres et sons, un / plusieurs, couleurs) ; le lingala attend la relecture de Glady. Ensuite : exercice « Écris ce que tu entends », lots suivants, puis dessins pour les aliments, fruits et légumes.
 - Message au partenaire quand une leçon est réussie (« Christina a appris à dire non »).
 - ✅ Révision mélangée (17/12/2026) : pastille « Réviser » sur l'accueil, phrases de toutes les leçons réussies, les ratées puis les moins récemment vues d'abord (mémoire sur l'appareil).
 - Suite possible : compteur visible « X phrases maîtrisées » (sentiment d'avancer) ; mémoire de révision côté serveur (suivrait d'un appareil à l'autre) ; écrire de nouvelles leçons (le contenu s'épuise en quelques jours au rythme de 3-4 leçons par jour).

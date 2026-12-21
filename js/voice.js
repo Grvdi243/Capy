@@ -56,10 +56,10 @@ export const phraseUrls = (course, p) => (VOICES[course] ?? []).map(v => phraseU
 // Ce qui est réellement joué : les phrases qui peuvent devenir des étiquettes, les répliques
 // des scènes relues, et les mots de toutes les phrases de la leçon (les leurres en viennent),
 // en minuscules, sans « / »
-// drafts : aussi les scènes pas encore relues (tools/gen_audio.mjs, pour les écouter avant de les valider)
+// drafts : aussi les leçons et les scènes pas encore relues (tools/gen_audio.mjs, pour les écouter avant de les valider)
 export function collectTexts(course, { drafts = false } = {}) {
   const phrases = new Set(), words = new Set();
-  for (const l of visibleLessons(course)) {
+  for (const l of drafts ? course.lessons : visibleLessons(course)) {
     for (const it of l.items) {
       if (canTile(it)) phrases.add(it.t);
       for (const w of tileWords(it.t)) if (w !== "/") words.add(normalize(nfc(w)));

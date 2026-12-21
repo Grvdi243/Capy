@@ -87,3 +87,9 @@ test("collectTexts : les répliques des scènes relues sont des phrases à gén�
   assert.ok(!phrases.includes("Pas relue ici"));
   assert.ok(collectTexts(course, { drafts: true }).phrases.includes("Pas relue ici"));
 });
+
+test("collectTexts : les leçons pas encore relues ont leurs voix seulement avec drafts", () => {
+  const course = { lessons: [{ id: "b", verified: false, items: [{ t: "Bana mibale", tr: "x" }, { t: "Zomi", tr: "y" }], drills: [] }] };
+  assert.deepEqual(collectTexts(course), { phrases: [], words: [] });
+  assert.deepEqual(collectTexts(course, { drafts: true }), { phrases: ["Bana mibale"], words: ["bana", "mibale", "zomi"] });
+});
