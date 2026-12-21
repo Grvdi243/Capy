@@ -2287,14 +2287,19 @@ drop trigger if exists pets_health on public.pets;
 create trigger pets_health before update on public.pets
   for each row execute function public._pets_health();
 
--- 5. Jauges verrouillées (021) : la santé aussi reste à 100, jamais malade
+-- 5. Jauges verrouillées (021) : la santé aussi reste à 100, jamais malade. Une maladie ouverte est close
+--    (guérie maintenant, sans surprise) : sinon, déverrouillé, il ne pourrait plus jamais tomber malade et
+--    l'app verrait une maladie fantôme. Le répit de 3 jours part de là.
 create or replace function public._pets_lock() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 begin
   if new.gauges_locked then
     new.hunger := 100; new.love := 100;
     new.hunger_at := '2999-01-01'; new.love_at := '2999-01-01';
     new.health := 100; new.health_at := now(); new.ill_since := null;
+    if tg_op = 'UPDATE' then
+      update public.pet_illnesses set cured_at = now() where owner_id = new.owner_id and cured_at is null;
+    end if;
   elsif tg_op = 'UPDATE' and old.gauges_locked then
     new.hunger := 100; new.love := 100;
     new.hunger_at := now(); new.love_at := now();

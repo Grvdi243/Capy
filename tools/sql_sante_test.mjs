@@ -582,3 +582,32 @@ test("claim_pushes : malade → sick, ref = id de la maladie, une seule fois", a
     await db.exec(`delete from public.push_subscriptions; delete from public.push_log;`);
   }
 });
+
+test("malade puis verrouillé : maladie close ; déverrouillé puis négligé : nouvelle maladie", async () => {
+  await openFever();
+  await as(A, "select public.save_push('https://push.example/verrou', 'p', 'a', 'fr', 'UTC')");
+  await db.exec(`delete from public.push_log; update public.profiles set active_at = null;`);
+  const noon = await one(`select date_trunc('day', now()) + interval '12 hours'`);
+  try {
+    await neglected();
+    assert.equal((await state()).my_pet.sick, true);
+    // Verrouillé : plus malade, plus de maladie ouverte, pas de notification « malade »
+    await db.exec(`update public.pets set gauges_locked = true where owner_id = '${A}'`);
+    let s = await state();
+    assert.equal(s.my_pet.sick, false);
+    assert.equal(s.my_pet.illness, null);
+    assert.equal(await one(`select count(*)::int from public.pet_illnesses where owner_id = '${A}' and cured_at is null`), 0);
+    const pushes = await one("select public.claim_pushes($1::timestamptz)", [noon]);
+    assert.ok(!pushes.some(x => x.user_id === A && x.kind === "sick"), JSON.stringify(pushes));
+    // Déverrouillé puis négligé, une fois le répit de 3 jours passé : une nouvelle maladie
+    await db.exec(`update public.pets set gauges_locked = false where owner_id = '${A}';
+                   update public.pet_illnesses set cured_at = cured_at - interval '3 days 1 minute' where owner_id = '${A}';`);
+    await neglected();
+    s = await state();
+    assert.equal(s.my_pet.sick, true);
+    assert.equal(s.my_pet.illness.kind, "fever");
+    assert.equal(await illnesses(), 2);
+  } finally {
+    await db.exec(`update public.pets set gauges_locked = false; delete from public.push_subscriptions; delete from public.push_log;`);
+  }
+});
