@@ -2,7 +2,8 @@
 //  Test de la migration 024 (santé : jauge, maladies, soins)
 //  contre un vrai Postgres en mémoire (PGlite), auth.uid() simulé :
 //    npm i --no-save @electric-sql/pglite && node --test --test-concurrency=1 tools/sql_sante_test.mjs
-//  Rejoue schema.sql (qui contient tout jusqu'à 023) puis 024 deux fois (relançable).
+//  Rejoue schema.sql (qui contient tout, 024 et 025 compris) puis 024 deux fois (relançable) : la fièvre
+//  est donc éteinte au départ, comme avec 024 seule ; chaque test qui la veut l'allume (openFever).
 // ============================================================
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -479,4 +480,105 @@ test("cure : droits (authenticated seulement)", async () => {
   const r = await db.query(`select has_function_privilege('anon', 'public.cure(uuid)', 'execute') as a,
     has_function_privilege('authenticated', 'public.cure(uuid)', 'execute') as u`);
   assert.deepEqual(r.rows[0], { a: false, u: true });
+});
+
+// ---------- Gardes et notifications (Task 4) ----------
+// Une maladie ouverte chez uid (sans passer par la santé) : ill_since + une ligne pet_illnesses
+async function openIllness(uid, startedAgo = "1 day") {
+  await db.exec(`
+    set session_replication_role = replica;
+    update public.pets set ill_since = now() - interval '${startedAgo}' where owner_id = '${uid}';
+    set session_replication_role = origin;`);
+  return one(`insert into public.pet_illnesses (owner_id, kind, cause, started_at)
+              values ('${uid}', 'fever', 'neglect', now() - interval '${startedAgo}') returning id`);
+}
+
+test("malade : pas d'urgence ce jour", async () => {
+  // Une urgence due aujourd'hui à coup sûr : 21 h 30 locales (l'heure du jour, entre 8 h et 21 h, est passée),
+  // animal arrivé avant-hier, chance 1
+  await db.exec(`update public.profiles set tz = public.test_tz_at(21.5) where user_id = '${A}';
+                 update public.pets set born_at = now() - interval '2 days' where owner_id = '${A}';
+                 create or replace function public._event_chance() returns real language sql immutable as $$ select 1::real $$;
+                 delete from public.pet_events;`);
+  const events = () => one(`select count(*)::int from public.pet_events where owner_id = '${A}'`);
+  try {
+    const id = await openIllness(A);
+    await db.exec(`select public._spawn_event('${A}')`);
+    assert.equal(await events(), 0, "malade : pas d'urgence");
+    // Guéri depuis : il était malade à l'heure de l'urgence, le jour reste sauté (pas d'urgence déjà ratée)
+    await db.exec(`update public.pet_illnesses set cured_at = now(), cured_by = 'owner' where id = '${id}';
+                   set session_replication_role = replica;
+                   update public.pets set ill_since = null where owner_id = '${A}';
+                   set session_replication_role = origin;`);
+    await db.exec(`select public._spawn_event('${A}')`);
+    assert.equal(await events(), 0, "malade à l'heure de l'urgence : jour sauté");
+    // Témoin : sans maladie, l'urgence du jour est bien créée
+    await db.exec(`delete from public.pet_illnesses; select public._spawn_event('${A}')`);
+    assert.equal(await events(), 1);
+  } finally {
+    await db.exec(`create or replace function public._event_chance() returns real language sql immutable as $$ select 0.67::real $$;
+                   update public.pets set born_at = now() where owner_id = '${A}';
+                   delete from public.pet_events;`);
+  }
+});
+
+test("bazar sur un animal malade : refusé, jeton gardé", async () => {
+  await db.exec(`update public.profiles set action_tokens = 1 where user_id = '${A}'; delete from public.pranks;`);
+  const tokens = () => one(`select action_tokens from public.profiles where user_id = '${A}'`);
+  const pranks = () => one(`select count(*)::int from public.pranks`);
+  try {
+    await openIllness(B);
+    await assert.rejects(as(A, "select public.prank_mess()"), /il est malade/);
+    assert.equal(await tokens(), 1);
+    assert.equal(await pranks(), 0);
+    // Pas encore créée mais due (fièvre allumée, santé 10) : refusé aussi
+    await db.exec(`delete from public.pet_illnesses;
+                   set session_replication_role = replica;
+                   update public.pets set ill_since = null, hunger = 0, love = 0, health = 10 where owner_id = '${B}';
+                   set session_replication_role = origin;`);
+    await openFever();
+    await assert.rejects(as(A, "select public.prank_mess()"), /il est malade/);
+    assert.equal(await tokens(), 1);
+    // Témoin : en bonne santé, le bazar passe et coûte le jeton
+    await db.exec(`delete from public.pet_illnesses;
+                   set session_replication_role = replica;
+                   update public.pets set ill_since = null, hunger = 100, love = 100, health = 100,
+                          hunger_at = now(), love_at = now(), health_at = now() where owner_id = '${B}';
+                   set session_replication_role = origin;`);
+    await as(A, "select public.prank_mess()");
+    assert.equal(await tokens(), 0);
+    assert.equal(await pranks(), 1);
+  } finally {
+    await db.exec(`delete from public.pranks; update public.profiles set action_tokens = 0, shield_at = null;`);
+  }
+});
+
+test("claim_pushes : malade → sick, ref = id de la maladie, une seule fois", async () => {
+  await openFever();
+  await as(A, "select public.save_push('https://push.example/sante', 'p', 'a', 'fr', 'UTC')");
+  await db.exec(`delete from public.push_log; update public.profiles set active_at = null;`);
+  const noon = await one(`select date_trunc('day', now()) + interval '12 hours'`);
+  const claim = h => one("select public.claim_pushes($1::timestamptz + make_interval(hours => $2))", [noon, h]);
+  try {
+    // Négligé, maladie pas encore créée : claim_pushes la crée (app fermée) et la notifie
+    await neglected();
+    const n = (await claim(0)).find(x => x.user_id === A);
+    assert.equal(n.kind, "sick");
+    assert.equal(n.illness, "fever");
+    const id = await one(`select id from public.pet_illnesses where owner_id = '${A}' and cured_at is null`);
+    assert.ok(id);
+    assert.equal(await one(`select ref from public.push_log where user_id = '${A}' and kind = 'sick'`), id);
+    // Une seule fois par maladie
+    const later = await claim(3);
+    assert.ok(!later.some(x => x.user_id === A && x.kind === "sick"), JSON.stringify(later));
+    // Sous 20 depuis longtemps mais santé correcte : plus de « malade » (l'ancienne règle de 017 ne compte plus)
+    await db.exec(`delete from public.pet_illnesses; delete from public.push_log;`);
+    await raw(`ill_since = null, hunger = 100, hunger_at = now(), love = 10, love_at = now() - interval '12 hours',
+               health = 80, health_at = now()`);
+    const k = await claim(0);
+    assert.ok(!k.some(x => x.kind === "sick"), JSON.stringify(k));
+    assert.ok(k.every(x => x.illness === null));
+  } finally {
+    await db.exec(`delete from public.push_subscriptions; delete from public.push_log;`);
+  }
 });

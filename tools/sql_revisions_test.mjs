@@ -2,7 +2,8 @@
 //  Test de la migration 021 (pièces sans plafond, 20 au plus par session, jauges verrouillées)
 //  contre un vrai Postgres en mémoire (PGlite), auth.uid() simulé :
 //    npm i --no-save @electric-sql/pglite && node --test --test-concurrency=1 tools/sql_revisions_test.mjs
-//  Rejoue schema.sql (qui contient tout) puis 021 deux fois (relançable).
+//  Rejoue schema.sql (qui contient tout) puis 021 deux fois (relançable), puis 024 et 025 : recoller 021
+//  retire la santé du verrou (_pets_lock), 024 la remet.
 // ============================================================
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -38,6 +39,7 @@ before(async () => {
   const m = readFileSync(ROOT + "migrations/021_revisions_payees.sql", "utf8");
   await db.exec(m);
   await db.exec(m); // relançable
+  for (const f of ["024_sante.sql", "025_maladie_fievre.sql"]) await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
   await as(A, "select public.register('Glady', 'espagnol')");
   await as(A, "select public.choose_pet('chat')");
 });
@@ -52,7 +54,9 @@ test("20 pièces au plus par session, plus de plafond par jour", async () => {
 });
 
 test("jauges verrouillées : 100 quoi qu'il arrive, puis déverrouillées à 100", async () => {
-  await db.exec(`update public.pets set hunger = 30, love = 10, hunger_at = now() - interval '20 hours', love_at = now() - interval '20 hours'`);
+  // santé 10 (sous 30) : la fièvre (025)
+  await db.exec(`update public.pets set hunger = 30, love = 10, hunger_at = now() - interval '20 hours', love_at = now() - interval '20 hours',
+                 health = 10`);
   let s = await as(A, "select public.get_state()");
   assert.equal(s.my_pet.sick, true);
   await db.exec(`update public.pets set gauges_locked = true where owner_id = '${A}'`);
@@ -60,6 +64,7 @@ test("jauges verrouillées : 100 quoi qu'il arrive, puis déverrouillées à 100
   assert.equal(s.my_pet.hunger, 100);
   assert.equal(s.my_pet.love, 100);
   assert.equal(s.my_pet.sick, false);
+  assert.equal(s.my_pet.health, 100);
   await new Promise(r => setTimeout(r, 1100)); // l'anti-spam des caresses
   await as(A, "select public.pet()"); // la caresse réécrit love_at : le verrou tient
   s = await as(A, "select public.get_state()");
