@@ -453,6 +453,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     return exit ? { bed: d, exit } : null;
   }
 
+  // Le Bazar coupe la sieste sans passer par le trajet de réveil.
+  function leaveBed(exit) {
+    groundY = walkMap?.height(exit.x, exit.z) ?? floorY;
+    pet.position.set(exit.x, groundY, exit.z);
+    lying = sleeping = 0;
+  }
+
   // ---------- Repas ----------
   // Bruitages du repas : la portion qui tombe (croquettes versées, ou fruit posé), puis la mastication
   // (le capybara ne mange pas de croquettes : pastèque et carotte)
@@ -1180,6 +1187,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (away || act.trip === "out") comeBack(t, true);
       else if (["lie", "look", "sniff", "sit"].includes(act.kind) ||
           (act.kind === "walk" && !act.then && !act.bowl && !act.trip && !act.stranger && !act.flee)) {
+        if (act.kind === "lie" && act.exit) leaveBed(act.exit);
         act = { kind: "idle", until: t + 2 };
       }
     }
@@ -1708,7 +1716,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     followZ = m.followZ ?? 0;
     followX = m.followX; // la caméra ne glisse pas depuis le centre
     const a = m.act;
-    if (!fresh || !a || (calm && (a.trip || a.kind === "away"))) {
+    // La sortie reste valable même si la sieste a expiré ou le couchage est renversé.
+    const napExit = mess && a?.kind === "lie" && a.exit;
+    if (napExit || !fresh || !a || (calm && (a.trip || a.kind === "away"))) {
+      if (napExit) leaveBed(napExit);
       act = { kind: "idle", until: t + 0.5, start: t };
       return;
     }
