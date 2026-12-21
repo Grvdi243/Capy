@@ -14,13 +14,18 @@ const sizes = {
   },
   chat: {
     Robot: { z: 1.15 }, Roll: { y: .4 }, Cushion: { x: 1.2, y: .35 },
-    Feather: { x: .4 }, Box: { y: .8 }, Flower: { y: .75 },
+    Mouse: { x: 1.9, z: 1.5 }, MouseTail: { z: 1.16 },
+    MouseArmL: { x: .43 }, MouseArmR: { x: .43 },
+    MouseLegL: { x: .42 }, MouseLegR: { x: .42 }, Flower: { y: .75 },
   },
 };
 
 const joints = {
   BearArmL: [-.53, 1.1, 0], BearArmR: [.53, 1.1, 0],
   BearLegL: [-.319, .51, 0], BearLegR: [.319, .51, 0],
+  MouseArmL: [-.44, 1.08, 0], MouseArmR: [.44, 1.08, 0],
+  MouseLegL: [-.29, .48, 0], MouseLegR: [.29, .48, 0],
+  MouseTail: [0, .58, -.4],
 };
 
 for (const [species, expected] of Object.entries(sizes)) {
@@ -30,6 +35,7 @@ for (const [species, expected] of Object.entries(sizes)) {
     const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
     assert.deepEqual(scene.children.map(o => o.name).sort(), Object.keys(expected).sort());
     const bear = new Box3();
+    const mouse = new Box3();
     let triangles = 0;
     for (const mesh of scene.children) {
       const { name, geometry, material } = mesh;
@@ -70,6 +76,15 @@ for (const [species, expected] of Object.entries(sizes)) {
         assert.ok(neck > 0 && contact > 1.5*neck && column > 1.25*neck, "pied évasé de la tornade");
       }
       triangles += geometry.index.count / 3;
+      if (name === "Cushion") {
+        assert.ok(geometry.index.count / 3 < 1100, "coussin répété dans le salon");
+        const { color } = geometry.attributes;
+        let ivory = 0;
+        for (let i=0; i<color.count; i++) {
+          if (color.getZ(i) > .42 && Math.abs(color.getX(i)-color.getZ(i)) < .24) ivory++;
+        }
+        assert.ok(ivory > .45*color.count, "tissu neutre à teinter en jeu");
+      }
       const bounds = new Box3().setFromObject(mesh);
       const size = bounds.getSize(new Vector3());
       for (const [axis, value] of Object.entries(expected[name])) {
@@ -77,7 +92,11 @@ for (const [species, expected] of Object.entries(sizes)) {
       }
       if (name.startsWith("Bear")) {
         bear.union(bounds);
-      } else if (["Bee", "Fish", "Cushion", "Feather"].includes(name)) {
+      } else if (name.startsWith("Mouse")) {
+        mouse.union(bounds);
+        if (name.startsWith("MouseLeg")) assert.ok(Math.abs(bounds.min.y) < .005, name);
+        if (name === "MouseTail") assert.ok(bounds.max.z < -.25 && bounds.min.y > 0);
+      } else if (["Bee", "Fish", "Cushion"].includes(name)) {
         assert.ok(Math.abs(bounds.min.y + bounds.max.y) < .05, name);
       } else {
         assert.ok(Math.abs(bounds.min.y) < .005, name);
@@ -86,6 +105,10 @@ for (const [species, expected] of Object.entries(sizes)) {
     if (species === "chien") {
       assert.ok(Math.abs(bear.min.y) < .005 && Math.abs(bear.max.y - 2.2) < .02);
       assert.ok(Math.abs(bear.getSize(new Vector3()).x - 1.76) < .02);
+    }
+    if (species === "chat") {
+      assert.ok(Math.abs(mouse.min.y) < .005 && Math.abs(mouse.max.y-2.45) < .1);
+      assert.ok(mouse.max.z > .8, "museau vers +Z");
     }
     assert.ok(triangles < 10_000, `${triangles} triangles`);
   });

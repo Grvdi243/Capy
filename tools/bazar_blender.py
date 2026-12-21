@@ -7,7 +7,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import beam, box, faces, finish, lathe, mesh, oval, palette, panel, verts
+from formes_blender import beam, faces, finish, lathe, mesh, oval, palette, panel, verts
 # Les surfaces peintes des paysages utilisent la profondeur d = -y, vers le fond.
 from paysages_blender import blend, foliage_uv, spray, surface
 
@@ -391,112 +391,175 @@ def cushion():
         rise = z*(1-.48*corner*r*r+.087*sin(16*a)*r**3)
         return (.545*radius*u,.444*radius*v,rise+.048*r*r*sin(6*a+.6))
 
-    n = 48
+    def along(row,j,t):
+        a,b = row[j],row[(j+1)%n]
+        return [a[i]+t*(b[i]-a[i]) for i in range(3)]
+
+    n = 32
     for side in (-1,1):
         rows = []
-        for r,z in [(1,.008),(.942,.068),(.802,.122),(.612,.164),(.36,.178),(.197,.155),(.053,.102)]:
+        for r,z in [(1,.008),(.942,.068),(.76,.14),(.405,.178),(.197,.155),(.053,.102)]:
             row = []
             for j in range(n):
                 a = tau*j/n
                 tone = z*3.13+.176*sin(12*a+.5)*r+.09*cos(20*a+r*3)+.19*r
-                color = blend("a71c43","ff7263",tone)
+                color = blend("c1b6ab","fffdf7",tone+.21)
                 row.append((*point(a,r,z*side),color))
             rows.append(row)
         surface(rows[::side], True)
-        oval(0,0,.117*side,.063,.063,.039,GOLD,12)
+        bead(0,0,.117*side,.063,.063,.041,GOLD)
         # Points de surpiqûre en fil de lin sur les deux faces.
         for j in range(n):
-            a = tau*j/n
-            corners = [point(a+t,r,.075*side) for t,r in
-                       [(0,.931),(.074,.931),(.074,.954),(0,.954)]]
-            mesh([(x,-d,h) for x,d,h in corners],[(0,1,2,3)],"fff0c1")
+            # Interpoler les sommets du tissu pour suivre aussi les pointes.
+            corners = []
+            for t,r in [(.15,0),(.72,0),(.72,.1),(.15,.1)]:
+                p,q = along(rows[1],j,t),along(rows[2],j,t)
+                x,d,h = (a+r*(b-a) for a,b in zip(p,q))
+                corners.append((x,-d,h+.003*side))
+            mesh(corners,[(0,1,2,3)],"a98f72")
     rows = []
-    for r,z,c in [(.982,-.026,"cd6136"),(1.015,-.014,"ffd78a"),
-                  (1.019,.008,"ffe59c"),(.983,.025,"ef963b")]:
+    for r,z,c in [(.982,-.026,"ad957d"),(1.015,-.014,"ffecd3"),
+                  (1.019,.008,"fffae5"),(.983,.025,"c5ac90")]:
         rows.append([(*point(tau*j/n,r,z),c) for j in range(n)])
     surface(rows, True)
 
 
-def feather():
-    # Rachis cambré et barbes de longueurs inégales. Les deux faces sont
-    # visibles dans le vol avec le matériau DoubleSide du Bazar.
-    def quill(t):
-        return -.208+.412*t, .036*sin(4*t), .173*t*t-.068*t
+SLATE, PEARL, PINK = "617087", "d3d9e3", "ff958e"
 
-    spine = []
-    for i in range(10):
-        t = i/9
-        x,y,z = quill(t)
-        r = .009-.007*t
-        spine.append([(x,y-r*cos(j*tau/4),z+r*sin(j*tau/4)) for j in range(4)])
-    loft(spine,"d29e65")
+
+def mouse_ear(s):
+    # Le bord du pavillon se retourne vers une conque rose creusée dans la tête.
+    rows = []
+    for r,y,color in [(.2,-.188,SLATE),(.75,-.126,"8491ab"),(1,0,SLATE),
+                      (.97,.082,"a8b7cb"),(.86,.127,PEARL),(.74,.096,"ffb3aa"),
+                      (.61,.022,"e06a76"),(.39,-.017,PINK),(.085,-.004,"ffb69e")]:
+        row = []
+        for j in range(20):
+            a = tau*j/20
+            u,v = r*cos(a),r*sin(a)
+            x = .58*s+.367*u+.042*v*s
+            row.append((x, .107-y+s*.085*u, 2.035+.395*v+.018*s,
+                        blend(color,"ffe8db",.09+.09*v)))
+        rows.append(row)
+    start = len(verts)
+    surface(rows, True)
+    faces.extend((range(start+19,start-1,-1), range(len(verts)-20,len(verts))))
+
+
+def mouse():
+    pelage(-.028,.77,.502,.45,.57,"415473","b5c3d6",18)
+    pelage(.325,.769,.351,.156,.414,"c39270","fff5d5",14)
+    # Du crâne à la truffe, le front se prolonge en un seul museau effilé.
+    rows = []
+    for y,z,w,h in [(-.53,1.66,.111,.117),(-.443,1.65,.38,.349),
+                    (-.25,1.654,.542,.504),(-.008,1.65,.619,.571),
+                    (.19,1.63,.589,.543),(.355,1.59,.523,.455),
+                    (.474,1.536,.409,.328),(.573,1.47,.31,.217),
+                    (.707,1.457,.197,.145),(.814,1.49,.082,.084)]:
+        row = []
+        for j in range(24):
+            a = j*tau/24
+            tone = .45+.38*sin(a)+.21*y+.05*cos(3*a+5*y)
+            fur = blend("50647f",PEARL,tone)
+            row.append((w*cos(a)*(1-.12*sin(a)),-y,z+h*sin(a),fur))
+        rows.append(row)
+    start = len(verts)
+    surface(rows, True)
+    faces.extend((range(start+23,start-1,-1),range(len(verts)-24,len(verts))))
+    # Une mèche ébouriffée par la course et un grand sourire de chipie.
+    for i in range(3):
+        x = -.16+.112*i
+        loft([[(x+.126*t+r*cos(a),.16-.24*t-r*sin(a),2.107+(.238-.031*i)*t)
+              for a in (j*tau/8 for j in range(8))]
+              for t,r in [(0,.106),(.63,.077),(1,.008)]],"8d9cb3")
+    oval(0,.554,1.281,.228,.114,.169,"532638",14)
+    oval(0,.645,1.207,.13,.04,.055,"ff7484",10)
     for s in (-1,1):
-        rows = []
-        for i in range(16):
-            u = i/15
-            x,y,z = quill(.165+.835*u)
-            w = .001+.071*sin(pi*u)**.74*(1.07-.3*u)
-            if i in ((4,10) if s==1 else (7,12)):
-                w *= .32
-            rows.append([(x,-y,z,"ffe9c2"),
-                         (x+.41*w,-y-.022*sin(4*u),z+s*w,"fffefd" if s==1 else "fff9ed")])
-        surface(rows[::s])
+        mouse_ear(s)
+        oval(.268*s,.436,1.762,.153,.104,.197,"fffcee",18)
+        oval(.251*s,.511,1.756,.112,.066,.153,"252137",18)
+        oval(.251*s-.03,.571,1.806,.041,.016,.047,"ffffff",10)
+        oval(.251*s+.046,.569,1.718,.022,.01,.025,"aecbe7")
+        # Sourcils arqués, un côté plus haut que l'autre.
+        arch = []
+        for j in range(6):
+            t = j/5
+            z = 1.97+.026*s+.042*sin(pi*t)+.019*t
+            r = .013+.017*sin(pi*(.19+.81*t))
+            arch.append([((.137+.225*t)*s,.393-.124*t+r*cos(a),z+r*sin(a))
+                         for a in (k*tau/5 for k in range(5))])
+        loft(arch[::-s],"433649")
+        oval(.412*s,.412,1.538,.101,.047,.067,"fa8b87",12)
+        oval(.126*s,.653,1.414,.188,.113,.132,"fff0d6",12)
+        # Incisives à bout arrondi séparées par un jour.
+        panel([(s*(x+.007),z) for x,z in [(0,1.238),(.065,1.241),(.088,1.263),
+               (.098,1.359),(0,1.362)]][::s],.69,.062,"fffdf0")
+        for i in range(3):
+            whisker = []
+            for j in range(6):
+                t = j/5
+                r = .015-.011*t
+                x = (.232+(.69-.054*abs(i-1))*t)*s
+                z = 1.408+(i-1)*(.039+.161*t)+.07*sin(pi*t)
+                y = .719-.333*t
+                whisker.append([(x,y+r*cos(a),z+r*sin(a)) for a in (k*tau/4 for k in range(4))])
+            loft(whisker[::-s],"40344a")
+    oval(0,.806,1.51,.131,.083,.089,"af3b58",14)
+    oval(-.034,.873,1.543,.048,.014,.021,"ffc2b6")
 
 
-def carton():
-    # Carton creux. Les faces plissées, la tranche des rabats et les découpes
-    # des poignées restent visibles quand les caisses dégringolent.
-    box(0,0,.022,.988,.988,.044,"9d5a31")
-    box(0,0,.044,.94,.94,.012,"653b26")
-    for s in (-1,1):
-        # Plis de compression et reflets du papier kraft au bord des angles.
-        rows = []
-        for j,z in enumerate([0,.045,.112,.166,.328,.522,.656,.693]):
-            row = []
-            for i,x in enumerate([-.495,-.449,-.362,-.141,.053,.262,.411,.489]):
-                crease = .021*sin(i*2.64+j*2.7)*exp(-((z-.137)/.078)**2)
-                dent = (.031*sin(i*1.6)+.016*cos(j*2.4))*abs(x)**2
-                tone = .45+.32*z+.11*sin(i*3+j)+3*crease
-                row.append((s*x,-s*(.486+crease+dent),z+crease*.4,
-                            blend("934f2f","ffc17a",tone)))
-            rows.append(row)
-        surface(rows)
-        box(0,.456*s,.351,.979,.033,.678,"975329")
-        # Oculus découpé dans les deux parois latérales. Les quatre contours
-        # donnent à voir la tranche intérieure lorsque le carton tourne.
-        rim = [(-.47,0),(.47,0),(.47,.467),(.47,.545),(.47,.69),
-               (.15,.69),(-.15,.69),(-.47,.69),(-.47,.545),(-.47,.467)]
-        hole = [(-.137,.451),(.137,.451),(.174,.48),(.174,.528),(.137,.561),
-                (.089,.561),(-.089,.561),(-.137,.561),(-.174,.528),(-.174,.48)]
-        surface([[(s*x,s*d,z,color) for d,z in contour]
-                 for contour,x,color in [(rim,.493,"e7a255"),(hole,.504,"bf743e"),
-                                           (hole,.46,"633820"),(rim,.459,"94532b")]], True)
-        # Ruban coupé en biseau et papier d'expédition imprimé.
-        panel([(-.096,.002),(.066,.002),(.083,.641),(.011,.602),(-.054,.653)],s*.497,.034,"f5c780")
-        box(s*.277,.504*s,.437,.313,.012,.245,"8d4e2c")
-        box(s*.261,.514*s,.454,.31,.012,.237,CREAM)
-        for k in range(9):
-            box(s*(.161+.024*k),.522*s,.504,.008+.005*(k%3),.007,.085,INK)
-        for k in range(2):
-            box(s*(.245-.018*k),.522*s,.407-.031*k,.202-.038*k,.006,.013,"8e5840")
-        for x in (.206,.339):
-            box(-s*x,.491*s,.314,.048,.025,.15,"933c28")
-            panel([(-s*x-.061,.381),(-s*x+.061,.381),(-s*x,.466)],.492*s,.026,"933c28")
-        box(-.273*s,.491*s,.213,.263,.028,.019,"933c28")
-        # Deux petits rabats rentrés, deux grands partiellement relevés.
-        beam(.49*s,.683,.264*s,.596,0,.028,.907,"b5773e")
-        flap = []
-        for i in range(7):
-            x = -.49+i*.163
-            edge = .126+.055*sin(i*1.24+s)
-            z = .794+.051*sin(2.4*i+s)+.026*s
-            flap.append([(x,s*y,h) for y,h in [(.5,.688),(.5,.715),(.32,.731),
-                         (edge,z), (edge,z-.026),(.32,.705)]])
-        loft(flap[::s],"ebb271" if s==1 else "d99756")
-        # Le bord du carton est plus clair que le kraft.
-        for i in range(1,len(flap)+1):
-            palette[-6*i+3] = "f8ce90"
-            palette[-6*i+4] = "d48d48"
+def mouse_arm(s):
+    # Épaules rondes et petits doigts roses repliés vers l'avant.
+    oval(.503*s,.078,1.036,.159,.246,.176,SLATE,12)
+    oval(.593*s,.277,.998,.174,.196,.163,"a2b3cd",10)
+    oval(.623*s,.421,1.036,.15,.117,.127,PINK,10)
+    for i in (-1,0,1):
+        bead(.619*s+.085*i,.493,1.105-.026*abs(i),.06,.067,.078,"ffb9aa")
+
+
+def mouse_leg(s):
+    oval(.296*s,-.022,.388,.202,.222,.252,SLATE,12)
+    oval(.296*s,.129,.94*.129,.212,.301,.129,"f38b85",12)
+    for i in (-1,0,1):
+        bead(.298*s+.108*i,.358-.027*abs(i),.122,.086,.102,.076,"ffafa1")
+
+
+def mouse_tail():
+    # Une longue courbe qui remonte en boucle derrière la hanche droite.
+    curve = [(0,.58),(.22,.38),(.65,.293),(.953,.331),
+             (1.28,.479),(1.474,.735),(1.5,1.024),
+             (1.339,1.208),(1.136,1.25),(1.001,1.141),
+             (.994,1.054),(1.034,1.029),(1.062,1.025)]
+    path = [curve[0]]
+    for (q,h),(next_q,next_h) in zip(curve,curve[1:]):
+        for t in (.25,.75):
+            path.append((q+t*(next_q-q),h+t*(next_h-h)))
+    path.append(curve[-1])
+    rows = []
+    for i,(q,h) in enumerate(path):
+        start,end = path[max(i-1,0)],path[min(i+1,len(path)-1)]
+        dq,dz = end[0]-start[0],end[1]-start[1]
+        radius = .072-.045*i/(len(path)-1) if i<len(path)-1 else .008
+        row = []
+        for j in range(9):
+            a = j*tau/9
+            lateral = radius*cos(a)
+            n = -radius*sin(a)/(dq*dq+dz*dz)**.5
+            u = q-dz*n
+            row.append((.66*u+.75*lateral, .4+.75*u-.66*lateral,
+                        h+n*dq, blend("c05369","ffb2a1",.5-.43*sin(a))))
+        rows.append(row)
+    start = len(verts)
+    surface(rows, True)
+    faces.extend((range(start+8,start-1,-1), range(len(verts)-9,len(verts))))
+
+
+MOUSE_PIVOTS = {
+    "Mouse": (0,0,0),
+    "MouseArmL": (-.44,0,1.08), "MouseArmR": (.44,0,1.08),
+    "MouseLegL": (-.29,0,.48), "MouseLegR": (.29,0,.48),
+    "MouseTail": (0,.4,.58),
+}
 
 
 # Pivots de l'ours dans le repère Blender, avec les épaules et hanches à profondeur nulle.
@@ -515,7 +578,10 @@ MODELS = {
               ("BearLegL",lambda: bear_leg(-1),-2.28), ("BearLegR",lambda: bear_leg(1),-2.28),
               ("Tree",tree,.5), ("Crack",crack,4.43)],
     "chat": [("Robot",robot,-4), ("Roll",roll,-2.59), ("Cushion",cushion,-1),
-             ("Feather",feather,.35), ("Box",carton,1.71), ("Flower",lambda: flowers("329b93"),3)],
+             ("Mouse",mouse,1.1),
+             ("MouseArmL",lambda: mouse_arm(-1),1.1), ("MouseArmR",lambda: mouse_arm(1),1.1),
+             ("MouseLegL",lambda: mouse_leg(-1),1.1), ("MouseLegR",lambda: mouse_leg(1),1.1),
+             ("MouseTail",mouse_tail,1.1), ("Flower",lambda: flowers("329b93"),3)],
 }
 
 
@@ -538,18 +604,19 @@ def build():
                 foliage_uv.clear()
             group.objects.link(obj)
             bpy.context.scene.collection.objects.unlink(obj)
-            if name in BEAR_PIVOTS:
-                obj.location = BEAR_PIVOTS[name]
+            if name in BEAR_PIVOTS or name in MOUSE_PIVOTS:
+                obj.location = BEAR_PIVOTS[name] if name in BEAR_PIVOTS else MOUSE_PIVOTS[name]
+                floor = BEAR_FLOOR if name in BEAR_PIVOTS else 0
                 for vertex in obj.data.vertices:
                     vertex.co -= obj.location
-                    vertex.co.z -= BEAR_FLOOR
+                    vertex.co.z -= floor
             else:
                 center = obj.bound_box[0][2]
-                if name in {"Fish","Bee","Feather","Cushion"}:
+                if name in {"Fish","Bee","Cushion"}:
                     center = (center+obj.bound_box[6][2])/2
                 for vertex in obj.data.vertices:
                     vertex.co.z -= center
-            if name not in {"Crack","Box","Leaf","Feather"}:
+            if name not in {"Crack","Leaf"}:
                 for face in obj.data.polygons:
                     face.use_smooth = True
                 obj.data.set_sharp_from_angle(angle=pi*.385)
