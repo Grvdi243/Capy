@@ -94,7 +94,11 @@ def funnel():
     profile = []
     for i in range(80):
         t = i/79
+        # Resserrer les sections près du sol pour dessiner la vrille sans
+        # augmenter le nombre de triangles. La lèvre suit le plan de contact.
+        t *= 1-.7*exp(-28*t)
         width = .155 + .318*t + .46*t*t + .495*t**7
+        width += .185*exp(-72*t) - .09*exp(-((t-.05)/.045)**2)
         profile.append((t,width,4.03*t))
     profile.extend([(1.016,1.486,4.134),(1.034,1.496,4.223),(1.05,1.46,4.32),
                     (1.07,1.36,4.407),(1.089,1.208,4.461),(1.11,1.024,4.482),
@@ -105,17 +109,18 @@ def funnel():
         x = .255*sin(6.27*t-.2)*sin(min(t,1)*pi)**.72
         d = .104*sin(7*t)
         crown = min(1,max(0,(t-.73)*3.2))
+        foot = exp(-26*t)
         for j in range(n):
             a = tau*j/n
-            phase = a-tau*(2.85*t-.85*t*t)+.145*sin(9*t+2*a)
+            phase = a-tau*(2.85*t-.85*t*t)+.145*sin(9*t+2*a)+.98*foot
             fold = sin(3*phase+.61*sin(8*t+a))
             curl = sin(7*phase+1.6*sin(11*t+3*a))
             eddy = sin(4*a+16*t)+.49*cos(9*a-21*t)
-            radius = width*(1+.073*fold+.032*curl+.047*crown*eddy)
+            radius = width*(1+(.073+.095*foot)*fold+.032*curl+.047*crown*eddy)
             h = z + crown*width*.097*eddy
             light = .44+.283*fold+.149*curl+.135*sin(13*phase)+.12*sin(a+7*t)
             color = blend("32435e","aac9de",light)
-            color = blend(color,"d7eef8",min(1,.17*t+.38*crown+.28*max(fold,0)**5))
+            color = blend(color,"d7eef8",min(1,.17*t+.38*crown+.32*foot+.28*max(fold,0)**5))
             color = blend(color,"233651",max(0,(t-1.11)*6.25))
             row.append((x+radius*cos(a),d+radius*sin(a),h,color))
         rows.append(row)

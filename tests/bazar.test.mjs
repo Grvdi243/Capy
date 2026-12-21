@@ -55,10 +55,19 @@ for (const [species, expected] of Object.entries(sizes)) {
         assert.ok(trunk && tiles.size === 2, "tronc fixe et deux motifs de rameaux de la prairie");
       }
       if (name === "Funnel") {
-        const { color } = geometry.attributes;
+        const { color, position } = geometry.attributes;
         const tones = new Set();
         for (let i = 0; i < color.count; i++) tones.add(color.getY(i));
         assert.ok(tones.size > 64, "préserver les nuances de la colonne orageuse");
+        // La vrille se resserre au-dessus de son empreinte, puis s'élargit vers le ciel.
+        let contact = 0, neck = 0, column = 0;
+        for (let i = 0; i < position.count; i++) {
+          const y = position.getY(i), r = Math.hypot(position.getX(i), position.getZ(i));
+          if (y < .005) contact = Math.max(contact, r);
+          if (y > .15 && y < .25) neck = Math.max(neck, r);
+          if (y > .45 && y < .55) column = Math.max(column, r);
+        }
+        assert.ok(neck > 0 && contact > 1.5*neck && column > 1.25*neck, "pied évasé de la tornade");
       }
       triangles += geometry.index.count / 3;
       const bounds = new Box3().setFromObject(mesh);
