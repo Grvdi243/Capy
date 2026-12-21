@@ -9,12 +9,18 @@ const sizes = {
   capybara: { Fish: { x: .65 }, Dune: { x: 3, y: .8 }, Funnel: { x: 3, y: 4.6 }, Leaf: { x: .35 } },
   chien: {
     Bee: { x: .28 }, Honey: { y: .45 }, Pot: { y: .75 },
-    Bear: { x: 1.7, y: 2.2 }, Tree: { y: 3.8 }, Crack: { x: 4, z: 3 },
+    Bear: { x: 1.35 }, BearArmL: { x: .53 }, BearArmR: { x: .53 },
+    BearLegL: { x: .48 }, BearLegR: { x: .48 }, Tree: { y: 3.8 }, Crack: { x: 4, z: 3 },
   },
   chat: {
     Robot: { z: 1.15 }, Roll: { y: .4 }, Cushion: { x: 1.2, y: .35 },
     Feather: { x: .4 }, Box: { y: .8 }, Flower: { y: .75 },
   },
+};
+
+const joints = {
+  BearArmL: [-.53, 1.1, 0], BearArmR: [.53, 1.1, 0],
+  BearLegL: [-.319, .51, 0], BearLegR: [.319, .51, 0],
 };
 
 for (const [species, expected] of Object.entries(sizes)) {
@@ -23,11 +29,17 @@ for (const [species, expected] of Object.entries(sizes)) {
     assert.ok(data.length < 500_000);
     const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
     assert.deepEqual(scene.children.map(o => o.name).sort(), Object.keys(expected).sort());
+    const bear = new Box3();
     let triangles = 0;
     for (const mesh of scene.children) {
       const { name, geometry, material } = mesh;
       assert.ok(mesh.isMesh && !mesh.children.length, name);
-      assert.ok(mesh.matrix.equals(new Matrix4()) && material.vertexColors && !material.map, name);
+      assert.ok(material.vertexColors && !material.map, name);
+      if (joints[name]) {
+        assert.ok(mesh.position.distanceTo(new Vector3(...joints[name])) < .001, name);
+      } else {
+        assert.ok(mesh.matrix.equals(new Matrix4()), name);
+      }
       assert.equal(geometry.attributes.position.count, geometry.attributes.color.count);
       triangles += geometry.index.count / 3;
       const bounds = new Box3().setFromObject(mesh);
@@ -35,11 +47,17 @@ for (const [species, expected] of Object.entries(sizes)) {
       for (const [axis, value] of Object.entries(expected[name])) {
         assert.ok(Math.abs(size[axis] - value) < value * .1, `${name} ${axis} = ${size[axis]}`);
       }
-      if (["Bee", "Fish", "Cushion", "Feather"].includes(name)) {
+      if (name.startsWith("Bear")) {
+        bear.union(bounds);
+      } else if (["Bee", "Fish", "Cushion", "Feather"].includes(name)) {
         assert.ok(Math.abs(bounds.min.y + bounds.max.y) < .05, name);
       } else {
         assert.ok(Math.abs(bounds.min.y) < .005, name);
       }
+    }
+    if (species === "chien") {
+      assert.ok(Math.abs(bear.min.y) < .005 && Math.abs(bear.max.y - 2.2) < .02);
+      assert.ok(Math.abs(bear.getSize(new Vector3()).x - 1.76) < .02);
     }
     assert.ok(triangles < 10_000, `${triangles} triangles`);
   });

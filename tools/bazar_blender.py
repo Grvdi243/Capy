@@ -133,34 +133,45 @@ def flowers(color):
         bead(x,.029,h,.051,.035,.051,GOLD)
 
 
+FUR, SHADE, MUZZLE = "985034", "653127", "ffc486"
+# Les cinq pièces conservent le même plan de contact, donné par la base de l'ovale du pied.
+FOOT_Z, FOOT_RADIUS = .185, .197
+BEAR_FLOOR = FOOT_Z - .94*FOOT_RADIUS
+
+
+def bear_arm(s):
+    # Bras levés en décalé, gros coussinets et pattes en plein élan.
+    reach = .26+.095*s
+    oval(.585*s,.07,1.056,.228,.299,.26,FUR,12)
+    oval(.66*s,reach,1.13+.095*s,.222,.241,.248,SHADE,12)
+    oval(.66*s,reach+.222,1.092+.095*s,.103,.042,.093,"ed9464")
+    for k in (-1,0,1):
+        oval(.66*s+.105*k,reach+.198,1.23+.095*s-.034*abs(k),
+             .037,.03,.045,MUZZLE,6)
+
+
+def bear_leg(s):
+    oval(.319*s,-s*.104,.41,.224,.254,.285,FUR,12)
+    oval(.325*s,.102-s*.238,FOOT_Z,.238,.287,FOOT_RADIUS,SHADE,12)
+    for k in (-1,0,1):
+        oval(.325*s+.104*k,.362-s*.238-.035*abs(k),.178,.046,.04,.043,MUZZLE,6)
+
+
 def bear():
-    fur, shade, muzzle = "985034", "653127", "ffc486"
-    oval(0,0,.847,.618,.482,.68,fur,16)
+    oval(0,0,.847,.618,.482,.68,FUR,16)
     oval(0,.354,.836,.418,.183,.517,"e79456",14)
-    oval(0,-.48,.606,.142,.135,.149,shade)
-    oval(0,.028,1.623,.642,.523,.555,fur,20)
+    oval(0,-.48,.606,.142,.135,.149,SHADE)
+    oval(0,.028,1.623,.642,.523,.555,FUR,20)
     for s in (-1,1):
-        oval(.461*s,0,1.995,.213,.134,.211,shade,12)
+        oval(.461*s,0,1.995,.213,.134,.211,SHADE,12)
         oval(.461*s,.105,1.995,.146,.069,.143,"e79161",12)
-        # Bras levés en décalé, gros coussinets et pattes en plein élan.
-        reach = .26+.095*s
-        oval(.585*s,.07,1.056,.228,.299,.26,fur,12)
-        oval(.66*s,reach,1.13+.095*s,.222,.241,.248,shade,12)
-        oval(.66*s,reach+.222,1.092+.095*s,.103,.042,.093,"ed9464")
-        for k in (-1,0,1):
-            oval(.66*s+.105*k,reach+.198,1.23+.095*s-.034*abs(k),
-                 .037,.03,.045,muzzle,6)
-        oval(.319*s,-s*.104,.41,.224,.254,.285,fur,12)
-        oval(.325*s,.102-s*.238,.185,.238,.287,.197,shade,12)
-        for k in (-1,0,1):
-            oval(.325*s+.104*k,.362-s*.238-.035*abs(k),.178,.046,.04,.043,muzzle,6)
         # Les pupilles convergent vers le miel.
         oval(.253*s,.476,1.73,.102,.041,.124,CREAM,12)
         oval(.232*s,.509,1.723,.062,.032,.087,INK,12)
         oval(.232*s-.016,.535,1.762,.019,.01,.024,"ffffff")
-        beam(.145*s,1.827,.343*s,1.918,.455,.049,.057,shade)
+        beam(.145*s,1.827,.343*s,1.918,.455,.049,.057,SHADE)
         oval(.379*s,.43,1.541,.074,.026,.043,"ec7b56")
-    oval(0,.533,1.503,.298,.188,.23,muzzle,16)
+    oval(0,.533,1.503,.298,.188,.23,MUZZLE,16)
     oval(0,.687,1.447,.146,.049,.093,INK,12)
     oval(.042,.721,1.395,.078,.037,.049,"ff7370",10)
     oval(0,.705,1.605,.147,.086,.092,INK,14)
@@ -291,11 +302,21 @@ def carton():
         box(s*.501,0,.164,.015,.984,.085,"e7a255")
 
 
-# Positions dans le fichier de travail uniquement. Les GLB gardent leurs pivots à l'origine.
+# Pivots de l'ours dans le repère Blender, avec les épaules et hanches à profondeur nulle.
+BEAR_PIVOTS = {
+    "Bear": (0,0,0),
+    "BearArmL": (-.53,0,1.1), "BearArmR": (.53,0,1.1),
+    "BearLegL": (-.319,0,.51), "BearLegR": (.319,0,.51),
+}
+
+# Décalages horizontaux dans le fichier de travail uniquement.
 MODELS = {
     "capybara": [("Fish",fish,-5), ("Dune",dune,-2.58), ("Funnel",funnel,1.66), ("Leaf",leaf,4.24)],
     "chien": [("Bee",bee,-5.5), ("Honey",honey,-4.75), ("Pot",lambda: flowers("d25f3e"),-3.85),
-              ("Bear",bear,-2.28), ("Tree",tree,.5), ("Crack",crack,4.43)],
+              ("Bear",bear,-2.28),
+              ("BearArmL",lambda: bear_arm(-1),-2.28), ("BearArmR",lambda: bear_arm(1),-2.28),
+              ("BearLegL",lambda: bear_leg(-1),-2.28), ("BearLegR",lambda: bear_leg(1),-2.28),
+              ("Tree",tree,.5), ("Crack",crack,4.43)],
     "chat": [("Robot",robot,-4), ("Roll",roll,-2.59), ("Cushion",cushion,-1),
              ("Feather",feather,.35), ("Box",carton,1.71), ("Flower",lambda: flowers("329b93"),3)],
 }
@@ -315,12 +336,17 @@ def build():
             obj = finish(name,0)
             group.objects.link(obj)
             bpy.context.scene.collection.objects.unlink(obj)
-            if name in {"Fish","Bee","Feather","Cushion"}:
-                center = (obj.bound_box[0][2]+obj.bound_box[6][2])/2
+            if name in BEAR_PIVOTS:
+                obj.location = BEAR_PIVOTS[name]
+                for vertex in obj.data.vertices:
+                    vertex.co -= obj.location
+                    vertex.co.z -= BEAR_FLOOR
             else:
                 center = obj.bound_box[0][2]
-            for vertex in obj.data.vertices:
-                vertex.co.z -= center
+                if name in {"Fish","Bee","Feather","Cushion"}:
+                    center = (center+obj.bound_box[6][2])/2
+                for vertex in obj.data.vertices:
+                    vertex.co.z -= center
             if name not in {"Crack","Box","Leaf","Feather"}:
                 for face in obj.data.polygons:
                     face.use_smooth = True
@@ -338,7 +364,8 @@ def build():
         for name,_,offset in items:
             obj = group.objects[name]
             obj.select_set(False)
-            obj.location = offset,5-row*5,0
+            obj.location.x += offset
+            obj.location.y += 5-row*5
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type == "VIEW_3D":
