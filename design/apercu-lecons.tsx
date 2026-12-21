@@ -23,6 +23,8 @@ const query = new URLSearchParams(location.search)
 const course: Course = query.get('langue') === 'espagnol' ? 'espagnol' : 'lingala'
 const all = query.has('tout')
 const lessons = (COURSES[course].lessons as unknown as Lesson[]).filter(l => all || !l.verified)
+// Le rang dans le chapitre (relues comprises) : le même numéro d'une relecture à l'autre
+const numberOf = (l: Lesson) => (COURSES[course].lessons as unknown as Lesson[]).filter(o => (o.chapter ?? 1) === (l.chapter ?? 1)).indexOf(l) + 1
 const cast = (COURSES[course] as { cast: Record<string, string> }).cast
 const voices = VOICES[course] as { id: string; name: string }[]
 const labels = { badge: 'Scène', next: 'Suivant', showText: 'Afficher le texte', hideText: 'Masquer le texte' }
@@ -47,10 +49,10 @@ function Page() {
         </p>
         <p><a href={`design/apercu-lecons.html?tout=1&langue=${course === 'lingala' ? 'espagnol' : 'lingala'}`}>Voir {course === 'lingala' ? "l'espagnol" : 'le lingala'}</a></p>
       </header>
-      {lessons.map((l, n) => (
+      {lessons.map(l => (
         <section key={l.id} style={{ display: 'grid', gap: 14 }}>
           <h2 style={{ fontSize: '1.4rem' }}>
-            {n + 1}. {l.title} <small style={{ color: l.verified ? 'var(--forest)' : 'var(--tomato)' }}>{l.verified ? '· relue' : '· à relire'}</small>
+            {numberOf(l)}. {l.title} <small style={{ color: l.verified ? 'var(--forest)' : 'var(--tomato)' }}>{l.verified ? '· relue' : '· à relire'}</small>
           </h2>
           <p>{l.explain}</p>
           <p style={soft}>Mot à mot : {l.breakdown.map(([w, g]) => `${w} = ${g}`).join(' · ')}</p>
