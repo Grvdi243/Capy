@@ -33,7 +33,9 @@ Tester les promenades, le rappel et le lancer des trois balles sans compte sur `
 
 Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels pour une vérification visuelle.
 
-## Bazar
+## Farces (Bazar dans le code)
+
+Dans Espionner, le bouton « Farces » (« Bromas » en espagnol) utilise l’icône FaceGrinning. Conserver les identifiants internes et le paramètre d’aperçu `bazar`.
 
 La migration additive `supabase/migrations/027_bazar.sql` doit précéder le déploiement du client. Elle remplace les anciennes signatures des RPC, sans toucher aux comptes ni aux achats. Les farces existantes restent au niveau 1. `prank_mess(p_level)` coûte 15, 25 ou 35 pièces selon le niveau, y compris si le bouclier bloque la tentative. Aucun jeton requis. `repair_mess(p_how, p_id)` vérifie la farce et prélève le même montant ou accepte le quiz gratuit de trois phrases. Expiration à 48 h. Garder `_mess_price` et `MESS_COINS` alignés. Tester avec `node tools/sql_bazar_test.mjs` en local.
 

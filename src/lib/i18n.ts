@@ -146,8 +146,8 @@ const fr = {
   notifyUnsupported: 'Pas disponibles sur ce navigateur.',
   theme: 'Thème', themeNames: { carnet: 'Carnet', rose: 'Rose', argile: 'Argile' },
   // Farces et gentillesses (Espionner)
-  prankMess: 'Bazar', giftFood: 'Offrir',
-  prankTitle: (p: string) => `Bazar chez ${p}`,
+  prankMess: 'Farces', giftFood: 'Offrir',
+  prankTitle: (p: string) => `Farces chez ${p}`,
   prankText: `Pour ranger, il faut réussir un quiz, payer le même prix ou attendre ${MESS_HOURS} h.`,
   pranks: {
     capybara: {
@@ -161,7 +161,7 @@ const fr = {
       3: { title: 'Séisme', text: 'Le sol se fend, les arbres tombent et le chien vacille.' },
     },
     chat: {
-      1: { title: 'Aspirateur fou', text: 'Le chat bondit entre les rouleaux de papier qui se déroulent.' },
+      1: { title: 'Aspirateur fou', text: 'L’aspirateur poursuit le chat dans tout le salon en déroulant du papier.' },
       2: { title: 'Pluie de plumes', text: 'Les coussins éclatent et le chat se met à couvert.' },
       3: { title: 'Avalanche de cartons', text: 'Le chat dérive sur une pile de cartons qui menace de s’écrouler.' },
     },
@@ -382,8 +382,8 @@ const es: Texts = {
   notifyDenied: 'Notificaciones bloqueadas: Ajustes del teléfono → Capy → Notificaciones.',
   notifyUnsupported: 'No disponibles en este navegador.',
   theme: 'Tema', themeNames: { carnet: 'Cuaderno', rose: 'Rosa', argile: 'Arcilla' },
-  prankMess: 'Desorden', giftFood: 'Regalar',
-  prankTitle: p => `Una broma para ${p}`,
+  prankMess: 'Bromas', giftFood: 'Regalar',
+  prankTitle: p => `Bromas para ${p}`,
   prankText: `Para ordenar, basta con superar una prueba, pagar lo mismo o esperar ${MESS_HOURS} h.`,
   pranks: {
     capybara: {
@@ -397,7 +397,7 @@ const es: Texts = {
       3: { title: 'Terremoto', text: 'El suelo se agrieta, caen los árboles y el perro se tambalea.' },
     },
     chat: {
-      1: { title: 'Aspiradora loca', text: 'El gato salta entre los rollos de papel que se desenrollan.' },
+      1: { title: 'Aspiradora loca', text: 'La aspiradora persigue al gato por toda la sala y desenrolla papel.' },
       2: { title: 'Lluvia de plumas', text: 'Los cojines estallan y el gato busca refugio.' },
       3: { title: 'Avalancha de cajas', text: 'El gato va a la deriva sobre una pila de cajas a punto de caer.' },
     },

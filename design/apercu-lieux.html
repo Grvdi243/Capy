@@ -65,7 +65,7 @@
       </label>
     </header>
     <footer>
-      <div class="ticket levels" role="group" aria-label="Niveau du Bazar">
+      <div class="ticket levels" role="group" aria-label="Niveau de la farce">
         <span>Niveau</span>
         <button aria-label="Niveau 1">1</button>
         <button aria-label="Niveau 2">2</button>
@@ -215,7 +215,7 @@
         play(level)
         if (level) replay = level
         const title = level ? titles[cinema][level - 1] : places[cinema]
-        document.title = title + ' · Bazar'
+        document.title = title + ' · Farces'
         document.querySelector('h1').textContent = title
         document.querySelector('header a').href = preview(null, level)
         levels.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === level)))
@@ -236,7 +236,7 @@
       const controls = document.createElement('div')
       controls.className = 'chaos'
       controls.setAttribute('role', 'group')
-      controls.setAttribute('aria-label', 'Bazar')
+      controls.setAttribute('aria-label', 'Farces')
       document.querySelector('header').append(controls)
       const change = level => {
         play(level)
@@ -247,7 +247,7 @@
           button.setAttribute('aria-pressed', String(i === level))
         }
       }
-      for (const [i, label] of ['Ranger', 'Bazar 1 · 15 pièces', 'Bazar 2 · 25 pièces', 'Bazar 3 · 35 pièces'].entries()) {
+      for (const [i, label] of ['Ranger', 'Niveau 1 · 15 pièces', 'Niveau 2 · 25 pièces', 'Niveau 3 · 35 pièces'].entries()) {
         const button = document.createElement('button')
         button.textContent = label
         button.onclick = () => change(i)

@@ -1,11 +1,11 @@
 // Espionner : agir sur l'animal de l'autre.
 // Colonne de boutons à droite du cadre, comme le mode « s'occuper » :
-//  - Bazar : choisir la farce selon l'animal visé, puis confirmer le prix même en cas de bouclier.
+//  - Farces : choisir la farce selon l'animal visé, puis confirmer le prix même en cas de bouclier.
 //  - Offrir : 10 pièces → une portion de nourriture chez l'autre.
 //  - Lettre : un mot doux à traduire (WriteNoteSheet, src/components/Letters.tsx).
 // Après chaque action, l'autre est prévenu par le canal temps réel (son état se rafraîchit).
 import { useState } from 'react'
-import { Footprints, Gift, Mail, Shield } from 'lucide-react'
+import { FaceGrinning, Gift, Mail, Shield } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api, GIFT_FOOD_COINS, MESS_COINS } from '../lib/supabase'
 import type { MessLevel } from '../lib/types'
@@ -55,7 +55,7 @@ export function SpyActions() {
     <>
       <div className={s.actions}>
         <button className={cx(s.action, s.prank, messy && s.done)} onClick={onPrank} disabled={busy}>
-          <span className={s.icon}><Footprints size={24} strokeWidth={2.5} aria-hidden /></span>
+          <span className={s.icon}><FaceGrinning size={24} strokeWidth={2.5} aria-hidden /></span>
           <span className={s.label}>{t.prankMess}</span>
         </button>
         <button className={cx(s.action, s.gift)} onClick={onGift} disabled={busy}
