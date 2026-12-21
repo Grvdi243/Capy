@@ -21,6 +21,9 @@
   --sun-soft: #fdf0cf;
   --mud: #6e4f33;           /* boue du bazar (js/animals.js, dessinée au canvas) */
   --rose: #e2668d;
+  --health: #4fa383;        /* jauge Santé : vert pansement, distinct de la forêt et de la menthe */
+  --health-light: #7cc0a4;
+  --health-deep: #2f7a5e;
   --sky-top: #ffe2c2;
   --sky-bottom: #f7c49b;
   /* Dérivées : recalculées d'elles-mêmes quand un thème change l'encre ou le papier */

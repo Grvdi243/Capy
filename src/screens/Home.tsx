@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
+import { ArrowRight, Bandage, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { growthOf, statusKey } from '../lib/game'
@@ -28,13 +28,14 @@ function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
   const rows = [
     { key: 'belly', label: t.belly, value: pet.hunger, Icon: Utensils },
     { key: 'love', label: t.love, value: pet.love, Icon: Heart },
+    { key: 'health', label: t.health, value: pet.health ?? 100, Icon: Bandage },
   ] as const
   return (
     <div className={cx(s.gauges, compact && s.compact)}>
       {rows.map(({ key, label, value, Icon }) => (
         <div className={s.gauge} key={key}>
           <span className={s.gaugeLabel} title={label}>
-            <Icon size={16} strokeWidth={2.75} className={key === 'belly' ? s.bellyIcon : s.loveIcon} aria-hidden />
+            <Icon size={16} strokeWidth={2.75} className={key === 'belly' ? s.bellyIcon : key === 'love' ? s.loveIcon : s.healthIcon} aria-hidden />
           </span>
           <div className={s.track} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
             <motion.div

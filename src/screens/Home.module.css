@@ -95,13 +95,15 @@
   display: grid; gap: 8px; padding: 7px 12px;
   background: var(--card); border: var(--border); border-radius: 99px; box-shadow: var(--shadow);
 }
-.gauges.compact { grid-template-columns: 1fr 1fr; gap: 14px; }
+.gauges.compact { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .gauge { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 7px; }
 .gaugeLabel { display: inline-flex; align-items: center; }
 .track { height: 10px; border-radius: 99px; border: 2px solid var(--ink); background: var(--paper-deep); overflow: hidden; }
 .fill { height: 100%; border-right: 2px solid var(--ink); }
 .belly { background: repeating-linear-gradient(-45deg, var(--sun) 0 7px, #f6c560 7px 14px); }
 .love { background: repeating-linear-gradient(-45deg, var(--rose) 0 7px, #ea82a3 7px 14px); }
+.health { background: repeating-linear-gradient(-45deg, var(--health) 0 7px, var(--health-light) 7px 14px); }
+.healthIcon { color: var(--health-deep); }
 .bellyIcon { color: #c98a10; }
 .loveIcon { color: var(--rose); }
 .low { animation: blink 1s ease-in-out infinite; }

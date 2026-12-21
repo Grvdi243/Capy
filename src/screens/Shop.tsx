@@ -74,7 +74,7 @@ export function ShopScreen() {
   const { t, lang, state, setView } = useApp()
   const [tab, setTab] = useState<Tab>('food')
   const st = state!
-  const items = (st.shop ?? []).filter(i => i.kind === tab)
+  const items = (st.shop ?? []).filter(i => i.kind === tab || (tab === 'food' && i.kind === 'care'))
   const species = st.my_pet?.species ?? 'chat'
   const nameOf = (id: string) => itemName(id, species, lang)
   const qtyOf = (id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
@@ -95,10 +95,14 @@ export function ShopScreen() {
 
       {tab === 'food' && items.map(item => (
         <div key={item.id} className={cx(s.card, s.foodCard)}>
-          <span className={s.foodIcon}>{species === 'capybara' ? <FruitIcon /> : <KibbleIcon />}</span>
+          <span className={s.foodIcon}>
+            {item.kind === 'care'
+              ? <img src={`${import.meta.env.BASE_URL}${itemImage(item.id)}`} alt="" width={56} height={56} />
+              : species === 'capybara' ? <FruitIcon /> : <KibbleIcon />}
+          </span>
           <span className={s.body}>
             <span className={s.name}>{nameOf(item.id)}</span>
-            <span className={s.sub}>{t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
+            <span className={s.sub}>{item.kind === 'care' ? t.kitSub : t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
           </span>
           <BuyButton item={item} name={nameOf(item.id)} />
         </div>

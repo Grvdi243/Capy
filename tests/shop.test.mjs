@@ -5,8 +5,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { CATALOG, DECOR_SPOTS, FOOD, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
 const SPECIES = ["capybara", "chat", "chien"];
 
-// 004 et 005 : le catalogue ; 019 : la balle du capybara ajoutée, ses pierres retirées
-const sql = ["004_shop.sql", "005_deco.sql", "019_prix_balle.sql"]
+// 004 et 005 : le catalogue ; 019 : la balle du capybara ajoutée, ses pierres retirées ; 024 : la trousse de soins
+const sql = ["004_shop.sql", "005_deco.sql", "019_prix_balle.sql", "024_sante.sql"]
   .map(f => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8")).join("\n");
 const removed = new Set([...sql.matchAll(/delete from public\.shop_items where id = '([a-z0-9-]+)'/g)].map(m => m[1]));
 const rows = [...sql.matchAll(/\('([a-z0-9-]+)',\s+(null|'[a-z]+'),\s+'([a-z]+)',\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+)\)/g)]
