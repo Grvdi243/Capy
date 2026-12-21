@@ -86,3 +86,27 @@ test("lingala : un mot oublié est rouge", () => {
   assert.equal(r.words[3].ok, false); // mpo
   assert.ok(r.score <= 6);
 });
+
+// Confiance de Scribe par mot (logprob, ≤ 0) : Scribe corrige d'office un mot mal dit vers le bon mot,
+// mais avec moins d'assurance. Calibré le 21/12/2026 : voix natives entre 0 et −0,09.
+test("espagnol : un mot entendu sans assurance est rouge", () => {
+  const conf = [{ w: "Mi", p: -0.6 }, { w: "amor.", p: 0 }];
+  const r = scoreSpeech("espagnol", "Mi amor.", "Mi amor", [], conf);
+  assert.deepEqual(oks(r), [false, true]);
+  assert.equal(r.score, 5);
+});
+
+test("espagnol : un mot entendu avec assurance reste vert", () => {
+  const conf = [{ w: "¿Cómo", p: -0.09 }, { w: "estás?", p: 0 }];
+  assert.equal(scoreSpeech("espagnol", "¿Cómo estás?", "¿Cómo estás?", [], conf).score, 10);
+});
+
+test("espagnol : un mot coupé en deux dont un morceau est douteux est rouge", () => {
+  const conf = [{ w: "¿A", p: 0 }, { w: "dónde", p: -1 }, { w: "vas?", p: 0 }];
+  assert.deepEqual(oks(scoreSpeech("espagnol", "¿A dónde vas?", "¿Adónde vas?", [], conf)), [false, true]);
+});
+
+test("lingala : la confiance de Scribe est ignorée (il ne connaît pas la langue)", () => {
+  const conf = [{ w: "Uzali", p: -2 }, { w: "wapi?", p: -2 }];
+  assert.equal(scoreSpeech("lingala", "Uzali wapi?", "Ozali wapi ?", [], conf).score, 10);
+});

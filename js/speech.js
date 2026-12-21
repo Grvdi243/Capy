@@ -67,7 +67,9 @@ function spell(list, rule) {
 // « Bazaliwa ») est tolérée : c'est l'élision du lingala parlé.
 // rule : { norm, long, elide } : l'écriture comparée, la longueur de mot à partir de laquelle une
 // lettre de travers est tolérée (Infinity : jamais), l'élision des voyelles permise ou non.
-function wordsOk(expected, heard, rule) {
+// doubt : pour chaque mot entendu, Scribe n'en était pas sûr (voir SURE_LOGPROB) ; un mot attendu qui
+// s'aligne sur une lettre d'un mot douteux n'est pas compris.
+function wordsOk(expected, heard, rule, doubt = []) {
   const a = spell(expected, rule), b = spell(heard, rule);
   const n = a.length, m = b.length;
   const del = x => (x.c === "_" ? 0.3 : 1);
@@ -118,19 +120,36 @@ function wordsOk(expected, heard, rule) {
     }
     if (k >= 0) { misses[k]++; headMiss[k] = true; } // collée : au début ou à la fin, jamais tolérée
   }
-  return size.map((len, k) => misses[k] === 0 || (len >= rule.long && misses[k] === 1 && !headMiss[k]));
+  const unsure = new Array(expected.length).fill(false);
+  b.forEach((y, j) => { if (y.k >= 0 && doubt[y.k] && alignedTo[j] >= 0) unsure[alignedTo[j]] = true; });
+  return size.map((len, k) => !unsure[k] && (misses[k] === 0 || (len >= rule.long && misses[k] === 1 && !headMiss[k])));
 }
 
 // Espagnol : Scribe est exact, aucune lettre de travers n'est tolérée (« pero » n'est pas « perro ») ;
-// les limites de mots restent souples (« Adónde » entendu « A dónde »).
+// les limites de mots restent souples (« Adónde » entendu « A dónde »). Mais Scribe corrige d'office
+// un mot mal prononcé vers le bon mot : il l'écrit juste, avec moins d'assurance. Un mot entendu
+// sous SURE_LOGPROB n'est donc pas compris. Calibré le 21/12/2026 sur 22 phrases : voix natives de
+// l'app entre 0 et −0,09 ; les mêmes lues à la française, −0,36 à −1,09 sur les mots hésitants.
+// Lingala : pas de seuil (sure: false), Scribe ne connaît pas la langue et doute de tout.
+const SURE_LOGPROB = -0.3;
 const RULES = {
-  espagnol: { norm: w => unaccentEs(w).replace(/[^\p{L}]/gu, ""), long: Infinity, elide: false },
-  lingala: { norm: phonetic, long: LONG_WORD, elide: true },
+  espagnol: { norm: w => unaccentEs(w).replace(/[^\p{L}]/gu, ""), long: Infinity, elide: false, sure: true },
+  lingala: { norm: phonetic, long: LONG_WORD, elide: true, sure: false },
 };
 
-function scoreOne(course, heard, expected) {
+// Les mots entendus, chacun marqué douteux ou non (conf : les mots de Scribe et leur logprob)
+function heardWords(heard, conf, rule) {
+  if (!rule.sure || !conf?.length) return { list: words(heard), doubt: [] };
+  const list = [], doubt = [];
+  for (const { w, p } of conf) for (const x of words(w)) { list.push(x); doubt.push(p < SURE_LOGPROB); }
+  return { list, doubt };
+}
+
+function scoreOne(course, heard, expected, conf) {
   const show = shown(expected);
-  const ok = wordsOk(words(expected), words(heard), RULES[course] ?? RULES.espagnol);
+  const rule = RULES[course] ?? RULES.espagnol;
+  const h = heardWords(heard, conf, rule);
+  const ok = wordsOk(words(expected), h.list, rule, h.doubt);
   const good = ok.filter(Boolean).length;
   return {
     score: ok.length ? Math.round((10 * good) / ok.length) : 0,
@@ -138,8 +157,10 @@ function scoreOne(course, heard, expected) {
   };
 }
 
-// heard : le texte de Scribe ; expected : la phrase de l'exercice ; alts : ses variantes acceptées
-export function scoreSpeech(course, heard, expected, alts = []) {
-  return [expected, ...alts].map(e => scoreOne(course, heard ?? "", e))
+// heard : le texte de Scribe ; expected : la phrase de l'exercice ; alts : ses variantes acceptées ;
+// conf : les mots de Scribe avec leur confiance, [{ w, p }] (p = logprob), facultatif
+/** @param {{ w: string, p: number }[] | null | undefined} [conf] */
+export function scoreSpeech(course, heard, expected, alts = [], conf = null) {
+  return [expected, ...alts].map(e => scoreOne(course, heard ?? "", e, conf))
     .reduce((best, r) => (r.score > best.score ? r : best));
 }

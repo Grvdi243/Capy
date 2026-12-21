@@ -57,9 +57,9 @@ export function SayPanel({ item, learning, onScore, onLater, askFirst = false, t
     if (!alive.current) return
     if (!audio) { setMsg(t.sayShort); setPhase('idle'); return }
     try {
-      const { text } = await transcribe(learning, audio)
+      const { text, words } = await transcribe(learning, audio)
       if (!alive.current) return
-      const sc = scoreSpeech(learning, text, item.t, item.alt ?? [])
+      const sc = scoreSpeech(learning, text, item.t, item.alt ?? [], words)
       setTries(n => n + 1)
       setResult({ ...sc, heard: text.trim() })
       onScore(sc.score)

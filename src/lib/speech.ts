@@ -88,8 +88,11 @@ export class SpeechQuota extends Error {
   constructor(reason: 'mine' | 'all') { super('quota'); this.reason = reason }
 }
 
-/** Envoie l'essai : le texte entendu par Scribe et les essais restants du jour. */
-export async function transcribe(course: string, audio: Blob): Promise<{ text: string; left: number }> {
+/** Ce que Scribe a entendu ; words : ses mots avec sa confiance (logprob), absent avant le 21/12/2026 */
+export interface Transcript { text: string; words?: { w: string; p: number }[]; left: number }
+
+/** Envoie l'essai : le texte entendu par Scribe (et sa confiance par mot), les essais restants du jour. */
+export async function transcribe(course: string, audio: Blob): Promise<Transcript> {
   const form = new FormData()
   form.append('audio', audio, audio.type.includes('mp4') ? 'essai.mp4' : 'essai.webm')
   form.append('course', course)
@@ -101,5 +104,5 @@ export async function transcribe(course: string, audio: Blob): Promise<{ text: s
     }
     throw error
   }
-  return data as { text: string; left: number }
+  return data as Transcript
 }

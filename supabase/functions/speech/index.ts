@@ -3,7 +3,8 @@
 //  POST multipart/form-data : audio (fichier, ≤ 250 Ko), course (lingala | espagnol).
 //  1. claim_speech() est appelé AVEC LE JETON DE L'UTILISATEUR (en-tête Authorization) : non connecté → 401,
 //     quota personnel ou global atteint → 429 (migration 022). Scribe n'est appelé qu'ensuite.
-//  2. ElevenLabs Scribe (scribe_v3) → { text, left } : le texte entendu, les essais restants du jour.
+//  2. ElevenLabs Scribe (scribe_v3) → { text, words, left } : le texte entendu, ses mots avec la confiance
+//     de Scribe (words : [{ w, p }], p = logprob), les essais restants du jour.
 //  La note est calculée dans l'app (js/speech.js) : elle n'influe sur rien côté serveur.
 //  Rien n'est gardé ni journalisé (ni audio, ni texte).
 //  Secret : ELEVENLABS_STT_KEY (Edge Functions → Secrets ; jamais dans le front).
@@ -69,7 +70,11 @@ Deno.serve(async req => {
       return json({ error: "scribe" }, 502);
     }
     const out = await r.json();
-    return json({ text: String(out.text ?? ""), left: claim.left });
+    // La confiance par mot : Scribe écrit juste un mot mal prononcé, mais avec moins d'assurance (js/speech.js)
+    const words = (Array.isArray(out.words) ? out.words : [])
+      .filter((x: { type?: string }) => x?.type === "word")
+      .map((x: { text?: unknown; logprob?: unknown }) => ({ w: String(x.text ?? ""), p: Number(x.logprob ?? 0) }));
+    return json({ text: String(out.text ?? ""), words, left: claim.left });
   } catch (e) {
     console.error("scribe", (e as Error).message);
     return json({ error: "scribe" }, 502);
