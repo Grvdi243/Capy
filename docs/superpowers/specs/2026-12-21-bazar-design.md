@@ -12,6 +12,12 @@ Dans Espionner, choisir une farce pour le compagnon de l’autre. Les deux joueu
 
 Une animation brève suivie de dégâts fixes coûterait moins de travail au téléphone. Glady a retenu les neuf scènes animées avec les vrais meubles. Modéliser les éléments mobiles séparément dans Blender 4.5, puis les animer dans la scène Three.js existante permet de respecter le placement de chaque joueur et de garder les gestes accessibles. Les silhouettes, les couleurs et les temps des mouvements sont laissés à la réalisation.
 
+## Entrée en scène
+
+Le décor reste calme pendant le chargement. Sur les cinq à six premières secondes, la caméra s’approche du compagnon et les dégâts s’enchaînent. Les feuilles s’envolent avant les meubles, puis le capybara décolle. Le chien part en zigzag devant l’ours. Les cartons rebondissent avant de soulever le chat. Les mouvements se poursuivent jusqu’au rangement.
+
+Les objets Blender ont des silhouettes distinctes. La tornade forme une colonne continue, le vent soulève le sable et l’eau laisse entrevoir les parties immergées. Dans l’aperçu local, « Voir en grand » isole une scène pour rejouer son arrivée. Dans le jeu, les commandes restent accessibles.
+
 ## Règles communes
 
 Lancer coûte 15, 25 ou 35 pièces selon le niveau, sans jeton. Le bouclier bloque la farce et le prix du lancement reste dépensé comme pour l’ancien jeton. Prévenir avant confirmation. Ranger coûte le même prix ou trois phrases réussies.

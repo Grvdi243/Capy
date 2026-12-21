@@ -1138,6 +1138,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // ---------- Taille ----------
   let camDist = 8.6, fullDist = 14; // vue normale ; vue d'ensemble pour aménager
   let followX = 0, followY = 0, followZ = 0, editK = 0, extraDist = 0;
+  let focus = 0, liftView = 0, chaseSpace = 0;
   let tuck = 1;           // tassé dans sa maison (houseTuck)
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
@@ -1192,7 +1193,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       }
     }
     const panic = mess && ready && !urgency && !editing && !held && !stroking && act.kind === "idle" && t >= pettingUntil;
-    const airborne = panic && mess.level === 3 && shownSpecies !== "chien";
+    if (panic) bazar ??= createBazar(scene, shownSpecies, mess.level, calm, cloneModel, habitat.userData.foliage, shadow);
     // Rond qui pulse là où agir : au pied du palmier (averse), là où poser le coussin (rideau)
     const hintAt = stranger || act.kind === "away" ? null
       : rainy() && shelter && !saved && !act.shelter ? shelter
@@ -1247,9 +1248,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       }
       // La sieste (Zzz) seulement s'il va bien : triste ou affamé, couché, il montre ce qui ne va pas
       if (act.kind === "lie" && act.sleep && sleeping > 0.8 && !emotes.kind) emotes.show("zzz", 2.4, t);
-      if (t > moodEmoteAt && ["idle", "walk", "look", "lie"].includes(act.kind) && !emotes.kind) {
-        if (panic) emotes.show("bang", 1.1, t);
-        else if (mood.hunger < 35) emotes.show("hungry", 2.2, t);
+      if (!panic && t > moodEmoteAt && ["idle", "walk", "look", "lie"].includes(act.kind) && !emotes.kind) {
+        if (mood.hunger < 35) emotes.show("hungry", 2.2, t);
         else if (sad) emotes.show("sad", 2.2, t);
         else if (happy) emotes.show("note", 2, t);
         moodEmoteAt = t + (sad ? 5 : 8) + Math.random() * 5;
@@ -1617,7 +1617,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       // Accroché au rideau : entre lui et le coussin, pour voir les deux
       const rain = rainy() && shelter && !saved;
       const cling = pinned() && cushion;
-      const x = panic ? 0 : pet.position.x, z = panic ? PET_Z : pet.position.z;
+      const center = panic ? bazar.center : 0;
+      const x = lerp(pet.position.x, 0, center), z = lerp(pet.position.z, PET_Z, center);
       const chase = act.kind === "fetch" && act.phase === "chase" && act.toy.obj.position;
       const strolling = away || act.trip;
       const distant = strolling || act.kind === "fetch";
@@ -1644,11 +1645,18 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     }
     pan.x = clamp(pan.x, -PAN_X - baseX, PAN_X - baseX);
     pan.z = clamp(pan.z, PAN_Z_MIN - baseZ, PAN_Z_MAX - baseZ);
-    // Garder le chat sur ses cartons et le capybara aspiré dans le cadre, même en paysage.
-    target.set(baseX + pan.x, airborne ? 1.48 : .55 + followY * (1 - editK), baseZ + pan.z);
-    elevation = lerp(ELEV, clamp(1.13 / camera.aspect, .68, 1.24), editK);
+    // Approcher avant l'impact, puis suivre la montée des cartons ou de la tornade.
+    // Un retour amorti évite une coupe au rangement ou pendant un soin.
+    const ease = calm ? 1 : 1 - Math.exp(-dt*5);
+    focus = lerp(focus, panic ? bazar.focus : 0, ease);
+    liftView = lerp(liftView, panic ? bazar.lift : 0, ease);
+    chaseSpace = lerp(chaseSpace, panic && shownSpecies === "chien" && mess.level === 2 ? 2.45*bazar.focus : 0, ease);
+    const aim = .55 + followY * (1 - editK);
+    target.set(baseX + pan.x, lerp(aim, 1.02, focus) + .98*liftView, baseZ + pan.z);
+    elevation = lerp(ELEV - .066*focus, clamp(1.13 / camera.aspect, .68, 1.24), editK);
     viewDir.set(0, Math.sin(elevation), Math.cos(elevation));
-    const distanceToPet = panic ? Math.max(camDist, airborne ? 13.8 : 11.6) : camDist + extraDist;
+    const closeUp = clamp(6.32/camera.aspect, 8.65, 13.45);
+    const distanceToPet = lerp(camDist + extraDist, closeUp, focus) + 1.8*liftView + chaseSpace;
     camera.position.copy(target).addScaledVector(viewDir, lerp(distanceToPet, fullDist, editK) * pan.k);
     // Léger travelling autour du point visé. Figer la phase pendant le geste
     // évite le petit saut de cadrage qu'un retour immédiat au centre produirait.
@@ -1664,8 +1672,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     glow.visible = Boolean(lamp);
     if (lamp) glow.position.copy(lamp.obj.position).add(tmpV.set(0, .48, .34));
     if (panic) {
-      bazar ??= createBazar(scene, shownSpecies, mess.level, calm, cloneModel);
-      glow.visible = false;
+      if (bazar.center > 0) glow.visible = false;
       bazar.tick(dt, { pet, shadow, decor, floorY, rig, mouth, camera, night, height: ANIMAL_HEIGHT * shownGrowth });
       emotes.tick(t, pet.position.x, pet.position.y + ANIMAL_HEIGHT * shownGrowth, pet.position.z);
     } else bazar?.hide();
@@ -1758,6 +1765,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3();
       return {
         act: act.kind, phase: act.phase ?? null, after: act.after ?? null,
+        bazarTime: bazar?.time ?? null,
         x: ready ? pet.position.x : null, z: ready ? pet.position.z : null, away, canCall: reported.canCall, trip: act.trip ?? null,
         toys: toys.map(o => {
           v.copy(o.obj.position).project(camera);

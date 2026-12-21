@@ -136,6 +136,10 @@ function particles(root, count, color, size, opacity = .87) {
   const pos = new THREE.BufferAttribute(new Float32Array(count*3), 3);
   geo.setAttribute("position", pos);
   const clouds = new THREE.Points(geo, new THREE.PointsMaterial({ size, color, transparent: true, opacity, depthWrite: false }));
+  clouds.material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_particle_fragment>",
+      "diffuseColor.a *= 1.0 - smoothstep(.16, .5, length(gl_PointCoord - .5));");
+  };
   clouds.frustumCulled = false;
   clouds.renderOrder = 7;
   root.add(clouds);

@@ -25,6 +25,9 @@ for (const species of ["capybara", "chien", "chat"]) {
         scene.traverse(o => { o.userData.shared = true; });
         return scene;
       });
+      effect.tick(2, f);
+      assert.equal(effect.time, 0);
+      assert.equal(f.scene.children[0].visible, false);
       await effect.ready;
       let loaded = 0;
       f.scene.traverse(o => {
@@ -36,11 +39,19 @@ for (const species of ["capybara", "chien", "chat"]) {
       assert.ok(loaded > 0);
       const obj = f.decor[0].obj;
       const initial = obj.position.clone(), rotation = obj.quaternion.clone();
-      for (let i = 0; i < 80; i++) {
+      for (let i = 0; i < 160; i++) {
         effect.tick(.05, f);
         f.scene.updateMatrixWorld(true);
         f.scene.traverse(o => assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
-        if (i === 79) {
+        if (i < 4) {
+          assert.equal(f.scene.children[0].visible, false);
+          assert.deepEqual(f.pet.position, new Vector3());
+        }
+        if (i < 20) {
+          assert.deepEqual(obj.position, initial);
+          assert.deepEqual(obj.quaternion.toArray(), rotation.toArray());
+        }
+        if (i === 119 || i === 159) {
           assert.ok(!f.pet.position.equals(new Vector3()));
           assert.ok(!obj.position.equals(initial) || !obj.quaternion.equals(rotation));
         }
@@ -60,7 +71,40 @@ for (const species of ["capybara", "chien", "chat"]) {
     });
   }
 }
-test("Mouvement réduit, pièce vide et chargement après rangement", async () => {
+test("Le mouvement réduit présente les dégâts sans secousse ni progression", async () => {
+  const f = fixture();
+  const b = createBazar(f.scene, "chien", 3, true, async () => new Group());
+  await b.ready;
+  b.tick(.01, f);
+  const position = f.pet.position.clone();
+  assert.ok(!f.decor[0].shade.visible);
+  assert.deepEqual(f.camera.position, new Vector3());
+  b.restore();
+  b.tick(8, f);
+  assert.deepEqual(f.pet.position, position);
+  b.dispose();
+});
+
+test("Les feuilles annoncent la tornade, les meubles décollent avant le capybara", async () => {
+  const f = fixture();
+  const b = createBazar(f.scene, "capybara", 3, false, async () => new Group());
+  await b.ready;
+  b.tick(.6, f);
+  assert.ok(f.scene.getObjectByName("Leaf").visible);
+  assert.equal(f.scene.getObjectByName("Funnel").visible, false);
+  b.restore();
+  b.tick(2.9, f);
+  assert.ok(f.scene.getObjectByName("Funnel").visible);
+  assert.ok(f.decor[0].obj.position.y > .2);
+  assert.ok(f.pet.position.y < .1);
+  b.restore();
+  b.tick(2.1, f);
+  assert.ok(f.pet.position.y > 1);
+  assert.equal(b.lift, 1);
+  b.dispose();
+});
+
+test("Pièce vide et chargement après rangement", async () => {
   const f = fixture();
   f.decor = [];
   let resolve;
@@ -75,4 +119,31 @@ test("Mouvement réduit, pièce vide et chargement après rangement", async () =
   resolve(new Group());
   await b.ready;
   assert.equal(f.scene.children.length, 0);
+});
+
+test("Une farce sans GLB ne fait pas léviter le chat", async t => {
+  const f = fixture();
+  t.mock.method(console, "warn", () => {});
+  const b = createBazar(f.scene, "chat", 3, false, async () => { throw new Error("Hors ligne"); });
+  await b.ready;
+  b.tick(8, f);
+  assert.equal(b.time, 0);
+  assert.equal(b.focus, 0);
+  assert.deepEqual(f.pet.position, new Vector3());
+  assert.equal(f.scene.children[0].visible, false);
+  b.dispose();
+});
+
+test("Au premier sursaut, l'animal ne refait pas les tours de sa promenade", async () => {
+  const f = fixture();
+  f.pet.rotation.y = Math.PI*8;
+  const b = createBazar(f.scene, "capybara", 1, false, async () => new Group());
+  await b.ready;
+  for (let i=0; i<35; i++) {
+    b.tick(.05, f);
+    assert.ok(Math.cos(f.pet.rotation.y) > .94);
+    b.restore();
+    assert.equal(f.pet.rotation.y, Math.PI*8);
+  }
+  b.dispose();
 });

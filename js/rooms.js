@@ -644,6 +644,7 @@ function landscape(g, sp) {
   const foliage = windMaterial(atlas,time);
   const grass = sp === "chien" ? windMaterial(floor.material.map,time,true) : null;
   g.userData.wind = time;
+  g.userData.foliage = foliage;
   g.userData.dispose = () => { foliage.dispose(); grass?.dispose(); };
   const loads = [
     surface(g, sp, floor, extension, grass),
