@@ -69,7 +69,8 @@
 .bigScreen { gap: 0; }
 .bigStage { flex: 1 1 0; min-height: 0; }
 
-/* Rappeler son animal en promenade (cliquable malgré la scène) */
+/* Rappeler et ranger sur une seule ligne, même sur un petit écran. */
+.petActions { display: flex; justify-content: center; gap: 10px; }
 .callBtn {
   pointer-events: auto; justify-self: center; display: inline-flex; align-items: center; gap: 8px;
   min-height: 48px; padding: 8px 18px; border: var(--border); border-radius: 99px; box-shadow: var(--shadow);
@@ -77,7 +78,8 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .callBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
-.tidyBtn { background: var(--tomato-soft); color: var(--tomato); }
+.callIcon { padding: 0; width: 48px; flex: none; justify-content: center; }
+.tidyBtn { background: var(--tomato-soft); color: var(--tomato-deep); }
 
 /* Urgence (migration 013) : bulle tomate, et l'indice avec le temps qui reste */
 .urgentBubble { background: var(--tomato-soft); }

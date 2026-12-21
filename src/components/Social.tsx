@@ -8,13 +8,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { Bug, CloudRain, Footprints, Gift, Shield, ShieldCheck, ShieldOff, Siren, Sparkles } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
-import { api, REPAIR_COINS } from '../lib/supabase'
-import type { GameState, SocialNews } from '../lib/types'
+import { api, MESS_COINS } from '../lib/supabase'
+import type { GameState, Social, SocialNews } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { makeTiles } from '../../js/course.js'
 import { createDeck, duelPool } from '../../js/duel.js'
 import { playSfx } from '../../js/sfx.js'
-import { Button, CoinIcon, IconButton, cx } from './ui'
+import { Button, IconButton, cx } from './ui'
 import { Sheet, sheetStyles as sh } from './Sheet'
 import { Tiles, type TileItem } from './Tiles'
 import s from './Social.module.css'
@@ -22,23 +22,22 @@ import s from './Social.module.css'
 export const REPAIR_GOOD = 3 // phrases justes pour tout ranger
 
 // ---------------- Ranger le bazar ----------------
-export function RepairSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function RepairSheet({ mess, onClose }: { mess: Social['mess']; onClose: () => void }) {
   const { t } = useApp()
   return (
-    <Sheet open={open} onClose={onClose} label={t.repairTitle}>
-      <RepairBody onClose={onClose} />
+    <Sheet open={!!mess} onClose={onClose} label={t.repairTitle}>
+      {mess && <RepairBody key={mess.id} mess={mess} onClose={onClose} />}
     </Sheet>
   )
 }
 
 interface Entry { item: TileItem; items: TileItem[] }
 
-function RepairBody({ onClose }: { onClose: () => void }) {
-  const { t, state, passed, route, toast } = useApp()
+function RepairBody({ mess, onClose }: { mess: NonNullable<Social['mess']>; onClose: () => void }) {
+  const { t, state, passed, route, toast, notify } = useApp()
   const { busy, run } = useAction()
   const st = state!
   const learning = st.me!.learning
-  const mess = st.social?.mess
   const deck = useMemo(() => createDeck(duelPool(COURSES[learning], passed)), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [entry, setEntry] = useState<{ n: number; e: Entry; words: string[] } | null>(null)
   const [good, setGood] = useState(0)
@@ -54,7 +53,8 @@ function RepairBody({ onClose }: { onClose: () => void }) {
     setLocked(false)
   }
   const repair = (how: 'quiz' | 'coins') => run(async () => {
-    route((await api.repairMess(how)) as GameState)
+    route(await api.repairMess(how, mess.id))
+    notify('social')
     playSfx(how === 'quiz' ? 'lesson_win' : 'buy')
     toast(t.repaired)
     onClose()
@@ -67,17 +67,19 @@ function RepairBody({ onClose }: { onClose: () => void }) {
     timer.current = window.setTimeout(() => (g >= REPAIR_GOOD ? repair('quiz') : next()), ok ? 1500 : 2400)
   }
 
-  if (!mess) return <p className={sh.title}>{t.repaired}</p>
   const hours = Math.max(1, Math.ceil((Date.parse(mess.expires_at) - openedAt) / 3_600_000))
 
   if (!entry) {
+    const level = mess.level ?? 1
+    const price = mess.price ?? MESS_COINS[level]
     return (
       <>
         <p className={sh.title}>{t.repairTitle}</p>
-        <p className={sh.text}>{t.repairText(st.partner!.name, REPAIR_GOOD, hours)}</p>
-        <Button onClick={next}><Sparkles size={20} strokeWidth={2.5} aria-hidden /> {t.repairQuiz(REPAIR_GOOD)}</Button>
-        <Button variant="secondary" loading={busy} disabled={st.me!.coins < REPAIR_COINS} onClick={() => repair('coins')}>
-          {t.repairPay} <CoinIcon size={14} /> {REPAIR_COINS}
+        <p className={s.repairLabel}>{t.level(level)} · {t.pranks[st.my_pet!.species][level].title}</p>
+        <p className={sh.text}>{t.repairText(st.partner?.name ?? '', hours)}</p>
+        <Button disabled={busy} onClick={next}><Sparkles size={20} strokeWidth={2.5} aria-hidden /> {t.repairQuiz(REPAIR_GOOD)}</Button>
+        <Button variant="secondary" loading={busy} disabled={st.me!.coins < price} onClick={() => repair('coins')}>
+          {t.repairPay} {price} {t.coins}
         </Button>
         <Button variant="ghost" onClick={onClose}>{t.later}</Button>
       </>

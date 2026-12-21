@@ -5,16 +5,15 @@
 // ============================================================
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js'
-import type { GameState, LessonProgress } from './types'
+import type { GameState, LessonProgress, MessLevel } from './types'
 
 // Constantes d'affichage : à garder alignées avec le SQL
 export const PET_COOLDOWN_MS = 2000 // une caresse comptée toutes les 2 s, +20 d'amour (migration 023)
 export const COINS_PER_WORD = 2
 export const FOOD_GAIN = 25   // une portion de croquettes : +25 ventre (eat)
 export const FULL_BELLY = 90  // au-delà, il n'a plus faim (eat refuse)
-// Farces et gentillesses (migration 010)
-export const MAX_TOKENS = 3       // réserve de jetons d'action
-export const REPAIR_COINS = 15    // réparer le bazar sans quiz
+// Farces et gentillesses
+export const MESS_COINS: Record<MessLevel, number> = { 1: 15, 2: 25, 3: 35 }
 export const GIFT_FOOD_COINS = 10 // offrir une portion
 export const GIFTS_PER_DAY = 3
 export const NOTE_COINS = 5       // traduire un mot doux (une fois par jour)
@@ -127,9 +126,9 @@ export const api = {
   declineDuel: (id: string) => rpc('decline_duel', { p_id: id }),
   duelPoint: (id: string) => rpc('duel_point', { p_id: id }),
   finishDuel: (id: string) => rpc('finish_duel', { p_id: id }),
-  // Farces et gentillesses (migration 010)
-  prankMess: () => rpc('prank_mess'),
-  repairMess: (how: 'quiz' | 'coins') => rpc('repair_mess', { p_how: how }),
+  // Farces et gentillesses
+  prankMess: (level: MessLevel) => rpc('prank_mess', { p_level: level }),
+  repairMess: (how: 'quiz' | 'coins', id: string) => rpc('repair_mess', { p_how: how, p_id: id }),
   giftFood: () => rpc('gift_food'),
   sendNote: (body: string, meaning: string) => rpc('send_note', { p_body: body, p_meaning: meaning }),
   openNote: (id: string) => rpc('open_note', { p_id: id }),

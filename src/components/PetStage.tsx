@@ -3,7 +3,7 @@
 // Les enfants (statut, jauges…) sont posés par-dessus la scène.
 import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from 'react'
 import { createAnimal } from '../../js/animals.js'
-import type { Species } from '../lib/types'
+import type { Mess, Species } from '../lib/types'
 import s from './PetStage.module.css'
 
 type Animal = ReturnType<typeof createAnimal>
@@ -32,7 +32,7 @@ interface Props {
   zoom?: number // > 1 : la caméra s'approche (vue agrandie)
   roam?: boolean // son animal peut s'éloigner, onAway indique quand le rappeler
   onAway?: (state: { away: boolean, canCall: boolean }) => void
-  mess?: { item: string | null } | null // le bazar (farce de l'autre) : boue + cette déco renversée
+  mess?: Mess | null
   stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
   memory?: string // clé de sa mémoire : d'un cadre à l'autre (agrandi, réduit…), il reprend ce qu'il faisait
   urgency?: string | null // urgence en cours (migration 013) : « rain » = averse ; null sinon
@@ -83,8 +83,12 @@ export function PetStage({ species, mood, growth = 1, shiftUp = 0, paused, onStr
   useEffect(() => { animal.current?.setDecor(JSON.parse(decorKey)) }, [decorKey])
   useEffect(() => { animal.current?.setMood({ hunger: mood.hunger, love: mood.love }) }, [mood.hunger, mood.love])
   useEffect(() => { animal.current?.setGrowth(growth) }, [growth])
-  const messItem = mess ? mess.item ?? '' : null // '' : seulement la boue
-  useEffect(() => { animal.current?.setMess(messItem === null ? null : { item: messItem || null }) }, [messItem])
+  // Un rafraîchissement du même bazar ne doit pas relancer l'animation.
+  const messItem = mess?.item ?? null
+  const messLevel = mess ? mess.level ?? 1 : null
+  useEffect(() => {
+    animal.current?.setMess(messLevel ? { item: messItem, level: messLevel } : null)
+  }, [mess?.id, messItem, messLevel])
   useEffect(() => { animal.current?.setPaused(Boolean(paused)) }, [paused])
   useEffect(() => { animal.current?.setUrgency(urgency, { onDone: () => doneRef.current?.() }) }, [urgency])
 

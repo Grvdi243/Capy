@@ -163,7 +163,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
       const coins = Math.max(0, (s.me?.coins ?? before) - before)
       setView(v => (v?.kind === 'end' && v.lessonId === id ? { ...v, coins } : v))
     }, fail)
-    if (review) { // une révision : des pièces (et de l'xp), ni progression ni jeton
+    if (review) { // une révision rapporte des pièces et de l'xp sans avancer le parcours
       setView({ kind: 'end', good, total, lessonId: '', review: true, speech })
       if (good > 0) pay('')
       return

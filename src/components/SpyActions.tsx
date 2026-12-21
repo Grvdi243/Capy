@@ -1,15 +1,14 @@
-// Espionner : agir sur l'animal de l'autre (migration 010).
+// Espionner : agir sur l'animal de l'autre.
 // Colonne de boutons à droite du cadre, comme le mode « s'occuper » :
-//  - Bazar (farce) : coûte 1 jeton, gagné en réussissant une leçon ; une fiche explique et confirme.
-//    Si l'autre a réussi une leçon dans les 24 h, son bouclier la bloque (le jeton est perdu).
+//  - Bazar : choisir la farce selon l'animal visé, puis confirmer le prix même en cas de bouclier.
 //  - Offrir : 10 pièces → une portion de nourriture chez l'autre.
 //  - Lettre : un mot doux à traduire (WriteNoteSheet, src/components/Letters.tsx).
 // Après chaque action, l'autre est prévenu par le canal temps réel (son état se rafraîchit).
 import { useState } from 'react'
 import { Footprints, Gift, Mail, Shield } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
-import { api, GIFT_FOOD_COINS, MAX_TOKENS } from '../lib/supabase'
-import type { GameState } from '../lib/types'
+import { api, GIFT_FOOD_COINS, MESS_COINS } from '../lib/supabase'
+import type { MessLevel } from '../lib/types'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, cx } from './ui'
 import { Sheet, sheetStyles as sh } from './Sheet'
@@ -20,28 +19,32 @@ export function SpyActions() {
   const { t, state, route, toast, notify } = useApp()
   const { busy, run } = useAction()
   const [confirm, setConfirm] = useState(false)
+  const [level, setLevel] = useState<MessLevel>(1)
   const [writing, setWriting] = useState(false)
   const social = state!.social
-  const partner = state!.partner!.name
-  if (!social) return null // migration 010 pas encore appliquée
-  const tokens = social.tokens
+  const pet = state!.partner_pet
+  if (!social || !pet || !state!.partner) return null
+  const partner = state!.partner.name
+  const choices = t.pranks[pet.species]
+  const price = MESS_COINS[level]
+  const canPay = state!.me!.coins >= price
   const messy = Boolean(social.partner_mess)
 
   const onPrank = () => {
     if (messy) { toast(t.alreadyMess(partner)); return }
-    if (tokens < 1) { toast(t.noTokens); return }
+    setLevel(1)
     setConfirm(true)
   }
   const doPrank = () => run(async () => {
-    const next = (await api.prankMess()) as GameState
+    const next = await api.prankMess(level)
     setConfirm(false)
     route(next)
     notify('social')
     if (next.social?.partner_mess) { playSfx('splash'); toast(t.prankDone(partner)) }
-    else { playSfx('bad'); toast(t.prankBlocked(partner)) } // son bouclier l'a bloquée
+    else { playSfx('bad'); toast(t.prankBlocked(partner, price)) }
   })
   const onGift = () => run(async () => {
-    const next = (await api.giftFood()) as GameState
+    const next = await api.giftFood()
     route(next)
     notify('social')
     playSfx('coins')
@@ -51,17 +54,15 @@ export function SpyActions() {
   return (
     <>
       <div className={s.actions}>
-        <button className={cx(s.action, s.prank, messy && s.done)} onClick={onPrank} disabled={busy}
-          aria-label={`${t.prankMess} (${t.tokens(tokens)})`}>
+        <button className={cx(s.action, s.prank, messy && s.done)} onClick={onPrank} disabled={busy}>
           <span className={s.icon}><Footprints size={24} strokeWidth={2.5} aria-hidden /></span>
           <span className={s.label}>{t.prankMess}</span>
-          <span className={cx(s.badge, tokens === 0 && s.badgeEmpty)} aria-hidden>{tokens}</span>
         </button>
         <button className={cx(s.action, s.gift)} onClick={onGift} disabled={busy}
           aria-label={`${t.giftFood} : ${GIFT_FOOD_COINS} ${t.coins}`}>
           <span className={s.icon}><Gift size={24} strokeWidth={2.5} aria-hidden /></span>
           <span className={s.label}>{t.giftFood}</span>
-          <span className={cx(s.badge, s.price)} aria-hidden><CoinIcon size={11} />{GIFT_FOOD_COINS}</span>
+          <span className={s.badge} aria-hidden><CoinIcon size={11} />{GIFT_FOOD_COINS}</span>
         </button>
         <button className={cx(s.action, s.letter)} onClick={() => setWriting(true)}>
           <span className={s.icon}><Mail size={24} strokeWidth={2.5} aria-hidden /></span>
@@ -71,14 +72,25 @@ export function SpyActions() {
 
       <WriteNoteSheet open={writing} onClose={() => setWriting(false)} />
       <Sheet open={confirm} onClose={() => setConfirm(false)} label={t.prankTitle(partner)}>
-        <p className={sh.title}>{t.prankTitle(partner)}</p>
-        <p className={sh.text}>{t.prankText(partner)}</p>
-        <p className={s.shieldNote}><Shield size={18} strokeWidth={2.5} aria-hidden /> {t.prankShield(partner)}</p>
-        <div className={s.tokens} aria-label={t.tokens(tokens)}>
-          {Array.from({ length: MAX_TOKENS }, (_, i) => <span key={i} className={cx(s.token, i < tokens && s.tokenOn)} />)}
-          <span>{t.tokensLeft(tokens)}</span>
+        <p className={cx(sh.title, s.title)}>{t.prankTitle(partner)}</p>
+        <p className={cx(sh.text, s.intro)}>{t.prankText}</p>
+        <div className={s.levels}>
+          {([1, 2, 3] as const).map(n => (
+            <Button key={n} className={s.level} variant="secondary" selected={level === n}
+              aria-pressed={level === n} onClick={() => setLevel(n)} disabled={busy}
+              aria-label={`${t.level(n)} · ${choices[n].title} · ${MESS_COINS[n]} ${t.coins}. ${choices[n].text}`}>
+              <span className={s.number}>{n}</span>
+              <span>{choices[n].title}</span>
+              <span className={s.cost}><CoinIcon />{MESS_COINS[n]}</span>
+              <span className={s.description}>{choices[n].text}</span>
+            </Button>
+          ))}
         </div>
-        <Button variant="accent" loading={busy} onClick={doPrank}>{t.prankGo}</Button>
+        <p className={s.detail} aria-live="polite">{choices[level].text}</p>
+        <p className={s.shieldNote}><Shield size={18} strokeWidth={2.5} aria-hidden /> {t.prankShield(price)}</p>
+        <Button className={s.confirm} variant="accent" loading={busy} disabled={!canPay || messy} onClick={doPrank}>
+          {messy ? t.alreadyMess(partner) : canPay ? `${t.prankGo} · ${price} ${t.coins}` : t.notEnoughCoins}
+        </Button>
         <Button variant="ghost" onClick={() => setConfirm(false)}>{t.cancel}</Button>
       </Sheet>
     </>

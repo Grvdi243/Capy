@@ -83,12 +83,20 @@ export type EventKind = 'rain' | 'croc' | 'river_toy' | 'curtain' | 'yarn' | 'so
 export interface PetEvent { id: string; kind: EventKind; started_at: string; deadline: string }
 export interface EventNews { kind: EventKind; penalty: number; at: string }
 
-// Farces et gentillesses entre vous deux (migration 010)
+export type MessLevel = 1 | 2 | 3
+export interface Mess {
+  id: string
+  item: string | null
+  level?: MessLevel // absents des réponses antérieures à la migration 027
+  price?: number
+  created_at: string
+}
+
+// Farces et gentillesses entre vous deux
 export interface Social {
-  tokens: number // jetons d'action (réserve de 3), gagnés en réussissant des leçons
   shield: boolean // une leçon réussie dans les 24 h protège de la prochaine farce
-  mess: { id: string; item: string | null; created_at: string; expires_at: string } | null // le bazar chez moi
-  partner_mess: { id: string; item: string | null; created_at: string } | null // le bazar chez l'autre
+  mess: (Mess & { expires_at: string }) | null // le bazar chez moi
+  partner_mess: Mess | null // le bazar chez l'autre
   news: SocialNews[] // pas encore vu (feuille « Pendant ton absence »)
   notes_in: NoteIn[]
   notes_out: NoteOut[]

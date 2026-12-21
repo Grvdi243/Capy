@@ -116,8 +116,10 @@ function MyPetStage({ big }: { big?: boolean }) {
   // Son nom : la fiche s'ouvre d'elle-même sur l'accueil tant qu'il n'en a pas (« Plus tard » : pas avant
   // la prochaine ouverture de l'app) ; le crayon du cadre agrandi permet de le changer
   const [naming, setNaming] = useState(() => !p.name && !big && !sessionStorage.getItem('name_later'))
-  const mess = state!.social?.mess ?? null // le bazar mis par l'autre (migration 010)
-  const [repairing, setRepairing] = useState(false)
+  const mess = state!.social?.mess ?? null
+  // Ne jamais réutiliser une fiche de paiement ou un quiz pour une nouvelle farce.
+  const [repairId, setRepairId] = useState<string | null>(null)
+  const repairing = mess?.id === repairId
   const closeNaming = useCallback(() => {
     setNaming(false)
     if (!p.name) sessionStorage.setItem('name_later', '1')
@@ -180,7 +182,7 @@ function MyPetStage({ big }: { big?: boolean }) {
     <>
       <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone}>
         <div className={s.top}>
-          <p className={cx(s.bubble, ev && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : away ? t.awayStatus(p.species, p.name) : `${petName} ${mess ? t.sulkInMess : t.status[statusKey(p)]}`}</p>
+          <p className={cx(s.bubble, ev && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : away && !mess ? t.awayStatus(p.species, p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}</p>
           {!editing && (
             <div className={s.topButtons}>
               <ShieldChip />
@@ -218,15 +220,19 @@ function MyPetStage({ big }: { big?: boolean }) {
               <Timer size={14} strokeWidth={2.75} aria-hidden /> {t.urgentLeft(minutes)}{t.urgentHint(ev.kind) && ` · ${t.urgentHint(ev.kind)}`}
             </p>
           )}
-          {!ev && canCall && (
-            <button className={s.callBtn} onClick={() => stage.current?.call()}>
-              <Megaphone size={20} strokeWidth={2.5} aria-hidden /> {t.callPet}
-            </button>
-          )}
-          {!away && !canCall && mess && (
-            <button className={cx(s.callBtn, s.tidyBtn)} onClick={() => setRepairing(true)}>
-              <Footprints size={20} strokeWidth={2.5} aria-hidden /> {t.tidyUp}
-            </button>
+          {!ev && (canCall || mess) && (
+            <div className={s.petActions}>
+              {canCall && (
+                <button className={cx(s.callBtn, mess && s.callIcon)} aria-label={t.callPet} onClick={() => stage.current?.call()}>
+                  <Megaphone size={20} strokeWidth={2.5} aria-hidden /> {!mess && t.callPet}
+                </button>
+              )}
+              {mess && (
+                <button className={cx(s.callBtn, s.tidyBtn)} onClick={() => setRepairId(mess.id)}>
+                  <Footprints size={20} strokeWidth={2.5} aria-hidden /> {t.tidyUp}
+                </button>
+              )}
+            </div>
           )}
           {!ev && !away && !canCall && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Gauges pet={p} compact />
@@ -236,7 +242,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 
       {/* L'urgence passe avant tout : nommer l'animal et « Pendant ton absence » attendent */}
       <NamePetSheet open={naming && !ev} pet={p} onClose={closeNaming} />
-      <RepairSheet open={repairing} onClose={() => setRepairing(false)} />
+      <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} />
       <NewsSheet open={!naming && !repairing && !editing && !ev} />
       <AnimatePresence>
         {hearts.map(h => (
@@ -362,7 +368,7 @@ export function SpyScreen() {
           <div className={s.top}>
             <p className={cx(s.bubble, ev && s.urgentBubble)}>
               {ev ? t.urgentTheirs(ev.kind, t.theirPet(op.species, partner, op.name))
-                : `${t.theirPet(op.species, partner, op.name)} ${state!.social?.partner_mess ? t.sulkInMess : t.status[statusKey(op)]}`}
+                : `${t.theirPet(op.species, partner, op.name)} ${state!.social?.partner_mess ? t.inMess : t.status[statusKey(op)]}`}
             </p>
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
           </div>

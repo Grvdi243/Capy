@@ -1,5 +1,5 @@
 // Réviser : on choisit quoi revoir (tout mélanger, ou une leçon réussie précise).
-// La révision rapporte des pièces (2 par bonne réponse sur 10, 20 au plus), ni progression ni jeton.
+// La révision rapporte des pièces (2 par bonne réponse sur 10, 20 au plus) sans avancer le parcours.
 import { Shuffle } from 'lucide-react'
 import { useApp } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
