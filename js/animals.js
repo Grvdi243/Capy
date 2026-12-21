@@ -691,7 +691,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // L'outil du soin (son animal seulement, onCure donné) : il attend en bas du cadre ; on le glisse jusqu'au
   // rond tomate qui pulse sur sa tête. Lâché à moins de CURE_REACH de la tête (écart entre la tête et la
   // ligne de visée du doigt : ce qu'on voit à l'écran), onCure() ; ailleurs, il revient à sa place.
-  let cure = null;        // { obj, drag, from, dist, sent, placed } (from : où le doigt l'a pris)
+  let cure = null;        // { obj, base, drag, from, dist, sent, placed } (base : sa place sans le sautillement ; from : où le doigt l'a pris)
   const CURE_REACH = 0.6;
   const CURE_REST = new THREE.Vector2(0, -0.8); // sa place : en bas du cadre, au milieu (coordonnées écran)
   const cureRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 40),
@@ -711,7 +711,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       obj.add(hit);
       obj.visible = false; // posé à sa place à la première image
       scene.add(obj);
-      cure = { obj, drag: false, dist: 0, sent: 0, placed: false };
+      cure = { obj, base: new THREE.Vector3(), drag: false, dist: 0, sent: 0, placed: false };
     } else if (!want && cure) {
       scene.remove(cure.obj);
       disposeScene(cure.obj);
@@ -745,6 +745,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   }
   function dropTool() {
     cure.drag = false;
+    cure.base.copy(cure.obj.position); // il repart de là où on l'a lâché
     if (!cureReady() || !cure.from.moved) return; // simple toucher : il faut le glisser jusqu'à lui
     aimRay.set(camera.position, cure.obj.position.clone().sub(camera.position).normalize());
     if (aimRay.distanceToPoint(headPoint(headAt)) < CURE_REACH) giveCure(); // sinon il revient à sa place (loop)
@@ -779,9 +780,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     toolRay.setFromCamera(CURE_REST, camera);
     toolPlane.constant = -(floorY + 0.05);
     if (toolRay.ray.intersectPlane(toolPlane, restAt)) {
-      if (!cure.placed) { cure.obj.position.copy(restAt); cure.placed = true; }
-      cure.obj.position.lerp(restAt, Math.min(1, dt * 6));                  // revient à sa place s'il a été lâché ailleurs
-      cure.obj.position.y = Math.max(cure.obj.position.y, restAt.y) + (calm ? 0 : Math.abs(Math.sin(t * 3)) * 0.05);
+      if (!cure.placed) { cure.base.copy(restAt); cure.placed = true; }
+      cure.base.lerp(restAt, Math.min(1, dt * 6));                          // revient à sa place s'il a été lâché ailleurs
+      cure.base.y = Math.max(cure.base.y, restAt.y);
+      cure.obj.position.copy(cure.base);
+      if (!calm) cure.obj.position.y += Math.abs(Math.sin(t * 3)) * 0.05;   // ajouté à la base, jamais cumulé d'une image à l'autre
     }
     cure.obj.rotation.y = calm ? 0 : Math.sin(t * 1.3) * 0.3;
     const p = (t * 1.2) % 1;
