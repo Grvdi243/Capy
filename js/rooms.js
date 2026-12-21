@@ -11,7 +11,7 @@ import { createFlock } from "./oiseaux.js";
 const INK = "#1c2a22", CARD = "#fffaf0";
 const TOMATO = "#d9472f", SUN = "#f2b53c";
 // Brume : la couleur du ciel du cadre près de l'horizon (PetStage.module.css), ce qui est loin s'y fond
-const HAZE = 0xf8d2ae;
+const HAZE = 0xcfe5ee;
 
 export const BACK_Z = -6.7;  // Le dernier rang de meubles peut aller jusqu'à z = -6.
 // Jusqu'où un jouet lancé peut aller vers le fond (devant le mur ; sur la berge, pas dans l'eau)
@@ -501,7 +501,6 @@ function sky(g, sp) {
   const view = backdrop(null, 220, 80, -63, { y: -11, transparent: false });
   view.material.fog = false;
   g.add(view);
-  const sunset = sp === "capybara";
   // Petits cumulus en volume, derrière les collines.
   const cloud = new THREE.SphereGeometry(1, 12, 8);
   const cotton = new THREE.MeshLambertMaterial({ color: "#fff9e9" });
@@ -515,12 +514,12 @@ function sky(g, sp) {
     }
   }
   return night => {
-    cotton.color.setHex(night ? 0x7d80ae : 0xfff9e9);
-    const key = night ? "nightSky" : sunset ? "goldenSky" : "summerSky";
+    cotton.color.setHex(night ? 0x7d80ae : 0xffffff);
+    const key = night ? "nightSky" : "daySky";
     view.material.map = canvasTexture(key, 2048, 768, (c,w,h,rnd) => {
       const grad = c.createLinearGradient(0, .66*h, 0, .876*h);
       const palette = night ? ["#182849","#415995","#c494a8"] :
-        sunset ? ["#70c7dd","#ffb984","#ffefac"] : ["#5cbce5","#a3dcf4","#fff0bc"];
+        ["#5cbce5","#a3dcf4","#e6f5fa"];
       grad.addColorStop(0, palette[0]); grad.addColorStop(.59,palette[1]); grad.addColorStop(1,palette[2]);
       c.fillStyle = grad; c.fillRect(0,0,w,h);
       if (night) {
@@ -531,8 +530,8 @@ function sky(g, sp) {
       }
       const x = w*.464, y = h*.80;
       const light = c.createRadialGradient(x,y,9,x,y,98);
-      light.addColorStop(0, night ? "#fff6d585" : "#fffcbd");
-      light.addColorStop(1, "#ffeabe00");
+      light.addColorStop(0, night ? "#f1f4ff85" : "#ffffff");
+      light.addColorStop(1, "#ffffff00");
       c.fillStyle = light; c.fillRect(x-100,y-100,200,200);
       c.fillStyle = "#fffddd"; c.beginPath(); c.arc(x,y,night ? 10 : 14,0,Math.PI*2); c.fill();
     }, false);

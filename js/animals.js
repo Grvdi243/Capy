@@ -119,16 +119,16 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, .9, 220);
   // Vue à hauteur de l'animal (15°), puis plongée progressive pour aménager.
-  scene.fog = new THREE.Fog(0xffedc4, 20, 85);
+  scene.fog = new THREE.Fog(0xd3e7ee, 20, 85);
   const target = new THREE.Vector3(0, 0.55, 0);
   const viewDir = new THREE.Vector3(0, 2.00, 7.5).normalize();
 
-  const ambient = new THREE.HemisphereLight(0xfff8ec, 0xc89271, 1.55);
+  const ambient = new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.55);
   scene.add(ambient);
-  const sun = new THREE.DirectionalLight(0xfff4df, 1.65);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.65);
   sun.position.set(-4, 5, 4);
   scene.add(sun);
-  const rim = new THREE.DirectionalLight(0xffdc9a, 1.35);
+  const rim = new THREE.DirectionalLight(0xe6f1ff, 1.35);
   rim.position.set(2, 2, -5);
   scene.add(rim);
 
@@ -136,12 +136,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   function lightRoom(dark) {
     night = dark;
     const outside = dark && shownSpecies !== "chat";
-    ambient.color.setHex(outside ? 0x99bffa : dark ? 0xdec8eb : 0xfffaeb);
-    ambient.groundColor.setHex(outside ? 0x83678e : dark ? 0xad7971 : 0xe7b391);
-    sun.color.setHex(outside ? 0xf2d6ae : dark ? 0xffdbac : 0xfff4df);
+    ambient.color.setHex(outside ? 0x99bffa : dark ? 0xdec8eb : 0xffffff);
+    ambient.groundColor.setHex(outside ? 0x83678e : dark ? 0x8d7f92 : 0xc9cbce);
+    sun.color.setHex(outside ? 0xd5defa : dark ? 0xece4f5 : 0xffffff);
     sun.intensity = outside ? 1.12 : dark ? 1.38 : 1.83;
-    rim.color.setHex(dark ? 0x94dfff : 0xffda97);
-    scene.fog.color.setHex(dark ? 0x485579 : shownSpecies === "capybara" ? 0xffdcaf : 0xc3e6ee);
+    rim.color.setHex(dark ? 0x94dfff : 0xe6f1ff);
+    scene.fog.color.setHex(dark ? 0x485579 : 0xc3e6ee);
     habitat.userData.setNight(dark);
   }
 
