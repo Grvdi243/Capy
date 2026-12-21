@@ -1,0 +1,154 @@
+<!doctype html>
+<!-- ESSAI (jetable) : le chat Angora et le renard (BlenderKit, Eliška Pantůčková) dans les vrais décors de l'app.
+     Même lumière, caméra et taille que js/animals.js. Modèles : tools/essai_animaux_blender.py (hors git : dépôt public).
+     Test : ?pose=calin&t=0.5 fige une image ; ?nuit=1 ; ?ancien=1 -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Essai des nouveaux animaux</title>
+  <style>
+    body { margin: 0; padding: 20px; background: #f4ecdc; color: #1c2a22; font: 16px/1.4 "Segoe UI", sans-serif; }
+    h1 { font: bold 28px/1.1 Georgia, serif; margin: 0 0 6px; }
+    p { margin: 0 0 14px; }
+    main { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; }
+    figure { margin: 0; width: min(390px, 100%); }
+    figcaption { font: bold 20px Georgia, serif; margin-bottom: 8px; }
+    .frame { height: 470px; overflow: hidden; border: 2px solid; border-radius: 24px; box-shadow: 3px 3px 0 #1c2a22; background: #ffe2c2; cursor: pointer; }
+    .frame canvas { display: block; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button { padding: 9px 15px; border-radius: 22px; background: #fffaf0; border: 2px solid #1c2a22; color: inherit; font: 600 15px "Segoe UI", sans-serif; cursor: pointer; }
+    button[aria-pressed=true] { background: #21573f; color: #fffaf0; }
+  </style>
+</head>
+<body>
+  <h1>Essai des nouveaux animaux</h1>
+  <p>Touche un animal pour le caresser.</p>
+  <div class="row" id="general"></div>
+  <main></main>
+  <script type="module">
+    import * as THREE from 'three'
+    import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+    import { createRoom, contactShadow } from '../js/rooms.js'
+    import { placeModel, groundAt } from '../js/models3d.js'
+    import { rigAnimal } from '../js/rig.js'
+
+    const q = new URLSearchParams(location.search)
+    const ALTO = 1.7, PET_Z = .45, FACING = .45
+    let night = q.get('nuit') === '1', old = q.has('ancien')
+    const scenes = window.scenes = {}
+
+    async function show({ id, title, place, room, now, walks, tall = ALTO }) {
+      const fig = document.createElement('figure')
+      fig.innerHTML = '<figcaption></figcaption><div class="frame"></div><div class="row"></div>'
+      fig.querySelector('figcaption').textContent = `${title}, ${place}`
+      document.querySelector('main').append(fig)
+      const box = fig.querySelector('.frame'), w = box.clientWidth, h = box.clientHeight
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h)
+      box.append(renderer.domElement)
+      const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, w / h, .9, 220)
+      scene.fog = new THREE.Fog(0xc3e6ee, 20, 85)
+      const half = Math.tan(THREE.MathUtils.degToRad(16)), target = new THREE.Vector3(0, .55, 0)
+      const dist = Math.max(8.6, 3.68 / (half * camera.aspect), 3.18 / half) / 1.35
+      camera.position.copy(target).addScaledVector(new THREE.Vector3(0, 2, 7.5).normalize(), dist)
+      camera.lookAt(target); camera.setViewOffset(w, h, 0, -.07 * h, w, h)
+      const ambient = new THREE.HemisphereLight(0xfffaeb, 0xe7b391, 1.55)
+      const sun = new THREE.DirectionalLight(0xfff4df, 1.83); sun.position.set(-4, 5, 4)
+      const rim = new THREE.DirectionalLight(0xffda97, 1.35); rim.position.set(2, 2, -5)
+      const habitat = createRoom(room)
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.35),
+        new THREE.MeshBasicMaterial({ map: contactShadow(), transparent: true, opacity: .39, depthWrite: false }))
+      shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 3
+      scene.add(ambient, sun, rim, habitat, shadow)
+      const light = () => {   // mêmes valeurs que lightRoom (js/animals.js)
+        const out = night && room !== 'chat'
+        ambient.color.setHex(out ? 0x99bffa : night ? 0xdec8eb : 0xfffaeb)
+        ambient.groundColor.setHex(out ? 0x83678e : night ? 0xad7971 : 0xe7b391)
+        sun.color.setHex(out ? 0xf2d6ae : night ? 0xffdbac : 0xfff4df)
+        sun.intensity = out ? 1.12 : night ? 1.38 : 1.83
+        rim.color.setHex(night ? 0x94dfff : 0xffda97)
+        scene.fog.color.setHex(night ? 0x485579 : 0xc3e6ee)
+        habitat.userData.setNight(night)
+      }
+      light()
+      const floor = groundAt(habitat, 0, PET_Z)
+      const pet = new THREE.Group(); pet.position.set(0, floor, PET_Z); pet.rotation.y = FACING; scene.add(pet)
+
+      const gltf = await new GLTFLoader().loadAsync(new URL(`./animaux/blenderkit/${id}.glb`, location.href).href)
+      const model = gltf.scene
+      model.traverse(o => { if (o.isMesh) o.frustumCulled = false })
+      const size = new THREE.Box3().setFromObject(model, true), c = size.getCenter(new THREE.Vector3())
+      const k = tall / (size.max.y - size.min.y)
+      model.scale.setScalar(k); model.position.set(-c.x * k, -size.min.y * k, -c.z * k)
+      const before = await placeModel(`${now}.glb`, { height: ALTO }), rig = rigAnimal(before, now)
+      pet.add(model, before)
+      const mixer = new THREE.AnimationMixer(model), actions = {}
+      for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip)
+      let current = actions.repos; current.play()
+      const play = name => {
+        if (current === actions[name]) return
+        const next = actions[name]
+        next.reset().play(); current.crossFadeTo(next, .3, false); current = next
+      }
+      const swap = () => { model.visible = !old; before.visible = old }
+      swap()
+
+      // Balade : aller-retour devant nous, vitesse accordée au pas (les pattes ne glissent pas)
+      const SPOTS = [[-1.35, .9], [1.35, .2], [.2, 1.1]]
+      let walking = false, spot = 0, calm = 0
+      const speed = .95
+      const turn = (to, dt) => { const d = Math.atan2(Math.sin(to - pet.rotation.y), Math.cos(to - pet.rotation.y)); pet.rotation.y += d * Math.min(1, 5 * dt); return Math.abs(d) }
+      const pose = q.get('pose')
+      if (pose && actions[pose]) { mixer.stopAllAction(); actions[pose].reset().play(); mixer.setTime(+q.get('t') || 0) }
+      if (q.has('cap')) pet.rotation.y = +q.get('cap')
+      const clock = new THREE.Clock()
+      let time = 0
+      renderer.setAnimationLoop(() => {
+        const dt = Math.min(.05, clock.getDelta()); time += dt
+        if (!pose) {
+          if (calm > 0) { calm -= dt; play('calin'); turn(FACING, dt) }
+          else if (walking && !old) {
+            play('marche')
+            const [x, z] = SPOTS[spot], dx = x - pet.position.x, dz = z - pet.position.z, d = Math.hypot(dx, dz)
+            if (d < .08) spot = (spot + 1) % SPOTS.length
+            else { const off = turn(Math.atan2(dx, dz), dt), s = Math.min(d, speed * dt * Math.max(.25, 1 - off)); pet.position.x += dx / d * s; pet.position.z += dz / d * s }
+          } else { play('repos'); if (!q.has('cap')) turn(FACING, dt) }
+          mixer.update(dt)
+        }
+        if (old) rig.pose({ breath: .02 * Math.sin(2 * time), tail: .25 * Math.sin(3 * time) })
+        shadow.position.set(pet.position.x, floor + .02, pet.position.z)
+        habitat.userData.tick?.(time)
+        renderer.render(scene, camera)
+      })
+      const ray = new THREE.Raycaster()
+      box.onclick = e => {
+        const r = box.getBoundingClientRect()
+        const p = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2)
+        // Le décalage d'image de la caméra est déjà dans sa matrice de projection
+        ray.setFromCamera(p, camera)
+        const hit = new THREE.Box3().setFromObject(pet)
+        if (ray.ray.intersectsBox(hit)) calm = 4
+      }
+      const row = fig.querySelector('.row')
+      const add = (label, f) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => f(b); row.append(b); return b }
+      add('Caresser', () => { calm = 4 })
+      if (walks) add('Marcher', b => { walking = !walking; calm = 0; b.setAttribute('aria-pressed', walking) })
+      scenes[id] = { light, swap, pet, info: () => ({ x: pet.position.x, clip: current.getClip().name, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) }
+    }
+
+    const top = (label, on, f) => {
+      const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', on)
+      b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); f(v) }
+      document.querySelector('#general').append(b)
+    }
+    top('Nuit', night, v => { night = v; Object.values(scenes).forEach(s => s.light()) })
+    top('Comparer avec les animaux actuels', old, v => { old = v; Object.values(scenes).forEach(s => s.swap()) })
+    await Promise.all([
+      show({ id: 'chat', title: 'Le chat', place: 'au salon', room: 'chat', now: 'chat', tall: 2.05 }),
+      show({ id: 'renard', title: 'Le renard', place: 'dans la prairie', room: 'chien', now: 'chien', walks: true }),
+    ])
+    document.title = 'Prêt'
+  </script>
+</body>
+</html>
