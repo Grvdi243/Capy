@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Box3, Matrix4, Vector3 } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+// Les positions et les rotations des animations supposent ces dimensions en unités du lieu.
+const sizes = {
+  capybara: { Fish: { x: .65 }, Dune: { x: 3, y: .8 }, Funnel: { x: 3, y: 4.6 }, Leaf: { x: .35 } },
+  chien: {
+    Bee: { x: .28 }, Honey: { y: .45 }, Pot: { y: .75 },
+    Bear: { x: 1.7, y: 2.2 }, Tree: { y: 3.8 }, Crack: { x: 4, z: 3 },
+  },
+  chat: {
+    Robot: { z: 1.15 }, Roll: { y: .4 }, Cushion: { x: 1.2, y: .35 },
+    Feather: { x: .4 }, Box: { y: .8 }, Flower: { y: .75 },
+  },
+};
+
+for (const [species, expected] of Object.entries(sizes)) {
+  test(`Bazar ${species} — maillages indépendants, échelle et pivots d’animation`, async () => {
+    const data = readFileSync(new URL(`../public/models/bazar/${species}.glb`, import.meta.url));
+    assert.ok(data.length < 500_000);
+    const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
+    assert.deepEqual(scene.children.map(o => o.name).sort(), Object.keys(expected).sort());
+    let triangles = 0;
+    for (const mesh of scene.children) {
+      const { name, geometry, material } = mesh;
+      assert.ok(mesh.isMesh && !mesh.children.length, name);
+      assert.ok(mesh.matrix.equals(new Matrix4()) && material.vertexColors && !material.map, name);
+      assert.equal(geometry.attributes.position.count, geometry.attributes.color.count);
+      triangles += geometry.index.count / 3;
+      const bounds = new Box3().setFromObject(mesh);
+      const size = bounds.getSize(new Vector3());
+      for (const [axis, value] of Object.entries(expected[name])) {
+        assert.ok(Math.abs(size[axis] - value) < value * .1, `${name} ${axis} = ${size[axis]}`);
+      }
+      if (["Bee", "Fish", "Cushion", "Feather"].includes(name)) {
+        assert.ok(Math.abs(bounds.min.y + bounds.max.y) < .05, name);
+      } else {
+        assert.ok(Math.abs(bounds.min.y) < .005, name);
+      }
+    }
+    assert.ok(triangles < 10_000, `${triangles} triangles`);
+  });
+}
