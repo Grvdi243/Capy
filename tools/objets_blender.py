@@ -1,6 +1,7 @@
 """Dix accessoires de boutique. Blender 4.5 : blender -b --factory-startup -P tools/objets_blender.py"""
 from math import cos, sin, tau, pi
 from pathlib import Path
+from random import Random
 import sys
 
 import bpy
@@ -8,7 +9,7 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import arch, beam, box, finish, lathe, mesh, oval
+from formes_blender import arch, beam, box, finish, lathe, mesh, oval, palette, verts
 
 INK, BARK, OAK, PINE = "392c30", "754231", "b76639", "e69b53"
 IVORY, GOLD, CORAL, ROSE = "fff4cc", "ffb428", "ec5039", "fa9385"
@@ -131,18 +132,71 @@ def mailbox():
 
 
 def orchard():
-    lathe(0, 0, [(.33, 0), (.206, .23), (.14, 1.44), (.126, 2.43)], BARK, 9)
-    for s in (-1, 1):
-        beam(0, 1.28, s*.84, 2.37, 0, .165, .22, BARK)
-    for i, c in enumerate((MINT, LIME, MINT, JADE, JADE)):
-        a = tau*i/5
-        oval(.81*cos(a), 0, 2.49+.53*sin(a), .91, .85, .79, c, 10)
-    for i in range(9):
-        a = tau*i/9
-        x, y, z = 1.03*cos(a), .72, 2.42+.63*sin(a)
-        oval(x, y, z, .153, .15, .16, CORAL if i%3 else GOLD)
-        beam(x, z+.12, x+.031, z+.195, y, .022, .025, BARK)
-        oval(x-.059, y, z+.151, .099, .054, .05, DEEP, 5)
+    rng = Random(413)
+
+    def branch(path, n=6):
+        # Le sillon de l'écorce suit la courbe de chaque branche.
+        points, colors = [], []
+        for x, y, z, r in path:
+            for j in range(n):
+                a = tau*j/n + .24*z
+                w = r*(1+.12*cos(5*a))
+                points.append((x+w*cos(a), y-w*sin(a), z))
+                colors.append(("794635", "955236", "bc7443", "82503b")[j%4])
+        mesh(points, [(i+j, i+(j+1)%n, i+(j+1)%n+n, i+j+n)
+                      for i in range(0, len(points)-n, n) for j in range(n)], BARK)
+        palette[-len(colors):] = colors
+
+    def leaf(x, y, z, a, slope, length, light):
+        # Deux demi-feuilles le long de la nervure, plus claires vers la pointe.
+        def point(t, across):
+            w = across*length
+            return (x+length*t*cos(a)-w*sin(a), y+length*t*sin(a)+w*cos(a),
+                    z+length*t*(slope+.34*(1-t))-.47*abs(w))
+
+        mesh([point(0, 0), point(.32, .26), point(.69, .2), point(1, 0),
+              point(.69, -.2), point(.32, -.26)],
+             [(0, 1, 3), (1, 2, 3), (0, 3, 5), (5, 3, 4)], DEEP)
+        shades = ("23573e", "327548", "508e43", "79aa43", "a6c84c", "d2de69", "f5e98a")
+        k = min(4, max(1, int(light)))
+        palette[-6:] = [shades[i] for i in (k-1, k, k+1, k+2, k, k-1)]
+
+    branch([(0, 0, 0, .34), (.03, 0, .2, .22), (.07, .01, .66, .16),
+            (-.04, .02, 1.14, .16), (.08, 0, 1.65, .13),
+            (-.1, 0, 2.25, .085), (.1, 0, 3.2, .038)], 12)
+    # Fourches irrégulières. Les rameaux du dessous portent les pommes.
+    for i, (x, y, z) in enumerate([
+        (-1.12, .12, 2.02), (.94, .08, 1.88), (-.43, .32, 2.15),
+        (.43, -.31, 2.17), (-.85, -.3, 2.46), (1.13, -.05, 2.42),
+        (.49, .33, 2.53), (-.19, -.32, 2.81), (-.88, .16, 2.84),
+        (.87, .1, 2.98), (-.38, .08, 3.2), (.24, -.1, 3.36),
+    ]):
+        branch([(0, 0, z-.96, .107), (.65*x, y*.7, z-.56, .068), (x, y, z, .04)])
+        for j in range(5):
+            a = j*2.4+i
+            u, v, h = x+.31*cos(a), y+.28*sin(a), z+rng.uniform(-.13, .22)
+            branch([(x, y, z-.08, .036), (u, v, h, .012)], 4)
+            for k in range(12):
+                light = (h-1.6)*1.76 + rng.uniform(-.5, 1.8)
+                leaf(u, v, h, k*2.4+a, rng.uniform(-.92, .85), rng.uniform(.26, .49), light)
+        if i < 10:
+            u, v, h = x+.11*cos(i*4), y+(-.52 if i in (3, 4) else .63), z-.14
+            branch([(x, y, z-.08, .023), (u, v, h+.21, .015)], 4)
+            beam(u, h+.1, u+.018, h+.22, v, .028, .023, BARK)
+            lathe(u, v, [(.067, h-.16), (.161, h-.058), (.18, h+.069),
+                         (.115, h+.162), (.041, h+.132)], CORAL, 8)
+            blush = ("aa2922", "d62821", "fa4527", "ff7c37", "e34a24")
+            if i in (2, 5, 8):
+                blush = ("c76315", "ed8715", "ffb82e", "ffe367", "f8b334")
+            palette[-40:] = [color for color in blush for _ in range(8)]
+            leaf(u, v, h+.192, .18 if i%2 else 3.04, .25, .208, 3)
+
+    # Conserver la boîte de collision des pommiers déjà placés.
+    for axis, extent in enumerate((3.285304, 1.678398, 3.73666)):
+        coords = [p[axis] for p in verts]
+        factor = extent/(max(coords)-min(coords))
+        for i, p in enumerate(verts):
+            verts[i] = (*p[:axis], p[axis]*factor, *p[axis+1:])
 
 
 def jetty():

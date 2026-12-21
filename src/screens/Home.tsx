@@ -138,7 +138,7 @@ function MyPetStage({ big }: { big?: boolean }) {
   const stage = useRef<PetStageHandle>(null)
   const food = qtyOf(state!, FOOD)
   const eating = useRef(false)
-  const [away, setAway] = useState(false) // parti se promener hors du cadre
+  const [{ away, canCall }, setAway] = useState({ away: false, canCall: false })
   // Son nom : la fiche s'ouvre d'elle-même sur l'accueil tant qu'il n'en a pas (« Plus tard » : pas avant
   // la prochaine ouverture de l'app) ; le crayon du cadre agrandi permet de le changer
   const [naming, setNaming] = useState(() => !p.name && !big && !sessionStorage.getItem('name_later'))
@@ -175,6 +175,7 @@ function MyPetStage({ big }: { big?: boolean }) {
     if (kits === 0) { toast(t.noKit); setView({ kind: 'shop' }); return }
     if (!big) { setView({ kind: 'pet' }); return }
     setShowHow(true)
+    if (canCall) stage.current?.call() // hors champ : la vue le retrouve, et le flacon avec lui
     stage.current?.showCure()
   }
   const onCured = useCallback((pet: Pet) => {
@@ -264,7 +265,7 @@ function MyPetStage({ big }: { big?: boolean }) {
       >
         <div className={s.top}>
           <p className={cx(s.bubble, (ev || ill) && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : ill ? t.illnessStatus(ill.kind, petName) : away ? t.awayStatus(p.species, p.name) : `${petName} ${mess ? t.sulkInMess : t.status[statusKey(p)]}`}
-            {ill && big && !ev && !editing && !curing && (
+            {ill && big && !ev && !editing && !curing && !canCall && (
               <span className={cx(s.hint, s.cureHint)} role="status">
                 <Bandage size={14} strokeWidth={2.75} aria-hidden /> {kits === 0 ? t.noKit : showHow ? t.cureHow : t.cureHint}
               </span>
@@ -307,23 +308,24 @@ function MyPetStage({ big }: { big?: boolean }) {
               <Timer size={14} strokeWidth={2.75} aria-hidden /> {t.urgentLeft(minutes)}{t.urgentHint(ev.kind) && ` · ${t.urgentHint(ev.kind)}`}
             </p>
           )}
-          {!ev && away && (
+          {/* Hors champ : Appeler seul, le reste revient avec lui */}
+          {!ev && canCall && (
             <button className={s.callBtn} onClick={() => stage.current?.call()}>
               <Megaphone size={20} strokeWidth={2.5} aria-hidden /> {t.callPet}
             </button>
           )}
-          {!ev && ill && !big && (
+          {!ev && !canCall && ill && !big && (
             <button className={cx(s.callBtn, s.cureBtn)} onClick={onCureButton} disabled={curing} aria-busy={curing || undefined}>
               <Bandage size={20} strokeWidth={2.5} aria-hidden /> {t.cure}
             </button>
           )}
-          {/* Malade et agrandi : le flacon du soin attend à cet endroit ; on range après */}
-          {!away && mess && !(ill && big && kits > 0) && (
+          {/* Malade : on range après l'avoir soigné (la place est prise par Soigner sur l'accueil, par le flacon en agrandi) */}
+          {!away && !canCall && mess && !(ill && (!big || kits > 0)) && (
             <button className={cx(s.callBtn, s.tidyBtn)} onClick={() => setRepairing(true)}>
               <Footprints size={20} strokeWidth={2.5} aria-hidden /> {t.tidyUp}
             </button>
           )}
-          {!ev && !ill && !away && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          {!ev && !ill && !away && !canCall && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Gauges pet={p} compact />
         </div>
         )}

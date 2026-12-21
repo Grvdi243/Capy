@@ -4,6 +4,8 @@
 import * as THREE from "three";
 import { cloneModel } from "./models3d.js";
 import { DECOR_AREA } from "./catalog.js";
+import { bark, foliageAtlas, windMaterial } from "./vegetation.js";
+import { createFlock } from "./oiseaux.js";
 
 // Couleurs alignées avec src/styles/global.css
 const INK = "#1c2a22", CARD = "#fffaf0";
@@ -121,13 +123,13 @@ const DRAW = {
     c.beginPath(); c.moveTo(3, 88); c.quadraticCurveTo(53, 55, 155, 27);
     c.strokeStyle = CARD; c.stroke();
   },
-  wing(c) {
+  wing(c, blue) {
     c.fillStyle = INK;
     c.beginPath(); c.moveTo(0, 112); c.bezierCurveTo(28, -40, 183, -12, 98, 71);
     c.bezierCurveTo(127, 123, 51, 142, 0, 112); c.fill();
-    c.fillStyle = SUN;
+    c.fillStyle = blue ? "#59deef" : SUN;
     c.beginPath(); c.ellipse(62, 54, 53, 18, -.75, 0, Math.PI*2); c.fill();
-    pagneDot(c, 73, 94, 20, [TOMATO, CARD, INK]);
+    pagneDot(c, 73, 94, 20, [blue ? "#4988ee" : TOMATO, CARD, INK]);
   },
   firefly(c, w, h) {
     const glow = c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
@@ -323,51 +325,56 @@ export const PALM = { x: 2.6, z: -1.5, r: 0.45, spot: { x: 1.75, z: -0.85 } };
 // Le salon : le rideau intérieur de la fenêtre de droite, où le chat reste coincé (urgence « rideau ») ;
 // y = hauteur de ses pattes arrière ; cushion = où le coussin attend, spot = où le poser (sous lui)
 export const PERCH = { x: 1.03, y: 1.9, z: BACK_Z + 0.3, cushion: { x: -1.6, z: 1.2 }, spot: { x: 1.03, z: BACK_Z + 1.55 } };
-const PALM_GREENS = ["#729848", "#8cad49", "#558753", "#a9bf51", "#629547"];
+const PALM_GREENS = ["#256641", "#73953b", "#276749", "#86a738", "#468034"];
 function palmTree() {
   const g = new THREE.Group();
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.08, 1.1, 0.04),
     new THREE.Vector3(-0.35, 2.2, 0.1), new THREE.Vector3(-0.8, 3.15, 0.2),
   ]);
-  const rings = [new THREE.MeshLambertMaterial({ color: "#c48751", flatShading: true }),
-    new THREE.MeshLambertMaterial({ color: "#b67749", flatShading: true })];
-  const N = 11, up = new THREE.Vector3(0, 1, 0);
-  for (let i = 0; i < N; i++) { // un anneau par tronçon, de plus en plus fin
-    const a = curve.getPoint(i / N), b = curve.getPoint((i + 1) / N);
-    const len = a.distanceTo(b);
-    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.15 - i * 0.006, 0.19 - i * 0.006, len * 1.04, 9), rings[i % 2]);
-    seg.position.copy(a).add(b).multiplyScalar(0.5);
-    seg.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
-    g.add(seg);
+  const trunk = new THREE.CylinderGeometry(.098,.183,1,24,44);
+  const vertices = trunk.attributes.position;
+  for (let i=0; i<vertices.count; i++) {
+    const s = vertices.getY(i)+.5;
+    const axis = curve.getPoint(s);
+    const r = 1+.33*Math.exp(-s*19)+.034*Math.cos(s*44*Math.PI);
+    vertices.setXYZ(i,axis.x+r*vertices.getX(i),axis.y,axis.z+r*vertices.getZ(i));
   }
+  trunk.computeVertexNormals();
+  g.add(new THREE.Mesh(trunk,new THREE.MeshLambertMaterial({ map: canvasTexture("bark",256,1024,bark) })));
   const top = curve.getPoint(1);
-  // Palmes : un ruban qui monte, s'élargit puis retombe (deux bords + une nervure un peu relevée)
+  // Les folioles se plient de chaque côté de la côte, avec un peu de jour entre les pointes.
   const fronds = [];
-  for (let f = 0; f < 13; f++) {
+  const rnd = seeded(937);
+  for (let f = 0; f < 15; f++) {
     const ang = f * 2.4, L = 1.97 - .033*f + .2*Math.sin(f);
     const dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)), side = new THREE.Vector3(-dir.z, 0, dir.x);
-    const pos = [], idx = [], colors = [], S = 56;
+    const pos = [], idx = [], colors = [], S = 25;
     const base = new THREE.Color(PALM_GREENS[f % PALM_GREENS.length]);
     const tip = new THREE.Color(f % 2 ? "#d5d664" : "#b8ce65");
-    for (let i = 0; i <= S; i++) {
-      const s = i / S, w = Math.pow(Math.sin(Math.PI * s), 0.83) * 0.31;
-      const c = dir.clone().multiplyScalar(s * L).add(new THREE.Vector3(0, (1.35 + .10*f)*s - (2.65 - .036*f)*s*s, 0));
-      for (const k of [-1, 0, 1]) {
-        const notch = k && i > 6 && (i + k) % 4 === 0;
-        const span = w * (notch ? .23 : 1);
-        const p = c.clone().addScaledVector(side, k * span);
-        if (k) {
-          p.addScaledVector(dir, span*.56);
-          p.y -= span*(.47 + .1*Math.cos(i));
-        }
-        pos.push(p.x, p.y, p.z);
-        const color = base.clone().lerp(tip, .66*s*s).multiplyScalar(k ? .8 : 1.16);
-        colors.push(color.r, color.g, color.b);
-      }
-      if (i) {
-        const o = (i - 1) * 3;
-        idx.push(o, o + 3, o + 1, o + 1, o + 3, o + 4, o + 1, o + 4, o + 2, o + 2, o + 4, o + 5);
+    function point(s, span, drop, tone) {
+      const y = (1.38 + .094*f)*s - (2.48 - .031*f)*s*s - drop;
+      pos.push(dir.x*s*L + side.x*span, y, dir.z*s*L + side.z*span);
+      const color = base.clone().lerp(tip,.54*s*s).multiplyScalar(tone);
+      colors.push(color.r,color.g,color.b);
+    }
+    for (let i=0; i<S; i++) {
+      const s = i/S, o = pos.length/3, r = .022*(1-.76*s);
+      point(s,-r,0,1.58); point(s,r,0,1.32);
+      point(s+1/S,-r,0,1.58); point(s+1/S,r,0,1.32);
+      idx.push(o,o+1,o+2,o+1,o+3,o+2);
+      if (i<2) continue;
+      for (const sign of [-1,1]) {
+        const k = pos.length/3;
+        const span = sign*(.34+.099*rnd())*Math.sin(Math.PI*s)**.67;
+        const shade = .81 + .35*rnd(), bend = .035+.16*Math.abs(span);
+        const sag = Math.abs(span)*(.72+.38*rnd());
+        point(s,0,0,shade);
+        point(s+.038,0,0,shade*1.35);
+        point(s+bend*.42,span*.58,sag*.34,shade*.83);
+        point(s+bend*.42+.032,span*.58,sag*.33,shade*1.28);
+        point(s+bend,span,sag,shade*.75);
+        idx.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4);
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -380,9 +387,9 @@ function palmTree() {
     fronds.push(leaf);
     g.add(leaf);
   }
-  const nut = new THREE.MeshLambertMaterial({ color: "#6e4a2e", flatShading: true });
+  const nut = new THREE.MeshLambertMaterial({ color: "#754129" });
   for (const [dx, dz] of [[0.12, 0.08], [-0.1, 0.12], [0.02, -0.13]]) {
-    const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), nut);
+    const c = new THREE.Mesh(new THREE.SphereGeometry(.134,12,8), nut);
     c.position.set(top.x + dx, top.y - 0.14, top.z + dz);
     g.add(c);
   }
@@ -533,12 +540,7 @@ function sky(g, sp) {
 }
 
 const paint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-const dusk = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x7893d7, side: THREE.DoubleSide });
 const surfaces = new Map();
-// Les deux faces d'un brin laissent passer la lumière. La pente du terrain
-// et la transition racine-pointe sont peintes dans les couleurs de sommets.
-const meadow = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-const meadowNight = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x5979a4, side: THREE.DoubleSide });
 
 function materialFor(ground) {
   if (!surfaces.has(ground)) {
@@ -561,23 +563,20 @@ function materialFor(ground) {
 
 // Un seul exemplaire en mémoire GPU, répété par modules visibles. Les coordonnées
 // des pattes et des achats restent sur le plan de contact, jamais sur une pousse.
-async function surface(g, sp, floor, extension) {
+async function surface(g, sp, floor, extension, grass) {
   const { ground, far } = LAND[sp];
   const model = await cloneModel(`sols/${sp}.glb`);
   const wood = sp === "chat";
   const w = wood ? 6.2 : 8, d = wood ? 6.65 : 8;
   model.traverse(o => {
     if (!o.isMesh) return;
-    if (sp === "chien") {
-      o.material = g.userData.night ? meadowNight : meadow;
-      return;
-    }
-    o.material = materialFor(ground);
+    o.material = grass ?? materialFor(ground);
     const geo = o.geometry;
     if (geo.attributes.uv) return;
     const pos = geo.attributes.position;
     const uv = new THREE.Float32BufferAttribute(new Float32Array(pos.count*2),2);
-    for (let i=0; i<pos.count; i++) uv.setXY(i,pos.getX(i)/w+.5,pos.getZ(i)/d);
+    const span = grass ? SPAN : w, depth = grass ? DEPTH : d;
+    for (let i=0; i<pos.count; i++) uv.setXY(i,pos.getX(i)/span+.5,pos.getZ(i)/depth);
     geo.setAttribute("uv", uv);
   });
   const across = wood ? 1 : 3;
@@ -591,9 +590,9 @@ async function surface(g, sp, floor, extension) {
   floor.visible = false;
 }
 
-async function volume(g, path) {
+async function volume(g, path, material = paint) {
   const model = await cloneModel(path+".glb");
-  model.traverse(o => { if (o.isMesh) o.material = g.userData.night ? dusk : paint; });
+  model.traverse(o => { if (o.isMesh) o.material = material; });
   g.add(scenery(model));
 }
 
@@ -637,14 +636,19 @@ function landscape(g, sp) {
       g.add(shade);
     }
   }
-  const turf = new THREE.Group();
   const extension = new THREE.Group();
-  const outside = new THREE.Group();
-  g.add(extension, outside, turf);
+  g.add(extension);
+  const time = { value: 0 };
+  const atlas = canvasTexture("feuillages",1024,1024,foliageAtlas,false);
+  atlas.flipY = false; // même convention UV que le GLB
+  const foliage = windMaterial(atlas,time);
+  const grass = sp === "chien" ? windMaterial(floor.material.map,time,true) : null;
+  g.userData.wind = time;
+  g.userData.dispose = () => { foliage.dispose(); grass?.dispose(); };
   const loads = [
-    surface(turf, sp, floor, extension),
+    surface(g, sp, floor, extension, grass),
     volume(g, "lieux/"+sp),
-    volume(outside, "paysages/"+(wood ? "chien" : sp)),
+    volume(g, "paysages/"+(wood ? "chien" : sp), foliage),
   ];
   if (wood) {
     loads.push(volume(g, "paysages/chat"), volume(extension, "paysages/charpente"));
@@ -656,10 +660,8 @@ function landscape(g, sp) {
     if (guide) guide.visible = open;
   };
   g.userData.exterior = night => {
-    turf.userData.night = night;
-    if (sp === "chien") turf.traverse(o => { if (o.isMesh) o.material = night ? meadowNight : meadow; });
-    outside.userData.night = night;
-    outside.traverse(o => { if (o.isMesh) o.material = night ? dusk : paint; });
+    grass?.color.setHex(night ? 0x5979a4 : 0xffffff);
+    foliage.color.setHex(night ? 0x6683bc : 0xffffff);
   };
   for (const load of loads) load.catch(error => console.warn("Volume Blender indisponible", sp, error));
 }
@@ -694,6 +696,26 @@ function dapple(c, w, h, rnd) {
   c.fillStyle = fade; c.fillRect(0,0,w,h);
 }
 
+function butterfly(g, blue = false) {
+  const body = new THREE.Group();
+  const map = canvasTexture(blue ? "azure" : "wing",128,128,c => DRAW.wing(c,blue),false);
+  for (const side of [-1,1]) {
+    const wing = plane(.22,.22,map,{ flat: true, transparent: true });
+    wing.material.side = THREE.DoubleSide;
+    wing.geometry.translate(.11,.08,0);
+    wing.scale.x = side;
+    body.add(wing);
+  }
+  body.userData.flutter = t => {
+    body.rotation.z = .38*Math.sin(t*2);
+    body.rotation.x = -.35;
+    body.children[0].rotation.y = .74 + Math.sin(23*t)*.67;
+    body.children[1].rotation.y = -body.children[0].rotation.y;
+  };
+  g.add(scenery(body));
+  return body;
+}
+
 const BUILD = {
   chat(g) {
     for (const x of [-6.31, -2.12, 2.12, 6.31]) {
@@ -720,26 +742,14 @@ const BUILD = {
     };
   },
   chien(g) {
-    const butterfly = new THREE.Group();
-    const wings = [-1, 1].map(side => {
-      const wing = plane(.22, .22, tex("wing", 128, 128, false), { flat: true, transparent: true });
-      wing.material.side = THREE.DoubleSide;
-      wing.geometry.translate(.11, .08, 0);
-      wing.scale.x = side;
-      butterfly.add(wing);
-      return wing;
-    });
-    g.add(scenery(butterfly));
-    g.userData.butterfly = butterfly;
+    const visitor = butterfly(g);
+    g.userData.butterfly = visitor;
     g.userData.tick = t => {
       const a = t * .57;
       const visit = (.5 + .5*Math.sin(a)) ** 3;
-      butterfly.position.set(2.15 * Math.cos(a), 1.07 + .24 * Math.sin(t * 3.2) + .35 * Math.cos(2*a) + 1.5*visit, -2.25 + .92 * Math.sin(2*a) + 3.45*visit);
-      g.userData.interest = butterfly.visible && visit > .25 ? butterfly.position : null;
-      butterfly.rotation.z = .38 * Math.sin(t * 2);
-      butterfly.rotation.x = -.35;
-      wings[0].rotation.y = .74 + Math.sin(23*t) * .67;
-      wings[1].rotation.y = -wings[0].rotation.y;
+      visitor.position.set(2.15 * Math.cos(a), 1.07 + .24 * Math.sin(t * 3.2) + .35 * Math.cos(2*a) + 1.5*visit, -2.25 + .92 * Math.sin(2*a) + 3.45*visit);
+      g.userData.interest = visitor.visible && visit > .25 ? visitor.position : null;
+      visitor.userData.flutter(t);
     };
     g.userData.tick(0);
   },
@@ -823,8 +833,26 @@ export function createRoom(species) {
   moonlight.visible = false;
   g.add(moonlight);
   let swarm;
+  const birds = scenery(createFlock(sp));
+  g.add(birds);
+  const azure = butterfly(g,true);
+  azure.visible = false;
   const animate = g.userData.tick;
   g.userData.tick = t => {
+    g.userData.wind.value = t;
+    if (!g.userData.night) {
+      birds.userData.tick(t);
+      // Sur la rive, dans les hautes herbes ou dehors au ras des vitres.
+      const a = .39*t + (sp === "chien" ? 2 : 0);
+      const height = sp === "chat" ? 2.1 : 1;
+      azure.position.set(3.2*Math.sin(a)+.33*Math.cos(t*2),
+        height+.4*Math.sin(a*3)+.19*Math.sin(t*3.1),
+        (sp === "chat" ? -7.8 : -5.3) + .73*Math.cos(a*2));
+      azure.userData.flutter(t*.86);
+      azure.visible = true;
+    }
+    shadows.position.x = .33*Math.sin(.82*t);
+    shadows.material.opacity = .14 + .026*Math.sin(1.37*t);
     animate(t);
     if (swarm?.lights.visible) {
       const visitor = swarm.drift(t);
@@ -832,6 +860,8 @@ export function createRoom(species) {
     }
   };
   g.userData.setNight = night => {
+    g.userData.night = night;
+    if (night) birds.visible = azure.visible = false;
     lightSky(night);
     g.userData.exterior(night);
     moonlight.visible = night && sp !== "chien";

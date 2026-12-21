@@ -31,7 +31,7 @@ def surface(rows, loop=False):
 
 
 def mound(x, d, h, w, length, height, bottom, top, n=7):
-    """Volumes de feuillage et de roche, bombés et légèrement asymétriques."""
+    """Roches bombées et légèrement asymétriques."""
     rows = []
     for dz, radius in [(-1,.09),(-.38,.98),(.43,.88),(.86,.56),(1,.07)]:
         row = []
@@ -47,14 +47,31 @@ def mound(x, d, h, w, length, height, bottom, top, n=7):
     faces.extend((range(cap+n-1,cap-1,-1), range(cap+4*n,cap+5*n)))
 
 
-def trunk(x,d,h,size,lean,thickness):
+# Les quatre motifs dessinés dans js/vegetation.js sont partagés par les deux paysages.
+# u = 0 réserve les sommets du terrain, des pierres et du bois, immobiles.
+foliage_uv = {}
+
+
+def spray(x, d, h, w, height, angle, tilt, tile, color="ffffff"):
+    """Plan incliné ancré à sa base. Les bouquets se recouvrent en profondeur."""
+    dx, dd = .5*w*cos(angle), .5*w*sin(angle)
+    tx, td = -tilt*sin(angle), tilt*cos(angle)
+    start = len(verts)
+    mesh([(x-dx,-d+dd,h), (x+dx,-d-dd,h),
+          (x+dx+tx,-d-dd-td,h+height), (x-dx+tx,-d+dd-td,h+height)],
+         [(0,1,2,3)], color)
+    for i, (u,v) in enumerate(((0,0),(1,0),(1,1),(0,1))):
+        foliage_uv[start+i] = ((tile%2 + .01 + .98*u)/2, (1-tile//2 + .01 + .98*v)/2)
+
+
+def trunk(x,d,h,size,lean,thickness,depth=0):
     rows = []
-    for k,r in [(0,1.35),(.21,.98),(.55,.78),(1,.51)]:
+    for k,r in [(0,1.5),(.18,.95),(.58,.68),(1,.28)]:
         row = []
         for j in range(7):
             a = tau*j/7
-            row.append((x+lean*k*k+thickness*r*cos(a), d+thickness*r*sin(a),
-                        h+(k-.055)*size, blend("805441","d59a63", k*.67)))
+            row.append((x+lean*k*(.53+.47*k)+thickness*r*cos(a), d+depth*k+thickness*r*sin(a),
+                        h+(k-.055)*size, blend("503331","db9d56", .33-.24*cos(a)+.11*sin(j*4)+.18*k)))
         rows.append(row)
     surface(rows, True)
 
@@ -127,7 +144,7 @@ def meadow():
     surface(rows)
     soil_end = len(verts)
     # Le trajet doit être lisible entre les bosquets du premier plan.
-    for x,d,size in [(-5.6,11.8,2.95),(6,12.6,3.54),(4.36,14,2.13),
+    for x,d,size in [(-4.65,11.8,3.48),(4.85,12.6,3.92),(3.5,15,2.53),
                      (-6.7,15.2,2.3),(-10,16,3),(10.9,11.55,3.2),
                      (13.7,14,2.55),(-13.1,13.2,3.2)]:
         tree(rng,x,d,size)
@@ -144,15 +161,16 @@ def meadow():
             continue
         scale = rng.uniform(.14,.41)
         roots.append((x,d,scale*1.84))
-        mound(x,d,meadow_height(x,d)+.04,scale*1.5,scale,scale,
-              "4a804e",rng.choice(["c3cf54","aaca60","8abc68"]),5)
+        tone = rng.choice(["acc480","a9c59e","c0d795"])
+        for i in range(3):
+            spray(x,d,meadow_height(x,d)-.04,scale*3.6,scale*2,i*1.05,scale*.86,1,tone)
     for j in range(240):
         x,d = rng.uniform(-13,13),rng.uniform(8.88,13.9)
         if abs(x-trail(d))<.64:
             continue
         h = meadow_height(x,d)-.02
         size = rng.uniform(.10,.31)
-        tuft(x,d,h,size)
+        spray(x,d,h,size*3.8,size*1.6,.48*cos(j*2.4),size*.55,3)
         if j%3==0:
             s = size*.28
             mound(x,d,h+size*.74,s,s,s,"ffb43d",rng.choice(["fffac8","ffc28e","fffefd"]),4)
@@ -163,22 +181,25 @@ def meadow():
 def tree(rng,x,d,size,small=False):
     h = meadow_height(x,d)-.12
     lean = rng.uniform(-.13,.13)*size
-    trunk(x,d,h,size*.79,lean,.061*size)
-    bottom,top = rng.choice([("2f694f","c5d54b"),("4a824c","e0d447"),("286351","a4c24e")])
-    fade = min(1,(d-11)*.064)
-    bottom, top = blend(bottom,"82ab89",fade), blend(top,"b4cf7f",fade)
+    trunk(x,d,h,size*.86,lean,.048*size)
+    tone = rng.choice(["eaffce","ffef9f","d4ffed"])
+    # Même séquence que les anciens houppiers. Un autre générateur pour les rameaux.
+    twigs = Random(round(1000*d+x))
     for i in range(3 if small else 7):
-        a = i*2.4
-        r = 0 if i==0 else size*.234
-        w = size*(.32 if i==0 else rng.uniform(.14,.246))
-        height = size*(.82 if i==0 else rng.uniform(.53,.78))
-        mound(x+lean+r*cos(a), d+r*sin(a), h+height,w,.92*w,w*1.02,bottom,top,5 if small else 8)
-    if not small:
-        for i in range(5):
-            a = i*2.4
-            w = size*(.095+.031*cos(i))
-            mound(x+lean+.24*size*cos(a),d+.24*size*sin(a),h+size*(.84+.067*sin(i*3)),
-                  w,w,w,blend(bottom,top,.26),blend(top,"ffec86",.36),5)
+        a = i*2.4 + x
+        r = 0 if i==0 else size*.32
+        w = size*(.32 if i==0 else rng.uniform(.18,.29))
+        y = size*(.86 if i==0 else rng.uniform(.51,.81))
+        bx, bd = x+lean+r*cos(a), d+r*sin(a)
+        if i and not small:
+            trunk(x+.28*lean,d,h+y*.50,y*.56,bx-x-.28*lean,size*.024,bd-d)
+        for j in range(3 if small else 10):
+            theta = j*2.4+a
+            k = twigs.uniform(.44,1.0)
+            shade = blend("719898",tone,.34+.64*k)
+            spray(bx+w*.74*cos(theta),bd+w*.71*sin(theta),h+y+w*(k-1.42),
+                  w*twigs.uniform(1.48,2.42),w*twigs.uniform(1.2,1.84),
+                  theta,w*twigs.uniform(-1.35,1.35),i%2,shade)
 
 
 def tuft(x,d,h,s):
@@ -193,7 +214,7 @@ def copse(rng):
         d = rng.uniform(21,24)
         w = rng.uniform(.58,1.15)
         h = .46+.37*sin(x*.66)+.22*cos(x*.3)+rng.uniform(-.21,.2)
-        mound(x,d,h-.61,w,w,.85,"5c9882","9fbf85",5)
+        spray(x,d,-.21,3.7*w,1.3+h,.29*sin(i),w,i%2,"96c8c0")
 
 
 def palm(x,d,h,size,lean):
@@ -247,13 +268,14 @@ def lagoon():
         surface(rows,True)
         soil_end = len(verts)
         roots = [(x,d,r*.46)]
-        mound(x,d,.6,r*.47,r*.29,.44,"507f47","92b543",9)
         for i in range(11):
             a = i*2.4
             w = r*rng.uniform(.09,.23)
             roots.append((x+r*.51*cos(a),d+r*.22*sin(a),w*1.46))
-            mound(x+r*.51*cos(a),d+r*.22*sin(a),.42,w,w,w,
-                  "377a56",rng.choice(["a5ba53","bed05a","83b666"]),7)
+            tone = rng.choice(["d6f693","ffea87","b3f3ba"])
+            for j in range(4):
+                spray(x+r*.48*cos(a),d+r*.22*sin(a),.33,w*3.4,w*2.1,
+                      j*.81+.29*cos(a),w*1.2,2,tone)
         for i in range(8):
             a = pi*(1+rng.random())
             w = rng.uniform(.14,.46)
@@ -281,6 +303,10 @@ def build():
         draw()
         hills()
         obj = finish("SM_Paysage_" + species, 0)
+        uv = obj.data.uv_layers.new(name="Feuillage")
+        for loop in obj.data.loops:
+            uv.data[loop.index].uv = foliage_uv.get(loop.vertex_index, (0,0))
+        foliage_uv.clear()
         collection.objects.link(obj)
         bpy.context.scene.collection.objects.unlink(obj)
         for face in obj.data.polygons:
