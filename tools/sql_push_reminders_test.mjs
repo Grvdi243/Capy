@@ -140,6 +140,53 @@ test("priorités : malade > lettre > faim > délaissé ; 2 h entre deux, 3 par j
   await db.query(`update public.pets set ill_since = null, health = 100 where owner_id = '${A}'`);
 });
 
+test("malade : ni faim ni câlin (refusés) ; le reste part toujours ; soigné, il réclame de nouveau", async () => {
+  await db.exec("delete from public.pet_illnesses; delete from public.gifts; delete from public.pranks;");
+  await db.query(`update public.pets set ill_since = null, health = 100 where owner_id = '${A}'`);
+  try {
+    await setPet(A, 30, 0, 9);
+    await db.query(`update public.pets set health = 10 where owner_id = '${A}'`);
+    assert.deepEqual(await kinds(9), ["A:sick"]);
+    assert.deepEqual(await kinds(12), []);
+    assert.deepEqual(await kinds(15), []);
+    // les autres sortes partent toujours (la maladie reste déjà notifiée, limites du jour remises à zéro)
+    const only = async (h, kind) => {
+      await db.exec("delete from public.push_log where kind <> 'sick'");
+      assert.deepEqual(await kinds(h), [`A:${kind}`]);
+    };
+    const fromB = (table, cols, vals) => db.exec(`insert into public.${table} (pair_id, from_id, to_id, ${cols})
+      select pair_id, '${B}', '${A}', ${vals} from public.profiles where user_id = '${B}'`);
+    await fromB("notes", "body, meaning", "'Mbote', 'Bonjour'");
+    await only(12, "note");
+    await db.exec("delete from public.notes");
+    await fromB("pranks", "kind", "'mess'");
+    await only(12, "prank");
+    await db.exec("delete from public.pranks");
+    await db.query(`insert into public.gifts (pair_id, from_id, to_id, item, qty, created_at)
+      select pair_id, '${B}', '${A}', 'kibble', 1, $1 from public.profiles where user_id = '${B}'`, [at(11)]);
+    await only(12, "gift");
+    await db.exec("delete from public.gifts");
+    await db.query(`insert into public.lesson_progress (user_id, lesson_id, best, passed_at, updated_at)
+                    values ('${B}', 'li-salut', 9, $1, $1)`, [at(12)]);
+    await only(13, "partner_lesson");
+    await only(19, "lesson");
+    await db.query(`insert into public.pet_events (owner_id, kind, day, started_at, deadline)
+                    values ('${A}', 'rain', $1, $2::timestamptz - interval '10 minutes', $2::timestamptz + interval '2 hours')`, [DAY, at(14)]);
+    await only(14, "urgent");
+    await db.exec("delete from public.pet_events; delete from public.lesson_progress; delete from public.push_log;");
+    // soigné : il réclame de nouveau à manger, puis un câlin
+    const id = await one(`select id::text from public.pet_illnesses where owner_id = '${A}' and cured_at is null`);
+    await as(A, "select public.cure($1)", [id]);
+    await setPet(A, 30, 0, 9);
+    assert.deepEqual(await kinds(10), ["A:hungry"]);
+    assert.deepEqual(await kinds(12), ["A:lonely"]);
+  } finally {
+    await db.exec(`delete from public.pet_illnesses; delete from public.gifts; delete from public.pranks;
+                   delete from public.notes; delete from public.pet_events;`);
+    await db.query(`update public.pets set ill_since = null, health = 100 where owner_id = '${A}'`);
+  }
+});
+
 test("urgence : envoyée même au-delà de la limite, une seule fois, avec sa sorte", async () => {
   for (const h of [9, 11, 13]) await db.query(`insert into public.push_log values ('${A}', 'gift', $1, $2)`, [String(h), at(h)]);
   await db.query(`insert into public.pet_events (owner_id, kind, day, started_at, deadline)

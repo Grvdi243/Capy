@@ -499,7 +499,8 @@ end $$;
 -- Les notifications à envoyer maintenant (identique à 018), avec les maladies : créées ici aussi (app
 -- fermée), après le règlement des urgences et avant la création de celle du jour (un animal malade n'en
 -- reçoit pas) ; l'animal est relu ensuite. « malade » = une maladie ouverte (plus la règle « sous 20
--- depuis 10 h » de 017), ref = l'id de la maladie : une seule notification par maladie.
+-- depuis 10 h » de 017), ref = l'id de la maladie : une seule notification par maladie. Ni « faim » ni
+-- « câlin » tant qu'elle est ouverte : eat refuse, la caresse ne donne rien (et même tag : ils la remplaceraient).
 -- Sortie : [{ user_id, kind, pet, species, partner, event, illness }] (illness = sa sorte, pour le texte).
 create or replace function public.claim_pushes(p_now timestamptz default now()) returns json
 language plpgsql volatile security definer set search_path = public as $$
@@ -559,8 +560,8 @@ begin
                           order by n.created_at desc limit 1)),
           (3, 'prank',  (select x.id::text from public.pranks x where x.to_id = u.user_id and x.resolved_at is null
                           and not x.seen_to limit 1)),
-          (4, 'hungry', case when hunger < 35 then pet.hunger_at::text end),
-          (5, 'lonely', case when love < 35 then pet.love_at::text end),
+          (4, 'hungry', case when ill.id is null and hunger < 35 then pet.hunger_at::text end),
+          (5, 'lonely', case when ill.id is null and love < 35 then pet.love_at::text end),
           (6, 'gift',   (select g.id::text from public.gifts g where g.to_id = u.user_id and not g.seen
                           and g.created_at > p_now - interval '12 hours' order by g.created_at desc limit 1)),
           (7, 'partner_lesson', (select max(greatest(lp.passed_at, lp.last_pass_at))::text from public.lesson_progress lp
