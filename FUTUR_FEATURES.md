@@ -89,7 +89,7 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 
 ## 4. 🤒 Santé, maladies et soins (conçu le 21/12/2026)
 Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
-- **Étape 1 construite, pas encore en ligne** (socle + fièvre) : jauge Santé, fièvre par négligence, animal malade (repas refusé, caresses sans effet), trousse de soins (15 pièces) posée d'un geste, surprise en pièces à la guérison, notification (`migrations/024_sante.sql`, puis `025_maladie_fievre.sql` une fois l'app en ligne).
+- **Étape 1 en ligne (21/12/2026)** (socle + fièvre) : jauge Santé, fièvre par négligence, animal malade (repas refusé, caresses sans effet), trousse de soins (15 pièces) posée d'un geste, surprise en pièces à la guérison, notification (`migrations/024_sante.sql`, puis `025_maladie_fievre.sql` une fois l'app en ligne).
 - Étape 2, à venir : séquelles des urgences ratées (patte, rhume, piqûres).
 - Étape 3, à venir : maladies au hasard.
 - Étape 4, à venir : offrir un soin depuis Espionner, la maladie dans « Pendant ton absence », objet rare en surprise.
