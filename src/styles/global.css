@@ -128,6 +128,19 @@ body::after {
   #root::after { right: 0; top: 0; rotate: 180deg; }
 }
 .loading { height: 100%; display: grid; place-items: center; }
+/* Ouverture (Splash.tsx ; panneau vide dans index.html le temps que l'app charge) : même fond que l'icône.
+   Déborde en bas en arrondi : le bord du panneau quand il se lève. */
+.splash {
+  position: fixed; inset: 0 0 auto 0; z-index: 90; height: var(--app-h, 100%);
+  display: grid; place-items: center;
+  background: var(--forest); color: var(--paper);
+}
+.splash::after {
+  content: ''; position: absolute; inset: calc(100% - 1px) 0 auto; height: 5%;
+  background: var(--forest); border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.splash svg { width: min(72vw, 380px); height: auto; overflow: visible; }
+.splashLine { stroke: var(--sun); }
 
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }

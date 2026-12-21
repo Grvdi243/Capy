@@ -208,7 +208,7 @@ export function playThroughSilentSwitch() {
 function showAppInNowPlaying() {
   try {
     if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
-    const icon = new URL(`${import.meta.env?.BASE_URL ?? "/Capy/"}icons/icon-512.png`, location.href).href;
+    const icon = new URL(`${import.meta.env?.BASE_URL ?? "/Capy/"}icons/${document.documentElement.dataset.theme || "carnet"}-512.png`, location.href).href;
     navigator.mediaSession.metadata = new MediaMetadata({
       title: "Capy", artist: "Capy",
       artwork: [{ src: icon, sizes: "512x512", type: "image/png" }],

@@ -1,0 +1,30 @@
+{
+  "name": "Capy",
+  "short_name": "Capy",
+  "description": "Apprendre le lingala et l'espagnol à deux, en prenant soin de Capy.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#66753f",
+  "theme_color": "#f3e9dd",
+  "icons": [
+    {
+      "src": "icons/argile-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/argile-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/argile-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react'
 import { AppProvider, useApp } from './app/context'
 import { Brand, Toast } from './components/ui'
 import { motion } from 'motion/react'
+import { Splash } from './components/Splash'
 import { AuthScreen } from './screens/Auth'
 import { ChooseScreen, InviteScreen, ProfileScreen } from './screens/Setup'
 import { HomeScreen, PetScreen, SpyScreen } from './screens/Home'
@@ -39,6 +40,7 @@ function Screens() {
         {home && linked && view?.kind === 'duel' && <DuelScreen key={`duel-${view.duel.id}`} duel={view.duel} />}
       </AnimatePresence>
       <AnimatePresence>{toastMsg && <Toast key="toast" message={toastMsg} />}</AnimatePresence>
+      <Splash ready={screen !== 'loading'} />
     </>
   )
 }

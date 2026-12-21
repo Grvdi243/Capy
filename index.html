@@ -5,10 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Capy</title>
 
-    <!-- Installation sur l'écran d'accueil (fichiers servis depuis public/) -->
+    <!-- Thème posé avant le premier affichage : l'ouverture a tout de suite la bonne couleur -->
+    <script>try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+
+    <!-- Installation sur l'écran d'accueil (fichiers servis depuis public/) ; src/lib/theme.ts met ceux du thème -->
     <link rel="manifest" href="manifest.json" />
-    <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/carnet-180.png" />
+    <link rel="icon" href="icons/carnet-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,7 +19,7 @@
     <meta name="theme-color" content="#f4ecdc" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="splash"></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

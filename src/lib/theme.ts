@@ -22,6 +22,13 @@ export function applyTheme(theme: Theme) {
   if (theme === 'carnet') delete root.dataset.theme
   else root.dataset.theme = theme
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[theme])
+  // Icône de l'app aux couleurs du thème (fichiers : tools/icons.mjs). L'iPhone la copie au moment
+  // de « Sur l'écran d'accueil » : une icône déjà posée ne change plus.
+  const link = (rel: string, file: string) =>
+    document.querySelector(`link[rel="${rel}"]`)?.setAttribute('href', import.meta.env.BASE_URL + file)
+  link('apple-touch-icon', `icons/${theme}-180.png`)
+  link('icon', `icons/${theme}-192.png`)
+  link('manifest', theme === 'carnet' ? 'manifest.json' : `manifest-${theme}.json`)
 }
 
 export function setTheme(theme: Theme) {
