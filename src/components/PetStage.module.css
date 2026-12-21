@@ -1,4 +1,4 @@
-/* Cadre d'une scène 3D : ciel de fin de journée, soleil bas, bord d'encre */
+/* Cadre d'une scène 3D : ciel de jour clair, bord d'encre */
 .stage {
   position: relative;
   overflow: hidden;
@@ -7,7 +7,7 @@
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-lg);
   background:
-    radial-gradient(circle at 78% 30%, #fff3d6 0 34px, #fde4b4 35px 58px, transparent 59px),
+    radial-gradient(circle at 78% 30%, #ffffff 0 34px, #f1f9fc 35px 58px, transparent 59px),
     linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
 }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

@@ -25,7 +25,7 @@ La zone DECOR_AREA de js/catalog.js et la fonction SQL place_item doivent rester
 
 Vérifier `/Capy/design/apercu-lieux.html?visite=1` avec Vite pour comparer les trois lieux avant et après les achats et tester Aménager sans compte. Exécuter aussi `node tools/sql_deco_lieux_test.mjs` avec @electric-sql/pglite installé localement. La migration additive 026_deco_lieux.sql est indépendante du chantier santé 024–025. Ne jamais lancer schema.sql sur une base existante.
 
-L’éclairage suit isNight (22 h à 7 h locales) et se recale en cours de session. Dans l’aperçu des lieux, ajouter ?nuit=1 ou ?nuit=0 pour comparer les ambiances. La teinte nocturne ne doit pas modifier les textures partagées. Le point de prise des jouets est exprimé dans le repère de la tête.
+Les lumières, la brume et le ciel restent neutres (blanc ou bleuté) : Glady a refusé le voile jaune (21/12/2026). Ne pas remettre de lumière crème ou orangée générale. L’éclairage suit isNight (22 h à 7 h locales) et se recale en cours de session. Dans l’aperçu des lieux, ajouter ?nuit=1 ou ?nuit=0 pour comparer les ambiances. La teinte nocturne ne doit pas modifier les textures partagées. Le point de prise des jouets est exprimé dans le repère de la tête.
 
 Les scènes signalent dans userData.interest une position visible ou null (poisson, plume, papillon ou luciole). Le regard peut la suivre au repos, sans modifier la trajectoire, interrompre une caresse ni distraire l’animal pendant une urgence. Les nouveaux mouvements de décor et le suivi sont suspendus en mouvement réduit.
 

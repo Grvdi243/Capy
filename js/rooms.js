@@ -6,12 +6,14 @@ import { cloneModel } from "./models3d.js";
 import { DECOR_AREA } from "./catalog.js";
 import { bark, foliageAtlas, windMaterial } from "./vegetation.js";
 import { createFlock } from "./oiseaux.js";
+import { moodOf } from "./ambiances.js";
+import { createSpring } from "./source.js";
 
 // Couleurs alignées avec src/styles/global.css
 const INK = "#1c2a22", CARD = "#fffaf0";
 const TOMATO = "#d9472f", SUN = "#f2b53c";
 // Brume : la couleur du ciel du cadre près de l'horizon (PetStage.module.css), ce qui est loin s'y fond
-const HAZE = 0xf8d2ae;
+const HAZE = 0xcfe5ee;
 
 export const BACK_Z = -6.7;  // Le dernier rang de meubles peut aller jusqu'à z = -6.
 // Jusqu'où un jouet lancé peut aller vers le fond (devant le mur ; sur la berge, pas dans l'eau)
@@ -492,7 +494,7 @@ const SHORE = -6.24;
 const LAND = {
   chat: { ground: "parquet", far: BACK_Z, night: 0xbb8290 },
   chien: { ground: "herbe", far: -8.7, night: 0x596fba },
-  capybara: { ground: "sable", far: SHORE, night: 0x627bbd },
+  capybara: { ground: "sable", far: SHORE, night: 0x4f86b8 },
 };
 
 // Seule la lumière du ciel est à l'infini. Les crêtes, arbres, îlots et baies
@@ -501,38 +503,41 @@ function sky(g, sp) {
   const view = backdrop(null, 220, 80, -63, { y: -11, transparent: false });
   view.material.fog = false;
   g.add(view);
-  const sunset = sp === "capybara";
   // Petits cumulus en volume, derrière les collines.
   const cloud = new THREE.SphereGeometry(1, 12, 8);
-  const cotton = new THREE.MeshLambertMaterial({ color: "#fff9e9" });
+  const cotton = new THREE.MeshLambertMaterial({ color: "#ffffff" });
+  const puffs = new THREE.Group();
+  g.add(puffs);
   for (const [x,y,z,r] of [[-13,5.25,-42,1.15], [6.8,4.7,-47,.92], [17,6.1,-44,1.2], [-3.6,6.05,-45,.45]]) {
     for (let i=-2; i<=2; i++) {
       const puff = new THREE.Mesh(cloud, cotton);
       const h = r*(1.15-.39*Math.abs(i));
       puff.position.set(x+i*r*1.12,y+h*.63,z+.3*Math.cos(i));
       puff.scale.set(h+r*.7,h,r);
-      g.add(scenery(puff));
+      puffs.add(scenery(puff));
     }
   }
   return night => {
-    cotton.color.setHex(night ? 0x7d80ae : 0xfff9e9);
-    const key = night ? "nightSky" : sunset ? "goldenSky" : "summerSky";
+    cotton.color.setHex(night ? 0x7d80ae : 0xffffff);
+    const mood = moodOf(sp, night);
+    puffs.visible = mood.clouds;
+    const key = (night ? "nightSky" : "daySky") + mood.sky.join("");
     view.material.map = canvasTexture(key, 2048, 768, (c,w,h,rnd) => {
       const grad = c.createLinearGradient(0, .66*h, 0, .876*h);
-      const palette = night ? ["#182849","#415995","#c494a8"] :
-        sunset ? ["#70c7dd","#ffb984","#ffefac"] : ["#5cbce5","#a3dcf4","#fff0bc"];
+      const palette = mood.sky;
       grad.addColorStop(0, palette[0]); grad.addColorStop(.59,palette[1]); grad.addColorStop(1,palette[2]);
       c.fillStyle = grad; c.fillRect(0,0,w,h);
       if (night) {
         for (let i=0; i<680; i++) {
-          c.fillStyle = "rgba(255,244,197,"+rnd()+")";
+          c.fillStyle = "rgba(235,244,255,"+rnd()+")";
           c.beginPath(); c.arc(rnd()*w, (.61+.25*rnd())*h, .4+1.6*rnd(), 0, 2*Math.PI); c.fill();
         }
       }
+      if (!mood.orb) return;
       const x = w*.464, y = h*.80;
       const light = c.createRadialGradient(x,y,9,x,y,98);
-      light.addColorStop(0, night ? "#fff6d585" : "#fffcbd");
-      light.addColorStop(1, "#ffeabe00");
+      light.addColorStop(0, night ? "#f1f4ff85" : "#ffffff");
+      light.addColorStop(1, "#ffffff00");
       c.fillStyle = light; c.fillRect(x-100,y-100,200,200);
       c.fillStyle = "#fffddd"; c.beginPath(); c.arc(x,y,night ? 10 : 14,0,Math.PI*2); c.fill();
     }, false);
@@ -554,6 +559,8 @@ function materialFor(ground) {
     });
     bump.colorSpace = THREE.NoColorSpace;
     surfaces.set(ground, new THREE.MeshStandardMaterial({
+      // Sable clair : les couleurs du modèle tirent sur l'orange, on remonte le bleu.
+      color: ground === "sable" ? new THREE.Color(.98, 1.17, 2.1) : 0xffffff,
       vertexColors: true, side: THREE.DoubleSide, roughness: wood ? .66 : .92,
       bumpMap: bump, bumpScale: wood ? .006 : .009,
     }));
@@ -767,6 +774,13 @@ const BUILD = {
     }
     const palm = palmTree();
     const jump = riverJump(g);
+    const spring = createSpring({ shore: SHORE, far, span: SPAN, halo: canvasTexture("halo", 128, 128, (c,w) => {
+      const r = c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);
+      r.addColorStop(0, "#ffffffcc"); r.addColorStop(.35, "#ffffff44"); r.addColorStop(1, "#ffffff00");
+      c.fillStyle = r; c.fillRect(0,0,w,w);
+    }, false) });
+    g.add(spring.root);
+    g.userData.spring = spring;
     g.userData.shelter = PALM;
     g.add(scenery(water), wet, foam, palm);
     g.userData.tick = t => {
@@ -774,7 +788,8 @@ const BUILD = {
       foam.position.z = SHORE + .07*Math.sin(t*1.6);
       foam.material.opacity = .74 + .15*Math.sin(t*1.6);
       palm.userData.breeze(t);
-      g.userData.interest = jump(t);
+      const jelly = spring.tick(t);
+      g.userData.interest = jump(t) ?? jelly;
     };
   },
 };
@@ -836,12 +851,14 @@ export function createRoom(species) {
   let swarm;
   const birds = scenery(createFlock(sp));
   g.add(birds);
+  // La source chaude a sa propre faune : ni hirondelles, ni papillon, ni lucioles.
+  const wild = sp !== "capybara";
   const azure = butterfly(g,true);
-  azure.visible = false;
+  birds.visible = azure.visible = false;
   const animate = g.userData.tick;
   g.userData.tick = t => {
     g.userData.wind.value = t;
-    if (!g.userData.night) {
+    if (wild && !g.userData.night) {
       birds.userData.tick(t);
       // Sur la rive, dans les hautes herbes ou dehors au ras des vitres.
       const a = .39*t + (sp === "chien" ? 2 : 0);
@@ -865,8 +882,9 @@ export function createRoom(species) {
     if (night) birds.visible = azure.visible = false;
     lightSky(night);
     g.userData.exterior(night);
+    g.userData.spring?.setNight(night);
     moonlight.visible = night && sp !== "chien";
-    if (sp !== "chat" && night) swarm ??= fireflies(g);
+    if (sp === "chien" && night) swarm ??= fireflies(g);
     if (swarm) swarm.lights.visible = night;
     if (g.userData.butterfly) g.userData.butterfly.visible = !night;
     const tint = new THREE.Color(LAND[sp].night);

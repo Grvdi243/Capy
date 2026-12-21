@@ -20,8 +20,8 @@
   --sun: #f2b53c;
   --sun-soft: #fdf0cf;
   --rose: #e2668d;
-  --sky-top: #ffe2c2;
-  --sky-bottom: #f7c49b;
+  --sky-top: #a3dcf4;
+  --sky-bottom: #e6f5fa;
   /* Dérivées : recalculées d'elles-mêmes quand un thème change l'encre ou le papier */
   --on-accent: var(--paper);      /* texte posé sur un fond coloré (forest, tomato, rose) */
   --contrast: var(--ink);         /* fond foncé à texte clair (tuile Espionner) */

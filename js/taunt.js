@@ -32,7 +32,7 @@ export function createTaunt(container, species) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   camera.position.set(0, 1.1, 3.6);
   camera.lookAt(0, 0.72, 0);
-  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x8a6a4e, 1.5));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x85898c, 1.5));
   const sun = new THREE.DirectionalLight(0xffffff, 1.7);
   sun.position.set(3, 5, 4);
   scene.add(sun);
