@@ -6,6 +6,8 @@
 // ============================================================
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone as cloneRigged } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { COMPAGNONS } from "./compagnons.js";
 
 const BASE = `${import.meta.env.BASE_URL}models/`;
 
@@ -23,7 +25,8 @@ export const FETCH = {
   chien: ["baton", "ballon-pagne", "mandarine", "poulet"],
 };
 
-export const animalPath = species => `${species}.glb`;
+// look : un compagnon de js/compagnons.js ; sans lui, l'animal d'origine du lieu
+export const animalPath = (species, look) => COMPAGNONS[look] ? `compagnons/${look}.glb` : `${species}.glb`;
 export const toyPath = (species, toy) => `jouets/${species}-${toy}.glb`;
 export const decoPath = id => `deco/${id}.glb`;
 
@@ -40,7 +43,10 @@ function load(path) {
 
 // Les volumes fixes des lieux ont déjà leur position et leur échelle dans Blender.
 export async function cloneModel(path) {
-  const model = (await load(path)).clone(true);
+  const source = await load(path);
+  let rigged = false;
+  source.traverse(o => { rigged ||= Boolean(o.isSkinnedMesh); });
+  const model = rigged ? cloneRigged(source) : source.clone(true); // chaque clone garde ses propres os
   model.traverse(o => { o.userData.shared = true; });
   return model;
 }
@@ -54,10 +60,12 @@ export async function cloneModel(path) {
  */
 export async function placeModel(path, size) {
   const model = await cloneModel(path);
+  model.updateMatrixWorld(true); // les os sont à leur place avant de mesurer
   const box = new THREE.Box3().setFromObject(model);
   const dims = box.getSize(new THREE.Vector3());
   const scale = size.height ? size.height / dims.y : size.width / Math.max(dims.x, dims.z);
   model.scale.setScalar(scale);
+  model.updateMatrixWorld(true);
   box.setFromObject(model);
   const center = box.getCenter(new THREE.Vector3());
   model.position.set(-center.x, -box.min.y, -center.z);

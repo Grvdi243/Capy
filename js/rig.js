@@ -13,6 +13,7 @@
 //        p = { lie, sit, sleep, walk, phase, headYaw, headPitch, headRoll, breath, tail }
 // ============================================================
 import * as THREE from "three";
+import { squelette } from "./squelette.js";
 
 // Après le rendu, les matrices incluent le panoramique, le zoom et la croissance.
 // Tester le volume local de placeModel évite de reparcourir le maillage animé.
@@ -84,7 +85,9 @@ function bone(parent, x, y, z) {
  * @param {THREE.Object3D} group  modèle posé par placeModel (clone ; géométrie et matériau partagés)
  * @param {string} species
  */
-export function rigAnimal(group, species) {
+export function rigAnimal(group, species, look) {
+  const compagnon = squelette(group, look);   // modèles déjà articulés dans Blender
+  if (compagnon) return compagnon;
   const a = ANATOMY[species];
   let mesh = null;
   group.traverse(o => { if (!mesh && o.isMesh) mesh = o; });

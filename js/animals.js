@@ -41,6 +41,7 @@ import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
+import { COMPAGNONS, tailleDe } from "./compagnons.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
 import { createFootprints } from "./empreintes.js";
 import { createBazar } from "./bazar.js";
@@ -67,7 +68,7 @@ const CARRY_SCALE = 0.7;     // un jouet rapporté est un peu réduit dans la gu
 
 // Le bout du museau au repos (repère du modèle) : le point le plus en avant, parmi ceux du haut du
 // corps (la tête), et sa hauteur. C'est là qu'il tient un jouet.
-function snoutOf(model) {
+function snoutOf(model, tall) {
   model.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
   const v = new THREE.Vector3();
@@ -78,7 +79,7 @@ function snoutOf(model) {
     const pos = o.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(m);
-      if (v.y > ANIMAL_HEIGHT * 0.3 && (!best || v.z > best.z)) best = { y: v.y, z: v.z };
+      if (v.y > tall * 0.3 && (!best || v.z > best.z)) best = { y: v.y, z: v.z };
     }
   });
   return best;
@@ -110,7 +111,7 @@ const MEMORY_FRESH = 5 * 60;
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
  * memory : clé de sa mémoire (MEMORY) : il reprend ce qu'il faisait dans le cadre précédent.
  */
-export function createAnimal(container, { species = "capybara", onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
+export function createAnimal(container, { species = "capybara", look = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -167,6 +168,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let ready = false;     // attendre les obstacles avant de planifier une excursion
   let rig = null;        // squelette de l'animal (js/rig.js)
   let footprints = null;
+  let tall = ANIMAL_HEIGHT; // sa hauteur adulte (un phoque est bien plus bas qu'un chat)
   let petModel = null;   // le modèle articulé (son échelle sert à relever l'animal : rig.lift)
   const mouth = new THREE.Vector3(); // position du museau dans le repère de la tête
   let habitat = null;    // lieu de vie affiché
@@ -174,12 +176,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   let decor = [];        // { id, obj, box, use } : la déco posée
   let loadId = 0, toyLoadId = 0, decorLoadId = 0;
 
-  async function setSpecies(name) {
+  async function setSpecies(name, wanted = look) {
     const id = ++loadId;
     ready = false;
     const sp = TOYS[name] ? name : "capybara";
-    const animal = await placeModel(animalPath(sp), { height: ANIMAL_HEIGHT });
-    const animalRig = rigAnimal(animal, sp);
+    const height = tailleDe(wanted) ?? ANIMAL_HEIGHT;
+    const animal = await placeModel(animalPath(sp, wanted), { height });
+    const animalRig = rigAnimal(animal, sp, wanted);
     if (id !== loadId) return; // une autre espèce a été demandée entre-temps
     clearBazar();
     pile = null;               // libérée avec le reste de la pièce
@@ -199,8 +202,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pet.add(animal);
     rig = animalRig;
     petModel = animal;
-    footprints = sp === "capybara" && !calm ? createFootprints(world, floorY, animal.userData.box, backLimit(sp)) : null;
-    const tip = snoutOf(animal);
+    look = wanted;
+    tall = height;
+    // un phoque ou une tortue ne laisse pas de traces de pattes
+    footprints = sp === "capybara" && !calm && (!COMPAGNONS[wanted] || COMPAGNONS[wanted].corps === "oiseau") ? createFootprints(world, floorY, animal.userData.box, backLimit(sp)) : null;
+    const tip = snoutOf(animal, tall);
     mouth.set(0, tip?.y ?? .5, tip?.z ?? .9);
     if (rig) rig.head.worldToLocal(animal.localToWorld(mouth));
     pet.position.set(0, floorY, PET_Z);
@@ -1490,7 +1496,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         const angle = shortestAngle(heading, Math.atan2(dx, dz));
         if (Math.abs(angle) < 1.75) {
           yaw = clamp(angle, -.64, .64);
-          const eyeY = pet.position.y + ANIMAL_HEIGHT * shownGrowth * .77;
+          const eyeY = pet.position.y + tall * shownGrowth * .77;
           pitch = clamp(Math.atan2(eyeY - interest.y, Math.hypot(dx, dz)), -.4, .34);
         }
       }
@@ -1532,18 +1538,19 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       headRoll = lerp(headRoll, calm ? 0 : inclination, 1 - Math.exp(-dt * 6));
       const nod = calm ? 0 : walking * Math.sin(2 * gait - .7) * (dog ? .06 : .032);
       rig?.pose({ lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait,
-        headYaw, headPitch: headPitch + nod - breath, headRoll, breath, tail: wag });
+        headYaw, headPitch: headPitch + nod - breath, headRoll, breath, tail: wag, joie: petting || cuddled ? 1 : 0, triste: sad ? 1 : 0 });
       const roll = act.kind === "playdead" ? (t - act.start > 0.35 ? ROLL : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 :
         act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 || calm ? 0 : walking * Math.sin(gait) * (cat ? .018 : .04);
       pet.rotation.z = lerp(pet.rotation.z, roll, petting || moving || ["hiss", "shake", "shiver"].includes(act.kind) ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
       // Accroché au rideau : debout contre lui, le nez en l'air ; il se redresse pendant le saut
-      const tilt = act.kind === "cling" ? -1.2 : act.kind === "drop" ? -1.2 * (1 - dropK) : 0;
+      const upright = COMPAGNONS[look]?.corps === "debout" ? -.12 : -1.2; // le lapin est déjà debout
+      const tilt = act.kind === "cling" ? upright : act.kind === "drop" ? upright * (1 - dropK) : 0;
       pet.rotation.x = lerp(pet.rotation.x, tilt, act.kind === "cling" || act.kind === "drop" ? 1 : 0.2);
 
       // ----- Hauteur : sol sous les pattes, démarche, sauts -----
       if (lift !== null) { // accroché ou en l'air : l'ombre reste au sol, petite
         pet.position.y = lift;
-        emotes.tick(t, pet.position.x, lift + ANIMAL_HEIGHT * shownGrowth * 1.05, pet.position.z + 0.3);
+        emotes.tick(t, pet.position.x, lift + tall * shownGrowth * 1.05, pet.position.z + 0.3);
         shadow.position.set(pet.position.x, floorY + 0.02, act.kind === "leap" || !perch ? pet.position.z : perch.spot.z - 0.6);
         shadow.scale.setScalar(shownGrowth * 0.6);
       } else {
@@ -1558,7 +1565,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         // relevé de ce que la pose (pattes repliées, sur le flanc) ferait passer sous le sol
         const raise = rig && petModel ? rig.lift({ lie: lying, sit: sitting, sleep: sleeping }, pet.rotation.z) * pet.scale.y * petModel.scale.y : 0;
         pet.position.y = groundY + y + raise;
-        if (!panic) emotes.tick(t, pet.position.x, groundY + y + ANIMAL_HEIGHT * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
+        if (!panic) emotes.tick(t, pet.position.x, groundY + y + tall * shownGrowth * (1 - 0.3 * Math.max(lying, sleeping) - 0.1 * sitting), pet.position.z);
         shadow.position.set(pet.position.x, groundY + 0.02, pet.position.z);
         shadow.scale.setScalar(shownGrowth * (1 + 0.15 * lying) * (1 - y * 0.8));
       }
@@ -1692,8 +1699,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (lamp) glow.position.copy(lamp.obj.position).add(tmpV.set(0, .48, .34));
     if (panic) {
       if (bazar.center > 0) glow.visible = false;
-      bazar.tick(dt, { pet, shadow, decor, floorY, rig, mouth, camera, night, height: ANIMAL_HEIGHT * shownGrowth });
-      emotes.tick(t, pet.position.x, pet.position.y + ANIMAL_HEIGHT * shownGrowth, pet.position.z);
+      bazar.tick(dt, { pet, shadow, decor, floorY, rig, mouth, camera, night, height: tall * shownGrowth });
+      emotes.tick(t, pet.position.x, pet.position.y + tall * shownGrowth, pet.position.z);
     } else bazar?.hide();
     renderer.render(scene, camera);
     // Les matrices du dernier rendu restent disponibles pour le toucher.

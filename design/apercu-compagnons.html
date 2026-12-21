@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Chaque compagnon dans chaque attitude (js/squelette.js). ?m=chat-blanc,caneton ; ?portrait=chat-blanc : vignette seule, fond transparent -->
+<html lang="fr"><head><meta charset="UTF-8" /><title>Attitudes</title>
+<style>body{margin:0;background:#e9dfca;font:600 13px sans-serif}body.p{background:none}canvas{display:block}</style></head><body>
+<script type="module">
+  import * as THREE from 'three'
+  import { COMPAGNONS } from '../js/compagnons.js'
+  import { animalPath, placeModel } from '../js/models3d.js'
+  import { rigAnimal } from '../js/rig.js'
+  const q = new URLSearchParams(location.search), portrait = q.get('portrait')
+  const looks = portrait ? [portrait] : (q.get('m')?.split(',') ?? Object.keys(COMPAGNONS))
+  const poses = portrait ? [['', { headPitch: -.03 }, .42]] : [['repos', {}, .6], ['profil', {}, 1.57], ['marche 1', { walk: 1, phase: .9 }, 1.2], ['marche 2', { walk: 1, phase: 3.2 }, 1.2],
+    ['assis', { sit: 1 }, .7], ['couché', { lie: 1 }, .7], ['dort', { lie: 1, sleep: 1 }, .7], ['mange', { headPitch: .62 }, 1.1], ['saute', { walk: 1.18, phase: 5, tail: .3 }, .9], ['caresse', { joie: 1 }, .5], ['triste', { triste: 1, headPitch: .15 }, .4]]
+  const W = portrait ? 384 : 190, Hh = portrait ? 384 : 175
+  if (portrait) document.body.className = 'p'
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  r.setPixelRatio(portrait ? 2 : 1); r.setSize(W * poses.length, Hh * looks.length); document.body.append(r.domElement)
+  r.setScissorTest(true)
+  const scenes = []
+  await Promise.all(looks.map(async (look, y) => { for (const [x, [, p, cap]] of poses.entries()) {
+    const c = COMPAGNONS[look], s = new THREE.Scene()
+    s.add(new THREE.HemisphereLight(0xfffaeb, 0xe7b391, 1.7)); const l = new THREE.DirectionalLight(0xfff4df, 1.9); l.position.set(-3, 5, 5); s.add(l)
+    const m = await placeModel(animalPath(c.species, look), { height: c.tall }); const rig = rigAnimal(m, c.species, look); m.rotation.y = cap; s.add(m)
+    if (!portrait) { const sol = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshLambertMaterial({ color: 0xc9a36c })); sol.rotation.x = -Math.PI / 2; s.add(sol) }
+    const cam = new THREE.PerspectiveCamera(24, W / Hh, .1, 50), b = m.userData.box, g = portrait ? Math.max(b.max.y, (b.max.z - b.min.z) * .86, (b.max.x - b.min.x) * .98) : 2.1
+    cam.position.set(0, g * (portrait ? .62 : .75), g * (portrait ? 2.62 : 2.75)); cam.lookAt(0, portrait ? b.max.y * .49 : .72, 0)
+    scenes.push({ s, cam, rig, p, x, y })
+  } }))
+  let n = 0
+  r.setAnimationLoop(() => {
+    for (const { s, cam, rig, p, x, y } of scenes) {
+      rig.pose(p); r.setViewport(x * W, (looks.length - 1 - y) * Hh, W, Hh); r.setScissor(x * W, (looks.length - 1 - y) * Hh, W, Hh); r.render(s, cam)
+    }
+    if (++n > 45) document.title = 'Prêt'
+  })
+</script></body></html>
