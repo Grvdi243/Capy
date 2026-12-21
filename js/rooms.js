@@ -642,7 +642,9 @@ function landscape(g, sp) {
     volume(g, "paysages/"+(wood ? "chien" : sp), foliage),
   ];
   if (wood) {
-    loads.push(volume(g, "paysages/chat", solid), volume(extension, "paysages/charpente", solid));
+    const walls = relief(sp, true); // murs et lambris prennent les couleurs choisies (AMBIANCES_SALON)
+    own.push(walls);
+    loads.push(volume(g, "paysages/chat", walls), volume(extension, "paysages/charpente", walls));
   }
   let guide;
   g.userData.cutaway = open => {

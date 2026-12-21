@@ -59,7 +59,11 @@
     import { FETCH } from '../js/models3d.js'
     import { COMPAGNONS, FAMILLES } from '../js/compagnons.js'
     import { CATALOG } from '../js/catalog.js'
+    import { AMBIANCES_SALON, choisirSalon } from '../js/matieres.js'
+    let salon = 'naturel'
+    const teindre = id => { salon = id; choisirSalon(id) }
     const $ = s => document.querySelector(s), q = new URLSearchParams(location.search)
+    if (AMBIANCES_SALON[q.get('salon')]) teindre(q.get('salon'))
     const LIEUX = { chat: 'au salon', chien: 'dans la prairie', capybara: 'à la lagune' }
     const vignette = look => { const i = new Image(); i.src = `${import.meta.env.BASE_URL}models/compagnons/${look}.webp`; i.alt = ''; return i }
     const carte = (look, titre, sous) => {
@@ -103,6 +107,9 @@
       bouton('Se promener', () => { farce(0); const i = scene.inspect(); i.away || i.trip ? scene.call() : scene.walkAway() })
       bouton('Dormir', () => { farce(0); scene.nap() })
       for (const n of [1, 2, 3]) farces.push(bouton(`Farce ${n}`, b => farce(b.getAttribute('aria-pressed') === 'true' ? 0 : n), false))
+      if (espece === 'chat') {
+        const choix = Object.entries(AMBIANCES_SALON).map(([id, a]) => [id, bouton(a.fr, () => { teindre(id); choix.forEach(([k, b]) => b.setAttribute('aria-pressed', k === id)) }, id === salon)])
+      }
       bouton('Nuit', () => { nuit = !nuit; vivre(look) }, nuit)
     }
     $('#changer').onclick = () => { scene?.dispose(); scene = window.scene = null; document.body.className = '' }

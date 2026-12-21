@@ -74,8 +74,8 @@ def drape(x, sign):
             if i and j:
                 k = len(vertices)-1
                 faces.append((k-cols-2, k-cols-1, k, k-1))
-    mesh(vertices, faces, "ee8f78")
-    box(x+sign*1.30,-6.41,1.88,.3,.19,.085,"c96752")
+    mesh(vertices, faces, "d29a45")
+    box(x+sign*1.30,-6.41,1.88,.3,.19,.085,"a8722c")
 
 
 def lounge():
@@ -107,7 +107,7 @@ def vie_du_salon():
     """Couleurs et vie le long du mur : tableaux, fleurs aux fenêtres, guirlande de petites lampes."""
     for x, z, w, h, fond, formes in (
             (-.5,2.95,.46,.62,"f3e3cf",(("e2694f",.15,.06),("f2b53c",.08,-.13))),
-            (.5,2.72,.46,.52,"2f5d62",(("f2c26b",.13,.05),("ee8f78",.07,-.12))),
+            (.5,2.72,.46,.52,"2f5d62",(("f2c26b",.13,.05),("8fc0bc",.07,-.12))),
             (.5,3.36,.34,.34,"f3e3cf",(("5d9697",.10,0),))):
         matiere(BOIS)
         box(x,-6.67,z,w,.06,h,"a56c40")
@@ -118,8 +118,8 @@ def vie_du_salon():
                 rr = radius*(1-.32*k)
                 panel([(x+rr*cos(i*tau/20),z+dz+rr*sin(i*tau/20)) for i in range(20)],-6.626+.004*k,.004,tone)
     for i, x in enumerate((-6.31,-2.12,2.12,6.31)):
-        pot_fleuri(x-.55,-6.53,1.3,1.05,("e9a13b","d9634a","f1e6d8","3f7274")[i],("ff8f7a","ffd9cf"),i)
-        pot_fleuri(x+.5,-6.53,1.3,.85,("f1e6d8","e9a13b","d9634a","e9a13b")[i],("fff6ea","ffc65c"),i+3)
+        pot_fleuri(x-.55,-6.53,1.3,1.05,("e9a13b","d9634a","f1e6d8","3f7274")[i],("ffa63d","fff3dc"),i)
+        pot_fleuri(x+.5,-6.53,1.3,.85,("f1e6d8","e9a13b","d9634a","e9a13b")[i],("fff6ea","6fa8dc"),i+3)
     for span in range(-2,2):
         previous = None
         for k in range(13):
@@ -132,7 +132,7 @@ def vie_du_salon():
             previous = (x,z)
             if k%2:
                 matiere(LUEUR)
-                oval(x,-6.24,z-.07,.043,.043,.058,("ffd98a","ffb08f","fff0c4")[k//2%3],10)
+                oval(x,-6.24,z-.07,.043,.043,.058,("ffd98a","ffc46b","fff0c4")[k//2%3],10)
 
 
 def plante():

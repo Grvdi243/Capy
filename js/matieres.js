@@ -124,19 +124,38 @@ export function eau(map, sp) {
   return matiere(sp, .8, { map, color: 0x8fe6e2, roughness: .09, normalMap: waves, normalScale: new THREE.Vector2(.5, .5) });
 }
 
+// ---------- Les ambiances du salon : rideaux, murs, lambris ----------
+// Les couleurs de « naturel » sont celles cuites dans les modèles ; les autres les remplacent en gardant plis et pénombre.
+export const AMBIANCES_SALON = {
+  naturel: { fr: "Naturel", es: "Natural", rideaux: "#d29a45", murs: "#94c5c0", lambris: "#5d9697" },
+  nuit:    { fr: "Bleu nuit", es: "Azul noche", rideaux: "#34507c", murs: "#b9c3c9", lambris: "#6d7f8f" },
+  foret:   { fr: "Forêt", es: "Bosque", rideaux: "#3f7352", murs: "#d3c9ae", lambris: "#8d7a5c" },
+  corail:  { fr: "Corail", es: "Coral", rideaux: "#ee8f78", murs: "#94c5c0", lambris: "#5d9697" },
+  lilas:   { fr: "Lilas", es: "Lila", rideaux: "#e2a6c4", murs: "#cfc4e6", lambris: "#a394c4" },
+};
+const teintes = { rideaux: { value: new THREE.Color(1, 1, 1) }, murs: { value: new THREE.Color(1, 1, 1) }, lambris: { value: new THREE.Color(1, 1, 1) } };
+export function choisirSalon(id) {
+  const base = AMBIANCES_SALON.naturel, choix = AMBIANCES_SALON[id] ?? base;
+  for (const k of Object.keys(teintes)) {
+    const a = new THREE.Color(choix[k]), b = new THREE.Color(base[k]);
+    teintes[k].value.setRGB(a.r/b.r, a.g/b.g, a.b/b.b, THREE.LinearSRGBColorSpace);
+  }
+}
+
 /** La matière des volumes Blender : chaque objet a son grain, son relief et sa brillance selon l'alpha de ses sommets. */
-export function relief(sp) {
+export function relief(sp, mur = false) {
   const m = matiere(sp, .5, { vertexColors: true, side: THREE.DoubleSide });
-  m.customProgramCacheKey = () => "relief";
+  m.customProgramCacheKey = () => "relief:"+mur;
   m.onBeforeCompile = shader => {
     shader.uniforms.details = { value: details() };
+    Object.assign(shader.uniforms, teintes);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 lieu; varying vec3 face;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nlieu = position; face = normal;");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
         varying vec3 lieu; varying vec3 face;
-        uniform sampler2D details;
+        uniform sampler2D details; uniform vec3 rideaux, murs, lambris;
         vec2 grainUv; vec3 grain; float force;
         float hauteur(vec2 uv) { return dot(texture2D(details, uv).rgb, grain); }
         vec3 creuser(vec3 pos, vec3 n, float dir) {
@@ -159,7 +178,9 @@ export function relief(sp) {
         else if (sorte < .5) { grain = vec3(0., 1., 0.); force = .5; poli = .86; teinte = .3; grainUv *= 2.6; }
         else if (sorte < .9) { if (sorte < .7) grainUv = grainUv.yx; grain = vec3(1., 0., 0.); force = .8; poli = .4; teinte = 1.; grainUv *= .42; }
         else grainUv *= .75;
-        diffuseColor.rgb *= .8 * vColor.rgb * mix(1., hauteur(grainUv) + (sorte > .9 ? .4 : sorte > .5 ? 0. : .3), teinte);`)
+        vec3 peinture = sorte > .3 && sorte < .5 ? rideaux : vec3(1.);
+        ${mur ? "if (sorte > .9) peinture = murs; else if (sorte < .3) peinture = lambris;" : ""}
+        diffuseColor.rgb *= .8 * peinture * vColor.rgb * mix(1., hauteur(grainUv) + (sorte > .9 ? .4 : sorte > .5 ? 0. : .3), teinte);`)
       .replace("#include <emissivemap_fragment>", "if (vColor.a < .1) totalEmissiveRadiance += vColor.rgb * .75;")
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = poli;")
       .replace("#include <normal_fragment_maps>", "normal = creuser(-vViewPosition, normal, faceDirection);");
