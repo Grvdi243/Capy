@@ -73,7 +73,7 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - Un événement visible : « Glady a offert une écharpe au chat de Christina 🎁 ».
 
 ## 2. 👒 Accessoires 3D
-- ✅ **Fait en local (22/12/2026), à mettre en ligne** : la garde-robe, 200 objets 3D (20 par compagnon), cabine d'essayage dans la boutique (plusieurs objets à la fois), prix progressifs et raretés, Mettre / Enlever, Sortir / Ranger, tenue visible sur l'accueil, dans Espionner, au duel et dans la moquerie. Ordre : migration 033, app, migration 034. Reste : essai sur iPhone (fluidité avec une tenue complète).
+- ✅ **En ligne (22/12/2026)** : la garde-robe, 200 objets 3D (20 par compagnon), cabine d'essayage dans la boutique (plusieurs objets à la fois), prix progressifs et raretés, Mettre / Enlever, Sortir / Ranger, tenue visible sur l'accueil, dans Espionner, au duel et dans la moquerie. Migrations 033 et 034 appliquées. Reste : essai sur iPhone (fluidité avec une tenue complète).
 - Des accessoires simples faits de formes Three.js : chapeau, écharpe, nœud, lunettes.
 - Posés sur des points d'ancrage tête/cou définis pour chaque espèce.
 - Des variantes de couleur pour multiplier le catalogue à moindre coût.
