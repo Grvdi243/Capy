@@ -8,25 +8,13 @@
 export const FOOD = "croquettes";
 
 const toy = (species, name, fr, es) => [`${species}-${name}`, { kind: "toy", species, toy: name, fr, es }];
-// Déco : size = { height } ou { width } en unités 3D (l'animal adulte mesure 1,7) ; spot = sa place dans
-// la pièce (DECOR_SPOTS) ; use = ce que l'animal en fait (bed : il y dort, bowl : il y mange,
+// Déco : size = { height } ou { width } en unités 3D (l'animal adulte mesure 1,7) ; spot = sa place
+// dans la pièce tant qu'on ne l'a pas choisie [x, z, rotation] : aucun meuble dans un autre, le milieu,
+// l'abri et les portes dégagés (tests/places.test.mjs, avec les vraies tailles) ; use = ce que l'animal en fait (bed : il y dort, bowl : il y mange,
 // house : une maison ouverte devant, il y entre et y dort ; tree : il saute sur un plateau pour y dormir ;
 // floor : un décor plat, on peut marcher et poser des meubles dessus)
 const decor = (species, name, fr, es, size, spot, use = null) =>
   [`${species}-${name}`, { kind: "decor", species, fr, es, size, spot, use }];
-
-// Places de la déco dans la pièce (x, z, rotation) : le long du fond et sur les côtés,
-// loin des jouets (TOY_SPOTS de js/animals.js) et de la zone où l'animal se tient
-export const DECOR_SPOTS = [
-  [-3.8, -4.3, 0.25], [-1.3, -4.5, 0.08], [1.3, -4.5, -0.08], [3.8, -4.3, -0.25],
-  [-4.8, -1.5, 0.9], [4.8, -1.5, -0.9],
-  [-2.4, -2.6, 0.2], [2.9, -2.8, -0.2], // gamelles (6) et petite déco (7) : en vue, derrière l'animal
-  [0, 0.29, 0],                         // 8 : tapis du salon
-  [0, -6, 0],                           // 9 : bibliothèque ou arche au fond, entre les couchages
-  [-4.56, 0.52, 0.15], [4.28, 1.17, -0.13], // 10 et 11 : petits objets sur les côtés
-  [-6.36, 1.16, 0],                     // 12 : pommier au bord du jardin
-  [-4.48, 1.08, 0], [4.24, 2.1, 0], [-3.95, 2.73, -0.1], // 13 à 15 : ponton, nénuphars et bouée
-];
 
 export const CATALOG = Object.fromEntries([
   [FOOD, { kind: "food", species: null, fr: "Croquettes", es: "Croquetas" }],
@@ -42,40 +30,40 @@ export const CATALOG = Object.fromEntries([
   toy("chien", "mandarine", "Mandarine", "Mandarina"),
   toy("chien", "ballon-pagne", "Ballon en pagne", "Pelota de tela africana"),
   toy("chien", "poulet", "Poulet en peluche", "Pollo de peluche"),
-  decor("chat", "gamelles-pagne", "Gamelles en pagne", "Platos de tela africana", { width: 1.3 }, 6, "bowl"),
-  decor("chat", "plante-grasse", "Plante grasse", "Suculenta", { height: 1.4 }, 7),
-  decor("chat", "panier-pagne", "Panier oreilles de chat", "Cama con orejas de gato", { width: 2 }, 1, "bed"),
-  decor("chat", "gamelles-plateau", "Gamelles sur plateau", "Platos en bandeja", { width: 1.4 }, 4, "bowl"),
-  decor("chat", "grande-plante", "Grande plante", "Planta grande", { height: 2.4 }, 5),
-  decor("chat", "panier-osier", "Panier en osier", "Cama de mimbre", { width: 2.1 }, 2, "bed"),
-  decor("chat", "arbre-a-chat", "Arbre à chat", "Rascador", { height: 3.2 }, 0, "tree"),
-  decor("chat", "arbre-maison", "Arbre à chat avec maison", "Rascador con casita", { height: 3.4 }, 3, "tree"),
-  decor("chat", "pot-fleuri", "Pot fleuri", "Maceta con flores", { width: 0.92 }, 11),
-  decor("chat", "tapis-tisse", "Tapis tissé", "Alfombra tejida", { width: 4.26 }, 8, "floor"),
-  decor("chat", "lampe", "Lampe champignon", "Lámpara de hongo", { width: 0.64 }, 10),
-  decor("chat", "bibliotheque", "Bibliothèque", "Estantería de libros", { width: 2.17 }, 9),
-  decor("chien", "gamelles", "Gamelles", "Platos", { width: 1.4 }, 6, "bowl"),
-  decor("chien", "hibiscus", "Pot d'hibiscus", "Maceta de hibiscos", { height: 1.8 }, 7),
-  decor("chien", "coussin-pagne", "Coussin en pagne", "Cojín de tela africana", { width: 2.2 }, 1, "bed"),
-  decor("chien", "gamelles-bois", "Gamelles sur support", "Platos con soporte", { width: 1.5 }, 4, "bowl"),
-  decor("chien", "tournesols", "Jardinière de tournesols", "Jardinera de girasoles", { width: 2 }, 5),
-  decor("chien", "lit-toile", "Lit en toile", "Cama de lona", { width: 2.3 }, 2, "bed"),
-  decor("chien", "niche-rouge", "Niche au toit rouge", "Casita de techo rojo", { height: 3.45 }, 0, "house"),
-  decor("chien", "niche-bois", "Niche en bois", "Casita de madera", { height: 3.45 }, 3, "house"),
-  decor("chien", "boite-lettres", "Boîte aux lettres", "Buzón", { width: 0.9 }, 11),
-  decor("chien", "arche-fleurie", "Arche fleurie", "Arco de flores", { width: 2.6 }, 9),
-  decor("chien", "pommier", "Pommier", "Manzano", { width: 2.7 }, 12),
-  decor("capybara", "mangeoire", "Mangeoire", "Comedero", { width: 2 }, 6, "bowl"),
-  decor("capybara", "panier-fruits", "Panier de fruits", "Canasta de frutas", { width: 1.6 }, 7, "bowl"),
-  decor("capybara", "parasol", "Parasol en pagne", "Sombrilla de tela africana", { height: 3.6 }, 5),
-  decor("capybara", "bain-yuzu", "Bain chaud au yuzu", "Baño caliente con yuzu", { width: 2.3 }, 1, "bed"),
-  decor("capybara", "hamac", "Hamac", "Hamaca", { width: 2.5 }, 4, "bed"),
-  decor("capybara", "hutte-paille", "Hutte en paille", "Choza de paja", { height: 3.7 }, 0, "house"),
-  decor("capybara", "bassin-pierres", "Bassin de pierres", "Estanque de piedras", { width: 2.4 }, 2),
-  decor("capybara", "hutte-bambou", "Hutte en bambou", "Choza de bambú", { height: 3.9 }, 3, "house"),
-  decor("capybara", "bouee", "Bouée rayée", "Salvavidas de rayas", { width: 0.72 }, 15),
-  decor("capybara", "nenuphars", "Nénuphars", "Nenúfares", { width: 1.35 }, 14, "floor"),
-  decor("capybara", "ponton", "Ponton en bois", "Muelle de madera", { width: 1.95 }, 13, "bed"),
+  decor("chat", "gamelles-pagne", "Gamelles en pagne", "Platos de tela africana", { width: 1.3 }, [-2.4, -2.2, 0.2], "bowl"),
+  decor("chat", "plante-grasse", "Plante grasse", "Suculenta", { height: 1.4 }, [3, -1.7, -0.2]),
+  decor("chat", "panier-pagne", "Panier oreilles de chat", "Cama con orejas de gato", { width: 2 }, [-1.9, -4.6, 0.08], "bed"),
+  decor("chat", "gamelles-plateau", "Gamelles sur plateau", "Platos en bandeja", { width: 1.4 }, [-4.8, -1.5, 0.9], "bowl"),
+  decor("chat", "grande-plante", "Grande plante", "Planta grande", { height: 2.4 }, [5.4, -0.7, -0.9]),
+  decor("chat", "panier-osier", "Panier en osier", "Cama de mimbre", { width: 2.1 }, [1.6, -3.6, -0.08], "bed"),
+  decor("chat", "arbre-a-chat", "Arbre à chat", "Rascador", { height: 3.2 }, [-4.7, -4.3, 0.25], "tree"),
+  decor("chat", "arbre-maison", "Arbre à chat avec maison", "Rascador con casita", { height: 3.4 }, [4.6, -4.3, -0.25], "tree"),
+  decor("chat", "pot-fleuri", "Pot fleuri", "Maceta con flores", { width: 0.92 }, [4.28, 1.6, -0.13]),
+  decor("chat", "tapis-tisse", "Tapis tissé", "Alfombra tejida", { width: 4.26 }, [0, 0.29, 0], "floor"),
+  decor("chat", "lampe", "Lampe champignon", "Lámpara de hongo", { width: 0.64 }, [-4.56, 0.52, 0.15]),
+  decor("chat", "bibliotheque", "Bibliothèque", "Estantería de libros", { width: 2.17 }, [-0.75, -6, 0]),
+  decor("chien", "gamelles", "Gamelles", "Platos", { width: 1.4 }, [-2.1, -2.1, 0.2], "bowl"),
+  decor("chien", "hibiscus", "Pot d'hibiscus", "Maceta de hibiscos", { height: 1.8 }, [2.4, -2.2, -0.2]),
+  decor("chien", "coussin-pagne", "Coussin en pagne", "Cojín de tela africana", { width: 2.2 }, [-1.9, -4.3, 0.08], "bed"),
+  decor("chien", "gamelles-bois", "Gamelles sur support", "Platos con soporte", { width: 1.5 }, [-5.9, -0.4, 0.9], "bowl"),
+  decor("chien", "tournesols", "Jardinière de tournesols", "Jardinera de girasoles", { width: 2 }, [6.2, 0.5, -0.9]),
+  decor("chien", "lit-toile", "Lit en toile", "Cama de lona", { width: 2.3 }, [1.6, -4.3, -0.08], "bed"),
+  decor("chien", "niche-rouge", "Niche au toit rouge", "Casita de techo rojo", { height: 3.45 }, [-5.1, -4.5, 0.25], "house"),
+  decor("chien", "niche-bois", "Niche en bois", "Casita de madera", { height: 3.45 }, [5.1, -4.4, -0.25], "house"),
+  decor("chien", "boite-lettres", "Boîte aux lettres", "Buzón", { width: 0.9 }, [4.28, 1.6, -0.13]),
+  decor("chien", "arche-fleurie", "Arche fleurie", "Arco de flores", { width: 2.6 }, [0, -6, 0]),
+  decor("chien", "pommier", "Pommier", "Manzano", { width: 2.7 }, [-6.36, 1.9, 0]),
+  decor("capybara", "mangeoire", "Mangeoire", "Comedero", { width: 2 }, [-2.05, -2.1, 0.2], "bowl"),
+  decor("capybara", "panier-fruits", "Panier de fruits", "Canasta de frutas", { width: 1.6 }, [0.1, -2.6, -0.2], "bowl"),
+  decor("capybara", "parasol", "Parasol en pagne", "Sombrilla de tela africana", { height: 3.6 }, [5.1, 1.6, -0.9]),
+  decor("capybara", "bain-yuzu", "Bain chaud au yuzu", "Baño caliente con yuzu", { width: 2.3 }, [-1.7, -4.75, 0.08], "bed"),
+  decor("capybara", "hamac", "Hamac", "Hamaca", { width: 2.5 }, [-7, 0.9, 0.9], "bed"),
+  decor("capybara", "hutte-paille", "Hutte en paille", "Choza de paja", { height: 3.7 }, [-5.6, -3.55, 0.35], "house"),
+  decor("capybara", "bassin-pierres", "Bassin de pierres", "Estanque de piedras", { width: 2.4 }, [1.6, -4.8, -0.08]),
+  decor("capybara", "hutte-bambou", "Hutte en bambou", "Choza de bambú", { height: 3.9 }, [5.9, -3.7, -0.35], "house"),
+  decor("capybara", "bouee", "Bouée rayée", "Salvavidas de rayas", { width: 0.72 }, [-3.2, 3.3, -0.1]),
+  decor("capybara", "nenuphars", "Nénuphars", "Nenúfares", { width: 1.35 }, [4.24, 2.1, 0], "floor"),
+  decor("capybara", "ponton", "Ponton en bois", "Muelle de madera", { width: 1.95 }, [-4.5, 2, 0], "bed"),
 ]);
 
 // La nourriture dépend de l'animal : le capybara ne mange pas de croquettes (même article côté serveur)

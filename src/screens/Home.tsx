@@ -41,7 +41,7 @@ function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
             <motion.div
               className={cx(s.fill, s[key], value < 35 && s.low)}
               initial={{ width: 0 }}
-              animate={{ width: `${Math.max(4, value)}%` }}
+              animate={{ width: `${Math.max(9, value)}%` }}
               transition={{ type: 'spring', stiffness: 110, damping: 18, delay: .15 }}
             />
           </div>

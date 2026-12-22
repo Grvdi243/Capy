@@ -46,6 +46,10 @@ Vérifier avec npm test et npm run build. Ne jamais modifier les comptes réels 
 
 Sur la berge, `js/empreintes.js` dessine les appuis arrière du capybara à chaque demi-cycle de marche. Les traces restent une seconde puis s’effacent en trois secondes. Elles sont absentes en vol, dans l’eau, sur un meuble et en mouvement réduit. Le mode Aménager les efface. Vérifier la promenade jusqu’à la rive, le rappel et le retour au calme avec `?visite=1&balade=1`.
 
+## Collisions
+
+`js/collisions.js` contient la géométrie pure, `js/animals.js` les mesures et l’application à chaque image. Les emprises viennent des modèles : ne pas coder de taille en dur. Après l’ajout ou le redimensionnement d’un meuble, lancer `node --test tests/places.test.mjs`. Toute nouvelle course de l’animal passe par `headFor`, toute nouvelle position imposée (saut, couchage) doit tenir compte de `inside`. Refaire la carte (`buildMap`) quand un jouet ou un meuble change de place, jamais à chaque image. Les bords du paysage arrêtent les jouets sans rebond.
+
 ## Farces (Bazar dans le code)
 
 Dans Espionner, le bouton « Farces » (« Bromas » en espagnol) utilise l’icône FaceGrinning. Conserver les identifiants internes et le paramètre d’aperçu `bazar`.
