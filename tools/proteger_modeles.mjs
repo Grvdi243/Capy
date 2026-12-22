@@ -2,7 +2,7 @@
 //   node tools/proteger_modeles.mjs            brouille public/models/compagnons/*.glb -> .modeles-proteges/*.bin (hors git)
 //                                              et note leurs noms dans js/modeles-fichiers.js
 //   node tools/proteger_modeles.mjs --envoyer  puis les envoie : la clé dans app_secrets, les fichiers dans l'espace privé
-//                                              « modeles » (migration 030 déjà appliquée ; CLI Supabase connectée)
+//                                              (--yes : ne lancer --envoyer qu'avec l'accord de Glady) « modeles » (migration 030 déjà appliquée ; CLI Supabase connectée)
 // La clé (MODELES_CLE) est créée une fois dans le .env, jamais dans git ni dans l'app. La perdre : en refaire une et tout renvoyer.
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -41,7 +41,7 @@ export const FICHIERS = ${JSON.stringify(noms, null, 2)};\n`);
 console.log(`${Object.keys(noms).length} modèles protégés dans ${SORTIE}/`);
 
 if (process.argv.includes("--envoyer")) {
-  const supabase = (...args) => execFileSync("npx", ["supabase", ...args, `--remote=${PROJET}`], { stdio: "inherit", shell: process.platform === "win32" });
+  const supabase = (...args) => execFileSync("npx", ["supabase", ...args, `--remote=${PROJET}`, "--yes"], { stdio: "inherit", shell: process.platform === "win32" });
   const sql = join(tmpdir(), `capy-cle-${process.pid}.sql`); // le temps de l'appel : la clé n'apparaît pas dans la ligne de commande
   try {
     writeFileSync(sql, `insert into public.app_secrets (id, value) values ('modeles', '${secret}') on conflict (id) do update set value = excluded.value;`);
