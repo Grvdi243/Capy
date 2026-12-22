@@ -106,7 +106,8 @@
 .love { background: repeating-linear-gradient(-45deg, var(--rose) 0 7px, #ea82a3 7px 14px); }
 .bellyIcon { color: #c98a10; }
 .loveIcon { color: var(--rose); }
-.low { animation: blink 1s ease-in-out infinite; }
+.low { animation: lowPulse 1s ease-in-out infinite; }
+@keyframes lowPulse { 50% { opacity: .7; } } /* reste lisible au plus pâle */
 @keyframes blink { 50% { opacity: .4; } }
 
 /* ---------- Titres de section ---------- */

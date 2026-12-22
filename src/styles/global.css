@@ -24,7 +24,7 @@
   --sky-bottom: #e6f5fa;
   /* Dérivées : recalculées d'elles-mêmes quand un thème change l'encre ou le papier */
   --on-accent: var(--paper);      /* texte posé sur un fond coloré (forest, tomato, rose) */
-  --contrast: var(--ink);         /* fond foncé à texte clair (tuile Espionner) */
+  --contrast: #2d4760;            /* fond foncé à texte clair (tuile Espionner) : bleu nuit, comme le ciel des scènes */
   --on-sun: var(--ink);           /* texte posé sur la moutarde : toujours foncé */
   --shadow-ink: var(--ink);       /* couleur des ombres décalées */
 
@@ -32,6 +32,7 @@
   --shadow: 3px 3px 0 var(--shadow-ink);
   --shadow-lg: 5px 5px 0 var(--shadow-ink);
   --lift: 4px 6px 0 var(--shadow-ink);
+  --shadow-scene: 0 3px 8px #1c2a2266;  /* ce qui est posé sur une scène 3D (PetStage) */
   --focus-ring: 0 0 0 4px var(--sun);
   --stripe: repeating-linear-gradient(115deg, var(--tomato) 0 12px, var(--card) 12px 19px, var(--forest) 19px 31px, var(--card) 31px 38px);
   --gleam: color-mix(in srgb, var(--card) 18%, transparent);
