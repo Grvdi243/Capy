@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relecture du lingala</title>
+<meta name="claude:search" content="Outil de relecture de leçons de lingala : on choisit une leçon, on écoute chaque mot et chaque phrase, puis on touche « C'est bon » ou on écrit la correction. Les réponses s'enregistrent toutes seules. Papier crème, vert forêt et moutarde, façon carnet. Aussi : correction de cours, validation de traductions.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:light dark;
+--paper:light-dark(#f4ecdc,#141d18);--card:light-dark(#fffaf0,#1f2b24);--ink:light-dark(#1c2a22,#f3ead8);--soft:light-dark(#4f5c54,#b9c2b8);
+--line:light-dark(#1c2a22,#7d8c80);--shade:light-dark(#1c2a22,#070b09);--forest:light-dark(#1f5a44,#8fd3b2);--on:light-dark(#f4ecdc,#10201a);
+--mint:light-dark(#d8eadf,#234236);--tomato:light-dark(#ab3422,#ff9a85);--pink:light-dark(#fbe0d8,#4a2620);--sun:#f2b53c;--dark:#1c2a22}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 'Atkinson Hyperlegible Next',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Young Serif',Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:99px;background:var(--card);font-weight:800}
+button:active{translate:1px 1px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+header{background:#1f5a44;color:#f4ecdc}
+.in{max-width:860px;margin:auto;padding-inline:max(16px,3vw)}
+header .in{padding-block:22px 26px;display:grid;gap:14px}
+.top{display:flex;align-items:center;gap:16px}
+.top svg{width:84px;flex:none;color:#f2b53c}
+h1{font-size:clamp(1.6rem,6vw,2.3rem)}
+.bar{height:12px;border-radius:99px;background:#123a2b;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#f2b53c;border-radius:99px;transition:width .3s}
+#sum{margin:0;font-weight:600}
+#nav{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+#nav button{padding:0;border-color:#123a2b;border-radius:14px;background:#2f6d55;color:#f4ecdc;min-height:52px;display:grid;place-content:center;justify-items:center;line-height:1.1;font-size:1.1rem}
+#nav small{font-size:.8rem;font-weight:600}
+#nav .done{background:#d8eadf;color:#1c2a22}
+#nav [aria-current]{background:#f2b53c;color:#1c2a22;box-shadow:3px 3px 0 #123a2b}
+main{padding-block:26px 120px;display:grid;gap:30px}
+#warn{margin:0;padding:12px 16px;border-radius:14px;background:var(--pink);font-weight:600}
+h2{font-size:clamp(1.6rem,6vw,2.1rem);color:var(--forest)}
+h3{font-size:1.25rem;margin-bottom:10px}
+h3+p{margin:-4px 0 12px;color:var(--soft)}
+section{display:grid}
+.it{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:14px 16px;margin-bottom:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;box-shadow:3px 3px 0 var(--shade)}
+.it p{margin:0}
+.t{font:1.3rem/1.2 'Young Serif',Georgia,serif;overflow-wrap:anywhere}
+.regle .t,.question .t,.choix .t,.libre .t{font:inherit;font-weight:600}
+.s{color:var(--soft)}
+.play{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.play button{min-height:44px;padding:4px 14px 4px 10px;font-size:.95rem;display:flex;gap:7px;align-items:center;background:transparent}
+.play button::before{content:"";border:solid transparent;border-width:6px 0 6px 10px;border-left-color:currentColor}
+.play .on{background:var(--sun);color:var(--dark)}
+.act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ok{background:var(--mint)}.ok .yes{background:var(--forest);color:var(--on)}
+.fix{background:var(--pink)}.fix .no{background:var(--tomato);color:light-dark(#fffaf0,#2a100b)}
+.mine{grid-column:1/-1;border-top:2px dashed var(--line);padding-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+form{grid-column:1/-1;display:grid;gap:12px;border-top:2px dashed var(--line);padding-top:14px}
+label{display:grid;gap:4px;font-weight:600}
+label.c{display:flex;gap:10px;align-items:center;min-height:44px}
+.c input{width:24px;height:24px;accent-color:#1f5a44;flex:none}
+input[type=text],textarea{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font-size:17px}
+textarea{min-height:84px;resize:vertical;field-sizing:content}
+.go{background:var(--forest);color:var(--on)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+#foot{position:fixed;inset:auto 0 0;background:var(--card);border-top:2px solid var(--line);padding:10px 0 max(10px,env(safe-area-inset-bottom,0px))}
+#foot .in{display:flex;gap:10px;justify-content:space-between}
+#next{background:var(--sun);color:var(--dark);border-color:var(--dark)}
+#msg{position:fixed;left:50%;bottom:84px;translate:-50%;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:14px;font-weight:600;width:max-content;max-width:90vw}
+#msg:empty{display:none}
+@media(max-width:600px){.it{grid-template-columns:1fr}.act{justify-content:stretch}.act button{flex:1}#foot button{flex:1;padding-inline:10px;font-size:.98rem}#nav{gap:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="top"><!--LOGO--><h1>Relecture du lingala</h1></div>
+  <p id="sum">Chargement des leçons…</p>
+  <div class="bar"><i id="fill"></i></div>
+  <nav id="nav" aria-label="Les leçons"></nav>
+</div></header>
+<main class="in">
+  <p id="warn" hidden></p>
+  <div><h2 id="title" tabindex="-1"></h2></div>
+  <div id="items" style="display:grid;gap:26px"></div>
+</main>
+<div id="foot"><div class="in"><button id="all" type="button"></button><button id="next" type="button">Leçon suivante</button></div></div>
+<div id="msg" role="status"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+const GROUPS = [["question", "Mes questions", "Là où j'ai le plus besoin de toi."], ["regle", "La règle", "Ce que l'app explique avant les exercices."], ["mot", "Les mots et les phrases", "Écoute les deux voix."], ["choix", "Les questions à choix", "Un mauvais choix ne doit jamais pouvoir être juste."], ["scene", "La scène", ""], ["libre", "Autre chose ?", ""]];
+let lessons = [], cur = null, db = null, ready = false;
+let avis = new Map(), bulk = new Map();   // réponses une par une ; « tout le reste est bon » par leçon
+const open = new Set();                    // corrections en cours d'écriture
+const rows = new Map(), shown = new Map(); // élément → sa carte, et l'état qu'elle affiche
+
+// Brouillons : sur cet appareil seulement, jusqu'à « Enregistrer »
+const draft = { get(id) { try { return JSON.parse(localStorage.getItem("d:" + id)); } catch { return null; } },
+  set(id, v) { try { v ? localStorage.setItem("d:" + id, JSON.stringify(v)) : localStorage.removeItem("d:" + id); } catch {} } };
+
+const answer = (l, it) => avis.get(it.id) ?? (bulk.get(l.id)?.ok?.includes(it.id) ? { etat: "ok" } : null);
+const asked = l => l.items.filter(i => i.kind !== "libre");
+const left = l => asked(l).filter(i => !answer(l, i));
+const easy = l => left(l).filter(i => !i.open); // une question ouverte attend une vraie réponse
+
+let timer;
+const say = text => { $("msg").textContent = text; clearTimeout(timer); timer = setTimeout(() => $("msg").textContent = "", 4000); };
+const warn = text => { $("warn").textContent = text; $("warn").hidden = !text; };
+
+// ---- Les voix : un fichier par leçon, chaque son en est un morceau ----
+const packs = new Map(), player = new Audio();
+let playing = null;
+function pack(id) {
+  if (!packs.has(id)) {
+    const p = { buf: null };
+    p.wait = fetch(`audio/${id}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => p.buf = b);
+    p.wait.catch(() => packs.delete(id));
+    packs.set(id, p);
+  }
+  return packs.get(id);
+}
+const stop = () => { player.pause(); playing?.classList.remove("on"); playing = null; };
+player.onended = stop;
+async function play(btn, id, start, size) {
+  stop();
+  playing = btn; btn.classList.add("on");
+  try {
+    const p = pack(id);
+    if (!p.buf) await p.wait;
+    if (playing !== btn) return;
+    if (player.src) URL.revokeObjectURL(player.src);
+    player.src = URL.createObjectURL(new Blob([p.buf.slice(start, start + size)], { type: "audio/mpeg" }));
+    await player.play();
+  } catch (e) { if (playing === btn) { stop(); if (e.name !== "AbortError") say("Le son n'est pas parti. Touche encore une fois."); } }
+}
+
+// ---- Enregistrer ----
+async function save(path, data, done) {
+  if (!ready) { say("Tes réponses ne sont pas encore chargées. Réessaie dans un instant."); return false; }
+  try { data ? await db.doc(path).set(data) : await db.doc(path).delete(); if (done) say(done); return true; }
+  catch (e) { say("Pas enregistré. Vérifie ta connexion et réessaie."); return false; }
+}
+const base = (l, it) => ({ lecon: l.id, titre: l.title, genre: it.kind, texte: it.t, ...(it.tr ? { sens: it.tr } : {}), le: new Date().toISOString() });
+
+// ---- Une carte ----
+function card(l, it) {
+  const a = answer(l, it), editing = open.has(it.id);
+  const text = el("div", {}, it.who ? el("p", { className: "s", textContent: it.who }) : null, el("p", { className: "t", textContent: it.t }));
+  if (it.tr) text.append(el("p", { className: "s", textContent: it.tr }));
+  if (it.kind === "choix") text.append(el("p", { textContent: "Bonne réponse : " + it.a }), el("p", { className: "s", textContent: "Mauvais choix : " + it.wrong.join(" · ") }));
+  if (it.audio) text.append(el("div", { className: "play" }, ...it.audio.map(([v, start, size]) => { const b = el("button", { type: "button", textContent: v, ariaLabel: `Écouter ${it.t}, voix ${v}` }); b.onclick = () => play(b, l.id, start, size); return b; })));
+  const act = el("div", { className: "act" });
+  const off = !ready;
+  if (it.kind !== "libre" && !it.open) {
+    const yes = el("button", { type: "button", className: "yes", textContent: it.kind === "question" ? "Oui" : "C'est bon", disabled: off, ariaPressed: String(a?.etat === "ok") });
+    yes.onclick = () => a?.etat === "ok" ? undo(l, it) : save("avis/" + it.id, { ...base(l, it), etat: "ok" }).then(ok => { if (ok) { open.delete(it.id); draft.set(it.id); refresh(it.id); } });
+    act.append(yes);
+  }
+  const no = el("button", { type: "button", className: "no", disabled: off, ariaExpanded: String(editing), textContent: a?.etat === "corrige" ? "Modifier" : it.kind === "question" ? "Répondre" : it.kind === "libre" ? "Écrire" : "Corriger" });
+  no.onclick = () => { editing ? open.delete(it.id) : open.add(it.id); refresh(it.id); rows.get(it.id).querySelector("form input,form textarea")?.focus(); };
+  act.append(no);
+  const box = el("div", { className: `it ${it.kind} ${a ? (a.etat === "ok" ? "ok" : "fix") : ""}` }, text, act);
+  if (editing) box.append(form(l, it, a));
+  else if (a?.etat === "corrige") box.append(el("p", { className: "mine", textContent: summary(it, a) }));
+  return box;
+}
+const summary = (it, a) => [a.nouveau && "Correction : " + a.nouveau, a.nouveauSens && "Sens : " + a.nouveauSens, a.voix?.length && "Mal prononcé par " + a.voix.join(" et "), a.note].filter(Boolean).join("\n");
+
+function form(l, it, a) {
+  const d = draft.get(it.id) ?? { t: a?.nouveau || it.t, tr: a?.nouveauSens || it.tr, voix: a?.voix ?? [], note: a?.note ?? "" };
+  const f = el("form"), inp = {};
+  const field = (k, label, long) => { inp[k] = el(long ? "textarea" : "input", { id: `${it.id}-${k}`, value: d[k] ?? "", autocapitalize: "sentences", autocomplete: "off", ...(long ? {} : { type: "text" }) }); f.append(el("label", {}, label, inp[k])); };
+  if (it.tr) { field("t", "En lingala"); field("tr", "En français"); }
+  if (it.kind === "regle") field("t", "La règle, corrigée", true);
+  const boxes = (it.audio ?? []).map(([v]) => { const c = el("input", { type: "checkbox", id: `${it.id}-${v}`, checked: d.voix.includes(v) }); f.append(el("label", { className: "c" }, c, `${v} le prononce mal`)); return [v, c]; });
+  field("note", it.kind === "question" ? "Ta réponse" : it.kind === "choix" ? "Ce qui ne va pas" : it.kind === "libre" ? "Ta remarque" : "Une remarque (facultatif)", true);
+  const values = () => ({ ...Object.fromEntries(Object.entries(inp).map(([k, e]) => [k, e.value])), voix: boxes.filter(([, c]) => c.checked).map(([v]) => v) });
+  f.oninput = () => draft.set(it.id, values());
+  const cancel = el("button", { type: "button", textContent: "Annuler" });
+  cancel.onclick = () => { open.delete(it.id); draft.set(it.id); refresh(it.id); };
+  const row = el("div", { className: "row" }, el("button", { type: "submit", className: "go", textContent: "Enregistrer" }), cancel);
+  if (a?.etat === "corrige") { const del = el("button", { type: "button", textContent: "Effacer ma réponse" }); del.onclick = () => { open.delete(it.id); draft.set(it.id); undo(l, it); }; row.append(del); }
+  f.append(row);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const v = values(), out = { ...base(l, it), etat: "corrige" };
+    if (v.t !== undefined && v.t.trim() && v.t.trim() !== it.t) out.nouveau = v.t.trim();
+    if (v.tr !== undefined && v.tr.trim() && v.tr.trim() !== it.tr) out.nouveauSens = v.tr.trim();
+    if (v.voix.length) out.voix = v.voix;
+    if (v.note.trim()) out.note = v.note.trim();
+    if (!out.nouveau && !out.nouveauSens && !out.voix && !out.note) { say("Rien n'a changé : modifie un champ, ou touche « C'est bon »."); return; }
+    if (await save("avis/" + it.id, out, "C'est noté.")) { open.delete(it.id); draft.set(it.id); refresh(it.id); }
+  };
+  return f;
+}
+async function undo(l, it) {
+  const b = bulk.get(l.id);
+  if (b?.ok?.includes(it.id) && !await save("lecons/" + l.id, { ...b, ok: b.ok.filter(x => x !== it.id) })) return;
+  if (avis.has(it.id)) await save("avis/" + it.id, null);
+  refresh(it.id);
+}
+
+// ---- Afficher ----
+const stateOf = (l, it) => JSON.stringify([answer(l, it), open.has(it.id), ready]);
+function refresh(id) { // une seule carte, en gardant le bouton qui avait le focus
+  const it = cur.items.find(i => i.id === id); if (!it) return;
+  const old = rows.get(id), at = [...old.querySelectorAll(".act button")].indexOf(document.activeElement), fresh = card(cur, it);
+  old.replaceWith(fresh); rows.set(id, fresh); shown.set(id, stateOf(cur, it));
+  if (at >= 0) fresh.querySelectorAll(".act button")[at]?.focus({ preventScroll: true });
+  totals();
+}
+function sync() { if (cur) for (const it of cur.items) if (shown.get(it.id) !== stateOf(cur, it) && !(open.has(it.id) && rows.get(it.id).querySelector("form") && ready)) refresh(it.id); totals(); }
+function totals() {
+  const all = lessons.flatMap(asked).length, todo = lessons.flatMap(left).length, fixes = lessons.flatMap(l => l.items.filter(i => answer(l, i)?.etat === "corrige")).length;
+  $("sum").textContent = todo ? `${all - todo} sur ${all} relus` + (fixes ? `, dont ${fixes} à corriger` : "") : "Tout est relu. Dis-le à Claude dans la conversation !";
+  $("fill").style.width = 100 * (all - todo) / all + "%";
+  lessons.forEach((l, i) => { const b = $("nav").children[i], n = left(l).length; b.className = n ? "" : "done"; b.lastChild.textContent = n ? `reste ${n}` : "relue"; b.ariaLabel = `Leçon ${l.n}, ${l.title}, ${n ? "reste " + n : "relue"}`; l === cur ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"); });
+  const n = easy(cur).length;
+  $("all").textContent = n ? `Le reste est bon (${n})` : left(cur).length ? "Il reste une question" : "Leçon relue";
+  $("all").disabled = !n || !ready;
+  $("next").hidden = cur === lessons.at(-1);
+}
+function show(l, focus) {
+  stop(); cur = l; rows.clear(); shown.clear();
+  for (const it of l.items) if (draft.get(it.id)) open.add(it.id);
+  $("title").textContent = `${l.n}. ${l.title}`;
+  $("items").replaceChildren(...GROUPS.map(([k, name, sub]) => {
+    const list = l.items.filter(i => i.kind === k); if (!list.length) return "";
+    return el("section", {}, el("h3", { textContent: name }), (k === "scene" ? l.where : sub) ? el("p", { textContent: k === "scene" ? l.where : sub }) : null, ...list.map(it => { const c = card(l, it); rows.set(it.id, c); shown.set(it.id, stateOf(l, it)); return c; }));
+  }));
+  totals(); pack(l.id);
+  if (focus) { scrollTo(0, 0); $("title").focus({ preventScroll: true }); $("title").scrollIntoView(); }
+}
+const fromHash = () => lessons.find(l => "#lecon-" + l.n === location.hash);
+addEventListener("hashchange", () => { const l = fromHash() ?? lessons[0]; if (l && l !== cur) show(l, true); });
+const go = l => { location.hash = "lecon-" + l.n; if (cur !== l) show(l, true); };
+$("next").onclick = () => go(lessons[lessons.indexOf(cur) + 1]);
+$("all").onclick = async () => {
+  const l = cur, ids = easy(l).filter(i => !open.has(i.id)).map(i => i.id), skipped = easy(l).length - ids.length;
+  if (!ids.length) { say("Termine d'abord la correction ouverte."); return; }
+  await save("lecons/" + l.id, { titre: l.title, ok: [...new Set([...(bulk.get(l.id)?.ok ?? []), ...ids])], le: new Date().toISOString() }, skipped ? "Noté, sauf les corrections encore ouvertes." : left(l).some(i => i.open) ? "Noté. Il reste une question en haut de la leçon." : "Leçon relue, merci !");
+};
+addEventListener("claude:export", e => e.detail.setRows("#items", lessons.flatMap(l => l.items.map(it => { const a = answer(l, it); return { "Leçon": `${l.n}. ${l.title}`, "Lingala": it.t, "Français": it.tr ?? "", "Réponse": a ? (a.etat === "ok" ? "C'est bon" : summary(it, a)) : "À relire" }; }))));
+
+async function start() {
+  try { const r = await fetch("lecons.json"); if (!r.ok) throw 0; lessons = await r.json(); }
+  catch { $("sum").textContent = "Les leçons n'ont pas pu se charger. Recharge la page."; return; }
+  $("nav").replaceChildren(...lessons.map(l => { const b = el("button", { type: "button", title: l.title }, String(l.n), el("small")); b.onclick = () => go(l); return b; }));
+  show(fromHash() ?? lessons[0]);
+  const late = setTimeout(() => warn("Tes réponses mettent du temps à arriver. Tu peux déjà écouter."), 10000);
+  db = await window.claude?.use?.("db") ?? null;
+  if (!db) { clearTimeout(late); warn("Ici, tes réponses ne peuvent pas s'enregistrer. Ouvre la page sur claude.ai, connecté à ton compte."); return; }
+  const got = { avis: false, lecons: false };
+  const watch = (name, put) => db.collection(name).limit(1000).onSnapshot(s => {
+    put(new Map(s.docs.map(d => [d.id, d.data()])));
+    if (!s.metadata.fromCache) got[name] = true;
+    if (!ready && got.avis && got.lecons) { ready = true; clearTimeout(late); warn(""); }
+    sync();
+  }, () => { ready = false; clearTimeout(late); warn("La connexion a été perdue. Recharge la page pour continuer."); sync(); });
+  watch("avis", m => avis = m); watch("lecons", m => bulk = m);
+}
+start();
+}
+</script>
+</body>
+</html>

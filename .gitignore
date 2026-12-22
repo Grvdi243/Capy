@@ -20,3 +20,6 @@ supabase/.temp/
 
 # Originaux des voix ElevenLabs (tools/gen_audio.mjs) : seules les versions nettoyées de public/audio/ sont versionnées
 design/voix/brut/
+
+# Site de relecture construit (tools/build_relecture.mjs)
+design/relecture/build/
