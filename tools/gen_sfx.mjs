@@ -72,6 +72,13 @@ export const PROMPTS = {
   // Les guêpes autour du chien : bourdonnement en boucle, et le coup qui en chasse une
   buzz: { d: 6, p: 0.7, text: "A few wasps buzzing angrily around close by, continuous buzzing, cartoonish, no music" },
   swat: { d: 0.6, p: 0.75, text: "Quick cartoon swat, a whoosh and a tiny pop, short and playful" },
+  // Maladie (migration 024) : un petit gémissement de l'animal malade, et la guérison
+  whimper_chat: { d: 1.2, p: 0.75, text: "A sick little cat making a weak, soft, sad mew, quiet and tired, close up, clean, no background" },
+  whimper_renard: { d: 1.2, p: 0.75, text: "A sick baby fox giving a soft weak whimper, quiet and sad, close up, clean, no background" },
+  whimper_alpaga: { d: 1.2, p: 0.75, text: "A sick young alpaca making a weak soft sad hum, quiet and tired, close up, clean, no background" },
+  whimper_lemur: { d: 1.2, p: 0.75, text: "A sick baby lemur making a weak soft sad squeak, quiet and tired, close up, clean, no background" },
+  whimper_canard: { d: 1.2, p: 0.75, text: "A sick duckling making one weak soft sad peep, quiet and tired, close up, clean, no background" },
+  heal: { d: 1.8, p: 0.7, text: "Gentle warm healing chime, a soft kalimba arpeggio rising with a light sparkle, comforting recovery sound, solo instrument" },
 };
 
 const SRC = "design/sons", OUT = "public/audio/sfx";

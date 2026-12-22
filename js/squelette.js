@@ -223,6 +223,31 @@ export function squelette(group, look) {
   const { sols, boule, flanc } = cache;
   applique(neutre, 0);
 
+  // ----- Le visage, dans le repère de l'os de la tête : pour y accrocher les signes de maladie (js/illness.js) -----
+  // headBox : la tête ; snout : le bout du museau ; cheek : la joue droite, sur la peau, juste sous l'œil
+  function mesureVisage() {
+    group.updateMatrixWorld(true);
+    const tete = new THREE.Box3(), oeil = new THREE.Box3(), points = [], v = new THREE.Vector3();
+    for (const peau of peaux) {
+      const nom = peau.material.name, yeux = /^Yeux/.test(nom);
+      if (/Paupiere|Trait/.test(nom) || (assis.length && debout.includes(peau))) continue;
+      const { position: P, skinIndex: I, skinWeight: Q } = peau.geometry.attributes, t = peau.skeleton.bones.indexOf(os.tete);
+      for (let i = 0; i < P.count; i++) {
+        let poids = 0;
+        for (let e = 0; e < 4; e++) if (I.getComponent(i, e) === t) poids += Q.getComponent(i, e);
+        if (!yeux && poids < .6) continue;
+        os.tete.worldToLocal(peau.applyBoneTransform(i, v.fromBufferAttribute(P, i)).applyMatrix4(peau.matrixWorld));
+        if (yeux) { if (v.x > 0) oeil.expandByPoint(v); } else { tete.expandByPoint(v); points.push(v.clone()); }
+      }
+    }
+    const museau = points.reduce((a, b) => (b.z > a.z ? b : a)).clone(), taille = tete.getSize(new THREE.Vector3());
+    const c = oeil.isEmpty() ? museau.clone().setX(taille.x * .25) : oeil.getCenter(new THREE.Vector3());
+    const x = c.x * 1.18, y = (oeil.isEmpty() ? c.y : oeil.min.y) - taille.y * .045, pres = .045 * taille.x;
+    const joue = points.filter(p => abs(p.x - x) < pres && abs(p.y - y) < pres).reduce((a, b) => (!a || b.z > a.z ? b : a), null);
+    return { headBox: tete, snout: museau, cheek: joue?.clone() ?? new THREE.Vector3(x, y, c.z) };
+  }
+  const visage = cache.visage ??= mesureVisage();
+
   /**
    * vitesse (unités / s, ramenée à un animal d'échelle 1) : il règle lui-même son pas pour que ses pieds ne glissent pas.
    * Sans vitesse (duel, moquerie, farces) : il marche sur place au rythme de phase.
@@ -257,6 +282,6 @@ export function squelette(group, look) {
     // Le sol des attitudes est déjà dans pose() : il ne reste que le roulis (« faire le mort »)
     lift: (_p, roll = 0) => flanc * min(1, abs(sin(roll)) / sin(ROLL)),
     curled: boule,
-    head: os.tete,
+    head: os.tete, headBox: visage.headBox, snout: visage.snout, cheek: visage.cheek,
   };
 }

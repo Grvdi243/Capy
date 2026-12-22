@@ -62,6 +62,20 @@ const DRAW = {
       c.save(); c.translate(x, y); c.rotate(r); c.strokeText("HA", 0, 0); c.fillText("HA", 0, 0); c.restore();
     }
   },
+  sick(c) { // malade : un thermomètre penché, réservoir rouge, graduations, et un trait de chaleur
+    c.save(); c.translate(64, 60); c.rotate(0.5);
+    c.lineJoin = "round"; c.lineCap = "round";
+    c.beginPath(); c.moveTo(-9, 20); c.lineTo(-9, -32); c.arc(0, -32, 9, Math.PI, 0); c.lineTo(9, 20); // tube
+    c.arc(0, 30, 15, -Math.PI / 2 + 0.64, Math.PI * 1.5 - 0.64); c.closePath();                        // réservoir
+    fillStroke(c, "#ffffff");
+    c.beginPath(); c.arc(0, 30, 9, 0, Math.PI * 2); c.fillStyle = COLORS.tomato; c.fill();             // mercure
+    c.fillRect(-3.5, -8, 7, 36);
+    c.lineWidth = 4; c.strokeStyle = INK;
+    for (const y of [-26, -16, -6]) { c.beginPath(); c.moveTo(9, y); c.lineTo(2, y); c.stroke(); }    // graduations
+    c.restore();
+    c.lineWidth = 5; c.strokeStyle = COLORS.tomato; c.lineCap = "round";
+    for (const [x, y] of [[26, 36], [26, 56]]) { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - 7, y - 5, x, y - 10); c.stroke(); }
+  },
   star(c) { // étoile à quatre branches
     c.beginPath();
     for (let k = 0; k < 8; k++) {

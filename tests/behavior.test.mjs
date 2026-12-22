@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shortestAngle, headingTo, buildWalkMap, clearPath, pickTarget, spotNear, actionWeights, chooseAction, energyRate, isNight, sleepChance, planStroll, planExcursion, durationOf } from "../js/behavior.js";
+import { shortestAngle, headingTo, buildWalkMap, clearPath, pickTarget, spotNear, actionWeights, chooseAction, energyRate, isNight, sleepChance, planStroll, planExcursion, durationOf, illnessView, walkSpeed } from "../js/behavior.js";
 
 // Diorama de test : sol plat à 0.3, un rocher haut centré en (1, 0) de rayon 0.4
 const rock = (x, z) => Math.hypot(x - 1, z) < 0.4;
@@ -235,4 +235,43 @@ test("strangerFetch : heureux, il le rapporte plus souvent ; malheureux, il boud
 
 test("strangerFetch : mouvements réduits, il ne bouge pas (il boude)", () => {
   for (let i = 0; i < 50; i++) assert.equal(strangerFetch({ calm: true }), "ignore");
+});
+
+test("malade : ni jeu, ni balade, ni sortie", () => {
+  const w = actionWeights({ hunger: 90, love: 90, sick: true }, { canRoam: true, hasToys: true, energy: 0.9 });
+  assert.equal(w.play, 0);
+  assert.equal(w.walk, 0);
+  assert.equal(w.roam, 0);
+  assert.equal(w.sniff, 0);
+  assert.deepEqual({ lie: w.lie, sit: w.sit, idle: w.idle, look: w.look }, { lie: 8, sit: 2, idle: 2, look: 1 });
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 500; k++) assert.ok(["lie", "sit", "idle", "look"].includes(chooseAction({ hunger: 90, love: 90, sick: true }, { canRoam: true }, rnd)));
+});
+
+test("illnessView : malade, convalescent, ou rien", () => {
+  const none = { illness: null, convalescent: false };
+  assert.deepEqual(illnessView({ illness: { kind: "fever" }, healed: null }), { illness: "fever", convalescent: false });
+  assert.deepEqual(illnessView({ illness: null, healed: { kind: "fever" } }), { illness: "fever", convalescent: true });
+  assert.deepEqual(illnessView({ illness: { kind: "paw" }, healed: { kind: "fever" } }), { illness: "paw", convalescent: false }); // retombé malade
+  assert.deepEqual(illnessView({ illness: null, healed: null }), none);
+  assert.deepEqual(illnessView({ sick: true, hunger: 0, love: 0 }), none); // base d'avant 024 : pas de maladie à soigner
+  assert.deepEqual(illnessView(null), none);
+  assert.deepEqual(illnessView(undefined), none);
+});
+
+test("walkSpeed : malade, il rentre de promenade plus lentement, sans se traîner", () => {
+  const ill = { ill: true };
+  assert.ok(walkSpeed({}, ill) < walkSpeed({}), "dans la pièce");
+  for (const hurry of [false, true]) {
+    const back = walkSpeed({ trip: "back", hurry }, ill);
+    assert.ok(back < walkSpeed({ trip: "back", hurry }), "plus lent qu'en forme");
+    assert.ok(8 / back < 12, "du sentier jusqu'à nous en moins de 12 s");
+  }
+  assert.ok(walkSpeed({ trip: "back", hurry: true }, ill) > walkSpeed({ trip: "back" }, ill), "appelé, il se presse");
+  assert.equal(walkSpeed({ trip: "out" }, { sad: true }), walkSpeed({ trip: "out" }), "triste, sa promenade ne change pas");
+});
+
+test("malade, une promenade n'est jamais tirée, même en pleine forme et permise", () => {
+  for (let i = 0; i < 200; i++) assert.notEqual(chooseAction({ hunger: 90, love: 90, sick: true }, { canRoam: true, energy: 1 }), "roam");
 });

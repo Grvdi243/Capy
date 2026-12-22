@@ -11,6 +11,7 @@ import type { GameState, LessonProgress, MessLevel } from './types'
 export const PET_COOLDOWN_MS = 2000 // une caresse comptée toutes les 2 s, +20 d'amour (migration 023)
 export const COINS_PER_WORD = 2
 export const FOOD_GAIN = 25   // une portion de croquettes : +25 ventre (eat)
+export { CURE_KIT } from '../../js/catalog.js' // la trousse de soins (boutique, 15 pièces, 3 au plus)
 export const FULL_BELLY = 90  // au-delà, il n'a plus faim (eat refuse)
 // Farces et gentillesses
 export const MESS_COINS: Record<MessLevel, number> = { 1: 15, 2: 25, 3: 35 }
@@ -116,6 +117,7 @@ export const api = {
   feed: (correct: number) => rpc('feed', { correct }),
   pet: () => rpc('pet'),
   eat: () => rpc('eat'),
+  cure: (id: string) => rpc('cure', { p_illness: id }),
   namePet: (name: string) => rpc('name_pet', { p_name: name }),
   buy: (item: string) => rpc('buy_item', { p_item: item }),
   placeItem: (item: string, x: number, z: number, rot: number) => rpc('place_item', { p_item: item, p_x: x, p_z: z, p_rot: rot }),

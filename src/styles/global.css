@@ -20,6 +20,9 @@
   --sun: #f6b93b;
   --sun-soft: #ffefc8;
   --rose: #e0608b;
+  --health: #3f9b7c;        /* jauge Santé : vert pansement, distinct de la forêt et de la menthe */
+  --health-light: #74c2a4;
+  --health-deep: #2f7a5e;
   --sky-top: #a3dcf4;
   --sky-bottom: #e6f5fa;
   /* Dérivées : recalculées d'elles-mêmes quand un thème change l'encre ou le papier */

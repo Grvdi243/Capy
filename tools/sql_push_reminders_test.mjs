@@ -1,8 +1,9 @@
 // ============================================================
-//  Test des migrations 017 (jauges, malade) et 018 (rappels : claim_pushes) contre un vrai Postgres
+//  Test des migrations 017 (jauges) et 018 (rappels : claim_pushes) contre un vrai Postgres
 //  en mémoire (PGlite), auth.uid() simulé. Pas dans `npm test` (PGlite n'est pas une dépendance) :
 //    npm i --no-save @electric-sql/pglite && node --test --test-concurrency=1 tools/sql_push_reminders_test.mjs
-//  Rejoue schema.sql (qui contient tout) puis 017 et 018 deux fois (relançables).
+//  Rejoue schema.sql (qui contient tout) puis 017 et 018 deux fois (relançables), puis 024 et 025
+//  (santé et fièvre : « malade » = une maladie ouverte) pour revenir aux dernières versions.
 //  L'heure est passée à claim_pushes (p_now) : midi UTC d'un jour fixe, fuseau UTC pour les deux.
 // ============================================================
 import { test, before, beforeEach } from "node:test";
@@ -50,6 +51,9 @@ before(async () => {
     await db.exec(m);
     await db.exec(m); // relançable
   }
+  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql"]) {
+    await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
+  }
   // pas d'urgence tirée au hasard pendant les tests (on les insère à la main)
   await db.exec("create or replace function public._event_chance() returns real language sql immutable as $$ select 0::real $$");
   await as(A, "select public.register('Glady', 'espagnol')");
@@ -70,14 +74,16 @@ beforeEach(async () => {
   await setPet(B, 90, 90);
 });
 
-test("017 : ventre −12/h, amour −20/h, malade après 10 h sous 20", async () => {
+test("017 : ventre −12/h, amour −20/h ; malade = une maladie ouverte (024), plus « 10 h sous 20 »", async () => {
   assert.equal(await one("select public._hunger_per_hour()"), 12);
   assert.equal(await one("select public._love_per_hour()"), 20);
-  // amour à 20 il y a 9 h : pas encore malade ; il y a 11 h : malade
-  await db.query(`update public.pets set love = 20, love_at = now() - interval '9 hours' where owner_id = '${A}'`);
-  assert.equal((await as(A, `select public._pet_json('${A}')`)).sick, false);
+  // amour à 20 il y a 11 h (malade avec la règle de 017) : la santé n'a pas bougé, pas malade
   await db.query(`update public.pets set love = 20, love_at = now() - interval '11 hours' where owner_id = '${A}'`);
+  assert.equal((await as(A, `select public._pet_json('${A}')`)).sick, false);
+  // une maladie ouverte : malade
+  await db.query(`update public.pets set ill_since = now() where owner_id = '${A}'`);
   assert.equal((await as(A, `select public._pet_json('${A}')`)).sick, true);
+  await db.query(`update public.pets set ill_since = null where owner_id = '${A}'`);
 });
 
 test("rien à dire : aucune notification ; seul celui qui a un abonnement en reçoit", async () => {
@@ -121,10 +127,64 @@ test("priorités : malade > lettre > faim > délaissé ; 2 h entre deux, 3 par j
   assert.deepEqual(await kinds(14), ["A:lonely"]);
   await setPet(A, 30, 30, 15);                     // nouvel épisode, mais déjà 3 aujourd'hui
   assert.deepEqual(await kinds(18), []);
-  // malade passe devant tout
+  // malade (santé sous 30 : la fièvre, créée par claim_pushes) passe devant tout, une fois par maladie
   await db.exec("delete from public.push_log");
-  await db.query(`update public.pets set love = 20, love_at = $1::timestamptz - interval '11 hours' where owner_id = '${A}'`, [at(12)]);
-  assert.deepEqual(await kinds(12), ["A:sick"]);
+  await db.query(`update public.pets set health = 10 where owner_id = '${A}'`);
+  const [n] = await claim(12);
+  assert.equal(`${n.user_id === A ? "A" : "B"}:${n.kind}`, "A:sick");
+  assert.equal(n.illness, "fever");
+  assert.equal(await one(`select ref from public.push_log where kind = 'sick'`),
+               await one(`select id::text from public.pet_illnesses where owner_id = '${A}' and cured_at is null`));
+  assert.ok(!(await kinds(15)).includes("A:sick"));
+  await db.exec(`delete from public.pet_illnesses`);
+  await db.query(`update public.pets set ill_since = null, health = 100 where owner_id = '${A}'`);
+});
+
+test("malade : ni faim ni câlin (refusés) ; le reste part toujours ; soigné, il réclame de nouveau", async () => {
+  await db.exec("delete from public.pet_illnesses; delete from public.gifts; delete from public.pranks;");
+  await db.query(`update public.pets set ill_since = null, health = 100 where owner_id = '${A}'`);
+  try {
+    await setPet(A, 30, 0, 9);
+    await db.query(`update public.pets set health = 10 where owner_id = '${A}'`);
+    assert.deepEqual(await kinds(9), ["A:sick"]);
+    assert.deepEqual(await kinds(12), []);
+    assert.deepEqual(await kinds(15), []);
+    // les autres sortes partent toujours (la maladie reste déjà notifiée, limites du jour remises à zéro)
+    const only = async (h, kind) => {
+      await db.exec("delete from public.push_log where kind <> 'sick'");
+      assert.deepEqual(await kinds(h), [`A:${kind}`]);
+    };
+    const fromB = (table, cols, vals) => db.exec(`insert into public.${table} (pair_id, from_id, to_id, ${cols})
+      select pair_id, '${B}', '${A}', ${vals} from public.profiles where user_id = '${B}'`);
+    await fromB("notes", "body, meaning", "'Mbote', 'Bonjour'");
+    await only(12, "note");
+    await db.exec("delete from public.notes");
+    await fromB("pranks", "kind", "'mess'");
+    await only(12, "prank");
+    await db.exec("delete from public.pranks");
+    await db.query(`insert into public.gifts (pair_id, from_id, to_id, item, qty, created_at)
+      select pair_id, '${B}', '${A}', 'kibble', 1, $1 from public.profiles where user_id = '${B}'`, [at(11)]);
+    await only(12, "gift");
+    await db.exec("delete from public.gifts");
+    await db.query(`insert into public.lesson_progress (user_id, lesson_id, best, passed_at, updated_at)
+                    values ('${B}', 'li-salut', 9, $1, $1)`, [at(12)]);
+    await only(13, "partner_lesson");
+    await only(19, "lesson");
+    await db.query(`insert into public.pet_events (owner_id, kind, day, started_at, deadline)
+                    values ('${A}', 'rain', $1, $2::timestamptz - interval '10 minutes', $2::timestamptz + interval '2 hours')`, [DAY, at(14)]);
+    await only(14, "urgent");
+    await db.exec("delete from public.pet_events; delete from public.lesson_progress; delete from public.push_log;");
+    // soigné : il réclame de nouveau à manger, puis un câlin
+    const id = await one(`select id::text from public.pet_illnesses where owner_id = '${A}' and cured_at is null`);
+    await as(A, "select public.cure($1)", [id]);
+    await setPet(A, 30, 0, 9);
+    assert.deepEqual(await kinds(10), ["A:hungry"]);
+    assert.deepEqual(await kinds(12), ["A:lonely"]);
+  } finally {
+    await db.exec(`delete from public.pet_illnesses; delete from public.gifts; delete from public.pranks;
+                   delete from public.notes; delete from public.pet_events;`);
+    await db.query(`update public.pets set ill_since = null, health = 100 where owner_id = '${A}'`);
+  }
 });
 
 test("urgence : envoyée même au-delà de la limite, une seule fois, avec sa sorte", async () => {

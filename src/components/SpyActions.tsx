@@ -15,7 +15,8 @@ import { Sheet, sheetStyles as sh } from './Sheet'
 import { WriteNoteSheet } from './Letters'
 import s from './SpyActions.module.css'
 
-export function SpyActions() {
+// sick : son animal est malade, pas de bazar (le serveur refuse aussi, sans prendre le jeton)
+export function SpyActions({ sick, petName }: { sick: boolean; petName: string }) {
   const { t, state, route, toast, notify } = useApp()
   const { busy, run } = useAction()
   const [confirm, setConfirm] = useState(false)
@@ -31,6 +32,7 @@ export function SpyActions() {
   const messy = Boolean(social.partner_mess)
 
   const onPrank = () => {
+    if (sick) { toast(t.sickNoPrank(petName)); return }
     if (messy) { toast(t.alreadyMess(partner)); return }
     setLevel(1)
     setConfirm(true)
@@ -54,7 +56,7 @@ export function SpyActions() {
   return (
     <>
       <div className={s.actions}>
-        <button className={cx(s.action, s.prank, messy && s.done)} onClick={onPrank} disabled={busy}>
+        <button className={cx(s.action, s.prank, (messy || sick) && s.done)} onClick={onPrank} disabled={busy} aria-disabled={sick || undefined}>
           <span className={s.icon}><FaceGrinning size={24} strokeWidth={2.5} aria-hidden /></span>
           <span className={s.label}>{t.prankMess}</span>
         </button>

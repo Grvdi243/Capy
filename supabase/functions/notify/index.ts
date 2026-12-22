@@ -33,7 +33,7 @@ webpush.setVapidDetails(
 );
 
 type Sub = { endpoint: string; p256dh: string; auth: string; lang: string; user_id?: string };
-type Due = { user_id: string; kind: string; pet: string | null; species: string; partner: string | null; event: string | null };
+type Due = { user_id: string; kind: string; pet: string | null; species: string; partner: string | null; event: string | null; illness: string | null };
 
 // Comparaison en temps constant (le secret du cron)
 function sameSecret(a: string, b: string) {
@@ -55,7 +55,7 @@ async function tick() {
   let sent = 0;
   for (const d of list) {
     const mine = (subs ?? []).filter(s => s.user_id === d.user_id);
-    const vars = { pet: d.pet, species: d.species, partner: d.partner, event: d.event };
+    const vars = { pet: d.pet, species: d.species, partner: d.partner, event: d.event, illness: d.illness };
     // une urgence ne vaut plus rien après 1 h, le reste après 3 h
     sent += await sendAll(mine, s => messageFor(d.kind, s.lang, vars), d.kind === "urgent" ? 3600 : 3 * 3600);
   }

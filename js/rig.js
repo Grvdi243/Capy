@@ -1,7 +1,7 @@
 // ============================================================
 //  L'animal articulé et sa présence dans le cadre.
 //  Les compagnons arrivent avec leur squelette (Blender) ; leurs mouvements sont dans js/squelette.js.
-//  API : rigAnimal(group, species, look) → { pose, lift, curled, head }
+//  API : rigAnimal(group, species, look) → { pose, lift, curled, head, snout, headBox, cheek } (les trois derniers : repère de l'os de la tête, js/illness.js)
 //        p = { lie, sit, sleep, walk, phase, headYaw, headPitch, headRoll, breath, tail, joie, triste }
 // ============================================================
 import * as THREE from "three";
