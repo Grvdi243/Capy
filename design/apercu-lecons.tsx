@@ -16,6 +16,7 @@ type Item = { t: string; tr: string }
 type Lesson = {
   id: string; title: string; explain: string; verified: boolean; chapter?: number; breakdown: [string, string][]
   items: Item[]; drills: { q: string; a: string; wrong: string[] }[]; scene?: SceneData & { verified: boolean }
+  folle?: Item & { verified: boolean; wrong: string[] }
 }
 type Course = 'lingala' | 'espagnol'
 
@@ -38,6 +39,29 @@ function play(it: Item, voice: string) {
 
 const btn = { font: 'inherit', fontWeight: 800, fontSize: '.85rem', padding: '5px 10px', borderRadius: 99, border: 'var(--border)', background: 'var(--card)', color: 'var(--ink)', cursor: 'pointer' }
 const soft = { color: 'var(--ink-soft)' }
+
+// Les phrases folles (?folles=1) : une par leçon, numérotées dans l'ordre des leçons
+function Folles() {
+  const folles = (COURSES[course].lessons as unknown as Lesson[]).filter(l => l.folle)
+  return (
+    <main style={{ maxWidth: 520, margin: '0 auto', padding: '24px 16px 80px', display: 'grid', gap: 20 }}>
+      <h1 style={{ color: 'var(--forest)', fontSize: '1.9rem' }}>Les phrases folles</h1>
+      <p style={soft}>Écoute, et note les numéros à corriger.</p>
+      <ol style={{ margin: 0, paddingLeft: 32, display: 'grid', gap: 18 }}>
+        {folles.map(({ id, title, folle }) => (
+          <li key={id}>
+            <b style={{ fontSize: '1.15rem' }}>{folle!.t}</b><br />{folle!.tr}<br />
+            <small style={soft}>Mauvais choix : {folle!.wrong.join(' · ')}</small><br />
+            <small style={{ color: folle!.verified ? 'var(--forest)' : 'var(--tomato)' }}>{title} · {folle!.verified ? 'relue' : 'à relire'}</small>
+            <span style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+              {voices.map(v => <button key={v.id} type="button" style={btn} onClick={() => { playing?.pause(); playing = new Audio(phraseUrl(course, folle!.t, v.id)); void playing.play() }}>{v.name}</button>)}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </main>
+  )
+}
 
 function Page() {
   return (
@@ -77,4 +101,4 @@ function Page() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<Page />)
+createRoot(document.getElementById('root')!).render(query.has('folles') ? <Folles /> : <Page />)

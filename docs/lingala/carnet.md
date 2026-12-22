@@ -40,6 +40,7 @@ Site de relecture lu jusqu'au : 2026-12-22T00:25:00.573239Z (`updatedAt` de la d
 | nalie | j'ai mangé | nalié | nalei | Glady, 22/12/2026 |
 | café | café (« Nalingi komela café ») | | kafe ; kawa proposé, pas retenu | Glady, 22/12/2026 |
 | mokie | un peu, partout : mungwa mokie (un peu de sel), Zela mokie, Bakisa mokie, Kitisa mokie, Nakoki koloba mokie | moukié | moke | Glady, 22/12/2026 |
+| Mbote na ngai | bonjour à moi | | | Glady, 22/12/2026 |
 | zwa | tiens (en tendant quelque chose) | | tala dans ce sens | Glady, 22/12/2026 |
 | tala | regarde (jamais « tiens ») | | | Glady, 22/12/2026 |
 | kopo, sani, lutu, nzungu | verre, assiette, cuillère, marmite : on dit bien ces mots | | | Glady, 22/12/2026 (« tout est bon ») |
@@ -49,7 +50,7 @@ Site de relecture lu jusqu'au : 2026-12-22T00:25:00.573239Z (`updatedAt` de la d
 
 **Validés par Glady le 22/12/2026 sur le site, dans des leçons pas encore ouvertes** (font foi, même si la leçon est
 encore `verified: false`) :
-- Un, plusieurs : tous les mots, et la règle. Pas encore relus : les transformations (dont moninga → baninga) et la scène.
+- Un, plusieurs : tous les mots, et la règle. Pas encore relus : les transformations et la scène (mais baninga est confirmé, voir Pluriels).
 - Grands nombres : tout, scène comprise, par « Le reste est bon » (ensuite, seules des voix de Mbayo étaient à refaire).
   Un texte modifié depuis est à relire.
 - Aliments : loso, fufu, pondu, madesu, mbisi, maki, « Nalingi kolia mbisi », « Olingi kolia nini lelo ? »,
@@ -60,6 +61,11 @@ encore `verified: false`) :
 ## Grammaire
 
 - **Le préfixe est collé au verbe** : Okei, Ozali, Owuti. (Glady, 18/12/2026)
+- **e- pour une chose, a- pour une personne**, même quand la chose agit comme une personne : pondu elingi kolala (le
+  pondu veut dormir), loso elingi ngai te (le riz ne m'aime pas). Pour les animaux : voir « À confirmer ». (Glady,
+  22/12/2026)
+- **Toujours ezali pour des objets, même plusieurs** : makemba misato ezali kozela yo, tomati na nanasi ezali kotambola
+  elongo. Jamais bazali. (Glady, 22/12/2026)
 - **En train de** : la forme longue, Nazali ko- (Nazali kolia). « Nazo- » est un raccourci oral, jamais la forme
   principale d'une leçon. (Glady, 18/12/2026)
 - **lobi** : c'est le verbe, ou le contexte, qui dit si c'est hier ou demain. Nasalaki lobi = j'ai travaillé hier (« un
@@ -68,6 +74,7 @@ encore `verified: false`) :
   nazalaki, boliaki, toliaki, bakendaki). (Glady, 22/12/2026)
 - **Pluriels** : c'est le début du mot qui change. Pour les gens, souvent ba- : moto → bato, mwana → bana,
   mwasi → basi, mais mobali → mibali. li- devient ma- : likambo → makambo. (Glady, 22/12/2026)
+  Baninga na ngai = mes amis (un ami : moninga). (Glady, 22/12/2026)
 - **Le nombre se met après la chose** : bana mibale = deux enfants. Combien ? = boni. (Glady, 22/12/2026)
 - **« Et » entre deux aliments** : na (loso na madesu). Pas de mot pour « du, de la, des ». (Glady, 22/12/2026)
 - **La couleur suit la chose, avec ya** : elamba ya motane, « naturel » ; langi = couleur. Après ezali, pas de ya :
@@ -107,6 +114,10 @@ encore `verified: false`) :
 Les doutes liés à une leçon sont dans `design/relecture/questions.mjs` (affichés sur le site de relecture). Ici, les
 déductions plus générales :
 
+- **Animaux : azali ou ezali ?** Glady a dit « e- : autre chose qu'une personne, a- : une personne » (22/12/2026), ce qui
+  donnerait e- ; mais « Mbwa na ngai azali awa » (mon chien est ici) est dans lin-lettres, qu'il a validée. Ne rien
+  changer avant sa réponse. Même question pour alingi / elingi.
+- **Lundi** : « mokolo ya liboso », ou « lundi » en français ? Glady a répondu « oui » (22/12/2026), sans dire lequel.
 - « s » entre deux voyelles se lit-il toujours « ss » ? Vrai pour soso, madesu, musuni. À écouter avec attention :
   lisusu, mposo, posa, kosomba. (Misato et « Pesa ngai makemba misato » ont été validés sans remarque sur les voix : ne pas
   ajouter de graphie dans `SAY_AS` sans une remarque de Glady.)
@@ -127,3 +138,5 @@ déductions plus générales :
 - **22/12/2026** : Glady tranche, dans la conversation : « un peu » = mokie partout ; « tiens » = zwa, tala = regarde
   (corrige « Tala. » = « Tiens. » de la scène de l'impératif, relue le 18/12/2026). Kopo, sani, lutu, nzungu, natondi :
   déjà dans lin-mesa, qui s'ouvrira après relecture ; rien à ajouter ailleurs.
+- **22/12/2026** : réponses de Glady sur les phrases folles (`phrases-folles.md`), dans la conversation : e- pour une chose,
+  a- pour une personne ; toujours ezali pour des objets ; Mbote na ngai ; baninga. Restent ouverts : les animaux, lundi.

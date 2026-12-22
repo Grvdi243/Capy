@@ -14,6 +14,7 @@ export const COURSES = {
     lessons: [
       {
         id: "lin-saludos", verified: true,
+        folle: { verified: false, t: "Mbote na ngai ! Olalaki malamu ?", tr: "Bonjour à moi ! Tu as bien dormi ?", wrong: ["Merci beaucoup à moi ! Tu as bien dormi ?", "Bonjour à moi ! Quoi de neuf ?"] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -50,6 +51,7 @@ export const COURSES = {
       },
       {
         id: "lin-zala", verified: true,
+        folle: { verified: false, t: "Ndako ezali malamu, bongo yo ?", tr: "La maison va bien, et toi ?", wrong: ["Le marché va bien, et toi ?", "La maison est délicieuse, et toi ?"] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -84,6 +86,7 @@ export const COURSES = {
       },
       {
         id: "lin-te", verified: true,
+        folle: { verified: false, t: "Ndako ezali na ndako te.", tr: "La maison n'est pas à la maison.", wrong: ["La maison n'est pas au marché.", "La maison n'est pas délicieuse."] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -118,6 +121,7 @@ export const COURSES = {
       },
       {
         id: "lin-preguntas", verified: true,
+        folle: { verified: false, t: "Mbote, ndako. Okei wapi ?", tr: "Bonjour, maison. Où vas-tu ?", wrong: ["Bonjour, maison. D'où viens-tu ?", "Bonjour, maison. Comment tu t'appelles ?"] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -152,6 +156,7 @@ export const COURSES = {
       },
       {
         id: "lin-linga", verified: true,
+        folle: { verified: false, t: "Pondu elingi kolala.", tr: "Le pondu veut dormir.", wrong: ["Le pondu veut partir.", "Le riz veut dormir."] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -185,6 +190,7 @@ export const COURSES = {
       },
       {
         id: "lin-zala-na", verified: true,
+        folle: { verified: false, t: "Mayi ezali na posa ya komela.", tr: "L'eau a soif.", wrong: ["L'eau a faim.", "L'argent a soif."] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -219,6 +225,7 @@ export const COURSES = {
       },
       {
         id: "lin-ko", verified: true,
+        folle: { verified: false, t: "Loso ezali koyekola lingala.", tr: "Le riz apprend le lingala.", wrong: ["Le riz pense à toi.", "L'eau apprend le lingala."] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -252,6 +259,7 @@ export const COURSES = {
       },
       {
         id: "lin-na-ngai", verified: true,
+        folle: { verified: false, t: "Loso na yo ezali moninga na ngai.", tr: "Ton riz est mon ami.", wrong: ["Mon riz est ton ami.", "Ton riz est mon enfant."] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -286,6 +294,7 @@ export const COURSES = {
       },
       {
         id: "lin-imperativo", verified: true,
+        folle: { verified: false, t: "Zela mokie, pondu ezali kolala.", tr: "Attends un peu, le pondu dort.", wrong: ["Viens ici, le pondu dort.", "Attends un peu, le pondu mange."] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -319,6 +328,7 @@ export const COURSES = {
       },
       {
         id: "lin-futuro", verified: true,
+        folle: { verified: false, t: "Nakobenga makemba lobi.", tr: "J'appellerai les bananes plantains demain.", wrong: ["J'attendrai les bananes plantains demain.", "J'appellerai le riz demain."] },
         // Scène Junior ↔ Merveille (voix Mbayo, Abi) : visible seulement une fois relue par Glady (verified: true)
         scene: {
           verified: true, // relue par Glady le 18/12/2026
@@ -353,6 +363,7 @@ export const COURSES = {
       },
       {
         id: "lin-nombres", chapter: 2, verified: true,
+        folle: { verified: false, t: "Makemba misato ezali kozela yo.", tr: "Trois bananes plantains t'attendent.", wrong: ["Cinq bananes plantains t'attendent.", "Trois bananes plantains pensent à toi."] },
         scene: {
           verified: true, // relue par Glady le 22/12/2026
           where: "Au marché, Junior achète des bananes plantains à Merveille.",
@@ -388,6 +399,7 @@ export const COURSES = {
       },
       {
         id: "lin-lettres", chapter: 2, verified: true,
+        folle: { verified: false, t: "Nzoku na ngai azali na mbongo te.", tr: "Mon éléphant n'a pas d'argent.", wrong: ["Mon crocodile n'a pas d'argent.", "Mon éléphant n'a pas le temps."] },
         scene: {
           verified: true, // relue par Glady le 22/12/2026
           where: "Le soir, Merveille entend un bruit près de la maison.",
@@ -423,6 +435,7 @@ export const COURSES = {
       },
       {
         id: "lin-pluriel", chapter: 2, verified: false,
+        folle: { verified: false, t: "Baninga na ngai bazali makemba.", tr: "Mes amis sont des bananes plantains.", wrong: ["Mes enfants sont des bananes plantains.", "Mon ami est une banane plantain."] },
         scene: {
           verified: false,
           where: "À une fête, Junior cherche les enfants de Merveille.",
@@ -458,6 +471,7 @@ export const COURSES = {
       },
       {
         id: "lin-couleurs", chapter: 2, verified: true,
+        folle: { verified: false, t: "Nyoka alingi bilamba ya pembe.", tr: "Le serpent veut des vêtements blancs.", wrong: ["Le serpent veut des vêtements noirs.", "L'éléphant veut des vêtements blancs."] },
         scene: {
           verified: true, // relue par Glady le 22/12/2026
           where: "Au marché, Junior cherche un vêtement ; Merveille en vend.",
@@ -492,6 +506,7 @@ export const COURSES = {
       },
       {
         id: "lin-prix", chapter: 2, verified: false,
+        folle: { verified: false, t: "Ntaba na ngai azali na makambo nkama mibale.", tr: "Ma chèvre a deux cents problèmes.", wrong: ["Ma chèvre a deux mille problèmes.", "Ma chèvre a deux cents enfants."] },
         scene: {
           verified: false,
           where: "Junior a trouvé un beau vêtement au marché ; il discute le prix avec Merveille.",
@@ -527,6 +542,7 @@ export const COURSES = {
       },
       {
         id: "lin-bilei", chapter: 2, verified: false,
+        folle: { verified: false, t: "Lipa ezali kolia loso na madesu.", tr: "Le pain mange du riz et des haricots.", wrong: ["La viande mange du riz et des haricots.", "Le pain mange du riz et des œufs."] },
         scene: {
           verified: false,
           where: "Merveille prépare le repas et demande à Junior ce qu'il veut.",
@@ -561,6 +577,7 @@ export const COURSES = {
       },
       {
         id: "lin-passe", chapter: 2, verified: false,
+        folle: { verified: false, t: "Lipa ezalaki na mosala lobi.", tr: "Hier, le pain était au travail.", wrong: ["Demain, le pain sera au travail.", "Hier, le pain était au marché."] },
         scene: {
           verified: false,
           where: "Junior et Merveille se racontent leur journée d'hier.",
@@ -597,6 +614,7 @@ export const COURSES = {
       },
       {
         id: "lin-mbuma", chapter: 2, verified: false,
+        folle: { verified: false, t: "Tomati na nanasi ezali kotambola elongo.", tr: "La tomate et l'ananas se promènent ensemble.", wrong: ["La tomate et la mangue se promènent ensemble.", "La tomate et l'ananas mangent ensemble."] },
         scene: {
           verified: false,
           where: "Junior cherche des mangues au marché.",
@@ -632,6 +650,7 @@ export const COURSES = {
       },
       {
         id: "lin-mesa", chapter: 2, verified: false,
+        folle: { verified: false, t: "Sukali, pesa ngai mungwa.", tr: "Sucre, passe-moi le sel.", wrong: ["Sel, passe-moi le sucre.", "Sucre, passe-moi la marmite."] },
         scene: {
           verified: false,
           where: "Le repas est prêt ; Merveille appelle Junior.",
@@ -667,6 +686,7 @@ export const COURSES = {
       },
       {
         id: "lin-koki", chapter: 2, verified: false,
+        folle: { verified: false, t: "Okoki kosalisa nanasi na ngai ? Ezali na mpasi.", tr: "Tu peux aider mon ananas ? Il a mal.", wrong: ["Tu peux aider mon ananas ? Il a faim.", "Tu peux attendre mon ananas ? Il a mal."] },
         scene: {
           verified: false,
           where: "Junior invite Merveille, mais elle a du travail.",
@@ -702,6 +722,7 @@ export const COURSES = {
       },
       {
         id: "lin-zando", chapter: 2, verified: false,
+        folle: { verified: false, t: "Ngando alingi kosomba ndako na yo.", tr: "Le crocodile veut acheter ta maison.", wrong: ["Le crocodile veut vendre ta maison.", "L'éléphant veut acheter ta maison."] },
         scene: {
           verified: false,
           where: "Junior achète du poisson et discute le prix.",
@@ -736,6 +757,7 @@ export const COURSES = {
       },
       {
         id: "lin-libota", chapter: 2, verified: false,
+        folle: { verified: false, t: "Noko na ngai azali lutu.", tr: "Mon oncle est une cuillère.", wrong: ["Mon grand-père est une cuillère.", "Mon oncle est une assiette."] },
         scene: {
           verified: false,
           where: "Junior montre une photo de sa famille à Merveille.",
@@ -771,6 +793,7 @@ export const COURSES = {
       },
       {
         id: "lin-mpo", chapter: 2, verified: false,
+        folle: { verified: false, t: "Nalingi loso kasi loso elingi ngai te.", tr: "J'aime le riz mais le riz ne m'aime pas.", wrong: ["J'aime le riz parce que le riz ne m'aime pas.", "J'aime le pain mais le pain ne m'aime pas."] },
         scene: {
           verified: false,
           where: "Junior n'est pas venu hier ; Merveille veut savoir pourquoi.",
@@ -807,6 +830,7 @@ export const COURSES = {
       },
       {
         id: "lin-mikolo", chapter: 2, verified: false,
+        folle: { verified: false, t: "Mokolo ya liboso ezali na nzala.", tr: "Lundi a faim.", wrong: ["Mardi a faim.", "Lundi a soif."] },
         scene: {
           verified: false,
           where: "Junior et Merveille fixent un rendez-vous.",
