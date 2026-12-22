@@ -61,9 +61,9 @@ encore `verified: false`) :
 ## Grammaire
 
 - **Le préfixe est collé au verbe** : Okei, Ozali, Owuti. (Glady, 18/12/2026)
-- **e- pour une chose, a- pour une personne**, même quand la chose agit comme une personne : pondu elingi kolala (le
-  pondu veut dormir), loso elingi ngai te (le riz ne m'aime pas). Pour les animaux : voir « À confirmer ». (Glady,
-  22/12/2026)
+- **a- pour tout ce qui est vivant**, personnes et animaux (azali, alingi) : Mbwa na ngai azali awa (mon chien est ici).
+  **e- pour les choses** (ezali, elingi), même quand la chose agit comme une personne : pondu elingi kolala (le pondu
+  veut dormir). (Glady, 22/12/2026)
 - **Toujours ezali pour des objets, même plusieurs** : makemba misato ezali kozela yo, tomati na nanasi ezali kotambola
   elongo. Jamais bazali. (Glady, 22/12/2026)
 - **En train de** : la forme longue, Nazali ko- (Nazali kolia). « Nazo- » est un raccourci oral, jamais la forme
@@ -114,9 +114,9 @@ encore `verified: false`) :
 Les doutes liés à une leçon sont dans `design/relecture/questions.mjs` (affichés sur le site de relecture). Ici, les
 déductions plus générales :
 
-- **Animaux : azali ou ezali ?** Glady a dit « e- : autre chose qu'une personne, a- : une personne » (22/12/2026), ce qui
-  donnerait e- ; mais « Mbwa na ngai azali awa » (mon chien est ici) est dans lin-lettres, qu'il a validée. Ne rien
-  changer avant sa réponse. Même question pour alingi / elingi.
+- **« C'est… » suivi d'un être vivant** : « Ezali mbwa na yo » (c'est ton chien) et « Ezali nyoka ? » (c'est un serpent ?),
+  relus dans la scène de lin-lettres, gardent-ils ezali, ou faut-il azali ? Ne rien changer avant sa réponse.
+- **libota** (la famille, un groupe de personnes) : « Libota na yo ezali… » ou « azali… » ? (lin-libota, pas encore relue.)
 - **Lundi** : « mokolo ya liboso », ou « lundi » en français ? Glady a répondu « oui » (22/12/2026), sans dire lequel.
 - « s » entre deux voyelles se lit-il toujours « ss » ? Vrai pour soso, madesu, musuni. À écouter avec attention :
   lisusu, mposo, posa, kosomba. (Misato et « Pesa ngai makemba misato » ont été validés sans remarque sur les voix : ne pas
@@ -140,3 +140,5 @@ déductions plus générales :
   déjà dans lin-mesa, qui s'ouvrira après relecture ; rien à ajouter ailleurs.
 - **22/12/2026** : réponses de Glady sur des phrases d'essai (retirées depuis), dans la conversation : e- pour une chose,
   a- pour une personne ; toujours ezali pour des objets ; Mbote na ngai ; baninga. Restent ouverts : les animaux, lundi.
+- **22/12/2026** : Glady tranche pour les animaux, dans la conversation : « azali c'est pour tout ce qui est vivant ». Remplace
+  « a- pour une personne » ; lundi reste ouvert.
