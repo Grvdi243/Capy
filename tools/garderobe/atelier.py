@@ -335,7 +335,8 @@ def allege(o, tris):
         d = o.modifiers.new("d", "DECIMATE"); d.ratio = tris / n; d.use_collapse_triangulate = False
         bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="d")
 
-def cuire(o, taille=512, ombre=.6, portee=None, marge=4):
+def cuire(o, taille=512, ombre=.6, portee=None, marge=4, chaud=0, fin=20):
+    """chaud : 0 = creux gris, 1 = creux dorés (aliments) ; fin : échantillons des creux."""
     s = bpy.context.scene; me = o.data
     bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
     at = me.uv_layers.new(name="atlas"); me.uv_layers.active = at; at.active_render = True
@@ -354,9 +355,9 @@ def cuire(o, taille=512, ombre=.6, portee=None, marge=4):
         s.cycles.samples = spp
         bpy.ops.object.bake(type=sorte, margin=marge, use_clear=True); IM[nom] = im
         return im
-    c, orm, nor, ao = passe("couleur", "EMIT", 4), passe("orm", "EMIT", 1), passe("normale", "NORMAL", 4), passe("ao", "AO", 20)
+    c, orm, nor, ao = passe("couleur", "EMIT", 4), passe("orm", "EMIT", 1), passe("normale", "NORMAL", 4), passe("ao", "AO", fin)
     def lit(im): a = np.empty(taille * taille * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(-1, 4)
-    a, b = lit(c), lit(ao)[:, :1]; k = 1 - ombre * (1 - np.clip(b, 0, 1)); a[:, :3] *= k * np.array([1, .5 + .5 * 1, 1]) ; c.pixels.foreach_set(a.ravel()); c.update()
+    a, b = lit(c), lit(ao)[:, :1]; k = 1 - ombre * (1 - np.clip(b, 0, 1)); a[:, :3] *= np.maximum(k, 1e-3) ** np.array([1 - .45 * chaud, 1, 1 + .3 * chaud]); c.pixels.foreach_set(a.ravel()); c.update()
     m = bpy.data.materials.new("Matiere"); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; bs = N["Principled BSDF"]
     def img(im): t = N.new("ShaderNodeTexImage"); t.image = im; return t
     L.new(img(c).outputs[0], bs.inputs["Base Color"])
