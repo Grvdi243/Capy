@@ -1,4 +1,5 @@
 // Boutique : correspondance catalogue SQL ↔ JS, statut d'un objet, jouets possédés
+import * as catalog from "../js/catalog.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -119,4 +120,23 @@ test("le bord du tapis ou du bassin reste devant le mur ou la rive, même après
 
 test("déco possédée : celle de mon espèce", () => {
   assert.deepEqual(ownedDecor(["croquettes", "chat-panier-pagne", "chien-niche-bois", "chat-tunnel"], "chat"), ["chat-panier-pagne"]);
+});
+
+test("la nourriture et les soins se rachètent : jamais « Ranger » à la place d'« Acheter »", () => {
+  assert.deepEqual(["food", "care"].map(catalog.seRange), [false, false]);
+  assert.deepEqual(["toy", "decor", "wear", "jewel"].map(catalog.seRange), [true, true, true, true]);
+});
+
+test("Mes affaires : tout ce qu'on possède et qui se range, sorti ou rangé, par sorte", () => {
+  const inv = [
+    { id: "chat-poisson", qty: 1, used: false }, { id: "chat-lampe", qty: 1, used: true }, { id: "trousse", qty: 2, used: true },
+    { id: "croquettes", qty: 3, used: true }, { id: "chat-gris-pull-raye", qty: 1, used: true }, { id: "chat-tapis", qty: 0, used: true },
+  ];
+  assert.deepEqual(catalog.mesAffaires(inv, "chat", "chat-gris"), [
+    { kind: "decor", items: [{ id: "chat-lampe", used: true }] },
+    { kind: "toy", items: [{ id: "chat-poisson", used: false }] },
+    { kind: "wear", items: [{ id: "chat-gris-pull-raye", used: true }] },
+  ]);
+  assert.deepEqual(catalog.mesAffaires(inv, "chat", "chat-blanc").map(g => g.kind), ["decor", "toy"], "pas les habits d'un autre compagnon");
+  assert.deepEqual(catalog.mesAffaires([{ id: "chat-lampe", qty: 1 }], "chat", null), [], "base d'avant la 033 : rien à ranger");
 });

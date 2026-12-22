@@ -19,7 +19,8 @@
   import { animalPath, groundAt, placeModel, toyPath } from '../js/models3d.js'
   import { rigAnimal } from '../js/rig.js'
   import { contactShadow, createRoom } from '../js/rooms.js'
-  const W = 1080, H = 1296, { PI, sin, cos, min, max, hypot, atan2, abs } = Math
+  const W = 1440, H = 1728, // la taille d'un iPhone à 3 points par pixel : plus petit, le film était flou
+     { PI, sin, cos, min, max, hypot, atan2, abs } = Math
   const look = 'renard-roux', lieu = 'chien', DUREE = 18
   const doux = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k) }
 
@@ -74,6 +75,7 @@
     const t = temps % DUREE, dt = min(.05, max(0, temps - prec)); prec = temps
     piece.userData.tick?.(temps)
     oiseaux.visible = false
+    piece.userData.wind.value = 0   // l'herbe ne bouge pas : elle prenait tout le poids du film, qui devait être flou pour rester léger
     const p = suivre(TRAJETS, DEPART, t, doux), pas = hypot(p.x - avant.x, p.z - avant.z)
     const veut = TOURS.reduce((c, e) => c + (e.cap - c) * doux((t - e.de) / (e.a - e.de)), DEPART.cap), tourne = veut - cap
     cap = veut; avant = p
@@ -104,7 +106,7 @@
     r.render(scene, camera)
   }
   window.DUREE = DUREE
-  window.image = temps => { jouer(temps); return r.domElement.toDataURL('image/jpeg', .96) }
+  window.image = temps => { jouer(temps); return r.domElement.toDataURL('image/jpeg', .97) }
   for (let i = 0; i < 90; i++) jouer(i / 90 * .01)       // les poses et les textures se posent
   prec = 0; document.title = 'Prêt'
   if (!new URLSearchParams(location.search).has('tournage')) { const t0 = performance.now(); r.setAnimationLoop(() => jouer((performance.now() - t0) / 1000)) }

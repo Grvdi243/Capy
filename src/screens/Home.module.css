@@ -62,6 +62,8 @@
 .swatch[aria-checked='true'] { background: var(--forest); outline: 3px solid var(--forest); outline-offset: 1px; }
 .swatch:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
 .editBar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.editBar3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.editBar3 .editBtn { gap: 6px; font-size: .94rem; }
 .editBtn {
   pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 48px; border: var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow);

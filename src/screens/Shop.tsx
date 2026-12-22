@@ -6,7 +6,7 @@ import { useApp, type ShopTab } from '../app/context'
 import { api } from '../lib/supabase'
 import { animalOf, eatsAs, myTenue } from '../lib/game'
 import type { GameState, ShopItem } from '../lib/types'
-import { CATALOG, CURE_KIT, FOOD, itemImage, itemName, shopStatus } from '../../js/catalog.js'
+import { CATALOG, CURE_KIT, FOOD, itemImage, itemName, seRange, shopStatus } from '../../js/catalog.js'
 import { bascule, tenueDe } from '../../js/garde-robe.js'
 import { gainDe, platsDe } from '../../js/plats.js'
 import { playSfx } from '../../js/sfx.js'
@@ -38,7 +38,7 @@ function ItemButton({ item, name, st, act, short }: { item: ShopItem; name: stri
     return <span className={cx(s.tag, s.locked)}><Lock size={14} strokeWidth={2.75} aria-hidden /> {t.unlockAfter(item.need_lessons)}</span>
   }
   // À moi : porté ou non, sorti ou rangé (base d'avant la 033 : simplement « À toi »)
-  if (line && item.kind !== 'food' && line.used !== undefined) {
+  if (line && seRange(item.kind) && line.used !== undefined) {
     const wear = item.kind === 'wear' || item.kind === 'jewel'
     const label = line.used ? (wear ? t.wearOff : t.putAway) : wear ? t.wearOn : t.putOut
     return (
@@ -127,7 +127,7 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
             <span className={s.name}>{nameOf(item.id)}</span>
             <span className={s.sub}>{item.kind === 'care' ? `${t.kitSub} · ${t.stock(qtyOf(item.id), item.max_qty)}` : `${t.foodGain(gainDe(item.id))} · ${qtyOf(item.id)} / ${item.max_qty}`}</span>
           </span>
-          <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} short={item.kind === 'food'} />
+          <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} short />
         </div>
       ))}
 

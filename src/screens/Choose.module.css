@@ -26,6 +26,8 @@
 
 .screen { gap: 14px; }
 .trait { color: var(--ink-soft); font-weight: 600; font-size: .95rem; line-height: 1.35; text-align: center; margin-top: 2px; }
+.keep { min-height: 2.7em; } /* deux lignes : l'écran ne saute pas d'un animal à l'autre */
+@media (max-width: 360px) { .keep { font-size: .82rem; line-height: 1.25; } }
 
 /* Lui ou son double : deux cartes, portrait et nom */
 .pair { display: grid; gap: 6px; }

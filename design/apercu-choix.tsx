@@ -1,4 +1,5 @@
 // La vitrine du choix (src/screens/Choose.tsx) sans compte. Rien n'est envoyé : adopter et nommer sont simulés.
+// ?ancien=capybara : un animal d'avant les compagnons, avec des objets de la lagune.
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/young-serif/400.css'
@@ -22,6 +23,7 @@ function Page() {
       <Spacer />
     </Screen>
   )
-  return <Choose key={round} onAdopt={async () => true} onDone={async n => setEnd(n ?? '')} />
+  const ancien = new URLSearchParams(location.search).get('ancien') as 'capybara' | 'chat' | 'chien' | null
+  return <Choose key={round} change={Boolean(ancien)} askName={!ancien} equipped={ancien ?? undefined} onAdopt={async () => true} onDone={async n => setEnd(n ?? '')} />
 }
 createRoot(document.getElementById('root')!).render(<AppProvider><Page /></AppProvider>)

@@ -93,6 +93,24 @@ export function shopStatus(item, { coins, lessonsPassed, qty }) {
   return "buyable";
 }
 
+// Un objet à soi se met ou se range ; la nourriture et les soins se consomment, donc se rachètent (comme use_item, 033)
+export const seRange = kind => kind !== "food" && kind !== "care";
+
+/**
+ * « Mes affaires » (Aménager) : ce qu'on possède et qui se met ou se range, par sorte ; les sortes vides n'y sont pas.
+ * @param {{ id: string, qty: number, used?: boolean }[]} lines  (inventaire du serveur)
+ * @param {string} species @param {string | null} look
+ */
+export function mesAffaires(lines, species, look) {
+  return ["decor", "toy", "wear", "jewel"].map(kind => ({
+    kind,
+    items: lines.filter(l => {
+      const c = CATALOG[l.id];
+      return l.qty > 0 && l.used !== undefined && c?.kind === kind && (c.look ? c.look === look : c.species === species);
+    }).map(l => ({ id: l.id, used: Boolean(l.used) })),
+  })).filter(g => g.items.length > 0);
+}
+
 // Les jouets possédés (noms de modèles, dans l'ordre d'achat), pour la scène 3D
 export function ownedToys(itemIds, species) {
   return itemIds
