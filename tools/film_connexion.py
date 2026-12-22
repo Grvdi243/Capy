@@ -23,12 +23,12 @@ with sync_playwright() as p:
     for i in range(FONDU, n + FONDU):
         im = image(i)
         if i >= n: im = Image.blend(im, debut[i - n], (i - n + 1) / (FONDU + 1))
-        if i == FONDU: im.resize((900, 1080), Image.LANCZOS).save(SORTIE / 'connexion.webp', quality=78)
+        if i == FONDU: im.save(SORTIE / 'connexion.webp', quality=80)
         im.save(f.stdin, 'JPEG', quality=96, subsampling=0)
     f.stdin.close(); f.wait(); b.close()
 assert not erreurs, erreurs
 # Une seule image clé et une qualité égale partout : sinon la texture de l'herbe saute à chaque image clé et au raccord
-subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', str(maitre), '-vf', 'scale=900:-2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '31', '-x264-params', 'aq-mode=3:aq-strength=0.8:keyint=600:scenecut=0:ipratio=1.0:mbtree=0', '-profile:v', 'high',
+subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', str(maitre), '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '28', '-x264-params', 'aq-mode=3:aq-strength=0.8:keyint=600:scenecut=0:ipratio=1.0:mbtree=0', '-profile:v', 'high',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-an', str(SORTIE / 'connexion.mp4')], check=True)
 print(n, 'images', *(f'{x.name} {x.stat().st_size // 1024} Ko' for x in SORTIE.iterdir()))
