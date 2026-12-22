@@ -292,7 +292,7 @@ export const COURSES = {
           lines: [
             { who: "abi", t: "Yaka awa, vanda.", tr: "Viens ici, assieds-toi." },
             { who: "mbayo", t: "Matondo. Pesa ngai mayi.", tr: "Merci. Donne-moi de l'eau." },
-            { who: "abi", t: "Zela moke… Tala.", tr: "Attends un peu… Tiens." },
+            { who: "abi", t: "Zela mokie… Zwa.", tr: "Attends un peu… Tiens." },
             { who: "mbayo", t: "Matondo mingi !", tr: "Merci beaucoup !" },
           ],
         },
@@ -301,7 +301,7 @@ export const COURSES = {
         breakdown: [["Benga", "appelle"], ["ngai", "moi"]],
         items: [
           { t: "Yaka awa", tr: "Viens ici" },
-          { t: "Zela moke", tr: "Attends un peu" },
+          { t: "Zela mokie", tr: "Attends un peu" },
           { t: "Benga ngai", tr: "Appelle-moi" },
           { t: "Salisa ngai", tr: "Aide-moi !" },
           { t: "Pesa ngai mayi", tr: "Donne-moi de l'eau" },
@@ -685,7 +685,7 @@ export const COURSES = {
           { t: "Nakoki te", tr: "Je ne peux pas" },
           { t: "Okoki kosalisa ngai ?", tr: "Tu peux m'aider ?" },
           { t: "Okoki koloba lisusu ?", tr: "Tu peux répéter ?" },
-          { t: "Nakoki koloba moke", tr: "Je peux parler un peu" },
+          { t: "Nakoki koloba mokie", tr: "Je peux parler un peu" },
           { t: "Tokoki kokende", tr: "Nous pouvons partir" },
           { t: "Esengeli kosala", tr: "Il faut travailler" },
           { t: "Esengeli koyekola", tr: "Il faut apprendre" },
@@ -707,13 +707,13 @@ export const COURSES = {
           lines: [
             { who: "mbayo", t: "Nalingi kosomba mbisi oyo. Talo boni ?", tr: "Je veux acheter ce poisson. Combien ça coûte ?" },
             { who: "abi", t: "Nkoto zomi.", tr: "Dix mille." },
-            { who: "mbayo", t: "Ezali talo mingi ! Kitisa moke.", tr: "C'est très cher ! Baisse un peu." },
+            { who: "mbayo", t: "Ezali talo mingi ! Kitisa mokie.", tr: "C'est très cher ! Baisse un peu." },
             { who: "abi", t: "Malamu, nkoto mwambe.", tr: "D'accord, huit mille." },
             { who: "mbayo", t: "Nazwi yango. Matondo !", tr: "Je le prends. Merci !" },
           ],
         },
         title: "Au marché",
-        explain: "kosomba = acheter, koteka = vendre, talo = le prix. Au marché, on discute : Kitisa talo ! (baisse le prix !) ou Bakisa moke ! (ajoute un peu !).",
+        explain: "kosomba = acheter, koteka = vendre, talo = le prix. Au marché, on discute : Kitisa talo ! (baisse le prix !) ou Bakisa mokie ! (ajoute un peu !).",
         breakdown: [["Nalingi", "je veux"], ["kosomba", "acheter"], ["mbisi", "poisson"]],
         items: [
           { t: "Zando", tr: "Le marché" },
@@ -724,13 +724,13 @@ export const COURSES = {
           { t: "Nalingi kosomba mbisi", tr: "Je veux acheter du poisson" },
           { t: "Ezali talo mingi", tr: "C'est très cher" },
           { t: "Kitisa talo", tr: "Baisse le prix" },
-          { t: "Bakisa moke", tr: "Ajoute un peu" },
+          { t: "Bakisa mokie", tr: "Ajoute un peu" },
           { t: "Nyonso boni ?", tr: "Combien pour tout ?" },
           { t: "Nazwi yango", tr: "Je le prends" },
         ],
         drills: [
           { q: "Dis « je veux acheter du riz »", a: "Nalingi kosomba loso", wrong: ["Nalingi koteka loso", "Nalingi kolia loso"] },
-          { q: "C'est trop cher, tu dis :", a: "Kitisa talo", wrong: ["Bakisa moke", "Nazwi yango"] },
+          { q: "C'est trop cher, tu dis :", a: "Kitisa talo", wrong: ["Bakisa mokie", "Nazwi yango"] },
         ],
       },
       {
