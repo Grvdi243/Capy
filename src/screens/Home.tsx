@@ -6,17 +6,18 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Bandage, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
-import { animalOf, growthOf, myOut, myTenue, partnerTenue, statusKey } from '../lib/game'
+import { animalOf, growthOf, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
 import type { EventKind, GameState, IllnessKind, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
 import { illnessView } from '../../js/behavior.js'
-import { FOOD, decorLayout, ownedToys } from '../../js/catalog.js'
+import { decorLayout, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
+import { FeedSheet } from '../components/FeedSheet'
 import { ReviewSheet } from '../components/ReviewSheet'
 import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
@@ -137,7 +138,9 @@ function MyPetStage({ big }: { big?: boolean }) {
   const [, redraw] = useState(0) // maladie de dev : son avancée est hors de React
   const p = withDevIllness(state!.my_pet!)
   const stage = useRef<PetStageHandle>(null)
-  const food = qtyOf(state!, FOOD)
+  const foods = reserveOf(state!)
+  const food = foods.reduce((n, f) => n + f.qty, 0)
+  const [picking, setPicking] = useState(false) // la fiche « Que veux-tu donner à… »
   const eating = useRef(false)
   const [{ away, canCall }, setAway] = useState({ away: false, canCall: false })
   // Son nom : la fiche s'ouvre d'elle-même sur l'accueil tant qu'il n'en a pas (« Plus tard » : pas avant
@@ -230,17 +233,23 @@ function MyPetStage({ big }: { big?: boolean }) {
     setEditing(true)
   }
 
-  // Nourrir : une portion de croquettes (achetée), s'il a faim
-  const onEat = useCallback(() => {
+  // Nourrir, s'il a faim : le plat choisi (plusieurs en réserve), sinon le seul qu'il y a
+  const give = useCallback((id: string) => {
+    if (eating.current) return
+    setPicking(false)
+    eating.current = true
+    api.eat(id)
+      .then(st => { stage.current?.eat(id); route(st) }, e => { fail(e); refresh() }) // refusé : il vient peut-être de tomber malade
+      .finally(() => { eating.current = false })
+  }, [route, refresh, fail])
+  const onEat = () => {
     if (eating.current) return
     if (sick) { stage.current?.refuse(); toast(t.sickNoFood(petName)); return } // le serveur refuserait
     if (food === 0) { toast(t.noFood); setView({ kind: 'shop', from: 'pet' }); return }
     if (p.hunger >= FULL_BELLY) { toast(t.notHungry); return }
-    eating.current = true
-    api.eat()
-      .then(st => { stage.current?.eat(); route(st) }, e => { fail(e); refresh() }) // refusé : il vient peut-être de tomber malade
-      .finally(() => { eating.current = false })
-  }, [food, p.hunger, sick, petName, t, toast, setView, route, refresh, fail])
+    if (foods.length > 1) setPicking(true)
+    else give(foods[0].id)
+  }
 
   // Caresses : un cœur à chaque geste (pas s'il est malade : il ne la ressent pas), mais le serveur ne compte qu'une caresse toutes les 2 s (+20 d'amour)
   const [hearts, setHearts] = useState<FloatingHeart[]>([])
@@ -341,6 +350,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 
       {/* L'urgence passe avant tout : nommer l'animal et « Pendant ton absence » attendent */}
       <NamePetSheet open={naming && !ev} pet={p} onClose={closeNaming} />
+      <FeedSheet open={picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
       <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} />
       <NewsSheet open={!naming && !repairing && !editing && !ev} />
       <AnimatePresence>

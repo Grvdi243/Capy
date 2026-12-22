@@ -23,6 +23,6 @@ Que chaque compagnon, femelle ou mâle, ait ses propres jouets, décos, vêtemen
 
 ## Mise en ligne, dans cet ordre
 1. Essai sur iPhone.
-2. `supabase/migrations/032_garde_robe.sql` (l'app en ligne n'y voit aucune différence).
+2. `supabase/migrations/033_garde_robe.sql` (l'app en ligne n'y voit aucune différence).
 3. L'app.
-4. `supabase/migrations/033_garde_robe_objets.sql`.
+4. `supabase/migrations/034_garde_robe_objets.sql`.

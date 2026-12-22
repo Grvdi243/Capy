@@ -51,12 +51,13 @@ before(async () => {
     insert into auth.users values ('${A}'), ('${B}');
   `);
   const schema = readFileSync(ROOT + "schema.sql", "utf8");
-  await db.exec(schema.slice(0, schema.lastIndexOf("--  032 : la garde-robe"))); // la garde-robe se colle en dernier
+  await db.exec(schema.slice(0, schema.lastIndexOf("--  033 : la garde-robe"))); // la garde-robe se colle en dernier
   const m = readFileSync(ROOT + "migrations/024_sante.sql", "utf8");
   await db.exec(m);
   await db.exec(m); // relançable
   for (let i = 0; i < 2; i++) await db.exec(readFileSync(ROOT + "migrations/031_sante_et_compagnons.sql", "utf8")); // la base en ligne : 024 puis les compagnons et les farces, réunis par 031
-  for (const f of ["032_garde_robe.sql", "033_garde_robe_objets.sql"]) await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
+  await db.exec(readFileSync(ROOT + "migrations/035_plats.sql", "utf8")); // 024 vient de recréer l'ancien eat() : 035 le remplace, comme en ligne
+  for (const f of ["033_garde_robe.sql", "034_garde_robe_objets.sql"]) await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
   await as(A, "select public.register('Glady', 'espagnol')");
   await as(A, "select public.choose_pet('chat')");
   await as(B, "select public.register('Christina', 'lingala')");

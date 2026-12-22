@@ -49,6 +49,7 @@ import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
 import { COMPAGNONS, animalDe, lookDe, mangeFruits, tailleDe } from "./compagnons.js";
 import { moodOf } from "./ambiances.js";
+import { cadre, creerFinesse, finesseRetenue, retenirFinesse } from "./finesse.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, findRoute, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction, walkSpeed } from "./behavior.js";
 import { bodyCircles, bounceOff, distanceTo, freeSpot, overlap, pushBody, pushCircle } from "./collisions.js";
 import { createFootprints } from "./empreintes.js";
@@ -152,6 +153,17 @@ const MEMORY_FRESH = 5 * 60;
 const MOANED = new Map(); // clé de mémoire → dernière fois (s)
 const MOAN_AGAIN = 120;
 
+// La scène de son propre animal survit au changement d'écran (accueil, agrandi, boutique, leçon) : la refaire
+// prenait 1 à 5 s à chaque fois. Une seule est gardée, libérée si une autre scène en a besoin (Espionner, duel…).
+let gardee = null; // { cle, animal, fin }
+const GARDE = 10 * 60_000;
+export function libererScene() {
+  if (!gardee) return;
+  clearTimeout(gardee.fin);
+  const { animal } = gardee;
+  gardee = null;
+  animal.liberer();
+}
 /**
  * @param {HTMLElement} container
  * @param {{ species?: string, look?: string | null, salon?: string | null, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
@@ -161,10 +173,31 @@ const MOAN_AGAIN = 120;
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
  * memory : clé de sa mémoire (MEMORY) : il reprend ce qu'il faisait dans le cadre précédent.
  */
-export function createAnimal(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
+export function createAnimal(container, options = {}) {
+  const cle = options.memory && `${options.memory}:${options.species}:${lookDe(options.species, options.look)}:${Boolean(options.stranger)}`;
+  if (cle && gardee?.cle === cle) {
+    const { animal, fin } = gardee;
+    clearTimeout(fin);
+    gardee = null;
+    animal.reprendre(container, options);
+    return animal;
+  }
+  libererScene();
+  const animal = construire(container, options);
+  animal.dispose = () => {
+    if (!cle || !animal.ranger()) { animal.liberer(); return; }
+    libererScene();
+    gardee = { cle, animal, fin: setTimeout(libererScene, GARDE) };
+  };
+  return animal;
+}
+function construire(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
+  let place = cadre(container.clientWidth, container.clientHeight), finesse = creerFinesse(window.devicePixelRatio, finesseRetenue(place));
+  renderer.setPixelRatio(finesse.valeur);
+  renderer.debug.checkShaderErrors = import.meta.env.DEV; // en ligne, cette vérification bloquait l'app ~1 s
+  renderer.domElement.style.opacity = "0"; // montrée quand tout est prêt (montrer)
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -188,6 +221,7 @@ export function createAnimal(container, { species = "capybara", look = null, sal
   Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 9, bottom: -9, near: 1, far: 36 });
   sun.shadow.bias = -.0006;
   sun.shadow.normalBias = .025;
+  renderer.shadowMap.autoUpdate = false; // refaites quand quelque chose bouge (ombrer), pas à chaque image
   const casts = obj => { obj.traverse(o => { if (o.isMesh && !o.userData.pelage && !o.material.transparent) o.castShadow = true; }); return obj; };
   const rim = new THREE.DirectionalLight(0xe6f1ff, 1.35);
   rim.position.set(2, 2, -5);
@@ -245,13 +279,16 @@ export function createAnimal(container, { species = "capybara", look = null, sal
   let loadId = 0, toyLoadId = 0, decorLoadId = 0;
 
   const voix = () => animalDe({ species: shownSpecies, look });
+  let demande = null;
   async function setSpecies(name, wanted = look) {
-    const id = ++loadId;
-    ready = false;
     const sp = TOYS[name] ? name : "capybara";
     wanted = lookDe(sp, wanted);
+    if (demande === `${sp}:${wanted}`) return; // déjà là, ou en route
+    demande = `${sp}:${wanted}`;
+    const id = ++loadId;
+    ready = false;
     const height = tailleDe(wanted);
-    const animal = await placeModel(animalPath(sp, wanted), { height });
+    const animal = await placeModel(animalPath(sp, wanted), { height }).catch(e => { if (id === loadId) demande = null; throw e; });
     const animalRig = rigAnimal(animal, sp, wanted);
     const armoire = animalRig ? penderie(animal, animalRig, wanted) : null;
     await armoire?.porte(tenue).catch(() => {}); // il arrive habillé ; un vêtement qui ne se charge pas ne le bloque pas
@@ -304,6 +341,30 @@ export function createAnimal(container, { species = "capybara", look = null, sal
     if (id !== loadId) return;
     ready = true;
     if (pending) restore(pending);
+    await hab.userData.prete;
+    if (id === loadId) await montrer(id);
+  }
+  // Tout est chargé : la carte graphique prépare ses programmes et ses images sans bloquer l'app, puis la pièce
+  // apparaît d'un seul coup (avant : morceau par morceau, un blocage à chaque fois).
+  let montree = false;
+  async function montrer(id) {
+    if (!montree) {
+      const dodo = () => new Promise(suite => setTimeout(suite));
+      await renderer.compileAsync(scene, camera);
+      const images = new Set();
+      scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const k in m) if (m[k]?.isTexture && m[k].image) images.add(m[k]); });
+      let debut = performance.now();
+      for (const image of images) {
+        if (id !== loadId) return;
+        renderer.initTexture(image);
+        if (performance.now() - debut > 8) { await dodo(); debut = performance.now(); }
+      }
+      if (id !== loadId) return;
+    }
+    montree = true;
+    ombres = 0;
+    renderer.domElement.style.transition = "opacity .3s ease-out";
+    renderer.domElement.style.opacity = "1";
   }
 
   // Distance au meuble (ou au palmier) le plus proche
@@ -1583,6 +1644,11 @@ export function createAnimal(container, { species = "capybara", look = null, sal
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
+    if (cadre(w, h) !== place) {
+      place = cadre(w, h);
+      finesse = creerFinesse(window.devicePixelRatio, finesseRetenue(place));
+      renderer.setPixelRatio(finesse.valeur);
+    }
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     cureRest.set(camera.aspect > 1.2 ? -0.3 : 0, -1 + 2 * CURE_BOTTOM / h);
@@ -1643,15 +1709,20 @@ export function createAnimal(container, { species = "capybara", look = null, sal
 
   // ---------- Animation ----------
   let shownGrowth = growth, drift = 0;
-  // Pleine résolution de l'écran ; un appareil qui ne suit pas repasse à 2 points par pixel, toujours net.
-  let slow = 0;
-  function keepSmooth(raw) {
-    slow = raw > 1/34 && raw < .25 ? slow + 1 : Math.max(0, slow - 2);
-    if (slow > 90 && renderer.getPixelRatio() > 2) { renderer.setPixelRatio(2); slow = 0; }
+  // Les ombres : à chaque image sur deux quand ça bouge, sinon dix fois par seconde (il respire, la queue bat)
+  let ombres = 0;
+  const vu = new THREE.Vector3();
+  function ombrer() {
+    const bouge = pet && (vu.distanceToSquared(pet.position) > 1e-6 || held || mess || editing || toys.some(o => o.flying || o.carried));
+    if (pet) vu.copy(pet.position);
+    if (--ombres > 0) return;
+    ombres = bouge ? 2 : 6;
+    renderer.shadowMap.needsUpdate = true;
   }
   const loop = () => {
     const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
-    if (ready) keepSmooth(raw);
+    const net = montree ? finesse.image(raw) : null;
+    if (net) { renderer.setPixelRatio(net); retenirFinesse(place, net); }
     const t = clock.elapsedTime;
     if (habitat && t >= nextLightCheck) {
       nextLightCheck = t + 15;
@@ -2297,12 +2368,13 @@ export function createAnimal(container, { species = "capybara", look = null, sal
       emotes.tick(t, pet.position.x, pet.position.y + tall * shownGrowth, pet.position.z);
     } else bazar?.hide();
     tickCure(t, dt);
-    renderer.render(scene, camera);
+    if (montree) { ombrer(); renderer.render(scene, camera); }
     // Les matrices du dernier rendu restent disponibles pour le toucher.
     bazar?.restore();
     if (roam) reportVisibility();
   };
   renderer.setAnimationLoop(loop);
+  if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, sun, animal: () => pet }; // mesures
 
   // ---------- Mémoire : reprendre là où il en était (voir MEMORY) ----------
   // Temps enregistrés en durées restantes (l'horloge du cadre suivant repart de 0) ;
@@ -2538,8 +2610,33 @@ export function createAnimal(container, { species = "capybara", look = null, sal
       if (p) bazar?.hide();
       renderer.setAnimationLoop(p ? null : loop);
     },
-    // Libère tout quand l'écran disparaît (l'iPhone limite le nombre de contextes WebGL)
-    dispose() {
+    /** L'écran disparaît : la scène attend, sans rien dessiner. false : pas encore prête, à libérer. */
+    ranger() {
+      if (!montree || !ready) return false;
+      stop();
+      if (editing) this.setEditing(false);
+      rainSound?.stop(); buzzSound?.stop();
+      rainSound = buzzSound = null;
+      renderer.setAnimationLoop(null);
+      observer.disconnect();
+      el.remove();
+      return true;
+    },
+    /** Un autre écran la montre : même pièce, autre cadre. */
+    reprendre(cadre, o) {
+      container = cadre;
+      ({ zoom = 1, shiftUp = 0, roam = false, onStroke, onAway } = o);
+      lastPanAt = -Infinity;
+      container.appendChild(el);
+      observer.observe(container);
+      resize();
+      clock.getDelta();
+      loop();
+      renderer.setAnimationLoop(loop);
+      reported = { away: null, canCall: null }; // le nouvel écran veut savoir
+    },
+    // Libère tout pour de bon (l'iPhone limite le nombre de contextes WebGL)
+    liberer() {
       clearBazar();
       rainSound?.stop();
       buzzSound?.stop();

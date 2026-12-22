@@ -1,6 +1,6 @@
 // ============================================================
 //  Les 200 objets propres à chaque compagnon : 5 jouets, 5 décos, 5 vêtements, 5 bijoux (planches : design/garde-robe/).
-//  Modèles : public/models/garde-robe/<id>.glb (tools/garderobe.sh) ; prix et déblocage : RANGS ci-dessous, recopiés dans la migration 033 (mêmes id).
+//  Modèles : public/models/garde-robe/<id>.glb (tools/garderobe.sh) ; prix et déblocage : RANGS ci-dessous, recopiés dans la migration 034 (mêmes id).
 //  Jouet « fetch » : assez petit pour être lancé et rapporté. Déco : taille dans la pièce, place préférée, usage (bed.5 : il dort à mi-hauteur du meuble).
 //  Tenue : son emplacement (un seul objet par emplacement).
 // ============================================================
@@ -76,7 +76,7 @@ const LISTES = {
   },
 };
 
-// La rareté, du plus commun au légendaire, rayon par rayon : elle décide du prix et du nombre de leçons (migration 033)
+// La rareté, du plus commun au légendaire, rayon par rayon : elle décide du prix et du nombre de leçons (migration 034)
 export const RARETES = ["commun", "peu", "rare", "epique", "legendaire"];
 export const PRIX = {
   toy: [15, 30, 60, 110, 180], decor: [25, 50, 90, 160, 280], wear: [20, 45, 80, 140, 240], jewel: [25, 50, 95, 170, 300],

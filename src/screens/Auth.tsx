@@ -38,7 +38,7 @@ function LearningButtons({ value, onChange }: { value: Learning | null; onChange
 type Step = 'login' | 'name' | 'learn' | 'account' | 'forgot' | 'reset'
 const SIGNUP: Step[] = ['name', 'learn', 'account']
 // Hauteur du panneau du bas à chaque étape (champs 54, bouton 56, ligne retour 44, écarts 10) :
-// le cadre de Capy prend le reste et grandit en douceur quand il y a moins à remplir
+// l'image des compagnons prend le reste et grandit en douceur quand il y a moins à remplir
 const PANEL_H: Record<Step, number> = { login: 270, name: 176, learn: 112, account: 240, forgot: 176, reset: 120 }
 
 // Les étapes glissent : vers la gauche quand on avance, vers la droite quand on revient
@@ -116,7 +116,8 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
       </header>
 
       <Welcome hop={step} className={s.authStage}>
-        <div className={h.top}>
+        <span className={s.authShore} aria-hidden />
+        <div className={cx(h.top, s.authSay)}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={bubble}

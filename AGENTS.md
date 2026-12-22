@@ -2,9 +2,9 @@
 
 Lire CLAUDE.md pour le parcours et les contraintes produit. Capy est une application d’apprentissage des langues ouverte à toutes les combinaisons linguistiques. Les langues de test ne définissent ni son identité visuelle ni la géographie du village. Dans le parcours envisagé, chaque leçon correspond à un bâtiment à débloquer avec son animal. Conserver le grain, les contours encre, les ombres décalées et les trois thèmes. Aucun emoji dans l’interface.
 
-Les couleurs de l’interface sont dans src/styles/global.css. Les palmes et le vol d’oiseaux sont des masques SVG dans src/styles. Les textures des lieux combinent les peintures WebP de public/lieux/ et le dessin sur canvas dans js/rooms.js. Préserver la graine et le nombre de tirages aléatoires lors des retouches.
+Les couleurs de l’interface sont dans src/styles/global.css. Les palmes et la rive de la connexion sont des masques SVG dans src/styles. Les textures des lieux combinent les peintures WebP de public/lieux/ et le dessin sur canvas dans js/rooms.js. Préserver la graine et le nombre de tirages aléatoires lors des retouches.
 
-La connexion passe en deux colonnes à partir de 860 × 540 px. Vérifier aussi 320 × 664 px, le français et l’espagnol. Les décors ne doivent intercepter aucun geste. Respecter prefers-reduced-motion pour les animations CSS.
+La connexion n’a pas de cadre : la scène va d’un bord à l’autre et s’arrête sur une rive en vague. Elle passe en deux colonnes à partir de 860 × 540 px, et sur un téléphone couché. Vérifier aussi 320 × 664 px, le français et l’espagnol. Les décors ne doivent intercepter aucun geste. Respecter prefers-reduced-motion pour les animations CSS.
 
 Les compagnons (js/compagnons.js) arrivent articulés de Blender et bougent avec js/squelette.js. L’ancien capybara, l’ancien chat et l’ancien chien ont été supprimés le 22/12/2026. `species` (chat, chien, capybara) ne désigne plus que le lieu, et `lookDe` donne son habitant par défaut. js/animals.js pilote la démarche, la respiration, les sauts et la lumière. Les décors animés passent par userData.tick dans js/rooms.js, désactivé en mouvement réduit. Utiliser scenery pour exclure les objets décoratifs des interactions. Vérifier les trois lieux sur /Capy/design/apercu-lieux.html avec le serveur Vite.
 

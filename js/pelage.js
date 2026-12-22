@@ -8,6 +8,18 @@
 import * as THREE from "three";
 
 const COUCHES = 12;
+// Les couches dans un ordre où les premières couvrent déjà toute l'épaisseur : on peut n'en dessiner qu'une partie
+const ORDRE = [11, 5, 2, 8, 0, 6, 3, 9, 1, 7, 4, 10];
+// Part du pelage à dessiner selon la hauteur de l'animal à l'écran (points) : à 300 points, 12 couches et 7 se confondent
+const GRAND = 720, PETIT = 260, MINI = .55;
+export const partPelage = points => Math.min(1, Math.max(MINI, MINI + (1 - MINI) * (points - PETIT) / (GRAND - PETIT)));
+const ici = new THREE.Vector3();
+function dose(renderer, scene, camera, geometry) {
+  const m = this.matrixWorld.elements, haut = this.userData.haut * Math.hypot(m[4], m[5], m[6]);
+  const loin = Math.max(.1, ici.setFromMatrixPosition(this.matrixWorld).distanceTo(camera.position));
+  const points = renderer.domElement.height * haut / (2 * loin * Math.tan(camera.fov * Math.PI / 360));
+  geometry.instanceCount = Math.round(geometry.userData.total * partPelage(points));
+}
 
 function hasard(graine) {       // suite toujours identique : même pelage à chaque ouverture
   let a = graine;
@@ -88,8 +100,8 @@ function couches(corps, H, epaisseur) {
   const src = corps.geometry, geo = new THREE.InstancedBufferGeometry();
   geo.index = src.index;
   for (const k of ["position", "normal", "uv", "uv1", "_poil", "skinIndex", "skinWeight"]) geo.setAttribute(k, src.attributes[k]);
-  geo.setAttribute("couche", new THREE.InstancedBufferAttribute(Float32Array.from({ length: COUCHES }, (_, i) => (i + 1) / (COUCHES + 1)), 1));
-  geo.instanceCount = COUCHES;
+  geo.setAttribute("couche", new THREE.InstancedBufferAttribute(Float32Array.from(ORDRE, i => (i + 1) / (COUCHES + 1)), 1));
+  geo.instanceCount = geo.userData.total = COUCHES;
   const mat = poilu(corps.material, "Couches", `${H}/${epaisseur}`,
     "attribute vec3 _poil; attribute vec2 uv1; attribute float couche; varying float vT; varying float vNu; varying vec2 vS;\n",
     "#include <beginnormal_vertex>",
@@ -138,7 +150,7 @@ function meches(corps, H, nombre, epaisseur) {
   geo.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6]);
   const inst = (nom, tab, k) => geo.setAttribute(nom, new THREE.InstancedBufferAttribute(tab, k));
   inst("racine", racine, 3); inst("normal", normale, 3); inst("pointe", pointe, 3); inst("uv", uv, 2); inst("skinIndex", si, 4); inst("skinWeight", sw, 4); inst("graine", graine, 3);
-  geo.instanceCount = nombre;
+  geo.instanceCount = geo.userData.total = nombre;
   const mat = poilu(corps.material, "Meches", `${H}/${epaisseur}`,
     "attribute vec3 racine; attribute vec3 pointe; attribute vec3 graine; varying float vT; varying float vNu; varying vec2 vS;\n",
     "#include <beginnormal_vertex>",
@@ -164,6 +176,7 @@ export function pelage(corps, H, epaisseur = 1, nombre = 15000) {
     p.position.copy(corps.position); p.quaternion.copy(corps.quaternion); p.scale.copy(corps.scale);
     p.bind(corps.skeleton, corps.bindMatrix);
     p.frustumCulled = false; p.userData.shared = true; p.userData.pelage = true;
+    p.userData.haut = H; p.onBeforeRender = dose;
     p.raycast = () => {};       // le corps suffit pour savoir si on le touche
     corps.parent.add(p);
     return p;

@@ -46,13 +46,13 @@ before(async () => {
     insert into auth.users values ('${A}'), ('${B}');
   `);
   const schema = readFileSync(ROOT + "schema.sql", "utf8");
-  await db.exec(schema.slice(0, schema.lastIndexOf("--  032 : la garde-robe"))); // la garde-robe se colle en dernier
+  await db.exec(schema.slice(0, schema.lastIndexOf("--  033 : la garde-robe"))); // la garde-robe se colle en dernier
   for (const f of ["017_decay_plus.sql", "018_push_reminders.sql"]) {
     const m = readFileSync(ROOT + "migrations/" + f, "utf8");
     await db.exec(m);
     await db.exec(m); // relançable
   }
-  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_garde_robe.sql", "033_garde_robe_objets.sql"]) {
+  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_farce_notifiee.sql", "033_garde_robe.sql", "034_garde_robe_objets.sql"]) {
     await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
   }
   // pas d'urgence tirée au hasard pendant les tests (on les insère à la main)

@@ -11,7 +11,7 @@ const NO_TOYS: string[] = []
 
 // Ce que l'écran peut demander à l'animal
 export interface PetStageHandle {
-  eat: () => void
+  eat: (plat?: string) => void // un plat de js/plats.js, ou la portion ordinaire
   call: () => void
   // Aménager : onSelect(objet choisi ou null), onMove(objet posé à sa nouvelle place)
   setEditing: (on: boolean, cb?: { onSelect: (id: string | null) => void; onMove: (id: string, x: number, z: number, rot: number) => void } | null) => void
@@ -85,7 +85,7 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
   }, [])
 
   useImperativeHandle(ref, () => ({
-    eat: () => animal.current?.eat(),
+    eat: plat => { void animal.current?.eat(plat) },
     call: () => animal.current?.call(),
     setEditing: (on, cb) => animal.current?.setEditing(on, cb ?? null),
     rotate: () => animal.current?.rotateSelected(),

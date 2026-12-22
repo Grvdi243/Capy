@@ -12,6 +12,8 @@ Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ord
 4. **Relecture du contenu** : outil pour relecteurs (valider / refuser phrases et mots) + correction plus souple des réponses de l'élève.
 5. Plus tard : anti-triche côté serveur (duel, réparations), vrai service d'envoi d'emails (domaine), nouvelles langues, modèle économique (freemium ou achat unique, à trancher).
 
+✅ **Plats** (22/12/2026) : 25 aliments en 3D, 5 par animal, 3 simples (10 pièces) et 2 de fête (20 pièces, +50 ventre), choix du plat au moment de nourrir. Base : `035_plats.sql`, à appliquer une fois l'app en ligne.
+
 ✅ **Parcours et couleurs** (22/12/2026, branche `essai-choix-animal`, pas encore en ligne) : vitrine animée du compagnon et de son double, retour dans l'autre sens, suite après une leçon, boutique par les pièces, code à partager, duel face à face, palette ravivée.
 
 ---
@@ -71,7 +73,7 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - Un événement visible : « Glady a offert une écharpe au chat de Christina 🎁 ».
 
 ## 2. 👒 Accessoires 3D
-- ✅ **Fait en local (22/12/2026), à mettre en ligne** : la garde-robe, 200 objets 3D (20 par compagnon), cabine d'essayage dans la boutique (plusieurs objets à la fois), prix progressifs et raretés, Mettre / Enlever, Sortir / Ranger, tenue visible sur l'accueil, dans Espionner, au duel et dans la moquerie. Ordre : migration 032, app, migration 033. Reste : essai sur iPhone (fluidité avec une tenue complète).
+- ✅ **Fait en local (22/12/2026), à mettre en ligne** : la garde-robe, 200 objets 3D (20 par compagnon), cabine d'essayage dans la boutique (plusieurs objets à la fois), prix progressifs et raretés, Mettre / Enlever, Sortir / Ranger, tenue visible sur l'accueil, dans Espionner, au duel et dans la moquerie. Ordre : migration 033, app, migration 034. Reste : essai sur iPhone (fluidité avec une tenue complète).
 - Des accessoires simples faits de formes Three.js : chapeau, écharpe, nœud, lunettes.
 - Posés sur des points d'ancrage tête/cou définis pour chaque espèce.
 - Des variantes de couleur pour multiplier le catalogue à moindre coût.
@@ -129,6 +131,7 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 - ✅ Étape 1 (17/12/2026) : interrupteur dans le menu, abonnement de l'appareil, Edge Function `notify` + « Envoyer un essai » (valide la chaîne iPhone).
 - Étape 2 : défi en duel (le client appelle `notify` après `create_duel` ; défier l'autre même hors ligne, invitation valable 2 min au lieu de 30 s, à changer dans 003 et dans le client).
 - ✅ Étape 3 (18/12/2026, `018_push_reminders.sql`) : l'animal parle à la 1re personne (faim, délaissé, malade, urgence), plus la lettre reçue, le bazar, le cadeau, « l'autre vient de réussir une leçon » et le rappel du soir (l'étape 4, avancée). pg_cron toutes les 15 min → `notify` (`CRON_SECRET`). Une par passage, rien la nuit ni si l'app sert depuis < 30 min, 3 par jour hors urgence, 2 h d'écart.
+- Farces (22/12/2026, `032_farce_notifiee.sql`) : une notification ironique à chaque farce, dès qu'elle est lancée. **En ligne le 22/12/2026** (migration appliquée, `notify` redéployée).
 - Suite possible : toucher la notification ouvre la bonne vue (lettre, Espionner, l'urgence) ; réglage « moins de notifications » dans le menu ; textes relus par Christina en espagnol.
 - ✅ Étape 4 (avec l'étape 3) : rappel de leçon entre 18 h et 21 h s'il n'y en a pas eu (dit par l'animal).
 

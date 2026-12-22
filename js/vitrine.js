@@ -11,6 +11,7 @@ import { placeModel, animalPath, disposeScene } from "./models3d.js";
 import { rigAnimal } from "./rig.js";
 import { createEmotes } from "./emotes.js";
 import { COMPAGNONS, tailleDe } from "./compagnons.js";
+import { creerFinesse, finesseRetenue, retenirFinesse } from "./finesse.js";
 
 const TAILLE = 1.72;      // hauteur à l'écran, la même pour tous (dans leur lieu, chacun garde la sienne)
 const MARCHE = 0.34;      // hauteur du podium
@@ -62,7 +63,9 @@ function bandeau() {
  */
 export function createVitrine(container, { onTouch, onDouble } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(min(window.devicePixelRatio, 2));
+  const finesse = creerFinesse(window.devicePixelRatio, finesseRetenue("podium"));
+  renderer.setPixelRatio(finesse.valeur);
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -111,6 +114,8 @@ export function createVitrine(container, { onTouch, onDouble } = {}) {
       const k = TAILLE / tailleDe(look);
       corps.scale.setScalar(k);
       groupe.add(corps);
+      await renderer.compileAsync(groupe, camera, scene); // sans bloquer celui qu'on regarde
+      if (mort) return null;
       groupe.visible = false;
       scene.add(groupe);
       return { look, famille: c.famille, groupe, rig, k, haut: corps.userData.box.max.y * k, etat: "loge", t0: 0, sens: 1, geste: null, g0: 0, prochain: 0, x: LOIN, y: 0, cap: FACE, de: SEUL, vers: SEUL, c0: -9, cote: 0,
@@ -176,11 +181,10 @@ export function createVitrine(container, { onTouch, onDouble } = {}) {
     cadrer();
     emotes.tick(t, (actuel?.groupe.position.x ?? 0) - .1, (actuel?.haut ?? 1.5) + (actuel?.y ?? 0) - .1, .3);
     renderer.render(scene, camera);
-    // Téléphone qui peine (deux fourrures à la fois) : image un peu moins fine, mais fluide
-    lenteur += (t - dernier - lenteur) * .04; dernier = t;
-    if (lenteur > 1 / 34 && finesse > 1 && t > verif) { finesse = max(1, finesse * .8); verif = t + 2; renderer.setPixelRatio(finesse); taille(); }
+    const net = finesse.image(t - dernier); dernier = t;
+    if (net) { renderer.setPixelRatio(net); retenirFinesse("podium", net); }
   }
-  let finesse = renderer.getPixelRatio(), lenteur = 0, dernier = avant, verif = avant + 4;
+  let dernier = avant;
   const vivants = new Set();
 
   // Le podium et l'animal tiennent toujours dans la largeur ; il garde les pieds dans le bas du cadre

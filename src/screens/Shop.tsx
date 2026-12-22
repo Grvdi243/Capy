@@ -4,13 +4,15 @@ import { useState } from 'react'
 import { Check, Lock, Sparkles } from 'lucide-react'
 import { useApp, type ShopTab } from '../app/context'
 import { api } from '../lib/supabase'
-import { eatsAs, myTenue } from '../lib/game'
+import { animalOf, eatsAs, myTenue } from '../lib/game'
 import type { GameState, ShopItem } from '../lib/types'
-import { CATALOG, CURE_KIT, itemImage, itemName, shopStatus } from '../../js/catalog.js'
+import { CATALOG, CURE_KIT, FOOD, itemImage, itemName, shopStatus } from '../../js/catalog.js'
 import { bascule, tenueDe } from '../../js/garde-robe.js'
+import { gainDe, platsDe } from '../../js/plats.js'
 import { playSfx } from '../../js/sfx.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
 import { Cabine } from '../components/Cabine'
+import { FoodIcon } from '../components/FoodIcon'
 import { PageHead } from './Games'
 import s from './Shop.module.css'
 
@@ -22,34 +24,6 @@ const slotOf = (id: string) => (CATALOG as Record<string, { slot?: string }>)[id
 // (la vraie ligne, dès qu'elle existe, la remplace ; l'acheter avant échoue, sans rien débiter)
 const DEV_KIT: ShopItem | null = import.meta.env.DEV && new URLSearchParams(location.search).has('maladie')
   ? { id: CURE_KIT, kind: 'care', price: 15, need_lessons: 0, max_qty: 3 } : null
-
-// Une gamelle de croquettes, dessinée (pas d'emoji)
-function KibbleIcon() {
-  return (
-    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden>
-      <g stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round">
-        <circle cx="22" cy="30" r="7" fill="#b7793f" />
-        <circle cx="34" cy="26" r="7" fill="#9a6a3c" />
-        <circle cx="45" cy="31" r="7" fill="#b7793f" />
-        <circle cx="29" cy="35" r="6" fill="#c98a4f" />
-        <path d="M8 34h48c-2 14-11 20-24 20S10 48 8 34Z" fill="var(--tomato)" />
-      </g>
-    </svg>
-  )
-}
-
-// Pour le capybara : des tranches de pastèque (dessinées)
-function FruitIcon() {
-  return (
-    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden>
-      <g stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round">
-        <path d="M8 26a24 24 0 0 0 48 0Z" fill="var(--forest)" />
-        <path d="M13 26a19 19 0 0 0 38 0Z" fill="var(--tomato)" />
-      </g>
-      {[[22, 32], [32, 37], [42, 32], [27, 40], [37, 40]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2" fill="var(--ink)" />)}
-    </svg>
-  )
-}
 
 interface Actions { buy: (id: string) => Promise<unknown>; use: (id: string, on: boolean) => Promise<unknown> }
 
@@ -63,7 +37,7 @@ function ItemButton({ item, name, st, act, short }: { item: ShopItem; name: stri
   if (status === 'locked') {
     return <span className={cx(s.tag, s.locked)}><Lock size={14} strokeWidth={2.75} aria-hidden /> {t.unlockAfter(item.need_lessons)}</span>
   }
-  // À moi : porté ou non, sorti ou rangé (base d'avant la 032 : simplement « À toi »)
+  // À moi : porté ou non, sorti ou rangé (base d'avant la 033 : simplement « À toi »)
   if (line && item.kind !== 'food' && line.used !== undefined) {
     const wear = item.kind === 'wear' || item.kind === 'jewel'
     const label = line.used ? (wear ? t.wearOff : t.putAway) : wear ? t.wearOn : t.putOut
@@ -103,7 +77,10 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
   const [essai, setEssai] = useState<string[] | null>(null)
   const [vise, setVise] = useState<string | null>(null)
   const all = st.shop ?? []
-  const items = (DEV_KIT && !all.some(i => i.id === CURE_KIT) ? [...all, DEV_KIT] : all).filter(i => i.kind === tab)
+  // Les plats de son animal ; tant que la base n'a pas la migration 035, la portion ordinaire
+  const plats = st.my_pet ? platsDe(animalOf(st.my_pet)) : []
+  const foods = all.some(i => plats.includes(i.id)) ? plats : [FOOD]
+  const items = (DEV_KIT && !all.some(i => i.id === CURE_KIT) ? [...all, DEV_KIT] : all).filter(i => i.kind === tab && (i.kind !== 'food' || foods.includes(i.id)))
   const rows = tab === 'food' || tab === 'care' // une ligne par objet, avec la réserve ; sinon une grille
   const species = st.my_pet?.species ?? 'chat'
   const eats = st.my_pet ? eatsAs(st.my_pet) : species
@@ -142,15 +119,15 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
       {rows && items.map(item => (
         <div key={item.id} className={cx(s.card, s.foodCard)}>
           <span className={s.foodIcon}>
-            {item.kind === 'care'
+            {itemImage(item.id)
               ? <img src={`${import.meta.env.BASE_URL}${itemImage(item.id)}`} alt="" width={56} height={56} />
-              : eats === 'capybara' ? <FruitIcon /> : <KibbleIcon />}
+              : <FoodIcon eats={eats} />}
           </span>
           <span className={s.body}>
             <span className={s.name}>{nameOf(item.id)}</span>
-            <span className={s.sub}>{item.kind === 'care' ? t.kitSub : t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
+            <span className={s.sub}>{item.kind === 'care' ? `${t.kitSub} · ${t.stock(qtyOf(item.id), item.max_qty)}` : `${t.foodGain(gainDe(item.id))} · ${qtyOf(item.id)} / ${item.max_qty}`}</span>
           </span>
-          <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} />
+          <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} short={item.kind === 'food'} />
         </div>
       ))}
 

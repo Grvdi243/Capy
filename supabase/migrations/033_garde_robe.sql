@@ -1,5 +1,5 @@
 -- ============================================================
---  032 : la garde-robe, côté règles (les objets eux-mêmes : 033, une fois l'app à jour en ligne)
+--  033 : la garde-robe, côté règles (les objets eux-mêmes : 034, une fois l'app à jour en ligne)
 --  Un objet peut être réservé à un compagnon (shop_items.look) et se porter à un emplacement (shop_items.slot).
 --  inventory.used : porté (vêtement, bijou) ou sorti (jouet, déco) ; faux = rangé, il ne se voit plus.
 --  Additive et relançable. À coller AVANT de mettre l'app en ligne (l'app d'avant n'y voit aucune différence).

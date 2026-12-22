@@ -6,8 +6,8 @@ import { LECONS, PRIX } from "../js/garde-robe.js";
 import { CATALOG, FOOD, decorLayout, decorPosition, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
 const SPECIES = ["capybara", "chat", "chien"];
 
-// 004 et 005 : catalogue initial ; 019 : balle du capybara ; 024 : trousse de soins ; 026 : objets des lieux de vie ; 033 : garde-robe.
-const sql = ["004_shop.sql", "005_deco.sql", "019_prix_balle.sql", "024_sante.sql", "026_deco_lieux.sql", "033_garde_robe_objets.sql"]
+// 004 et 005 : catalogue initial ; 019 : balle du capybara ; 024 : trousse de soins ; 026 : objets des lieux de vie ; 034 : garde-robe ; 035 : plats.
+const sql = ["004_shop.sql", "005_deco.sql", "019_prix_balle.sql", "024_sante.sql", "026_deco_lieux.sql", "034_garde_robe_objets.sql", "035_plats.sql"]
   .map(f => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8")).join("\n");
 const removed = new Set([...sql.matchAll(/delete from public\.shop_items where id = '([a-z0-9-]+)'/g)].map(m => m[1]));
 const rows = [...sql.matchAll(/\('([a-z0-9-]+)',\s+(null|'[a-z]+'),\s+'([a-z]+)',\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+)(?:, '([a-z-]+)', (null|'[a-z]+'))?\)/g)]

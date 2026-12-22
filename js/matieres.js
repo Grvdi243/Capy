@@ -5,15 +5,19 @@
 import * as THREE from "three";
 import { woodGrain } from "./vegetation.js";
 
+// Netteté des sols vus de biais : au-delà de 4, aucune différence visible.
+export const NETTETE_RASANTE = 4;
+
 function seeded(a) {
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 const cache = new Map();
 const once = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
-function sheet(w, h, draw) {
+// lecture : on relira les pixels (sinon le navigateur les rapatrie de la carte graphique, 0,5 s de blocage)
+function sheet(w, h, draw, lecture = false) {
   const el = document.createElement("canvas");
   el.width = w; el.height = h;
-  draw(el.getContext("2d"), w, h);
+  draw(el.getContext("2d", { willReadFrequently: lecture }), w, h);
   return el;
 }
 
@@ -57,34 +61,43 @@ export function reflets(sp, night) {
 }
 
 // ---------- Le grain des matières : rouge = fil du bois, vert = trame du tissu, bleu = crépi et pierre ----------
-const details = () => once("details", () => {
-  const n = 1024, rnd = seeded(31);
-  const wood = sheet(n, n, (c, w, h) => woodGrain(c, w, h, rnd)).getContext("2d").getImageData(0, 0, n, n).data;
-  const stone = sheet(n, n, (c, w, h) => {
-    c.fillStyle = "#999"; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) {
-      const x = w*rnd(), y = h*rnd(), r = 1.5+9*rnd()**3;
-      c.fillStyle = rnd() > .5 ? "#ffffff1c" : "#00000018";
-      for (const dx of [0, -w]) for (const dy of [0, -h]) { c.beginPath(); c.ellipse(x+dx+(dx ? 0 : 0), y+dy, r, r*.7, i, 0, 7); c.fill(); }
+// Le calcul est long (0,3 s sur un ordinateur, 1 s sur un téléphone) : `etapes` le découpe, pour ne pas figer l'app
+// pendant que le logo s'écrit (preparerMatieres). Demandé avant d'être prêt, il se finit d'un trait.
+function* tracer() {
+  const n = 1024, rnd = seeded(31), pixels = toile => toile.getContext("2d").getImageData(0, 0, n, n).data;
+  const bois = pixels(sheet(n, n, (c, w, h) => woodGrain(c, w, h, rnd), true));
+  yield;
+  const toile = sheet(n, n, (c, w, h) => { c.fillStyle = "#999"; c.fillRect(0, 0, w, h); }, true), c = toile.getContext("2d");
+  for (let i = 0; i < 9000; i++) {
+    const x = n*rnd(), y = n*rnd(), r = 1.5+9*rnd()**3;
+    c.fillStyle = rnd() > .5 ? "#ffffff1c" : "#00000018";
+    for (const dx of [0, -n]) for (const dy of [0, -n]) if (x+dx+r > 0 && y+dy+r > 0) { c.beginPath(); c.ellipse(x+dx, y+dy, r, r*.7, i, 0, 7); c.fill(); }
+    if (i % 1500 === 1499) yield;
+  }
+  const pierre = pixels(toile), out = new Uint8Array(n*n*4), trame = Array.from({ length: n }, (_, i) => Math.abs(Math.sin(i/n*Math.PI*128)));
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const k = 4*(j*n+i);
+      out[k] = bois[k+2];
+      out[k+1] = 110 + 95*((Math.floor(i/8)+Math.floor(j/8))%2 ? trame[i] : trame[j]);
+      out[k+2] = pierre[k];
+      out[k+3] = 255;
     }
-  }).getContext("2d").getImageData(0, 0, n, n).data;
-  const out = new Uint8Array(n*n*4);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const k = 4*(j*n+i), a = Math.sin(i/n*Math.PI*128), b = Math.sin(j/n*Math.PI*128);
-    out[k] = wood[k+2];
-    out[k+1] = 150 + 95*((Math.floor(i/8)+Math.floor(j/8))%2 ? Math.abs(a) : Math.abs(b)) - 40;
-    out[k+2] = stone[k];
-    out[k+3] = 255;
+    if (j % 256 === 255) yield;
   }
   const map = new THREE.DataTexture(out, n, n);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.generateMipmaps = true;
-  map.anisotropy = 16;
+  map.anisotropy = NETTETE_RASANTE;
   map.needsUpdate = true;
-  return map;
-});
+  cache.set("details", map);
+  if (import.meta.env.DEV) window.__details = map; // mesures
+}
+let etapes = null;
+const avancer = () => cache.has("details") || (etapes ??= tracer()).next().done;
+const details = () => { while (!avancer()); return cache.get("details"); };
 
 // Vaguelettes de l'eau (carte de normales qui se raccorde)
 const vagues = () => once("vagues", () => {
@@ -101,20 +114,58 @@ const vagues = () => once("vagues", () => {
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.generateMipmaps = true;
-  map.anisotropy = 16;
+  map.anisotropy = NETTETE_RASANTE;
   map.needsUpdate = true;
   return map;
 });
+
+// Les matières mates (herbe, feuillages, sable, murs, bois, tissu) n'ont pas de reflet lisible : la lumière qui vient
+// d'autour se résume à un dégradé du ciel au sol. Le calculer ainsi, au lieu de relire le panorama plusieurs fois par
+// point, fait gagner 4 à 16 % de chaque image, sans différence visible (22/12/2026). Parquet et eau : vrais reflets.
+const MAT = .3; // au-dessus de cette rugosité, une matière est mate
+const CIEL = "envmap_physical_pars_fragment";
+THREE.ShaderChunk[CIEL] = `#ifdef CIEL_HAUT
+  vec3 cielAutour(vec3 d, float flou) {
+    vec3 doux = mix(CIEL_BAS, CIEL_HAUT, .5 + .5 * d.y);
+    vec3 franc = mix(CIEL_BAS, mix(CIEL_BORD, CIEL_HAUT, smoothstep(.0, .7, d.y)), smoothstep(-.3, .12, d.y));
+    return mix(franc, doux, flou);
+  }
+  vec3 getIBLIrradiance(const in vec3 normal) { return PI * cielAutour(inverseTransformDirection(normal, viewMatrix), 1.) * envMapIntensity; }
+  vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float roughness) {
+    vec3 r = normalize(mix(reflect(-viewDir, normal), normal, roughness * roughness));
+    return cielAutour(inverseTransformDirection(r, viewMatrix), min(1., roughness * 1.3)) * envMapIntensity;
+  }
+#else
+${THREE.ShaderChunk[CIEL]}
+#endif`;
+function ciel(m, sp, night) {
+  const [haut, milieu, bord, bas, fond] = (sp === "chat" ? DEDANS : DEHORS)[night ? "nuit" : "jour"].map(c => new THREE.Color(c));
+  const glsl = (...l) => { const c = l.reduce((s, x) => s.add(x), new THREE.Color(0, 0, 0)).multiplyScalar(1 / l.length); return `vec3(${c.toArray().map(v => v.toFixed(4)).join(", ")})`; };
+  m.defines = { ...m.defines, CIEL_HAUT: glsl(haut, milieu, milieu, bord), CIEL_BORD: glsl(bord), CIEL_BAS: glsl(bas, fond) };
+  m.needsUpdate = true;
+}
 
 /** Une matière éclairée qui reflète son lieu. `brillance` : part des reflets, gardée pour le passage jour / nuit. */
 export function matiere(sp, brillance, options) {
   const m = new THREE.MeshStandardMaterial({ envMap: reflets(sp, false), envMapIntensity: brillance, ...options });
   m.userData.brillance = brillance;
+  m.userData.mate = (options.roughness ?? 1) > MAT;
+  if (m.userData.mate) ciel(m, sp, false);
   return m;
 }
 export function eclairer(m, sp, night) {
   m.envMap = reflets(sp, night);
   m.envMapIntensity = m.userData.brillance * (night ? .9 : 1);
+  if (m.userData.mate) ciel(m, sp, night);
+}
+
+/** Pendant l'ouverture de l'app : le long calcul est fait avant que la pièce en ait besoin. */
+export async function preparerMatieres(sp) {
+  const souffle = () => new Promise(suite => setTimeout(suite));
+  while (!avancer()) await souffle();
+  reflets(sp, false); reflets(sp, true);
+  await souffle();
+  if (sp === "capybara") vagues();
 }
 
 export function eau(map, sp) {

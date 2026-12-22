@@ -14,6 +14,7 @@
 // ============================================================
 import * as THREE from "three";
 import { animalPath, placeModel, disposeScene } from "./models3d.js";
+import { libererScene } from "./animals.js";
 import { lookDe, tailleDe } from "./compagnons.js";
 import { penderie } from "./garderobe.js";
 import { rigAnimal } from "./rig.js";
@@ -86,8 +87,10 @@ function makeScarf() {
 }
 
 export function createArena(container, { mine, theirs }) {
+  libererScene(); // deux grandes scènes à la fois : trop pour un téléphone
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();

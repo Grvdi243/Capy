@@ -36,11 +36,11 @@ before(async () => {
     insert into auth.users values ('${A}');
   `);
   const schema = readFileSync(ROOT + "schema.sql", "utf8");
-  await db.exec(schema.slice(0, schema.lastIndexOf("--  032 : la garde-robe"))); // la garde-robe se colle en dernier
+  await db.exec(schema.slice(0, schema.lastIndexOf("--  033 : la garde-robe"))); // la garde-robe se colle en dernier
   const m = readFileSync(ROOT + "migrations/021_revisions_payees.sql", "utf8");
   await db.exec(m);
   await db.exec(m); // relançable
-  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_garde_robe.sql", "033_garde_robe_objets.sql"]) await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
+  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "033_garde_robe.sql", "034_garde_robe_objets.sql"]) await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
   await as(A, "select public.register('Glady', 'espagnol')");
   await as(A, "select public.choose_pet('chat')");
 });

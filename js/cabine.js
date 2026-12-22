@@ -19,6 +19,7 @@ const approche = (a, b, k) => a + (b - a) * k;
 
 export function createCabine(container, look) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.debug.checkShaderErrors = import.meta.env.DEV; // bloque ~1 s en ligne
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
   container.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, .1, 60);

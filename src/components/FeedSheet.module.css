@@ -1,0 +1,18 @@
+/* Ce qu'on peut lui donner : trois plats par ligne, la réserve en pastille */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; padding: 8px 6px 6px 2px; }
+.food {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 6px 4px 8px;
+  background: var(--card); color: var(--ink); border: var(--border); border-radius: var(--radius-m);
+  box-shadow: var(--shadow); font: inherit; cursor: pointer;
+  transition: transform .12s var(--ease-out), box-shadow .12s var(--ease-out);
+}
+.food:active { transform: translate(3px, 3px); box-shadow: none; }
+.food:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.img { display: grid; place-items: center; width: 64px; height: 64px; }
+.img img { object-fit: contain; }
+.name { display: grid; place-items: center; min-height: 2.3em; font-weight: 800; font-size: .86rem; line-height: 1.15; text-align: center; }
+.gain { font-size: .78rem; font-weight: 700; color: var(--ink-soft); }
+.qty {
+  position: absolute; top: -8px; right: -6px; min-width: 26px; height: 26px; padding: 0 6px; display: grid; place-items: center;
+  border: var(--border); border-radius: 99px; background: var(--sun); color: var(--on-sun); font-weight: 800; font-size: .82rem;
+}

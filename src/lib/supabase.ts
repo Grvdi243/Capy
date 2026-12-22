@@ -5,12 +5,12 @@
 // ============================================================
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js'
+import { FOOD } from '../../js/catalog.js'
 import type { GameState, LessonProgress, MessLevel } from './types'
 
 // Constantes d'affichage : à garder alignées avec le SQL
 export const PET_COOLDOWN_MS = 2000 // une caresse comptée toutes les 2 s, +20 d'amour (migration 023)
 export const COINS_PER_WORD = 2
-export const FOOD_GAIN = 25   // une portion de croquettes : +25 ventre (eat)
 export { CURE_KIT } from '../../js/catalog.js' // la trousse de soins (boutique, 15 pièces, 3 au plus)
 export const FULL_BELLY = 90  // au-delà, il n'a plus faim (eat refuse)
 // Farces et gentillesses
@@ -116,7 +116,8 @@ export const api = {
   leavePair: () => rpc('leave_pair'),
   feed: (correct: number) => rpc('feed', { correct }),
   pet: () => rpc('pet'),
-  eat: () => rpc('eat'),
+  // La portion ordinaire sans paramètre : marche aussi avant la migration 035
+  eat: (item: string) => (item === FOOD ? rpc('eat') : rpc('eat', { p_item: item })),
   cure: (id: string) => rpc('cure', { p_illness: id }),
   namePet: (name: string) => rpc('name_pet', { p_name: name }),
   buy: (item: string) => rpc('buy_item', { p_item: item }),

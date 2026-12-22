@@ -7,7 +7,7 @@ import { DECOR_AREA } from "./catalog.js";
 import { bark, foliageAtlas, sandGrain, windMaterial, woodGrain } from "./vegetation.js";
 import { createFlock } from "./oiseaux.js";
 import { moodOf } from "./ambiances.js";
-import { eau, eclairer, matiere, relief, teintesSalon } from "./matieres.js";
+import { eau, eclairer, matiere, relief, teintesSalon, NETTETE_RASANTE } from "./matieres.js";
 import { createSpring } from "./source.js";
 
 // Couleurs alignées avec src/styles/global.css
@@ -41,7 +41,7 @@ function canvasTexture(key, w, h, draw, repeat = true) {
   draw(canvas.getContext("2d"), w, h, seeded(key.length * 977 + w));
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 16;
+  tex.anisotropy = NETTETE_RASANTE;
   if (repeat) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   textures.set(key, tex);
   return tex;
@@ -468,10 +468,13 @@ function painting(key, rx = 1, ry = 1) {
     const map = new THREE.Texture(base);
     map.needsUpdate = true;
     // Le stockage WebGL du pixel provisoire ne peut pas être redimensionné.
-    image.onload = () => { map.dispose(); map.image = image; map.needsUpdate = true; };
+    map.userData.prete = new Promise(fini => {
+      image.onload = () => { map.dispose(); map.image = image; map.needsUpdate = true; fini(); };
+      image.onerror = () => fini(); // la couleur provisoire reste
+    });
     image.src = `${import.meta.env.BASE_URL}lieux/${key}.webp`;
     map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 16;
+    map.anisotropy = NETTETE_RASANTE;
     map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
     map.repeat.set(rx, ry);
     if (key === "herbe" || key === "sable") map.offset.set(.5 - rx/2, .5 - ry + .7);
@@ -660,6 +663,7 @@ function landscape(g, sp) {
     foliage.color.setHex(night ? 0x9db2e0 : 0xffffff);
     for (const m of g.userData.lit) eclairer(m, sp, night);
   };
+  g.userData.prete = Promise.allSettled([...loads, ...[...paintings.values()].map(p => p.userData.prete)]); // tout est posé et peint
   for (const load of loads) load.catch(error => console.warn("Volume Blender indisponible", sp, error));
 }
 

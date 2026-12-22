@@ -1,7 +1,8 @@
 // Petites règles d'affichage, alignées avec le SQL
 import type { Animal, Duel, GameState, Pet, Species } from './types'
 import type { Lang, Texts } from './i18n'
-import { itemName } from '../../js/catalog.js'
+import { FOOD, itemName } from '../../js/catalog.js'
+import { platsDe } from '../../js/plats.js'
 import { animalDe, mangeFruits } from '../../js/compagnons.js'
 import { tenueDe } from '../../js/garde-robe.js'
 
@@ -20,11 +21,15 @@ export function statusKey(p: Pet): StatusKey {
 export const animalOf = (p: Pet) => animalDe(p) as Animal
 export const eatsAs = (p: Pet): Species => (mangeFruits(p.species, p.look) ? 'capybara' : p.species === 'capybara' ? 'chien' : p.species)
 
-// Ce que chaque animal porte ou a sorti : les objets rangés (used: false, migration 032) ne se voient pas
+// Ce que chaque animal porte ou a sorti : les objets rangés (used: false, migration 033) ne se voient pas
 export const myOut = (st: GameState) => (st.inventory ?? []).filter(i => i.used !== false)
 export const myTenue = (st: GameState): string[] => tenueDe(myOut(st).map(i => i.id), st.my_pet?.look)
 export const partnerTenue = (st: GameState): string[] =>
   tenueDe((st.partner_items ?? []).map(i => (typeof i === 'string' ? i : i.id)), st.partner_pet?.look)
+
+// Ce qu'il y a à lui donner : ses plats, et les portions ordinaires (offertes, gagnées, ou d'avant les plats)
+export const reserveOf = (st: GameState) => [FOOD, ...platsDe(animalOf(st.my_pet!))]
+  .map(id => ({ id, qty: st.inventory?.find(i => i.id === id)?.qty ?? 0 })).filter(f => f.qty > 0)
 
 export const levelOf = (xp: number) => 1 + Math.floor(xp / 20)
 export const growthOf = (xp: number) => 0.8 + Math.min(0.45, xp / 500)
