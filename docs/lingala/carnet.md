@@ -138,5 +138,5 @@ déductions plus générales :
 - **22/12/2026** : Glady tranche, dans la conversation : « un peu » = mokie partout ; « tiens » = zwa, tala = regarde
   (corrige « Tala. » = « Tiens. » de la scène de l'impératif, relue le 18/12/2026). Kopo, sani, lutu, nzungu, natondi :
   déjà dans lin-mesa, qui s'ouvrira après relecture ; rien à ajouter ailleurs.
-- **22/12/2026** : réponses de Glady sur les phrases folles (`phrases-folles.md`), dans la conversation : e- pour une chose,
+- **22/12/2026** : réponses de Glady sur des phrases d'essai (retirées depuis), dans la conversation : e- pour une chose,
   a- pour une personne ; toujours ezali pour des objets ; Mbote na ngai ; baninga. Restent ouverts : les animaux, lundi.

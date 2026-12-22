@@ -6,9 +6,9 @@ import { Check, Flame, Heart, Mic, RotateCcw, Sparkles, Utensils, Volume2, Volum
 import { useApp } from '../app/context'
 import { api, FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, breakdownItem, buildReview, buildSession, canTile, folleFor, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords } from '../../js/course.js'
+import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords } from '../../js/course.js'
 import { loadPractice, savePractice } from '../lib/practice'
-import { animalOf, myTenue, partnerTenue } from '../lib/game'
+import { partnerTenue } from '../lib/game'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
@@ -21,8 +21,7 @@ import { Scene, type SceneData } from '../components/Scene'
 import { Say, SayPanel } from '../components/Say'
 import { canSpeak } from '../lib/speech'
 import { SPEECH_COURSES } from '../../js/speech.js'
-import { Reaction, Taunt, type TauntHandle } from '../components/Taunt'
-import { Folle, type FolleData } from '../components/Folle'
+import { Taunt, type TauntHandle } from '../components/Taunt'
 import s from './Lesson.module.css'
 
 function useLesson() {
@@ -100,7 +99,6 @@ type Step =
   | { id: number; retry?: boolean; kind: 'tiles'; native: boolean; prompt: string; item: TileItem; source?: TileItem; tiles: string[] }
   | { id: number; retry?: boolean; kind: 'pairs'; pairs: { id: number; t: string; tr: string }[]; left: number[]; right: number[] }
   | { id: number; retry?: boolean; kind: 'scene'; lesson: string } // la scène est relue au moment de l'afficher (sceneFor)
-  | { id: number; retry?: boolean; kind: 'folle'; lesson: string; ordre: number[] } // la phrase folle, non notée (folleFor)
   | { id: number; retry?: boolean; kind: 'say'; item: TileItem } // prononciation, non notée (src/components/Say.tsx)
 // speech : meilleure note de prononciation par carte « À toi de dire » (id de l'étape → sur 10)
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
@@ -135,7 +133,6 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
   const [, setSpeechTick] = useState(0) // « Je ne peux pas parler maintenant » : réafficher sans le micro
   const timer = useRef<number | undefined>(undefined)
   const taunt = useRef<TauntHandle>(null)
-  const reaction = useRef<TauntHandle>(null)
   const wrong = useRef({ count: 0, lastTaunt: 0, timer: undefined as number | undefined })
   useEffect(() => () => { clearTimeout(timer.current); clearTimeout(wrong.current.timer) }, [])
 
@@ -223,13 +220,11 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
     answer(c === ex.answer, c, missed)
   }
 
-  const folle = ex.kind === 'folle' ? (folleFor(course, ex.lesson) as FolleData | null) : null
-  const mien = state?.my_pet?.illness ? undefined : state?.my_pet // malade, il ne vient pas faire le pitre
   const scene = ex.kind === 'scene' ? (sceneFor(course, ex.lesson) as SceneData | null) : null
   const label = ex.kind === 'new' ? (tileWords(ex.item.t).length === 1 ? t.newWord : t.newLabel)
     : ex.kind === 'pairs' ? t.pairsLabel
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
-    : ex.kind === 'drill' ? t.transform : ex.kind === 'scene' || ex.kind === 'say' ? '' : ex.kind === 'folle' ? t.whatMeans : ex.reverse ? t.howSay : t.whatMeans
+    : ex.kind === 'drill' ? t.transform : ex.kind === 'scene' || ex.kind === 'say' ? '' : ex.reverse ? t.howSay : t.whatMeans
   const toggleMute = () => { setMuted(!muted); setMutedState(!muted) }
   // Prononciation : la meilleure note de l'étape en cours (carte « Nouveau » ou « À toi de dire »)
   const sayScore = (n: number) => setRun(r => ({ ...r, speech: { ...r.speech, [ex.id]: Math.max(n, r.speech?.[ex.id] ?? 0) } }))
@@ -264,9 +259,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
           {/* La scène a son badge « Scène » : pas de consigne au-dessus (place gagnée sur petit iPhone) */}
           {ex.kind !== 'scene' && ex.kind !== 'say' && <p className={s.label}>{ex.retry && <span className={s.retryTag}><RotateCcw size={14} strokeWidth={3} aria-hidden /> {t.retryTag}</span>} {label}</p>}
 
-          {ex.kind === 'folle' ? (folle ? (
-            <Folle folle={folle} ordre={ex.ordre} learning={learning} onFound={() => reaction.current?.play()} onNext={() => next(true)} />
-          ) : <Button className={s.action} onClick={() => next(true)}>{t.next}</Button> /* retirée depuis : on passe */) : ex.kind === 'say' ? (
+          {ex.kind === 'say' ? (
             <Say item={ex.item} learning={learning} onNext={() => next(true)} onScore={sayScore} />
           ) : ex.kind === 'scene' ? (scene && (
             <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={muted} onNext={() => next(true)}
@@ -294,9 +287,9 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
             </div>
           )}
           {missed && !correction && <span className={s.tryAgain} role="status">{t.tryAgain}</span>}
-          {!missed && streak >= 2 && ex.kind !== 'folle' && ex.kind !== 'new' && ex.kind !== 'scene' && ex.kind !== 'say' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
+          {!missed && streak >= 2 && ex.kind !== 'new' && ex.kind !== 'scene' && ex.kind !== 'say' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
 
-          {ex.kind === 'scene' || ex.kind === 'say' || ex.kind === 'folle' ? null : ex.kind === 'new' ? (
+          {ex.kind === 'scene' || ex.kind === 'say' ? null : ex.kind === 'new' ? (
             <Button className={s.action} onClick={() => next(true)}>{t.next}</Button>
           ) : ex.kind === 'pairs' ? (
             // Une erreur de paire est permise ; au-delà, l'exercice revient à la fin
@@ -341,9 +334,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
       <AnimatePresence>
         {correction && <Correction miss={correction} learning={learning} spoken={correctionVoice} onNext={() => next(false)} />}
       </AnimatePresence>
-      {/* Un seul cadre 3D à la fois : son animal pour la phrase folle, celui de l'autre sinon */}
-      {ex.kind === 'folle' ? mien && <Reaction ref={reaction} species={mien.species} look={mien.look} tenue={myTenue(state!)} voix={animalOf(mien)} />
-        : rival && <Taunt ref={taunt} species={rival.species} look={rival.look} tenue={partnerTenue(state!)} />}
+      {rival && <Taunt ref={taunt} species={rival.species} look={rival.look} tenue={partnerTenue(state!)} />}
     </Screen>
   )
 }

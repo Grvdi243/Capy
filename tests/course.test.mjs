@@ -1,7 +1,7 @@
 // tests/course.test.mjs : lancer avec `node --test tests/`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss, breakdownItem, sceneOf, sceneFor, folleOf, folleFor, lessonPlace, isUpToDate } from "../js/course.js";
+import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss, breakdownItem, sceneOf, sceneFor, lessonPlace, isUpToDate } from "../js/course.js";
 import { COURSES } from "../js/lessons.js";
 
 const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -436,59 +436,4 @@ test("vrai contenu : chaque leçon, relue ou non, donne une session complète", 
       for (const s of steps) if (s.kind === "qcm") assert.equal(new Set(s.choices).size, 4, l.id);
     }
   }
-});
-
-// ---------- La phrase folle (docs/superpowers/specs/2026-12-22-coups-de-folie-design.md, étape 2) ----------
-const avecFolle = (verified = true) => {
-  const f = id => ({ ...mk(id, true), folle: { verified, t: `El queso ${id} tiene miedo.`, tr: `Le fromage ${id} a peur.`, wrong: ["Le pain a peur.", "Le fromage a faim."] } });
-  const a = f("a"), b = f("b");
-  return { a, b, course: { lessons: [a, b] } };
-};
-
-test("folleOf : la phrase folle seulement si elle est relue", () => {
-  assert.equal(folleOf(avecFolle(false).a), null);
-  assert.equal(folleOf(mk("x", true)), null);
-  assert.equal(folleOf(avecFolle().a).tr, "Le fromage a a peur.");
-});
-
-test("leçon : une phrase folle, non notée, tout à la fin ; ses 3 choix mélangés", () => {
-  const { a, course } = avecFolle();
-  for (const passed of [new Set(), new Set(["a"])]) {
-    const steps = buildSession(course, a, passed, rng(4));
-    assert.deepEqual(steps.at(-1).kind, "folle");
-    assert.equal(steps.at(-1).lesson, "a");
-    assert.equal(steps.filter(s => s.kind === "folle").length, 1);
-    assert.equal(isGraded(steps.at(-1)), false);
-    assert.equal(steps.filter(isGraded).length, buildSession({ lessons: [{ ...a, folle: undefined }, course.lessons[1]] }, { ...a, folle: undefined }, passed, rng(4)).filter(isGraded).length);
-    assert.deepEqual([...steps.at(-1).ordre].sort(), [0, 1, 2]);
-  }
-  const brouillon = avecFolle(false);
-  assert.ok(!buildSession(brouillon.course, brouillon.a, new Set(), rng(4)).some(s => s.kind === "folle"));
-});
-
-test("révision : une seule phrase folle, d'une leçon réussie", () => {
-  const { course } = avecFolle();
-  for (let i = 0; i < 20; i++) {
-    const folles = buildReview(course, new Set(["b"]), {}, Date.now(), rng(i)).filter(s => s.kind === "folle");
-    assert.deepEqual(folles.map(s => s.lesson), ["b"]);
-  }
-});
-
-test("la phrase folle ne change ni la note ni les rattrapages, et une leçon reprise la garde", () => {
-  const { a, course } = avecFolle();
-  const steps = buildSession(course, a, new Set(), rng(9));
-  let run = createRun(steps);
-  while (currentStep(run).kind !== "folle") run = advance(run, true, a.items, rng(1));
-  assert.ok(runFits(JSON.parse(JSON.stringify(run)), course));
-  const fini = advance(run, true, a.items, rng(1));
-  assert.ok(runDone(fini));
-  assert.deepEqual(runScore(fini), runScore(run));
-  assert.equal(runScore(fini).good, runScore(fini).total);
-});
-
-test("folleFor : par l'id de la leçon ; null si elle n'est plus montrable", () => {
-  const { a, course } = avecFolle();
-  assert.ok(folleFor(course, "a"));
-  a.folle.verified = false;
-  assert.equal(folleFor(course, "a"), null);
 });

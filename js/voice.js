@@ -5,7 +5,7 @@
 //  Partie pure en haut (partagée avec le script et testée sous Node),
 //  partie navigateur en bas (rien n'est touché au chargement du module).
 // ============================================================
-import { normalize, tileWords, visibleLessons, canTile, sceneOf, folleOf } from "./course.js";
+import { normalize, tileWords, visibleLessons, canTile, sceneOf } from "./course.js";
 import { duckMusic } from "./music.js";
 
 // Le seul endroit où l'on choisit les voix. Changer ici, puis :
@@ -70,8 +70,6 @@ export function collectTexts(course, { drafts = false } = {}) {
     }
     // Les répliques d'une scène relue : lues en entier (dans la voix de leur personnage)
     for (const line of (drafts ? l.scene : sceneOf(l))?.lines ?? []) phrases.add(line.t);
-    const folle = drafts ? l.folle : folleOf(l);
-    if (folle) phrases.add(folle.t);
   }
   return { phrases: [...phrases], words: [...words].filter(Boolean) };
 }

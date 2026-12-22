@@ -28,11 +28,8 @@ Dans Espionner (il sait qu'on est là) :
 - `coupe` : il fonce sur la caméra : neige de télé, « Signal perdu ». L'image revient : il est assis, innocent.
 - et `coin`, `carotte`, `lune`.
 
-## Étape 2 : la phrase folle des leçons
-Une par leçon, faite des mots de la leçon ou des précédentes (« J'ai trois éléphants mais je n'ai pas d'argent »). Carte **non notée** à la fin de la leçon et de la révision d'une leçon : on lit et on écoute la phrase, on choisit son sens parmi trois aussi absurdes. Trouvée : SON animal débarque et réagit (même cadre que la moquerie), donc aussi en solo. Espagnol d'abord (écrit et vérifié par Claude).
-
-## Étape 3 : le lingala
-Mêmes règles, brouillons relus par l'agent `expert-lingala`, puis par Glady : `verified: true` seulement après sa relecture.
+## Étapes 2 et 3 : une phrase folle dans les leçons (abandonnées)
+Construites, puis retirées à la demande de Glady (22/12/2026) : l'humour reste chez l'animal, les leçons restent sérieuses. Le code est dans l'historique (commits 8214474 et 62f5979).
 
 ## Approches
 1. **Dans le moteur de l'animal** (retenue) : un coup de folie est une activité de plus ; sa mise en scène est posée juste avant l'image puis retirée, comme les farces. Il garde ses vêtements, sa pièce, sa lumière ; un toucher l'arrête.

@@ -72,13 +72,6 @@ export const sceneOf = lesson => (lesson?.scene?.verified && lesson.scene.lines?
 // Celle d'une leçon visible, par son id (une étape de quiz ne garde que l'id) ; null si plus montrable
 export const sceneFor = (course, id) => sceneOf(visibleLessons(course).find(l => l.id === id));
 
-// La phrase folle d'une leçon : absurde, mais faite de ses mots, et présentée comme un exercice normal
-// ({ verified, t, tr, wrong: [deux autres sens] }) ; seulement une fois relue, comme la scène
-export const folleOf = lesson => (lesson?.folle?.verified ? lesson.folle : null);
-export const folleFor = (course, id) => folleOf(visibleLessons(course).find(l => l.id === id));
-// ordre : la place de chaque choix (0 = le bon sens, 1 et 2 = les mauvais), tirée une fois
-const folleStep = (lesson, rnd) => ({ kind: "folle", lesson: lesson.id, ordre: shuffle([0, 1, 2], rnd) });
-
 // ---------- Une leçon en escalier, du plus facile au plus dur (façon Duolingo) ----------
 // Les phrases de la leçon sont présentées en 2 paquets (toutes : ceil(n/2) puis le reste) :
 //   pour chaque paquet : cartes « Nouveau » (non notées, sautées en révision) → Reconnaître ×2
@@ -192,7 +185,6 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
     const it = sayItemOf(pack, rnd);
     if (it) steps.splice(at, 0, { kind: "say", item: it });
   }
-  if (folleOf(lesson)) steps.push(folleStep(lesson, rnd)); // pour finir sur un éclat de rire
   return steps.map((s, id) => ({ ...s, id }));
 }
 
@@ -240,8 +232,6 @@ export function buildReview(course, passed, memory = {}, now = Date.now(), rnd =
   // Une carte « À toi de dire » pour commencer, sur une des phrases de la révision
   const say = sayItemOf(steps.flatMap(stepItems), rnd);
   if (say) steps.unshift({ kind: "say", item: say });
-  const folles = lessons.filter(folleOf);
-  if (folles.length) steps.push(folleStep(folles[Math.floor(rnd() * folles.length)], rnd));
   return steps.map((s, id) => ({ ...s, id }));
 }
 
@@ -265,7 +255,7 @@ export function notePractice(memory, items, ok, now = Date.now()) {
 
 // ---------- Déroulé d'une session : la file, les rattrapages, la note ----------
 // Les cartes qu'on regarde sans répondre : ni notées, ni rattrapées
-export const UNGRADED = new Set(["new", "scene", "say", "folle"]);
+export const UNGRADED = new Set(["new", "scene", "say"]);
 export const isGraded = step => !UNGRADED.has(step.kind);
 export const createRun = steps => ({ queue: steps, pos: 0, first: {}, tries: {} });
 export const runDone = run => run.pos >= run.queue.length;
@@ -315,9 +305,9 @@ export function runFits(run, course) {
   const lessons = visibleLessons(course);
   const texts = new Set(lessons.flatMap(l => l.items.map(it => it.t)));
   const drills = new Set(lessons.flatMap(l => (l.drills || []).map(d => d.q)));
-  // Une scène ou une phrase folle repassée à non relue est sautée à l'affichage : la sauvegarde reste valable
+  // Une scène repassée à non relue est sautée à l'affichage : la sauvegarde reste valable
   return run.queue.every(s =>
-    s && (s.kind === "scene" || s.kind === "folle" ? typeof s.lesson === "string"
+    s && (s.kind === "scene" ? typeof s.lesson === "string"
       : s.kind === "say" ? texts.has(s.item?.t)
       : s.kind === "drill" ? drills.has(s.drill?.q)
       : ["new", "qcm", "tiles", "pairs"].includes(s.kind) && stepItems(s).every(it => texts.has(it?.t))));

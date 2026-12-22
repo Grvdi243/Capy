@@ -21,8 +21,7 @@ Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ord
 ## 🤪 Coups de folie (conçu le 22/12/2026)
 Des moments « c'est quoi ça ?! ». Conception : `docs/superpowers/specs/2026-12-22-coups-de-folie-design.md`.
 - ✅ Étape 1 (branche `moments-absurdes`, pas encore en ligne) : l'animal, chez soi et dans Espionner (8 coups de folie).
-- ✅ Étape 2 (même branche) : une phrase folle par leçon d'espagnol (25), non notée ; trouvée, son animal débarque et réagit.
-- Étape 3 : pareil en lingala ; 24 brouillons prêts (`docs/lingala/phrases-folles.md`), à relire par Glady.
+- Phrases absurdes dans les leçons : essayées, puis retirées à la demande de Glady (22/12/2026). Les leçons restent sérieuses.
 
 ## ✅ ⚔️ Duels : Tir à la corde
 - Défi en direct quand l'autre a l'app ouverte, mise 10/15/20 🪙, 60 s de phrases à reconstruire, le gagnant prend le pot.
