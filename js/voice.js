@@ -47,7 +47,7 @@ export const phraseKey = p => "p" + fnv1a(nfc(p).replace(/\s+/g, " ").trim());
 // Ce que la voix lit : « Malamu / bien » → « Malamu, bien »
 // Mots mal lus par les voix : ce qu'on leur donne à lire à la place (repérés par Glady le 22/12/2026)
 export const SAY_AS = {
-  lingala: { soso: "sosso", madesu: "madessu", musuni: "mussuni", naye: "nayé", baye: "bayé", nalie: "nalié" },
+  lingala: { soso: "sosso", madesu: "madessu", musuni: "mussuni", naye: "nayé", baye: "bayé", nalie: "nalié", mokie: "mukié" },
 };
 export const spoken = (p, course) => p.replace(/\s*\/\s*/g, ", ").replace(/\p{L}+/gu, w => SAY_AS[course]?.[w.toLowerCase()] ?? w);
 
