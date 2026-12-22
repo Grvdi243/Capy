@@ -27,7 +27,7 @@ function depart(look: string): GameState {
     me: { name: 'Essai', learning: 'espagnol', coins: 2000 }, lessons_passed: 9,
     my_pet: { species: c.species as 'chat', look, hunger: 90, love: 90, xp: 100, sick: false },
     inventory: mis.map(id => ({ id, qty: 1, used: true })),
-    shop: OBJETS.filter(([, o]) => o.species === null || o.look === look).map(([id, o]) => ({ id, kind: o.kind, price: o.kind === 'food' ? 10 : PRIX[o.kind][o.rarete ?? 0], need_lessons: 0, max_qty: o.kind === 'food' ? 10 : 1 })).sort((a, b) => a.price - b.price),
+    shop: OBJETS.filter(([, o]) => o.species === null || o.look === look).map(([id, o]) => ({ id, kind: o.kind, price: o.kind === 'food' ? 10 : o.kind === 'care' ? 15 : PRIX[o.kind][o.rarete ?? 0], need_lessons: 0, max_qty: o.kind === 'food' ? 10 : o.kind === 'care' ? 3 : 1 })).sort((a, b) => a.price - b.price),
   }
 }
 const slotDe = (id: string) => OBJETS.find(([k]) => k === id)?.[1].slot

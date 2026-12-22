@@ -1,4 +1,4 @@
-// Test des migrations 031 et 032 (garde-robe) contre un vrai Postgres en mémoire (PGlite), auth.uid() simulé :
+// Test des migrations 032 et 033 (garde-robe) contre un vrai Postgres en mémoire (PGlite), auth.uid() simulé :
 //   npm i --no-save @electric-sql/pglite && node --test tools/sql_garde_robe_test.mjs
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ async function as(uid, sql) {
 }
 const rejects = (p, re) => assert.rejects(p, e => re.test(e.message), `attendu ${re}`);
 const ligne = (s, id) => s.inventory.find(i => i.id === id);
-const mis = s => s.inventory.filter(i => i.used && i.id !== "croquettes").map(i => i.id).sort();
+const mis = s => s.inventory.filter(i => i.used && !["croquettes", "trousse"].includes(i.id)).map(i => i.id).sort();
 
 before(async () => {
   await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users (id uuid primary key);
@@ -23,7 +23,7 @@ before(async () => {
     insert into auth.users values ('${A}'), ('${B}'), ('${C}');`);
   // La base en ligne : schema.sql sans la garde-robe, avec des objets déjà achetés
   const schema = lire("schema.sql");
-  await db.exec(schema.slice(0, schema.lastIndexOf("--  031 : la garde-robe")));
+  await db.exec(schema.slice(0, schema.lastIndexOf("--  032 : la garde-robe")));
   await as(A, "select public.register('A', 'espagnol')"); await as(A, "select public.choose_pet('chat', 'chat-gris')");
   await as(B, "select public.register('B', 'lingala')"); await as(B, "select public.choose_pet('chien', 'renard-roux')");
   await as(C, "select public.register('C', 'lingala')"); await as(C, "select public.choose_pet('chat', 'chat-blanc')");
@@ -32,17 +32,30 @@ before(async () => {
   await db.exec(`update public.profiles set coins = 500; insert into public.inventory (user_id, item_id, qty) values ('${A}', 'chat-lampe', 1), ('${A}', 'chat-poisson', 1)`);
 });
 
-test("031 seule : relançable, et l'app d'avant voit la même boutique", async () => {
+test("032 seule : relançable, et l'app d'avant voit la même boutique", async () => {
   const avant = await as(A, "select public.get_state()");
-  await db.exec(lire("migrations/031_garde_robe.sql")); await db.exec(lire("migrations/031_garde_robe.sql"));
+  await db.exec(lire("migrations/032_garde_robe.sql")); await db.exec(lire("migrations/032_garde_robe.sql"));
   const apres = await as(A, "select public.get_state()");
   assert.deepEqual(apres.shop, avant.shop);
   assert.equal(apres.inventory.length, avant.inventory.length);
   assert.equal(ligne(apres, "chat-lampe").used, true, "ce qui est déjà acheté reste sorti");
 });
 
-test("032 : relançable ; chacun ne voit que les objets de son compagnon", async () => {
-  await db.exec(lire("migrations/032_garde_robe_objets.sql")); await db.exec(lire("migrations/032_garde_robe_objets.sql"));
+test("la santé reste entière : soins en boutique, trousse jamais « rangée » ni montrée à l'autre, maladie visible", async () => {
+  const s = await as(A, "select public.get_state()");
+  assert.ok(s.shop.some(i => i.id === "trousse" && i.kind === "care"));
+  await rejects(as(A, "select public.use_item('trousse', false)"), /introuvable/);
+  await db.exec(`update public.pets set health = 10, hunger = 10, hunger_at = now() - interval '30 minutes' where owner_id = '${A}'`);
+  const malade = await as(A, "select public.get_state()"), vu = await as(B, "select public.get_state()");
+  assert.equal(malade.my_pet.illness?.kind, "fever"); assert.equal(vu.partner_pet.illness?.kind, "fever");
+  assert.ok(!vu.partner_items.some(i => i.id === "trousse"));
+  const gueri = await as(A, `select public.cure('${malade.my_pet.illness.id}')`);
+  assert.equal(gueri.my_pet.sick, false);
+  await db.exec(`update public.profiles set coins = 500 where user_id = '${A}'`); // la guérison offre parfois des pièces
+});
+
+test("033 : relançable ; chacun ne voit que les objets de son compagnon", async () => {
+  await db.exec(lire("migrations/033_garde_robe_objets.sql")); await db.exec(lire("migrations/033_garde_robe_objets.sql"));
   const s = await as(A, "select public.get_state()"), mine = s.shop.filter(i => i.id.startsWith("chat-gris-"));
   assert.equal(mine.length, 20);
   assert.ok(!s.shop.some(i => i.id.startsWith("chat-blanc-") || i.id.startsWith("renard-")));

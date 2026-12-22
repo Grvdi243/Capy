@@ -7,13 +7,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
 import { LANG_KEY, TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
-import type { Duel, GameState, LessonProgress } from '../lib/types'
+import type { Duel, GameState, LessonProgress, ShopItem } from '../lib/types'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
 import { directionOf } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
+export type ShopTab = ShopItem['kind']
 export type View =
   | { kind: 'lesson' }
   | { kind: 'quiz'; review?: boolean; reviewOf?: string }   // review : révision des leçons réussies (reviewOf : une seule)
@@ -23,7 +24,7 @@ export type View =
   | { kind: 'games' }
   | { kind: 'spy' }
   | { kind: 'pet' }
-  | { kind: 'shop'; from?: 'pet' | 'games' | 'spy' }   // d'où l'on vient (rien : l'accueil), pour y revenir
+  | { kind: 'shop'; from?: 'pet' | 'games' | 'spy'; tab?: ShopTab }   // from : d'où l'on vient (rien : l'accueil), pour y revenir ; tab : onglet ouvert (« À manger » sinon)
   | { kind: 'invite' }   // liaison : créer ou saisir un code
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
@@ -46,6 +47,8 @@ interface AppValue {
   endRecovery: () => Promise<void> // nouveau mot de passe enregistré : on entre dans l'app
   toast: (msg: string) => void
   toastMsg: string | null
+  curing: boolean // un soin est en cours d'envoi : pas d'autre geste, même si on change de cadre
+  setCuring: (on: boolean) => void
   fail: (e: unknown) => void
   partnerOnline: boolean
   notify: (event: string, payload?: Record<string, unknown>) => void
@@ -83,6 +86,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [navDir, setNavDir] = useState<1 | -1>(1)
   const [lang, setLangState] = useState<Lang>(initialLang)
   const [passed, setPassed] = useState<Set<string>>(new Set())
+  const [curing, setCuring] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [partnerOnline, setPartnerOnline] = useState(false)
   const toastTimer = useRef<number | undefined>(undefined)
@@ -296,9 +300,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppValue>(() => ({
     state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
-    toast, toastMsg, fail, partnerOnline, notify, onDuelPoint, leaveDuel,
+    toast, toastMsg, curing, setCuring, fail, partnerOnline, notify, onDuelPoint, leaveDuel,
   }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
-    toast, toastMsg, fail, partnerOnline, notify, onDuelPoint, leaveDuel])
+    toast, toastMsg, curing, fail, partnerOnline, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

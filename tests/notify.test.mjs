@@ -44,6 +44,34 @@ test("urgence : une phrase par urgence mise en scène, une phrase générale sin
   for (const [, k] of sql.matchAll(/array\['(\w+)'\]/g)) assert.ok(TEXTS[`urgent_${k}`], k);
 });
 
+test("sick + illness fever → texte sick_fever", () => {
+  for (const lang of ["fr", "es"]) {
+    assert.ok(TEXTS.sick_fever[lang].body.length >= 2, `plusieurs phrases (${lang})`);
+    TEXTS.sick_fever[lang].body.forEach((b, i) => {
+      const n = TEXTS.sick_fever[lang].body.length;
+      const m = messageFor("sick", lang, { pet: "Biscuit", illness: "fever" }, () => i / n);
+      assert.equal(m.body, b);
+      assert.equal(m.title, "Biscuit");
+      assert.equal(m.tag, "pet"); // même famille que la faim et l'amour
+    });
+  }
+  assert.match(messageFor("sick", "fr", { illness: "fever" }).body, /fièvre|chaud/);
+  assert.match(messageFor("sick", "es", { illness: "fever" }).body, /fiebre|calor/);
+});
+
+test("sick + illness inconnue → texte sick", () => {
+  assert.equal(messageFor("sick", "fr", { illness: "hairball" }, () => 0).body, TEXTS.sick.fr.body[0]);
+  assert.equal(messageFor("sick", "es", { illness: null }, () => 0).body, TEXTS.sick.es.body[0]);
+  assert.equal(messageFor("sick", "fr", {}, () => 0).body, TEXTS.sick.fr.body[0]);
+});
+
+test("chaque maladie tirable (025) a ses phrases", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/025_maladie_fievre.sql", import.meta.url), "utf8");
+  const kinds = [...sql.matchAll(/array\['(\w+)'\]/g)].map(m => m[1]);
+  assert.ok(kinds.length >= 1);
+  for (const k of kinds) assert.ok(TEXTS[`sick_${k}`], k);
+});
+
 test("toutes les sortes du serveur (push_log, 018) ont leurs textes", () => {
   const sql = readFileSync(new URL("../supabase/migrations/018_push_reminders.sql", import.meta.url), "utf8");
   const list = sql.match(/kind in \(([^)]*)\)/)[1].match(/'(\w+)'/g).map(s => s.slice(1, -1));

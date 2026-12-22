@@ -154,13 +154,29 @@ export function spotNear(map, from, toy, reach = 0.75, ok = p => clearPath(map, 
   return null;
 }
 
+/**
+ * Ce que la scène montre de sa santé, d'après l'état du serveur (_pet_json, migration 024) : la sorte de
+ * maladie en cours, ou celle dont il vient de guérir (convalescent : signes visibles, comportement normal).
+ * Champs absents (base d'avant 024, où « sick » était déduit des jauges) : rien.
+ * @param {{ illness?: { kind: string } | null, healed?: { kind: string } | null } | null | undefined} pet
+ * @returns {{ illness: string | null, convalescent: boolean }}
+ */
+export function illnessView(pet) {
+  if (pet?.illness) return { illness: pet.illness.kind, convalescent: false };
+  if (pet?.healed) return { illness: pet.healed.kind, convalescent: true };
+  return { illness: null, convalescent: false };
+}
+
 export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "roam"];
 
 // Poids de chaque activité selon l'humeur : triste → se couche ; heureux → joue et se balade.
 // canRoam : il peut s'éloigner (seulement son propre animal, qu'on peut rappeler)
 // energy (0 à 1) : fatigué, il se couche (et s'endort) ; reposé, il joue et se balade.
 // night : la nuit (heure de l'appareil, isNight), il dort beaucoup plus.
-export function actionWeights({ hunger, love }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false } = {}) {
+// sick : malade (migration 024), il ne fait que se coucher, s'asseoir, rester là et regarder autour :
+// ni jeu, ni balade, ni promenade au loin, quelles que soient son humeur, son énergie et l'heure.
+export function actionWeights({ hunger, love, sick = false }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false } = {}) {
+  if (sick) return { walk: 0, lie: 8, sit: 2, sniff: 0, look: 1, play: 0, idle: 2, roam: 0 };
   const sad = hunger < 35 || love < 35;
   const happy = hunger > 75 && love > 75;
   const w = sad
@@ -183,6 +199,14 @@ export function chooseAction(mood, opts, rnd = Math.random) {
   let r = rnd() * total;
   for (const a of ACTIONS) { r -= w[a]; if (r < 0) return a; }
   return "idle";
+}
+
+// Vitesse de marche (unités/s). En promenade, le trajet est long : il trotte ; malade, il revient au pas,
+// sans se traîner comme dans la pièce (il mettrait près d'une demi-minute à rentrer du sentier).
+export function walkSpeed({ flee, trip, hurry }, { sad = false, ill = false } = {}) {
+  if (flee) return 2.6;
+  if (trip) return ill ? (hurry ? 1.3 : 0.8) : hurry ? 2.2 : 1.05;
+  return hurry ? 1.2 : sad || ill ? 0.32 : 0.6;
 }
 
 // Durée (s) d'une activité sur place ; nap = une vraie sieste

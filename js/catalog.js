@@ -8,6 +8,7 @@
 import { GARDE_ROBE } from "./garde-robe.js";
 
 export const FOOD = "croquettes";
+export const CURE_KIT = "trousse"; // la trousse de soins (kind "care", même id côté serveur)
 
 const toy = (species, name, fr, es) => [`${species}-${name}`, { kind: "toy", species, toy: name, fr, es }];
 // Déco : size = { height } ou { width } en unités 3D (l'animal adulte mesure 1,7) ; spot = sa place
@@ -20,6 +21,7 @@ const decor = (species, name, fr, es, size, spot, use = null) =>
 
 export const CATALOG = Object.fromEntries([
   [FOOD, { kind: "food", species: null, fr: "Croquettes", es: "Croquetas" }],
+  [CURE_KIT, { kind: "care", species: null, fr: "Trousse de soins", es: "Botiquín" }],
   toy("capybara", "balle", "Balle", "Pelota"),
   toy("capybara", "pasteque", "Pastèque", "Sandía"),
   toy("capybara", "ballon-pagne", "Ballon en pagne", "Pelota de tela africana"),

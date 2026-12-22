@@ -80,6 +80,13 @@ const common = {
   shake: { gain: 0.7, vary: 0.05 },
   buzz: { gain: 0.4 },
   swat: { gain: 0.7, vary: 0.12 },
+  // Maladie (migration 024) : il gémit quand on le caresse malade ; la guérison
+  whimper_chat: { gain: 0.7, vary: 0.05 },
+  whimper_renard: { gain: 0.7, vary: 0.05 },
+  whimper_alpaga: { gain: 0.7, vary: 0.05 },
+  whimper_lemur: { gain: 0.7, vary: 0.05 },
+  whimper_canard: { gain: 0.7, vary: 0.05 },
+  heal: { gain: 0.8 },
 };
 
 export const SOUNDS = { ...common, ...SYNTH };

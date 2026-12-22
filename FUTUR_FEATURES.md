@@ -71,7 +71,7 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - Un événement visible : « Glady a offert une écharpe au chat de Christina 🎁 ».
 
 ## 2. 👒 Accessoires 3D
-- ✅ **Fait en local (22/12/2026), à mettre en ligne** : la garde-robe, 200 objets 3D (20 par compagnon), cabine d'essayage dans la boutique (plusieurs objets à la fois), prix progressifs et raretés, Mettre / Enlever, Sortir / Ranger, tenue visible sur l'accueil, dans Espionner, au duel et dans la moquerie. Ordre : migration 031, app, migration 032. Reste : essai sur iPhone (fluidité avec une tenue complète).
+- ✅ **Fait en local (22/12/2026), à mettre en ligne** : la garde-robe, 200 objets 3D (20 par compagnon), cabine d'essayage dans la boutique (plusieurs objets à la fois), prix progressifs et raretés, Mettre / Enlever, Sortir / Ranger, tenue visible sur l'accueil, dans Espionner, au duel et dans la moquerie. Ordre : migration 032, app, migration 033. Reste : essai sur iPhone (fluidité avec une tenue complète).
 - Des accessoires simples faits de formes Three.js : chapeau, écharpe, nœud, lunettes.
 - Posés sur des points d'ancrage tête/cou définis pour chaque espèce.
 - Des variantes de couleur pour multiplier le catalogue à moindre coût.
@@ -90,9 +90,13 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - **À rediscuter** : des voix dans le duel, aujourd'hui volontairement absentes (deux téléphones côte à côte, un point par seconde). Le duel a désormais des bruitages courts (`js/sfx.js`).
 - **Option** : la voix de Glady sur les mots lingala, enregistrée avec MediaRecorder et stockée dans un bucket Supabase privé.
 
-## 4. 🤒 État malade visible
-- Déjà calculé côté serveur (ventre ou amour < 20 depuis plus de 6 h).
-- À ajouter : un rendu 3D malade (teinte, thermomètre, animation plus lente).
+## 4. 🤒 Santé, maladies et soins (conçu le 21/12/2026)
+Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
+- **Étape 1 en ligne (21/12/2026)** (socle + fièvre) : jauge Santé, fièvre par négligence, animal malade (repas refusé, caresses sans effet), trousse de soins (15 pièces) posée d'un geste, surprise en pièces à la guérison, notification (`migrations/024_sante.sql`, puis `025_maladie_fievre.sql` une fois l'app en ligne).
+- Étape 2, à venir : séquelles des urgences ratées (patte, rhume, piqûres).
+- Étape 3, à venir : maladies au hasard.
+- Étape 4, à venir : offrir un soin depuis Espionner, la maladie dans « Pendant ton absence », objet rare en surprise.
+- **Avant une sortie publique** : un mode vacances (sinon une absence rend l'animal malade).
 
 ## 5. 💀 Barre de vie et mort
 - Une barre de vie qui baisse si l'animal est négligé trop longtemps.

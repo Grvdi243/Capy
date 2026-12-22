@@ -1,5 +1,5 @@
--- 032 : les 200 objets de la garde-robe. Écrite par tools/garde_robe_sql.mjs (js/garde-robe.js) : ne pas la modifier à la main.
--- À coller APRÈS la 031 ET une fois l'app à jour en ligne : l'app d'avant ne connaît ni leurs noms ni leurs modèles.
+-- 033 : les 200 objets de la garde-robe. Écrite par tools/garde_robe_sql.mjs (js/garde-robe.js) : ne pas la modifier à la main.
+-- À coller APRÈS la 032 ET une fois l'app à jour en ligne : l'app d'avant ne connaît ni leurs noms ni leurs modèles.
 -- Relançable : remet les prix et les emplacements, ne touche pas à ce que chacun possède.
 insert into public.shop_items (id, species, kind, price, need_lessons, max_qty, sort, look, slot) values
   ('chat-blanc-pelote', 'chat', 'toy', 15, 0, 1, 200, 'chat-blanc', null),

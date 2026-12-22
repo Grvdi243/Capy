@@ -1,9 +1,9 @@
 /* La cabine d'essayage : un cadre comme celui de l'animal, fond uni pour bien voir la tenue */
 .cabine {
-  position: relative; height: clamp(190px, 34dvh, 320px); overflow: hidden;
+  position: relative; height: clamp(180px, 29dvh, 300px); overflow: hidden;
   border: var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow);
   background: radial-gradient(ellipse at 50% 88%, var(--paper-deep) 0 30%, transparent 62%), var(--mint);
 }
 .cabine canvas { display: block; width: 100%; height: 100%; }
-@media (max-height: 720px) { .cabine { height: 190px; } }
+@media (max-height: 720px) { .cabine { height: 170px; } }
 @media (orientation: landscape) and (max-height: 500px) { .cabine { height: 150px; } }

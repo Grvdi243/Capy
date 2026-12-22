@@ -1,15 +1,16 @@
 -- ============================================================
---  031 : la garde-robe, côté règles (les objets eux-mêmes : 032, une fois l'app à jour en ligne)
+--  032 : la garde-robe, côté règles (les objets eux-mêmes : 033, une fois l'app à jour en ligne)
 --  Un objet peut être réservé à un compagnon (shop_items.look) et se porter à un emplacement (shop_items.slot).
 --  inventory.used : porté (vêtement, bijou) ou sorti (jouet, déco) ; faux = rangé, il ne se voit plus.
 --  Additive et relançable. À coller AVANT de mettre l'app en ligne (l'app d'avant n'y voit aucune différence).
---  Ensuite, ne plus relancer 005, 008, 010 ni 013 : elles remettraient leurs anciennes versions.
+--  À coller après 024, 025 et 031 (santé) : get_state garde les maladies, le catalogue garde les soins.
+--  Ensuite, ne plus relancer 005, 008, 010, 013 ni 024 : elles remettraient leurs anciennes versions.
 -- ============================================================
 
 alter table public.shop_items add column if not exists look text;
 alter table public.shop_items add column if not exists slot text;
 alter table public.shop_items drop constraint if exists shop_items_kind_check;
-alter table public.shop_items add constraint shop_items_kind_check check (kind in ('food', 'toy', 'decor', 'wear', 'jewel'));
+alter table public.shop_items add constraint shop_items_kind_check check (kind in ('food', 'toy', 'decor', 'care', 'wear', 'jewel'));
 alter table public.shop_items drop constraint if exists shop_items_slot_check;
 alter table public.shop_items add constraint shop_items_slot_check check (
   (kind in ('wear', 'jewel')) = (slot is not null)
@@ -32,7 +33,7 @@ begin
   if p_on is null then raise exception 'choix manquant'; end if;
   perform 1 from public.profiles where user_id = auth.uid() for update; -- deux touchers à la fois : l'un après l'autre
   if not exists (select 1 from public.inventory i join public.shop_items s on s.id = i.item_id
-                  where i.user_id = auth.uid() and i.item_id = p_item and i.qty > 0 and s.kind <> 'food') then
+                  where i.user_id = auth.uid() and i.item_id = p_item and i.qty > 0 and s.kind not in ('food', 'care')) then
     raise exception 'objet introuvable';
   end if;
   perform public._use_item(auth.uid(), p_item, p_on);
@@ -87,10 +88,10 @@ begin
   end if;
   if item is null then
     -- Course exponentielle : -ln(u) × prix, le plus petit gagne → probabilité ∝ 1/prix (u dans ]0, 1])
-    -- Jouets, déco, vêtements et bijoux de SON compagnon (pas de nourriture ; sans animal : rien)
+    -- Jouets, déco, vêtements et bijoux de SON compagnon (ni nourriture ni soins ; sans animal : rien)
     select s.id into item
       from public.shop_items s left join public.inventory i on i.item_id = s.id and i.user_id = p_user
-     where s.kind <> 'food' and s.species = sp and (s.look is null or s.look = lk) and coalesce(i.qty, 0) < s.max_qty
+     where s.kind not in ('food', 'care') and s.species = sp and (s.look is null or s.look = lk) and coalesce(i.qty, 0) < s.max_qty
      order by -ln(1 - random()) * s.price
      limit 1;
     if item is not null then qty := 1; end if;
@@ -108,7 +109,7 @@ begin
 end $$;
 revoke all on function public._duel_reward(uuid) from public, anon, authenticated;
 
--- L'état (identique à 013) : boutique de son compagnon, objets rangés ou sortis
+-- L'état (identique à 024, maladies comprises) : boutique de son compagnon, objets rangés ou sortis
 create or replace function public.get_state() returns json
 language plpgsql volatile security definer set search_path = public as $$
 declare me public.profiles; partner public.profiles; pr public.pairs; last_duel uuid; sp text; lk text;
@@ -129,6 +130,12 @@ begin
      order by created_at desc limit 1;
   end if;
   select species, look into sp, lk from public.pets where owner_id = me.user_id;
+
+  -- Maladies : la mienne, et celle de l'autre (vue en espionnant) ; avant les urgences
+  perform public._spawn_illness(me.user_id);
+  if partner.user_id is not null then
+    perform public._spawn_illness(partner.user_id);
+  end if;
 
   -- Urgences : création, règlement (avant le « vu » : une urgence jamais vue à temps reste ratée), puis vue
   perform public._spawn_event(me.user_id);
@@ -168,7 +175,7 @@ begin
     'partner_items', case when partner.user_id is null then '[]'::json else (
       select coalesce(json_agg(json_build_object('id', i.item_id, 'x', i.pos_x, 'z', i.pos_z, 'rot', i.rot) order by i.acquired_at), '[]'::json)
         from public.inventory i join public.shop_items s on s.id = i.item_id
-       where i.user_id = partner.user_id and i.qty > 0 and i.used and s.kind <> 'food' -- rangé : l'autre ne le voit pas
+       where i.user_id = partner.user_id and i.qty > 0 and i.used and s.kind not in ('food', 'care') -- rangé : l'autre ne le voit pas
     ) end,
     'shop', case when sp is null then '[]'::json else (
       select coalesce(json_agg(json_build_object('id', id, 'kind', kind, 'price', price,

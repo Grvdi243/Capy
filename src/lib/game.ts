@@ -8,7 +8,7 @@ import { tenueDe } from '../../js/garde-robe.js'
 export type StatusKey = 'sick' | 'starving' | 'hungry' | 'lonely' | 'happy' | 'ok'
 
 export function statusKey(p: Pet): StatusKey {
-  if (p.sick) return 'sick'
+  if (p.illness || p.sick) return 'sick'
   if (p.hunger < 15) return 'starving'
   if (p.hunger < 35) return 'hungry'
   if (p.love < 35) return 'lonely'
@@ -20,7 +20,7 @@ export function statusKey(p: Pet): StatusKey {
 export const animalOf = (p: Pet) => animalDe(p) as Animal
 export const eatsAs = (p: Pet): Species => (mangeFruits(p.species, p.look) ? 'capybara' : p.species === 'capybara' ? 'chien' : p.species)
 
-// Ce que chaque animal porte ou a sorti : les objets rangés (used: false, migration 031) ne se voient pas
+// Ce que chaque animal porte ou a sorti : les objets rangés (used: false, migration 032) ne se voient pas
 export const myOut = (st: GameState) => (st.inventory ?? []).filter(i => i.used !== false)
 export const myTenue = (st: GameState): string[] => tenueDe(myOut(st).map(i => i.id), st.my_pet?.look)
 export const partnerTenue = (st: GameState): string[] =>

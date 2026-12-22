@@ -13,7 +13,14 @@ export interface Pet {
   love: number
   xp: number
   sick: boolean
+  health?: number // 0 à 100 (absent avant la migration 024 : lire `?? 100`)
+  illness?: Illness | null
+  healed?: Healed | null
 }
+
+export type IllnessKind = 'fever' | 'paw' | 'cold' | 'sting' | 'plant' | 'hairball' | 'swallowed' | 'thorn' | 'river_water' | 'sunburn'
+export interface Illness { id: string; kind: IllnessKind; cause: 'neglect' | 'urgency' | 'random'; started_at: string }
+export interface Healed { kind: IllnessKind; cured_at: string; reward: number }
 
 export interface GameEvent {
   name: string
@@ -43,7 +50,7 @@ export interface Duel {
 // Un objet de la boutique (prix et déblocage décidés par le serveur ; noms dans js/catalog.js)
 export interface ShopItem {
   id: string
-  kind: 'food' | 'toy' | 'decor' | 'wear' | 'jewel' // wear, jewel : à porter (js/garde-robe.js, migration 031)
+  kind: 'food' | 'care' | 'toy' | 'decor' | 'wear' | 'jewel' // wear, jewel : à porter (js/garde-robe.js, migration 032)
   price: number
   need_lessons: number
   max_qty: number
@@ -55,7 +62,7 @@ export interface InventoryLine {
   x?: number | null   // place de la déco dans la pièce (006) ; null = place par défaut
   z?: number | null
   rot?: number | null
-  used?: boolean      // porté ou sorti ; false = rangé (031) ; absent = base d'avant
+  used?: boolean      // porté ou sorti ; false = rangé (032) ; absent = base d'avant
 }
 
 // Un objet posé chez l'autre : id seul avant la migration 006, avec sa place ensuite

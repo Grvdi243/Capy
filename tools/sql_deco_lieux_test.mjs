@@ -63,16 +63,16 @@ test("026 : catalogue neuf ou migré, déblocage, achat unique et placement", as
       assert.equal(bought.me.coins, coins);
       await assert.rejects(rpc("buy_item($1)", [id]), /déjà assez/);
       const placed = await rpc("place_item($1, 1, -2, 0.5)", [id]);
-      assert.deepEqual(placed.inventory.find(i => i.id === id), { id, qty: 1, x: 1, z: -2, rot: .5 });
+      assert.deepEqual(placed.inventory.find(i => i.id === id), { id, qty: 1, x: 1, z: -2, rot: .5, used: true });
     }
     // La pièce s’agrandit, les poses existantes restent intactes.
     const id = items[0];
     await db.exec(migration);
-    assert.deepEqual((await rpc("get_state()")).inventory.find(i => i.id === id), { id, qty: 1, x: 1, z: -2, rot: .5 });
+    assert.deepEqual((await rpc("get_state()")).inventory.find(i => i.id === id), { id, qty: 1, x: 1, z: -2, rot: .5, used: true });
     const place = (x, z) => rpc("place_item($1, $2, $3, 0)", [id, x, z]);
     for (const [x, z] of [[-8, -6], [8, 4.5]]) {
       const state = await place(x, z);
-      assert.deepEqual(state.inventory.find(i => i.id === id), { id, qty: 1, x, z, rot: 0 });
+      assert.deepEqual(state.inventory.find(i => i.id === id), { id, qty: 1, x, z, rot: 0, used: true });
     }
     for (const [x, z] of [[-8.01, 0], [8.01, 0], [0, -6.01], [0, 4.51], [null, 0]]) {
       await assert.rejects(place(x, z), /place invalide/);

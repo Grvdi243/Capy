@@ -2,11 +2,11 @@
 // (get_state → shop) ; noms et images de js/catalog.js. On y arrive depuis l'animal agrandi.
 import { useState } from 'react'
 import { Check, Lock, Sparkles } from 'lucide-react'
-import { useApp } from '../app/context'
+import { useApp, type ShopTab } from '../app/context'
 import { api } from '../lib/supabase'
 import { eatsAs, myTenue } from '../lib/game'
 import type { GameState, ShopItem } from '../lib/types'
-import { CATALOG, itemImage, itemName, shopStatus } from '../../js/catalog.js'
+import { CATALOG, CURE_KIT, itemImage, itemName, shopStatus } from '../../js/catalog.js'
 import { bascule, tenueDe } from '../../js/garde-robe.js'
 import { playSfx } from '../../js/sfx.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
@@ -17,6 +17,11 @@ import s from './Shop.module.css'
 const RARE_PRICE = 150 // objets des lieux : pas de rareté notée, le prix en décide
 const rarityOf = (item: ShopItem) => (CATALOG as Record<string, { rarete?: number }>)[item.id]?.rarete ?? (item.price >= RARE_PRICE ? 2 : 0)
 const slotOf = (id: string) => (CATALOG as Record<string, { slot?: string }>)[id]?.slot ?? null
+
+// En dev, ?maladie=… : la trousse se voit dans la boutique même si la base n'a pas encore la migration 024
+// (la vraie ligne, dès qu'elle existe, la remplace ; l'acheter avant échoue, sans rien débiter)
+const DEV_KIT: ShopItem | null = import.meta.env.DEV && new URLSearchParams(location.search).has('maladie')
+  ? { id: CURE_KIT, kind: 'care', price: 15, need_lessons: 0, max_qty: 3 } : null
 
 // Une gamelle de croquettes, dessinée (pas d'emoji)
 function KibbleIcon() {
@@ -46,7 +51,6 @@ function FruitIcon() {
   )
 }
 
-type Tab = 'food' | 'toy' | 'decor' | 'wear' | 'jewel'
 interface Actions { buy: (id: string) => Promise<unknown>; use: (id: string, on: boolean) => Promise<unknown> }
 
 function ItemButton({ item, name, st, act, short }: { item: ShopItem; name: string; st: GameState; act: Actions; short?: boolean }) {
@@ -59,7 +63,7 @@ function ItemButton({ item, name, st, act, short }: { item: ShopItem; name: stri
   if (status === 'locked') {
     return <span className={cx(s.tag, s.locked)}><Lock size={14} strokeWidth={2.75} aria-hidden /> {t.unlockAfter(item.need_lessons)}</span>
   }
-  // À moi : porté ou non, sorti ou rangé (base d'avant la 031 : simplement « À toi »)
+  // À moi : porté ou non, sorti ou rangé (base d'avant la 032 : simplement « À toi »)
   if (line && item.kind !== 'food' && line.used !== undefined) {
     const wear = item.kind === 'wear' || item.kind === 'jewel'
     const label = line.used ? (wear ? t.wearOff : t.putAway) : wear ? t.wearOn : t.putOut
@@ -80,32 +84,34 @@ function ItemButton({ item, name, st, act, short }: { item: ShopItem; name: stri
   )
 }
 
-export function ShopScreen() {
+export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
   const { t, lang, state, view, setView, route, fail, toast } = useApp()
   const st = state!
   const act: Actions = {
     buy: id => api.buy(id).then(next => { playSfx('buy'); route(next); toast(t.bought(itemName(id, st.my_pet ? eatsAs(st.my_pet) : 'chat', lang))) }, fail),
     use: (id, on) => api.useItem(id, on).then(route, fail),
   }
-  return <Shop st={st} act={act} onBack={() => setView(view?.kind === 'shop' && view.from ? { kind: view.from } : null)} />
+  return <Shop st={st} act={act} first={start} onBack={() => setView(view?.kind === 'shop' && view.from ? { kind: view.from } : null)} />
 }
 
 /** La boutique, sans rien savoir du serveur (design/apercu-garde-robe.html la montre sans compte). */
-export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: Actions; onBack: () => void; first?: Tab }) {
+export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: Actions; onBack: () => void; first?: ShopTab }) {
   const { t, lang } = useApp()
-  const [tab, setTab] = useState<Tab>(first)
+  const [tab, setTab] = useState<ShopTab>(first)
   // La cabine : on met et on enlève autant d'objets qu'on veut, achetés ou non, Habits et Bijoux ensemble.
   // null : rien d'essayé, on voit ce qu'il porte vraiment. vise : l'emplacement qu'on vient d'essayer (la vue s'en approche)
   const [essai, setEssai] = useState<string[] | null>(null)
   const [vise, setVise] = useState<string | null>(null)
-  const items = (st.shop ?? []).filter(i => i.kind === tab)
+  const all = st.shop ?? []
+  const items = (DEV_KIT && !all.some(i => i.id === CURE_KIT) ? [...all, DEV_KIT] : all).filter(i => i.kind === tab)
+  const rows = tab === 'food' || tab === 'care' // une ligne par objet, avec la réserve ; sinon une grille
   const species = st.my_pet?.species ?? 'chat'
   const eats = st.my_pet ? eatsAs(st.my_pet) : species
   const look = st.my_pet?.look ?? null
   const nameOf = (id: string) => itemName(id, eats, lang)
   const qtyOf = (id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
-  const has = (k: Tab) => (st.shop ?? []).some(i => i.kind === k)
-  const tabs = ([['food', t.shopFood], ['toy', t.shopToys], ['decor', t.shopDecor], ['wear', t.shopWear], ['jewel', t.shopJewels]] as [Tab, string][])
+  const has = (k: ShopTab) => (st.shop ?? []).some(i => i.kind === k)
+  const tabs = ([['food', t.shopFood], ['toy', t.shopToys], ['decor', t.shopDecor], ['wear', t.shopWear], ['jewel', t.shopJewels], ['care', t.shopCare]] as [ShopTab, string][])
     .filter(([k]) => (k !== 'wear' && k !== 'jewel') || has(k))
   const wearing = tab === 'wear' || tab === 'jewel'
   const tenue = tenueDe(essai ?? myTenue(st), look)
@@ -122,7 +128,7 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
     <Screen>
       <TopBar coins={st.me!.coins} />
       <PageHead title={t.shop} onBack={onBack} />
-      <div className={cx(s.tabs, tabs.length > 3 && s.tabs5)} role="tablist">
+      <div className={cx(s.tabs, tabs.length > 4 && s.tabs6)} role="tablist">
         {tabs.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={cx(s.tab, tab === k && s.tabOn)} onClick={() => setTab(k)}>
             {label}
@@ -130,20 +136,25 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
         ))}
       </div>
       {wearing && look && <Cabine look={look} tenue={tenue} slot={vise} />}
-      {tab !== 'food' && !wearing && <p className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</p>}
+      {!rows && !wearing && <p className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</p>}
 
-      {tab === 'food' && items.map(item => (
+      {tab === 'care' && items.length === 0 && <p className={s.lessons}>{t.shopCareEmpty}</p>}
+      {rows && items.map(item => (
         <div key={item.id} className={cx(s.card, s.foodCard)}>
-          <span className={s.foodIcon}>{eats === 'capybara' ? <FruitIcon /> : <KibbleIcon />}</span>
+          <span className={s.foodIcon}>
+            {item.kind === 'care'
+              ? <img src={`${import.meta.env.BASE_URL}${itemImage(item.id)}`} alt="" width={56} height={56} />
+              : eats === 'capybara' ? <FruitIcon /> : <KibbleIcon />}
+          </span>
           <span className={s.body}>
             <span className={s.name}>{nameOf(item.id)}</span>
-            <span className={s.sub}>{t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
+            <span className={s.sub}>{item.kind === 'care' ? t.kitSub : t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
           </span>
           <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} />
         </div>
       ))}
 
-      {tab !== 'food' && (
+      {!rows && (
         <div className={cx(s.grid, (tab === 'decor' || wearing) && s.grid3, wearing && s.rail)}>
           {items.map(item => {
             const img = itemImage(item.id)
