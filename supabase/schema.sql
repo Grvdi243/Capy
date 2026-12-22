@@ -2437,12 +2437,8 @@ grant execute on function public.set_salon(text) to authenticated;
 -- Un espace de fichiers privé, lisible seulement connecté, et la clé qui les déchiffre, donnée seulement connecté.
 -- Additive, relançable. Les fichiers et la clé : node tools/proteger_modeles.mjs --envoyer
 
-insert into storage.buckets (id, name, public) values ('modeles', 'modeles', false)
-on conflict (id) do update set public = false;
-
-drop policy if exists "modeles : lecture connecté" on storage.objects;
-create policy "modeles : lecture connecté" on storage.objects
-  for select to authenticated using (bucket_id = 'modeles');
+-- L'espace de fichiers « modeles » et son droit de lecture : seulement dans migrations/030_modeles_proteges.sql
+-- (hors du schéma public : schema.sql ne l'efface pas)
 
 -- Secrets de l'app : aucun accès direct, comme les autres tables
 create table if not exists public.app_secrets (id text primary key, value text not null);
