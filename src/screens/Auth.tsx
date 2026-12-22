@@ -1,4 +1,4 @@
-// Connexion / inscription. Un compagnon accueille et pose les questions dans sa bulle, un autre à chaque étape :
+// Connexion / inscription. Le renard joue dans sa prairie (un film) et pose les questions dans sa bulle :
 // connexion = email + mot de passe ; inscription = prénom → langue → email + mot de passe.
 import { useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -37,7 +37,6 @@ function LearningButtons({ value, onChange }: { value: Learning | null; onChange
 
 type Step = 'login' | 'name' | 'learn' | 'account' | 'forgot' | 'reset'
 const SIGNUP: Step[] = ['name', 'learn', 'account']
-const ORDRE: Step[] = ['login', 'name', 'learn', 'account', 'forgot', 'reset']
 // Hauteur du panneau du bas à chaque étape (champs 57, bouton 56, ligne retour 44, écarts 10), jamais plus petite que
 // son contenu : Safari ne l'agrandit pas, le champ du haut passerait sous la vague (tools/connexion_check.py).
 // L'image prend le reste et grandit en douceur quand il y a moins à remplir
@@ -60,7 +59,6 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [learning, setLearning] = useState<Learning | null>(null)
-  const [premier] = useState(() => Math.floor(Math.random() * 5)) // l'animal qui ouvre change à chaque fois
 
   const go = (next: Step, d = 1) => { setDir(d); setStep(next) }
   const back = () => go(step === 'name' || step === 'forgot' ? 'login' : SIGNUP[SIGNUP.indexOf(step) - 1], -1)
@@ -117,7 +115,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
         <LangSwitch />
       </header>
 
-      <Welcome n={premier + ORDRE.indexOf(step)} className={s.authStage}>
+      <Welcome className={s.authStage}>
         <span className={s.authShore} aria-hidden />
         <div className={cx(h.top, s.authSay)}>
           <AnimatePresence mode="wait" initial={false}>
