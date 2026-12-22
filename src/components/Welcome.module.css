@@ -1,10 +1,9 @@
 .stage {
   position: relative; overflow: hidden; isolation: isolate; flex-shrink: 0;
-  border: var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow-lg);
-  outline: 3px solid var(--ink); outline-offset: -2.5px;
+  container-type: size; /* le groupe se mesure sur l'image (cqw, cqh) */
 }
-/* Le groupe garde ses proportions, calé en bas du cadre, quelle que soit sa hauteur */
-.group { position: absolute; left: 50%; bottom: -3%; width: min(100%, 460px); height: min(74%, 380px); translate: -50% 0; }
+/* Le groupe garde ses proportions, calé en bas de l'image : sa hauteur suit aussi la largeur, sinon le caneton cache le renard */
+.group { position: absolute; left: 50%; bottom: -3%; width: min(100%, 640px); height: min(74cqh, 74cqw, 440px); translate: -50% 0; }
 .group img { display: block; height: 100%; width: auto; }
 .friend { position: absolute; animation: souffle 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
 .group .friend { height: 58%; }

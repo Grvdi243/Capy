@@ -1,47 +1,66 @@
 /* Écrans d'entrée : connexion, profil, liaison, choix de l'animal, attente */
 
 /* ---------- Connexion / inscription : Capy pose les questions dans sa bulle ---------- */
-/* Cadre 3D en haut (toute la hauteur restante), panneau de hauteur fixe en bas :
-   le capybara ne bouge pas d'une étape à l'autre, et rien ne défile même à 664 px */
-.auth { gap: 14px; }
-.authTop { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+/* Pas de cadre : les compagnons et leur pagne vont d'un bord à l'autre de l'écran, logo posé dessus, et s'arrêtent
+   sur une rive (.authShore) où commence le papier du formulaire. Le panneau a une hauteur fixe par étape :
+   l'image prend le reste et rien ne défile, même à 664 px */
+main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding-inline: 0; }
+.authTop {
+  position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 14px); left: 18px; right: 18px;
+  display: flex; align-items: center; justify-content: space-between; min-height: 48px;
+  --shadow: var(--shadow-scene); /* posé sur l'image : ombre douce */
+}
 .authTop > svg { height: 2.45rem; }
-.auth .authPanel { min-height: min-content; }
-.auth .authStage { margin-bottom: 5px; }
-.authStage::after {
-  content: ''; position: absolute; pointer-events: none;
-  top: 4%; right: 4%; width: 14%; aspect-ratio: 2;
-  background: var(--forest-deep);
-  mask: url('../styles/vol.svg') center / contain no-repeat;
-  opacity: .72;
+.auth .authTop > svg { color: var(--card); } /* logo clair sur le bleu */
+.auth .authStage { flex: 1 1 0; min-height: 190px; }
+.auth .authSay { top: calc(env(safe-area-inset-top) + 74px); left: 18px; right: 18px; } /* sous le logo */
+/* La rive : un filet d'écume, puis le papier. Même vague deux fois, l'écume un peu plus haut */
+.authShore { position: absolute; left: 0; right: 0; bottom: -1px; height: 44px; }
+.authShore::before, .authShore::after {
+  content: ''; position: absolute; inset: 0;
+  background: var(--paper); mask: url('../styles/rive.svg') center / 100% 100% no-repeat;
+}
+.authShore::before { background: var(--card); opacity: .6; transform: translateY(-9px); }
+.auth .authPanel {
+  box-sizing: content-box; width: calc(100% - 36px); max-width: 560px; min-height: min-content;
+  margin-inline: auto; padding-top: 6px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .authStage::after { animation: glide 9s ease-in-out infinite alternate; }
+  .authShore::before { animation: ecume 5s ease-in-out infinite alternate; }
 }
-@keyframes glide {
-  0% { transform: translate(12%, 0) rotate(5deg); }
-  45% { transform: translate(-8%, -12%) rotate(-4deg); }
-  100% { transform: translate(-30%, 6%) rotate(2deg); }
+/* L'écume avance et se retire sur le bleu */
+@keyframes ecume { from { transform: translateY(-5px); } to { transform: translateY(-13px); } }
+@keyframes ecumeCote { from { transform: translateX(-6px); } to { transform: translateX(-16px); } }
+
+/* Deux colonnes (ordinateur, tablette ou téléphone couché) : les compagnons remplissent la gauche, la rive est à la verticale */
+@media (min-width: 860px) and (min-height: 540px), (min-width: 560px) and (max-height: 540px) and (orientation: landscape) {
+  main.auth {
+    display: grid; align-content: center; padding-block: 0;
+    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); grid-template-rows: 1fr auto auto 1fr;
+  }
+  .auth .authStage { grid-area: 1 / 1 / -1 / 2; height: 100%; min-height: 0; }
+  .auth .authSay { top: calc(env(safe-area-inset-top) + 18px); left: max(18px, env(safe-area-inset-left)); }
+  .auth .authTop, .auth .authPanel { grid-column: 2; width: auto; margin-inline: clamp(14px, 4vw, 74px) max(18px, 5vw); }
+  .auth .authTop { grid-row: 2; position: static; --shadow: 3px 3px 0 var(--shadow-ink); }
+  .auth .authTop > svg { color: var(--forest); } /* le logo est revenu sur le papier */
+  .auth .authPanel { grid-row: 3; max-width: 440px; justify-content: flex-start; }
+  .auth .authTop { max-width: 440px; }
+  .authShore { inset: 0 -1px 0 auto; width: 56px; height: auto; }
+  .authShore::before, .authShore::after { mask-image: url('../styles/rive-verticale.svg'); }
+  .authShore::before { transform: translateX(-11px); animation-name: ecumeCote; }
 }
 @media (min-width: 860px) and (min-height: 540px) {
-  main.auth {
-    max-width: 1100px; display: grid; align-content: center;
-    grid-template-columns: minmax(0, 1.4fr) minmax(340px, 1fr);
-    grid-template-rows: auto auto; gap: 30px clamp(36px, 5vw, 74px);
-    padding-inline: 4vw;
-  }
-  .auth .authStage { grid-area: 1 / 1 / 3 / 2; height: clamp(450px, 72dvh, 680px); margin: 0; }
-  .authTop { grid-column: 2; align-self: end; }
+  .auth .authTop { margin-bottom: 30px; }
   .authTop > svg { height: 3.4rem; }
-  .auth .authPanel { align-self: start; justify-content: flex-start; min-height: 310px; }
+  .auth .authPanel { min-height: 310px; }
   .auth .authForm { gap: 16px; }
   .auth .authPanel::before {
     content: ''; height: 5px; flex: none; margin-bottom: 22px;
     background: var(--stripe); border-radius: var(--radius-s);
   }
+  .auth .authSay { top: 32px; left: 32px; }
   .auth .authBubble { max-width: 74%; font-size: 1.24rem; padding: 12px 16px; }
 }
-.authStage { flex: 1 1 0; min-height: 190px; }
 .authBubble { max-width: 84%; font-size: 1.12rem; padding: 9px 14px; transform-origin: 18px 100%; }
 .authPanel { display: flex; flex-direction: column; justify-content: flex-end; transition: height .3s var(--ease-out); }
 .authForm { display: grid; gap: 10px; }
@@ -66,6 +85,7 @@
 .form { display: grid; gap: 14px; }
 .question { font-weight: 800; font-size: .9rem; padding-left: 2px; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 360px) { .authForm .row { gap: 10px; } .authForm .row button { padding-inline: 8px; gap: 8px; } }
 
 .title { font-size: 1.75rem; line-height: 1.15; color: var(--forest); }
 .help { color: var(--ink-soft); font-weight: 600; }
