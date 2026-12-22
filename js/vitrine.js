@@ -1,7 +1,8 @@
 // ============================================================
-//  La vitrine : un compagnon à la fois, vivant, sur un podium (écran « Choisis ton compagnon »).
+//  La vitrine : un compagnon et son double, vivants, sur un podium (écran « Choisis ton compagnon »).
+//  Le choisi est devant ; son double attend derrière, fait coucou, et prend la place si on le touche.
 //  Fond transparent : la couleur, le pagne et le grand nom sont en HTML derrière (Choose.tsx).
-//  API : createVitrine(container, { onTouch }) → { show(look, sens), fete(), prepare(looks), dispose }
+//  API : createVitrine(container, { onTouch, onDouble }) → { show(look, double, sens), fete(), prepare(looks), dispose }
 //  - sens : 1 il entre par la droite (on avance), -1 par la gauche
 //  Il arrive en courant, saute sur le podium, fait son geste à lui, puis vit (respire, regarde le doigt, recommence).
 // ============================================================
@@ -16,6 +17,9 @@ const MARCHE = 0.34;      // hauteur du podium
 const LOIN = 3.6;         // hors du cadre
 const ENTREE = 1.15, SORTIE = 0.6;
 const FACE = -0.3;        // de trois quarts
+// Les places sur le podium : x, z, taille, cap
+const DEVANT = { x: -.44, z: .34, s: .94, cap: .16 }, DERRIERE = { x: .74, z: -.62, s: .84, cap: -.5 }, SEUL = { x: 0, z: 0, s: 1, cap: FACE };
+const ECHANGE = .62;      // durée de l'échange (s)
 const { sin, PI, abs, min, max } = Math;
 const lisse = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const bond = (e, debut, duree, h) => { const k = (e - debut) / duree; return k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0; };
@@ -54,9 +58,9 @@ function bandeau() {
 
 /**
  * @param {HTMLElement} container
- * @param {{ onTouch?: (famille: string) => void }} [options]
+ * @param {{ onTouch?: (famille: string) => void, onDouble?: (look: string) => void }} [options]
  */
-export function createVitrine(container, { onTouch } = {}) {
+export function createVitrine(container, { onTouch, onDouble } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -92,7 +96,7 @@ export function createVitrine(container, { onTouch } = {}) {
   const emotes = createEmotes(scene);
 
   const calme = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  let mort = false, demande = 0, actuel = null, zoom = 0, zoomVoulu = 0, avant = performance.now() / 1000;
+  let mort = false, demande = 0, actuel = null, double = null, zoom = 0, zoomVoulu = 0, avant = performance.now() / 1000;
   const doigt = { x: 0, y: 0 };
   const acteurs = new Map(); // look → acteur, construit une fois puis gardé
 
@@ -109,18 +113,22 @@ export function createVitrine(container, { onTouch } = {}) {
       groupe.add(corps);
       groupe.visible = false;
       scene.add(groupe);
-      return { look, famille: c.famille, groupe, rig, k, haut: corps.userData.box.max.y * k, etat: "loge", t0: 0, sens: 1, geste: null, g0: 0, prochain: 0, x: LOIN, y: 0, cap: FACE,
+      return { look, famille: c.famille, groupe, rig, k, haut: corps.userData.box.max.y * k, etat: "loge", t0: 0, sens: 1, geste: null, g0: 0, prochain: 0, x: LOIN, y: 0, cap: FACE, de: SEUL, vers: SEUL, c0: -9, cote: 0,
         p: { sit: 0, headYaw: 0, headPitch: 0, headRoll: 0, tail: 0, joie: 0, walk: 0, penche: 0 } };
     })().catch(err => { acteurs.delete(look); throw err; }));
     return acteurs.get(look);
   }
 
   function animer(a, t, dt) {
-    const e = t - a.t0, x0 = a.x;
-    let y = 0, tourne = 0, v = 0, cap = FACE;
+    const e = t - a.t0, x0 = a.x, seconde = a === double;
+    // Sa place : en changeant, chacun contourne l'autre d'un bond
+    const kc = calme ? 1 : min(1, (t - a.c0) / ECHANGE), kd = lisse(0, 1, kc), arc = sin(PI * kc) * a.cote;
+    const mele = c => a.de[c] + (a.vers[c] - a.de[c]) * kd;
+    const place = { x: mele("x") + arc * .5, z: mele("z") + arc * .5, s: mele("s"), cap: mele("cap") };
+    let y = kc < 1 && a.cote ? sin(PI * kc) * .42 : 0, tourne = 0, v = 0, cap = place.cap;
     const but = { sit: 0, headYaw: 0, headPitch: 0, headRoll: 0, tail: sin(t * 2.2) * .25, joie: 0, walk: 0, penche: 0 };
     if (a.etat === "entre" || a.etat === "sort") {
-      const entre = a.etat === "entre", k = min(1, e / (entre ? ENTREE : SORTIE));
+      const entre = a.etat === "entre", k = min(1, max(0, e) / (entre ? ENTREE : SORTIE));
       a.x = calme ? 0 : entre ? a.sens * LOIN * (1 - k) ** 1.6 : -a.sens * LOIN * k ** 1.5;
       v = abs(a.x - x0) / max(dt, .001);
       cap = -a.sens * PI / 2;
@@ -128,25 +136,25 @@ export function createVitrine(container, { onTouch } = {}) {
       const d = abs(a.x), monte = lisse(1.75, .85, d);
       y = calme ? 0 : -MARCHE * (1 - monte) + sin(PI * min(1, max(0, (1.9 - d) / 1.3))) * .38;
       but.walk = 1;
-      if (entre && k > .82) { cap = FACE; but.walk = 0; }
+      if (entre && k > .82) { cap = place.cap; but.walk = 0; }
       if (k >= 1) {
-        if (entre) { a.etat = "la"; a.x = 0; a.geste = calme ? null : GESTES[a.famille]; a.g0 = t; a.prochain = t + a.geste?.duree + 3; }
+        if (entre) { a.etat = "la"; a.x = 0; a.geste = calme ? null : seconde ? COUCOU : GESTES[a.famille]; a.g0 = t; a.prochain = t + 6; }
         else { a.etat = "loge"; a.groupe.visible = false; return; }
       }
     } else if (a.geste) {
       const g = t - a.g0;
-      if (g > a.geste.duree) { a.geste = null; a.prochain = t + 3 + 3 * Math.random(); }
+      if (g > a.geste.duree) { a.geste = null; a.prochain = t + (seconde ? 4 : 3) + 3 * Math.random(); }
       else {
         const p = a.geste.pose(g);
-        y = p.y ?? 0; tourne = p.tour ?? 0;
+        y += p.y ?? 0; tourne = p.tour ?? 0;
         Object.assign(but, { sit: p.sit ?? 0, headYaw: p.tete ?? 0, headPitch: p.haut ?? 0, headRoll: p.roulis ?? 0, tail: p.queue ?? but.tail, joie: p.joie ?? 0, penche: p.penche ?? 0 });
       }
     } else {
       // Au repos : il suit le doigt des yeux, ou regarde autour de lui
-      but.headYaw = doigt.x ? doigt.x * .55 - FACE : sin(t * .7) * .35 - FACE * .6;
+      but.headYaw = (doigt.x ? (doigt.x - place.x * .5) * .55 : sin(t * .7 + (seconde ? 2 : 0)) * .3) - place.cap * .7;
       but.headPitch = doigt.y * .25 + sin(t * .5) * .05;
       but.headRoll = sin(t * .45) * .09;
-      if (!calme && t > a.prochain) { a.geste = GESTES[a.famille]; a.g0 = t; }
+      if (!calme && t > a.prochain) { a.geste = seconde ? COUCOU : GESTES[a.famille]; a.g0 = t; }
     }
     const vite = min(1, 12 * dt);
     for (const c in but) a.p[c] += (but[c] - a.p[c]) * (c === "tail" ? min(1, 18 * dt) : vite);
@@ -154,10 +162,10 @@ export function createVitrine(container, { onTouch } = {}) {
     a.y = y;
     // Tassé juste avant et après un bond, étiré en l'air
     const etire = calme ? 0 : min(.07, y > 0 ? y * .14 : 0);
-    a.groupe.position.set(a.x, y, 0);
+    a.groupe.position.set(a.x + place.x, y, place.z);
     a.groupe.rotation.set(0, a.cap + tourne, a.p.penche);
-    a.groupe.scale.set(1 - etire * .5, 1 + etire + sin(t * 2.4) * .006, 1 - etire * .5);
-    a.rig?.pose({ ...a.p, vitesse: v / a.k, breath: sin(t * 2.4) * .015 });
+    a.groupe.scale.set((1 - etire * .5) * place.s, (1 + etire + sin(t * 2.4) * .006) * place.s, (1 - etire * .5) * place.s);
+    a.rig?.pose({ ...a.p, vitesse: v / (a.k * place.s), breath: sin(t * 2.4) * .015 });
   }
 
   function image() {
@@ -166,9 +174,13 @@ export function createVitrine(container, { onTouch } = {}) {
     zoom += (zoomVoulu - zoom) * min(1, 4 * dt);
     for (const a of vivants) if (a.etat !== "loge") animer(a, t, dt);
     cadrer();
-    emotes.tick(t, (actuel?.x ?? 0) - .1, (actuel?.haut ?? 1.5) + (actuel?.y ?? 0) - .1, .3);
+    emotes.tick(t, (actuel?.groupe.position.x ?? 0) - .1, (actuel?.haut ?? 1.5) + (actuel?.y ?? 0) - .1, .3);
     renderer.render(scene, camera);
+    // Téléphone qui peine (deux fourrures à la fois) : image un peu moins fine, mais fluide
+    lenteur += (t - dernier - lenteur) * .04; dernier = t;
+    if (lenteur > 1 / 34 && finesse > 1 && t > verif) { finesse = max(1, finesse * .8); verif = t + 2; renderer.setPixelRatio(finesse); taille(); }
   }
+  let finesse = renderer.getPixelRatio(), lenteur = 0, dernier = avant, verif = avant + 4;
   const vivants = new Set();
 
   // Le podium et l'animal tiennent toujours dans la largeur ; il garde les pieds dans le bas du cadre
@@ -207,8 +219,15 @@ export function createVitrine(container, { onTouch } = {}) {
     if (!tape || !actuel || actuel.etat !== "la") return;
     place(ev);
     rayon.setFromCamera(pt.set(doigt.x, -doigt.y), camera);
-    boite.set(new THREE.Vector3(-.85, 0, -.8), new THREE.Vector3(.85, actuel.haut, .8));
-    if (!rayon.ray.intersectsBox(boite)) return;
+    const touche = (a, l) => {
+      const q = a.groupe.position;
+      boite.set(new THREE.Vector3(q.x - l, 0, q.z - .5), new THREE.Vector3(q.x + l, a.haut * a.vers.s, q.z + .5));
+      return rayon.ray.intersectsBox(boite);
+    };
+    if (!touche(actuel, .6)) {
+      if (double?.etat === "la" && touche(double, .75)) onDouble?.(double.look);
+      return;
+    }
     if (actuel.geste !== FETE && !calme) { actuel.geste = COUCOU; actuel.g0 = performance.now() / 1000; }
     for (let i = 0; i < 3; i++) setTimeout(() => { if (!mort) emotes.heart(undefined, 1.2); }, i * 130);
     onTouch?.(actuel.famille);
@@ -223,24 +242,46 @@ export function createVitrine(container, { onTouch } = {}) {
   renderer.setAnimationLoop(image);
 
   return {
-    /** Fait entrer ce compagnon ; celui qui était là s'en va de l'autre côté. */
-    async show(look, sens = 1) {
-      const moi = ++demande;
+    /** Fait entrer ce compagnon et son double ; ceux qui étaient là s'en vont de l'autre côté. Même paire : ils échangent leur place. */
+    async show(look, autre, sens = 1) {
+      const moi = ++demande, maintenant = () => performance.now() / 1000;
+      if (actuel?.look === autre && double?.look === look) {
+        const t = maintenant();
+        [actuel, double] = [double, actuel];
+        Object.assign(actuel, { de: DERRIERE, vers: DEVANT, c0: t, cote: 1, geste: null, prochain: t + ECHANGE + .15 });
+        Object.assign(double, { de: DEVANT, vers: DERRIERE, c0: t, cote: -1, geste: null, prochain: t + 4 });
+        return;
+      }
+      if (actuel?.look === look) return;
+      const entre = (a, place, retard) => {
+        Object.assign(a, { etat: "entre", t0: maintenant() + retard, sens, x: sens * LOIN, geste: null, cap: -sens * PI / 2, de: place, vers: place, c0: -9, cote: 0 });
+        a.groupe.visible = true;
+        vivants.add(a);
+      };
       const a = await construire(look);
-      if (mort || moi !== demande || !a || a === actuel) return;
-      const t = performance.now() / 1000;
-      if (actuel) Object.assign(actuel, { etat: calme ? "loge" : "sort", t0: t, sens, geste: null });
-      if (calme && actuel) actuel.groupe.visible = false;
-      Object.assign(a, { etat: "entre", t0: t, sens, x: sens * LOIN, geste: null, cap: -sens * PI / 2 });
-      a.groupe.visible = true;
-      vivants.add(a);
-      actuel = a;
-      zoomVoulu = 0;
+      if (mort || moi !== demande || !a) return;
+      for (const vieux of [actuel, double]) if (vieux) {
+        Object.assign(vieux, { etat: calme ? "loge" : "sort", t0: maintenant(), sens, geste: null });
+        if (calme) vieux.groupe.visible = false;
+      }
+      actuel = a; double = null; zoomVoulu = 0;
+      entre(a, DEVANT, 0);
+      const b = await construire(autre);
+      if (mort || moi !== demande || !b) return;
+      double = b;
+      entre(b, DERRIERE, .22);
     },
-    /** Adopté : il saute de joie, des cœurs s'envolent, on se rapproche. */
+    /** Adopté : son double lui laisse le podium, il vient au milieu et saute de joie, des cœurs s'envolent. */
     fete() {
       if (!actuel) return;
-      Object.assign(actuel, { etat: "la", x: 0, geste: calme ? null : FETE, g0: performance.now() / 1000 });
+      demande++;
+      const t = performance.now() / 1000;
+      if (double) {
+        Object.assign(double, { etat: calme ? "loge" : "sort", t0: t, sens: -1, geste: null });
+        if (calme) double.groupe.visible = false;
+        double = null;
+      }
+      Object.assign(actuel, { etat: "la", x: 0, de: actuel.vers, vers: SEUL, c0: t, cote: 0, geste: calme ? null : FETE, g0: t });
       zoomVoulu = 1;
       for (let i = 0; i < 26; i++) setTimeout(() => { if (!mort) emotes.heart(undefined, 3.2); }, i * 75);
     },

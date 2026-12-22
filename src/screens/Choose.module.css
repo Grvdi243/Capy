@@ -31,13 +31,25 @@
 .prev { left: 14px; }
 .next { right: 14px; }
 
-/* Qui il est, et ses deux pelages */
-.who { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; }
-.name { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; }
-.trait { color: var(--ink-soft); font-weight: 600; font-size: .95rem; line-height: 1.35; }
-.coats { display: flex; gap: 10px; flex: none; }
-.coat { width: 48px; height: 48px; padding: 0; border-radius: 50%; border: var(--border); box-shadow: var(--shadow); transition: transform .2s var(--spring), box-shadow .2s; }
-.coat[aria-checked='true'] { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--forest); transform: scale(.94); }
+.screen { gap: 14px; }
+.trait { color: var(--ink-soft); font-weight: 600; font-size: .95rem; line-height: 1.35; text-align: center; margin-top: 2px; }
+
+/* Lui ou son double : deux cartes, portrait et nom */
+.pair { display: grid; gap: 6px; }
+.which { font-weight: 800; font-size: .9rem; text-align: center; }
+.twins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.twin {
+  display: flex; align-items: center; gap: 9px; min-height: 68px; padding: 5px 8px 5px 6px; text-align: left;
+  border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);
+  transition: background .2s, transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
+}
+.twin:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.twin[aria-checked='true'] { background: var(--mint); outline: 3px solid var(--forest); outline-offset: -4px; }
+.face { flex: none; width: 46px; height: 46px; border-radius: 50%; border: var(--border); overflow: hidden; background: color-mix(in srgb, var(--fond) 30%, var(--card)); transition: background .2s; }
+.twin[aria-checked='true'] .face { background: var(--fond); }
+.face img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.twinName { font-weight: 800; font-size: .95rem; line-height: 1.15; }
+.twinName small { display: block; font-weight: 600; font-size: .82rem; color: var(--ink-soft); margin-top: 2px; }
 
 /* Tous les animaux, d'un coup d'œil */
 .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -55,13 +67,18 @@
 @media (max-height: 720px) {
   .title { font-size: 1.45rem; }
   .word { font-size: clamp(3rem, 20vw, 4.6rem); }
-  .thumb { aspect-ratio: 1.25; }
+  .screen { gap: 9px; }
+  .thumb { aspect-ratio: 1.45; }
+  .twin { min-height: 56px; }
+  .twinName { font-size: .88rem; }
+  .face { width: 40px; height: 40px; }
 }
 /* Couché : l'animal à gauche sur toute la hauteur, le choix à droite */
 @media (orientation: landscape) and (min-width: 640px) {
+  .trait { text-align: left; }
   main.screen {
     display: grid; max-width: 1080px; column-gap: 26px; align-content: center;
-    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); grid-template-rows: 1fr repeat(3, auto) 1fr;
+    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); grid-template-rows: 1fr repeat(4, auto) 1fr;
   }
   .screen > * { grid-column: 2; }
   .screen > .head { align-self: end; }

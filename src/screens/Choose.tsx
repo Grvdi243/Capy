@@ -1,6 +1,6 @@
-// Choisir son compagnon : une vitrine. Un seul animal à la fois, en grand et vivant (js/vitrine.js), devant un
-// pagne à ses couleurs. On glisse, on touche une vignette ou les flèches pour passer à un autre ; les pastilles
-// changent son pelage. Adopté, il saute de joie et on lui donne son nom au même endroit.
+// Choisir son compagnon : une vitrine. Un animal et son double, vivants (js/vitrine.js), devant un pagne à leurs
+// couleurs. On glisse, on touche une vignette ou les flèches pour passer à un autre animal ; toucher le double, ou
+// sa carte, le fait passer devant. Adopté, il saute de joie et on lui donne son nom au même endroit.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react'
@@ -11,13 +11,13 @@ import { Button, Field, Screen, cx } from '../components/ui'
 import type { Animal } from '../lib/types'
 import s from './Choose.module.css'
 
-// fond / clair / sombre : le pagne ; trait : contour du grand nom ; pelages : pastilles des deux versions
-const VITRINE: Record<Animal, { fond: string; clair: string; sombre: string; trait: string; pelages: [string, string]; caractere: string; lieu: string; ce: string }> = {
-  chat:   { fond: '#d9573f', clair: '#e97a5f', sombre: '#b53d29', trait: '#7d2517', pelages: ['#f6f3f1', '#8d8a90'], caractere: 'Câlin, un peu diva.', lieu: 'Vit dans un salon.', ce: 'ce chat' },
-  renard: { fond: '#2f7f69', clair: '#4b9c83', sombre: '#1f5f4d', trait: '#123a2b', pelages: ['#f1dcae', '#e2791f'], caractere: 'Malin et joueur.', lieu: 'Vit dans la prairie.', ce: 'ce renard' },
-  alpaga: { fond: '#d46a8c', clair: '#e58ea9', sombre: '#b24a6d', trait: '#74203f', pelages: ['#c9b49b', '#3a3538'], caractere: 'Zen, jamais pressé.', lieu: 'Vit dans la prairie.', ce: 'cet alpaga' },
-  lemur:  { fond: '#eeb03a', clair: '#f8cb70', sombre: '#d3911c', trait: '#7a4a08', pelages: ['#a3938c', '#a8512c'], caractere: 'Curieux de tout.', lieu: 'Vit dans la prairie.', ce: 'ce lémur' },
-  canard: { fond: '#3f8fb5', clair: '#66acce', sombre: '#2b6f92', trait: '#163f56', pelages: ['#dcd8ec', '#9a5a34'], caractere: 'Petit, mais bavard.', lieu: "Vit au bord de l'eau.", ce: 'ce canard' },
+// fond / clair / sombre : le pagne ; trait : contour du grand nom ; noms : « Adopter … »
+const VITRINE: Record<Animal, { fond: string; clair: string; sombre: string; trait: string; noms: [string, string]; caractere: string; lieu: string }> = {
+  chat:   { fond: '#d9573f', clair: '#e97a5f', sombre: '#b53d29', trait: '#7d2517', noms: ["l'angora blanc", "le chat gris"], caractere: 'Câlin, un peu diva.', lieu: 'Vit dans un salon.' },
+  renard: { fond: '#2f7f69', clair: '#4b9c83', sombre: '#1f5f4d', trait: '#123a2b', noms: ["le renard vanille", "le renard roux"], caractere: 'Malin et joueur.', lieu: 'Vit dans la prairie.' },
+  alpaga: { fond: '#d46a8c', clair: '#e58ea9', sombre: '#b24a6d', trait: '#74203f', noms: ["l'alpaga beige", "l'alpaga noir"], caractere: 'Zen, jamais pressé.', lieu: 'Vit dans la prairie.' },
+  lemur:  { fond: '#eeb03a', clair: '#f8cb70', sombre: '#d3911c', trait: '#7a4a08', noms: ["le lémur cendré", "le lémur roux"], caractere: 'Curieux de tout.', lieu: 'Vit dans la prairie.' },
+  canard: { fond: '#3f8fb5', clair: '#66acce', sombre: '#2b6f92', trait: '#163f56', noms: ["le petit cygne", "le caneton"], caractere: 'Petit, mais bavard.', lieu: "Vit au bord de l'eau." },
 }
 const ANIMALS = Object.keys(FAMILLES) as Animal[]
 const picture = (look: string) => `${import.meta.env.BASE_URL}models/compagnons/${look}.webp`
@@ -50,16 +50,23 @@ export function Choose({ onAdopt, onName }: { onAdopt: (look: string) => Promise
   const vitrine = useRef<ReturnType<typeof createVitrine> | null>(null)
   const v = VITRINE[animal]
   const look = FAMILLES[animal].looks[coat[animal]]
-  const first = useRef(look)
+  const twin = FAMILLES[animal].looks[1 - coat[animal]]
+  const first = useRef([look, twin] as const)
+  const pick = (i: number) => { if (i === coat[animal]) return; playSfx('zip'); setCoat(c => ({ ...c, [animal]: i })) }
+  const pickRef = useRef(pick)
+  useEffect(() => { pickRef.current = pick })
 
   useEffect(() => {
-    const it = createVitrine(box.current!, { onTouch: f => playSfx(`hello_${f}`, { every: 1.2 }) })
+    const it = createVitrine(box.current!, {
+      onTouch: f => playSfx(`hello_${f}`, { every: 1.2 }),
+      onDouble: l => pickRef.current(FAMILLES[COMPAGNONS[l].famille as Animal].looks.indexOf(l)),
+    })
     vitrine.current = it
     // Les autres se préparent pendant qu'on regarde le premier
-    it.show(first.current).then(() => it.prepare([...ANIMALS.map(a => FAMILLES[a].looks[a === 'renard' || a === 'canard' ? 1 : 0]), ...Object.keys(COMPAGNONS)]))
+    it.show(...first.current).then(() => it.prepare(ANIMALS.flatMap(a => FAMILLES[a].looks)))
     return () => { it.dispose(); vitrine.current = null }
   }, [])
-  useEffect(() => { vitrine.current?.show(look, dir) }, [look]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { vitrine.current?.show(look, twin, dir) }, [look]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = useCallback((to: Animal, d: number) => {
     if (adopted || to === animal) return
@@ -130,21 +137,7 @@ export function Choose({ onAdopt, onName }: { onAdopt: (look: string) => Promise
         </motion.form>
       ) : (
         <>
-          <div className={s.who}>
-            <div aria-live="polite">
-              <p className={s.name}>{COMPAGNONS[look].fr}</p>
-              <p className={s.trait}>{v.caractere} {v.lieu}</p>
-            </div>
-            <div className={s.coats} role="radiogroup" aria-label="Son pelage">
-              {FAMILLES[animal].looks.map((l, i) => (
-                <button
-                  key={l} className={s.coat} role="radio" aria-checked={l === look} aria-label={COMPAGNONS[l].fr} title={COMPAGNONS[l].fr}
-                  style={{ background: v.pelages[i] }}
-                  onClick={() => { if (l === look) return; playSfx('tap'); setDir(i ? 1 : -1); setCoat(c => ({ ...c, [animal]: i })) }}
-                />
-              ))}
-            </div>
-          </div>
+          <p className={s.trait}>{v.caractere} {v.lieu}</p>
           <div className={s.row} role="radiogroup" aria-label="Les animaux">
             {ANIMALS.map((a, i) => (
               <button key={a} className={s.thumb} role="radio" aria-checked={a === animal} aria-label={FAMILLES[a].fr}
@@ -153,8 +146,19 @@ export function Choose({ onAdopt, onName }: { onAdopt: (look: string) => Promise
               </button>
             ))}
           </div>
+          <div className={s.pair}>
+            <p className={s.which} id="lequel">Ils sont deux : lequel préfères-tu ?</p>
+            <div className={s.twins} role="radiogroup" aria-labelledby="lequel">
+              {FAMILLES[animal].looks.map((l, i) => (
+                <button key={l} className={s.twin} role="radio" aria-checked={l === look} onClick={() => pick(i)} style={{ '--fond': v.fond } as CSSProperties}>
+                  <span className={s.face}><img src={picture(l)} alt="" draggable={false} /></span>
+                  <span className={s.twinName}>{COMPAGNONS[l].fr}<small>{COMPAGNONS[l].sexe === 'f' ? 'Femelle' : 'Mâle'}</small></span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className={s.form}>
-            <Button loading={busy} onClick={adopt}><Heart size={22} aria-hidden /> Adopter {v.ce}</Button>
+            <Button loading={busy} onClick={adopt}><Heart size={22} aria-hidden /> Adopter {v.noms[coat[animal]]}</Button>
             <p className={s.once}>Pour la vie : ce choix est définitif.</p>
           </div>
         </>
