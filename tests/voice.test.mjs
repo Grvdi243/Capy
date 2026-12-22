@@ -24,6 +24,9 @@ test("phraseKey : espaces et forme Unicode sans effet, ponctuation gardée", () 
 test("spoken : le « / » devient une pause", () => {
   assert.equal(spoken("Malamu / bien"), "Malamu, bien");
   assert.equal(spoken("Sango nini ?"), "Sango nini ?");
+  assert.equal(spoken("Olingi soso ?", "lingala"), "Olingi sosso ?"); // mots mal lus : écrits comme ils se disent
+  assert.equal(spoken("Naye", "lingala"), "nayé");
+  assert.equal(spoken("Es soso", "espagnol"), "Es soso");
 });
 
 test("urls dans audio/<langue>/<voix>/, première voix par défaut", () => {

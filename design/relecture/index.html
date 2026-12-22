@@ -46,6 +46,7 @@ section{display:grid}
 .t{font:1.3rem/1.2 'Young Serif',Georgia,serif;overflow-wrap:anywhere}
 .regle .t,.question .t,.choix .t,.libre .t{font:inherit;font-weight:600}
 .s{color:var(--soft)}
+.new{width:fit-content;margin-top:6px!important;padding:2px 10px;border-radius:10px;background:var(--sun);color:var(--dark);font-size:.95rem;font-weight:600}
 .play{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .play button{min-height:44px;padding:4px 14px 4px 10px;font-size:.95rem;display:flex;gap:7px;align-items:center;background:transparent}
 .play button::before{content:"";border:solid transparent;border-width:6px 0 6px 10px;border-left-color:currentColor}
@@ -148,6 +149,7 @@ function card(l, it) {
   const a = answer(l, it), editing = open.has(it.id);
   const text = el("div", {}, it.who ? el("p", { className: "s", textContent: it.who }) : null, el("p", { className: "t", textContent: it.t }));
   if (it.tr) text.append(el("p", { className: "s", textContent: it.tr }));
+  if (it.redone) text.append(el("p", { className: "new", textContent: it.redone }));
   if (it.kind === "choix") text.append(el("p", { textContent: "Bonne réponse : " + it.a }), el("p", { className: "s", textContent: "Mauvais choix : " + it.wrong.join(" · ") }));
   if (it.audio) text.append(el("div", { className: "play" }, ...it.audio.map(([v, start, size]) => { const b = el("button", { type: "button", textContent: v, ariaLabel: `Écouter ${it.t}, voix ${v}` }); b.onclick = () => play(b, l.id, start, size); return b; })));
   const act = el("div", { className: "act" });

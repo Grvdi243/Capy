@@ -313,7 +313,7 @@ export const COURSES = {
         ],
         drills: [
           { q: "Demande : écoute-moi !", a: "Yoka ngai", wrong: ["Nayokaki", "Ngai yoka"] },
-          { q: "Demande : viens ici !", a: "Yaka awa", wrong: ["Nayei awa", "Awa yaka"] },
+          { q: "Demande : viens ici !", a: "Yaka awa", wrong: ["Naye awa", "Awa yaka"] },
         ],
       },
       {
@@ -351,9 +351,9 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-nombres", chapter: 2, verified: false,
+        id: "lin-nombres", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "Au marché, Junior achète des bananes plantains à Merveille.",
           lines: [
             { who: "abi", t: "Mbote ! Olingi makemba boni ?", tr: "Bonjour ! Tu veux combien de bananes plantains ?" },
@@ -386,9 +386,9 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-lettres", chapter: 2, verified: false,
+        id: "lin-lettres", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "Le soir, Merveille entend un bruit près de la maison.",
           lines: [
             { who: "abi", t: "Junior, oyoki ? Ezali nini ?", tr: "Junior, tu as entendu ? Qu'est-ce que c'est ?" },
@@ -456,9 +456,9 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-couleurs", chapter: 2, verified: false,
+        id: "lin-couleurs", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "Au marché, Junior cherche un vêtement ; Merveille en vend.",
           lines: [
             { who: "abi", t: "Olingi langi nini ?", tr: "Tu veux quelle couleur ?" },
@@ -503,7 +503,7 @@ export const COURSES = {
           ],
         },
         title: "Grands nombres et prix",
-        explain: "Après dix, on ajoute na : zomi na moko (dix et un) = onze. ntuku compte les dizaines, nkama les centaines, nkoto les milliers. Le nombre vient toujours après : ntuku mibale = vingt.",
+        explain: "Après dix, on ajoute na : zomi na moko (dix et un) = onze. ntuku compte les dizaines, nkama les centaines, nkoto les milliers. Au quotidien, les prix se disent souvent en français.",
         breakdown: [["Ntuku", "dizaines"], ["mibale", "deux"]],
         items: [
           { t: "Zomi na moko", tr: "Onze" },
@@ -532,8 +532,8 @@ export const COURSES = {
           lines: [
             { who: "abi", t: "Olingi kolia nini lelo ?", tr: "Qu'est-ce que tu veux manger aujourd'hui ?" },
             { who: "mbayo", t: "Nalingi fufu na mbisi.", tr: "Je veux du fufu et du poisson." },
-            { who: "abi", t: "Mbisi ezali te. Olingi nsoso ?", tr: "Il n'y a pas de poisson. Tu veux du poulet ?" },
-            { who: "mbayo", t: "Oui, nsoso ezali elengi !", tr: "Oui, le poulet, c'est délicieux !" },
+            { who: "abi", t: "Mbisi ezali te. Olingi soso ?", tr: "Il n'y a pas de poisson. Tu veux du poulet ?" },
+            { who: "mbayo", t: "Oui, soso ezali elengi !", tr: "Oui, le poulet, c'est délicieux !" },
           ],
         },
         title: "Les aliments",
@@ -546,12 +546,12 @@ export const COURSES = {
           { t: "Madesu", tr: "Les haricots" },
           { t: "Mbisi", tr: "Le poisson" },
           { t: "Loso na madesu", tr: "Du riz et des haricots" },
-          { t: "Nsoso", tr: "Le poulet" },
-          { t: "Nyama", tr: "La viande" },
+          { t: "Soso", tr: "Le poulet" },
+          { t: "Musuni", tr: "La viande" },
           { t: "Maki", tr: "Les œufs" },
-          { t: "Limpa", tr: "Le pain" },
+          { t: "Lipa", tr: "Le pain" },
           { t: "Nalingi kolia mbisi", tr: "Je veux manger du poisson" },
-          { t: "Nalingi nyama te", tr: "Je n'aime pas la viande" },
+          { t: "Nalingi musuni te", tr: "Je n'aime pas la viande" },
         ],
         drills: [
           { q: "Dis « je veux manger du riz »", a: "Nalingi kolia loso", wrong: ["Nalingi kolia madesu", "Nazali kolia loso"] },
@@ -564,7 +564,7 @@ export const COURSES = {
           verified: false,
           where: "Junior et Merveille se racontent leur journée d'hier.",
           lines: [
-            { who: "abi", t: "Ozalaki wapi lobi eleki ?", tr: "Où étais-tu hier ?" },
+            { who: "abi", t: "Ozalaki wapi lobi ?", tr: "Où étais-tu hier ?" },
             { who: "mbayo", t: "Nazalaki na mosala. Bongo yo ?", tr: "J'étais au travail. Et toi ?" },
             { who: "abi", t: "Nazalaki na ndako ya mama.", tr: "J'étais chez maman." },
             { who: "mbayo", t: "Boliaki nini ?", tr: "Qu'est-ce que vous avez mangé ?" },
@@ -572,16 +572,16 @@ export const COURSES = {
           ],
         },
         title: "Le passé : -i, -aki",
-        explain: "Ça vient d'arriver : le verbe finit en -i, namoni (j'ai vu). C'est passé depuis plus longtemps : il finit en -aki, nasalaki (j'ai travaillé), nazalaki (j'étais).",
+        explain: "Ça vient d'arriver : le verbe finit souvent en -i, namoni (j'ai vu), mais naye (je suis venu). Plus ancien : -aki, nasalaki (j'ai travaillé). lobi = hier ou demain : c'est le verbe qui le dit.",
         breakdown: [["Na", "je"], ["zal", "être"], ["aki", "passé"], ["na", "à"], ["ndako", "maison"]],
         items: [
-          { t: "Nayei", tr: "Je suis venu" },
-          { t: "Bayei", tr: "Ils sont venus" },
+          { t: "Naye", tr: "Je suis venu" },
+          { t: "Baye", tr: "Ils sont venus" },
           { t: "Namoni yo", tr: "Je t'ai vu" },
-          { t: "Nalei malamu", tr: "J'ai bien mangé" },
+          { t: "Nalie malamu", tr: "J'ai bien mangé" },
           { t: "Osali nini ?", tr: "Qu'est-ce que tu as fait ?" },
-          { t: "Lobi eleki", tr: "Hier" },
-          { t: "Nasalaki lobi eleki", tr: "J'ai travaillé hier" },
+          { t: "Lobi", tr: "Hier / demain" },
+          { t: "Nasalaki lobi", tr: "J'ai travaillé hier" },
           { t: "Nazalaki na ndako", tr: "J'étais à la maison" },
           { t: "Ozalaki wapi ?", tr: "Où étais-tu ?" },
           { t: "Tozalaki elongo", tr: "Nous étions ensemble" },
@@ -637,7 +637,7 @@ export const COURSES = {
           lines: [
             { who: "abi", t: "Junior, yaka kolia !", tr: "Junior, viens manger !" },
             { who: "mbayo", t: "Nazali koya. Olambi nini ?", tr: "J'arrive. Qu'est-ce que tu as cuisiné ?" },
-            { who: "abi", t: "Nalambi loso na nsoso.", tr: "J'ai cuisiné du riz et du poulet." },
+            { who: "abi", t: "Nalambi loso na soso.", tr: "J'ai cuisiné du riz et du poulet." },
             { who: "mbayo", t: "Pesa ngai mungwa moke.", tr: "Donne-moi un peu de sel." },
             { who: "abi", t: "Zwa. Lia malamu !", tr: "Tiens. Mange bien !" },
           ],
@@ -774,7 +774,7 @@ export const COURSES = {
           verified: false,
           where: "Junior n'est pas venu hier ; Merveille veut savoir pourquoi.",
           lines: [
-            { who: "abi", t: "Mpo na nini oyaki te lobi eleki ?", tr: "Pourquoi tu n'es pas venu hier ?" },
+            { who: "abi", t: "Mpo na nini oyaki te lobi ?", tr: "Pourquoi tu n'es pas venu hier ?" },
             { who: "mbayo", t: "Mpo nazalaki na mpasi.", tr: "Parce que j'avais mal." },
             { who: "abi", t: "Bongo lelo ?", tr: "Et aujourd'hui ?" },
             { who: "mbayo", t: "Nazali malamu, kasi nalembi.", tr: "Je vais bien, mais je suis fatigué." },
