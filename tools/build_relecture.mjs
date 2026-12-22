@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { COURSES } from "../js/lessons.js";
 import { canTile } from "../js/course.js";
 import { VOICES, fnv1a, phraseUrl, wordUrl } from "../js/voice.js";
-import { QUESTIONS } from "../design/relecture/questions.mjs";
+import { QUESTIONS, REFAITS } from "../design/relecture/questions.mjs";
 
 const COURSE = "lingala", CHAPTER = 2, OUT = "design/relecture/build";
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -22,7 +22,10 @@ const data = lessons.filter(l => l.chapter === CHAPTER).map((l, i) => {
     parts.push(b); at += b.length;
     return [voice, at - b.length, b.length];
   };
-  const entry = (kind, fields) => ({ id: `${l.id}.${fnv1a([kind, ...Object.values(fields).flat()].join("|"))}`, kind, ...fields });
+  const entry = (kind, fields) => {
+    const redone = kind === "mot" || kind === "scene" ? REFAITS[fields.t] : undefined; // refait : un nouvel identifiant, donc à relire
+    return { id: `${l.id}.${fnv1a([kind, ...Object.values(fields).flat(), ...(redone ? [redone] : [])].join("|"))}`, kind, ...fields, ...(redone ? { redone } : {}) };
+  };
   const items = [
     ...(QUESTIONS[l.id] ?? []).map(q => (q.startsWith("? ") ? { ...entry("question", { t: q.slice(2) }), open: true } : entry("question", { t: q }))),
     entry("regle", { t: l.explain }),

@@ -32,8 +32,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function jobsFor(course) {
   const { phrases, words } = collectTexts(COURSES[course], { drafts: true }); // scènes à relire comprises
   return [
-    ...phrases.map(p => ({ file: `${phraseKey(p)}.mp3`, label: p, text: spoken(p) })),
-    ...words.map(w => ({ file: `${wordKey(w)}.mp3`, label: w, text: w })),
+    ...phrases.map(p => ({ file: `${phraseKey(p)}.mp3`, label: p, text: spoken(p, course) })),
+    ...words.map(w => ({ file: `${wordKey(w)}.mp3`, label: w, text: spoken(w, course) })),
   ];
 }
 
