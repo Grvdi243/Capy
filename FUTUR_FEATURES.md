@@ -31,7 +31,8 @@ Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ord
 Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le but reste d'apprendre : on agit, on se protège et on répare grâce aux leçons (règles dans CLAUDE.md).
 - ✅ Étape 1 : serveur (`migrations/010_social.sql`, testé sous PGlite).
 - ✅ Étape 2. Dans Espionner, choisir une farce à 15, 25 ou 35 pièces, avec avertissement sur le bouclier, ou offrir à manger.
-- ✅ Étape 3. Neuf scènes du Bazar en 3D, accessoires Blender, panique des animaux, rangement par mini-quiz de trois phrases ou au prix du lancement. Retour au calme automatique après 48 h.
+- ✅ Étape 3. Neuf scènes du Bazar en 3D, accessoires Blender, panique des animaux, arrêt par mini-quiz de trois phrases ou au prix du lancement, automatique après 48 h.
+- ✅ Une vraie fin pour chaque farce (22/12/2026) : 5 à 6 s, vue des deux côtés, puis « La farce est finie ! ».
 - ✅ Étape 4 : le mot doux, qui arrive comme une **lettre manuscrite dans une enveloppe** (on touche pour ouvrir, rabat qui se soulève, papier crème, écriture à la main, signée).
 - Étape 5 : bruitages (farce, cadeau, enveloppe), documentation.
 - ✅ L'animal de l'autre vient **narguer** pendant une leçon quand on se trompe (17/12/2026) : il surgit dans un coin, rit ou remue le derrière, puis repart. Il éclate de rire (4 rires découpés dans « Bruitage Rire funny #08 ») ou lâche un « fahhh ». Plus tard peut-être : le voir aussi pendant le duel.

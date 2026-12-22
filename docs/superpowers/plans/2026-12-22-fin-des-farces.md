@@ -20,8 +20,8 @@
 - Mouvements réduits : pas de scène, un fondu.
 
 ## Tâches
-- [ ] 1. `js/bazar.js` : `stop()`, `hurry()`, `done`, neuf fins ; `tests/fin-farces.test.mjs`
-- [ ] 2. `js/bazar-sons.js` : `end()` et sons de fin ; `tests/farces-sons.test.mjs`
-- [ ] 3. `js/animals.js`, `PetStage`, `Home`, `Social` : `setMess(m, { onEnd })`, toucher = accélérer, message à la fin
-- [ ] 4. Textes fr / es, aperçu, `AGENTS.md`, `CLAUDE.md`, `FUTUR_FEATURES.md`
-- [ ] 5. Contrôle image par image des neuf fins, puis compte de test, puis tests, types, lint, build
+- [x] 1. `js/bazar.js` : `stop()`, `hurry()`, `done`, neuf fins ; `tests/fin-farces.test.mjs`
+- [x] 2. `js/bazar-sons.js` : `end()` et sons de fin ; `tests/farces-sons.test.mjs`
+- [x] 3. `js/animals.js`, `PetStage`, `Home`, `Social` : `setMess(m, { onEnd })`, toucher = accélérer, message à la fin
+- [x] 4. Textes fr / es, aperçu, `AGENTS.md`, `CLAUDE.md`, `FUTUR_FEATURES.md`
+- [x] 5. Contrôle image par image des neuf fins, puis compte de test, puis tests, types, lint, build

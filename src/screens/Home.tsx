@@ -152,11 +152,11 @@ function MyPetStage({ big }: { big?: boolean }) {
   const [repairId, setRepairId] = useState<string | null>(null)
   const repairing = mess?.id === repairId
   // Farce arrêtée : on ne le fête qu'une fois sa scène de fin jouée (pas si elle s'est arrêtée toute seule)
-  const stoppedBy = useRef<'quiz' | 'coins' | null>(null)
+  const [stoppedBy, setStoppedBy] = useState<'quiz' | 'coins' | null>(null)
   const onMessEnd = () => {
-    if (!stoppedBy.current) return
-    playSfx(stoppedBy.current === 'quiz' ? 'lesson_win' : 'good')
-    stoppedBy.current = null
+    if (!stoppedBy) return
+    playSfx(stoppedBy === 'quiz' ? 'lesson_win' : 'good')
+    setStoppedBy(null)
     toast(t.repaired)
   }
   const closeNaming = useCallback(() => {
@@ -351,7 +351,7 @@ function MyPetStage({ big }: { big?: boolean }) {
               )}
             </div>
           )}
-          {!ev && !ill && !away && !canCall && !mess && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          {!ev && !ill && !away && !canCall && !mess && !stoppedBy && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Gauges pet={p} compact />
         </div>
         )}
@@ -360,7 +360,7 @@ function MyPetStage({ big }: { big?: boolean }) {
       {/* L'urgence passe avant tout : nommer l'animal et « Pendant ton absence » attendent */}
       <NamePetSheet open={naming && !ev} pet={p} onClose={closeNaming} />
       <FeedSheet open={picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
-      <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} onStopped={how => { stoppedBy.current = how }} />
+      <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} onStopped={setStoppedBy} />
       <NewsSheet open={!naming && !repairing && !editing && !ev} />
       <AnimatePresence>
         {hearts.map(h => (

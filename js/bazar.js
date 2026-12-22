@@ -1,3 +1,4 @@
+// Les farces (« Bazar » dans le code). stop() joue la fin de la scène (ENDINGS), puis done.
 // Le Bazar ne déplace les objets que pour le rendu. Les collisions, les soins et
 // le placement continuent de travailler dans la pièce rangée.
 import * as THREE from "three";
