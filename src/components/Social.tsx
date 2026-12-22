@@ -1,5 +1,5 @@
 // Farces et gentillesses, côté de celui qui les reçoit (migration 010) :
-//  - RepairSheet : ranger le bazar, par un mini-quiz (3 phrases à reconstruire, prises dans ses
+//  - RepairSheet : arrêter la farce, par un mini-quiz (3 phrases à reconstruire, prises dans ses
 //    leçons réussies, comme le duel) ou en payant des pièces ;
 //  - NewsSheet : « Pendant ton absence » (farce subie ou bloquée, fin de mes farces, cadeau reçu,
 //    urgence ratée : migration 013, `event_news`) ;
@@ -20,22 +20,24 @@ import { Sheet, sheetStyles as sh } from './Sheet'
 import { Tiles, type TileItem } from './Tiles'
 import s from './Social.module.css'
 
-export const REPAIR_GOOD = 3 // phrases justes pour tout ranger
+export const REPAIR_GOOD = 3 // phrases justes pour arrêter la farce
 
-// ---------------- Ranger le bazar ----------------
-export function RepairSheet({ mess, onClose }: { mess: Social['mess']; onClose: () => void }) {
+// ---------------- Arrêter la farce ----------------
+type How = 'quiz' | 'coins'
+// onStopped : c'est payé ou réussi ; l'animal vit la fin de la farce, puis Home annonce qu'elle est finie
+export function RepairSheet({ mess, onClose, onStopped }: { mess: Social['mess']; onClose: () => void; onStopped: (how: How) => void }) {
   const { t } = useApp()
   return (
     <Sheet open={!!mess} onClose={onClose} label={t.repairTitle}>
-      {mess && <RepairBody key={mess.id} mess={mess} onClose={onClose} />}
+      {mess && <RepairBody key={mess.id} mess={mess} onClose={onClose} onStopped={onStopped} />}
     </Sheet>
   )
 }
 
 interface Entry { item: TileItem; items: TileItem[] }
 
-function RepairBody({ mess, onClose }: { mess: NonNullable<Social['mess']>; onClose: () => void }) {
-  const { t, state, passed, route, toast, notify } = useApp()
+function RepairBody({ mess, onClose, onStopped }: { mess: NonNullable<Social['mess']>; onClose: () => void; onStopped: (how: How) => void }) {
+  const { t, state, passed, route, notify } = useApp()
   const { busy, run } = useAction()
   const st = state!
   const learning = st.me!.learning
@@ -43,7 +45,7 @@ function RepairBody({ mess, onClose }: { mess: NonNullable<Social['mess']>; onCl
   const [entry, setEntry] = useState<{ n: number; e: Entry; words: string[] } | null>(null)
   const [good, setGood] = useState(0)
   const [locked, setLocked] = useState(false)
-  const [openedAt] = useState(Date.now) // pour « ça se range tout seul dans N h »
+  const [openedAt] = useState(Date.now) // pour « elle s'arrêtera toute seule dans N h »
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -53,11 +55,12 @@ function RepairBody({ mess, onClose }: { mess: NonNullable<Social['mess']>; onCl
     setEntry(p => ({ n: (p?.n ?? 0) + 1, e, words: makeTiles(e.item, e.items) }))
     setLocked(false)
   }
-  const repair = (how: 'quiz' | 'coins') => run(async () => {
-    route(await api.repairMess(how, mess.id))
+  const repair = (how: How) => run(async () => {
+    const next = await api.repairMess(how, mess.id)
+    if (how === 'coins') playSfx('buy')
+    onStopped(how) // avant route : la farce s'arrête dès que l'état change
+    route(next)
     notify('social')
-    playSfx(how === 'quiz' ? 'lesson_win' : 'buy')
-    toast(t.repaired)
     onClose()
   })
   const onAnswer = (ok: boolean) => {
