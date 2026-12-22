@@ -47,9 +47,9 @@ test("sans choix, un compagnon habite quand même le lieu : les anciens animaux 
   assert.equal(mangeFruits("chien", "alpaga-noir"), true);
 });
 
-// Les modèles sont hors git (licence, dépôt public) : ce test empêche de mettre en ligne une app sans animaux.
-test("modèles et vignettes présents", () => {
-  for (const l of Object.keys(COMPAGNONS)) for (const x of ["glb", "webp"]) assert.ok(existsSync(`public/models/compagnons/${l}.${x}`), `${l}.${x}`);
+// Les modèles sont hors git (licence, dépôt public) ; en ligne : tests/coffre.test.mjs. Les portraits partent avec l'app.
+test("un portrait par compagnon", () => {
+  for (const l of Object.keys(COMPAGNONS)) assert.ok(existsSync(`public/compagnons/${l}.webp`), l);
 });
 
 // La démarche : patte posée = immobile sur le sol ; ni saut de place ni saut de vitesse d'un bout à l'autre du cycle.
@@ -69,7 +69,7 @@ test("les pattes tiennent au sol et le pas est continu", () => {
   assert.ok(allure(2.6).cadence <= 2.5, "en course il allonge le pas au lieu de mouliner");
 });
 
-test("deux yeux, deux images : le regard de l'alpaga ne se coupe plus en deux", () => {
+test("deux yeux, deux images : le regard de l'alpaga ne se coupe plus en deux", { skip: !existsSync("public/models/compagnons") }, () => {
   for (const l of Object.keys(COMPAGNONS)) {
     const b = readFileSync(`public/models/compagnons/${l}.glb`), g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
     const yeux = g.materials.filter(m => /^Yeux/.test(m.name)).map(m => m.pbrMetallicRoughness.baseColorTexture.index);

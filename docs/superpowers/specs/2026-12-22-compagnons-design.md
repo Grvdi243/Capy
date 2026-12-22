@@ -21,9 +21,9 @@ Remplacer le capybara, le chat et le chien par des animaux adorables, d'un même
 - Alpaga, lémur et canard mangent des fruits et légumes ; chat et renard, des croquettes.
 
 ## Mise en ligne, dans cet ordre
-1. Régler l'hébergement des modèles : `public/models/compagnons/` est hors git (dépôt public, licence BlenderKit). `tests/compagnons.test.mjs` échoue sans eux, donc aucune version sans animaux ne peut partir.
+1. Modèles : espace privé et fichiers brouillés (prêt, migration 030). Appliquer `030_modeles_proteges.sql`, puis `node tools/proteger_modeles.mjs --envoyer`.
 2. Essai sur iPhone (fluidité, chaleur).
-3. Coller `supabase/migrations/028_compagnons.sql` (l'app actuelle continue de marcher).
+3. Migrations 028 et 029 : déjà en base (vérifié le 22/12/2026).
 4. Déployer la fonction `notify`, puis pousser l'app.
 
 La branche santé (024, 025) redéfinit peut-être `_pet_json` : y garder `look` au moment de la fusion.

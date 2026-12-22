@@ -65,7 +65,7 @@
     const $ = s => document.querySelector(s), q = new URLSearchParams(location.search)
     if (AMBIANCES_SALON[q.get('salon')]) teindre(q.get('salon'))
     const LIEUX = { chat: 'au salon', chien: 'dans la prairie', capybara: 'à la lagune' }
-    const vignette = look => { const i = new Image(); i.src = `${import.meta.env.BASE_URL}models/compagnons/${look}.webp`; i.alt = ''; return i }
+    const vignette = look => { const i = new Image(); i.src = `${import.meta.env.BASE_URL}compagnons/${look}.webp`; i.alt = ''; return i }
     const carte = (look, titre, sous) => {
       const b = document.createElement('button'), t = document.createElement('span'), s = document.createElement('small')
       t.textContent = titre; s.textContent = sous; b.append(vignette(look), t, s); return b

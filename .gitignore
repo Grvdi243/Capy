@@ -6,6 +6,10 @@ voix-test/
 # Vite
 node_modules/
 dist/
+
+# Modèles des compagnons (licence BlendKit) : jamais dans ce dépôt public, ni ouverts ni brouillés (tools/proteger_modeles.mjs)
+public/models/compagnons/
+.modeles-proteges/
 *.local
 
 # Modèles 3D originaux (Higgsfield), lourds : seules les versions allégées de public/models/ sont versionnées

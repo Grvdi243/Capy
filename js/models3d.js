@@ -33,8 +33,16 @@ export const decoPath = id => `deco/${id}.glb`;
 const loader = new GLTFLoader();
 const cache = new Map();
 
+// En ligne, les modèles des compagnons viennent d'un espace privé, brouillés (src/lib/modeles.ts) : lire(look) → octets du GLB
+let lireProtege = null;
+export const setModelesProteges = lire => { lireProtege = lire; };
+function charger(path) {
+  const look = lireProtege && path.match(/^compagnons\/(.+)\.glb$/)?.[1];
+  return look ? lireProtege(look).then(octets => loader.parseAsync(octets, "")) : loader.loadAsync(BASE + path);
+}
+
 function load(path) {
-  if (!cache.has(path)) cache.set(path, loader.loadAsync(BASE + path).then(g => g.scene, error => {
+  if (!cache.has(path)) cache.set(path, charger(path).then(g => g.scene, error => {
     cache.delete(path); // permettre un nouvel essai après une coupure réseau
     throw error;
   }));
