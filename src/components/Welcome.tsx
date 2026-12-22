@@ -1,27 +1,57 @@
-// L'accueil avant la connexion : les cinq compagnons en portrait devant un pagne. Pas de 3D ici : les modèles ne sont
-// donnés qu'une fois connecté (src/lib/modeles.ts). hop change : le caneton, qui parle, sautille.
-import type { ReactNode } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+// L'accueil avant la connexion : un seul compagnon à la fois, en grand devant son pagne (demande de Glady : jamais
+// tous les animaux d'un coup). Pas de 3D ici : les modèles ne sont donnés qu'une fois connecté (src/lib/modeles.ts).
+import { useEffect, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { COULEURS } from '../../js/compagnons.js'
 import { cx } from './ui'
 import { Pagne } from './Pagne'
 import s from './Welcome.module.css'
 
-const AMIS = ['alpaga-beige', 'lemur-cendre', 'chat-blanc', 'renard-roux']
 export const portrait = (look: string) => `${import.meta.env.BASE_URL}compagnons/${look}.webp`
 
-export function Welcome({ hop, className, children }: { hop: string; className?: string; children?: ReactNode }) {
+// Portraits en grand (python tools/compagnons_portraits.py --grand)
+const HOTES = [
+  { famille: 'canard', look: 'caneton' },
+  { famille: 'chat', look: 'chat-blanc' },
+  { famille: 'renard', look: 'renard-roux' },
+  { famille: 'alpaga', look: 'alpaga-beige' },
+  { famille: 'lemur', look: 'lemur-cendre' },
+] as const
+const grand = (look: string) => portrait(`grand/${look}`)
+
+// Couleur de la page derrière la barre d'état : iOS voile le haut de l'écran avec elle (Welcome.module.css)
+const HAUT = '--haut'
+const LOGO = '--logo-haut'
+
+/** n : numéro de l'hôte ; il change quand n change (une étape = un animal). */
+export function Welcome({ n, className, children }: { n: number; className?: string; children?: ReactNode }) {
   const calm = useReducedMotion()
-  const c = COULEURS.canard
+  const { famille, look } = HOTES[n % HOTES.length]
+  const c = COULEURS[famille]
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.style.setProperty(HAUT, c.fond)
+    root.style.setProperty(LOGO, famille === 'lemur' ? c.trait : 'var(--card)') // sur le jaune, un logo clair serait illisible
+    return () => { root.style.removeProperty(HAUT); root.style.removeProperty(LOGO) }
+  }, [c, famille])
+
+  // Le suivant est prêt avant qu'on change d'étape
+  useEffect(() => { new Image().src = grand(HOTES[(n + 1) % HOTES.length].look) }, [n])
+
   return (
     <div className={cx(s.stage, className)} style={{ background: c.fond }}>
       <Pagne clair={c.clair} sombre={c.sombre} />
-      <div className={s.group} aria-hidden>
-        {AMIS.map((look, i) => <img key={look} className={s.friend} data-place={i} src={portrait(look)} alt="" draggable={false} />)}
-        <motion.div key={hop} className={s.host} initial={false} animate={calm ? undefined : { y: [0, -34, 0, -12, 0], scaleY: [.94, 1.05, .95, 1.02, 1] }} transition={{ duration: .75, ease: 'easeOut' }}>
-          <img src={portrait('caneton')} alt="" draggable={false} />
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={look} className={s.hote} aria-hidden
+          initial={calm ? { opacity: 0 } : { y: '105%' }}
+          animate={calm ? { opacity: 1 } : { y: 0, transition: { type: 'spring', stiffness: 260, damping: 20, delay: .12 } }}
+          exit={calm ? { opacity: 0 } : { y: '105%', transition: { duration: .2, ease: 'easeIn' } }}
+        >
+          <img src={grand(look)} alt="" draggable={false} />
         </motion.div>
-      </div>
+      </AnimatePresence>
       {children}
     </div>
   )

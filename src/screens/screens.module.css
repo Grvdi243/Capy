@@ -1,7 +1,7 @@
 /* Écrans d'entrée : connexion, profil, liaison, choix de l'animal, attente */
 
 /* ---------- Connexion / inscription : Capy pose les questions dans sa bulle ---------- */
-/* Pas de cadre : les compagnons et leur pagne vont d'un bord à l'autre de l'écran, logo posé dessus, et s'arrêtent
+/* Pas de cadre : un compagnon et son pagne vont d'un bord à l'autre de l'écran, logo posé dessus, et s'arrêtent
    sur une rive (.authShore) où commence le papier du formulaire. Le panneau a une hauteur fixe par étape :
    l'image prend le reste et rien ne défile, même à 664 px */
 main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding-inline: 0; }
@@ -11,7 +11,7 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   --shadow: var(--shadow-scene); /* posé sur l'image : ombre douce */
 }
 .authTop > svg { height: 2.45rem; }
-.auth .authTop > svg { color: var(--card); } /* logo clair sur le bleu */
+.auth .authTop > svg { color: var(--logo-haut, var(--card)); transition: color .35s; } /* posé sur le pagne (Welcome.tsx) */
 .auth .authStage { flex: 1 1 0; min-height: 190px; }
 .auth .authSay { top: calc(env(safe-area-inset-top) + 74px); left: 18px; right: 18px; } /* sous le logo */
 /* La rive : un filet d'écume, puis le papier. Même vague deux fois, l'écume un peu plus haut */
@@ -23,7 +23,7 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
 .authShore::before { background: var(--card); opacity: .6; transform: translateY(-9px); }
 .auth .authPanel {
   box-sizing: content-box; width: calc(100% - 36px); max-width: 560px; min-height: min-content;
-  margin-inline: auto; padding-top: 6px;
+  margin-inline: auto; padding-top: 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .authShore::before { animation: ecume 5s ease-in-out infinite alternate; }

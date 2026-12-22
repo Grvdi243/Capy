@@ -18,7 +18,7 @@
   const W = portrait ? 384 : 190, Hh = portrait ? 384 : 175
   if (portrait) document.body.className = 'p'
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
-  r.setPixelRatio(portrait ? 2 : 1); r.setSize(W * poses.length, Hh * looks.length); document.body.append(r.domElement)
+  r.setPixelRatio(portrait ? +(q.get('net') ?? 2) : 1); r.setSize(W * poses.length, Hh * looks.length); document.body.append(r.domElement)
   r.setScissorTest(true)
   const scenes = []
   await Promise.all(looks.map(async (look, y) => { for (const [x, [, p, cap]] of poses.entries()) {
