@@ -1,14 +1,15 @@
 :root {
-  --colour-1-papier: #F4ECDC;
-  --colour-2-encre: #1C2A22;
-  --colour-3-forêt: #1F5A44;
-  --colour-4-tomate: #D9472F;
-  --colour-5-moutarde: #F2B53C;
-  --colour-6-carte: #FFFAF0;
-  --paper: #F4ECDC;
-  --ink: #1C2A22;
-  --primary: #1F5A44;
-  --accent: #D9472F;
-  --on-primary: #F4ECDC;
-  --on-accent: #F4ECDC;
+  --colour-1-papier: #FBF3E6;
+  --colour-2-encre: #17261F;
+  --colour-3-forêt: #17694F;
+  --colour-4-tomate: #D8452B;
+  --colour-5-moutarde: #F6B93B;
+  --colour-6-carte: #FFFDF8;
+  --colour-7-bleu: #225F7D;
+  --paper: #FBF3E6;
+  --ink: #17261F;
+  --primary: #17694F;
+  --accent: #D8452B;
+  --on-primary: #FBF3E6;
+  --on-accent: #FBF3E6;
 }

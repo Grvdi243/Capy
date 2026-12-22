@@ -1,19 +1,19 @@
 /* Capy : la marque dans le livre. Valeurs de palette/tokens.css (vérifiées par palette.py),
    identiques à src/styles/global.css de l'app. */
 :root {
-  --paper: #F4ECDC;
-  --ink: #1C2A22;
-  --primary: #1F5A44;
-  --accent: #D9472F;
-  --on-primary: #F4ECDC;
-  --on-accent: #F4ECDC;
-  --sun: #F2B53C;
-  --card: #FFFAF0;
-  --paper-deep: #EADFC8;
-  --ink-soft: #4F5C54;
-  --mint: #D8EADF;
-  --tomato-soft: #FBE0D8;
-  --sun-soft: #FDF0CF;
+  --paper: #FBF3E6;
+  --ink: #17261F;
+  --primary: #17694F;
+  --accent: #D8452B;
+  --on-primary: #FBF3E6;
+  --on-accent: #FBF3E6;
+  --sun: #F6B93B;
+  --card: #FFFDF8;
+  --paper-deep: #EFE2CB;
+  --ink-soft: #4A5A51;
+  --mint: #CDEBDD;
+  --tomato-soft: #FDDFD5;
+  --sun-soft: #FFEFC8;
 
   --display: 'Young Serif';
   --text: 'Atkinson Hyperlegible Next';
@@ -25,11 +25,11 @@
   --display-case: none;
 
   --radius: 24px;
-  --paper-2: #EADFC8;
-  --mute: #4F5C54;
+  --paper-2: #EFE2CB;
+  --mute: #4A5A51;
   --line: color-mix(in srgb, var(--ink) 30%, var(--paper));
-  --ink-ground: #1C2A22;
-  --cross: #D9472F;
+  --ink-ground: #17261F;
+  --cross: #D8452B;
   --border: 3px solid var(--ink);
   --shadow: 6px 6px 0 var(--ink);
 }
@@ -85,3 +85,10 @@ h3 { font-weight: 700; }
 .pair { outline: 3px solid var(--ink); outline-offset: -3px; border-radius: 16px; font-family: var(--text); font-weight: 700; }
 .share { outline: 3px solid var(--ink); outline-offset: -3px; border-radius: 16px; overflow: hidden; }
 .share > i + i { border-left: 3px solid var(--ink); }
+
+/* Version 2.0 */
+.stage > img.icone { inset: 0; margin: auto; width: auto; height: 66%; aspect-ratio: 1; border-radius: 22%; }
+.swatches .swatch { padding-left: 24px; padding-right: 16px; }
+.swatches .swatch dl > div { display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 10px; }
+.swatches .swatch dd { white-space: nowrap; text-align: left; }
+.toc > div { padding-block: 9px; }

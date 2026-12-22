@@ -1,7 +1,7 @@
 {
   "name": "Capy",
   "short_name": "Capy",
-  "description": "Apprendre le lingala et l'espagnol à deux, en prenant soin de Capy.",
+  "description": "Apprendre le lingala et l'espagnol en prenant soin de son compagnon.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

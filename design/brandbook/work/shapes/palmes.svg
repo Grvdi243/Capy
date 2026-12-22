@@ -1,0 +1,19 @@
+<svg fill="#17694F" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <defs>
+    <path id="leaf" d="M0 0Q35-56 120-6Q78-15 60-7L79-2Q42-6 0 0"/>
+    <g id="branch">
+      <path d="M-8 386Q114 264 100 74Q123 263 4 397Z"/>
+      <use href="#leaf" transform="translate(101 98) rotate(-63) scale(.8)"/>
+      <use href="#leaf" transform="translate(102 149) rotate(-34)"/>
+      <use href="#leaf" transform="translate(96 204) rotate(-19) scale(1.25)"/>
+      <use href="#leaf" transform="translate(79 258) rotate(-6) scale(1.32)"/>
+      <use href="#leaf" transform="translate(48 318) rotate(12) scale(1.35)"/>
+      <use href="#leaf" transform="translate(102 147) rotate(-121) scale(1 -1)"/>
+      <use href="#leaf" transform="translate(98 207) rotate(-133) scale(1.2 -1.2)"/>
+      <use href="#leaf" transform="translate(82 258) rotate(-133) scale(1.3 -1.3)"/>
+      <use href="#leaf" transform="translate(50 318) rotate(-126) scale(1.4 -1.4)"/>
+    </g>
+  </defs>
+  <use href="#branch"/>
+  <use href="#branch" transform="translate(-12 224) rotate(54 0 171) scale(.7 .45)"/>
+</svg>

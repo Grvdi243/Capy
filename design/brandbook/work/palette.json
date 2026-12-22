@@ -1,8 +1,9 @@
 {"brand": "Capy", "colours": [
-  {"name": "Papier", "hex": "#F4ECDC", "role": "paper", "share": 60},
-  {"name": "Encre", "hex": "#1C2A22", "role": "ink", "share": 12},
-  {"name": "Forêt", "hex": "#1F5A44", "role": "primary", "share": 15},
-  {"name": "Tomate", "hex": "#D9472F", "role": "accent", "share": 7},
-  {"name": "Moutarde", "hex": "#F2B53C", "role": "support", "share": 4},
-  {"name": "Carte", "hex": "#FFFAF0", "role": "neutral", "share": 2}
+  {"name": "Papier", "hex": "#FBF3E6", "role": "paper", "share": 56},
+  {"name": "Encre", "hex": "#17261F", "role": "ink", "share": 6},
+  {"name": "Forêt", "hex": "#17694F", "role": "primary", "share": 14},
+  {"name": "Tomate", "hex": "#D8452B", "role": "accent", "share": 3},
+  {"name": "Moutarde", "hex": "#F6B93B", "role": "support", "share": 5},
+  {"name": "Carte", "hex": "#FFFDF8", "role": "neutral", "share": 12},
+  {"name": "Bleu", "hex": "#225F7D", "role": "support", "share": 4}
 ]}

@@ -3,194 +3,226 @@
  "colours": [
   {
    "name": "Papier",
-   "hex": "#F4ECDC",
+   "hex": "#FBF3E6",
    "role": "paper",
-   "share": 60,
+   "share": 56,
    "rgb": [
-    244,
-    236,
-    220
+    251,
+    243,
+    230
    ],
    "hsl": [
-    40,
-    52,
-    91
+    37,
+    72,
+    94
    ],
    "cmyk_approx": [
     0,
     3,
-    10,
-    4
+    8,
+    2
    ],
    "text_on_it": {
     "colour": "Encre",
-    "ratio": 12.74
+    "ratio": 14.3
    },
    "tints": [
-    "#EBE4D5",
-    "#E3DCCD",
-    "#D6D1C2",
-    "#C4C1B3"
+    "#F2EBDE",
+    "#E9E3D6",
+    "#DBD6CA",
+    "#C9C6BA"
    ]
   },
   {
    "name": "Encre",
-   "hex": "#1C2A22",
+   "hex": "#17261F",
    "role": "ink",
-   "share": 12,
+   "share": 6,
    "rgb": [
-    28,
-    42,
-    34
+    23,
+    38,
+    31
    ],
    "hsl": [
-    146,
-    20,
-    14
+    152,
+    25,
+    12
    ],
    "cmyk_approx": [
-    33,
+    39,
     0,
-    19,
-    84
+    18,
+    85
    ],
    "text_on_it": {
     "colour": "Papier",
-    "ratio": 12.74
+    "ratio": 14.3
    },
    "tints": [
-    "#DED9C9",
-    "#BEBCAE",
-    "#888B7F",
-    "#525A50"
+    "#E4DED2",
+    "#C2C0B4",
+    "#898C82",
+    "#505951"
    ]
   },
   {
    "name": "Forêt",
-   "hex": "#1F5A44",
+   "hex": "#17694F",
    "role": "primary",
-   "share": 15,
+   "share": 14,
    "rgb": [
-    31,
-    90,
-    68
+    23,
+    105,
+    79
    ],
    "hsl": [
-    158,
-    49,
-    24
+    161,
+    64,
+    25
    ],
    "cmyk_approx": [
-    66,
+    78,
     0,
-    24,
-    65
+    25,
+    59
    ],
    "text_on_it": {
     "colour": "Papier",
-    "ratio": 6.87
+    "ratio": 6.01
    },
    "tints": [
-    "#DFDDCD",
-    "#BFC8B6",
-    "#8AA390",
-    "#547E6A"
+    "#E4E5D7",
+    "#C2D0C0",
+    "#89AE9A",
+    "#508C75"
    ]
   },
   {
    "name": "Tomate",
-   "hex": "#D9472F",
+   "hex": "#D8452B",
    "role": "accent",
-   "share": 7,
+   "share": 3,
    "rgb": [
-    217,
-    71,
-    47
+    216,
+    69,
+    43
    ],
    "hsl": [
-    8,
+    9,
     69,
-    52
+    51
    ],
    "cmyk_approx": [
     0,
-    67,
-    78,
+    68,
+    80,
     15
    ],
    "text_on_it": {
     "colour": "Papier",
-    "ratio": 3.65
+    "ratio": 3.97
    },
    "tints": [
-    "#F1DCCB",
-    "#EDC3B1",
-    "#E69A86",
-    "#E0705A"
+    "#F8E2D3",
+    "#F2C8B7",
+    "#EA9C88",
+    "#E1705A"
    ]
   },
   {
    "name": "Moutarde",
-   "hex": "#F2B53C",
+   "hex": "#F6B93B",
    "role": "support",
-   "share": 4,
+   "share": 5,
    "rgb": [
-    242,
-    181,
-    60
+    246,
+    185,
+    59
    ],
    "hsl": [
     40,
-    87,
-    59
+    91,
+    60
    ],
    "cmyk_approx": [
     0,
     25,
-    75,
-    5
+    76,
+    4
    ],
    "text_on_it": {
     "colour": "Encre",
-    "ratio": 8.16
+    "ratio": 8.94
    },
    "tints": [
-    "#F4E6CC",
-    "#F4DEB4",
-    "#F3D08C",
-    "#F2C364"
+    "#FAEDD5",
+    "#FAE4BB",
+    "#F8D690",
+    "#F7C866"
    ]
   },
   {
    "name": "Carte",
-   "hex": "#FFFAF0",
+   "hex": "#FFFDF8",
    "role": "neutral",
-   "share": 2,
+   "share": 12,
    "rgb": [
     255,
-    250,
-    240
+    253,
+    248
    ],
    "hsl": [
-    40,
+    43,
     100,
-    97
+    99
    ],
    "cmyk_approx": [
     0,
-    2,
-    6,
+    1,
+    3,
     0
    ],
    "text_on_it": {
     "colour": "Encre",
-    "ratio": 14.38
+    "ratio": 15.49
    },
    "tints": [
-    "#F5EDDE",
-    "#F7F0E1",
-    "#FAF3E6",
-    "#FCF6EB"
+    "#FBF4E8",
+    "#FCF6EA",
+    "#FDF8EF",
+    "#FEFAF4"
+   ]
+  },
+  {
+   "name": "Bleu",
+   "hex": "#225F7D",
+   "role": "support",
+   "share": 4,
+   "rgb": [
+    34,
+    95,
+    125
+   ],
+   "hsl": [
+    200,
+    57,
+    31
+   ],
+   "cmyk_approx": [
+    73,
+    24,
+    0,
+    51
+   ],
+   "text_on_it": {
+    "colour": "Papier",
+    "ratio": 6.35
+   },
+   "tints": [
+    "#E5E4DC",
+    "#C5CECC",
+    "#8EA9B2",
+    "#588497"
    ]
   }
  ],
@@ -198,113 +230,156 @@
   {
    "a": "Papier",
    "b": "Encre",
-   "ratio": 12.74,
+   "ratio": 14.3,
    "text": "body",
-   "difference": 78.6
+   "difference": 83.1
   },
   {
    "a": "Papier",
    "b": "Forêt",
-   "ratio": 6.87,
+   "ratio": 6.01,
    "text": "body",
-   "difference": 64.7
+   "difference": 64.8
   },
   {
    "a": "Papier",
    "b": "Tomate",
-   "ratio": 3.65,
-   "text": "large only",
-   "difference": 79.1
-  },
-  {
-   "a": "Papier",
-   "b": "Moutarde",
-   "ratio": 1.56,
-   "text": "no text",
-   "difference": 61.1
-  },
-  {
-   "a": "Papier",
-   "b": "Carte",
-   "ratio": 1.13,
-   "text": "no text",
-   "difference": 5.8
-  },
-  {
-   "a": "Encre",
-   "b": "Forêt",
-   "ratio": 1.86,
-   "text": "no text",
-   "difference": 25.3
-  },
-  {
-   "a": "Encre",
-   "b": "Tomate",
-   "ratio": 3.49,
-   "text": "large only",
-   "difference": 84.4
-  },
-  {
-   "a": "Encre",
-   "b": "Moutarde",
-   "ratio": 8.16,
-   "text": "body",
-   "difference": 90.5
-  },
-  {
-   "a": "Encre",
-   "b": "Carte",
-   "ratio": 14.38,
-   "text": "body",
-   "difference": 83.2
-  },
-  {
-   "a": "Forêt",
-   "b": "Tomate",
-   "ratio": 1.88,
-   "text": "no text",
-   "difference": 91.0
-  },
-  {
-   "a": "Forêt",
-   "b": "Moutarde",
-   "ratio": 4.4,
+   "ratio": 3.97,
    "text": "large only",
    "difference": 82.0
   },
   {
+   "a": "Papier",
+   "b": "Moutarde",
+   "ratio": 1.6,
+   "text": "no text",
+   "difference": 64.4
+  },
+  {
+   "a": "Papier",
+   "b": "Carte",
+   "ratio": 1.08,
+   "text": "no text",
+   "difference": 5.6
+  },
+  {
+   "a": "Papier",
+   "b": "Bleu",
+   "ratio": 6.35,
+   "text": "body",
+   "difference": 66.1
+  },
+  {
+   "a": "Encre",
+   "b": "Forêt",
+   "ratio": 2.38,
+   "text": "no text",
+   "difference": 34.5
+  },
+  {
+   "a": "Encre",
+   "b": "Tomate",
+   "ratio": 3.6,
+   "text": "large only",
+   "difference": 86.5
+  },
+  {
+   "a": "Encre",
+   "b": "Moutarde",
+   "ratio": 8.94,
+   "text": "body",
+   "difference": 94.5
+  },
+  {
+   "a": "Encre",
+   "b": "Carte",
+   "ratio": 15.49,
+   "text": "body",
+   "difference": 86.1
+  },
+  {
+   "a": "Encre",
+   "b": "Bleu",
+   "ratio": 2.25,
+   "text": "no text",
+   "difference": 34.9
+  },
+  {
+   "a": "Forêt",
+   "b": "Tomate",
+   "ratio": 1.52,
+   "text": "no text",
+   "difference": 95.9
+  },
+  {
+   "a": "Forêt",
+   "b": "Moutarde",
+   "ratio": 3.76,
+   "text": "large only",
+   "difference": 83.4
+  },
+  {
    "a": "Forêt",
    "b": "Carte",
-   "ratio": 7.75,
+   "ratio": 6.52,
    "text": "body",
-   "difference": 69.1
+   "difference": 67.5
+  },
+  {
+   "a": "Forêt",
+   "b": "Bleu",
+   "ratio": 1.06,
+   "text": "no text",
+   "difference": 37.4
   },
   {
    "a": "Tomate",
    "b": "Moutarde",
-   "ratio": 2.34,
+   "ratio": 2.48,
    "text": "no text",
-   "difference": 55.9
+   "difference": 57.5
   },
   {
    "a": "Tomate",
    "b": "Carte",
-   "ratio": 4.13,
+   "ratio": 4.3,
    "text": "large only",
-   "difference": 83.3
+   "difference": 86.5
+  },
+  {
+   "a": "Tomate",
+   "b": "Bleu",
+   "ratio": 1.6,
+   "text": "no text",
+   "difference": 95.9
   },
   {
    "a": "Moutarde",
    "b": "Carte",
-   "ratio": 1.76,
+   "ratio": 1.73,
    "text": "no text",
-   "difference": 65.6
+   "difference": 69.7
+  },
+  {
+   "a": "Moutarde",
+   "b": "Bleu",
+   "ratio": 3.97,
+   "text": "large only",
+   "difference": 101.6
+  },
+  {
+   "a": "Carte",
+   "b": "Bleu",
+   "ratio": 6.88,
+   "text": "body",
+   "difference": 67.0
   }
  ],
  "stop": [],
  "warnings": [
-  "Tomate #D9472F: neither ink nor paper reaches 4.5:1 on it (3.65:1). Use it for shapes and large type only, or shift its lightness.",
-  "Papier and Carte are too close to tell apart (difference 5.8). Merge them or move one."
+  "Tomate #D8452B: neither ink nor paper reaches 4.5:1 on it (3.97:1). Use it for shapes and large type only, or shift its lightness.",
+  "Papier and Carte are too close to tell apart (difference 5.6). Merge them or move one.",
+  "4 saturated colours present (Forêt, Tomate, Moutarde, Bleu). Define the intended combinations and roles; a multi-colour identity can be deliberate."
  ],
  "notes": []
 }
