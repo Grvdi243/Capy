@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Chaque compagnon dans chaque attitude (js/squelette.js). ?m=chat-blanc,caneton ; ?portrait=chat-blanc : vignette seule, fond transparent ;
-     ?tenue=tout ou ?tenue=beret,cape : habillés (js/garde-robe.js), pour voir si rien ne traverse -->
+     ?tenue=tout ou ?tenue=beret,cape : habillés (js/garde-robe.js), pour voir si rien ne traverse ;
+     &temoin=1 : la peau cachée sous un vêtement est peinte en magenta : tout magenta visible est un défaut (&nu=1 : sans l'amincir) -->
 <html lang="fr"><head><meta charset="UTF-8" /><title>Attitudes</title>
 <style>body{margin:0;background:#e9dfca;font:600 13px sans-serif}body.p{background:none}canvas{display:block}</style></head><body>
 <script type="module">
@@ -24,12 +25,21 @@
     const c = COMPAGNONS[look], s = new THREE.Scene()
     s.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.55)); const l = new THREE.DirectionalLight(0xffffff, 1.75); l.position.set(-3, 5, 5); s.add(l)
     const m = await placeModel(animalPath(c.species, look), { height: c.tall }); const rig = rigAnimal(m, c.species, look); m.rotation.y = cap; s.add(m)
-    if (q.get('tenue')) { const ids = q.get('tenue') === 'tout' ? Object.keys(GARDE_ROBE) : q.get('tenue').split(',').map(n => look + '-' + n); await penderie(m, rig, look).porte(tenueDe(ids, look)) }
+    if (q.get('tenue')) { const ids = q.get('tenue') === 'tout' ? Object.keys(GARDE_ROBE) : q.get('tenue').split(',').map(n => look + '-' + n); await penderie(m, rig, look).porte(tenueDe(ids, look)); if (q.has('temoin')) temoin(m) }
     if (!portrait) { const sol = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshLambertMaterial({ color: 0xc9a36c })); sol.rotation.x = -Math.PI / 2; s.add(sol) }
     const cam = new THREE.PerspectiveCamera(24, W / Hh, .1, 50), b = m.userData.box, g = portrait ? Math.max(b.max.y, (b.max.z - b.min.z) * .86, (b.max.x - b.min.x) * .98) * 1.14 : 2.1
     cam.position.set(0, g * (portrait ? .62 : .75), g * (portrait ? 2.62 : 2.75)); cam.lookAt(0, portrait ? b.max.y * .49 : .72, 0)
     scenes.push({ s, cam, rig, p, x, y })
   } }))
+  function temoin(m) {
+    m.traverse(o => { if (o.userData.pelage) { o.visible = false; o.material = new THREE.MeshBasicMaterial({ visible: false }) } })
+    m.traverse(o => {
+      if (!o.isSkinnedMesh || o.userData.tenue || !o.userData.couvert) return
+      const c = o.userData.couvert, a = new Float32Array(c.length * 3); for (let i = 0; i < c.length; i++) a.set(c[i] > .95 ? [1, 0, 1] : [.75, .75, .75], i * 3)
+      const nom = o.material.name; o.geometry.setAttribute('color', new THREE.BufferAttribute(a, 3)); o.material = new THREE.MeshBasicMaterial({ vertexColors: true, name: nom })
+      if (q.has('nu')) { const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, k = COMPAGNONS[looks[0]].tall / m.children[0].scale.y * .034; for (let i = 0; i < c.length; i++) P.setXYZ(i, P.getX(i) + N.getX(i) * k * c[i], P.getY(i) + N.getY(i) * k * c[i], P.getZ(i) + N.getZ(i) * k * c[i]) }
+    })
+  }
   let n = 0
   r.setAnimationLoop(() => {
     for (const { s, cam, rig, p, x, y } of scenes) {

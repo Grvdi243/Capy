@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { LECONS, PRIX } from "../js/garde-robe.js";
 import { CATALOG, FOOD, decorLayout, decorPosition, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
 const SPECIES = ["capybara", "chat", "chien"];
 
@@ -23,6 +24,7 @@ test("le catalogue SQL et le catalogue JS ont les mêmes objets", () => {
     assert.equal(CATALOG[r.id].species, r.species, r.id);
     assert.equal(CATALOG[r.id].look ?? null, r.look, r.id);
     assert.equal(CATALOG[r.id].slot ?? null, r.slot, r.id);
+    if (r.look) assert.deepEqual([r.price, r.need], [PRIX[r.kind][CATALOG[r.id].rarete], LECONS[r.kind][CATALOG[r.id].rarete]], `${r.id} : relancer tools/garde_robe_sql.mjs`);
   }
 });
 

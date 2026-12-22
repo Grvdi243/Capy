@@ -11,14 +11,14 @@ import { Shop } from '../src/screens/Shop'
 import { myOut, myTenue } from '../src/lib/game'
 import type { GameState, ShopItem } from '../src/lib/types'
 import { CATALOG, decorLayout, ownedToys } from '../js/catalog.js'
+import { PRIX } from '../js/garde-robe.js'
 import { COMPAGNONS } from '../js/compagnons.js'
 import { initSfx, playSfx } from '../js/sfx.js'
 
 initSfx()
-type Entree = { kind: ShopItem['kind']; look?: string; slot?: string; species: string | null }
+type Entree = { kind: ShopItem['kind']; rarete?: number; look?: string; slot?: string; species: string | null }
 const OBJETS = Object.entries(CATALOG) as [string, Entree][]
 const q = new URLSearchParams(location.search)
-const PRIX = { food: 10, toy: 25, decor: 45, wear: 40, jewel: 45 }
 
 function depart(look: string): GameState {
   const c = COMPAGNONS[look as keyof typeof COMPAGNONS]
@@ -27,7 +27,7 @@ function depart(look: string): GameState {
     me: { name: 'Essai', learning: 'espagnol', coins: 2000 }, lessons_passed: 9,
     my_pet: { species: c.species as 'chat', look, hunger: 90, love: 90, xp: 100, sick: false },
     inventory: mis.map(id => ({ id, qty: 1, used: true })),
-    shop: OBJETS.filter(([, o]) => o.species === null || o.look === look).map(([id, o]) => ({ id, kind: o.kind, price: PRIX[o.kind], need_lessons: 0, max_qty: o.kind === 'food' ? 10 : 1 })),
+    shop: OBJETS.filter(([, o]) => o.species === null || o.look === look).map(([id, o]) => ({ id, kind: o.kind, price: o.kind === 'food' ? 10 : PRIX[o.kind][o.rarete ?? 0], need_lessons: 0, max_qty: o.kind === 'food' ? 10 : 1 })).sort((a, b) => a.price - b.price),
   }
 }
 const slotDe = (id: string) => OBJETS.find(([k]) => k === id)?.[1].slot

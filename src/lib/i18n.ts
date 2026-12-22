@@ -259,7 +259,7 @@ const fr = {
   lessonsPassed: (n: number) => `${n} leçon${n > 1 ? 's' : ''} réussie${n > 1 ? 's' : ''}`,
   foodGain: `+${FOOD_GAIN} ventre la portion`,
   stock: (q: number, m: number) => `${q} / ${m} en réserve`,
-  buy: 'Acheter', owned: 'À toi', full: 'Réserve pleine', rare: 'Rare',
+  buy: 'Acheter', owned: 'À toi', full: 'Réserve pleine', rare: 'Rare', rarity: ['', '', 'Rare', 'Épique', 'Légendaire'],
   unlockAfter: (n: number) => `Réussis ${n} leçon${n > 1 ? 's' : ''}`,
   bought: (name: string) => `${name} : c'est à toi !`,
 }
@@ -507,7 +507,7 @@ const es: Texts = {
   lessonsPassed: n => `${n} ${n === 1 ? 'lección aprobada' : 'lecciones aprobadas'}`,
   foodGain: `+${FOOD_GAIN} barriga por porción`,
   stock: (q, m) => `${q} / ${m} guardadas`,
-  buy: 'Comprar', owned: 'Es tuyo', full: 'Despensa llena', rare: 'Raro',
+  buy: 'Comprar', owned: 'Es tuyo', full: 'Despensa llena', rare: 'Raro', rarity: ['', '', 'Raro', 'Épico', 'Legendario'],
   unlockAfter: n => `Aprueba ${n} ${n > 1 ? 'lecciones' : 'lección'}`,
   bought: name => `${name}: ¡ya es tuyo!`,
 }

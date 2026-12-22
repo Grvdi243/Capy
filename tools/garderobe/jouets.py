@@ -408,14 +408,14 @@ def _():
     for p, r in (((.72, -.1, .5), .12), ((.52, .1, .74), .07), ((.86, 0, .84), .16), ((.28, -.1, .56), .05)): boule(p, r, verre("cfe6fb", .3), n=18); boule((p[0] - r * .4, p[1] - r * .75, p[2] + r * .45), r * .13, lueur("ffffff", .6), n=8)
 @jouet("cygne", "coquillage")
 def _():
-    # Une coque tournée, creusée par une spire ; la lèvre s'évase d'un côté
-    def coque(m, e, **k):
-        N = 64; pr = [(.012 + .4 * (i / N) ** 1.25, .95 * i / N) for i in range(N + 1)]
-        def onde(a, t):
-            s = (5.2 * t ** .8 - a / tau) % 1; bosse = .74 + .34 * sin(pi * s) ** .55; cote = 1 + .035 * sin(a * 15) * t; levre = 1 + .55 * max(0, (t - .62) / .38) ** 2 * max(0, cos(a - 5.2)) ** 2
-            return e * bosse * cote * levre
-        tour(pr, m, 60, onde=onde, lisse=80, **k)
-    with pose((-.46, 0, .36), (0, 96, -16)): coque(motif("nacre", relief=0, rough=.25), 1, dedans=False); tour([(.38, .93), (.2, .82), (0, .72)], laque("f3dfe6"), 40, dedans=False)
+    # Une tour de spires qui grossissent, couchée ; la dernière s'ouvre vers nous
+    n, m = motif("nacre", (1, 1), relief=0, rough=.25), laque("f6dfe6", rough=.3)
+    with pose((-.5, 0, .3), (0, 90, 0)):
+        L = [(x, r) for x, r in ((.0, .03), (.07, .06), (.16, .1), (.27, .15), (.4, .205), (.56, .27))]
+        for k, (z, r) in enumerate(L): tour([(r * .5, z - r * .55), (r * .86, z - r * .4), (r, z), (r * .9, z + r * .42), (r * .6, z + r * .6)], n, 44, doux=3, onde=lambda a, t: 1 + .028 * sin(a * 17), lisse=80)
+        tour([(.17, .5), (.27, .56), (.295, .68), (.24, .84), (.12, .97), (.03, 1.03)], n, 48, doux=3, onde=lambda a, t: 1 + .028 * sin(a * 17) * (1 - t), lisse=80)
+    with pose((.2, -.2, .24), (0, 0, 12)):
+        boule((0, 0, 0), (.27, .075, .17), m, (0, 16, 0), n=26); boule((.02, -.055, .0), (.2, .035, .095), laque("d98fa6", rough=.35), (0, 16, 0), n=22); tube([(.28 * cos(a), -.05 - .03 * sin(a), .175 * sin(a) - .08 * cos(a)) for a in (tau * k / 20 for k in range(20))], .03, laque("fbeef0", rough=.25), n=8, k=2, ferme=True)
 @jouet("cygne", "balle-perles")
 def _():
     for k in range(38): a = k * 2.4; r = .33 * math.sqrt((k % 19 + .5) / 19); boule((r * cos(a), r * sin(a), .1 + .075 * (k // 19) + .09 * (r / .33) ** 2), .05, laque(["f4f1ec", "c9b8e6", "a9cdea", "cfd4dd"][k % 4], rough=.15), n=10)
@@ -464,7 +464,7 @@ def _():
 @jouet("caneton", "seau")
 def _():
     r, b, bl = laque("e0503a", rough=.45), laque("f3e6cc", rough=.5), laque("27477a", rough=.45); R = lambda z: .27 + z * .16; j = laque("f2be2a")
-    for a, c, m in ((0, .2, r), (.2, .36, bl), (.36, .62, r)): tour([(R(a), a), (R(c), c)], m, 36)
+    for a, c, m in ((0, .2, r), (.2, .36, bl), (.36, .62, r)): tour([(R(a), a), (R(c), c)], m, 36, bouchons=False)
     tour([(0, .015), (.25, .01), (.27, 0)], r, 36); tour([(.36, .625), (.325, .5), (.262, .08), (0, .07)], laque("b93d2b", rough=.6), 36, dedans=True); anneau(.37, .026, r, at=(0, 0, .62), n=40)
     for s in (-1, 1): boule((s * .375, 0, .56), (.03, .055, .055), b)
     tube([(-.39, 0, .56), (-.36, -.22, .46), (-.2, -.4, .4), (.12, -.41, .4), (.33, -.25, .45), (.39, 0, .56)], .022, corde("d9bd88", rep=(1, 1)), n=7, uv=(1, 34))

@@ -51,10 +51,10 @@ test("032 : relançable ; chacun ne voit que les objets de son compagnon", async
 });
 
 test("un vêtement acheté est mis, et remplace celui du même emplacement", async () => {
-  await db.exec(`insert into public.lesson_progress (user_id, lesson_id, best, passed_at) select '${A}', 'es-l' || n, 10, now() from generate_series(1, 9) n`);
+  await db.exec(`insert into public.lesson_progress (user_id, lesson_id, best, passed_at) select '${A}', 'es-l' || n, 10, now() from generate_series(1, 12) n`);
   await as(A, "select public.buy_item('chat-gris-impermeable')");
   let s = await as(A, "select public.buy_item('chat-gris-pull-raye')");
-  assert.equal(s.me.coins, 500 - 30 - 70);
+  assert.equal(s.me.coins, 500 - 240 - 45);
   assert.deepEqual(mis(s), ["chat-gris-pull-raye", "chat-lampe", "chat-poisson"]);
   s = await as(A, "select public.use_item('chat-gris-impermeable', true)");
   assert.deepEqual(mis(s), ["chat-gris-impermeable", "chat-lampe", "chat-poisson"]);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { CATALOG, decorLayout, itemImage, ownedToys } from "../js/catalog.js";
 import { COMPAGNONS } from "../js/compagnons.js";
-import { GARDE_ROBE, SLOTS, tenueDe } from "../js/garde-robe.js";
+import { GARDE_ROBE, LECONS, PRIX, SLOTS, bascule, tenueDe } from "../js/garde-robe.js";
 
 const url = p => new URL(`../public/${p}`, import.meta.url);
 const items = Object.entries(GARDE_ROBE);
@@ -20,6 +20,15 @@ test("chaque compagnon a 5 jouets, 5 décos, 5 vêtements et 5 bijoux, nommés d
     assert.equal(Boolean(c.slot), c.kind === "wear" || c.kind === "jewel", id);
     if (c.slot) assert.ok(SLOTS.includes(c.slot), id);
   }
+});
+
+test("prix progressifs : cinq raretés par rayon, toujours plus chères et plus longues à ouvrir", () => {
+  for (const kind of Object.keys(PRIX)) for (let i = 1; i < 5; i++) {
+    assert.ok(PRIX[kind][i] >= 1.5 * PRIX[kind][i - 1], `${kind} ${i}`);
+    assert.ok(LECONS[kind][i] > LECONS[kind][i - 1], `${kind} ${i}`);
+  }
+  for (const look of Object.keys(COMPAGNONS)) for (const kind of Object.keys(PRIX))
+    assert.deepEqual(items.filter(([, c]) => c.look === look && c.kind === kind).map(([, c]) => c.rarete).sort(), [0, 1, 2, 3, 4], `${look} ${kind}`);
 });
 
 test("chaque objet a son modèle, léger, et sa photo", () => {
@@ -44,6 +53,18 @@ test("une tenue est cousue au squelette ; le chat et le lémur l'ont en deux cor
 test("un seul objet par emplacement, et seulement ceux de son compagnon", () => {
   assert.deepEqual(tenueDe(["caneton-cire", "caneton-bonnet-marin", "caneton-mariniere", "cygne-couronne", "croquettes"], "caneton"), ["caneton-bonnet-marin", "caneton-mariniere"]);
   assert.deepEqual(tenueDe(["caneton-cire"], null), []);
+});
+
+test("cabine : on ajoute objet par objet, on retouche pour enlever, deux chapeaux se remplacent", () => {
+  let t = [];
+  for (const n of ["cire", "bonnet-marin", "pendentif-ancre"]) t = bascule(t, `caneton-${n}`);
+  assert.deepEqual(t, ["caneton-cire", "caneton-bonnet-marin", "caneton-pendentif-ancre"]);
+  t = bascule(t, "caneton-mariniere"); // même emplacement que le ciré
+  assert.deepEqual(t, ["caneton-bonnet-marin", "caneton-pendentif-ancre", "caneton-mariniere"]);
+  t = bascule(t, "caneton-bonnet-marin");
+  assert.deepEqual(t, ["caneton-pendentif-ancre", "caneton-mariniere"]);
+  assert.deepEqual(bascule(t, "caneton-mariniere", true), t, "le mettre deux fois ne change rien");
+  assert.deepEqual(bascule(t, "caneton-cire", false), t, "enlever ce qu'il ne porte pas non plus");
 });
 
 test("jouets et décos du compagnon rejoignent ceux du lieu", () => {

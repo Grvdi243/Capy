@@ -15,7 +15,8 @@ Que chaque compagnon, femelle ou mâle, ait ses propres jouets, décos, vêtemen
 
 ## Choix faits par Claude
 - Un objet par emplacement : tête, yeux, oreilles, cou, corps, dos, broche, pattes, queue.
-- Prix en pièces : jouets 15 à 40, décos 25 à 80, vêtements 20 à 70, bijoux 25 à 90 ; ouverts de 0 à 6 leçons réussies.
+- Prix en pièces, progressifs : jouets 15 à 180, décos 25 à 280, vêtements 20 à 240, bijoux 25 à 300 ; ouverts de 0 à 11 leçons réussies. Les trois plus chers de chaque sorte sont Rare, Épique et Légendaire.
+- La cabine essaie plusieurs objets à la fois ; retoucher un objet l'enlève.
 - On essaie avant d'acheter ; un vêtement acheté est mis aussitôt.
 - « Ranger » pour les décos et les jouets : avec 5 décos de plus, une pièce peut être trop pleine.
 - Les bracelets du canard se passent à l'aile : ses pattes sont cachées sous son ventre.

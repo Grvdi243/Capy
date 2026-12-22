@@ -2202,7 +2202,7 @@ export function createAnimal(container, { species = "capybara", look = null, sal
     },
     setToys(list) { toyNames = list; placeToys(); },
     /** Ce qu'il porte : change sans recharger l'animal. */
-    setTenue(list) { tenue = list; dressing?.porte(tenue); },
+    setTenue(list) { tenue = list; dressing?.porte(tenue).catch(() => {}); },
     setDecor(list) {
       decorList = list;
       const items = myDecorList(shownSpecies);

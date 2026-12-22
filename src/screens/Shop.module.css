@@ -65,6 +65,10 @@
   transform: rotate(4deg);
 }
 
+/* Du plus au moins courant : rare (bleu), épique (framboise), légendaire (moutarde) */
+.rare2 { background: var(--contrast); }
+.rare4 { background: var(--sun); color: var(--on-sun); }
+
 /* Acheter : bouton autocollant moutarde ; état sans bouton : une étiquette */
 .buy {
   flex: none; display: inline-flex; align-items: center; gap: 8px;

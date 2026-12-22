@@ -639,7 +639,7 @@ def _(M):
 @tenue("lemur-roux", "blouson")
 def _(M):
     m, n_, z = uni("2457c4", rough=.35), matiere("tricot", "24242c", rep=(1, 1), autre=("h-cote", (1, 1))), metal(ARGENT)
-    def f(nom, q): H = M.H; tube([q(k / 24, 0) + V((0, 0, .008 * H)) for k in range(24)], .024 * H, n_, n=10, k=2, ferme=True, uv=(2, 40)); tube([q(0, .02 + .96 * k / 14) for k in range(15)], .008 * H, z, n=6, k=2); [tube([q(e(.1), .6), q(e(.15), .74)], .007 * H, uni("e8702a"), n=6, k=2) for e in (lambda u: u, lambda u: 1 - u)]
+    def f(nom, q): H = M.H; tube([q(k / 24, 0) + V((0, 0, .008 * H)) for k in range(24)], .024 * H, n_, n=10, k=2, ferme=True, uv=(2, 40)); tube([q(0, .02 + .96 * k / 14) for k in range(15)], .008 * H, z, n=6, k=2); [tube([(lambda p: p + V((p.x, p.y, 0)).normalized() * .012 * H)(q(e(.09 + .012 * k), .38 + .05 * k)) for k in range(5)], .009 * H, uni("e8702a"), n=7, k=2) for e in (lambda u: u, lambda u: 1 - u)]  # liserés orange, posés sur le tissu
     haut(M, m, bas=.55, bord=(n_, .019), jeu=.022, manches=.58, evase=.5, gonfle=lambda u, t: 1 + .35 * sin(pi * t) + .12 * sin(u * 40) * t, fait=f)
 @tenue("lemur-roux", "casque-audio")
 def _(M):

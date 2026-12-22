@@ -1,6 +1,6 @@
 // ============================================================
 //  Les 200 objets propres à chaque compagnon : 5 jouets, 5 décos, 5 vêtements, 5 bijoux (planches : design/garde-robe/).
-//  Modèles : public/models/garde-robe/<id>.glb (tools/garderobe.sh) ; prix et déblocage : migration 030, mêmes id.
+//  Modèles : public/models/garde-robe/<id>.glb (tools/garderobe.sh) ; prix et déblocage : RANGS ci-dessous, recopiés dans la migration 032 (mêmes id).
 //  Jouet « fetch » : assez petit pour être lancé et rapporté. Déco : taille dans la pièce, place préférée, usage (bed.5 : il dort à mi-hauteur du meuble).
 //  Tenue : son emplacement (un seul objet par emplacement).
 // ============================================================
@@ -76,8 +76,27 @@ const LISTES = {
   },
 };
 
+// La rareté, du plus commun au légendaire, rayon par rayon : elle décide du prix et du nombre de leçons (migration 032)
+export const RARETES = ["commun", "peu", "rare", "epique", "legendaire"];
+export const PRIX = {
+  toy: [15, 30, 60, 110, 180], decor: [25, 50, 90, 160, 280], wear: [20, 45, 80, 140, 240], jewel: [25, 50, 95, 170, 300],
+};
+export const LECONS = { toy: [0, 1, 3, 5, 8], decor: [0, 2, 4, 7, 10], wear: [0, 1, 3, 6, 9], jewel: [0, 2, 4, 7, 11] };
+const RANGS = {
+  "chat-blanc": { toy: "pelote plumeau ruban souris-velours boite-musique", decor: "cactus lampadaire coiffeuse fauteuil baldaquin", wear: "foulard beret gilet tutu cape", jewel: "bracelet-breloques boucles-rubis broche-camelia collier-perles diademe" },
+  "chat-gris": { toy: "balle-corde avion de oiseau souris-mecanique", decor: "tonneau globe fauteuil-club gramophone horloge", wear: "noeud-papillon pull-raye gilet-tweed feutre impermeable", jewel: "anneau-queue broche-plume medaille chaine montre" },
+  "renard-vanille": { toy: "marguerite pomme-pin quilles cerceau papillon", decor: "carillon ruche brouette lit-souche balancoire", wear: "bottes chale chapeau-paille couronne-fleurs robe", jewel: "bracelet-tresse boucles-feuilles barrette-abeille medaillon goutte-ambre" },
+  "renard-roux": { toy: "corde disque gland boomerang cerf-volant", decor: "banc panneau feu puits tente", wear: "bandana echarpe chapeau-aventurier doudoune sac-a-dos", jewel: "bracelet-cuir croc anneau-oreille medaille-montagne boussole" },
+  "alpaga-beige": { toy: "pompon balle-tissee grelots toupie poupee", decor: "jarre nappe lanterne mangeoire tissages", wear: "jambieres montecristi chullo couverture poncho", jewel: "bracelet-soleil pompons-oreilles epingle-soleil chaine-front collier-otavalo" },
+  "alpaga-noir": { toy: "etoile maracas tambourin lune fusee", decor: "guitare lampions banc-lune lit-etoile longue-vue", wear: "echarpe-franges pull-col melon veste-brodee cape-etoilee", jewel: "bracelet-onyx boucle-etoile chaine-etoile broche-constellation croissant" },
+  "lemur-cendre": { toy: "balle-corde mangue hochet toupie cameleon", decor: "hibiscus nid arbre etal cabane", wear: "jupe-raphia lunettes-coeur etole turban boubou", jewel: "creoles spirale-queue collier-couleurs manchettes diademe-hibiscus" },
+  "lemur-roux": { toy: "ballon banane corde-sauter djembe trottinette", decor: "rondins panier bascule balancoire-pneu trampoline", wear: "casquette bob sweat casque-audio blouson", jewel: "perles-bois clou-oreille note anneau-queue grosse-chaine" },
+  "cygne": { toy: "bateau bulles balle-perles libellule coquillage", decor: "paravent nenuphar pont fontaine lit-coquillage", wear: "chaussons bonnet-bain cache-coeur cape-lilas tutu-plumes", jewel: "anneau-patte peigne perles-eau broche-libellule couronne" },
+  "caneton": { toy: "canard ballon seau canne sous-marin", decor: "ancre barque cabine phare coffre", wear: "foulard-marin bottes-corail mariniere bonnet-marin cire", jewel: "bracelet-marin collier-coquillages anneau-pirate medaille-gouvernail pendentif-ancre" },
+};
+
 export const GARDE_ROBE = Object.fromEntries(Object.entries(LISTES).flatMap(([look, l]) => Object.entries(l).flatMap(([kind, texte]) => texte.split(";").map(ligne => {
-  const [nom, fr, es, a, b, c] = ligne.split("|"), base = { kind, species: COMPAGNONS[look].species, look, fr, es };
+  const [nom, fr, es, a, b, c] = ligne.split("|"), base = { kind, species: COMPAGNONS[look].species, look, fr, es, rarete: RANGS[look][kind].split(" ").indexOf(nom) };
   if (kind === "toy") return [`${look}-${nom}`, { ...base, toy: `${look}-${nom}`, fetch: a === "o" }];
   if (kind === "decor") return [`${look}-${nom}`, { ...base, size: { [a[0] === "h" ? "height" : "width"]: +a.slice(1) }, spot: PLACES[+b], use: c ? c.split(".")[0] : null, ...(c?.includes(".") && { assise: +`.${c.split(".")[1]}` }) }];
   return [`${look}-${nom}`, { ...base, slot: a, cloth: kind === "wear" && a !== "yeux" }];
@@ -88,4 +107,10 @@ export function tenueDe(ids, look) {
   const par = new Map();
   for (const id of ids) if (GARDE_ROBE[id]?.look === look && GARDE_ROBE[id].slot) par.set(GARDE_ROBE[id].slot, id);
   return SLOTS.filter(s => par.has(s)).map(s => par.get(s));
+}
+
+/** Dans la cabine : toucher un objet le met (à la place de celui du même emplacement), le retoucher l'enlève. */
+export function bascule(tenue, id, mettre = !tenue.includes(id)) {
+  const sans = tenue.filter(x => x !== id && !(mettre && GARDE_ROBE[x]?.slot === GARDE_ROBE[id]?.slot));
+  return mettre ? [...sans, id] : sans;
 }

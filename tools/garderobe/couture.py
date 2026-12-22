@@ -157,7 +157,11 @@ class Modele:
                 a = s.os["patte_av_" + g]; o = V((sg * .27, .05, .3)) * s.H; e = V((sg * .33, .28, .2)) * s.H; r0, r1, n = .1, .115, 20; T = (e - o); L = T.length * long * 1.2
                 T.normalize(); X = T.cross(V((0, 0, 1))).normalized(); Y_ = T.cross(X); G = []
                 for i in range(8):
-                    q = o + T * L * (i / 7 - .15); G.append([q + d * (max(.05 * s.H, min((c.rayon(q, d, .3 * s.H) or r0 * s.H), .19 * s.H)) + jeu * s.H + c.poils(q) * .5 + evase * .05 * s.H * i / 7) for d in (X * cos(tau * k / n) + Y_ * sin(tau * k / n) for k in range(n))])
+                    # La manche naît sous le corsage : au départ, elle reste petite (vers le haut, le rayon irait jusqu'à la tête)
+                    q = o + T * L * (i / 7 - .15); D = [X * cos(tau * k / n) + Y_ * sin(tau * k / n) for k in range(n)]; cap = (.07 + .12 * min(1, i / 3)) * s.H
+                    R = np.array([max(.05 * s.H, min(c.rayon(q, d, .3 * s.H) or r0 * s.H, cap)) for d in D])
+                    for _ in range(2): R = .25 * np.roll(R, 1) + .5 * np.maximum(R, .5 * np.roll(R, 1) + .5 * np.roll(R, -1)) + .25 * np.roll(R, -1)
+                    G.append([q + d * (float(r) + jeu * s.H + c.poils(q) * .5 + evase * .05 * s.H * i / 7) for d, r in zip(D, R)])
             else:
                 h, p = s.os["patte_av_" + g], s.os["genou_av_" + g]; bas = V((p.x, p.y, 0));
                 if nom == "Assis" and s.fam == "chat": h = V((sg * .1, -.06, .3)) * s.H; bas = V((sg * .085, -.165, .02)) * s.H

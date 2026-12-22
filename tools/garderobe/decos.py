@@ -104,7 +104,7 @@ def _():
         for k in range(12): a = tau * k / 12; boule((s * .37 + .1 * cos(a), -.392, .52 + .1 * sin(a)), .009, metal(LAITON), n=8)
         for y in (-.27, .27): barre((s * .33, y, 0), (s * .33, y, .1), .032, bois("7a4524"), r2=.045)
     with pose((.02, .1, .56), (-14, 8, 0)): coussin((0, 0, 0), (.34, .12, .32), matiere("velours", SARCELLE), k=.4); boule((0, -.052, 0), .02, matiere("velours", TOMATE))
-@deco("chat-gris", "gramophone")
+@deco("chat-gris", "gramophone", ombre=.35)
 def _():
     b, o = bois("9c5a2c"), metal(LAITON)
     boite((0, 0, .05), (.56, .5, .06), b, .02); boite((0, 0, .17), (.48, .42, .2), b, .012); boite((0, 0, .285), (.54, .48, .04), b, .015)
@@ -113,7 +113,8 @@ def _():
     for q in (.09, .13, .165): anneau(q, .0025, laque("45404c"), at=(-.02, -.02, .319), n=40, nn=4)
     tube([(.18, .16, .3), (.18, .17, .46), (.1, .13, .56), (.0, .1, .55)], [.028, .024, .02, .03], o, n=12); tube([(.0, .1, .55), (.02, 0, .45), (.05, -.02, .35)], .014, o, n=8); tube([(.27, .05, .2), (.36, .05, .2), (.36, .05, .12), (.42, .05, .12)], .012, o, n=7, k=3); boule((.44, .05, .12), (.035, .018, .018), bois(MIEL2))
     with pose((.02, .11, .54), (62, 0, -24)):
-        pr = [(.03, 0), (.05, .1), (.09, .2), (.17, .3), (.3, .36), (.33, .355)]; tour(pr, laque("e0aa45", rough=.3), 40, doux=3, onde=lambda a, t: 1 + .055 * t * t * abs(cos(a * 4)), dedans=True); tour([(r + .006, z - .004) for r, z in pr], metal("c48f36"), 40, doux=3, onde=lambda a, t: 1 + .055 * t * t * abs(cos(a * 4)), lisse=70) if False else tour([(.036, 0), (.056, .098), (.096, .196), (.176, .294), (.306, .352), (.335, .352)], metal("c48f36"), 40, doux=3, onde=lambda a, t: 1 + .055 * t * t * abs(cos(a * 4)), dedans=False)
+        pr = [(.03, 0), (.05, .1), (.09, .2), (.17, .3), (.3, .36), (.33, .355)]; onde = lambda a, t: 1 + .055 * t * t * abs(cos(a * 4))
+        tour(pr, laque("e8b24a", rough=.3), 40, doux=3, onde=onde, dedans=True); tour([(.036, 0), (.056, .098), (.096, .196), (.176, .294), (.306, .352), (.335, .352)], metal("d49c3c"), 40, doux=3, onde=onde, bouchons=False)
 @deco("chat-gris", "horloge")
 def _():
     b, b2, t = bois(MIEL), bois(MIEL2), laque(SARCELLE, rough=.45)
@@ -133,7 +134,7 @@ def _():
     b, c = bois(MIEL), corde("d3b582", rep=(1, 1)); a0 = radians(-90)
     for z in (0, .82): tour([(0, z), (.4, z), (.42, z + .025), (.42, z + .065), (.4, z + .09), (0, z + .09)], b, 48)
     n = 21; trou = lambda a, z: ((((a - a0 + pi) % tau) - pi) * .4 / .2) ** 2 + ((z - .43) / .22) ** 2 < 1
-    tour([(.355, .09), (.355, .82)], uni("9a7450"), 48, dedans=True)
+    drap(lambda u, v: (.355 * cos(a0 + .62 + (tau - 1.24) * u), .355 * sin(a0 + .62 + (tau - 1.24) * u), .09 + .73 * v), 40, 4, uni("9a7450"), ep=.012)   # la paroi, ouverte devant
     for k in range(n):
         z = .107 + k * .0345; ang = [tau * i / 72 for i in range(73)]; segs, cur = [], []
         for a in [a0 + pi + x for x in ang]:
@@ -404,7 +405,7 @@ def _():
 @deco("lemur-roux", "trampoline")
 def _():
     b, r = bois(BRUN), matiere("cuir", ROUGE, e=.7); n = 8
-    tour([(.42, .17), (.5, .17), (.51, .19), (.5, .235), (.42, .235), (.42, .17)], b, 8, lisse=20); PIECES[-1].data.transform(Matrix.Rotation(radians(22.5), 4, "Z")); tour([(.3, .235), (.34, .262), (.4, .262), (.435, .235)], r, 48, doux=2); boule((0, 0, .222), (.305, .305, .012), matiere("cuir", "d9503f"), n=36)
+    tour([(.42, .17), (.5, .17), (.51, .19), (.5, .235), (.42, .235), (.42, .17)], b, 8, lisse=20); PIECES[-1].data.transform(Matrix.Rotation(radians(22.5), 4, "Z")); tour([(.3, .235), (.34, .262), (.4, .262), (.435, .235)], r, 48, doux=2, bouchons=False); boule((0, 0, .222), (.305, .305, .012), matiere("cuir", "d9503f"), n=36)
     for k in range(24): a = tau * k / 24; barre((.27 * cos(a), .27 * sin(a), .235), (.315 * cos(a), .315 * sin(a), .243), .006, metal("d6d3cb"), 6)
     for k in range(n): a = tau * k / n + pi / 8; boite((.44 * cos(a), .44 * sin(a), .1), (.06, .06, .2), b, .012, (0, 0, degs(a)))
     for a in (-2.2, -.9, .6): fleur((.47 * cos(a), .47 * sin(a), .243), .04, uni("fbf7ec"), uni("f0b93a"), 7, (-85, 0, 0), ep=.15); feuille((.47 * cos(a + .1), .47 * sin(a + .1), .24), .07, .035, uni("5f9a45"), (0, -8, degs(a) + 60), .1)
@@ -469,7 +470,7 @@ def _():
     boule((.0, .09, .605), (.075, .07, .012), e); drap(lambda u, v: (-.0 + (u - .5) * (.07 + .05 * v) + .008 * sin(v * 9), .06 - .17 * v ** .55 - .01 * cos((u - .5) * 6), .61 - .49 * v ** 1.35), 7, 18, laque("a5e2e4", rough=.08), ep=.018); [boule((-.0 + .05 * cos(k * 1.4), -.13 + .035 * sin(k * 1.4), .122), (.022, .02, .012), laque("e8fafa", rough=.2), n=8) for k in range(7)]
     for x, y, z, s in ((-.34, -.2, .16, .1), (.36, -.16, .17, .105), (.17, .02, .52, .08), (-.24, .06, .36, .075)):
         [feuille((x, y + .02, z - .03), .15, .06, uni(["3f8a4a", "5fa84f"][k % 2]), (0, -28, 72 * k), .3) for k in range(5)]; fleur((x, y - .02, z + .02), s, uni("f4794f"), uni("fbd25a"), 5, (-35, 0, 40 * x), ep=.14, large=1.1)
-@deco("cygne", "nenuphar")
+@deco("cygne", "nenuphar", ombre=.15)
 def _():
     b = bois(BRUN); tour([(0, 0), (.2, 0), (.21, .02), (.18, .05), (.07, .08), (.05, .12), (.07, .24), (.11, .3), (0, .31)], b, 28, doux=2); boule((0, 0, .43), (.085, .085, .1), lueur("ffd9a0", 1.5), n=16)
     for i, (n, r, h, inc) in enumerate(((8, .24, .3, 58), (8, .2, .34, 36), (6, .14, .34, 17))):
