@@ -5,13 +5,13 @@ import { readFileSync, existsSync } from "node:fs";
 import { CATALOG, FOOD, decorLayout, decorPosition, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
 const SPECIES = ["capybara", "chat", "chien"];
 
-// 004 et 005 : catalogue initial ; 019 : balle du capybara ; 026 : objets des lieux de vie.
-const sql = ["004_shop.sql", "005_deco.sql", "019_prix_balle.sql", "026_deco_lieux.sql"]
+// 004 et 005 : catalogue initial ; 019 : balle du capybara ; 026 : objets des lieux de vie ; 032 : garde-robe.
+const sql = ["004_shop.sql", "005_deco.sql", "019_prix_balle.sql", "026_deco_lieux.sql", "032_garde_robe_objets.sql"]
   .map(f => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8")).join("\n");
 const removed = new Set([...sql.matchAll(/delete from public\.shop_items where id = '([a-z0-9-]+)'/g)].map(m => m[1]));
-const rows = [...sql.matchAll(/\('([a-z0-9-]+)',\s+(null|'[a-z]+'),\s+'([a-z]+)',\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+)\)/g)]
-  .map(([, id, species, kind, price, need, max]) => ({
-    id, species: species === "null" ? null : species.slice(1, -1), kind, price: +price, need: +need, max: +max,
+const rows = [...sql.matchAll(/\('([a-z0-9-]+)',\s+(null|'[a-z]+'),\s+'([a-z]+)',\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+)(?:, '([a-z-]+)', (null|'[a-z]+'))?\)/g)]
+  .map(([, id, species, kind, price, need, max, , look = null, slot = "null"]) => ({
+    id, species: species === "null" ? null : species.slice(1, -1), kind, price: +price, need: +need, max: +max, look, slot: slot === "null" ? null : slot.slice(1, -1),
   }))
   .filter(r => !removed.has(r.id));
 
@@ -21,12 +21,14 @@ test("le catalogue SQL et le catalogue JS ont les mêmes objets", () => {
   for (const r of rows) {
     assert.equal(CATALOG[r.id].kind, r.kind, r.id);
     assert.equal(CATALOG[r.id].species, r.species, r.id);
+    assert.equal(CATALOG[r.id].look ?? null, r.look, r.id);
+    assert.equal(CATALOG[r.id].slot ?? null, r.slot, r.id);
   }
 });
 
 test("chaque jouet a son modèle 3D et son image", () => {
   for (const [id, c] of Object.entries(CATALOG)) {
-    if (c.kind !== "toy") continue;
+    if (c.kind !== "toy" || c.look) continue; // ceux des compagnons : tests/garde-robe.test.mjs
     assert.equal(id, `${c.species}-${c.toy}`);
     assert.ok(existsSync(new URL(`../public/models/jouets/${id}.glb`, import.meta.url)), id);
     assert.ok(existsSync(new URL(`../public/${itemImage(id)}`, import.meta.url)), `image ${id}`);
@@ -36,7 +38,7 @@ test("chaque jouet a son modèle 3D et son image", () => {
 
 test("chaque espèce a ses 4 jouets en vente, dont un rare", () => {
   for (const sp of SPECIES) {
-    const toys = rows.filter(r => r.species === sp && r.kind === "toy");
+    const toys = rows.filter(r => r.species === sp && r.kind === "toy" && !r.look);
     assert.equal(toys.length, 4, sp);
     assert.ok(toys.some(r => r.price >= 300), `${sp} : un objet rare`);
   }
@@ -67,7 +69,7 @@ test("jouets possédés : ceux de mon espèce, dans l'ordre d'achat", () => {
 
 test("chaque objet de déco a son modèle, son image, une place libre et une taille", () => {
   for (const sp of SPECIES) {
-    const items = Object.entries(CATALOG).filter(([, c]) => c.kind === "decor" && c.species === sp);
+    const items = Object.entries(CATALOG).filter(([, c]) => c.kind === "decor" && c.species === sp && !c.look);
     assert.equal(items.length, sp === "chat" ? 12 : 11, sp);
     const spots = items.map(([, c]) => c.spot.join());
     assert.equal(new Set(spots).size, spots.length, `${sp} : deux objets à la même place`);

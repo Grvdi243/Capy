@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Chaque compagnon dans chaque attitude (js/squelette.js). ?m=chat-blanc,caneton ; ?portrait=chat-blanc : vignette seule, fond transparent -->
+<!-- Chaque compagnon dans chaque attitude (js/squelette.js). ?m=chat-blanc,caneton ; ?portrait=chat-blanc : vignette seule, fond transparent ;
+     ?tenue=tout ou ?tenue=beret,cape : habillés (js/garde-robe.js), pour voir si rien ne traverse -->
 <html lang="fr"><head><meta charset="UTF-8" /><title>Attitudes</title>
 <style>body{margin:0;background:#e9dfca;font:600 13px sans-serif}body.p{background:none}canvas{display:block}</style></head><body>
 <script type="module">
@@ -7,6 +8,8 @@
   import { COMPAGNONS } from '../js/compagnons.js'
   import { animalPath, placeModel } from '../js/models3d.js'
   import { rigAnimal } from '../js/rig.js'
+  import { penderie } from '../js/garderobe.js'
+  import { GARDE_ROBE, tenueDe } from '../js/garde-robe.js'
   const q = new URLSearchParams(location.search), portrait = q.get('portrait')
   const looks = portrait ? [portrait] : (q.get('m')?.split(',') ?? Object.keys(COMPAGNONS))
   const poses = portrait ? [['', { headPitch: -.03 }, .42]] : [['repos', {}, .6], ['profil', {}, 1.57], ['marche 1', { walk: 1, phase: .9 }, 1.2], ['marche 2', { walk: 1, phase: 3.2 }, 1.2],
@@ -21,6 +24,7 @@
     const c = COMPAGNONS[look], s = new THREE.Scene()
     s.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.55)); const l = new THREE.DirectionalLight(0xffffff, 1.75); l.position.set(-3, 5, 5); s.add(l)
     const m = await placeModel(animalPath(c.species, look), { height: c.tall }); const rig = rigAnimal(m, c.species, look); m.rotation.y = cap; s.add(m)
+    if (q.get('tenue')) { const ids = q.get('tenue') === 'tout' ? Object.keys(GARDE_ROBE) : q.get('tenue').split(',').map(n => look + '-' + n); await penderie(m, rig, look).porte(tenueDe(ids, look)) }
     if (!portrait) { const sol = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshLambertMaterial({ color: 0xc9a36c })); sol.rotation.x = -Math.PI / 2; s.add(sol) }
     const cam = new THREE.PerspectiveCamera(24, W / Hh, .1, 50), b = m.userData.box, g = portrait ? Math.max(b.max.y, (b.max.z - b.min.z) * .86, (b.max.x - b.min.x) * .98) * 1.14 : 2.1
     cam.position.set(0, g * (portrait ? .62 : .75), g * (portrait ? 2.62 : 2.75)); cam.lookAt(0, portrait ? b.max.y * .49 : .72, 0)

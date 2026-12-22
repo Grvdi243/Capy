@@ -15,6 +15,7 @@
 import * as THREE from "three";
 import { animalPath, placeModel, disposeScene } from "./models3d.js";
 import { lookDe, tailleDe } from "./compagnons.js";
+import { penderie } from "./garderobe.js";
 import { rigAnimal } from "./rig.js";
 import { createField } from "./rooms.js";
 
@@ -125,6 +126,7 @@ export function createArena(container, { mine, theirs }) {
       holder.add(body);
       a.body = body;
       a.rig = rigAnimal(body, who.species, who.look); // ils tirent des quatre pattes
+      if (a.rig) penderie(body, a.rig, lookDe(who.species, who.look)).porte(who.tenue ?? []).catch(() => {});
     });
     return a;
   }

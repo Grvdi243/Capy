@@ -78,7 +78,7 @@ class Modele:
         return o, T, R
     def tube_corps(s, nom, v0, v1, nv=18, n=48, jeu=.012, ample=0, maxi=1.32, lissage=3, gonfle=None, poil=.45):
         """Enveloppe du corps entre v0 et v1 : grille [i][j] de points, lissée ; les pattes qui dépassent sont écartées (maxi)."""
-        G, D = [], []
+        G, D = [], []; maxi = min(maxi, 1.14) if s.fam == "canard" else maxi
         for i in range(nv):
             v = v0 + (v1 - v0) * i / (nv - 1); o, T, R = s.anneau_corps(nom, v, n); r = sorted(x[1] for x in R if x[1]) or [.1 * s.H]; med = r[len(r) // 2]
             G.append([min(x[1] or med, med * maxi) for x in R]); D.append((o, [x[0] for x in R]))

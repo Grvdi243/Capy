@@ -19,6 +19,7 @@ export interface PetStageHandle {
 }
 export type DecorPlacement = { id: string; x: number | null; z: number | null; rot: number | null }
 const NO_DECOR: DecorPlacement[] = []
+const NU: string[] = []
 
 interface Props {
   species: Species
@@ -31,6 +32,7 @@ interface Props {
   onStroke?: (x: number, y: number) => void
   toys?: string[] // jouets possédés, posés autour de l'animal (noms de modèles, js/catalog.js ownedToys)
   decor?: DecorPlacement[] // déco possédée et sa place (js/catalog.js decorLayout)
+  tenue?: string[] // vêtements et bijoux portés (js/garde-robe.js tenueDe)
   zoom?: number // > 1 : la caméra s'approche (vue agrandie)
   roam?: boolean // son animal peut s'éloigner, onAway indique quand le rappeler
   onAway?: (state: { away: boolean, canCall: boolean }) => void
@@ -39,12 +41,13 @@ interface Props {
   memory?: string // clé de sa mémoire : d'un cadre à l'autre (agrandi, réduit…), il reprend ce qu'il faisait
   urgency?: string | null // urgence en cours (migration 013) : « rain » = averse ; null sinon
   onUrgencyDone?: () => void // le geste de l'urgence est fait (ex. abrité sous le palmier)
+  nightAt?: () => boolean // jour ou nuit imposé (aperçus) ; sinon l'heure de l'appareil
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, nightAt, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -61,10 +64,12 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
       shiftUp,
       toys,
       decor,
+      tenue,
       zoom,
       roam,
       stranger,
       memory,
+      nightAt,
       onAway: state => awayRef.current?.(state),
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,
     })
@@ -84,6 +89,8 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
   useEffect(() => { animal.current?.setSalon(salon) }, [salon])
   const toysKey = toys.join(',')
   useEffect(() => { animal.current?.setToys(toysKey ? toysKey.split(',') : []) }, [toysKey])
+  const tenueKey = tenue.join(',')
+  useEffect(() => { animal.current?.setTenue(tenueKey ? tenueKey.split(',') : []) }, [tenueKey])
   const decorKey = JSON.stringify(decor)
   useEffect(() => { animal.current?.setDecor(JSON.parse(decorKey)) }, [decorKey])
   useEffect(() => { animal.current?.setMood({ hunger: mood.hunger, love: mood.love }) }, [mood.hunger, mood.love])

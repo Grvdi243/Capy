@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
-import { animalOf, growthOf, statusKey } from '../lib/game'
+import { animalOf, growthOf, myOut, myTenue, partnerTenue, statusKey } from '../lib/game'
 import type { EventKind, GameState, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
@@ -57,9 +57,9 @@ const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'h
 interface FloatingHeart { id: number; x: number; y: number }
 
 const qtyOf = (st: GameState, id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
-const myItems = (st: GameState) => (st.inventory ?? []).map(i => i.id)
+const myItems = (st: GameState) => myOut(st).map(i => i.id)
 const myToys = (st: GameState) => ownedToys(myItems(st), st.my_pet!.species)
-const myDecor = (st: GameState) => decorLayout(st.inventory ?? [], st.my_pet!.species)
+const myDecor = (st: GameState) => decorLayout(myOut(st), st.my_pet!.species)
 const partnerItems = (st: GameState) => st.partner_items ?? st.partner_toys ?? []
 const partnerIds = (st: GameState) => partnerItems(st).map(i => (typeof i === 'string' ? i : i.id))
 
@@ -193,7 +193,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} mess={mess} paused={repairing && !ev} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} paused={repairing && !ev} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone}>
         <div className={s.top}>
           <p className={cx(s.bubble, ev && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : away && !mess ? t.awayStatus(animalOf(p), p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}</p>
           {!editing && (
@@ -387,7 +387,7 @@ export function SpyScreen() {
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (
-        <PetStage className={s.spyStage} stranger urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)}>
+        <PetStage className={s.spyStage} stranger urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)} tenue={partnerTenue(state!)}>
           <div className={s.top}>
             <p className={cx(s.bubble, ev && s.urgentBubble)}>
               {ev ? t.urgentTheirs(ev.kind, t.theirPet(animalOf(op), partner, op.name))

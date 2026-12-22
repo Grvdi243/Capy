@@ -31,7 +31,7 @@ export function accorde(obj, species, force = .75) {
 function origine(famille, os, y, H) {
   if (famille === "chat") return os === "poitrine" ? ["cou", "corps"] : null;
   if (famille !== "alpaga") return null;
-  if (os === "tete") return y > .8 * H ? ["tete"] : null;
+  if (os === "tete" || os.startsWith("oreille")) return y > .76 * H ? ["tete"] : null; // la fleur
   return os === "bassin" || os === "poitrine" ? ["cou", "corps"] : null;
 }
 function retire(peau, famille, slots, H) {

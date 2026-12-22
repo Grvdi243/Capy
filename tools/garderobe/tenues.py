@@ -108,6 +108,9 @@ def patte(M, nom, g, av=True, t=.5, z=None):
     if M.fam == "canard": haut_ = M.os["patte_ar_" + g].z; os_ = {"patte_ar_" + g}; z = z if z is not None else .055
     else: haut_ = M.os["patte_" + k].z; os_ = {"patte_" + k, "genou_" + k}
     zc = (z * H) if z is not None else haut_ * (1 - t)
+    if nom == "Assis" and M.fam == "lemur":     # sa queue passe devant ses pattes : on mesure par rayons, sans la prendre
+        h, b = V((sg * .1, -.1, .24)) * H, V((sg * .085, -.17, .02)) * H; p = h.lerp(b, t); T_ = (b - h).normalized(); X = V((1, 0, 0)); Y_ = T_.cross(X).normalized()
+        return p, T_, float(np.median([c.rayon(p, X * cos(tau * j / 16) + Y_ * sin(tau * j / 16), .09 * H) or .06 * H for j in range(16)])) + c.poils(p) * .5, None
     def tranche(z):
         if nom == "Assis": S_ = [p for p in c.P if abs(p.z - z) < .02 * H and .01 * H < sg * p.x < .2 * H and p.z < .3 * H]; m = min(p.y for p in S_); S_ = [p for p in S_ if p.y < m + .13 * H]
         else: S_ = [p for p, w in zip(c.P, c.W) if abs(p.z - z) < .022 * H and sum(w.get(o, 0) for o in os_) > .45] or [p for p in c.P if abs(p.z - z) < .03 * H and sg * p.x > 0]
@@ -116,6 +119,11 @@ def patte(M, nom, g, av=True, t=.5, z=None):
     return p, T_, r + c.poils(p) * .5, None
 def bracelet(M, f, g="G", t=.62, jeu=.008, cotes=None):
     """f(rayon, 16 points) dessine autour de la patte, axe z, dans le repère local."""
+    if M.fam == "canard":                      # ses pattes sont sous son ventre : le bracelet se passe à l'aile
+        c, H = M.c, M.H; A = np.array([p for p, w in zip(c.P, c.W) if w.get("patte_av_G", 0) > .6]); a, b = V((.27, .05, .3)) * H, V((.34, .3, .19)) * H; T_ = (b - a).normalized(); q = (-T_).to_track_quat("Z", "Y"); X, Y_ = q @ V((1, 0, 0)), q @ V((0, 1, 0)); o = a.lerp(b, .62)
+        B = A[np.abs((A - np.array(o)) @ np.array(T_)) < .03 * H] - np.array(o); u, v = B @ np.array(X), B @ np.array(Y_); rx, ry = np.ptp(u) / 2 + jeu * H, np.ptp(v) / 2 + jeu * H; o = o + X * float((u.max() + u.min()) / 2) + Y_ * float((v.max() + v.min()) / 2); r = float(rx + ry) / 2
+        with pose(o, [degs(x) for x in q.to_euler()], (float(rx) / r, float(ry) / r, 1)): f(r)
+        M.lot("Corps", "patte_av_G"); return
     for nom in M.noms():
         for gg in (cotes or (g,)):
             p, T_, r, _ = patte(M, nom, gg, True, t); q = (-T_).to_track_quat("Z", "Y"); 
@@ -329,14 +337,14 @@ def _(M):
     rigide(M)
 def bottes(M, m, semelle, haut_=.2):
     """Quatre bottes : un tube qui suit le galbe de la patte, un bout rond, une semelle."""
-    nom = M.noms()[0]; H = M.H; Z = [.03, .07, .11, .15, haut_]
+    nom = M.noms()[0]; H = M.H; Z = [.03, .06, .09, .12, haut_]
     for g in "GD":
         for av in (True, False):
             L = [patte(M, nom, g, av, z=z) for z in Z]; e = .013 * H; r0 = L[0][2] + e; b = V((L[0][0].x, L[0][0].y, 0)); G = [[(b.x + r0 * cos(a) * k, b.y + r0 * sin(a) * k, z * H) for a in (tau * j / 26 for j in range(26))] for z, k in ((.012, .97),)] + [[(p.x + (q + e) * cos(a), p.y + (q + e) * sin(a), p.z) for a in (tau * j / 26 for j in range(26))] for p, _, q, _ in L]
             grille(G, m, fu=True, lisse=70); tube([V(x) for x in G[-1][::2]], .011 * H, m, n=8, k=2, ferme=True); tour([(0, 0), (r0 * 1.05, 0), (r0 * 1.1, .008 * H), (r0 * 1.08, .026 * H), (r0 * .9, .028 * H)], semelle, 28, at=(b.x, b.y - .01 * H, 0)); boule((b.x, b.y - r0 * .3, .04 * H), (r0 * .95, r0 * .92, .045 * H), m, n=18)
             M.lot(nom, f"genou_{'av' if av else 'ar'}_{g}")
 @tenue("renard-vanille", "bottes")
-def _(M): bottes(M, laque("8fb394", rough=.32), uni("efe6d2"), .2)
+def _(M): bottes(M, laque("8fb394", rough=.32), uni("efe6d2"), .145)
 @tenue("renard-vanille", "goutte-ambre")
 def _(M):
     o, a = metal(OR), laque("e8901c", rough=.04)
@@ -555,7 +563,7 @@ def _(M):
 # ================================================================ LÉMUR CENDRÉ
 @tenue("lemur-cendre", "turban", tris=8000)
 def _(M):
-    m = motif("wax-rose", (2, 1), relief=.3); H = M.H; q = calotte(M, m, .98, .02, incl=.42, uv=(1, 1), plis=lambda u, v: .012 * abs(sin(u * 7 * tau + v * 6)) * sin(pi * min(1, v + .15))); bord_rond(M, q, .032, m, uv=(1, 4)); o = V(CRANE["lemur"]) * H
+    m = motif("wax-rose", (2, 1), relief=.3); H = M.H; q = calotte(M, m, 1.12, .02, incl=.46, uv=(1, 1), plis=lambda u, v: .012 * abs(sin(u * 7 * tau + v * 6)) * sin(pi * min(1, v + .15))); bord_rond(M, q, .032, m, uv=(1, 4)); o = V(CRANE["lemur"]) * H
     for s in (-1, 1): tube([q(.5 + s * .42, .98), q(.5 + s * .4, .6), q(.02, .38), q(.5 - s * .4, .55)], [.03 * H, .042 * H, .045 * H, .035 * H], m, n=10, k=5, plat=.6, uv=(1, 2))
     p = q(0, .5) + V((0, -.03, .02)) * H; boule(p, (.05 * H, .038 * H, .05 * H), m, n=14); [boule(p + V((s * .05, .0, .045)) * H, (.05 * H, .024 * H, .034 * H), m, (0, -s * 38, 0), n=12) for s in (-1, 1)]; rigide(M)
 @tenue("lemur-cendre", "boubou", tris=9000)
@@ -576,7 +584,7 @@ def _(M):
     chaque(M, f)
 @tenue("lemur-cendre", "lunettes-coeur")
 def _(M):
-    H = M.H; mo, v = laque("e0457f", rough=.1), verre("d8507e", .55, rough=.05); A, B = M.yeux; r = M.ryeux * 1.02; c = [(16 * sin(t) ** 3 / 17, (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 17) for t in (tau * k / 32 for k in range(32))][::-1]; dev = {}
+    H = M.H; mo, v = laque("e0457f", rough=.1), verre("d8507e", .55, rough=.05); A, B = M.yeux; r = M.ryeux * .86; c = [(16 * sin(t) ** 3 / 17, (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 17) for t in (tau * k / 32 for k in range(32))][::-1]; dev = {}
     for e, s in ((A, 1), (B, -1)):
         d = V((e.x * .55, -1, 0)).normalized(); p = e + d * (M.ryeux * 1.12); dev[s] = (p, d)
         with pose(p, (0, 0, degs(math.atan2(d.x, -d.y))), r): plaque(c, .05, v, r=.002); tube([(x, 0, z) for x, z in c], .085, mo, n=8, k=1, ferme=True)
@@ -680,8 +688,8 @@ def palmes(M, m, m2, bottes_):
     """Chaussures pour pieds palmés : bout large, mesuré sur le pied."""
     H = M.H; me = M.peau.data; g = {x.name: x.index for x in M.peau.vertex_groups}
     for c in "GD":
-        P = [v.co for v in me.vertices if any(e.group == g["patte_ar_" + c] and e.weight > .6 for e in v.groups)]; lo = V([min(p[i] for p in P) for i in range(3)]); hi = V([max(p[i] for p in P) for i in range(3)]); ce = (lo + hi) / 2; d = (hi - lo) / 2; e = .012 * H; ar = V((ce.x, hi.y - .04 * H, 0))
-        def pied(u, v): a = tau * u; k = 1 - .3 * max(0, sin(a)); r = sin(pi * (.5 + .5 * v)) ** .55; return (ce.x + (d.x + e) * k * cos(a) * r, ce.y + (d.y + e) * sin(a) * r, .002 * H + (hi.z + .022 * H) * v ** .8)
+        P = [v.co for v in me.vertices if any(e.group == g["patte_ar_" + c] and e.weight > .6 for e in v.groups)]; lo = V([min(p[i] for p in P) for i in range(3)]); hi = V([max(p[i] for p in P) for i in range(3)]); ce = (lo + hi) / 2; d = (hi - lo) / 2; e = .024 * H; ar = V((ce.x, hi.y - .04 * H, 0))
+        def pied(u, v): a = tau * u; k = 1 - .3 * max(0, sin(a)); r = sin(pi * (.5 + .5 * v)) ** .55; return (ce.x + (d.x + e) * k * cos(a) * r, ce.y + (d.y + e) * sin(a) * r, .002 * H + (hi.z + .05 * H) * v ** .8)
         drap(pied, 30, 9, m, ep=0, fu=True); drap(lambda u, v: (lambda p: (p[0], p[1], -.002 * H + .012 * H * v))(pied(u, 0)), 30, 2, m2, ep=.008 * H, fu=True)
         if bottes_: tour([(.046 * H, .02 * H), (.05 * H, .06 * H), (.056 * H, .1 * H)], m, 24, at=(ar.x, ar.y, 0), doux=2); anneau(.056 * H, .01 * H, m2, at=(ar.x, ar.y, .1 * H), n=24, nn=8)
         else: [tube([(ar.x + .05 * H * cos(a + k * pi), ar.y + .05 * H * sin(a + k * pi) - .02 * H * (1 - t), (.03 + .085 * t) * H) for t, a in ((j / 14, j * .42) for j in range(15))], .007 * H, m2, n=6, k=2, plat=.5) for k in (0, 1)]; noeud((ar.x, ar.y - .05 * H, .1 * H), .055 * H, m2, pans=.8)
@@ -725,8 +733,8 @@ def _(M):
     broche(M, f, s=1.2)
 @tenue("cygne", "peigne")
 def _(M):
-    n_, a = motif("nacre", (1, 1), relief=0, rough=.15), metal(ARGENT); p, n = M.surface("Corps", (.12, 0, .8), (.55, -.25, .8), 0); H = M.H; e = n.to_track_quat("Z", "Y")
-    PILE.append(PILE[-1] @ Matrix.LocRotScale(p, e, V((H, H, H))) @ mat4(rot=(0, 0, 30)))
+    n_, a = motif("nacre", (1, 1), relief=0, rough=.15), metal(ARGENT); p, n = M.surface("Corps", (.12, -.05, .8), (.55, -.45, .8), 0); H = M.H; e = n.to_track_quat("Z", "Y")
+    PILE.append(PILE[-1] @ Matrix.LocRotScale(p, e, V((H, H, H)) * 1.5) @ mat4(rot=(0, 0, -40)))
     [barre((-.066 + .012 * k, 0, .01), (-.066 + .012 * k, 0, -.035), .003, n_, 6) for k in range(12)]; drap(lambda u, v: ((u - .5) * .16 * (1 + .1 * v), .0, .005 + (.022 + .05 * sin(pi * u) ** .8) * v + .004 * cos(u * 5 * tau) * v), 26, 6, n_, ep=.01); tube([((u - .5) * .176, 0, .005 + .022 + .05 * sin(pi * u) ** .8 + .004 * cos(u * 5 * tau)) for u in (k / 24 for k in range(25))], .0045, a, n=6, k=1)
     for x, z, r, c in ((0, .046, .034, "f4f1fa"), (-.045, .034, .024, "d6c3f0"), (.045, .034, .024, "bcd8f0")): fleur((x, -.008, z), r, laque(c, rough=.15), laque("7fc0ee", rough=.05), 6, ep=.25)
     PILE.pop(); rigide(M)
@@ -775,7 +783,7 @@ def _(M):
         H = M.H; tube(P, .006 * H, corde("d9bd88", rep=(1, 1)), n=6, k=1, ferme=True, uv=(1, 80))
         for k in range(0, 40, 3):
             p = P[k]; c = V((0, P[20].y * .5 + P[0].y * .5, p.z)); d = (p - c).normalized()
-            with pose(p + d * .008 * H + V((0, 0, -.016 * H)), (0, 0, degs(math.atan2(d.x, -d.y))), H): [boule((.0115 * j, 0, -.0035 * abs(j)), (.0095, .008, .026 - .003 * abs(j)), laque(C[(k // 3) % 5], rough=.35), (0, -13 * j, 0), n=8) for j in (-2, -1, 0, 1, 2)]; boule((0, .001, .022), .0075, laque("f6efe0"), n=7)
+            with pose(p + d * .008 * H + V((0, 0, -.016 * H)), (0, 0, degs(math.atan2(d.x, -d.y))), H * 1.5): [boule((.0115 * j, 0, -.0035 * abs(j)), (.0095, .008, .026 - .003 * abs(j)), laque(C[(k // 3) % 5], rough=.35), (0, -13 * j, 0), n=8) for j in (-2, -1, 0, 1, 2)]; boule((0, .001, .022), .0075, laque("f6efe0"), n=7)
     bijou_cou(M, .03, .02, f)
 @tenue("caneton", "bracelet-marin")
 def _(M): bracelet(M, lambda r: (tresse(r + .004 * M.H, M.H, [corde(c, rep=(1, 1)) for c in ("d9bd88", "e6d3ac", "27477a")], e=.012, tours=6), boite((0, -r * 1.12, 0), (.03 * M.H, .014 * M.H, .034 * M.H), metal(OR), .005 * M.H)), t=.42)

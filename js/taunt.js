@@ -10,6 +10,8 @@
 // ============================================================
 import * as THREE from "three";
 import { animalPath, placeModel, disposeScene } from "./models3d.js";
+import { lookDe } from "./compagnons.js";
+import { penderie } from "./garderobe.js";
 import { rigAnimal } from "./rig.js";
 import { createEmotes } from "./emotes.js";
 
@@ -26,8 +28,9 @@ const smooth = k => k * k * (3 - 2 * k);
  * @param {HTMLElement} container
  * @param {string} species
  * @param {string | null} [look]
+ * @param {string[]} [tenue]  ce qu'il porte (js/garde-robe.js)
  */
-export function createTaunt(container, species, look = null) {
+export function createTaunt(container, species, look = null, tenue = []) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -50,6 +53,7 @@ export function createTaunt(container, species, look = null) {
   placeModel(animalPath(species, look), { height: HEIGHT }).then(body => {
     if (disposed) return;
     rig = rigAnimal(body, species, look);
+    if (rig) penderie(body, rig, lookDe(species, look)).porte(tenue).catch(() => {});
     headY = body.userData.box.max.y;
     pet.add(body);
   });

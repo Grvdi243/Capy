@@ -5,6 +5,7 @@ import { Box3, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { CATALOG, decorPosition } from "../js/catalog.js";
 import { overlap } from "../js/collisions.js";
+import { COMPAGNONS } from "../js/compagnons.js";
 
 // Formes seules : les textures ne se décodent pas dans Node
 async function shape(path) {
@@ -29,11 +30,11 @@ async function shape(path) {
 }
 
 // L'emprise de chaque meuble à sa place par défaut : ce qui gêne l'animal, et ce qui passe au-dessus de lui
-export async function defaults(species) {
+export async function defaults(species, look) {
   const list = [];
   for (const [id, item] of Object.entries(CATALOG)) {
-    if (item.kind !== "decor" || item.species !== species || item.use === "floor") continue;
-    const points = await shape(`deco/${id}`);
+    if (item.kind !== "decor" || item.species !== species || item.look !== look || item.use === "floor") continue;
+    const points = await shape(`${look ? "garde-robe" : "deco"}/${id}`);
     const all = new Box3().setFromPoints(points), dims = all.getSize(new Vector3()), c = all.getCenter(new Vector3());
     const k = item.size.height ? item.size.height / dims.y : item.size.width / Math.max(dims.x, dims.z);
     for (const p of points) p.set((p.x - c.x) * k, (p.y - all.min.y) * k, (p.z - c.z) * k);
@@ -58,9 +59,10 @@ const PLACES = { // le milieu où il vit, puis l'abri et le palmier (js/rooms.js
   chien: [["milieu", square(0, .45, 1.4)]],
 };
 
-for (const species of Object.keys(PLACES)) {
-  test(`places par défaut (${species}) : aucun meuble dans un autre, portes et abri dégagés`, async () => {
-    const list = await defaults(species), bad = [];
+const LIEUX = [...Object.keys(PLACES).map(sp => [sp]), ...Object.values(COMPAGNONS).map(c => [c.species, c.look])];
+for (const [species, look] of LIEUX) {
+  test(`places par défaut (${look ?? species}) : aucun meuble dans un autre, portes et abri dégagés`, async () => {
+    const list = await defaults(species, look), bad = [];
     list.forEach((a, i) => list.slice(i + 1).forEach(b => {
       if (overlap(a.low, b.low, -.06) || (a.high && b.high && overlap(a.high, b.high, -.06))) bad.push(`${a.id} × ${b.id}`);
     }));

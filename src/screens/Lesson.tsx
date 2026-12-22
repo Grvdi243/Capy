@@ -8,6 +8,7 @@ import { api, FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords } from '../../js/course.js'
 import { loadPractice, savePractice } from '../lib/practice'
+import { partnerTenue } from '../lib/game'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
@@ -332,7 +333,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
       <AnimatePresence>
         {correction && <Correction miss={correction} learning={learning} spoken={correctionVoice} onNext={() => next(false)} />}
       </AnimatePresence>
-      {rival && <Taunt ref={taunt} species={rival.species} look={rival.look} />}
+      {rival && <Taunt ref={taunt} species={rival.species} look={rival.look} tenue={partnerTenue(state!)} />}
     </Screen>
   )
 }

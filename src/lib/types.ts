@@ -43,7 +43,7 @@ export interface Duel {
 // Un objet de la boutique (prix et déblocage décidés par le serveur ; noms dans js/catalog.js)
 export interface ShopItem {
   id: string
-  kind: 'food' | 'toy' | 'decor'
+  kind: 'food' | 'toy' | 'decor' | 'wear' | 'jewel' // wear, jewel : à porter (js/garde-robe.js, migration 031)
   price: number
   need_lessons: number
   max_qty: number
@@ -55,6 +55,7 @@ export interface InventoryLine {
   x?: number | null   // place de la déco dans la pièce (006) ; null = place par défaut
   z?: number | null
   rot?: number | null
+  used?: boolean      // porté ou sorti ; false = rangé (031) ; absent = base d'avant
 }
 
 // Un objet posé chez l'autre : id seul avant la migration 006, avec sa place ensuite

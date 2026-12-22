@@ -5,6 +5,8 @@
 //  tests/shop.test.mjs vérifie que les deux listes correspondent, et que chaque jouet
 //  a son modèle (public/models/jouets/<id>.glb) et son image (public/shop/<id>.webp).
 // ============================================================
+import { GARDE_ROBE } from "./garde-robe.js";
+
 export const FOOD = "croquettes";
 
 const toy = (species, name, fr, es) => [`${species}-${name}`, { kind: "toy", species, toy: name, fr, es }];
@@ -64,6 +66,7 @@ export const CATALOG = Object.fromEntries([
   decor("capybara", "bouee", "Bouée rayée", "Salvavidas de rayas", { width: 0.72 }, [-3.2, 3.3, -0.1]),
   decor("capybara", "nenuphars", "Nénuphars", "Nenúfares", { width: 1.35 }, [4.24, 2.1, 0], "floor"),
   decor("capybara", "ponton", "Ponton en bois", "Muelle de madera", { width: 1.95 }, [-4.5, 2, 0], "bed"),
+  ...Object.entries(GARDE_ROBE), // les objets propres à chaque compagnon (look)
 ]);
 
 // La nourriture dépend de l'animal : le capybara ne mange pas de croquettes (même article côté serveur)
@@ -72,7 +75,7 @@ export const itemName = (id, species, lang) =>
   (id === FOOD && FOOD_NAMES[species]?.[lang]) || CATALOG[id]?.[lang] || id;
 
 // Vignettes de public/shop/ produites par tools/shop_images.mjs ou tools/objets_blender.py.
-export const itemImage = id => (CATALOG[id] && CATALOG[id].kind !== "food" ? `shop/${id}.webp` : null);
+export const itemImage = id => (CATALOG[id] && CATALOG[id].kind !== "food" ? `shop/${CATALOG[id].look ? "garde-robe/" : ""}${id}.webp` : null);
 
 /**
  * Ce qu'on peut faire d'un objet de la boutique.

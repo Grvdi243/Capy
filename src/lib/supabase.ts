@@ -118,6 +118,7 @@ export const api = {
   eat: () => rpc('eat'),
   namePet: (name: string) => rpc('name_pet', { p_name: name }),
   buy: (item: string) => rpc('buy_item', { p_item: item }),
+  useItem: (item: string, on: boolean) => rpc('use_item', { p_item: item, p_on: on }), // mettre / enlever, sortir / ranger
   placeItem: (item: string, x: number, z: number, rot: number) => rpc('place_item', { p_item: item, p_x: x, p_z: z, p_rot: rot }),
   setSalon: (salon: string) => rpc('set_salon', { p_salon: salon }),
   progress: () => rpc<LessonProgress[]>('get_progress'),

@@ -10,6 +10,8 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .tab:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.tabs5 { grid-template-columns: repeat(5, auto); gap: 5px; }
+.tabs5 .tab { padding: 4px 5px; font-size: .82rem; min-height: 44px; }
 .tabOn { background: var(--forest); color: var(--on-accent); }
 
 .card {
@@ -40,6 +42,21 @@
 .toyName { max-width: 100%; min-height: 2.3em; display: grid; place-items: center; font-size: .95rem; overflow-wrap: break-word; }
 .toyImg { width: 56px; height: 56px; border-radius: var(--radius-s); border: var(--border); object-fit: cover; }
 .isLocked .toyImg { filter: grayscale(.85) opacity(.6); }
+
+/* Habits et bijoux : toucher l'image, c'est l'essayer dans la cabine */
+.tryBtn { padding: 0; border: 0; background: none; border-radius: var(--radius-s); transition: transform .1s var(--ease-out); }
+.tryBtn:active { transform: scale(.94); }
+.trying { background: var(--sun-soft); }
+.rail .toyImg { width: 64px; height: 64px; }
+
+/* À moi : mettre / enlever, sortir / ranger */
+.use {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 4px 10px;
+  border: var(--border); border-radius: var(--radius-s); box-shadow: var(--shadow); background: var(--card); color: var(--ink);
+  font-weight: 800; font-size: .82rem; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
+}
+.use:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.used { background: var(--mint); color: var(--forest); }
 
 .rare {
   position: absolute; top: -9px; right: -6px; display: inline-flex; align-items: center; gap: 3px;

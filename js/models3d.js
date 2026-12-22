@@ -28,7 +28,10 @@ export const FETCH = {
 
 // look : un compagnon de js/compagnons.js  ; sans lui, celui qui habite le lieu
 export const animalPath = (species, look) => `compagnons/${lookDe(species, look)}.glb`;
-export const toyPath = (species, toy) => `jouets/${species}-${toy}.glb`;
+export const toyPath = (species, toy) => (CATALOG[toy]?.look ? robePath(toy) : `jouets/${species}-${toy}.glb`);
+/** Ce jouet est-il de ce lieu ? Ceux d'un compagnon portent leur id entier (js/garde-robe.js). */
+export const isToyOf = (species, toy) => TOYS[species].includes(toy) || (CATALOG[toy]?.kind === "toy" && CATALOG[toy].species === species);
+export const canFetch = (species, toy) => FETCH[species].includes(toy) || CATALOG[toy]?.fetch === true;
 // Les objets d'un compagnon (js/catalog.js look, tools/garderobe/) sont dans public/models/garde-robe/
 export const decoPath = id => (CATALOG[id]?.look ? robePath(id) : `deco/${id}.glb`);
 export const robePath = id => `garde-robe/${id}.glb`;
@@ -67,14 +70,14 @@ export async function cloneModel(path) {
  * size : { height } ou { width } (plus grande dimension horizontale), en unités 3D.
  * Renvoie un groupe ; userData.box = boîte englobante après mise à l'échelle.
  * @param {string} path
- * @param {{ height?: number, width?: number }} size
+ * @param {{ height?: number, width?: number, max?: number }} size  max : la plus grande des trois dimensions
  */
 export async function placeModel(path, size) {
   const model = await cloneModel(path);
   model.updateMatrixWorld(true); // les os sont à leur place avant de mesurer
   const box = new THREE.Box3().setFromObject(model);
   const dims = box.getSize(new THREE.Vector3());
-  const scale = size.height ? size.height / dims.y : size.width / Math.max(dims.x, dims.z);
+  const scale = size.height ? size.height / dims.y : size.max ? size.max / Math.max(dims.x, dims.y, dims.z) : size.width / Math.max(dims.x, dims.z);
   model.scale.setScalar(scale);
   model.updateMatrixWorld(true);
   box.setFromObject(model);

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Gift, Mail, Swords, Timer, X } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
-import { animalOf, giftText, growthOf } from '../lib/game'
+import { animalOf, giftText, growthOf, myTenue, partnerTenue } from '../lib/game'
 import type { Duel, Pet } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { makeTiles } from '../../js/course.js'
@@ -154,8 +154,8 @@ export function DuelScreen({ duel }: { duel: Duel }) {
   // Le terrain 3D : créé à l'arrivée, libéré en sortant (limite de contextes WebGL sur iPhone)
   useEffect(() => {
     const a = createArena(arenaBox.current!, {
-      mine: { species: st.my_pet!.species, look: st.my_pet!.look, growth: growthOf(st.my_pet!.xp) },
-      theirs: { species: st.partner_pet!.species, look: st.partner_pet!.look, growth: growthOf(st.partner_pet!.xp) },
+      mine: { species: st.my_pet!.species, look: st.my_pet!.look, growth: growthOf(st.my_pet!.xp), tenue: myTenue(st) },
+      theirs: { species: st.partner_pet!.species, look: st.partner_pet!.look, growth: growthOf(st.partner_pet!.xp), tenue: partnerTenue(st) },
     }) as Arena
     arena.current = a
     a.setTug((tugPosition(scoresRef.current.me, scoresRef.current.them) - 50) / 45)

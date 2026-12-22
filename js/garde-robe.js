@@ -6,6 +6,9 @@
 // ============================================================
 import { COMPAGNONS } from "./compagnons.js";
 
+// Places préférées [x, z, rotation] ; js/animals.js décale un meuble dont la place est prise
+const PLACES = [[-5, -4.2, .3], [-1.75, -4.5, .08], [1.75, -4.4, -.08], [5, -4.2, -.3], [-5.7, -.9, .9], [5.7, -.8, -.9], [-2.6, -2.1, .2], [3.2, -1.7, -.2], [-3.4, 2.2, .1], [-3, -1.9, .3]];
+
 // Emplacements, dans l'ordre d'affichage
 export const SLOTS = ["tete", "yeux", "oreilles", "cou", "corps", "dos", "broche", "pattes", "queue"];
 
@@ -31,7 +34,7 @@ const LISTES = {
   },
   "renard-roux": {
     toy: "boomerang|Boomerang|Bumerán|o;corde|Corde à nœuds|Cuerda con nudos|o;gland|Gland en peluche|Bellota de peluche|o;cerf-volant|Cerf-volant|Cometa|;disque|Disque volant|Disco volador|o",
-    decor: "tente|Tente|Carpa|h2.5|0|;feu|Feu de camp|Fogata|l1.7|7|;puits|Puits|Pozo|h2.9|4|;panneau|Panneau en bois|Letrero de madera|h2.5|5|;banc|Banc en rondin|Banca de tronco|l2.4|2|",
+    decor: "tente|Tente|Carpa|h2.5|0|;feu|Feu de camp|Fogata|l1.7|7|;puits|Puits|Pozo|h2.9|3|;panneau|Panneau en bois|Letrero de madera|h2.5|5|;banc|Banc en rondin|Banca de tronco|l2.4|2|",
     wear: "bandana|Bandana|Pañoleta|cou;doudoune|Doudoune sans manches|Chaleco acolchado|corps;chapeau-aventurier|Chapeau d'aventurier|Sombrero de explorador|tete;sac-a-dos|Sac à dos|Mochila|dos;echarpe|Écharpe écossaise|Bufanda escocesa|cou",
     jewel: "boussole|Boussole|Brújula|cou;croc|Croc en bois|Colmillo de madera|cou;bracelet-cuir|Bracelet en cuir|Pulsera de cuero|pattes;anneau-oreille|Anneau en cuivre|Argolla de cobre|oreilles;medaille-montagne|Médaille montagne|Medalla montaña|cou",
   },
@@ -61,13 +64,13 @@ const LISTES = {
   },
   "cygne": {
     toy: "bateau|Bateau en papier|Barco de papel|o;bulles|Anneau à bulles|Aro de burbujas|;coquillage|Grand coquillage|Caracola grande|;balle-perles|Balle de perles|Pelota de perlas|o;libellule|Libellule à tirer|Libélula con ruedas|",
-    decor: "lit-coquillage|Lit coquillage|Cama concha|l2.6|1|bed.38;fontaine|Fontaine de galets|Fuente de piedras|l2.4|2|;nenuphar|Lampe nénuphar|Lámpara nenúfar|h1.7|7|;paravent|Paravent en roseau|Biombo de caña|h2.6|0|;pont|Petit pont|Puentecito|l3|3|",
+    decor: "lit-coquillage|Lit coquillage|Cama concha|l2.6|1|bed.38;fontaine|Fontaine de galets|Fuente de piedras|l2.4|2|;nenuphar|Lampe nénuphar|Lámpara nenúfar|h1.7|9|;paravent|Paravent en roseau|Biombo de caña|h2.6|0|;pont|Petit pont|Puentecito|l3|3|",
     wear: "tutu-plumes|Tutu de plumes|Tutú de plumas|corps;cape-lilas|Cape lilas|Capa lila|corps;chaussons|Chaussons de danse|Zapatillas de ballet|pattes;cache-coeur|Cache-cœur|Suéter cruzado|corps;bonnet-bain|Bonnet de bain fleuri|Gorro de baño florido|tete",
     jewel: "couronne|Couronne|Corona|tete;perles-eau|Perles d'eau douce|Perlas de río|cou;anneau-patte|Anneau de patte|Tobillera de plata|pattes;broche-libellule|Broche libellule|Broche libélula|broche;peigne|Peigne en nacre|Peineta de nácar|tete",
   },
   "caneton": {
     toy: "canard|Canard de bain|Patito de baño|o;sous-marin|Sous-marin|Submarino|o;seau|Seau et pelle|Balde y pala|;canne|Canne à pêche|Caña de pescar|;ballon|Ballon de plage|Pelota de playa|o",
-    decor: "phare|Phare|Faro|h3.2|0|;cabine|Cabine de plage|Caseta de playa|h3|3|;barque|Barque|Bote|l3|1|;coffre|Coffre au trésor|Cofre del tesoro|l1.7|7|;ancre|Ancre|Ancla|h1.7|5|",
+    decor: "phare|Phare|Faro|h3.2|0|;cabine|Cabine de plage|Caseta de playa|h3|3|;barque|Barque|Bote|l3|1|;coffre|Coffre au trésor|Cofre del tesoro|l1.7|9|;ancre|Ancre|Ancla|h1.7|5|",
     wear: "cire|Ciré jaune|Impermeable amarillo|corps;bonnet-marin|Bonnet de marin|Gorra de marinero|tete;mariniere|Marinière|Camiseta marinera|corps;bottes-corail|Bottes corail|Botas coral|pattes;foulard-marin|Foulard de marin|Pañuelo marinero|cou",
     jewel: "pendentif-ancre|Pendentif ancre|Dije de ancla|cou;collier-coquillages|Collier coquillages|Collar de conchas|cou;bracelet-marin|Bracelet marin|Pulsera marinera|pattes;medaille-gouvernail|Médaille gouvernail|Medalla del timón|broche;anneau-pirate|Anneau de pirate|Argolla de pirata|oreilles",
   },
@@ -76,7 +79,7 @@ const LISTES = {
 export const GARDE_ROBE = Object.fromEntries(Object.entries(LISTES).flatMap(([look, l]) => Object.entries(l).flatMap(([kind, texte]) => texte.split(";").map(ligne => {
   const [nom, fr, es, a, b, c] = ligne.split("|"), base = { kind, species: COMPAGNONS[look].species, look, fr, es };
   if (kind === "toy") return [`${look}-${nom}`, { ...base, toy: `${look}-${nom}`, fetch: a === "o" }];
-  if (kind === "decor") return [`${look}-${nom}`, { ...base, size: { [a[0] === "h" ? "height" : "width"]: +a.slice(1) }, spot: +b, use: c ? c.split(".")[0] : null, ...(c?.includes(".") && { assise: +`.${c.split(".")[1]}` }) }];
+  if (kind === "decor") return [`${look}-${nom}`, { ...base, size: { [a[0] === "h" ? "height" : "width"]: +a.slice(1) }, spot: PLACES[+b], use: c ? c.split(".")[0] : null, ...(c?.includes(".") && { assise: +`.${c.split(".")[1]}` }) }];
   return [`${look}-${nom}`, { ...base, slot: a, cloth: kind === "wear" && a !== "yeux" }];
 }))));
 

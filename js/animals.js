@@ -35,7 +35,8 @@
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
-import { FETCH, TOYS, animalPath, decoPath, toyPath, placeModel, cloneModel, groundAt, disposeScene } from "./models3d.js";
+import { TOYS, animalPath, canFetch, decoPath, isToyOf, toyPath, placeModel, cloneModel, groundAt, disposeScene } from "./models3d.js";
+import { accorde, penderie } from "./garderobe.js";
 import { CATALOG, DECOR_AREA, decorPosition } from "./catalog.js";
 import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.js";
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
@@ -131,6 +132,7 @@ const PILE_SCALE = 1.5;      // portion posée par terre : bien visible         
 // Place des jouets dans la pièce (x, z, rotation), devant et sur les côtés de l'animal, dans l'ordre d'achat
 const TOY_SPOTS = [
   [-1.93, 1.3, 0.6], [1.98, 1.0, -0.5], [-0.9, -1.6, -0.2], [1.2, -1.9, 0.9],
+  [-2.9, 2.3, 0.3], [2.9, 2.2, -0.4], [-3.3, 0.1, 0.8], [3.3, -0.3, -0.7], [0.4, 2.7, 0.2], // jouets du compagnon
 ];
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -144,12 +146,13 @@ const MEMORY_FRESH = 5 * 60;
 /**
  * @param {HTMLElement} container
  * @param {{ species?: string, look?: string | null, salon?: string | null, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
- *           decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
+ *           tenue?: string[], decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
  *           roam?: boolean | "manual", onAway?: (state: {away: boolean, canCall: boolean}) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean }} [options]
+ * tenue : ce qu'il porte (ids de js/garde-robe.js) ; changée en direct par setTenue.
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
  * memory : clé de sa mémoire (MEMORY) : il reprend ce qu'il faisait dans le cadre précédent.
  */
-export function createAnimal(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
+export function createAnimal(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
@@ -216,6 +219,7 @@ export function createAnimal(container, { species = "capybara", look = null, sal
   let walkMap = null;    // où il peut marcher (js/behavior.js)
   let ready = false;     // attendre les obstacles avant de planifier une excursion
   let rig = null;        // squelette de l'animal (js/rig.js)
+  let dressing = null;   // ce qu'il porte (js/garderobe.js)
   let footprints = null;
   let tall = ANIMAL_HEIGHT; // sa hauteur adulte (un phoque est bien plus bas qu'un chat)
   let petModel = null;   // le modèle articulé (son échelle sert à relever l'animal : rig.lift)
@@ -240,6 +244,8 @@ export function createAnimal(container, { species = "capybara", look = null, sal
     const height = tailleDe(wanted);
     const animal = await placeModel(animalPath(sp, wanted), { height });
     const animalRig = rigAnimal(animal, sp, wanted);
+    const armoire = animalRig ? penderie(animal, animalRig, wanted) : null;
+    await armoire?.porte(tenue).catch(() => {}); // il arrive habillé ; un vêtement qui ne se charge pas ne le bloque pas
     if (id !== loadId) return; // une autre espèce a été demandée entre-temps
     clearBazar();
     pile = null;               // libérée avec le reste de la pièce
@@ -260,6 +266,8 @@ export function createAnimal(container, { species = "capybara", look = null, sal
     pet = new THREE.Group();
     pet.add(animal);
     rig = animalRig;
+    dressing = armoire;
+    dressing?.porte(tenue).catch(() => {}); // changée pendant le chargement
     petModel = animal;
     look = wanted;
     tall = height;
@@ -453,7 +461,7 @@ export function createAnimal(container, { species = "capybara", look = null, sal
       if (d.shade) world.remove(d.shade);
     }
     selectDecor(null);
-    objs.forEach((obj, i) => { world.add(obj); setPlace(obj, items[i]); });
+    objs.forEach((obj, i) => { if (CATALOG[items[i].id].look) accorde(obj, sp); world.add(obj); setPlace(obj, items[i]); });
     arrange(objs.map((obj, i) => ({ obj, item: items[i] })));
     const lair = inside?.id;
     decor = objs.map((obj, i) => {
@@ -504,7 +512,7 @@ export function createAnimal(container, { species = "capybara", look = null, sal
   }
   // Hauteur du couchage (panier, coussin, hamac…) : un peu au-dessus du bas de l'objet ;
   // dans une maison, le sol intérieur (coussin, natte)
-  const bedTop = d => isTree(d) ? (treeTop(d)?.y ?? floorY) : isHouse(d) ? houseFloor(d) : d.box.min.y + (d.box.max.y - d.box.min.y) * 0.3;
+  const bedTop = d => isTree(d) ? (treeTop(d)?.y ?? floorY) : isHouse(d) ? houseFloor(d) : d.box.min.y + (d.box.max.y - d.box.min.y) * (CATALOG[d.id].assise ?? 0.3);
 
   // ---------- Maisons (huttes, niches : use "house") ----------
   // Ouvertes devant (le +z du modèle, tourné avec lui) : il entre par la porte, se couche sur le sol
@@ -663,8 +671,9 @@ export function createAnimal(container, { species = "capybara", look = null, sal
     const id = ++toyLoadId;
     const sp = shownSpecies;
     if (!sp) return;
-    const names = toyNames.filter(t => TOYS[sp].includes(t)).slice(0, TOY_SPOTS.length);
-    const objs = await Promise.all(names.map(t => placeModel(toyPath(sp, t), { height: TOY_HEIGHT })));
+    const names = toyNames.filter(t => isToyOf(sp, t)).slice(0, TOY_SPOTS.length);
+    // Ceux du compagnon : les petits tiennent dans sa gueule, les autres (djembé, quilles…) sont plus grands
+    const objs = await Promise.all(names.map(t => placeModel(toyPath(sp, t), CATALOG[t]?.look ? { max: canFetch(sp, t) ? 0.72 : 1.05 } : { height: TOY_HEIGHT })));
     if (id !== toyLoadId || sp !== shownSpecies) return;
     for (const t of toys) world.remove(t.obj); // clones : ressources partagées, rien à libérer
     toys = objs.map((obj, i) => {
@@ -674,14 +683,15 @@ export function createAnimal(container, { species = "capybara", look = null, sal
       obj.rotation.y = ry;
       // Pivot au milieu du jouet : en vol il tourne sur lui-même, pas autour de sa base (qui le plantait dans le sol)
       const pivot = new THREE.Group();
-      pivot.position.y = TOY_HEIGHT / 2;
+      const mid = obj.userData.box.max.y / 2;
+      pivot.position.y = mid;
       const model = obj.children[0];
-      model.position.y -= TOY_HEIGHT / 2;
+      model.position.y -= mid;
       pivot.add(model);
       obj.add(pivot);
-      world.add(casts(obj));
+      world.add(casts(accorde(obj, sp)));
       const { max } = obj.userData.box; // clone posé au centre : demi-tailles
-      return { name: names[i], r: Math.max(max.x, max.z) + 0.04, obj, pivot, baseY, hopAt: -10, spin: ry, fetch: FETCH[sp].includes(names[i]) };
+      return { name: names[i], r: Math.max(max.x, max.z) + 0.04, obj, pivot, baseY, hopAt: -10, spin: ry, fetch: canFetch(sp, names[i]) };
     });
     buildMap();
     // Il allait vers un jouet qui n'est plus là, ou marchait sur une place désormais prise (sauf en excursion)
@@ -2185,6 +2195,8 @@ export function createAnimal(container, { species = "capybara", look = null, sal
       } else if (pet && act.urgent) act = { kind: "idle", until: t + 1, start: t };
     },
     setToys(list) { toyNames = list; placeToys(); },
+    /** Ce qu'il porte : change sans recharger l'animal. */
+    setTenue(list) { tenue = list; dressing?.porte(tenue); },
     setDecor(list) {
       decorList = list;
       const items = myDecorList(shownSpecies);
