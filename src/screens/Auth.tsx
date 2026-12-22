@@ -9,6 +9,7 @@ import type { Learning } from '../lib/types'
 import { Brand, Button, Field, LangSwitch, Screen, cx } from '../components/ui'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
+import { isNight } from '../../js/behavior.js'
 import s from './screens.module.css'
 import h from './Home.module.css'
 
@@ -39,7 +40,7 @@ type Step = 'login' | 'name' | 'learn' | 'account' | 'forgot' | 'reset'
 const SIGNUP: Step[] = ['name', 'learn', 'account']
 const HAPPY = { hunger: 95, love: 95 } // Capy va bien : il sautille et joue
 // Hauteur du panneau du bas à chaque étape (champs 54, bouton 56, ligne retour 44, écarts 10) :
-// le cadre de Capy prend le reste et grandit en douceur quand il y a moins à remplir
+// la scène de Capy prend le reste et grandit en douceur quand il y a moins à remplir
 const PANEL_H: Record<Step, number> = { login: 270, name: 176, learn: 112, account: 240, forgot: 176, reset: 120 }
 
 // Les étapes glissent : vers la gauche quand on avance, vers la droite quand on revient
@@ -111,14 +112,15 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
   const signupIndex = SIGNUP.indexOf(step)
 
   return (
-    <Screen className={s.auth}>
+    <Screen className={cx(s.auth, isNight() && s.authNight)}>
       <header className={s.authTop}>
         <Brand />
         <LangSwitch />
       </header>
 
-      <PetStage ref={stage} className={s.authStage} species="capybara" mood={HAPPY} shiftUp={-0.07}>
-        <div className={h.top}>
+      <PetStage ref={stage} className={s.authStage} species="capybara" mood={HAPPY} zoom={1.25} shiftUp={-0.1}>
+        <span className={s.authShore} aria-hidden />
+        <div className={cx(h.top, s.authSay)}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={bubble}
