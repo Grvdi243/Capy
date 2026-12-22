@@ -82,15 +82,6 @@
 .divider::before, .divider::after { content: ''; flex: 1; border-top: 2px dashed #1c2a2255; }
 .codeInput { text-transform: uppercase; text-align: center; letter-spacing: 8px; font-weight: 800; font-size: 1.3rem; }
 
-/* ---------- Choix de l'animal ---------- */
-.animals { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
-.versions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.whichTitle { margin: 0; text-align: center; font-size: 1.35rem; }
-.animalCard { flex-direction: column; gap: 2px; padding: 6px 6px 10px; font-size: 1.05rem; }
-.animalCard img { width: auto; max-width: 100%; height: min(17dvh, 150px); object-fit: contain; }
-.versions .animalCard img { height: min(24dvh, 190px); }
-.animalCard small { font-weight: 500; font-size: .85rem; opacity: .8; }
-
 /* ---------- Attente (points animés de la vue Inviter) ---------- */
 .dots { display: inline-flex; gap: 4px; }
 .dots span { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: hop 1.2s ease-in-out infinite; }

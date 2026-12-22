@@ -97,7 +97,7 @@ function CareActions({ onEat, onArrange, food }: { onEat: () => void; onArrange:
         <span className={s.actionIcon}><Sofa size={24} strokeWidth={2.5} aria-hidden /></span>
         <span className={s.actionLabel}>{t.arrange}</span>
       </button>
-      <button className={s.action} onClick={() => setView({ kind: 'shop' })}>
+      <button className={s.action} onClick={() => setView({ kind: 'shop', from: 'pet' })}>
         <span className={s.actionIcon}><Store size={24} strokeWidth={2.5} aria-hidden /></span>
         <span className={s.actionLabel}>{t.shop}</span>
       </button>
@@ -164,14 +164,14 @@ function MyPetStage({ big }: { big?: boolean }) {
     api.setSalon(id).then(route, fail).finally(() => setSalonPick(now => (now === id ? null : now)))
   }
   const onArrange = () => {
-    if (decorList.length === 0 && !canPaint) { toast(t.noDecor); setView({ kind: 'shop' }); return }
+    if (decorList.length === 0 && !canPaint) { toast(t.noDecor); setView({ kind: 'shop', from: 'pet' }); return }
     setEditing(true)
   }
 
   // Nourrir : une portion de croquettes (achetée), s'il a faim
   const onEat = useCallback(() => {
     if (eating.current) return
-    if (food === 0) { toast(t.noFood); setView({ kind: 'shop' }); return }
+    if (food === 0) { toast(t.noFood); setView({ kind: 'shop', from: 'pet' }); return }
     if (p.hunger >= FULL_BELLY) { toast(t.notHungry); return }
     eating.current = true
     api.eat()

@@ -4,7 +4,7 @@ import { CapyLogo } from './Logo'
 import { LeaveSheet } from './LeaveSheet'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, MessageCircleHeart, MessageCircleOff, UserMinus, Volume2, VolumeX, X } from 'lucide-react'
+import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, MessageCircleHeart, MessageCircleOff, Store, UserMinus, Volume2, VolumeX, X } from 'lucide-react'
 import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
 import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
@@ -14,15 +14,16 @@ import s from './ui.module.css'
 
 export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
 
-// Un écran : entre par la droite, sort vers la gauche (navigation vers l'avant)
+// Un écran : en avançant, il entre par la droite et sort par la gauche ; en revenant, l'inverse (navDir)
+const slide = {
+  enter: (dir: number) => ({ opacity: 0, x: 28 * dir }),
+  center: { opacity: 1, x: 0, transition: { duration: .3, ease: [.2, .8, .2, 1] as const } },
+  exit: (dir: number) => ({ opacity: 0, x: -28 * dir, transition: { duration: .18, ease: 'easeIn' as const } }),
+}
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
+  const { navDir } = useApp()
   return (
-    <motion.main
-      className={cx(s.screen, className)}
-      initial={{ opacity: 0, x: 28 }}
-      animate={{ opacity: 1, x: 0, transition: { duration: .3, ease: [.2, .8, .2, 1] } }}
-      exit={{ opacity: 0, x: -28, transition: { duration: .18, ease: 'easeIn' } }}
-    >
+    <motion.main className={cx(s.screen, className)} custom={navDir} variants={slide} initial="enter" animate="center" exit="exit">
       {children}
     </motion.main>
   )
@@ -53,20 +54,25 @@ export function CoinIcon({ size = 14 }: { size?: number }) {
   )
 }
 
-export function Coins({ coins, label }: { coins: number; label: string }) {
+// onOpen : toucher ses pièces ouvre la boutique
+export function Coins({ coins, label, openLabel, onOpen }: { coins: number; label: string; openLabel?: string; onOpen?: () => void }) {
+  const inside = <><span className={s.coinDot}><CoinIcon /></span>{coins}</>
+  if (!onOpen) return <span className={s.coins} aria-label={`${coins} ${label}`}>{inside}</span>
   return (
-    <span className={s.coins} aria-label={`${coins} ${label}`}>
-      <span className={s.coinDot}><CoinIcon /></span>
-      {coins}
-    </span>
+    <button className={cx(s.coins, s.coinsBtn)} aria-label={`${coins} ${label}. ${openLabel}`} onClick={() => { playSfx('tap'); onOpen() }}>
+      {inside}<Store size={18} strokeWidth={2.5} aria-hidden />
+    </button>
   )
 }
 
 // Une fois connecté, le menu (en haut à gauche) remplace le choix de langue de la barre
-export function TopBar({ coins }: { coins?: number }) {
-  const { t, state, screen } = useApp()
+// title : le titre de l'écran sur la ligne du menu (gagne une ligne)
+export function TopBar({ coins, title }: { coins?: number; title?: string }) {
+  const { t, state, screen, view, setView } = useApp()
   const [open, setOpen] = useState(false)
   const [leaving, setLeaving] = useState(false) // fiche « Se délier »
+  const from = view?.kind === 'games' || view?.kind === 'spy' || view?.kind === 'pet' ? view.kind : undefined
+  const openShop = () => setView({ kind: 'shop', from })
   const withMenu = Boolean(state) && screen !== 'auth' // juste après la déconnexion, l'état n'est pas encore vidé
   return (
     <header className={s.topbar}>
@@ -75,8 +81,9 @@ export function TopBar({ coins }: { coins?: number }) {
           <Menu size={22} strokeWidth={2.75} />
         </IconButton>
       )}
+      {title && <h1 className={s.topbarTitle}>{title}</h1>}
       <div className={s.topbarEnd}>
-        {coins !== undefined && <Coins coins={coins} label={t.coins} />}
+        {coins !== undefined && <Coins coins={coins} label={t.coins} openLabel={t.shop} onOpen={view?.kind === 'shop' ? undefined : openShop} />}
         {!withMenu && <LangSwitch />}
       </div>
       {withMenu && <SideMenu open={open} onClose={() => setOpen(false)} onLeave={() => setLeaving(true)} />}

@@ -1,0 +1,5 @@
+.pagne { position: absolute; left: 50%; top: 56%; width: max(150%, 640px); aspect-ratio: 1; translate: -50% -50%; }
+.pagne g { transform-origin: 0 0; animation: tourne 90s linear infinite; }
+.pagne g:nth-child(even) { animation-duration: 130s; animation-direction: reverse; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pagne g { animation: none; } }

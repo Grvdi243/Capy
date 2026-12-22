@@ -72,7 +72,7 @@ function BuyButton({ item, name, short }: { item: ShopItem; name: string; short?
 type Tab = 'food' | 'toy' | 'decor'
 
 export function ShopScreen() {
-  const { t, lang, state, setView } = useApp()
+  const { t, lang, state, view, setView } = useApp()
   const [tab, setTab] = useState<Tab>('food')
   const st = state!
   const items = (st.shop ?? []).filter(i => i.kind === tab)
@@ -85,7 +85,7 @@ export function ShopScreen() {
   return (
     <Screen>
       <TopBar coins={st.me!.coins} />
-      <PageHead title={t.shop} onBack={() => setView({ kind: 'pet' })} />
+      <PageHead title={t.shop} onBack={() => setView(view?.kind === 'shop' && view.from ? { kind: view.from } : null)} />
       <div className={s.tabs} role="tablist">
         {tabs.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={cx(s.tab, tab === k && s.tabOn)} onClick={() => setTab(k)}>

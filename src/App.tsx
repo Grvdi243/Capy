@@ -6,7 +6,8 @@ import { Brand, Toast } from './components/ui'
 import { motion } from 'motion/react'
 import { Splash } from './components/Splash'
 import { AuthScreen } from './screens/Auth'
-import { ChooseScreen, InviteScreen, ProfileScreen } from './screens/Setup'
+import { InviteScreen, ProfileScreen } from './screens/Setup'
+import { ChooseScreen } from './screens/Choose'
 import { HomeScreen, PetScreen, SpyScreen } from './screens/Home'
 import { GamesScreen } from './screens/Games'
 import { ShopScreen } from './screens/Shop'
@@ -14,14 +15,14 @@ import { EndScreen, LessonScreen, QuizScreen } from './screens/Lesson'
 import { DuelScreen } from './screens/Duel'
 
 function Screens() {
-  const { screen, view, toastMsg, state } = useApp()
+  const { screen, view, navDir, toastMsg, state } = useApp()
   const [entered, setEntered] = useState(false) // l'ouverture est finie : les écrans peuvent se monter
   const enter = useCallback(() => setEntered(true), [])
   const home = entered && screen === 'home'
   const linked = Boolean(state?.partner_pet)
   return (
     <>
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" custom={navDir}>
         {entered && screen === 'loading' && (
           <motion.div key="loading" className="loading" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: .3 } }} exit={{ opacity: 0 }}>
             <Brand />

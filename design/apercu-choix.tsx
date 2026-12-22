@@ -1,4 +1,4 @@
-// ESSAI jetable : la vitrine (src/screens/Choose.tsx) sans compte. Rien n'est envoyé : adopter et nommer sont simulés.
+// La vitrine du choix (src/screens/Choose.tsx) sans compte. Rien n'est envoyé : adopter et nommer sont simulés.
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/young-serif/400.css'
@@ -22,6 +22,6 @@ function Page() {
       <Spacer />
     </Screen>
   )
-  return <Choose key={round} onAdopt={async () => {}} onName={async n => setEnd(n ?? '')} />
+  return <Choose key={round} onAdopt={async () => true} onDone={async n => setEnd(n ?? '')} />
 }
 createRoot(document.getElementById('root')!).render(<AppProvider><Page /></AppProvider>)

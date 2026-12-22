@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { COMPAGNONS, FAMILLES, animalDe, lookDe, mangeFruits } from "../js/compagnons.js";
+import { COMPAGNONS, COULEURS, FAMILLES, animalDe, lookDe, mangeFruits } from "../js/compagnons.js";
 import { allure, pas } from "../js/squelette.js";
 import { SOUNDS } from "../js/sfx.js";
 import { messageFor } from "../supabase/functions/notify/messages.js";
@@ -12,6 +12,11 @@ test("cinq animaux, chacun en deux versions : une femelle, un mâle", () => {
     assert.deepEqual(f.looks.map(l => COMPAGNONS[l].sexe), ["f", "m"]);
     for (const l of f.looks) { assert.ok(COMPAGNONS[l].fr && COMPAGNONS[l].es && COMPAGNONS[l].tall > 0); assert.equal(COMPAGNONS[l].teinte.length, 3, l); }
   }
+});
+
+test("chaque animal a son pagne : quatre couleurs", () => {
+  assert.deepEqual(Object.keys(COULEURS), Object.keys(FAMILLES));
+  for (const c of Object.values(COULEURS)) for (const k of ["fond", "clair", "sombre", "trait"]) assert.match(c[k], /^#[0-9a-f]{6}$/);
 });
 
 test("la base (028) accepte exactement les mêmes apparences, dans le même lieu", () => {

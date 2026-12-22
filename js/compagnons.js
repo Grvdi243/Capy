@@ -14,6 +14,15 @@ export const FAMILLES = {
   canard: { fr: "Canard", es: "Pato", lieu: "capybara", corps: "oiseau", looks: ["cygne", "caneton"], tall: 1.55 },
 };
 
+// Le pagne derrière chacun (choix du compagnon, duels) ; trait : contour du grand nom
+export const COULEURS = {
+  chat:   { fond: "#d9573f", clair: "#e97a5f", sombre: "#b53d29", trait: "#7d2517" },
+  renard: { fond: "#2f7f69", clair: "#4b9c83", sombre: "#1f5f4d", trait: "#123a2b" },
+  alpaga: { fond: "#d46a8c", clair: "#e58ea9", sombre: "#b24a6d", trait: "#74203f" },
+  lemur:  { fond: "#eeb03a", clair: "#f8cb70", sombre: "#d3911c", trait: "#7a4a08" },
+  canard: { fond: "#3f8fb5", clair: "#66acce", sombre: "#2b6f92", trait: "#163f56" },
+};
+
 const NOMS = {
   "chat-blanc": ["Angora blanc", "Angora blanco"], "chat-gris": ["Chat gris", "Gato gris"],
   "renard-vanille": ["Renard vanille", "Zorro vainilla"], "renard-roux": ["Renard roux", "Zorro rojo"],

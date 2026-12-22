@@ -20,7 +20,12 @@
 .topbar .iconBtn { width: 44px; height: 44px; }
 .topbarEnd { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
-/* Pièces : un jeton moutarde */
+.topbarTitle { flex: 1; min-width: 0; font-size: 1.45rem; line-height: 1.1; color: var(--forest); }
+
+/* Pièces : un jeton moutarde ; se touchent pour ouvrir la boutique */
+.coinsBtn { height: 44px; padding-right: 10px; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out); }
+.coinsBtn svg:last-child { margin-left: 3px; color: var(--ink-soft); }
+.coinsBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .coins {
   display: inline-flex; align-items: center; gap: 6px;
   height: 40px; padding: 0 12px 0 6px; border-radius: 99px;

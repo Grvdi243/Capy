@@ -1,7 +1,4 @@
 /* La vitrine : un compagnon vivant sur son podium, devant un pagne à ses couleurs */
-.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.title { font-size: 1.75rem; line-height: 1.15; color: var(--forest); }
-
 .stage {
   position: relative; flex: 1 1 0; min-height: 250px; overflow: hidden; isolation: isolate;
   border: var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow-lg);
@@ -10,10 +7,6 @@
 }
 .stage:active { cursor: grabbing; }
 .back { position: absolute; inset: 0; background: var(--fond); }
-.pagne { position: absolute; left: 50%; top: 56%; width: max(150%, 640px); aspect-ratio: 1; translate: -50% -50%; }
-.pagne g { transform-origin: 0 0; animation: tourne 90s linear infinite; }
-.pagne g:nth-child(even) { animation-duration: 130s; animation-direction: reverse; }
-@keyframes tourne { to { transform: rotate(360deg); } }
 /* Le grand nom, derrière l'animal */
 .word {
   position: absolute; inset: 14px 0 auto; text-align: center; white-space: nowrap;
@@ -65,7 +58,6 @@
 .once { text-align: center; color: var(--ink-soft); font-weight: 600; font-size: .9rem; margin-top: -6px; }
 
 @media (max-height: 720px) {
-  .title { font-size: 1.45rem; }
   .word { font-size: clamp(3rem, 20vw, 4.6rem); }
   .screen { gap: 9px; }
   .thumb { aspect-ratio: 1.45; }
@@ -81,8 +73,7 @@
     grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); grid-template-rows: 1fr repeat(4, auto) 1fr;
   }
   .screen > * { grid-column: 2; }
-  .screen > .head { align-self: end; }
+  .screen > header { align-self: end; }
   .screen > .stage { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
   .word { font-size: clamp(3.4rem, 11vw, 9rem); }
 }
-@media (prefers-reduced-motion: reduce) { .pagne g { animation: none; } }

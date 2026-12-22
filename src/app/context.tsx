@@ -11,6 +11,7 @@ import type { Duel, GameState, LessonProgress } from '../lib/types'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
+import { directionOf } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
 export type View =
@@ -22,7 +23,7 @@ export type View =
   | { kind: 'games' }
   | { kind: 'spy' }
   | { kind: 'pet' }
-  | { kind: 'shop' }
+  | { kind: 'shop'; from?: 'pet' | 'games' | 'spy' }   // d'où l'on vient (rien : l'accueil), pour y revenir
   | { kind: 'invite' }   // liaison : créer ou saisir un code
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
@@ -32,6 +33,7 @@ interface AppValue {
   screen: ScreenName
   view: View | null
   setView: (v: View | null | ((current: View | null) => View | null)) => void
+  navDir: 1 | -1 // sens du glissement entre écrans (js/nav.js)
   lang: Lang
   t: Texts
   setLang: (l: Lang) => void
@@ -78,6 +80,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Arrivé par le lien « mot de passe oublié » : choisir un nouveau mot de passe avant tout
   const [recovering, setRecovering] = useState(RECOVERY_LINK || Boolean(RESET_TOKEN))
   const [view, setViewState] = useState<View | null>(null)
+  const [navDir, setNavDir] = useState<1 | -1>(1)
   const [lang, setLangState] = useState<Lang>(initialLang)
   const [passed, setPassed] = useState<Set<string>>(new Set())
   const [toastMsg, setToastMsg] = useState<string | null>(null)
@@ -94,6 +97,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Une vue, ou une fonction de la vue actuelle (pour compléter une vue sans écraser celle où l'on est passé entre-temps)
   const setView = useCallback((v: View | null | ((current: View | null) => View | null)) => {
     const next = typeof v === 'function' ? v(viewRef.current) : v
+    if (next?.kind !== viewRef.current?.kind) setNavDir(directionOf(viewRef.current, next))
     viewRef.current = next; setViewState(next)
   }, [])
 
@@ -160,6 +164,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [setProgress, fail])
 
   const afterLogin = useCallback(async () => {
+    setNavDir(1)
     setLoggedIn(true)
     await loadProgress() // sinon la leçon en cours repartirait de la 1re après connexion
     await refresh()
@@ -207,6 +212,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { loggedInRef.current = loggedIn }, [loggedIn])
   const endSession = useCallback(() => {
     setView(null)
+    setNavDir(-1)
     setLoggedIn(false)
     window.setTimeout(() => { if (!loggedInRef.current) { setState(null); setPassed(new Set()) } }, 800)
   }, [setView])
@@ -289,9 +295,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
+    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, fail, partnerOnline, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
+  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, fail, partnerOnline, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
