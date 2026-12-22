@@ -93,6 +93,9 @@ export function shopStatus(item, { coins, lessonsPassed, qty }) {
   return "buyable";
 }
 
+// Un objet à soi se met ou se range ; la nourriture et les soins se consomment, donc se rachètent (comme use_item, 033)
+export const seRange = kind => kind !== "food" && kind !== "care";
+
 // Les jouets possédés (noms de modèles, dans l'ordre d'achat), pour la scène 3D
 export function ownedToys(itemIds, species) {
   return itemIds

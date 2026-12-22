@@ -1,4 +1,5 @@
 // Boutique : correspondance catalogue SQL ↔ JS, statut d'un objet, jouets possédés
+import * as catalog from "../js/catalog.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -119,4 +120,9 @@ test("le bord du tapis ou du bassin reste devant le mur ou la rive, même après
 
 test("déco possédée : celle de mon espèce", () => {
   assert.deepEqual(ownedDecor(["croquettes", "chat-panier-pagne", "chien-niche-bois", "chat-tunnel"], "chat"), ["chat-panier-pagne"]);
+});
+
+test("la nourriture et les soins se rachètent : jamais « Ranger » à la place d'« Acheter »", () => {
+  assert.deepEqual(["food", "care"].map(catalog.seRange), [false, false]);
+  assert.deepEqual(["toy", "decor", "wear", "jewel"].map(catalog.seRange), [true, true, true, true]);
 });
