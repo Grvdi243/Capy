@@ -89,6 +89,7 @@ test("farce : 7 phrases courtes (cadre de la notification), jamais « bazar », 
     assert.equal(n, 7);
     for (let i = 0; i < n; i++) {
       const m = messageFor("prank", lang, { pet: "Mango", partner: "Christina" }, () => i / n);
+      assert.match(m.body, /Christina/, `le farceur est nommé : ${m.body}`);
       assert.ok(m.body.length <= 60, `${m.body.length} caractères : ${m.body}`);
       assert.doesNotMatch(m.title + m.body, /bazar|[{}]/i);
       assert.equal(m.tag, "prank"); // un cadeau reçu ensuite ne l'efface pas

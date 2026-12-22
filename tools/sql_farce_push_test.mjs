@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
+import { messageFor } from "../supabase/functions/notify/messages.js";
 
 const ROOT = fileURLToPath(new URL("../supabase/", import.meta.url));
 const db = new PGlite();
@@ -111,6 +112,17 @@ test("une notification par farce, avec le nom de l'animal et de l'autre", async 
   await db.exec("update public.pranks set resolved_at = now(), resolution = 'quiz', seen_to = true");
   await prank(); // une autre farce, le même jour
   assert.equal((await claimPrank(at(12, 30))).kind, "prank");
+});
+
+test("le prénom est celui du compte qui a lancé la farce (Tommy), quel qu'il soit", async () => {
+  await db.exec(`update public.profiles set name = 'Tommy' where user_id = '${B}'`);
+  try {
+    await as(B, "select public.prank_mess(1)");
+    await db.exec("update public.profiles set active_at = null");
+    const n = await claimPrank(at(12));
+    assert.equal(n.partner, "Tommy");
+    for (let i = 0; i < 7; i++) assert.match(messageFor("prank", "fr", n, () => i / 7).body, /Tommy/);
+  } finally { await db.exec(`update public.profiles set name = 'Christina' where user_id = '${B}'`); }
 });
 
 test("3 notifications déjà reçues, la dernière il y a 5 min : la farce part quand même", async () => {

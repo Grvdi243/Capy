@@ -55,14 +55,14 @@ export const TEXTS = {
   },
   // Farce : ironique, une ou deux lignes (60 caractères au plus, sinon le cadre de la notification est trop plein)
   prank: {
-    fr: { title: "{pet}", body: ["Tout va bien. Ne regarde surtout pas derrière moi.",
+    fr: { title: "{pet}", body: ["Tout va bien. {partner} n'a rien fait. Rien du tout.",
                                  "{partner} a refait la déco. Personne n'avait demandé.",
                                  "{partner} a de l'imagination. Hélas, c'est chez moi.",
                                  "Cette fois, ce n'est pas moi. J'ai un nom : {partner}.",
                                  "{partner} a payé pour me faire ça. Touchant, non ?",
                                  "{partner} pense à toi. Tu vas adorer. Enfin, non.",
                                  "On cherche quelqu'un de mature. Pas {partner}, donc."] },
-    es: { title: "{pet}", body: ["Todo está bien. No mires detrás de mí, por favor.",
+    es: { title: "{pet}", body: ["Todo está bien. {partner} no hizo nada. Nada de nada.",
                                  "{partner} cambió la decoración. Nadie lo pidió.",
                                  "{partner} tiene imaginación. Lástima que sea en mi casa.",
                                  "Esta vez no fui yo. Tengo un nombre: {partner}.",
