@@ -54,6 +54,6 @@ export function createFoodPile(withFruits) {
 }
 
 export function disposeFood(g) {
-  g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+  g.traverse(o => { if (o.userData.shared) return; o.geometry?.dispose(); o.material?.dispose(); }); // un plat (js/plats.js) est un clone partagé
   g.removeFromParent();
 }

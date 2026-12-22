@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Les 25 plats (js/plats.js) : la vitrine, puis chaque animal qui mange chez lui. Vrai moteur (js/animals.js), sans compte.
+     npm run dev → /Capy/design/apercu-plats.html ; ?c=cygne : le compagnon ; ?plat=canard-laitue : servi tout de suite ; ?nuit=1 ; console : scene -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Les plats</title>
+  <style>
+    :root { --encre: #1c2a22; --papier: #f4ecdc; --carte: #fffaf0; --foret: #21573f; --tomate: #d9472f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; background: var(--papier); color: var(--encre); font: 16px/1.4 "Segoe UI", sans-serif; }
+    main { max-width: 760px; margin: auto; padding: 16px 14px 24px; }
+    h1 { font: 700 28px/1.1 Georgia, serif; margin: 0 0 12px; }
+    button { font: inherit; color: inherit; cursor: pointer; background: var(--carte); border: 2px solid var(--encre); border-radius: 18px; box-shadow: 3px 3px 0 var(--encre); }
+    button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--encre); }
+    button:focus-visible { outline: 3px solid var(--tomate); outline-offset: 2px; }
+    button[aria-pressed=true] { background: var(--foret); color: var(--carte); }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    nav button { padding: 7px 14px; font-weight: 600; font-size: 15px; }
+    #cadre { height: min(56dvh, 560px); overflow: hidden; border: 2px solid; border-radius: 26px; box-shadow: 3px 3px 0 var(--encre); touch-action: none; }
+    #cadre canvas { display: block; width: 100% !important; height: 100% !important; }
+    #plats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; }
+    #plats button { padding: 6px 4px 10px; font-weight: 700; font-size: 14px; line-height: 1.15; }
+    #plats img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; margin-bottom: 4px; }
+    @media (max-width: 560px) { #plats { grid-template-columns: repeat(3, 1fr); } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>À table !</h1>
+    <nav id="animaux" aria-label="Animal"></nav>
+    <div id="cadre"></div>
+    <div id="plats"></div>
+  </main>
+  <script type="module">
+    import { createAnimal } from '../js/animals.js'
+    import { initSfx } from '../js/sfx.js'
+    import { COMPAGNONS, FAMILLES } from '../js/compagnons.js'
+    import { PLATS, platImage, platsDe } from '../js/plats.js'
+    const $ = s => document.querySelector(s), q = new URLSearchParams(location.search)
+    let scene = null
+    initSfx()
+    function vivre(look) {
+      const c = COMPAGNONS[look]
+      scene?.dispose(); $('#cadre').replaceChildren()
+      scene = window.scene = createAnimal($('#cadre'), { species: c.species, look, zoom: 1.35, onStroke: () => {}, nightAt: () => q.get('nuit') === '1' })
+      scene.setMood({ hunger: 60, love: 90 })
+      $('#animaux').replaceChildren(...Object.values(FAMILLES).map(f => {
+        const b = document.createElement('button'), ici = f.looks.includes(look)
+        b.textContent = f.fr; b.setAttribute('aria-pressed', ici)
+        b.onclick = () => vivre(ici ? f.looks.find(l => l !== look) : f.looks[0]) // retouché : son double
+        return b
+      }))
+      $('#plats').replaceChildren(...platsDe(c.famille).map(id => {
+        const b = document.createElement('button'), i = new Image()
+        i.src = import.meta.env.BASE_URL + platImage(id); i.alt = ''
+        b.append(i, PLATS[id].fr); b.onclick = () => scene.eat(id); return b
+      }))
+    }
+    const plat = PLATS[q.get('plat')] && q.get('plat')
+    vivre(COMPAGNONS[q.get('c')] ? q.get('c') : plat ? FAMILLES[PLATS[plat].animal].looks[0] : 'chat-blanc')
+    if (plat) setTimeout(() => scene.eat(plat), 3500)
+  </script>
+</body>
+</html>

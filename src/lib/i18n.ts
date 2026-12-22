@@ -5,7 +5,7 @@
 //  Les icônes sont dans l'interface (SVG) : pas d'emoji-icône dans les libellés.
 // ============================================================
 import { PASS_SCORE } from '../../js/course.js'
-import { COINS_PER_WORD, FOOD_GAIN, MESS_HOURS } from './supabase'
+import { COINS_PER_WORD, MESS_HOURS } from './supabase'
 import type { Animal } from './types'
 
 export type Lang = 'fr' | 'es'
@@ -266,7 +266,8 @@ const fr = {
   cureGift: (coins: number) => `Une surprise : +${coins} pièces`,
   sickNoPrank: (name: string) => `${name} : pas de bazar tant qu'il est malade`,
   lessonsPassed: (n: number) => `${n} leçon${n > 1 ? 's' : ''} réussie${n > 1 ? 's' : ''}`,
-  foodGain: `+${FOOD_GAIN} ventre la portion`,
+  foodGain: (n: number) => `+${n} ventre`,
+  feedAsk: (pet: string) => `Que veux-tu donner à ${pet} ?`,
   stock: (q: number, m: number) => `${q} / ${m} en réserve`,
   buy: 'Acheter', owned: 'À toi', full: 'Réserve pleine', rare: 'Rare',
   unlockAfter: (n: number) => `Réussis ${n} leçon${n > 1 ? 's' : ''}`,
@@ -523,7 +524,8 @@ const es: Texts = {
   cureGift: coins => `Una sorpresa: +${coins} monedas`,
   sickNoPrank: name => `${name}: nada de travesuras mientras esté enfermo`,
   lessonsPassed: n => `${n} ${n === 1 ? 'lección aprobada' : 'lecciones aprobadas'}`,
-  foodGain: `+${FOOD_GAIN} barriga por porción`,
+  foodGain: n => `+${n} barriga`,
+  feedAsk: pet => `¿Qué le quieres dar a ${pet}?`,
   stock: (q, m) => `${q} / ${m} guardadas`,
   buy: 'Comprar', owned: 'Es tuyo', full: 'Despensa llena', rare: 'Raro',
   unlockAfter: n => `Aprueba ${n} ${n > 1 ? 'lecciones' : 'lección'}`,

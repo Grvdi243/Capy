@@ -1,7 +1,8 @@
 // Petites règles d'affichage, alignées avec le SQL
-import type { Animal, Duel, Pet, Species } from './types'
+import type { Animal, Duel, GameState, Pet, Species } from './types'
 import type { Lang, Texts } from './i18n'
-import { itemName } from '../../js/catalog.js'
+import { FOOD, itemName } from '../../js/catalog.js'
+import { platsDe } from '../../js/plats.js'
 import { animalDe, mangeFruits } from '../../js/compagnons.js'
 
 export type StatusKey = 'sick' | 'starving' | 'hungry' | 'lonely' | 'happy' | 'ok'
@@ -18,6 +19,10 @@ export function statusKey(p: Pet): StatusKey {
 // L'animal qu'on voit (« renard »), et ce qu'il mange dans la boutique (croquettes ou fruits)
 export const animalOf = (p: Pet) => animalDe(p) as Animal
 export const eatsAs = (p: Pet): Species => (mangeFruits(p.species, p.look) ? 'capybara' : p.species === 'capybara' ? 'chien' : p.species)
+
+// Ce qu'il y a à lui donner : ses plats, et les portions ordinaires (offertes, gagnées, ou d'avant les plats)
+export const reserveOf = (st: GameState) => [FOOD, ...platsDe(animalOf(st.my_pet!))]
+  .map(id => ({ id, qty: st.inventory?.find(i => i.id === id)?.qty ?? 0 })).filter(f => f.qty > 0)
 
 export const levelOf = (xp: number) => 1 + Math.floor(xp / 20)
 export const growthOf = (xp: number) => 0.8 + Math.min(0.45, xp / 500)

@@ -40,6 +40,8 @@
 // ============================================================
 import * as THREE from "three";
 import { FETCH, TOYS, animalPath, decoPath, toyPath, placeModel, cloneModel, groundAt, disposeScene } from "./models3d.js";
+import { PLATS, platPath } from "./plats.js";
+import { reflets } from "./matieres.js";
 import { CATALOG, DECOR_AREA, decorPosition } from "./catalog.js";
 import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.js";
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
@@ -706,25 +708,32 @@ function construire(container, { species = "capybara", look = null, salon = null
   }
   function removePile() { if (pile) { disposeFood(pile.obj); pile = null; } }
   // À la gamelle s'il en a une ; sinon la portion tombe par terre juste devant lui
+  // Un plat choisi (js/plats.js) est toujours posé devant lui, même s'il a une gamelle
   function serveMeal(t) {
+    const plat = served; served = null;
     if (inside) { act = getOut(t, { kind: "idle", until: t, serve: true }); if (inside) return; }
     const bowl = decor.find(d => d.use === "bowl" && !d.tipped); // renversée : par terre
-    const to = bowl && frontOf(bowl);
+    const to = !plat && bowl && frontOf(bowl);
     if (to) { act = { kind: "walk", to, then: null, bowl, hurry: true }; emotes.show("bang", 1, t); return; }
     removePile();
     const dx = camera.position.x - pet.position.x, dz = camera.position.z - pet.position.z;
-    const d = Math.hypot(dx, dz) || 1, reach = 1.05 * shownGrowth;
+    const d = Math.hypot(dx, dz) || 1, reach = 1.05 * shownGrowth + (plat ? 0.25 : 0);
     // Vers nous, ou un peu de côté si un meuble est là
     const around = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI].map(a => {
       const c = Math.cos(a) / d, n = Math.sin(a) / d;
       return { x: pet.position.x + (dx * c + dz * n) * reach, z: Math.min(WALK_FRONT + 0.4, pet.position.z + (dz * c - dx * n) * reach) };
     });
     const p = around.find(q => gapAt(q.x, q.z) > 0.4) ?? around[0];
-    const obj = createFoodPile(mangeFruits(shownSpecies, look));
-    obj.scale.setScalar(PILE_SCALE);
+    const obj = plat ?? createFoodPile(mangeFruits(shownSpecies, look));
+    const scale = plat ? 1 : PILE_SCALE;
+    obj.scale.setScalar(scale);
+    if (plat) {
+      obj.rotation.y = Math.atan2(dx, dz); // sa face vers nous
+      obj.traverse(o => { if (o.isMesh && !o.material.envMap) { o.material.envMap = reflets(shownSpecies, false); o.material.envMapIntensity = 0.75; o.material.needsUpdate = true; } }); // la faïence et le métal reflètent le lieu
+    }
     obj.position.set(p.x, floorY + 1.4, p.z);
     world.add(casts(obj));
-    pile = { obj, t0: t, y0: floorY + 1.4 };
+    pile = { obj, scale, t0: t, y0: floorY + 1.4 };
     act = { kind: "eat", face: p, pile: true, start: t + 0.7, until: t + 4.5, emoted: true };
     mealSound(0.25);
     emotes.show("bang", 0.8, t);
@@ -786,6 +795,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   let pile = null;        // portion posée par terre : { obj, t0, y0 }
   let away = false;       // en promenade, même si on le voit encore
   let reported = { away: false, canCall: false };
+  let served = null;          // le plat choisi, chargé, prêt à être posé
   let hungryOnReturn = false; // on l'a nourri pendant son absence : il mange en arrivant
   let energy = 0.7;       // 0 épuisé → 1 plein d'énergie : remonte en dormant, baisse en jouant (js/behavior.js)
   // Instantané du cadre précédent, lu tout de suite (en dev, React monte, démonte et remonte :
@@ -2014,7 +2024,7 @@ function construire(container, { species = "capybara", look = null, salon = null
         }
         if (pile && act.pile) {
           const k = Math.min(1, Math.max(0, (t - act.start) / (act.until - act.start)));
-          pile.obj.scale.setScalar(PILE_SCALE * Math.max(0.05, 1 - k * 0.95)); // la portion diminue bouchée après bouchée
+          pile.obj.scale.setScalar(pile.scale * Math.max(0.05, 1 - k * 0.95)); // la portion diminue bouchée après bouchée
         }
       } else if (act.kind === "shiver") { // sous la pluie : tassé, tête basse, il grelotte
         sitTarget = 0.7;
@@ -2564,7 +2574,10 @@ function construire(container, { species = "capybara", look = null, salon = null
     },
     rotateSelected() { rotateSelected(); },
     // On vient de lui donner à manger : il se tourne vers nous, mange (gamelle), puis saute de joie
-    eat() {
+    /** @param {string} [plat]  un plat de js/plats.js ; sans lui, la portion ordinaire */
+    async eat(plat) {
+      served = null;
+      if (PLATS[plat]) served = await placeModel(platPath(plat), { width: PLATS[plat].width }).catch(() => null);
       if (!pet) return;
       const t = clock.getElapsedTime();
       if (away || act.trip) { hungryOnReturn = true; comeBack(t, true); return; } // il revient manger

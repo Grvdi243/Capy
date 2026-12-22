@@ -5,6 +5,8 @@
 //  tests/shop.test.mjs vérifie que les deux listes correspondent, et que chaque jouet
 //  a son modèle (public/models/jouets/<id>.glb) et son image (public/shop/<id>.webp).
 // ============================================================
+import { PLATS, platImage } from "./plats.js";
+
 export const FOOD = "croquettes";
 export const CURE_KIT = "trousse"; // la trousse de soins (kind "care", même id côté serveur)
 
@@ -17,7 +19,7 @@ const toy = (species, name, fr, es) => [`${species}-${name}`, { kind: "toy", spe
 const decor = (species, name, fr, es, size, spot, use = null) =>
   [`${species}-${name}`, { kind: "decor", species, fr, es, size, spot, use }];
 
-export const CATALOG = Object.fromEntries([
+export const CATALOG = { ...PLATS, ...Object.fromEntries([
   [FOOD, { kind: "food", species: null, fr: "Croquettes", es: "Croquetas" }],
   [CURE_KIT, { kind: "care", species: null, fr: "Trousse de soins", es: "Botiquín" }],
   toy("capybara", "balle", "Balle", "Pelota"),
@@ -66,7 +68,7 @@ export const CATALOG = Object.fromEntries([
   decor("capybara", "bouee", "Bouée rayée", "Salvavidas de rayas", { width: 0.72 }, [-3.2, 3.3, -0.1]),
   decor("capybara", "nenuphars", "Nénuphars", "Nenúfares", { width: 1.35 }, [4.24, 2.1, 0], "floor"),
   decor("capybara", "ponton", "Ponton en bois", "Muelle de madera", { width: 1.95 }, [-4.5, 2, 0], "bed"),
-]);
+]) };
 
 // La nourriture dépend de l'animal : le capybara ne mange pas de croquettes (même article côté serveur)
 const FOOD_NAMES = { capybara: { fr: "Fruits et légumes", es: "Frutas y verduras" } };
@@ -74,7 +76,7 @@ export const itemName = (id, species, lang) =>
   (id === FOOD && FOOD_NAMES[species]?.[lang]) || CATALOG[id]?.[lang] || id;
 
 // Vignettes de public/shop/ produites par tools/shop_images.mjs ou tools/objets_blender.py.
-export const itemImage = id => (CATALOG[id] && CATALOG[id].kind !== "food" ? `shop/${id}.webp` : null);
+export const itemImage = id => (PLATS[id] ? platImage(id) : (CATALOG[id] && CATALOG[id].kind !== "food" ? `shop/${id}.webp` : null));
 
 /**
  * Ce qu'on peut faire d'un objet de la boutique.

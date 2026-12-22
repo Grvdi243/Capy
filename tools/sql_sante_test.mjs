@@ -55,6 +55,7 @@ before(async () => {
   await db.exec(m);
   await db.exec(m); // relançable
   for (let i = 0; i < 2; i++) await db.exec(readFileSync(ROOT + "migrations/031_sante_et_compagnons.sql", "utf8")); // la base en ligne : 024 puis les compagnons et les farces, réunis par 031
+  await db.exec(readFileSync(ROOT + "migrations/035_plats.sql", "utf8")); // 024 vient de recréer l'ancien eat() : 035 le remplace, comme en ligne
   await as(A, "select public.register('Glady', 'espagnol')");
   await as(A, "select public.choose_pet('chat')");
   await as(B, "select public.register('Christina', 'lingala')");

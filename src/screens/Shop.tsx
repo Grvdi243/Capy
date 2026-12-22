@@ -4,11 +4,13 @@ import { useState } from 'react'
 import { Check, Lock, Sparkles } from 'lucide-react'
 import { useApp, type ShopTab } from '../app/context'
 import { api } from '../lib/supabase'
-import { eatsAs } from '../lib/game'
+import { animalOf, eatsAs } from '../lib/game'
 import type { ShopItem } from '../lib/types'
-import { CURE_KIT, itemImage, itemName, shopStatus } from '../../js/catalog.js'
+import { CURE_KIT, FOOD, itemImage, itemName, shopStatus } from '../../js/catalog.js'
+import { gainDe, platsDe } from '../../js/plats.js'
 import { playSfx } from '../../js/sfx.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
+import { FoodIcon } from '../components/FoodIcon'
 import { PageHead } from './Games'
 import s from './Shop.module.css'
 
@@ -18,34 +20,6 @@ const RARE_PRICE = 300
 // (la vraie ligne, dès qu'elle existe, la remplace ; l'acheter avant échoue, sans rien débiter)
 const DEV_KIT: ShopItem | null = import.meta.env.DEV && new URLSearchParams(location.search).has('maladie')
   ? { id: CURE_KIT, kind: 'care', price: 15, need_lessons: 0, max_qty: 3 } : null
-
-// Une gamelle de croquettes, dessinée (pas d'emoji)
-function KibbleIcon() {
-  return (
-    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden>
-      <g stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round">
-        <circle cx="22" cy="30" r="7" fill="#b7793f" />
-        <circle cx="34" cy="26" r="7" fill="#9a6a3c" />
-        <circle cx="45" cy="31" r="7" fill="#b7793f" />
-        <circle cx="29" cy="35" r="6" fill="#c98a4f" />
-        <path d="M8 34h48c-2 14-11 20-24 20S10 48 8 34Z" fill="var(--tomato)" />
-      </g>
-    </svg>
-  )
-}
-
-// Pour le capybara : des tranches de pastèque (dessinées)
-function FruitIcon() {
-  return (
-    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden>
-      <g stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round">
-        <path d="M8 26a24 24 0 0 0 48 0Z" fill="var(--forest)" />
-        <path d="M13 26a19 19 0 0 0 38 0Z" fill="var(--tomato)" />
-      </g>
-      {[[22, 32], [32, 37], [42, 32], [27, 40], [37, 40]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2" fill="var(--ink)" />)}
-    </svg>
-  )
-}
 
 function BuyButton({ item, name, short }: { item: ShopItem; name: string; short?: boolean }) {
   const { t, state, route, fail, toast } = useApp()
@@ -79,7 +53,10 @@ export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
   const [tab, setTab] = useState<ShopTab>(start)
   const st = state!
   const all = st.shop ?? []
-  const items = (DEV_KIT && !all.some(i => i.id === CURE_KIT) ? [...all, DEV_KIT] : all).filter(i => i.kind === tab)
+  // Les plats de son animal ; tant que la base n'a pas la migration 035, la portion ordinaire
+  const plats = st.my_pet ? platsDe(animalOf(st.my_pet)) : []
+  const foods = all.some(i => plats.includes(i.id)) ? plats : [FOOD]
+  const items = (DEV_KIT && !all.some(i => i.id === CURE_KIT) ? [...all, DEV_KIT] : all).filter(i => i.kind === tab && (i.kind !== 'food' || foods.includes(i.id)))
   const rows = tab === 'food' || tab === 'care' // une ligne par objet, avec la réserve ; sinon une grille
   const species = st.my_pet?.species ?? 'chat'
   const eats = st.my_pet ? eatsAs(st.my_pet) : species
@@ -104,15 +81,15 @@ export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
       {rows && items.map(item => (
         <div key={item.id} className={cx(s.card, s.foodCard)}>
           <span className={s.foodIcon}>
-            {item.kind === 'care'
+            {itemImage(item.id)
               ? <img src={`${import.meta.env.BASE_URL}${itemImage(item.id)}`} alt="" width={56} height={56} />
-              : eats === 'capybara' ? <FruitIcon /> : <KibbleIcon />}
+              : <FoodIcon eats={eats} />}
           </span>
           <span className={s.body}>
             <span className={s.name}>{nameOf(item.id)}</span>
-            <span className={s.sub}>{item.kind === 'care' ? t.kitSub : t.foodGain} · {t.stock(qtyOf(item.id), item.max_qty)}</span>
+            <span className={s.sub}>{item.kind === 'care' ? `${t.kitSub} · ${t.stock(qtyOf(item.id), item.max_qty)}` : `${t.foodGain(gainDe(item.id))} · ${qtyOf(item.id)} / ${item.max_qty}`}</span>
           </span>
-          <BuyButton item={item} name={nameOf(item.id)} />
+          <BuyButton item={item} name={nameOf(item.id)} short={item.kind === 'food'} />
         </div>
       ))}
 
