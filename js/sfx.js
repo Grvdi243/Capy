@@ -190,7 +190,8 @@ function unlock() {
 /**
  * Joue un bruitage. Options : volume (multiplicateur), delay (s), every (s : pas plus d'une fois
  * par intervalle, pour les sons déclenchés en rafale), loop (en boucle jusqu'à stop : la pluie ;
- * les bords du fichier, silence d'encodage du MP3, sont sautés). Renvoie { stop } (fondu court), ou null.
+ * les bords du fichier, silence d'encodage du MP3, sont sautés). Renvoie { stop(fade, rate) }, ou null :
+ * fondu de `fade` secondes, la hauteur glissant jusqu'à `rate` fois l'actuelle (un moteur qui cale).
  */
 export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false, rate = 1, lowpass = 0, pan = 0 } = {}) {
   if (!sfxEnabled() || !ctx || ctx.state !== "running") return null;
@@ -228,12 +229,17 @@ export function playSfx(id, { volume = 1, delay = 0, every = 0, loop = false, ra
   const c = ctx; // le contexte peut être recréé entre-temps
   return {
     get ended() { return ended || c.state === "closed"; },
-    stop() {
+    stop(fade = 0.15, rate = 1) {
       if (c.state === "closed") return;
       const t = c.currentTime;
+      g.gain.cancelScheduledValues(t);
       g.gain.setValueAtTime(g.gain.value, t);
-      g.gain.linearRampToValueAtTime(0, t + 0.15);
-      src.stop(t + 0.2);
+      g.gain.linearRampToValueAtTime(0, t + fade);
+      if (rate !== 1) {
+        src.playbackRate.setValueAtTime(src.playbackRate.value, t);
+        src.playbackRate.linearRampToValueAtTime(src.playbackRate.value * rate, t + fade);
+      }
+      src.stop(t + fade + 0.05);
     },
   };
 }

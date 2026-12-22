@@ -19,7 +19,7 @@ export const GIFT_FOOD_COINS = 10 // offrir une portion
 export const GIFTS_PER_DAY = 3
 export const NOTE_COINS = 5       // traduire un mot doux (une fois par jour)
 export const NOTE_MAX = 200       // caractères d'une lettre
-export const MESS_HOURS = 48      // le bazar disparaît tout seul
+export const MESS_HOURS = 48      // la farce s'arrête toute seule
 
 // Lien « mot de passe oublié » : l'email ramène ici avec #...&type=recovery (flux « implicit » par défaut
 // de supabase-js) ; le client ouvre alors une session de récupération et efface l'adresse. On le note

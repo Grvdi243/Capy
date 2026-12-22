@@ -39,6 +39,7 @@ interface Props {
   roam?: boolean // son animal peut s'éloigner, onAway indique quand le rappeler
   onAway?: (state: { away: boolean, canCall: boolean }) => void
   mess?: Mess | null
+  onMessEnd?: () => void // la farce arrêtée, sa scène de fin est jouée
   stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
   memory?: string // clé de sa mémoire : d'un cadre à l'autre (agrandi, réduit…), il reprend ce qu'il faisait
   urgency?: string | null // urgence en cours (migration 013) : « rain » = averse ; null sinon
@@ -52,14 +53,15 @@ interface Props {
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
   const awayRef = useRef(onAway)
   const doneRef = useRef(onUrgencyDone)
   const cureRef = useRef(onCure)
-  useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway; doneRef.current = onUrgencyDone; cureRef.current = onCure }, [onStroke, onAway, onUrgencyDone, onCure])
+  const messEndRef = useRef(onMessEnd)
+  useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway; doneRef.current = onUrgencyDone; cureRef.current = onCure; messEndRef.current = onMessEnd }, [onStroke, onAway, onUrgencyDone, onCure, onMessEnd])
 
   // Création / libération de la scène (une seule par cadre)
   useEffect(() => {
@@ -107,7 +109,7 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
   const messItem = mess?.item ?? null
   const messLevel = mess ? mess.level ?? 1 : null
   useEffect(() => {
-    animal.current?.setMess(messLevel ? { item: messItem, level: messLevel } : null)
+    animal.current?.setMess(messLevel ? { item: messItem, level: messLevel } : null, { onEnd: () => messEndRef.current?.() })
   }, [mess?.id, messItem, messLevel])
   useEffect(() => { animal.current?.setPaused(Boolean(paused)) }, [paused])
   useEffect(() => { animal.current?.setUrgency(urgency, { onDone: () => doneRef.current?.() }) }, [urgency])

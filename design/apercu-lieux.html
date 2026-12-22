@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Aperçu des lieux de vie (js/rooms.js) et du terrain du duel (js/arena.js), au format téléphone.
      Outil de dev : npm run dev → /Capy/design/apercu-lieux.html
-     ?visite=1&bazar=1&achats=1 : choix des trois niveaux puis rangement local.
+     ?visite=1&bazar=1&achats=1 : choix des trois niveaux puis arrêt local, avec la scène de fin.
      ?visite=1&cinema=capybara&bazar=3&achats=1 : une seule farce en grand.
      ?visite=1 : visite interactive des trois lieux de vie.
      ?visite=1&balade=1 : promener, rappeler et lancer la balle sans compte.
@@ -78,7 +78,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>
         <span>Rejouer</span>
       </button>
-      <button class="ticket tidy">Ranger</button>
+      <button class="ticket tidy">Arrêter la farce</button>
     </footer>
   </template>
   <script type="module">
@@ -265,7 +265,7 @@
           button.setAttribute('aria-pressed', String(i === level))
         }
       }
-      for (const [i, label] of ['Ranger', 'Niveau 1 · 15 pièces', 'Niveau 2 · 25 pièces', 'Niveau 3 · 35 pièces'].entries()) {
+      for (const [i, label] of ['Arrêter la farce', 'Niveau 1 · 15 pièces', 'Niveau 2 · 25 pièces', 'Niveau 3 · 35 pièces'].entries()) {
         const button = document.createElement('button')
         button.textContent = label
         button.onclick = () => change(i)

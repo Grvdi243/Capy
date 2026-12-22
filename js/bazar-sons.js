@@ -92,6 +92,29 @@ const scores = {
   ],
 };
 
+// La fin de chaque farce, sur l'horloge qui démarre à l'arrêt. hush : quand la boucle (pluie, essaim,
+// moteur) commence à s'éteindre, en combien de temps, et à quelle hauteur elle finit (le moteur cale).
+const endings = {
+  capybara: [
+    { hush: [.4, 3.2, .8], cues: [cue(.05, "splash", .34, { pan: -.3 }), cue(1.45, "splash", .5, { pan: .4, rate: 1.15 }), cue(2.5, "splash", .2, { rate: .7 })] },
+    { cues: [cue(.2, "gust", .42, { rate: .95, pan: .3 }), cue(1.5, "gust", .2, { rate: .74, pan: -.3 }), cue(2.9, "huff", .5)] },
+    { cues: [cue(.15, "gust", .55, { rate: .9 }), cue(1.7, "thump", .5), cue(2.4, "gust", .32, { rate: .74, pan: .2 }), cue(4, "gust", .13, { rate: .62, pan: .4 })] },
+  ],
+  chien: [
+    { hush: [2.3, 1.9, 1.15], cues: [cue(.55, "boing", .7, { rate: 1.1 }), cue(1.95, "throw", .35, { rate: .9 })] },
+    { cues: [cue(1.05, "growl", .42, { rate: .74 }), cue(1.75, "huff", .6, { rate: .72 }),
+      cue(2.85, "thump", .2, { rate: .72, repeat: .52, until: 4.6, pan: .3 })] },
+    { cues: [cue(.55, "rattle", .55, { rate: .84 }), cue(.95, "thump", .7, { rate: .62 }), cue(1.95, "huff", .5), cue(2.05, "rattle", .22, { rate: 1.3 })] },
+  ],
+  chat: [
+    { hush: [.95, .8, .3], cues: [cue(.15, "envelope", .4, { rate: 1.4 }), cue(1.2, "rattle", .36, { rate: 1.5 }),
+      cue(2.65, "squeak", .22, { rate: .7, repeat: .7, until: 4.5, pan: .3 })] },
+    { cues: [cue(.1, "thump", .4, { rate: .8 }), cue(.58, "hello_chat", .75, { rate: 1.12 }), cue(.62, "throw", .5), cue(1.6, "thump", .4)] },
+    { cues: [cue(.95, "stranger_chat", .85), cue(1.25, "squeak", .85, { rate: 1.3 }), cue(2.1, "squeak", .5, { rate: 1.45, pan: .4 }),
+      cue(1.85, "thump", .16, { rate: 1.3, repeat: .24, until: 3.2, pan: .35 })] },
+  ],
+};
+
 const audio = { play: playSfx, ready: sfxReady, prepare: prepareSfx };
 // voix : le compagnon qui crie à la place de l'animal du lieu
 export function farceSounds(species, level, calm, volume = 1, player = audio, voix = animalDe({ species })) {
@@ -100,13 +123,22 @@ export function farceSounds(species, level, calm, volume = 1, player = audio, vo
     : scores[species][level-1];
   const voice = id => id.replace(/^(hello|stranger|pet)_\w+$/, "$1_"+voix);
   const playing = new Set();
+  const finale = endings[species][level-1];
+  let ending = false, hushed = false;
   let last = 0, loop = null, prepared = false, reacted = false;
   function stop() {
     for (const sound of playing) sound.stop();
     playing.clear();
     loop = null;
   }
-  function tick(t, track) {
+  // La farce s'arrête : plus aucun cri de panique, la fin joue ses propres repères.
+  function end() {
+    if (calm) return;
+    ending = true;
+    last = -1;
+  }
+  function tick(time, track, e = 0) {
+    const t = ending ? e : time;
     const from = last;
     last = t;
     if (!player.ready()) {
@@ -114,13 +146,19 @@ export function farceSounds(species, level, calm, volume = 1, player = audio, vo
       return;
     }
     if (!prepared) {
-      for (const id of new Set(cues.map(c => voice(c.id)))) player.prepare(id);
+      for (const id of new Set([...cues, ...finale.cues].map(c => voice(c.id)))) player.prepare(id);
       prepared = true;
     }
     for (const sound of playing) if (sound.ended) playing.delete(sound);
     if (calm && reacted) return;
-    for (const c of cues) {
-      if (t < c.at || t > (c.until ?? Infinity)) continue;
+    if (ending && loop && !hushed && t >= finale.hush[0]) {
+      loop.stop(finale.hush[1], finale.hush[2]);
+      hushed = true;
+    }
+    // La fiche d'arrêt avait coupé la boucle : elle reprend le temps de s'éteindre.
+    const motor = ending && !hushed && finale.hush ? cues.filter(c => c.loop) : [];
+    for (const c of ending ? [...motor, ...finale.cues] : cues) {
+      if ((t < c.at && !motor.includes(c)) || t > (c.until ?? Infinity)) continue;
       if (c.loop) {
         if (loop && !loop.ended) continue;
       } else if (!calm) {
@@ -138,5 +176,5 @@ export function farceSounds(species, level, calm, volume = 1, player = audio, vo
       if (calm) reacted = true;
     }
   }
-  return { tick, stop };
+  return { tick, stop, end };
 }

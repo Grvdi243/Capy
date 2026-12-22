@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Bandage, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
+import { ArrowRight, Bandage, Camera, Check, CircleStop, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { animalOf, growthOf, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
@@ -11,6 +11,7 @@ import type { EventKind, GameState, IllnessKind, Pet, PetEvent } from '../lib/ty
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
 import { illnessView } from '../../js/behavior.js'
+import { playSfx } from '../../js/sfx.js'
 import { decorLayout, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
@@ -150,6 +151,14 @@ function MyPetStage({ big }: { big?: boolean }) {
   // Ne jamais réutiliser une fiche de paiement ou un quiz pour une nouvelle farce.
   const [repairId, setRepairId] = useState<string | null>(null)
   const repairing = mess?.id === repairId
+  // Farce arrêtée : on ne le fête qu'une fois sa scène de fin jouée (pas si elle s'est arrêtée toute seule)
+  const stoppedBy = useRef<'quiz' | 'coins' | null>(null)
+  const onMessEnd = () => {
+    if (!stoppedBy.current) return
+    playSfx(stoppedBy.current === 'quiz' ? 'lesson_win' : 'good')
+    stoppedBy.current = null
+    toast(t.repaired)
+  }
   const closeNaming = useCallback(() => {
     setNaming(false)
     if (!p.name) sessionStorage.setItem('name_later', '1')
@@ -267,7 +276,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} paused={repairing && !ev} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={big && kits > 0 && !curing ? onCure : undefined}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={big && kits > 0 && !curing ? onCure : undefined}>
         <div className={s.top}>
           <p className={cx(s.bubble, (ev || ill) && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : ill ? t.illnessStatus(ill.kind, petName) : away && !mess ? t.awayStatus(animalOf(p), p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}
             {ill && big && !ev && !editing && !curing && !canCall && (
@@ -334,10 +343,10 @@ function MyPetStage({ big }: { big?: boolean }) {
                   <Bandage size={20} strokeWidth={2.5} aria-hidden /> {t.cure}
                 </button>
               )}
-              {/* Malade : on range après l'avoir soigné */}
+              {/* Malade : on arrête la farce après l'avoir soigné */}
               {mess && !away && !(ill && (!big || kits > 0)) && (
                 <button className={cx(s.callBtn, s.tidyBtn)} onClick={() => setRepairId(mess.id)}>
-                  <Footprints size={20} strokeWidth={2.5} aria-hidden /> {t.tidyUp}
+                  <CircleStop size={20} strokeWidth={2.5} aria-hidden /> {t.tidyUp}
                 </button>
               )}
             </div>
@@ -351,7 +360,7 @@ function MyPetStage({ big }: { big?: boolean }) {
       {/* L'urgence passe avant tout : nommer l'animal et « Pendant ton absence » attendent */}
       <NamePetSheet open={naming && !ev} pet={p} onClose={closeNaming} />
       <FeedSheet open={picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
-      <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} />
+      <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} onStopped={how => { stoppedBy.current = how }} />
       <NewsSheet open={!naming && !repairing && !editing && !ev} />
       <AnimatePresence>
         {hearts.map(h => (
