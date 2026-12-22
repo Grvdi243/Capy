@@ -40,6 +40,7 @@ before(async () => {
   const m = readFileSync(ROOT + "migrations/020_solo.sql", "utf8");
   await db.exec(m);
   await db.exec(m); // relançable
+  await db.exec("drop function if exists public.choose_pet(text)"); // 020 rejouée après 028 : l'ancienne signature revient
   await as(A, "select public.register('Glady', 'espagnol')");
   await as(B, "select public.register('Christina', 'lingala')");
   await as(C, "select public.register('Solo', 'espagnol')");

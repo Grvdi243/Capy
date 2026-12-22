@@ -27,6 +27,19 @@ export function currentLesson(course, passed) {
   return v.find(l => !passed.has(l.id)) || v[v.length - 1] || null;
 }
 
+// Toutes les leçons visibles sont réussies : rien de nouveau à apprendre pour l'instant (accueil : « Tu es à jour »)
+export function isUpToDate(course, passed) {
+  const v = visibleLessons(course);
+  return v.length > 0 && v.every(l => passed.has(l.id));
+}
+
+// Le chapitre d'une leçon (`chapter`, 1 si absent), son rang et le nombre de leçons visibles de ce chapitre
+export const chapterOf = lesson => lesson.chapter ?? 1;
+export function lessonPlace(course, lesson) {
+  const same = visibleLessons(course).filter(l => chapterOf(l) === chapterOf(lesson));
+  return { chapter: chapterOf(lesson), index: same.findIndex(l => l.id === lesson.id) + 1, total: same.length };
+}
+
 export function isCorrectTiles(built, item) {
   const b = normalize(built);
   return [item.t, ...(item.alt || [])].some(x => normalize(x) === b);

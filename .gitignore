@@ -6,6 +6,10 @@ voix-test/
 # Vite
 node_modules/
 dist/
+
+# Modèles des compagnons (licence BlendKit) : jamais dans ce dépôt public, ni ouverts ni brouillés (tools/proteger_modeles.mjs)
+public/models/compagnons/
+.modeles-proteges/
 *.local
 
 # Modèles 3D originaux (Higgsfield), lourds : seules les versions allégées de public/models/ sont versionnées
@@ -16,3 +20,6 @@ supabase/.temp/
 
 # Originaux des voix ElevenLabs (tools/gen_audio.mjs) : seules les versions nettoyées de public/audio/ sont versionnées
 design/voix/brut/
+
+# Site de relecture construit (tools/build_relecture.mjs)
+design/relecture/build/

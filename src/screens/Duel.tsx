@@ -15,6 +15,7 @@ import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Tiles, type TileItem } from '../components/Tiles'
 import { Pagne } from '../components/Pagne'
+import { portrait } from '../components/Welcome'
 import { WriteNoteSheet } from '../components/Letters'
 import { COULEURS, lookDe } from '../../js/compagnons.js'
 import stage from '../components/PetStage.module.css'
@@ -29,7 +30,7 @@ function FaceOff({ mine, theirs }: { mine: Pet; theirs: Pet }) {
         return (
           <div key={i} className={s.corner} style={{ background: c.fond }}>
             <Pagne clair={c.clair} sombre={c.sombre} className={s.cornerPagne} />
-            <img src={`${import.meta.env.BASE_URL}models/compagnons/${lookDe(p.species, p.look)}.webp`} alt="" draggable={false} />
+            <img src={portrait(lookDe(p.species, p.look))} alt="" draggable={false} />
           </div>
         )
       })}

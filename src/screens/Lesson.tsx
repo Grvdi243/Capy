@@ -6,7 +6,7 @@ import { Check, Flame, Heart, Mic, RotateCcw, Sparkles, Utensils, Volume2, Volum
 import { useApp } from '../app/context'
 import { api, FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
+import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords } from '../../js/course.js'
 import { loadPractice, savePractice } from '../lib/practice'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
@@ -27,25 +27,24 @@ function useLesson() {
   const learning = state!.me!.learning
   const course = COURSES[learning]
   const lesson = currentLesson(course, passed)
-  const vis = visibleLessons(course)
-  return { learning, course, lesson, index: lesson ? vis.indexOf(lesson) + 1 : 0, total: vis.length }
+  return { learning, course, lesson, place: lesson ? lessonPlace(course, lesson) : null }
 }
 
 // ---------------- Explication ----------------
 export function LessonScreen() {
   const { t, setView } = useApp()
-  const { learning, course, lesson, index, total } = useLesson()
+  const { learning, course, lesson, place } = useLesson()
   // Leçon quittée en cours : on la reprend là où on s'était arrêté (src/lib/quizSave.ts)
   const [saved] = useState(() => (lesson ? loadRun(learning, lesson.id, course) !== null : false))
   // Voix : chaque mot entier du mot à mot (pas les morceaux comme « zali »), et la phrase entière
   const audible = useMemo(() => new Set(collectTexts(course).words), [course])
   const example = lesson ? breakdownItem(lesson) : undefined
-  if (!lesson) return null
+  if (!lesson || !place) return null
   const wordVoice = (w: string) => { const ws = tileWords(w); return ws.length === 1 && audible.has(normalize(ws[0])) }
   return (
     <Screen>
       <div className={s.head}>
-        <span className={s.kicker}><Flag of={learning} /> {t.lessonOf(index, total)}</span>
+        <span className={s.kicker}><Flag of={learning} /> {t.lessonOf(place.chapter, place.index, place.total)}</span>
         <Spacer />
         <IconButton label={t.quit} onClick={() => setView(null)}><X size={22} strokeWidth={2.75} /></IconButton>
       </div>
@@ -220,7 +219,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
   }
 
   const scene = ex.kind === 'scene' ? (sceneFor(course, ex.lesson) as SceneData | null) : null
-  const label = ex.kind === 'new' ? t.newLabel
+  const label = ex.kind === 'new' ? (tileWords(ex.item.t).length === 1 ? t.newWord : t.newLabel)
     : ex.kind === 'pairs' ? t.pairsLabel
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
     : ex.kind === 'drill' ? t.transform : ex.kind === 'scene' || ex.kind === 'say' ? '' : ex.reverse ? t.howSay : t.whatMeans
@@ -396,7 +395,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
   useEffect(() => {
     if (coins) playSfx('coins', { delay: 1.2 })
   }, [coins])
-  const next = currentLesson(course, passed)
+  const next = isUpToDate(course, passed) ? null : currentLesson(course, passed) // tout réussi : pas de « Prochaine »
   // La suite, une fois le verdict connu : leçon suivante, ou réessayer ; et nourrir son animal s'il a un creux
   const onward = !settled || review ? null
     : !ok ? { label: t.tryLesson, go: () => setView({ kind: 'quiz' }) }

@@ -1,13 +1,13 @@
 // Connexion / inscription. Capy (le caneton 3D) accueille et pose les questions dans sa bulle :
 // connexion = email + mot de passe ; inscription = prénom → langue → email + mot de passe.
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronLeft } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { sendPasswordReset, signIn, signUp, updatePassword } from '../lib/supabase'
 import type { Learning } from '../lib/types'
 import { Brand, Button, Field, LangSwitch, Screen, cx } from '../components/ui'
-import { PetStage, type PetStageHandle } from '../components/PetStage'
+import { Welcome } from '../components/Welcome'
 import { Flag } from '../components/Flag'
 import s from './screens.module.css'
 import h from './Home.module.css'
@@ -37,7 +37,6 @@ function LearningButtons({ value, onChange }: { value: Learning | null; onChange
 
 type Step = 'login' | 'name' | 'learn' | 'account' | 'forgot' | 'reset'
 const SIGNUP: Step[] = ['name', 'learn', 'account']
-const HAPPY = { hunger: 95, love: 95 } // Capy va bien : il sautille et joue
 // Hauteur du panneau du bas à chaque étape (champs 54, bouton 56, ligne retour 44, écarts 10) :
 // le cadre de Capy prend le reste et grandit en douceur quand il y a moins à remplir
 const PANEL_H: Record<Step, number> = { login: 270, name: 176, learn: 112, account: 240, forgot: 176, reset: 120 }
@@ -59,10 +58,9 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [learning, setLearning] = useState<Learning | null>(null)
-  const stage = useRef<PetStageHandle>(null)
 
   // Changer d'étape : Capy se tourne vers nous avec un petit rebond
-  const go = (next: Step, d = 1) => { setDir(d); setStep(next); stage.current?.call() }
+  const go = (next: Step, d = 1) => { setDir(d); setStep(next) }
   const back = () => go(step === 'name' || step === 'forgot' ? 'login' : SIGNUP[SIGNUP.indexOf(step) - 1], -1)
 
   const bubble = {
@@ -117,7 +115,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
         <LangSwitch />
       </header>
 
-      <PetStage ref={stage} className={s.authStage} species="capybara" mood={HAPPY} shiftUp={-0.07}>
+      <Welcome hop={step} className={s.authStage}>
         <div className={h.top}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
@@ -132,7 +130,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
             </motion.p>
           </AnimatePresence>
         </div>
-      </PetStage>
+      </Welcome>
 
       <div className={s.authPanel} style={{ height: PANEL_H[step] }}>
         <AnimatePresence mode="wait" initial={false} custom={dir}>

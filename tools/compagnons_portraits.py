@@ -1,4 +1,4 @@
-"""Vignettes des compagnons (public/models/compagnons/<look>.webp, 320 px, fond transparent).
+"""Vignettes des compagnons (public/compagnons/<look>.webp, 320 px, fond transparent).
 Serveur vite lancé, puis : python tools/compagnons_portraits.py [http://127.0.0.1:5173]"""
 import io, re, sys
 from pathlib import Path
@@ -16,7 +16,7 @@ def lot(looks):
             g.goto(BASE + look); g.wait_for_function("document.title==='Prêt'", timeout=40000)
             im = Image.open(io.BytesIO(g.locator('canvas').screenshot(omit_background=True))).convert('RGBA')
             im = im.crop(im.getbbox()); c = Image.new('RGBA', (max(im.size) + 24,) * 2); c.paste(im, ((c.width - im.width) // 2, c.height - im.height - 12))
-            c.resize((320, 320), Image.LANCZOS).save(R / f'public/models/compagnons/{look}.webp', quality=88)
+            c.resize((320, 320), Image.LANCZOS).save(R / f'public/compagnons/{look}.webp', quality=88)
         b.close()
 with ThreadPoolExecutor(4) as x: list(x.map(lot, [LOOKS[i::4] for i in range(4)]))
 print(len(LOOKS), 'vignettes')

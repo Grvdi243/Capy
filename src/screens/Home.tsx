@@ -9,7 +9,7 @@ import { api, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { animalOf, growthOf, statusKey } from '../lib/game'
 import type { EventKind, GameState, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
-import { currentLesson, visibleLessons } from '../../js/course.js'
+import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
 import { FOOD, decorLayout, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
@@ -41,7 +41,7 @@ function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
             <motion.div
               className={cx(s.fill, s[key], value < 35 && s.low)}
               initial={{ width: 0 }}
-              animate={{ width: `${Math.max(4, value)}%` }}
+              animate={{ width: `${Math.max(9, value)}%` }}
               transition={{ type: 'spring', stiffness: 110, damping: 18, delay: .15 }}
             />
           </div>
@@ -295,7 +295,8 @@ export function HomeScreen() {
   const course = COURSES[me.learning]
   const lesson = currentLesson(course, passed)
   const vis = visibleLessons(course)
-  const lessonNo = lesson ? vis.indexOf(lesson) + 1 : 0
+  const upToDate = isUpToDate(course, passed) // tout réussi : le ticket propose de réviser
+  const place = lesson ? lessonPlace(course, lesson) : null
   const started = lesson ? loadRun(me.learning, lesson.id, course) !== null : false // quittée en cours : elle reprend
   const canReview = vis.some((l: { id: string }) => passed.has(l.id)) // révision mélangée : au moins une leçon réussie
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
@@ -318,16 +319,16 @@ export function HomeScreen() {
         )}
       </div>
       <ReviewSheet open={pickReview} onClose={() => setPickReview(false)} />
-      <button className={s.ticket} disabled={!lesson} onClick={() => setView({ kind: 'lesson' })}>
+      <button className={s.ticket} disabled={!lesson} onClick={() => (upToDate ? setPickReview(true) : setView({ kind: 'lesson' }))}>
         <span className={s.stub}>
           <Flag of={me.learning} size={30} />
-          {lesson && <span className={s.stubNum}>{lessonNo}</span>}
+          {upToDate ? <Check size={26} strokeWidth={3} aria-hidden /> : place && <span className={s.stubNum}>{place.index}</span>}
         </span>
         <span className={s.ticketBody}>
-          <span className={s.ticketKicker}>{lesson ? t.lessonOf(lessonNo, vis.length) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
-          <span className={s.ticketTitle}>{lesson ? lesson.title : t.noLessons}</span>
+          <span className={s.ticketKicker}>{upToDate ? t.upToDateSub : place ? t.lessonOf(place.chapter, place.index, place.total) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
+          <span className={s.ticketTitle}>{upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons}</span>
         </span>
-        {lesson && <span className={s.ticketGo}><ArrowRight size={22} strokeWidth={2.75} aria-hidden /></span>}
+        {lesson && <span className={s.ticketGo}>{upToDate ? <Shuffle size={20} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={22} strokeWidth={2.75} aria-hidden />}</span>}
       </button>
 
       <div className={s.tiles}>

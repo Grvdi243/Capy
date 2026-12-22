@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CATALOG, DECOR_SPOTS, FOOD, decorLayout, decorPosition, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
+import { CATALOG, FOOD, decorLayout, decorPosition, itemImage, ownedDecor, ownedToys, shopStatus } from "../js/catalog.js";
 const SPECIES = ["capybara", "chat", "chien"];
 
 // 004 et 005 : catalogue initial ; 019 : balle du capybara ; 026 : objets des lieux de vie.
@@ -69,10 +69,10 @@ test("chaque objet de déco a son modèle, son image, une place libre et une tai
   for (const sp of SPECIES) {
     const items = Object.entries(CATALOG).filter(([, c]) => c.kind === "decor" && c.species === sp);
     assert.equal(items.length, sp === "chat" ? 12 : 11, sp);
-    const spots = items.map(([, c]) => c.spot);
+    const spots = items.map(([, c]) => c.spot.join());
     assert.equal(new Set(spots).size, spots.length, `${sp} : deux objets à la même place`);
     for (const [id, c] of items) {
-      assert.ok(c.spot >= 0 && c.spot < DECOR_SPOTS.length, id);
+      assert.ok(c.spot.length === 3 && c.spot.every(Number.isFinite), id);
       assert.ok(c.fr && c.es, id);
       assert.ok((c.size.height || c.size.width) > 0, id);
       assert.ok(existsSync(new URL(`../public/models/deco/${id}.glb`, import.meta.url)), `modèle ${id}`);

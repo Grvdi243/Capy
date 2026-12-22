@@ -13,11 +13,11 @@ import { useApp } from '../app/context'
 import { api } from '../lib/supabase'
 import { Button, Field, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
+import { portrait } from '../components/Welcome'
 import type { Animal, GameState } from '../lib/types'
 import s from './Choose.module.css'
 
 const ANIMALS = Object.keys(FAMILLES) as Animal[]
-const picture = (look: string) => `${import.meta.env.BASE_URL}models/compagnons/${look}.webp`
 
 interface Props {
   animals?: Animal[]
@@ -140,7 +140,7 @@ export function Choose({ animals = ANIMALS, change = false, askName = true, onAd
             {animals.map((a, i) => (
               <button key={a} className={s.thumb} role="radio" aria-checked={a === animal} aria-label={FAMILLES[a][lang]}
                 style={{ '--fond': COULEURS[a].fond } as CSSProperties} onClick={() => go(a, i > animals.indexOf(animal) ? 1 : -1)}>
-                <img src={picture(FAMILLES[a].looks[coat[a]])} alt="" draggable={false} />
+                <img src={portrait(FAMILLES[a].looks[coat[a]])} alt="" draggable={false} />
               </button>
             ))}
           </div>}
@@ -149,7 +149,7 @@ export function Choose({ animals = ANIMALS, change = false, askName = true, onAd
             <div className={s.twins} role="radiogroup" aria-labelledby="lequel">
               {FAMILLES[animal].looks.map((l, i) => (
                 <button key={l} className={s.twin} role="radio" aria-checked={l === look} onClick={() => pick(i)} style={{ '--fond': v.fond } as CSSProperties}>
-                  <span className={s.face}><img src={picture(l)} alt="" draggable={false} /></span>
+                  <span className={s.face}><img src={portrait(l)} alt="" draggable={false} /></span>
                   <span className={s.twinName}>{COMPAGNONS[l][lang]}<small>{COMPAGNONS[l].sexe === 'f' ? t.female : t.male}</small></span>
                 </button>
               ))}

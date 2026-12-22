@@ -64,21 +64,44 @@ export function clearPath(map, a, b, step = 0.15) {
 // Une destination au fond, encore visible à travers le cadre. Pour le rappel, viser le
 // premier plan depuis la position réelle au moment de l'appel, même en plein trajet.
 export function planExcursion(map, from, species, { returning = false, rnd = Math.random, visible = () => true } = {}) {
-  const { step, cellAt } = map;
+  const { cellAt, roomy = () => true } = map;
   const end = returning ? { x: 0, z: .6 } : {
     // À la lagune, la palme retombe du côté droit du cadre.
     x: species === "chat" ? (rnd() < .5 ? -2.1 : 2.1) : species === "capybara" ? rnd()*1.8 - 1.5 : (rnd() - .5) * 3,
     z: { capybara: -5.4, chat: -5.1, chien: -7.5 }[species],
   };
-  const eligible = p => returning || (p.z <= end.z + 1.5 && visible(p));
+  const eligible = p => roomy(p.x, p.z) && (returning || (p.z <= end.z + 1.5 && visible(p)));
   const candidate = cellAt(end.x, end.z);
   const direct = candidate && eligible(candidate) ? candidate : null;
   if (direct && clearPath(map, from, direct)) return [direct];
 
+  return findRoute(map, from, end, eligible);
+}
+
+// La case praticable la plus proche (l'animal peut être collé à un meuble, ou sortir de son panier)
+function nearestCell(map, from, max = 2.5) {
+  const here = map.cellAt(from.x, from.z);
+  if (here) return here;
+  let best = null, low = max;
+  for (const p of map.cells ?? map.points) {
+    const d = Math.hypot(p.x - from.x, p.z - from.z);
+    if (d < low) { low = d; best = p; }
+  }
+  return best;
+}
+
+/**
+ * Itinéraire de from vers end en contournant les obstacles : étapes joignables en ligne droite.
+ * end inaccessible : il mène à la case reliée la plus proche. Vide si aucune n'est accessible.
+ * eligible(p) : où l'on accepte de s'arrêter.
+ */
+export function findRoute(map, from, end, eligible = () => true) {
+  const { step, cellAt } = map;
   // Chercher seulement parmi les cases reliées au départ. En cas d'obstacle sur
   // la destination elle-même, retenir l'endroit accessible le plus proche.
-  const start = cellAt(from.x, from.z);
+  const start = nearestCell(map, from);
   if (!start) return [];
+  const goal = cellAt(end.x, end.z);
   const queue = [start], parent = new Map([[start, null]]);
   const distance = p => Math.hypot(p.x - end.x, p.z - end.z);
   let best = null;
@@ -86,7 +109,7 @@ export function planExcursion(map, from, species, { returning = false, rnd = Mat
   for (let i = 0; i < queue.length; i++) {
     const p = queue[i];
     if (eligible(p) && (!best || distance(p) < distance(best))) best = p;
-    if (p === direct) break;
+    if (p === goal && best === p) break;
     for (const [dx, dz] of directions) {
       const next = cellAt(p.x + dx, p.z + dz);
       if (!next || parent.has(next)) continue;
@@ -100,8 +123,8 @@ export function planExcursion(map, from, species, { returning = false, rnd = Mat
   const route = [];
   let at = from;
   while (path.length) {
-    const i = path.findIndex(p => clearPath(map, at, p));
-    if (i < 0) return [];
+    let i = path.findIndex(p => clearPath(map, at, p));
+    if (i < 0) i = path.length - 1; // départ hors des cases : rejoindre d'abord la plus proche
     at = path[i];
     route.push(at);
     path.length = i;
@@ -121,11 +144,12 @@ export function pickTarget(map, from, rnd = Math.random, { min = 0.7, max = 2.2,
 }
 
 // Pour jouer : un point praticable devant le jouet, à distance de museau
-export function spotNear(map, from, toy, reach = 0.75) {
+// (ok(p) : y va-t-il ? par défaut, en ligne droite)
+export function spotNear(map, from, toy, reach = 0.75, ok = p => clearPath(map, from, p)) {
   for (const a of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
     const base = Math.atan2(from.x - toy.x, from.z - toy.z) + a;
     const p = { x: toy.x + Math.sin(base) * reach, z: toy.z + Math.cos(base) * reach };
-    if (map.walkable(p.x, p.z) && clearPath(map, from, p)) return p;
+    if (map.walkable(p.x, p.z) && ok(p)) return p;
   }
   return null;
 }

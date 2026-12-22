@@ -24,6 +24,9 @@ test("phraseKey : espaces et forme Unicode sans effet, ponctuation gardée", () 
 test("spoken : le « / » devient une pause", () => {
   assert.equal(spoken("Malamu / bien"), "Malamu, bien");
   assert.equal(spoken("Sango nini ?"), "Sango nini ?");
+  assert.equal(spoken("Olingi soso ?", "lingala"), "Olingi sosso ?"); // mots mal lus : écrits comme ils se disent
+  assert.equal(spoken("Naye", "lingala"), "nayé");
+  assert.equal(spoken("Es soso", "espagnol"), "Es soso");
 });
 
 test("urls dans audio/<langue>/<voix>/, première voix par défaut", () => {
@@ -86,4 +89,10 @@ test("collectTexts : les répliques des scènes relues sont des phrases à gén�
   assert.equal(phrases.filter(p => p === "Mbote na yo").length, 1);
   assert.ok(!phrases.includes("Pas relue ici"));
   assert.ok(collectTexts(course, { drafts: true }).phrases.includes("Pas relue ici"));
+});
+
+test("collectTexts : les leçons pas encore relues ont leurs voix seulement avec drafts", () => {
+  const course = { lessons: [{ id: "b", verified: false, items: [{ t: "Bana mibale", tr: "x" }, { t: "Zomi", tr: "y" }], drills: [] }] };
+  assert.deepEqual(collectTexts(course), { phrases: [], words: [] });
+  assert.deepEqual(collectTexts(course, { drafts: true }), { phrases: ["Bana mibale"], words: ["bana", "mibale", "zomi"] });
 });

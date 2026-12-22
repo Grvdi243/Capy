@@ -1,7 +1,7 @@
 // tests/course.test.mjs : lancer avec `node --test tests/`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss, breakdownItem, sceneOf, sceneFor } from "../js/course.js";
+import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss, breakdownItem, sceneOf, sceneFor, lessonPlace, isUpToDate } from "../js/course.js";
 import { COURSES } from "../js/lessons.js";
 
 const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -405,4 +405,35 @@ test("advance garde la note de prononciation ; runFits accepte une carte « À t
   const gone = JSON.parse(JSON.stringify(createRun(steps)));
   gone.queue[at].item.t = "phrase disparue";
   assert.equal(runFits(gone, course), false);
+});
+
+// ---------- Chapitres ----------
+const inChapter = (id, verified, chapter) => ({ ...mk(id, verified), ...(chapter ? { chapter } : {}) });
+
+test("lessonPlace : chapitre (1 par défaut), rang et total parmi les leçons visibles du chapitre", () => {
+  const c = { lessons: [inChapter("a", true), inChapter("b", true), inChapter("c", true, 2), inChapter("d", false, 2), inChapter("e", true, 2)] };
+  assert.deepEqual(lessonPlace(c, c.lessons[1]), { chapter: 1, index: 2, total: 2 });
+  assert.deepEqual(lessonPlace(c, c.lessons[4]), { chapter: 2, index: 2, total: 2 }); // d pas relue : ne compte pas
+});
+
+test("isUpToDate : tout le visible est réussi ; une leçon ajoutée ensuite redevient la leçon en cours", () => {
+  const c = { lessons: [inChapter("a", true), inChapter("b", true), inChapter("d", false, 2)] };
+  assert.equal(isUpToDate(c, new Set(["a"])), false);
+  assert.equal(isUpToDate(c, new Set(["a", "b"])), true); // d pas relue : on est à jour
+  c.lessons[2].verified = true;
+  assert.equal(isUpToDate(c, new Set(["a", "b"])), false);
+  assert.equal(currentLesson(c, new Set(["a", "b"])).id, "d");
+  assert.equal(isUpToDate({ lessons: [mk("x", false)] }, new Set()), false); // rien de visible : « en préparation »
+});
+
+test("vrai contenu : chaque leçon, relue ou non, donne une session complète", () => {
+  for (const real of Object.values(COURSES)) {
+    const all = { ...real, lessons: real.lessons.map(l => ({ ...l, verified: true })) };
+    for (const l of all.lessons) for (let seed = 1; seed < 6; seed++) {
+      const steps = buildSession(all, l, new Set(), rng(seed));
+      assert.equal(graded(steps).length, GRADED, l.id);
+      assert.ok(steps.filter(s => s.kind === "tiles").length >= 2, l.id);
+      for (const s of steps) if (s.kind === "qcm") assert.equal(new Set(s.choices).size, 4, l.id);
+    }
+  }
 });
