@@ -12,7 +12,7 @@ Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ord
 4. **Relecture du contenu** : outil pour relecteurs (valider / refuser phrases et mots) + correction plus souple des réponses de l'élève.
 5. Plus tard : anti-triche côté serveur (duel, réparations), vrai service d'envoi d'emails (domaine), nouvelles langues, modèle économique (freemium ou achat unique, à trancher).
 
-✅ **Plats** (22/12/2026) : 25 aliments en 3D, 5 par animal, 3 simples (10 pièces) et 2 de fête (20 pièces, +50 ventre), choix du plat au moment de nourrir. Base : `035_plats.sql`, à appliquer une fois l'app en ligne.
+✅ **Plats** (22/12/2026) : 25 aliments en 3D, 5 par animal, 3 simples (10 pièces) et 2 de fête (20 pièces, +50 ventre), choix du plat au moment de nourrir. En ligne, base comprise (`035_plats.sql`).
 
 ✅ **Parcours et couleurs** (22/12/2026, branche `essai-choix-animal`, pas encore en ligne) : vitrine animée du compagnon et de son double, retour dans l'autre sens, suite après une leçon, boutique par les pièces, code à partager, duel face à face, palette ravivée.
 
