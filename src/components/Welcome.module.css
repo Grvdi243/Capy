@@ -1,19 +1,27 @@
+/* Le pagne prend la couleur du thème (--pagne*, global.css) : accordé au papier et au bouton du formulaire */
 .stage {
   position: relative; overflow: hidden; isolation: isolate; flex-shrink: 0;
   container-type: size; /* l'animal se mesure sur l'image (cqw, cqh) */
-  transition: background-color .35s var(--ease-out);
+  background: var(--pagne);
 }
+/* Le pagne tourne un peu plus vite qu'ailleurs : c'est le seul décor de l'écran */
+.stage svg > g { animation-duration: 50s; }
+.stage svg > g:nth-child(even) { animation-duration: 70s; }
 /* L'animal, calé en bas : les pattes derrière la vague (portraits carrés) ; il laisse la place à la bulle */
 .hote {
   position: absolute; left: 0; right: 0; bottom: 14px; margin-inline: auto;
   height: min(100cqh - 160px - env(safe-area-inset-top), 98cqw, 620px); aspect-ratio: 1;
 }
-.hote img { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; animation: souffle 3.4s ease-in-out infinite; }
-@keyframes souffle { 50% { transform: scaleY(1.02) rotate(.8deg); } }
-@media (prefers-reduced-motion: reduce) { .hote img { animation: none; } }
+.corps, .souffle { position: relative; width: 100%; height: 100%; transform-origin: 50% 100%; }
+.corps { cursor: pointer; touch-action: manipulation; }
+.souffle { animation: souffle 2.6s ease-in-out infinite; }
+.souffle img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.souffle img[data-vue] { opacity: 1; }
+@keyframes souffle { 50% { transform: scale(.992, 1.022); } }
+@media (prefers-reduced-motion: reduce) { .souffle { animation: none; } }
 
 /* App installée sur iPhone (iOS 26) : le système voile le haut de l'écran avec la couleur de fond de la page (html).
    On lui donne celle du pagne, cachée sous une image couleur papier : rien d'autre ne change à l'écran. */
 @media (display-mode: standalone), (display-mode: fullscreen) {
-  :global(html[style*='--haut']) { background: linear-gradient(var(--paper), var(--paper)) var(--haut); }
+  :global(html):has(.stage) { background: linear-gradient(var(--paper), var(--paper)) var(--pagne); }
 }
