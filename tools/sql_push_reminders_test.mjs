@@ -51,7 +51,7 @@ before(async () => {
     await db.exec(m);
     await db.exec(m); // relançable
   }
-  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql"]) {
+  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_farce_notifiee.sql"]) {
     await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
   }
   // pas d'urgence tirée au hasard pendant les tests (on les insère à la main)

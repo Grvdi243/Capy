@@ -30,7 +30,7 @@ test("messageFor : nom de l'animal, prénom de l'autre, et à défaut « Ton cha
   assert.equal(messageFor("hungry", "fr", { species: "chien" }, first).title, "Ton renard");
   assert.equal(messageFor("hungry", "es", { species: "capybara" }, first).title, "Tu pato");
   const p = messageFor("prank", "fr", { pet: "Mango", partner: "Christina" }, first);
-  assert.match(p.body, /^Christina a mis le bazar/);
+  assert.equal(p.title, "Mango");
   assert.doesNotMatch(p.title + p.body, /[{}]/);
   assert.equal(messageFor("hungry", "fr", {}, () => 0.9999).body, TEXTS.hungry.fr.body.at(-1));
 });
@@ -81,4 +81,17 @@ test("toutes les sortes du serveur (push_log, 018) ont leurs textes", () => {
 
 test("le titre ne répète pas « Capy » (iOS ajoute déjà « from Capy » dessous)", () => {
   for (const byLang of Object.values(TEXTS)) for (const m of Object.values(byLang)) assert.doesNotMatch(m.title, /capy/i);
+});
+
+test("farce : 7 phrases courtes (cadre de la notification), jamais « bazar », et sa propre famille", () => {
+  for (const lang of ["fr", "es"]) {
+    const n = TEXTS.prank[lang].body.length;
+    assert.equal(n, 7);
+    for (let i = 0; i < n; i++) {
+      const m = messageFor("prank", lang, { pet: "Mango", partner: "Christina" }, () => i / n);
+      assert.ok(m.body.length <= 60, `${m.body.length} caractères : ${m.body}`);
+      assert.doesNotMatch(m.title + m.body, /bazar|[{}]/i);
+      assert.equal(m.tag, "prank"); // un cadeau reçu ensuite ne l'efface pas
+    }
+  }
 });

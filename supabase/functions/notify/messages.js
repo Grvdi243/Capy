@@ -53,9 +53,22 @@ export const TEXTS = {
     fr: { title: "{partner} t'a écrit", body: ["Une lettre t'attend. Sauras-tu la traduire ?", "Un mot doux est arrivé pour toi."] },
     es: { title: "{partner} te escribió", body: ["Te espera una carta. ¿Podrás traducirla?", "Te llegó una notita de amor."] },
   },
+  // Farce : ironique, une ou deux lignes (60 caractères au plus, sinon le cadre de la notification est trop plein)
   prank: {
-    fr: { title: "{pet}", body: ["{partner} a mis le bazar chez moi ! Tu m'aides à ranger ?"] },
-    es: { title: "{pet}", body: ["¡{partner} me desordenó todo! ¿Me ayudas a ordenar?"] },
+    fr: { title: "{pet}", body: ["Tout va bien. Ne regarde surtout pas derrière moi.",
+                                 "{partner} a refait la déco. Personne n'avait demandé.",
+                                 "{partner} a de l'imagination. Hélas, c'est chez moi.",
+                                 "Cette fois, ce n'est pas moi. J'ai un nom : {partner}.",
+                                 "{partner} a payé pour me faire ça. Touchant, non ?",
+                                 "{partner} pense à toi. Tu vas adorer. Enfin, non.",
+                                 "On cherche quelqu'un de mature. Pas {partner}, donc."] },
+    es: { title: "{pet}", body: ["Todo está bien. No mires detrás de mí, por favor.",
+                                 "{partner} cambió la decoración. Nadie lo pidió.",
+                                 "{partner} tiene imaginación. Lástima que sea en mi casa.",
+                                 "Esta vez no fui yo. Tengo un nombre: {partner}.",
+                                 "{partner} pagó por hacerme esto. Qué ternura, ¿no?",
+                                 "{partner} piensa en ti. Te va a encantar. Bueno, no.",
+                                 "Se busca alguien con madurez. O sea, no {partner}."] },
   },
   gift: {
     fr: { title: "{pet}", body: ["{partner} m'a apporté à manger. Miam !"] },
@@ -84,7 +97,7 @@ const YOUR_PET = {
 const animalOf = v => (["cygne", "caneton"].includes(v.look) ? "canard" : v.look?.split("-")[0]) || { chat: "chat", chien: "renard", capybara: "canard" }[v.species];
 
 // La « famille » de la notification : une nouvelle remplace l'ancienne de la même famille
-const TAGS = { hungry: "pet", lonely: "pet", sick: "pet", urgent: "urgent", note: "note", prank: "social", gift: "social",
+const TAGS = { hungry: "pet", lonely: "pet", sick: "pet", urgent: "urgent", note: "note", prank: "prank", gift: "social",
                partner_lesson: "lesson", lesson: "lesson" };
 
 // Le message d'une sorte, dans la langue voulue (français par défaut).
