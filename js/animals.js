@@ -3,7 +3,7 @@
 //  avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
 //        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, setEditing, rotateSelected, setPaused, dispose }
-//  Déco possédée (option decor, ids de js/catalog.js) : posée à sa place (DECOR_SPOTS), l'animal
+//  Déco possédée (option decor, ids de js/catalog.js) : posée à sa place (choisie, sinon spot du catalogue), l'animal
 //  en fait le tour ; il va dormir dans son panier (use: "bed") et manger à sa gamelle (use: "bowl").
 //  Repas (eat) : à la gamelle s'il en a une, sinon une portion tombe par terre devant lui
 //  (croquettes ; fruits et légumes pour le capybara, js/food.js) ; il mange tête baissée en mâchant.
@@ -36,13 +36,14 @@
 // ============================================================
 import * as THREE from "three";
 import { FETCH, TOYS, animalPath, decoPath, toyPath, placeModel, cloneModel, groundAt, disposeScene } from "./models3d.js";
-import { CATALOG, DECOR_SPOTS, DECOR_AREA, decorPosition } from "./catalog.js";
+import { CATALOG, DECOR_AREA, decorPosition } from "./catalog.js";
 import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.js";
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
 import { moodOf } from "./ambiances.js";
-import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
+import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, findRoute, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction } from "./behavior.js";
+import { bodyCircles, bounceOff, distanceTo, freeSpot, overlap, pushBody, pushCircle } from "./collisions.js";
 import { createFootprints } from "./empreintes.js";
 import { createBazar } from "./bazar.js";
 import { createEmotes } from "./emotes.js";
@@ -84,6 +85,42 @@ function snoutOf(model) {
   });
   return best;
 }
+
+// ---------- Encombrements pour les collisions (js/collisions.js), mesurés sur les modèles ----------
+const OVERHEAD = 2.15;       // au-dessus, l'animal passe dessous (toile du parasol, branches)
+function eachVertex(group, visit) {
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), m = new THREE.Matrix4(), v = new THREE.Vector3();
+  group.traverse(o => {
+    if (!o.isMesh) return;
+    m.multiplyMatrices(inv, o.matrixWorld);
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) visit(v.fromBufferAttribute(pos, i).applyMatrix4(m));
+  });
+}
+// Le corps adulte : du centre au museau, du centre à l'arrière, demi-largeur du ventre et des pattes
+function bodyOf(model) {
+  let r = 0;
+  eachVertex(model, v => { if (v.y > ANIMAL_HEIGHT * 0.15 && v.y < ANIMAL_HEIGHT * 0.5) r = Math.max(r, Math.abs(v.x)); });
+  const { min, max } = model.userData.box;
+  return { front: max.z, back: -min.z, r };
+}
+// L'emprise d'un meuble (son repère) : low, ce qui gêne l'animal ; high, ce qui passe au-dessus de lui
+const SHAPES = new Map();
+function shapeOf(id, obj) {
+  if (SHAPES.has(id)) return SHAPES.get(id);
+  const low = new THREE.Box3(), high = new THREE.Box3();
+  eachVertex(obj, v => (v.y < OVERHEAD ? low : high).expandByPoint(v));
+  const shape = { low, high: high.isEmpty() ? null : high };
+  SHAPES.set(id, shape);
+  return shape;
+}
+// La même, posée dans la pièce : rectangle de js/collisions.js
+function placed(box, x, z, rot) {
+  const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, c = Math.cos(rot), n = Math.sin(rot);
+  return { x: x + cx * c + cz * n, z: z + cz * c - cx * n, hx: (box.max.x - box.min.x) / 2, hz: (box.max.z - box.min.z) / 2, rot };
+}
+
 const TOY_HEIGHT = 0.55;
 const toyBox = new THREE.Box3(); // le jouet en vol, pour qu'il ne passe pas sous le sol
 const FACING = 0.45;         // l'animal regarde la caméra de trois quarts
@@ -173,7 +210,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const mouth = new THREE.Vector3(); // position du museau dans le repère de la tête
   let habitat = null;    // lieu de vie affiché
   let shownSpecies = null;
-  let decor = [];        // { id, obj, box, use } : la déco posée
+  let decor = [];        // { id, obj, box, use, solid } : la déco posée
+  let solids = [];       // ce qui arrête l'animal et les jouets : rectangles { x, z, hx, hz, rot, top, d }
+  let nooks = [];        // recoins derrière les meubles du fond, fermés aux jouets
+  let adult = null;      // corps adulte (bodyOf)
+  let inside = null;     // le couchage où il est : pas de collision avec lui tant qu'il n'en est pas sorti
+  let mapStale = 0;      // un jouet poussé a changé de place : refaire la carte à ce moment-là
+  const bodyAt = g => ({ front: adult.front * g, back: adult.back * g, r: adult.r * g });
   let loadId = 0, toyLoadId = 0, decorLoadId = 0;
 
   async function setSpecies(name) {
@@ -190,6 +233,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const hab = createRoom(sp);
     toys = [];
     decor = [];
+    inside = null;
     habitat = hab;
     shownSpecies = sp;
     away = false;
@@ -201,6 +245,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     pet.add(animal);
     rig = animalRig;
     petModel = animal;
+    adult = bodyOf(animal);
     footprints = sp === "capybara" && !calm ? createFootprints(world, floorY, animal.userData.box, backLimit(sp)) : null;
     const tip = snoutOf(animal);
     mouth.set(0, tip?.y ?? .5, tip?.z ?? .9);
@@ -224,24 +269,48 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (pending) restore(pending);
   }
 
-  // Carte des endroits plats : les jouets et la déco posés sont réservés
-  const inDecor = (x, z, margin = 0.35) => decor.some(({ box: b, use }) => use !== "floor" &&
-    x > b.min.x - margin && x < b.max.x + margin && z > b.min.z - margin && z < b.max.z + margin);
+  // Distance au meuble (ou au palmier) le plus proche
+  const gapAt = (x, z, except = null) => solids.reduce((low, s) => s.d && s.d === except ? low : Math.min(low, distanceTo(s, x, z)), 99);
+  // Carte des endroits où passer (sa largeur) et, parmi eux, de ceux où s'arrêter (roomy : il peut s'y
+  // tourner dans tous les sens). Les jouets posés et la déco sont contournés.
   function buildMap() {
-    if (!habitat) return;
+    if (!habitat || !adult) return;
+    mapStale = 0;
+    solids = decor.filter(d => d.use !== "floor").map(d => ({ ...d.solid, top: d.box.max.y, d }));
+    if (shelter) solids.push({ x: shelter.x, z: shelter.z, hx: shelter.r * 0.8, hz: shelter.r * 0.8, rot: 0, top: 9 });
+    const body = bodyAt(growth), half = Math.max(body.front, body.back), room = shownSpecies === "chat";
+    const lying = toys.filter(o => !o.flying && !o.carried && held?.toy !== o).map(o => ({ x: o.obj.position.x, z: o.obj.position.z, r: o.r }));
     // Les trois sols de jeu sont plans. Éviter un lancer de rayon pour chaque case.
     const far = shownSpecies === "chien" ? -7.5 : BACK_Z + 1;
     walkMap = buildWalkMap(() => floorY, {
       floor: floorY, radius: WALK_RADIUS, step: 0.3, clearance: 0.25,
-      blocked: (x, z) => Math.abs(x) > 7.8 || z > WALK_FRONT || z < far || inDecor(x, z) || nearTrunk(x, z) ||
-        toys.some(t => Math.hypot(t.obj.position.x - x, t.obj.position.z - z) < 0.45),
+      blocked: (x, z) => Math.abs(x) > 8.2 || z > WALK_FRONT + (room ? 1.4 : 2.4) || z < far || gapAt(x, z) < body.r + 0.05 ||
+        lying.some(o => Math.hypot(o.x - x, o.z - z) < o.r + body.r + 0.05),
     });
+    // Derrière un meuble du fond, s'il n'y a pas la place de passer, un jouet n'y va pas non plus
+    nooks = solids.flatMap(s => {
+      const c = Math.abs(Math.cos(s.rot)), n = Math.abs(Math.sin(s.rot)), wide = s.hx * c + s.hz * n;
+      return s.z - s.hx * n - s.hz * c - far < body.r + 0.3 ? [{ x: s.x, z: s.z - 5, hx: wide * 0.9, hz: 5, rot: 0, top: s.top }] : [];
+    });
+    const side = room ? Math.min(7.8, 9.05 - half) : 7.8, back = room ? BACK_Z + half + 0.1 : far;
+    const stops = walkMap.points.filter(p => Math.abs(p.x) <= side && p.z <= WALK_FRONT && p.z >= back && gapAt(p.x, p.z) >= half + 0.03);
+    walkMap.cells = walkMap.points;
+    if (!stops.length) return;
+    const free = new Set(stops);
+    walkMap.points = stops;
+    walkMap.roomy = (x, z) => free.has(walkMap.cellAt(x, z));
+  }
+  const here = () => ({ x: pet.position.x, z: pet.position.z });
+  // Peut-il aller jusque-là, au besoin en contournant ?
+  function reachable(p) {
+    if (!walkMap?.walkable(p.x, p.z)) return false;
+    const end = findRoute(walkMap, here(), p).at(-1);
+    return Boolean(end) && Math.hypot(end.x - p.x, end.z - p.z) < 0.35;
   }
 
   // ---------- L'abri (palmier de la berge, js/rooms.js PALM) : à toucher pendant l'averse ----------
   let shelter = null;     // { x, z, r, spot } de la pièce, ou null
   let palmHit = null;     // volume invisible pour toucher le palmier (le décor ne reçoit pas les rayons)
-  const nearTrunk = (x, z) => Boolean(shelter) && Math.hypot(x - shelter.x, z - shelter.z) < shelter.r + 0.25;
   const hint = new THREE.Mesh( // rond tomate qui pulse au pied du palmier : « touche-moi »
     new THREE.RingGeometry(0.82, 1, 40),
     new THREE.MeshBasicMaterial({ color: 0xd9472f, transparent: true, opacity: 0.8, depthWrite: false }),
@@ -292,12 +361,61 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   const fitDecor = (obj, x, z) => decorPosition(x, z, shownSpecies, backLimit(shownSpecies), obj.userData.box.max, obj.rotation.y);
   function setPlace(obj, item) {
     const c = CATALOG[item.id];
-    const [dx, dz, drot] = DECOR_SPOTS[c.spot];
+    const [dx, dz, drot] = c.spot;
     obj.rotation.y = item.rot ?? drot;
     const { x, z } = fitDecor(obj, item.x ?? dx, item.z ?? dz);
     obj.position.set(x, groundAt(habitat, x, z) + floorLift(c), z);
     obj.rotation.z = 0;
     obj.updateMatrixWorld(true);
+  }
+  // Les meubles ne se chevauchent pas : ceux dont la place a été choisie d'abord, puis les autres dans
+  // les plus grands ; pris, il va à la place libre la plus proche (affichage seulement, et le même
+  // calcul chez l'autre). Sans place choisie, il laisse aussi libres le milieu, l'abri et les portes.
+  const bulk = id => { const { low } = SHAPES.get(id); return (low.max.x - low.min.x) * (low.max.z - low.min.z); };
+  const rectsAt = (id, obj, x, z) => {
+    const { low, high } = shapeOf(id, obj), rot = obj.rotation.y;
+    return { low: placed(low, x, z, rot), high: high && placed(high, x, z, rot) };
+  };
+  const crossing = (a, b, slack) => overlap(a.low, b.low, slack) || Boolean(a.high && b.high && overlap(a.high, b.high, slack));
+  const spotRect = (p, r) => ({ x: p.x, z: p.z, hx: r, hz: r, rot: 0 });
+  const trunk = () => shelter ? [{ low: spotRect(shelter, shelter.r * 0.8), high: null }] : [];
+  // Devant une maison : la place d'entrer
+  const doorway = ({ low }) => {
+    const k = low.hz + 1.3;
+    return { x: low.x + Math.sin(low.rot) * k, z: low.z + Math.cos(low.rot) * k, hx: 0.8, hz: 1.3, rot: low.rot };
+  };
+  function arrange(list) {
+    const done = trunk(), doors = [];
+    const quiet = [spotRect({ x: 0, z: PET_Z }, 1.4)];
+    if (shelter) quiet.push(spotRect(shelter.spot, 0.8));
+    if (perch) quiet.push(spotRect(perch.spot, 0.6), spotRect(perch.cushion, 0.5));
+    const chosen = ({ item }) => item.x != null;
+    for (const { item, obj } of list) shapeOf(item.id, obj);
+    const order = list.filter(({ item }) => CATALOG[item.id].use !== "floor")
+      .sort((a, b) => chosen(b) - chosen(a) || bulk(b.item.id) - bulk(a.item.id) || a.item.id.localeCompare(b.item.id));
+    for (const entry of order) {
+      const { obj, item } = entry, house = CATALOG[item.id].use === "house", mine = chosen(entry);
+      const free = p => {
+        const fit = fitDecor(obj, p.x, p.z);
+        if (Math.hypot(fit.x - p.x, fit.z - p.z) > 0.001) return false;
+        const r = rectsAt(item.id, obj, p.x, p.z);
+        if (done.some(o => crossing(r, o, mine ? 0.1 : -0.06))) return false;
+        return mine || (![...quiet, ...doors].some(q => overlap(r.low, q)) &&
+          !(house && done.some(o => overlap(doorway(r), o.low))));
+      };
+      const { x, z } = freeSpot({ x: obj.position.x, z: obj.position.z }, free);
+      obj.position.x = x; obj.position.z = z;
+      obj.updateMatrixWorld(true);
+      const r = rectsAt(item.id, obj, x, z);
+      done.push(r);
+      if (house) doors.push(doorway(r));
+    }
+  }
+  // Après un déplacement : boîte, emprise au sol et ombre
+  function settle(d) {
+    d.box.setFromObject(d.obj);
+    d.solid = rectsAt(d.id, d.obj, d.obj.position.x, d.obj.position.z).low;
+    alignShade(d);
   }
   function alignShade({ shade, box }) {
     if (!shade) return;
@@ -317,9 +435,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (d.shade) world.remove(d.shade);
     }
     selectDecor(null);
+    objs.forEach((obj, i) => { world.add(obj); setPlace(obj, items[i]); });
+    arrange(objs.map((obj, i) => ({ obj, item: items[i] })));
+    const lair = inside?.id;
     decor = objs.map((obj, i) => {
-      world.add(obj);
-      setPlace(obj, items[i]);
       const use = CATALOG[items[i].id].use;
       // Garder l'ombre hors du maillage mesuré pour les collisions et le toucher.
       const shade = use === "floor" ? null : shadow.clone();
@@ -329,10 +448,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         shade.renderOrder = 2;
         world.add(shade);
       }
-      const d = { id: items[i].id, obj, box: new THREE.Box3().setFromObject(obj), use, shade };
-      alignShade(d);
+      const d = { id: items[i].id, obj, box: new THREE.Box3(), use, shade };
+      settle(d);
       return d;
     });
+    inside = decor.find(d => d.id === lair) ?? null;
     applyMess();
     buildMap();
     if (act.bed || act.bowl || (act.kind === "walk" && !act.trip)) act = { kind: "idle", until: clock.getElapsedTime() + 1 };
@@ -350,11 +470,18 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     for (const d of decor) d.tipped = item === d.id;
   }
 
-  // Un point praticable juste devant un objet de déco (pour s'y rendre)
+  // Un point accessible devant un objet de déco, le museau contre lui (pour s'y rendre)
   function frontOf(d) {
-    const c = d.box.getCenter(new THREE.Vector3());
-    const reach = Math.max(d.box.max.x - d.box.min.x, d.box.max.z - d.box.min.z) / 2 + 0.45;
-    return walkMap && spotNear(walkMap, { x: pet.position.x, z: pet.position.z }, { x: c.x, z: c.z }, reach);
+    if (!walkMap) return null;
+    const { x, z } = d.solid, reach = bodyAt(growth).front + 0.08, first = Math.atan2(pet.position.x - x, pet.position.z - z);
+    for (let i = 0; i < 16; i++) {
+      const a = first + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8;
+      let k = 0;
+      while (distanceTo(d.solid, x + Math.sin(a) * k, z + Math.cos(a) * k) < reach) k += 0.05;
+      const p = { x: x + Math.sin(a) * k, z: z + Math.cos(a) * k };
+      if (reachable(p)) return p;
+    }
+    return null;
   }
   // Hauteur du couchage (panier, coussin, hamac…) : un peu au-dessus du bas de l'objet ;
   // dans une maison, le sol intérieur (coussin, natte)
@@ -409,14 +536,19 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const k = Math.max(0, back + 0.06 - ins.back);
     return { x: o.x + Math.sin(r) * k, z: o.z + Math.cos(r) * k };
   }
+  // Juste devant la porte, même encombré : pour ressortir (il pousse les jouets)
+  const doorstep = d => {
+    const o = d.obj.position, out = d.obj.rotation.y, k = d.solid.hz + bodyAt(growth).back + 0.05;
+    return { x: o.x + Math.sin(out) * k, z: o.z + Math.cos(out) * k };
+  };
   // Devant la porte : en face, sinon un peu de biais (le palmier de la berge, un objet…) ; null si bouché
   function doorOf(d) {
     const o = d.obj.position, out = d.obj.rotation.y;
-    const reach = Math.max(d.box.max.x - d.box.min.x, d.box.max.z - d.box.min.z) / 2 + 0.55;
+    const body = bodyAt(growth), reach = d.solid.hz + Math.max(body.front, body.back) + 0.1;
     for (const turn of [0, 0.45, -0.45, 0.8, -0.8]) {
       for (const extra of [0, 0.5]) {
         const r = reach + extra, p = { x: o.x + Math.sin(out + turn) * r, z: o.z + Math.cos(out + turn) * r };
-        if (walkMap && walkMap.walkable(p.x, p.z) && clearPath(walkMap, { x: pet.position.x, z: pet.position.z }, p)) return p;
+        if (reachable(p)) return p;
       }
     }
     return null;
@@ -458,8 +590,16 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     return exit ? { bed: d, exit } : null;
   }
 
+  // Sortir de son couchage : à pied par la porte d'une maison, sinon d'un bond ; then : la suite
+  function getOut(t, then) {
+    const d = inside, to = isHouse(d) ? doorOf(d) ?? doorstep(d) : frontOf(d);
+    if (!to || calm) { inside = null; return then; } // bouché : la correction de position le sort en douceur
+    return isHouse(d) ? { kind: "walk", to, then: null, next: then, emoted: true } : leap(t, { x: to.x, y: floorY, z: to.z }, then);
+  }
+
   // Le Bazar coupe la sieste sans passer par le trajet de réveil.
   function leaveBed(exit) {
+    inside = null;
     groundY = walkMap?.height(exit.x, exit.z) ?? floorY;
     pet.position.set(exit.x, groundY, exit.z);
     lying = sleeping = 0;
@@ -476,13 +616,19 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   function removePile() { if (pile) { disposeFood(pile.obj); pile = null; } }
   // À la gamelle s'il en a une ; sinon la portion tombe par terre juste devant lui
   function serveMeal(t) {
+    if (inside) { act = getOut(t, { kind: "idle", until: t, serve: true }); if (inside) return; }
     const bowl = decor.find(d => d.use === "bowl" && !d.tipped); // renversée : par terre
     const to = bowl && frontOf(bowl);
     if (to) { act = { kind: "walk", to, then: null, bowl, hurry: true }; emotes.show("bang", 1, t); return; }
     removePile();
     const dx = camera.position.x - pet.position.x, dz = camera.position.z - pet.position.z;
     const d = Math.hypot(dx, dz) || 1, reach = 1.05 * shownGrowth;
-    const p = { x: pet.position.x + (dx / d) * reach, z: Math.min(WALK_FRONT + 0.4, pet.position.z + (dz / d) * reach) };
+    // Vers nous, ou un peu de côté si un meuble est là
+    const around = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI].map(a => {
+      const c = Math.cos(a) / d, n = Math.sin(a) / d;
+      return { x: pet.position.x + (dx * c + dz * n) * reach, z: Math.min(WALK_FRONT + 0.4, pet.position.z + (dz * c - dx * n) * reach) };
+    });
+    const p = around.find(q => gapAt(q.x, q.z) > 0.4) ?? around[0];
     const obj = createFoodPile(shownSpecies);
     obj.scale.setScalar(PILE_SCALE);
     obj.position.set(p.x, floorY + 1.4, p.z);
@@ -515,7 +661,8 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       pivot.add(model);
       obj.add(pivot);
       world.add(obj);
-      return { name: names[i], obj, pivot, baseY, hopAt: -10, spin: ry, fetch: FETCH[sp].includes(names[i]) };
+      const { max } = obj.userData.box; // clone posé au centre : demi-tailles
+      return { name: names[i], r: Math.max(max.x, max.z) + 0.04, obj, pivot, baseY, hopAt: -10, spin: ry, fetch: FETCH[sp].includes(names[i]) };
     });
     buildMap();
     // Il allait vers un jouet qui n'est plus là, ou marchait sur une place désormais prise (sauf en excursion)
@@ -683,6 +830,30 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // Où se trouve la caméra, vue de dessus : pour se tourner vers nous
   const camHeading = () => headingTo(pet.position.x, pet.position.z, camera.position.x, camera.position.z);
 
+  // Devant un jouet, à distance de museau
+  const besideToy = toy => walkMap && spotNear(walkMap, here(), { x: toy.obj.position.x, z: toy.obj.position.z }, bodyAt(growth).front + toy.r + 0.05, reachable);
+
+  // ---------- Aller quelque part : contourner les obstacles, et renoncer si c'est bouché ----------
+  let trail = { act: null };
+  function headFor(goal, t) {
+    if (trail.act !== act || trail.phase !== act.phase || trail.to !== act.to) trail = { act, phase: act.phase, to: act.to, path: null, at: 0, x: pet.position.x, z: pet.position.z, since: t, begin: t };
+    // Moins de 15 cm en 1,4 s : il n'avance plus
+    if (Math.hypot(pet.position.x - trail.x, pet.position.z - trail.z) > 0.15) { trail.x = pet.position.x; trail.z = pet.position.z; trail.since = t; }
+    if (!walkMap || clearPath(walkMap, pet.position, goal)) { trail.path = null; return goal; }
+    if (!trail.path || t > trail.at) { trail.path = findRoute(walkMap, here(), goal); trail.at = t + 0.6; }
+    while (trail.path.length > 1 && Math.hypot(trail.path[0].x - pet.position.x, trail.path[0].z - pet.position.z) < 0.1) trail.path.shift();
+    return trail.path[0] ?? goal;
+  }
+  // Un jouet hors d'atteinte revient en cloche, plus haut que tous les meubles, près de l'animal
+  function springBack(toy) {
+    const o = toy.obj.position, to = pickTarget(walkMap, here(), Math.random, { min: 1.8, max: 3.5 }) ?? giveSpot();
+    const vy = Math.sqrt(2 * 9.8 * (Math.max(1, ...solids.filter(s => s.d).map(s => s.top)) + 0.6)), time = 2 * vy / 9.8;
+    toy.flying = { x: o.x, y: floorY, z: o.z, spin: toy.obj.rotation.y, vx: (to.x - o.x) / time, vy, vz: (to.z - o.z) / time, over: true };
+    playSfx("boing", { volume: stranger ? 0.3 : 0.5 });
+    trail = { act: null };
+  }
+  const stuck = t => trail.act === act && t - trail.since > 1.4;
+
   // Activité suivante, tirée selon l'humeur, son énergie et l'heure (la nuit, il dort beaucoup)
   function nextAction(t) {
     if (urgency) return urgentAct(t);
@@ -698,9 +869,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (route.length) return stroll(route);
     }
     if (kind === "play") {
-      const toy = toys[Math.floor(Math.random() * toys.length)];
-      const to = spotNear(walkMap, from, { x: toy.obj.position.x, z: toy.obj.position.z });
-      if (to) return { kind: "walk", to, then: toy };
+      const first = Math.floor(Math.random() * toys.length);
+      for (let i = 0; i < toys.length; i++) {
+        const toy = toys[(first + i) % toys.length], to = besideToy(toy);
+        if (to) return { kind: "walk", to, then: toy };
+      }
+      const route = planStroll(walkMap, from); // aucun à portée : il se balade
+      if (route.length) return stroll(route);
     }
     const still = ["lie", "sit", "sniff", "look"].includes(kind) ? kind : "idle";
     // Couché, il s'endort souvent s'il va bien (presque toujours s'il est fatigué ou la nuit)
@@ -723,9 +898,10 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       playSfx("huff");
       return { kind: "snub", stranger: true, start: t, until: t + 3, emoted: true };
     }
-    if (act.kind === "lie" && act.bed && isTree(act.bed) && !calm) // réveillé sur son arbre : il redescend d'un bond
-      return leap(t, { x: act.exit.x, y: floorY, z: act.exit.z }, { kind: "look", until: t + 3, from: heading, start: t + 0.8 });
-    if (act.kind === "lie" && act.bed) return { kind: "walk", to: act.exit, then: null }; // réveillé dans son panier : il en sort
+    if (act.kind === "lie" && act.bed) { // réveillé dans son couchage : il en sort, puis regarde autour
+      inside = act.bed;
+      return getOut(t, { kind: "look", until: t + 3.8, from: heading, start: t + 0.8 });
+    }
     if (act.kind === "lie" && act.sleep) return { kind: "look", until: t + 2.5, from: heading, start: t }; // il se réveille, regarde autour
     if (act.kind === "play" && act.bouts > 0) return playOn(t);
     if (act.route?.length) return stroll(act.route);
@@ -753,8 +929,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
 
   // Aller jouer avec un jouet (touché, ou choisi par l'animal)
   function goPlay(toy, t) {
-    const from = { x: pet.position.x, z: pet.position.z };
-    const to = walkMap && spotNear(walkMap, from, { x: toy.obj.position.x, z: toy.obj.position.z });
+    const to = besideToy(toy);
     act = to ? { kind: "walk", to, then: toy, bouts: 1 } : { kind: "play", toy, until: t + 1.4, start: t, bouts: 0 };
   }
 
@@ -770,6 +945,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const { x, z } = toy.obj.position;
     held = { toy, x: e.clientX, y: e.clientY, moved: false,
       samples: [{ x, z, t: performance.now() / 1000 }] };
+    buildMap(); // sa place se libère
     el.setPointerCapture?.(e.pointerId);
   }
   const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -799,8 +975,9 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     if (kind === "dodge") { // un bond de côté, vers le milieu de la pièce
       let side = from.x > 0.4 ? -1 : from.x < -0.4 ? 1 : Math.random() < 0.5 ? -1 : 1;
       let to = { x: from.x + side * 1.1, z: from.z + 0.15 };
-      if (walkMap && !walkMap.walkable(to.x, to.z)) { side = -side; to = { x: from.x + side * 1.1, z: from.z + 0.15 }; }
-      if (walkMap && !walkMap.walkable(to.x, to.z)) to = from;
+      const open = p => !walkMap || (walkMap.walkable(p.x, p.z) && clearPath(walkMap, from, p));
+      if (!open(to)) { side = -side; to = { x: from.x + side * 1.1, z: from.z + 0.15 }; }
+      if (inside || !open(to)) to = from;
       act = { kind: "dodge", stranger: true, from, to, start: t, until: t + 0.6, emoted: true };
       bounceStart = t;
       emotes.show("bang", 1, t);
@@ -935,7 +1112,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const { maxX, maxZ } = THROW_BOUNDS;
     o.set(clamp(dragHit.x, -maxX, maxX), floorY + 0.6, clamp(dragHit.z, back, maxZ));
     const now = performance.now() / 1000;
-    held.samples.push({ x: o.x, z: o.z, t: now });
+    held.samples.push({ x: o.x, z: o.z, t: now }); // le geste du doigt, avant de contourner les meubles
+    for (let turn = 0; turn < 3; turn++) for (const s of [...nooks, ...solids]) {
+      const p = pushCircle(s, o.x, o.z, held.toy.r);
+      if (p) { o.x += p.x; o.z += p.z; }
+    }
     held.samples = held.samples.filter(p => now - p.t < 0.12);
   }
   // Lâché : lancé s'il a bougé, sinon un simple toucher (il saute, l'animal vient jouer)
@@ -965,6 +1146,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     const from = { x: pet.position.x, z: pet.position.z };
     return (walkMap && pickTarget(walkMap, from, Math.random, { min: 2.2, max: 4 })) || { x: from.x > 0 ? -1.5 : 1.5, z: from.z - 1 };
   };
+  // À portée de museau d'un jouet ; et là où il nous le rend (devant nous, ou au plus près si c'est pris)
+  const grabReach = toy => adult.front * shownGrowth + toy.r + 0.06;
+  const giveSpot = () => {
+    const front = { x: 0, z: PET_Z + 0.6 };
+    return (walkMap && findRoute(walkMap, here(), front, p => walkMap.roomy?.(p.x, p.z) ?? true).at(-1)) ?? front;
+  };
   const stop = () => { stroking = false; if (held) releaseToy(); if (sel?.dragging) dropDecor(); if (cushion?.drag) dropCushion(); };
 
   // ---------- Aménager : déplacer et tourner la déco ----------
@@ -990,14 +1177,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     }
     return floor;
   }
-  // Il chevauche un autre objet ? (boîtes au sol, avec un peu de tolérance)
+  // Il chevauche un autre objet, ou le palmier de la berge ? (emprises tournées, avec un peu de tolérance)
   function overlaps(d) {
     if (d.use === "floor") return false;
-    // Pendant le glissement, le meuble est soulevé au-dessus des petits objets.
-    const { min, max } = tmpBox.setFromObject(d.obj).expandByScalar(-0.08);
-    return decor.some(o => o !== d && o.use !== "floor" &&
-      min.x <= o.box.max.x && max.x >= o.box.min.x &&
-      min.z <= o.box.max.z && max.z >= o.box.min.z);
+    const at = o => rectsAt(o.id, o.obj, o.obj.position.x, o.obj.position.z), mine = at(d);
+    return [...trunk(), ...decor.filter(o => o !== d && o.use !== "floor").map(at)].some(o => crossing(mine, o, 0.08));
   }
   function showRing(ok = true) {
     if (!sel) { ring.visible = false; return; }
@@ -1046,8 +1230,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   // Posé : à sa nouvelle place si elle est libre, sinon il revient où il était
   function commitDecor() {
     const { d } = sel;
-    d.box.setFromObject(d.obj);
-    alignShade(d);
+    settle(d);
     sel.start = { x: d.obj.position.x, z: d.obj.position.z, rot: d.obj.rotation.y };
     buildMap();
     editCb?.onMove?.(d.id, d.obj.position.x, d.obj.position.z, d.obj.rotation.y);
@@ -1167,6 +1350,44 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
   observer.observe(container);
   resize();
 
+  // ---------- Jouets : ni dans l'animal, ni dans un meuble, ni l'un dans l'autre ----------
+  function pushFromPet(x, z, r) {
+    const out = { x: 0, z: 0 };
+    if (!pet || !adult || inside || act.kind === "cling" || act.kind === "drop") return out;
+    const body = bodyAt(shownGrowth), reach = body.r + r;
+    for (const c of bodyCircles(body, pet.position.x, pet.position.z, heading)) {
+      const dx = x + out.x - c.x, dz = z + out.z - c.z, d = Math.hypot(dx, dz);
+      if (d < reach) { out.x += (d ? dx / d : 1) * (reach - d); out.z += (d ? dz / d : 0) * (reach - d); }
+    }
+    return out;
+  }
+  // Un jouet posé : poussé par l'animal qui passe, écarté des autres jouets et des meubles
+  function nudge(toy, t) {
+    const o = toy.obj.position;
+    let { x, z } = o;
+    for (let turn = 0; turn < 3; turn++) {
+      if (act.kind !== "leap") { const p = pushFromPet(x, z, toy.r); x += p.x; z += p.z; }
+      for (const other of toys) {
+        if (other === toy || other.carried || held?.toy === other || other.obj.position.y > floorY + 0.4) continue;
+        const dx = x - other.obj.position.x, dz = z - other.obj.position.z, d = Math.hypot(dx, dz);
+        const apart = toy.r + other.r;
+        if (d < apart) { x += (d ? dx / d : 1) * (apart - d); z += (d ? dz / d : 0) * (apart - d); }
+      }
+      if (cushion) { // le coussin de l'urgence « rideau »
+        const c = cushion.obj.position, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), apart = toy.r + 0.75;
+        if (d < apart) { x += (d ? dx / d : 1) * (apart - d); z += (d ? dz / d : 0) * (apart - d); }
+      }
+      for (const s of [...nooks, ...solids]) { const p = pushCircle(s, x, z, toy.r); if (p) { x += p.x; z += p.z; } }
+    }
+    x = clamp(x, -THROW_BOUNDS.maxX, THROW_BOUNDS.maxX);
+    z = clamp(z, throwLimit(), THROW_BOUNDS.maxZ);
+    const moved = Math.hypot(x - o.x, z - o.z);
+    if (moved < 0.001) return;
+    if (toy.fetch) toy.spin += moved * 2; // il roule un peu
+    o.x = x; o.z = z;
+    mapStale ||= t + 0.5;
+  }
+
   // ---------- Animation ----------
   let shownGrowth = growth, drift = 0;
   const loop = () => {
@@ -1229,6 +1450,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         }
       }
       if (act.until !== undefined && t > act.until) {
+        const serve = act.serve;
         // Réveillé dans son panier : il en sort par l'avant avant de faire autre chose
         if (act.kind === "eat") { // repas fini : la portion a disparu, il est content
           removePile();
@@ -1239,9 +1461,11 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           act = { kind: "idle", until: t + 1.5 };
         } else {
           if (act.kind === "playdead") { bounceStart = t; emotes.show("bang", 0.9, t); }
-          act = afterActivity(t);
+          if (serve) serveMeal(t); else act = afterActivity(t);
         }
       }
+      // Il part de son panier ou de son arbre : d'un bond ; de sa maison : par la porte
+      if (inside && act.kind !== "lie" && (["fetch", "chase"].includes(act.kind) || (act.kind === "walk" && !("next" in act)))) act = getOut(t, act);
 
       // ----- Expressions : une bulle au début de certaines activités, et selon l'humeur -----
       if (!act.emoted) {
@@ -1272,18 +1496,27 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       // Caressé longtemps : il se couche, tout content, la tête vers nous
       const cuddled = petting && stroking && t - strokeStart > 0.9;
       if (act.kind === "walk") {
-        const dx = act.to.x - pet.position.x, dz = act.to.z - pet.position.z;
-        const dist = Math.hypot(dx, dz);
-        want = headingTo(pet.position.x, pet.position.z, act.to.x, act.to.z);
+        const via = inside ? act.to : headFor(act.to, t); // de sa maison : tout droit par la porte
+        const dx = via.x - pet.position.x, dz = via.z - pet.position.z;
+        const leg = Math.hypot(dx, dz);
+        let dist = Math.hypot(act.to.x - pet.position.x, act.to.z - pet.position.z);
+        want = headingTo(pet.position.x, pet.position.z, via.x, via.z);
         if (Math.abs(shortestAngle(heading, want)) < 0.4) { // il se tourne d'abord, puis avance
           const speed = act.flee ? 2.6 : act.trip ? (act.hurry ? 2.2 : 1.05) : act.hurry ? 1.2 : sad ? 0.32 : 0.6;
-          const step = Math.min(dist, speed * dt);
-          pet.position.x += (dx / (dist || 1)) * step;
-          pet.position.z += (dz / (dist || 1)) * step;
+          const step = Math.min(leg, speed * dt);
+          pet.position.x += (dx / (leg || 1)) * step;
+          pet.position.z += (dz / (leg || 1)) * step;
           moving = step > 0;
           gait += step * 11;
         }
-        if (dist < 0.04 && act.trip && act.route.length) {
+        // Bouché : presque arrivé, c'est bon (toujours pour l'abri) ; sinon il renonce
+        if (dist >= 0.04 && !inside && stuck(t)) {
+          if (act.shelter || act.trip || act.next || dist < 0.8) dist = 0;
+          else act = { kind: "idle", until: t + 1, start: t };
+        }
+        if (act.kind !== "walk") { /* il a renoncé */ }
+        else if (dist < 0.04 && act.next) act = { ...act.next, ...(act.next.kind === "look" && { from: heading, start: t }) };
+        else if (dist < 0.04 && act.trip && act.route.length) {
           act = { ...stroll(act.route), trip: act.trip, hurry: act.hurry };
         } else if (dist < 0.04 && act.trip === "out") {
           act = { kind: "away", start: t, until: t + durationOf("away") };
@@ -1298,10 +1531,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           act = top && !calm ? leap(t, top, nap) : nap;
           playSfx("boing", { volume: 0.5 });
         } else if (dist < 0.04 && act.bed) {     // devant son panier : il s'y installe pour dormir
-          act = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + durationOf("nap"), start: t };
+          const nap = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + 0.9 + durationOf("nap"), start: t };
+          if (isHouse(act.bed) || calm) act = nap;
+          else { // il saute par-dessus le bord
+            const c = restSpot(act.bed);
+            act = leap(t, { x: c.x, y: bedTop(act.bed), z: c.z }, nap);
+          }
         } else if (dist < 0.04 && act.bowl) {    // devant sa gamelle : il mange
           const c = act.bowl.box.getCenter(new THREE.Vector3());
-          act = { kind: "eat", face: c, start: t + 0.3, until: t + 4, emoted: true };
+          act = { kind: "eat", face: c, bowl: act.bowl, start: t + 0.3, until: t + 4, emoted: true };
           mealSound(0);
         } else if (dist < 0.04) {
           const { then, route, bouts } = act;
@@ -1318,20 +1556,32 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         const o = act.toy.obj.position;
         const back = act.phase === "return" || act.phase === "away";
         const to = act.phase === "away" ? act.away // il part le garder pour lui
-          : back ? { x: 0, z: PET_Z + 0.6 } : { x: o.x, z: o.z }; // cible fixe, indépendante du suivi
-        const dx = to.x - pet.position.x, dz = to.z - pet.position.z;
-        const dist = Math.hypot(dx, dz);
-        const reach = back ? 0.05 : 0.75 * shownGrowth;
-        want = headingTo(pet.position.x, pet.position.z, to.x, to.z);
-        if (dist > reach && Math.abs(shortestAngle(heading, want)) < 0.6) {
-          const step = Math.min(dist - reach * 0.9, (act.phase === "away" ? 1.4 : back ? 2 : 2.6) * dt);
-          pet.position.x += (dx / (dist || 1)) * step;
-          pet.position.z += (dz / (dist || 1)) * step;
+          : back ? act.home ??= giveSpot() : { x: o.x, z: o.z }; // cible fixe, indépendante du suivi
+        const via = headFor(to, t);
+        const dx = via.x - pet.position.x, dz = via.z - pet.position.z, leg = Math.hypot(dx, dz);
+        let dist = Math.hypot(to.x - pet.position.x, to.z - pet.position.z);
+        const reach = back ? 0.05 : grabReach(act.toy);
+        want = headingTo(pet.position.x, pet.position.z, via.x, via.z);
+        if (act.toy.flying) trail.since = trail.begin = t; // il attend que le jouet retombe : pas bloqué
+        const blocked = dist > reach && (stuck(t) || t - trail.begin > 9);
+        if (blocked && back) dist = 0; // presque rendu : il le pose là
+        if (blocked && !back && !act.toy.flying) {
+          if (dist < reach + 0.5) dist = reach;
+          else { // coincé dans un recoin : « ? », et le jouet rebondit par-dessus les meubles jusqu'à lui
+            emotes.show("question", 1.6, t);
+            springBack(act.toy);
+          }
+        }
+        if (dist > reach && leg > 0.001 && Math.abs(shortestAngle(heading, want)) < 0.6) {
+          const step = Math.min(via === to ? dist - reach * 0.9 : leg, (act.phase === "away" ? 1.4 : back ? 2 : 2.6) * dt);
+          pet.position.x += (dx / leg) * step;
+          pet.position.z += (dz / leg) * step;
           moving = step > 0;
           gait += step * 11;
         }
         if (!back && dist <= reach && !act.toy.flying) { // attrapé
           act.toy.carried = true;
+          buildMap();
           act.phase = act.keep ? "away" : "return";
           if (act.keep) { act.away = farSpot(); emotes.show("note", 1.4, t); } // « c'est à moi »
           else emotes.show("star", 1.2, t);
@@ -1365,13 +1615,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         }
       } else if (act.kind === "chase") { // il court après le jouet qu'il vient de pousser
         const o = act.toy.obj.position;
-        const dx = o.x - pet.position.x, dz = o.z - pet.position.z, dist = Math.hypot(dx, dz);
-        const reach = 0.75 * shownGrowth;
-        want = headingTo(pet.position.x, pet.position.z, o.x, o.z);
-        if (dist > reach && Math.abs(shortestAngle(heading, want)) < 0.6) {
-          const step = Math.min(dist - reach * 0.9, 1.3 * dt);
-          pet.position.x += (dx / (dist || 1)) * step;
-          pet.position.z += (dz / (dist || 1)) * step;
+        const goal = { x: o.x, z: o.z }, via = headFor(goal, t);
+        const dx = via.x - pet.position.x, dz = via.z - pet.position.z, leg = Math.hypot(dx, dz);
+        const dist = Math.hypot(o.x - pet.position.x, o.z - pet.position.z);
+        const reach = grabReach(act.toy);
+        want = headingTo(pet.position.x, pet.position.z, via.x, via.z);
+        if (dist > reach && leg > 0.001 && Math.abs(shortestAngle(heading, want)) < 0.6) {
+          const step = Math.min(via === goal ? dist - reach * 0.9 : leg, 1.3 * dt);
+          pet.position.x += (dx / leg) * step;
+          pet.position.z += (dz / leg) * step;
           moving = step > 0;
           gait += step * 11;
         }
@@ -1387,6 +1639,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "lie") {
         lieTarget = 1;
         if (act.sleep) sleepTarget = 1;
+        if (act.bed) inside = act.bed;
         if (act.bed && isHouse(act.bed)) { // il se retourne devant la porte, puis recule dedans en rampant
           // (se retourner à l'intérieur lui faisait traverser les murs)
           want = act.bed.obj.rotation.y;
@@ -1417,6 +1670,15 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       } else if (act.kind === "eat") {   // tête dans la gamelle (ou au sol), il mâche
         want = headingTo(pet.position.x, pet.position.z, act.face.x, act.face.z);
         pitch = t > act.start ? 0.6 + Math.sin(t * 12) * 0.09 : 0.25;
+        if (act.bowl && !calm) { // le museau au-dessus de la gamelle
+          const { solid, box } = act.bowl, tall = box.max.y - box.min.y > 0.7; // haute : au bord seulement
+          const rest = distanceTo(solid, pet.position.x, pet.position.z) - adult.front * shownGrowth + (tall ? 0.1 : 0.35);
+          if (rest > 0) {
+            const dx = act.face.x - pet.position.x, dz = act.face.z - pet.position.z, d = Math.hypot(dx, dz) || 1;
+            pet.position.x += dx / d * rest * Math.min(1, dt * 4);
+            pet.position.z += dz / d * rest * Math.min(1, dt * 4);
+          }
+        }
         if (pile && act.pile) {
           const k = Math.min(1, Math.max(0, (t - act.start) / (act.until - act.start)));
           pile.obj.scale.setScalar(PILE_SCALE * Math.max(0.05, 1 - k * 0.95)); // la portion diminue bouchée après bouchée
@@ -1446,7 +1708,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         pet.position.z = lerp(act.from.z, act.to.z, k);
         lift = lerp(act.from.y, act.to.y, k) + Math.sin(k * Math.PI) * 0.9;
         want = headingTo(act.from.x, act.from.z, act.to.x, act.to.z);
-        if (k >= 1) { groundY = act.to.y; act = act.then; }
+        if (k >= 1) { groundY = act.to.y; inside = act.then.bed ?? null; act = act.then; }
       } else if (act.kind === "drop") { // il saute du rideau sur le coussin
         const k = calm ? 1 : Math.min(1, (t - act.start) / 0.8);
         const to = cushion ? cushion.obj.position : perch.spot;
@@ -1496,7 +1758,23 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
           pitch = clamp(Math.atan2(eyeY - interest.y, Math.hypot(dx, dz)), -.4, .34);
         }
       }
+      // Dans sa maison, il reste tourné vers la porte : pivoter lui ferait traverser les murs
+      if (inside && isHouse(inside) && act.kind !== "walk") want = inside.obj.rotation.y;
       heading += shortestAngle(heading, want) * Math.min(1, dt * 5);
+      // Jamais dans un meuble : ce qui dépasse (il pivote, on pose un meuble sur lui) le fait s'écarter
+      if (lift === null && !["leap", "cling", "drop"].includes(act.kind)) {
+        const body = bodyAt(shownGrowth), except = act.kind === "eat" ? act.bowl : null;
+        if (inside && act.kind !== "lie" && !bodyCircles(body, pet.position.x, pet.position.z, heading).some(c => distanceTo(inside.solid, c.x, c.z) < body.r)) inside = null;
+        const near = solids.filter(s => !s.d || (s.d !== inside && s.d !== except));
+        const p = pushBody(near, body, pet.position.x, pet.position.z, heading);
+        const dx = p.x - pet.position.x, dz = p.z - pet.position.z, d = Math.hypot(dx, dz);
+        if (d > 0.001) {
+          const step = calm ? d : Math.min(d, 3.4 * dt);
+          pet.position.x += dx / d * step;
+          pet.position.z += dz / d * step;
+          if (step > 0.4 * dt && !moving) { moving = true; gait += step * 11; }
+        }
+      }
       energy = Math.min(1, Math.max(0, energy + energyRate(act.kind, Boolean(act.sleep) && sleeping > 0.5) * dt));
       lying = lerp(lying, lieTarget, Math.min(1, dt * (lieTarget ? 2 : 4)));
       sitting = lerp(sitting, sitTarget, Math.min(1, dt * (sitTarget ? 2.5 : 4)));
@@ -1519,7 +1797,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       const sxz = shownGrowth * (1 - breath * 0.5) / Math.sqrt(stretch);
       const puff = act.kind === "hiss" ? 1 + 0.14 * Math.min(1, (t - act.start) * 6) : 1;
       // dans sa maison, il se fait petit s'il ne tient pas (houseTuck) ; il reprend sa taille en sortant
-      tuck = lerp(tuck, act.kind === "lie" && act.bed && isHouse(act.bed) ? houseTuck(act.bed) : 1, Math.min(1, dt * 2));
+      tuck = lerp(tuck, inside && isHouse(inside) && act.kind !== "walk" ? houseTuck(inside) : 1, Math.min(1, dt * 2));
       pet.scale.set(sxz * puff * tuck, sy * (1 + (puff - 1) * 0.5) * tuck, sxz * puff * tuck);
       pet.rotation.y = heading;
       // Squelette : pattes, tête, queue (la queue bat s'il est heureux ou qu'on le caresse)
@@ -1553,7 +1831,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         // perché sur son arbre à chat (touché, il se relève là-haut) : il reste sur le plateau tant qu'il n'en part pas
         const perchedOn = groundY > floorY + 0.5 && decor.find(d => isTree(d) && treeTop(d) &&
           Math.hypot(pet.position.x - treeTop(d).x, pet.position.z - treeTop(d).z) < 0.6);
-        const under = onCushion ? floorY + CUSHION_TOP : act.kind === "lie" && act.bed ? bedTop(act.bed)
+        const under = onCushion ? floorY + CUSHION_TOP : inside && !(isTree(inside)) ? bedTop(inside) : act.kind === "lie" && act.bed ? bedTop(act.bed)
           : perchedOn ? treeTop(perchedOn).y : walkMap ? walkMap.height(pet.position.x, pet.position.z) : floorY;
         groundY = lerp(groundY || floorY, under, 0.2);
         const y = Math.max(step * (dog ? .055 : cat ? .018 : .03), hop.y);
@@ -1578,7 +1856,23 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       if (toy.flying) {                // en vol, puis il roule et s'arrête
         const f = toy.flying;
         const falling = f.vy;
-        const rest = stepThrown(f, dt, { floor: floorY, minZ: throwLimit() });
+        if (f.over && f.vy < 0 && f.y < floorY + 0.5) f.over = false;
+        stepThrown(f, dt, { floor: floorY, minZ: throwLimit() });
+        if (!f.over) {
+          for (const s of solids) bounceOff(f, s, toy.r);
+          for (const s of nooks) bounceOff(f, s, toy.r, 0); // rien de visible ici : il s'arrête, sans rebond
+        }
+        if (pet && f.y < pet.position.y + ANIMAL_HEIGHT * shownGrowth * 0.8) { // il rebondit sur l'animal
+          const p = pushFromPet(f.x, f.z, toy.r), d = Math.hypot(p.x, p.z);
+          if (d > 0) {
+            f.x += p.x; f.z += p.z;
+            const v = (f.vx * p.x + f.vz * p.z) / d;
+            if (v < 0) { f.vx -= 1.3 * v * p.x / d; f.vz -= 1.3 * v * p.z / d; }
+          }
+        }
+        // Arrêté : au sol et sans vitesse, même appuyé contre un meuble ; 8 s au plus
+        f.age = (f.age ?? 0) + dt;
+        const rest = f.y <= floorY && ((f.vy === 0 && Math.hypot(f.vx, f.vz) < 0.05) || f.age > 8);
         toy.obj.position.set(f.x, f.y, f.z);
         toy.obj.rotation.set(0, toy.spin, 0);
         toy.pivot.rotation.x = f.spin;
@@ -1611,11 +1905,13 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
         toy.obj.scale.setScalar(CARRY_SCALE);
         continue;
       }
+      nudge(toy, t);
       const p = t - toy.hopAt;
       const on = p >= 0 && p < 0.6;
       toy.obj.position.y = toy.baseY + (on ? Math.sin((p / 0.6) * Math.PI) * 0.6 : 0);
       toy.obj.rotation.y = toy.spin + (on ? (p / 0.6) * Math.PI * 2 : 0);
     }
+    if (mapStale && t > mapStale) buildMap();
     // Garder le suivi latéral en promenade. La caméra reste en retrait pour qu'on
     // voie le compagnon s'éloigner puis grandir à mesure qu'il revient vers nous.
     if (pet) {
@@ -1717,7 +2013,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     else if (["sit", "sniff", "look", "idle"].includes(a.kind)) s = { kind: a.kind, left, route: a.route, glance: a.glance };
     else if (a.kind === "play") s = { kind: "play", left, toy: a.toy?.name, bouts: a.bouts };
     return {
-      species: shownSpecies, savedAt: performance.now() / 1000, x: pet.position.x, z: pet.position.z,
+      inside: inside?.id ?? null, species: shownSpecies, savedAt: performance.now() / 1000, x: pet.position.x, z: pet.position.z,
       heading, lying, sitting, sleeping, followX, followZ, energy, act: s,
       toys: toys.filter(o => !o.flying && !o.carried).map(o => ({ name: o.name, x: o.obj.position.x, z: o.obj.position.z, spin: o.spin })),
     };
@@ -1740,6 +2036,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     buildMap();
     pet.position.x = m.x;
     pet.position.z = m.z;
+    inside = decor.find(d => d.id === m.inside && !d.tipped) ?? null;
     heading = m.heading;
     followZ = m.followZ ?? 0;
     followX = m.followX; // la caméra ne glisse pas depuis le centre
@@ -1785,7 +2082,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
     inspect() {
       const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3();
       return {
-        act: act.kind, phase: act.phase ?? null, after: act.after ?? null,
+        act: act.kind, toy: act.toy?.name ?? null, phase: act.phase ?? null, after: act.after ?? null,
         bazarTime: bazar?.time ?? null,
         x: ready ? pet.position.x : null, z: ready ? pet.position.z : null, away, canCall: reported.canCall, trip: act.trip ?? null,
         toys: toys.map(o => {
@@ -1808,7 +2105,7 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       return Boolean(place);
     },
     setMood(next) { mood = { ...mood, ...next }; },
-    setGrowth(g) { growth = g; },
+    setGrowth(g) { if (g !== growth) { growth = g; buildMap(); } },
     /** @param {{ item: string | null, level?: number } | null} m */
     setMess(m) {
       clearBazar();
@@ -1857,11 +2154,12 @@ export function createAnimal(container, { species = "capybara", onStroke, shiftU
       // Mêmes objets : on ne fait que les replacer (pas de rechargement), sauf celui qu'on tient
       if (items.length === decor.length && items.every((d, i) => d.id === decor[i].id)) {
         items.forEach((item, i) => {
-          if (sel?.d === decor[i]) return;
+          // En aménageant, un meuble sans place choisie ne bouge pas sous les yeux du joueur
+          if (sel?.d === decor[i] || (editing && item.x == null)) return;
           setPlace(decor[i].obj, item);
-          decor[i].box.setFromObject(decor[i].obj);
-          alignShade(decor[i]);
         });
+        if (!editing) arrange(items.map((item, i) => ({ item, obj: decor[i].obj })));
+        for (const d of decor) if (sel?.d !== d) settle(d);
         applyMess();
         buildMap();
       } else placeDecor();

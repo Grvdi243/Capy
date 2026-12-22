@@ -49,3 +49,19 @@ test("il reste dans la pièce sur les côtés", () => {
   fly(b, { floor: 0, maxX: 3 });
   assert.ok(Math.abs(b.x) <= 3);
 });
+
+test("le paysage ne renvoie jamais le jouet : il ralentit et s'arrête au bord", () => {
+  for (const [vx, vz] of [[0, -8], [8, 0], [-8, 0], [0, 8], [6, -6]]) {
+    const b = { x: 0, y: 0.6, z: 0, vx, vy: 4.4, vz, spin: 0 };
+    let done = false, far = 0;
+    for (let i = 0; i < 60 * 12 && !done; i++) {
+      done = stepThrown(b, 1 / 60, { floor: 0, minZ: -3, maxX: 3, maxZ: 3 });
+      const out = (b.x * vx + b.z * vz) / Math.hypot(vx, vz);
+      assert.ok(out >= far - 1e-9, `il revient en arrière (${vx}, ${vz})`);
+      far = out;
+      assert.ok(b.x <= 3 && b.x >= -3 && b.z <= 3 && b.z >= -3);
+    }
+    assert.ok(done, "il s'arrête");
+    assert.ok(far > 2.5, "il va bien jusqu'au bord");
+  }
+});

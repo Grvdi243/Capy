@@ -1,12 +1,13 @@
 // ============================================================
 //  Lancer un jouet et le rapporter : la physique, sans 3D ni DOM (testée par node --test).
 //  - throwVelocity : la vitesse du lancer, d'après les derniers points du doigt (sur le sol)
-//  - stepThrown : un pas de vol (gravité, rebonds amortis, roulé freiné, mur du fond)
+//  - stepThrown : un pas de vol (gravité, rebonds au sol amortis, roulé freiné, arrêt en douceur au bord)
 // ============================================================
 
 export const GRAVITY = 9.8;
 export const THROW_BOUNDS = { maxX: 9, maxZ: 8 }; // mêmes limites en main et en vol
 const MAX_SPEED = 8;    // un geste franc atteint le sentier depuis le premier plan
+const BRAKE = 4;        // vitesse permise par unité restante avant le bord
 const LIFT = 2.4;       // le jouet monte un peu avant de retomber
 
 /**
@@ -25,7 +26,7 @@ export function throwVelocity(samples) {
 
 /**
  * Un pas de vol. Modifie b ({ x, y, z, vx, vy, vz, spin }) et renvoie true quand le jouet est arrêté.
- * floor : hauteur du sol ; minZ : devant le mur du fond (ou la rivière) ; maxX / maxZ : bords de la pièce.
+ * floor : hauteur du sol ; minZ : le fond (mur, rivière, prairie) ; maxX / maxZ : les autres bords.
  */
 export function stepThrown(b, dt, { floor = 0, minZ = -2, maxX = THROW_BOUNDS.maxX, maxZ = THROW_BOUNDS.maxZ } = {}) {
   b.vy -= GRAVITY * dt;
@@ -37,8 +38,10 @@ export function stepThrown(b, dt, { floor = 0, minZ = -2, maxX = THROW_BOUNDS.ma
     else b.vy = 0;
   }
   if (b.y === floor && b.vy === 0) { const k = Math.max(0, 1 - 2.2 * dt); b.vx *= k; b.vz *= k; }
-  if (b.z < minZ) { b.z = minZ; b.vz = Math.abs(b.vz) * 0.06; } // rebond amorti au fond
-  if (b.z > maxZ) { b.z = maxZ; b.vz = -Math.abs(b.vz) * 0.5; }
-  if (Math.abs(b.x) > maxX) { b.x = Math.sign(b.x) * maxX; b.vx = -b.vx * 0.5; }
+  // Le paysage ne le renvoie pas : près du bord il ralentit, de plus en plus, et s'y arrête
+  b.x = Math.max(-maxX, Math.min(maxX, b.x));
+  b.z = Math.max(minZ, Math.min(maxZ, b.z));
+  b.vx = Math.max(-(b.x + maxX) * BRAKE, Math.min((maxX - b.x) * BRAKE, b.vx));
+  b.vz = Math.max(-(b.z - minZ) * BRAKE, Math.min((maxZ - b.z) * BRAKE, b.vz));
   return b.y === floor && b.vy === 0 && Math.hypot(b.vx, b.vz) < 0.05;
 }
