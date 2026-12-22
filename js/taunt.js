@@ -31,6 +31,7 @@ export function createTaunt(container, species, look = null) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -52,6 +53,7 @@ export function createTaunt(container, species, look = null) {
     rig = rigAnimal(body, species, look);
     headY = body.userData.box.max.y;
     pet.add(body);
+    renderer.compileAsync(scene, camera); // prêt avant la première moquerie
   });
 
   const resize = () => {

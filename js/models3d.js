@@ -83,9 +83,11 @@ export async function placeModel(path, size) {
   return group;
 }
 
-// Précharger (sans cloner) : appelé dès qu'on connaît les espèces, pour un affichage sans attente
-export function preload(species) {
-  return Promise.all([animalPath(species), ...TOYS[species].map(t => toyPath(species, t))].map(load));
+// Télécharger pendant l'ouverture de l'app ce que l'accueil va montrer : l'animal, son lieu, ses objets
+export function precharger(species, look, objets = []) {
+  const lieu = species === "chat" ? "chien" : species; // le salon donne sur la prairie
+  const salon = species === "chat" ? ["paysages/chat.glb", "paysages/charpente.glb"] : [];
+  return Promise.allSettled([animalPath(species, look), `sols/${species}.glb`, `lieux/${species}.glb`, `paysages/${lieu}.glb`, ...salon, ...objets].map(load));
 }
 
 // Hauteur du sol d'une pièce en (x, z) : on lance un rayon vers le bas

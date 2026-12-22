@@ -11,6 +11,7 @@ import type { Duel, GameState, LessonProgress, ShopItem } from '../lib/types'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
+import { prechauffer } from '../lib/modeles'
 import { directionOf } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
@@ -285,6 +286,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { document.documentElement.lang = lang }, [lang])
   // Notifications : à chaque ouverture (connecté), reprendre l'abonnement de cet appareil (iOS peut le perdre)
   const hasMe = Boolean(state?.me)
+  // Pendant que le logo s'écrit : l'animal et sa pièce se téléchargent déjà, l'accueil n'attend plus
+  const pet = state?.my_pet
+  const petKey = pet?.look !== null && pet ? `${pet.species}:${pet.look ?? ''}` : ''
+  useEffect(() => {
+    if (!petKey) return
+    const [species, look] = petKey.split(':')
+    prechauffer(species, look)
+  }, [petKey])
   useEffect(() => { if (hasMe) refreshPush(lang) }, [hasMe, lang])
   // Urgences : l'heure de l'urgence du jour est celle de mon fuseau (migration 013 ; sans elle, l'appel échoue en silence).
   // set_tz note aussi que l'app est ouverte (018) : pas de rappel pendant qu'on s'en sert. À l'ouverture,

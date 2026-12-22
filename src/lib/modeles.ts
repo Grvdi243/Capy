@@ -3,7 +3,8 @@
 import { supabase } from './supabase'
 import { FICHIERS } from '../../js/modeles-fichiers.js'
 import { dechiffrer, ouvrirCle } from '../../js/coffre.js'
-import { setModelesProteges } from '../../js/models3d.js'
+import { precharger, setModelesProteges } from '../../js/models3d.js'
+import { preparerMatieres } from '../../js/matieres.js'
 
 const ARMOIRE = 'capy-modeles'
 let cle: Promise<CryptoKey> | null = null
@@ -45,9 +46,29 @@ async function menage() {
   for (const r of await range?.keys() ?? []) if (!utiles.has(r.url)) await range!.delete(r)
 }
 
+// Préparer l'animal et sa pièce avant que l'accueil en ait besoin. Le dernier vu est retenu : à l'ouverture suivante,
+// tout se télécharge pendant que le logo s'écrit, sans attendre la réponse du serveur.
+const DERNIER = 'dernier_animal'
+let chaud = ''
+export function prechauffer(species: string, look: string) {
+  const cle = `${species}:${look}`
+  if (chaud === cle) return
+  chaud = cle
+  try { localStorage.setItem(DERNIER, cle) } catch { /* navigation privée */ }
+  void precharger(species, look || null)
+  void preparerMatieres(species)
+}
+function prechaufferDernier() {
+  const [species, look = ''] = (localStorage.getItem(DERNIER) ?? '').split(':')
+  if (['chat', 'chien', 'capybara'].includes(species)) prechauffer(species, look)
+}
+
 // En développement, les modèles d'origine sont sur l'ordinateur (public/models/compagnons, hors git)
 export function initModeles() {
-  if (import.meta.env.DEV) return
-  setModelesProteges(lire)
-  void menage().catch(() => {})
+  // VITE_MODELES_OUVERTS : version d'essai sur le Wi-Fi de la maison (http : le navigateur refuse d'y déchiffrer)
+  if (!import.meta.env.DEV && !import.meta.env.VITE_MODELES_OUVERTS) {
+    setModelesProteges(lire)
+    void menage().catch(() => {})
+  }
+  try { prechaufferDernier() } catch { /* navigation privée */ }
 }
