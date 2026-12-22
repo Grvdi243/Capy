@@ -39,7 +39,9 @@ Site de relecture lu jusqu'au : 2026-12-22T00:25:00.573239Z (`updatedAt` de la d
 | baye | ils sont venus | bayé | bayei | Glady, 22/12/2026 |
 | nalie | j'ai mangé | nalié | nalei | Glady, 22/12/2026 |
 | café | café (« Nalingi komela café ») | | kafe ; kawa proposé, pas retenu | Glady, 22/12/2026 |
-| mungwa mokie | un peu de sel ; dit pour cette expression seulement, voir « À confirmer » pour les autres « moke » | moukié | mungwa moke | Glady, 22/12/2026 |
+| mokie | un peu, partout : mungwa mokie (un peu de sel), Zela mokie, Bakisa mokie, Kitisa mokie, Nakoki koloba mokie | moukié | moke | Glady, 22/12/2026 |
+| zwa | tiens (en tendant quelque chose) | | tala dans ce sens | Glady, 22/12/2026 |
+| tala | regarde (jamais « tiens ») | | | Glady, 22/12/2026 |
 | kopo, sani, lutu, nzungu | verre, assiette, cuillère, marmite : on dit bien ces mots | | | Glady, 22/12/2026 (« tout est bon ») |
 | natondi | je suis rassasié | | | Glady, 22/12/2026 (« tout est bon ») |
 | lobi | hier **ou** demain | | lobi eleki | Glady, 22/12/2026 |
@@ -109,13 +111,6 @@ déductions plus générales :
   lisusu, mposo, posa, kosomba. (Misato et « Pesa ngai makemba misato » ont été validés sans remarque sur les voix : ne pas
   ajouter de graphie dans `SAY_AS` sans une remarque de Glady.)
 - « e » à la fin d'un verbe se lit-il toujours « é » ? Vrai pour naye, baye, nalie.
-- « Tiens » (en tendant quelque chose) : « Tala » dans la scène relue de l'impératif, « Zwa » dans le brouillon de
-  lin-mesa. Les deux se disent-ils ? (Question posée le 22/12/2026, restée sans réponse : à reposer.)
-- « Un peu » : Glady dit « mungwa mokie » (moukié). Est-ce le même mot partout ? « moke » reste écrit dans Zela moke
-  (leçon et scène de l'impératif, relues le 18/12/2026), Nakoki koloba moke (lin-koki), Kitisa moke et Bakisa moke
-  (lin-zando). Ne rien y changer avant sa réponse.
-- Kopo, sani, lutu, nzungu, natondi : Glady demande de les ajouter « dans les dernières leçons poussées récemment ». Ils
-  sont déjà dans lin-mesa, pas encore ouverte. Suffit-il de l'ouvrir après relecture, ou les veut-il aussi ailleurs ?
 - Sur le site, une note dit « Musini = viande », mais le texte corrigé dit musuni et la lecture « moussouni » : pris pour
   une faute de frappe, musuni retenu. La question est dans `questions.mjs` (lin-bilei).
 
@@ -129,3 +124,6 @@ déductions plus générales :
   mots validés des leçons pas encore ouvertes). Brouillon lin-mesa relu, avant Glady.
 - **22/12/2026** : réponses de Glady sur lin-mesa, dans la conversation : café, mungwa mokie (moukié), et kopo, sani,
   lutu, nzungu, natondi validés. Pas de réponse sur « tiens » (zwa ou tala).
+- **22/12/2026** : Glady tranche, dans la conversation : « un peu » = mokie partout ; « tiens » = zwa, tala = regarde
+  (corrige « Tala. » = « Tiens. » de la scène de l'impératif, relue le 18/12/2026). Kopo, sani, lutu, nzungu, natondi :
+  déjà dans lin-mesa, qui s'ouvrira après relecture ; rien à ajouter ailleurs.
