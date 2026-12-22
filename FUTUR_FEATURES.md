@@ -12,6 +12,8 @@ Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ord
 4. **Relecture du contenu** : outil pour relecteurs (valider / refuser phrases et mots) + correction plus souple des réponses de l'élève.
 5. Plus tard : anti-triche côté serveur (duel, réparations), vrai service d'envoi d'emails (domaine), nouvelles langues, modèle économique (freemium ou achat unique, à trancher).
 
+✅ **Parcours et couleurs** (22/12/2026, branche `essai-choix-animal`, pas encore en ligne) : vitrine animée du compagnon et de son double, retour dans l'autre sens, suite après une leçon, boutique par les pièces, code à partager, duel face à face, palette ravivée.
+
 ---
 
 ## ✅ ⚔️ Duels : Tir à la corde

@@ -7,7 +7,7 @@ export type Theme = typeof THEMES[number]
 
 // Couleur de la barre du navigateur / de l'iPhone = le papier du thème (même valeur que --paper)
 const BAR: Record<Theme, string> = {
-  carnet: '#f4ecdc', rose: '#f5dcdc', argile: '#f3e9dd',
+  carnet: '#fbf3e6', rose: '#fde8ea', argile: '#f8ebdc',
 }
 
 export function getTheme(): Theme {

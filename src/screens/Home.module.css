@@ -189,7 +189,7 @@
   background: var(--paper); color: var(--ink); border: var(--border);
 }
 .tileTitle { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.1; }
-.tileSub { font-size: .85rem; font-weight: 700; line-height: 1.3; color: #f4ecdcd9; }
+.tileSub { font-size: .85rem; font-weight: 700; line-height: 1.3; color: color-mix(in srgb, var(--on-accent) 88%, transparent); }
 .onlineDot, .alert {
   position: absolute; top: 12px; right: 12px; width: 14px; height: 14px; border-radius: 50%;
   border: var(--border);

@@ -5,26 +5,26 @@
    Toutes les couleurs, ombres et rayons passent par ces variables.
    ============================================================ */
 :root {
-  --paper: #f4ecdc;
-  --paper-deep: #eadfc8;
-  --paper-rule: #d9cbb0;    /* lignes du papier à lettres */
-  --card: #fffaf0;
-  --ink: #1c2a22;
-  --ink-soft: #4f5c54;      /* texte secondaire : 6,6:1 sur --paper */
-  --forest: #1f5a44;
-  --forest-deep: #123a2b;
-  --mint: #d8eadf;
-  --tomato: #d9472f;
-  --tomato-deep: #ab3422;
-  --tomato-soft: #fbe0d8;
-  --sun: #f2b53c;
-  --sun-soft: #fdf0cf;
-  --rose: #e2668d;
+  --paper: #fbf3e6;
+  --paper-deep: #efe2cb;
+  --paper-rule: #ddceb3;    /* lignes du papier à lettres */
+  --card: #fffdf8;
+  --ink: #17261f;
+  --ink-soft: #4a5a51;      /* texte secondaire : 6,6:1 sur --paper */
+  --forest: #17694f;
+  --forest-deep: #0e4434;
+  --mint: #cdebdd;
+  --tomato: #d8452b;
+  --tomato-deep: #a5301c;
+  --tomato-soft: #fddfd5;
+  --sun: #f6b93b;
+  --sun-soft: #ffefc8;
+  --rose: #e0608b;
   --sky-top: #a3dcf4;
   --sky-bottom: #e6f5fa;
   /* Dérivées : recalculées d'elles-mêmes quand un thème change l'encre ou le papier */
   --on-accent: var(--paper);      /* texte posé sur un fond coloré (forest, tomato, rose) */
-  --contrast: var(--ink);         /* fond foncé à texte clair (tuile Espionner) */
+  --contrast: #225f7d;         /* fond foncé à texte clair (tuile Espionner) : le bleu du canard, plus profond, dans les trois thèmes */
   --on-sun: var(--ink);           /* texte posé sur la moutarde : toujours foncé */
   --shadow-ink: var(--ink);       /* couleur des ombres décalées */
 
@@ -51,33 +51,35 @@
    Règle : un thème ne teinte QUE le papier et l'encre principale (--forest).
    Bord d'encre, ombres décalées, grain, tomate et moutarde, polices et pagne
    ne changent jamais : c'est la direction artistique du carnet.
+   Palette du 22/12/2026 : plus franche, accordée aux pagnes des animaux (COULEURS de js/compagnons.js). Lisibilité
+   mesurée par tests/palette.test.mjs ; après un changement : node tools/icons.mjs, BAR de theme.ts, index.html.
    [data-swatch] : la pastille du menu prend les couleurs de son thème.
    ============================================================ */
-[data-swatch="carnet"] { --paper: #f4ecdc; --forest: #1f5a44; }
+[data-swatch="carnet"] { --paper: #fbf3e6; --forest: #17694f; }
 
 :root[data-theme="rose"], [data-swatch="rose"] {
-  --paper: #f5dcdc;        /* un peu plus rose (18/12/2026 ; avant #f7e5e3) */
-  --paper-deep: #ecc8ca;
-  --paper-rule: #e0b2b5;
-  --card: #fff6f3;
-  --ink: #2b1c20;
-  --ink-soft: #66505a;
-  --forest: #a8325b;        /* framboise */
-  --forest-deep: #74203f;
-  --mint: #f8d7df;
+  --paper: #fde8ea;
+  --paper-deep: #f6cdd3;
+  --paper-rule: #e8b5be;
+  --card: #fffafa;
+  --ink: #321a24;
+  --ink-soft: #6d4c59;
+  --forest: #ab2b5c;        /* framboise */
+  --forest-deep: #74193d;
+  --mint: #fcd6e1;
 }
 
 /* Argile : encre brune, vert olive, papier chaud (piste « Argile & olive ») */
 :root[data-theme="argile"], [data-swatch="argile"] {
-  --paper: #f3e9dd;
-  --paper-deep: #e9dccb;
-  --paper-rule: #d8c7b1;
-  --card: #fbf6ef;
-  --ink: #3a2e26;
-  --ink-soft: #6d5e52;
-  --forest: #66753f;        /* olive */
-  --forest-deep: #47522b;
-  --mint: #e9e7d3;
+  --paper: #f8ebdc;
+  --paper-deep: #eddac3;
+  --paper-rule: #dbc3a7;
+  --card: #fffaf3;
+  --ink: #33251c;
+  --ink-soft: #69564a;
+  --forest: #5b6d2c;        /* olive */
+  --forest-deep: #3f4d1c;
+  --mint: #e4eac6;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

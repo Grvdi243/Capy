@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3e9dd",
-  "theme_color": "#f3e9dd",
+  "background_color": "#f8ebdc",
+  "theme_color": "#f8ebdc",
   "icons": [
     {
       "src": "icons/argile-192.png",

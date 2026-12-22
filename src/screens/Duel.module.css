@@ -16,7 +16,7 @@
 .online { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 800; opacity: .9; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #7a8a80; border: 2px solid var(--ink); }
 .dotOn { background: #7ef0a6; }
-.text { font-weight: 600; line-height: 1.45; color: #f4ecdce6; }
+.text { font-weight: 600; line-height: 1.45; color: color-mix(in srgb, var(--on-accent) 92%, transparent); }
 .stakes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 .stake { min-height: 50px; gap: 6px; }
 
