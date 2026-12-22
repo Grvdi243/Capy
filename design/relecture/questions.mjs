@@ -9,7 +9,7 @@ export const QUESTIONS = {
   "lin-bilei": ["Pour le pain et les œufs, vous dites bien limpa et maki ?", "Pour la viande, j'ai écrit musuni : c'est bien l'orthographe ?"],
   "lin-passe": ["Pour « hier », lobi eleki est-il naturel ?", "Dans la scène : boliaki (vous avez mangé) et toliaki (nous avons mangé) sont-ils bien écrits ?"],
   "lin-mbuma": ["? ndimo, c'est le citron ou l'orange pour vous ?", "etabe, avoka et payipayi : ce sont les mots que vous utilisez ?"],
-  "lin-mesa": ["sani, lutu, nzungu et natondi : c'est bien ce que vous dites ?", "Dans la scène, zwa pour dire « tiens », ça va ?"],
+  "lin-mesa": ["? Pour dire « tiens » en tendant quelque chose : zwa, tala, ou les deux ?"],
   "lin-koki": ["Esengeli nakende (il faut que je parte) : est-ce correct ?"],
   "lin-zando": ["Au marché, dites-vous vraiment ezali talo mingi, kitisa talo, bakisa moke et nazwi yango ?"],
   "lin-libota": ["baleki (petits frères) et baboti (parents) : est-ce ce que vous dites ?"],

@@ -638,7 +638,7 @@ export const COURSES = {
             { who: "abi", t: "Junior, yaka kolia !", tr: "Junior, viens manger !" },
             { who: "mbayo", t: "Nazali koya. Olambi nini ?", tr: "J'arrive. Qu'est-ce que tu as cuisiné ?" },
             { who: "abi", t: "Nalambi loso na soso.", tr: "J'ai cuisiné du riz et du poulet." },
-            { who: "mbayo", t: "Pesa ngai mungwa moke.", tr: "Donne-moi un peu de sel." },
+            { who: "mbayo", t: "Pesa ngai mungwa mokie.", tr: "Donne-moi un peu de sel." },
             { who: "abi", t: "Zwa. Lia malamu !", tr: "Tiens. Mange bien !" },
           ],
         },
@@ -656,7 +656,7 @@ export const COURSES = {
           { t: "Sukali", tr: "Le sucre" },
           { t: "Nazali kolamba", tr: "Je suis en train de cuisiner" },
           { t: "Yaka kolia", tr: "Viens manger" },
-          { t: "Nalingi komela kafe", tr: "Je veux boire du café" },
+          { t: "Nalingi komela café", tr: "Je veux boire du café" },
           { t: "Natondi", tr: "Je suis rassasié" },
         ],
         drills: [
