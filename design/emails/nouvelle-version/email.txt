@@ -15,8 +15,8 @@ Ouvre cette adresse dans Safari : https://grvdi243.github.io/Capy/
 3. Touche Partager
 D'abord les trois points ••• en bas à droite, puis Partager. Tu vois déjà un carré avec une flèche vers le haut ? C'est lui, touche-le directement.
 
-4. Choisis « Sur l'écran d'accueil »
-Fais défiler la liste, c'est un peu plus bas.
+4. Sur l'écran d'accueil
+Fais défiler la liste, puis touche « Sur l'écran d'accueil ». C'est un peu plus bas.
 
 5. Touche Ajouter
 Laisse bien Ouvrir comme app web allumé.

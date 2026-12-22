@@ -1,5 +1,5 @@
 # Envoyer un email de Capy (dossier de design/emails/) depuis le Gmail de l'app (SMTP_USER / SMTP_PASS de .env).
-#   python tools/envoyer_email.py --images               refait les écrans dessinés (ecrans.html → images/*.png)
+#   python tools/envoyer_email.py --images               refait les écrans dessinés (ecrans.html → images/)
 #   python tools/envoyer_email.py --apercu apercu.png    capture de l'email, sans rien envoyer
 #   python tools/envoyer_email.py --test moi@exemple.fr  un seul envoi, à cette adresse
 #   python tools/envoyer_email.py --tous                 montre la liste (adresses masquées), n'envoie rien
@@ -76,11 +76,15 @@ masque = lambda x: x[:3] + "…@" + x.split("@")[1]
 
 if a.images:
     def ecrans(nav):
-        page = nav.new_page(viewport={"width": 428, "height": 900}, device_scale_factor=2)
+        page = nav.new_page(viewport={"width": 560, "height": 900}, device_scale_factor=2)
         page.goto((dossier / "ecrans.html").as_uri())
         page.wait_for_timeout(500)
         for f in page.query_selector_all("figure"):
-            f.screenshot(path=str(dossier / "images" / f"{f.get_attribute('id')}.png"))
+            nom = f.get_attribute("id")
+            if nom == "heros":  # transparent sous la vague : reste juste même si la messagerie passe en sombre
+                f.screenshot(path=str(dossier / "images" / "heros.png"), omit_background=True)
+            else:
+                f.screenshot(path=str(dossier / "images" / f"{nom}.jpg"), type="jpeg", quality=88)
     capturer(ecrans)
 if a.apercu:
     def voir(nav):
