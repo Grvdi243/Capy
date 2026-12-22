@@ -14,6 +14,7 @@ import { illnessView } from '../../js/behavior.js'
 import { decorLayout, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
+import { Pagne } from '../components/Pagne'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
@@ -421,18 +422,21 @@ export function HomeScreen() {
       <div className={s.tiles}>
         {!st.partner ? (
           <button className={cx(s.tile, s.wideTile, s.inviteTile)} onClick={() => setView({ kind: 'invite' })}>
+            <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
             <span className={s.tileIcon}><UserPlus size={26} strokeWidth={2.5} aria-hidden /></span>
             <span className={s.tileTitle}>{t.inviteTitle}</span>
             <span className={s.tileSub}>{t.inviteSub}</span>
           </button>
         ) : !op ? (
           <div className={cx(s.tile, s.wideTile, s.spyTile)}>
+            <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
             <span className={s.tileIcon}><Hourglass size={26} strokeWidth={2.5} aria-hidden /></span>
             <span className={s.tileSub}>{t.partnerChoosing(partner)}</span>
           </div>
         ) : (
           <>
             <button className={cx(s.tile, s.gamesTile, invited && s.invited)} onClick={() => setView({ kind: 'games' })}>
+              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
               <span className={s.tileIcon}><Gamepad2 size={26} strokeWidth={2.5} aria-hidden /></span>
               <span className={s.tileTitle}>{t.gamesTitle}</span>
               <span className={s.tileSub}>
@@ -441,6 +445,7 @@ export function HomeScreen() {
               {partnerOnline && !invited && <span className={s.onlineDot} aria-hidden />}
             </button>
             <button className={cx(s.tile, s.spyTile)} onClick={() => setView({ kind: 'spy' })}>
+              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
               <span className={s.tileIcon}><Camera size={26} strokeWidth={2.5} aria-hidden /></span>
               <span className={s.tileTitle}>{t.spy}</span>
               <span className={s.tileSub}>{t.spyWho(animalOf(op), partner, op.name)}</span>
