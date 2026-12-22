@@ -49,6 +49,9 @@ before(async () => {
   const m = readFileSync(ROOT + "migrations/032_farce_notifiee.sql", "utf8");
   await db.exec(m);
   await db.exec(m); // relançable
+  const heures = readFileSync(ROOT + "migrations/036_heures_notifications.sql", "utf8");
+  await db.exec(heures);
+  await db.exec(heures); // relançable
   await db.exec("create or replace function public._event_chance() returns real language sql immutable as $$ select 0::real $$");
   await as(A, "select public.register('Glady', 'espagnol')");
   await as(B, "select public.register('Christina', 'lingala')");
@@ -139,11 +142,20 @@ test("une farce n'use pas les 3 notifications du jour et ne retarde pas les autr
   assert.deepEqual(await tick(at(12, 15)), ["hungry"]);
 });
 
-test("la nuit : elle attend 8 h", async () => {
+test("la nuit (0 h – 7 h, 036) : elle attend 7 h", async () => {
   await prank();
-  assert.equal(await claimPrank(at(23)), null);
-  assert.equal(await claimPrank(at(7, 45)), null);
-  assert.deepEqual(await tick(at(8)), ["prank"]);
+  assert.equal(await claimPrank(at(0)), null);
+  assert.equal(await claimPrank(at(6, 45)), null);
+  assert.deepEqual(await tick(at(7)), ["prank"]);
+});
+
+test("le soir : elle part jusqu'à minuit", async () => {
+  await prank();
+  assert.equal((await claimPrank(at(23, 59))).kind, "prank");
+});
+
+test("036 : la fonction interne des heures n'est pas appelable par les utilisateurs", async () => {
+  assert.equal(await one("select has_function_privilege('authenticated', 'public._push_night(timestamp)', 'execute')"), false);
 });
 
 test("app ouverte : elle attend ; app fermée depuis plus de 6 min : elle part", async () => {
