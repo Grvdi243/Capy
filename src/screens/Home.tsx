@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Bandage, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
+import { Archive, ArrowRight, Bandage, Camera, Check, Footprints, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Package, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { animalOf, growthOf, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
@@ -11,7 +11,7 @@ import type { EventKind, GameState, IllnessKind, Pet, PetEvent } from '../lib/ty
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
 import { illnessView } from '../../js/behavior.js'
-import { decorLayout, ownedToys } from '../../js/catalog.js'
+import { decorLayout, mesAffaires, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
@@ -19,6 +19,7 @@ import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
 import { FeedSheet } from '../components/FeedSheet'
+import { ThingsSheet } from '../components/ThingsSheet'
 import { ReviewSheet } from '../components/ReviewSheet'
 import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
@@ -217,6 +218,16 @@ function MyPetStage({ big }: { big?: boolean }) {
   useEffect(() => {
     stage.current?.setEditing(editing, editing ? { onSelect: setSelected, onMove } : null)
   }, [editing, onMove])
+  // Ranger ou sortir ce qu'on possède : un objet choisi dans la pièce, ou tout le reste depuis « Mes affaires »
+  const [things, setThings] = useState(false)
+  const [using, setUsing] = useState(false) // un envoi à la fois : la dernière réponse est toujours la bonne
+  const onUse = (id: string, on: boolean) => {
+    if (using) return
+    setUsing(true)
+    return api.useItem(id, on).then(st => { route(st); return true }, fail).finally(() => setUsing(false))
+  }
+  const [stowed, setStowed] = useState(false) // on vient de ranger : l'indice dit où c'est passé
+  const onPutAway = async () => { if (selected && await onUse(selected, false)) setStowed(true) }
   // Les couleurs du salon : elles changent tout de suite, puis sont gardées sur le compte (l'autre les voit).
   // Base pas encore migrée (029) : pas de choix en ligne ; en dev, on peut l'essayer sans rien enregistrer.
   const saved = p.salon ?? 'naturel'
@@ -230,7 +241,7 @@ function MyPetStage({ big }: { big?: boolean }) {
     api.setSalon(id).then(route, fail).finally(() => setSalonPick(now => (now === id ? null : now)))
   }
   const onArrange = () => {
-    if (decorList.length === 0 && !canPaint) { toast(t.noDecor); setView({ kind: 'shop', from: 'pet' }); return }
+    if (!canPaint && mesAffaires(state!.inventory ?? [], p.species, p.look ?? null).length === 0 && decorList.length === 0) { toast(t.noDecor); setView({ kind: 'shop', from: 'pet' }); return }
     setEditing(true)
   }
 
@@ -297,7 +308,9 @@ function MyPetStage({ big }: { big?: boolean }) {
         {big && !editing && <CareActions onEat={onEat} onArrange={onArrange} food={food} sick={sick && !ev} kits={kits} curing={curing} onCure={onCureButton} />}
         {editing ? (
           <div className={s.bottom}>
-            {!selected && decorList.length > 0 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.arrangeHint}</p>}
+            {!selected && (stowed
+              ? <p className={s.hint} role="status"><Check size={14} strokeWidth={3} aria-hidden /> {t.putAwayDone}</p>
+              : decorList.length > 0 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.arrangeHint}</p>)}
             {canPaint && (
               <div className={s.swatches} role="radiogroup" aria-label={t.salonColors}>
                 {Object.entries(AMBIANCES_SALON).map(([id, a]) => (
@@ -307,11 +320,22 @@ function MyPetStage({ big }: { big?: boolean }) {
                 ))}
               </div>
             )}
-            <div className={s.editBar}>
-              <button className={s.editBtn} disabled={!selected} onClick={() => stage.current?.rotate()}>
-                <RotateCw size={20} strokeWidth={2.5} aria-hidden /> {t.rotate}
-              </button>
-              <button className={cx(s.editBtn, s.editDone)} onClick={() => { setEditing(false); setSelected(null) }}>
+            <div className={cx(s.editBar, selected && s.editBar3)}>
+              {selected ? (
+                <>
+                  <button className={s.editBtn} onClick={() => stage.current?.rotate()}>
+                    <RotateCw size={20} strokeWidth={2.5} aria-hidden /> {t.rotate}
+                  </button>
+                  <button className={s.editBtn} disabled={using} aria-busy={using || undefined} onClick={onPutAway}>
+                    <Archive size={20} strokeWidth={2.5} aria-hidden /> {t.putAway}
+                  </button>
+                </>
+              ) : (
+                <button className={s.editBtn} onClick={() => { setStowed(false); setThings(true) }}>
+                  <Package size={20} strokeWidth={2.5} aria-hidden /> {t.myThings}
+                </button>
+              )}
+              <button className={cx(s.editBtn, s.editDone)} onClick={() => { setEditing(false); setSelected(null); setStowed(false) }}>
                 <Check size={20} strokeWidth={3} aria-hidden /> {t.done}
               </button>
             </div>
@@ -353,6 +377,7 @@ function MyPetStage({ big }: { big?: boolean }) {
       <NamePetSheet open={naming && !ev} pet={p} onClose={closeNaming} />
       <FeedSheet open={picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
       <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} />
+      <ThingsSheet open={editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
       <NewsSheet open={!naming && !repairing && !editing && !ev} />
       <AnimatePresence>
         {hearts.map(h => (
