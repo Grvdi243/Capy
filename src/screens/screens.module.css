@@ -25,21 +25,8 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   box-sizing: content-box; width: calc(100% - 36px); max-width: 560px; min-height: min-content;
   margin-inline: auto; padding-top: 6px;
 }
-.authStage::after {
-  content: ''; position: absolute; pointer-events: none;
-  top: 15%; right: 5%; width: 14%; max-width: 90px; aspect-ratio: 2;
-  background: var(--forest-deep);
-  mask: url('../styles/vol.svg') center / contain no-repeat;
-  opacity: .72;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .authStage::after { animation: glide 9s ease-in-out infinite alternate; }
   .authShore::before { animation: ecume 5s ease-in-out infinite alternate; }
-}
-@keyframes glide {
-  0% { transform: translate(12%, 0) rotate(5deg); }
-  45% { transform: translate(-8%, -12%) rotate(-4deg); }
-  100% { transform: translate(-30%, 6%) rotate(2deg); }
 }
 /* L'écume avance et se retire sur le sable */
 @keyframes ecume { from { transform: translateY(-5px); } to { transform: translateY(-13px); } }
