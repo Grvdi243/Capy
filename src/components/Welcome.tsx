@@ -7,7 +7,7 @@ import { cx } from './ui'
 import s from './Welcome.module.css'
 
 export const portrait = (look: string) => `${import.meta.env.BASE_URL}compagnons/${look}.webp`
-const film = (ext: 'mp4' | 'webp') => `${import.meta.env.BASE_URL}film/connexion.${ext}`
+const film = (ext: 'mp4' | 'webp') => `${import.meta.env.BASE_URL}film/connexion.${ext}?v=2` // film refait : changer v, sinon l'ancien reste en mémoire
 
 export function Welcome({ className, children }: { className?: string; children?: ReactNode }) {
   const calm = useReducedMotion()
