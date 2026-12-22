@@ -70,6 +70,13 @@ export function squelette(group, look) {
     os.racine.scale.y = k >= 0 && k < 1 ? 1 - .1 * sin(PI * k) : 1;
     return pose_assise;
   }
+  /** Les vêtements (js/garderobe.js) : ceux du corps assis et du corps debout se montrent avec lui. */
+  const nus = [assis.slice(), debout.slice()];
+  function vetir(meshes) {
+    [assis, debout].forEach((liste, i) => liste.splice(0, Infinity, ...nus[i], ...meshes.filter(m => m.material.name.includes(i ? "Debout" : "Assis"))));
+    for (const m of assis) for (const x of [m, ...m.userData.poils]) x.visible = pose_assise;
+    for (const m of debout) for (const x of [m, ...m.userData.poils]) x.visible = !pose_assise;
+  }
   const tourne = (nom, x = 0, y = 0, z = 0) => os[nom]?.rotation.set(x, y, z);
 
   // ----- Les pattes : le pied suit une trajectoire, la patte vise ce point et s'allonge ou se tasse un peu (pattes de peluche :
@@ -258,5 +265,6 @@ export function squelette(group, look) {
     lift: (_p, roll = 0) => flanc * min(1, abs(sin(roll)) / sin(ROLL)),
     curled: boule,
     head: os.tete,
+    vetir,
   };
 }
