@@ -12,6 +12,16 @@
   overscroll-behavior: contain;
 }
 .screen > * { flex-shrink: 0; }
+/* Palmes au téléphone ; à partir de 700 px de large, celles du fond de page suffisent (global.css) */
+@media (max-width: 699px) {
+  .screen[data-palmes] { position: relative; isolation: isolate; }
+  .screen[data-palmes]::before {
+    content: ''; position: absolute; z-index: -1; left: 0; bottom: 0; width: min(58vw, 32dvh); aspect-ratio: 3/4;
+    mask: url('../styles/palmes.svg') center / contain no-repeat;
+    background: var(--forest); opacity: .13; pointer-events: none;
+  }
+  .screen[data-palmes='haut']::before { left: auto; bottom: auto; right: 0; top: 0; rotate: 180deg; }
+}
 .spacer { flex: 1; }
 
 /* ---------- Barre du haut ---------- */

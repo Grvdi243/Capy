@@ -63,7 +63,7 @@ export function InviteScreen() {
   }, [partner, t, toast, setView])
 
   return (
-    <Screen>
+    <Screen palmes="bas">
       <PageHead title={t.pairTitle} />
       <p className={s.help}>{t.pairHelp}</p>
       {current ? (

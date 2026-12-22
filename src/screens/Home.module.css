@@ -184,12 +184,10 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .tile:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
-/* Motif de pagne en filigrane, comme la carte du duel */
-.tile::before {
-  content: ''; position: absolute; right: -36px; bottom: -36px; width: 110px; height: 110px; border-radius: 50%;
-  background: repeating-radial-gradient(circle, transparent 0 8px, #ffffff14 8px 13px);
-  pointer-events: none;
-}
+/* La rosace de pagne en filigrane, dans le coin. Immobile : l'animal 3D tourne déjà à côté */
+.tile { isolation: isolate; }
+.tile .tilePagne { z-index: -1; left: auto; right: -88px; top: auto; bottom: -88px; width: 196px; translate: none; pointer-events: none; }
+.tilePagne > g { animation: none; }
 .gamesTile { background: var(--forest); }
 .spyTile { background: var(--contrast); }
 .wideTile { grid-column: 1 / -1; }

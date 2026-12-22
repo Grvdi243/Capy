@@ -15,6 +15,7 @@ import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
 import { Tiles, type TileItem } from '../components/Tiles'
+import { Pagne } from '../components/Pagne'
 import { Pairs } from '../components/Pairs'
 import { Scene, type SceneData } from '../components/Scene'
 import { Say, SayPanel } from '../components/Say'
@@ -405,9 +406,16 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
   const hungry = Boolean(settled && pet && pet.hunger < FULL_BELLY)
   const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   return (
-    <Screen>
+    <Screen palmes="haut">
       <Spacer />
       <div className={s.score}>
+        <motion.div
+          className={s.scorePagne}
+          initial={{ scale: .3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 140, damping: 15, delay: .15 }}
+        >
+          <Pagne clair={ringColor} sombre={on10 >= 8 ? 'var(--forest)' : 'var(--sun)'} />
+        </motion.div>
         <motion.div
           className={s.scoreRing} style={{ background: ringColor }}
           initial={{ scale: .4, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }}

@@ -1,7 +1,7 @@
 /* Écrans d'entrée : connexion, profil, liaison, choix de l'animal, attente */
 
 /* ---------- Connexion / inscription : Capy pose les questions dans sa bulle ---------- */
-/* Pas de cadre : les compagnons et leur pagne vont d'un bord à l'autre de l'écran, logo posé dessus, et s'arrêtent
+/* Pas de cadre : un compagnon et son pagne vont d'un bord à l'autre de l'écran, logo posé dessus, et s'arrêtent
    sur une rive (.authShore) où commence le papier du formulaire. Le panneau a une hauteur fixe par étape :
    l'image prend le reste et rien ne défile, même à 664 px */
 main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding-inline: 0; }
@@ -11,28 +11,32 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   --shadow: var(--shadow-scene); /* posé sur l'image : ombre douce */
 }
 .authTop > svg { height: 2.45rem; }
-.auth .authTop > svg { color: var(--card); } /* logo clair sur le bleu */
+.auth .authTop > svg { color: var(--card); } /* posé sur le pagne */
 .auth .authStage { flex: 1 1 0; min-height: 190px; }
 .auth .authSay { top: calc(env(safe-area-inset-top) + 74px); left: 18px; right: 18px; } /* sous le logo */
-/* La rive : un filet d'écume, puis le papier. Même vague deux fois, l'écume un peu plus haut */
+/* La rive : un filet d'écume, puis le papier. Même vague deux fois, l'écume un peu plus haut. Chaque vague est deux
+   fois plus longue que l'écran et glisse d'une longueur (le dessin se raccorde) : elle coule sans fin */
 .authShore { position: absolute; left: 0; right: 0; bottom: -1px; height: 44px; }
 .authShore::before, .authShore::after {
-  content: ''; position: absolute; inset: 0;
-  background: var(--paper); mask: url('../styles/rive.svg') center / 100% 100% no-repeat;
+  content: ''; position: absolute; top: 0; left: 0; width: 200%; height: 100%;
+  background: var(--paper); mask: url('../styles/rive.svg') 0 0 / 50% 100% repeat-x;
 }
 .authShore::before { background: var(--card); opacity: .6; transform: translateY(-9px); }
 .auth .authPanel {
   box-sizing: content-box; width: calc(100% - 36px); max-width: 560px; min-height: min-content;
-  margin-inline: auto; padding-top: 6px;
+  margin-inline: auto; padding-top: 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .authShore::before { animation: ecume 5s ease-in-out infinite alternate; }
+  .authShore::before { animation: ecume 4s ease-in-out infinite alternate, coule 16s linear infinite reverse; }
+  .authShore::after { animation: coule 22s linear infinite; }
 }
-/* L'écume avance et se retire sur le bleu */
+@keyframes coule { to { translate: -50% 0; } }
+@keyframes couleCote { to { translate: 0 -50%; } }
+/* L'écume avance et se retire sur le pagne */
 @keyframes ecume { from { transform: translateY(-5px); } to { transform: translateY(-13px); } }
 @keyframes ecumeCote { from { transform: translateX(-6px); } to { transform: translateX(-16px); } }
 
-/* Deux colonnes (ordinateur, tablette ou téléphone couché) : les compagnons remplissent la gauche, la rive est à la verticale */
+/* Deux colonnes (ordinateur, tablette ou téléphone couché) : le compagnon remplit la gauche, la rive est à la verticale */
 @media (min-width: 860px) and (min-height: 540px), (min-width: 560px) and (max-height: 540px) and (orientation: landscape) {
   main.auth {
     display: grid; align-content: center; padding-block: 0;
@@ -46,8 +50,8 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   .auth .authPanel { grid-row: 3; max-width: 440px; justify-content: flex-start; }
   .auth .authTop { max-width: 440px; }
   .authShore { inset: 0 -1px 0 auto; width: 56px; height: auto; }
-  .authShore::before, .authShore::after { mask-image: url('../styles/rive-verticale.svg'); }
-  .authShore::before { transform: translateX(-11px); animation-name: ecumeCote; }
+  .authShore::before, .authShore::after { width: 100%; height: 200%; mask: url('../styles/rive-verticale.svg') 0 0 / 100% 50% repeat-y; animation-name: couleCote; }
+  .authShore::before { transform: translateX(-11px); animation-name: ecumeCote, couleCote; }
 }
 @media (min-width: 860px) and (min-height: 540px) {
   .auth .authTop { margin-bottom: 30px; }

@@ -20,10 +20,11 @@ const slide = {
   center: { opacity: 1, x: 0, transition: { duration: .3, ease: [.2, .8, .2, 1] as const } },
   exit: (dir: number) => ({ opacity: 0, x: -28 * dir, transition: { duration: .18, ease: 'easeIn' as const } }),
 }
-export function Screen({ children, className }: { children: ReactNode; className?: string }) {
+// palmes : motif signature dans un coin, sur les pages calmes seulement (jamais derrière un exercice)
+export function Screen({ children, className, palmes }: { children: ReactNode; className?: string; palmes?: 'haut' | 'bas' }) {
   const { navDir } = useApp()
   return (
-    <motion.main className={cx(s.screen, className)} custom={navDir} variants={slide} initial="enter" animate="center" exit="exit">
+    <motion.main className={cx(s.screen, className)} data-palmes={palmes} custom={navDir} variants={slide} initial="enter" animate="center" exit="exit">
       {children}
     </motion.main>
   )

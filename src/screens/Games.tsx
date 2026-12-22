@@ -19,7 +19,7 @@ export function PageHead({ title, onBack }: { title: string; onBack?: () => void
 export function GamesScreen() {
   const { t, state } = useApp()
   return (
-    <Screen>
+    <Screen palmes="bas">
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.gamesTitle} />
       <DuelCard />

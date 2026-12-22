@@ -27,6 +27,11 @@
   --sky-bottom: #e6f5fa;
   /* Dérivées : recalculées d'elles-mêmes quand un thème change l'encre ou le papier */
   --on-accent: var(--paper);      /* texte posé sur un fond coloré (forest, tomato, rose) */
+  --pagne: color-mix(in srgb, var(--forest) 86%, var(--card));   /* grand pagne de la connexion : la couleur du thème */
+  --pagne-clair: color-mix(in srgb, var(--forest) 66%, var(--card));
+  --pagne-sombre: color-mix(in srgb, var(--forest) 45%, var(--forest-deep));
+  --voile-clair: #ffffff1f;       /* rosace en filigrane sur une tuile, quelle que soit sa couleur */
+  --voile-sombre: #0000002b;
   --contrast: #225f7d;         /* fond foncé à texte clair (tuile Espionner) : le bleu du canard, plus profond, dans les trois thèmes */
   --on-sun: var(--ink);           /* texte posé sur la moutarde : toujours foncé */
   --shadow-ink: var(--ink);       /* couleur des ombres décalées */
