@@ -52,7 +52,7 @@ before(async () => {
     await db.exec(m);
     await db.exec(m); // relançable
   }
-  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_farce_notifiee.sql", "033_garde_robe.sql", "034_garde_robe_objets.sql"]) {
+  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_farce_notifiee.sql", "033_garde_robe.sql", "034_garde_robe_objets.sql", "036_heures_notifications.sql"]) {
     await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
   }
   // pas d'urgence tirée au hasard pendant les tests (on les insère à la main)
@@ -106,16 +106,22 @@ test("faim : une fois par épisode, avec le nom et l'espèce ; de nouveau après
   assert.deepEqual(await kinds(18), ["A:hungry"]);
 });
 
-test("la nuit (22 h – 8 h locales) et juste après avoir ouvert l'app : rien", async () => {
-  await setPet(A, 30, 90, 1);
-  assert.deepEqual(await kinds(23), []);
-  assert.deepEqual(await kinds(6), []);
+test("la nuit (0 h – 7 h locales, 036) et juste après avoir ouvert l'app : rien", async () => {
+  await setPet(A, 30, 90, 0);
+  assert.deepEqual(await kinds(0), []);
+  assert.deepEqual(await kinds(`${DAY} 06:45:00+00`), []);
   await db.query(`update public.profiles set active_at = $1::timestamptz - interval '10 minutes' where user_id = '${A}'`, [at(9)]);
   assert.deepEqual(await kinds(9), []);
-  // le fuseau compte : 6 h UTC = 8 h à Bruxelles en été
+  // le fuseau compte : 4 h UTC = 6 h à Bruxelles en été, 5 h UTC = 7 h
   await db.query(`update public.profiles set tz = 'Europe/Brussels', active_at = null where user_id = '${A}'`);
-  assert.deepEqual(await kinds(6), ["A:hungry"]);
+  assert.deepEqual(await kinds(4), []);
+  assert.deepEqual(await kinds(5), ["A:hungry"]);
   await db.query(`update public.profiles set tz = 'UTC' where user_id = '${A}'`);
+});
+
+test("le soir : les notifications partent jusqu'à minuit", async () => {
+  await setPet(A, 30, 90, 22);
+  assert.deepEqual(await kinds(`${DAY} 23:45:00+00`), ["A:hungry"]);
 });
 
 test("priorités : malade > lettre > faim > délaissé ; 2 h entre deux, 3 par jour", async () => {
