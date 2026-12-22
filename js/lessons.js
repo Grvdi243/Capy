@@ -3,6 +3,7 @@
 //  chapter: 2, 3… (absent = 1) : l'accueil affiche « Chapitre 2 · Leçon 3 / 4 ».
 //  Règles : une phrase n'apparaît que dans UNE leçon ; ne jamais renommer un id ;
 //  lingala : verified: true seulement après relecture de Glady.
+//  folle : la phrase folle (absurde mais juste, faite des mots déjà vus ; js/course.js folleOf), même relecture.
 //  Après toute modification : node tools/check_lessons.mjs
 // ============================================================
 export const COURSES = {
@@ -849,6 +850,7 @@ export const COURSES = {
     lessons: [
       {
         id: "es-saludos", verified: true,
+        folle: { verified: true, t: "Hola, perdón, gracias, ¡hasta luego!", tr: "Salut, pardon, merci, à plus tard !", wrong: ["Salut, bonne nuit, de rien, à demain !", "Bonjour, ça va ? Pardon, bonsoir !"] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -884,6 +886,7 @@ export const COURSES = {
       },
       {
         id: "es-estar", verified: true,
+        folle: { verified: true, t: "La comida está cansada.", tr: "Le repas est fatigué.", wrong: ["Le repas est content.", "Le repas est malade."] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -918,6 +921,7 @@ export const COURSES = {
       },
       {
         id: "es-ser", verified: true,
+        folle: { verified: true, t: "La comida es mi novia.", tr: "Le repas est ma copine.", wrong: ["Le repas est étudiant.", "Ma copine est un repas difficile."] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -953,6 +957,7 @@ export const COURSES = {
       },
       {
         id: "es-no", verified: true,
+        folle: { verified: true, t: "No sé quién soy.", tr: "Je ne sais pas qui je suis.", wrong: ["Je ne sais pas qui tu es.", "Je ne suis pas qui je suis."] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -987,6 +992,7 @@ export const COURSES = {
       },
       {
         id: "es-preguntas", verified: true,
+        folle: { verified: true, t: "¿Con quién está la comida?", tr: "Avec qui est le repas ?", wrong: ["Où va le repas ?", "Comment s'appelle le repas ?"] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -1021,6 +1027,7 @@ export const COURSES = {
       },
       {
         id: "es-quiero", verified: true,
+        folle: { verified: true, t: "La comida quiere viajar.", tr: "Le repas veut voyager.", wrong: ["Le repas veut dormir.", "Le repas ne veut pas sortir."] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -1055,6 +1062,7 @@ export const COURSES = {
       },
       {
         id: "es-tengo", verified: true,
+        folle: { verified: true, t: "El gato tiene una pregunta.", tr: "Le chat a une question.", wrong: ["Le chat a peur des questions.", "Le chat doit travailler."] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -1089,6 +1097,7 @@ export const COURSES = {
       },
       {
         id: "es-voy-a", verified: true,
+        folle: { verified: true, t: "El gato va a llamarte.", tr: "Le chat va t'appeler.", wrong: ["Le chat va étudier l'espagnol.", "Le chat va venir demain."] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -1123,6 +1132,7 @@ export const COURSES = {
       },
       {
         id: "es-gustar", verified: true,
+        folle: { verified: true, t: "Me gusta bailar con el gato.", tr: "J'aime danser avec le chat.", wrong: ["J'aime voyager avec le chat.", "Le chat aime danser avec les chiens."] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -1157,6 +1167,7 @@ export const COURSES = {
       },
       {
         id: "es-mi-tu", verified: true,
+        folle: { verified: true, t: "Tu gato tiene mi nombre.", tr: "Ton chat a mon nom.", wrong: ["Ton chat a mon téléphone.", "Mon chat a ton nom."] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -1191,6 +1202,7 @@ export const COURSES = {
       },
       {
         id: "es-imperativo", verified: true,
+        folle: { verified: true, t: "Habla más despacio, gato.", tr: "Parle plus lentement, le chat.", wrong: ["Mange plus lentement, le chat.", "Écoute-moi, le chat."] },
         // Scène Gabriela ↔ Andrés (voix Matilda, Esaú ; espagnol d'Équateur, vérifié par Claude)
         scene: {
           verified: true,
@@ -1225,6 +1237,7 @@ export const COURSES = {
       },
       {
         id: "es-numeros", chapter: 2, verified: true,
+        folle: { verified: true, t: "Quiero diez mangos y dos hermanos.", tr: "Je veux dix mangues et deux frères.", wrong: ["Je veux deux mangues et dix frères.", "J'ai dix frères et neuf mangues."] },
         scene: {
           verified: true,
           where: "Au marché, Andrés achète des mangues à Gabriela.",
@@ -1261,6 +1274,7 @@ export const COURSES = {
       },
       {
         id: "es-letras", chapter: 2, verified: true,
+        folle: { verified: true, t: "El niño se escribe con jugo.", tr: "Le petit garçon s'écrit avec du jus.", wrong: ["Le petit garçon s'écrit avec un œuf.", "Le jus s'écrit avec un petit garçon."] },
         scene: {
           verified: true,
           where: "Andrés note l'adresse de Gabriela au téléphone.",
@@ -1297,6 +1311,7 @@ export const COURSES = {
       },
       {
         id: "es-articulos", chapter: 2, verified: true,
+        folle: { verified: true, t: "Las mesas tienen una idea.", tr: "Les tables ont une idée.", wrong: ["Les livres ont une idée.", "Les tables ont des amis."] },
         scene: {
           verified: true,
           where: "Gabriela cherche ses livres avant de partir en cours.",
@@ -1333,6 +1348,7 @@ export const COURSES = {
       },
       {
         id: "es-colores", chapter: 2, verified: true,
+        folle: { verified: true, t: "El gato azul tiene zapatos rojos.", tr: "Le chat bleu a des chaussures rouges.", wrong: ["Le chat rouge a des chaussures bleues.", "Le chat noir a des chaussures jaunes."] },
         scene: {
           verified: true,
           where: "Andrés vient chez Gabriela pour la première fois ; il l'appelle depuis la rue.",
@@ -1369,6 +1385,7 @@ export const COURSES = {
       },
       {
         id: "es-precios", chapter: 2, verified: true,
+        folle: { verified: true, t: "Mi hermano cuesta doce dólares.", tr: "Mon frère coûte douze dollars.", wrong: ["Mon frère coûte quinze dollars.", "Mon frère a deux cents dollars."] },
         scene: {
           verified: true,
           where: "Andrés veut acheter une chemise ; Gabriela tient la boutique.",
@@ -1404,6 +1421,7 @@ export const COURSES = {
       },
       {
         id: "es-comida", chapter: 2, verified: true,
+        folle: { verified: true, t: "El queso tiene miedo del pan.", tr: "Le fromage a peur du pain.", wrong: ["Le pain a peur du fromage.", "Le poulet a peur de la soupe."] },
         scene: {
           verified: true,
           where: "Au restaurant, Andrés et Gabriela choisissent leur plat.",
@@ -1439,6 +1457,7 @@ export const COURSES = {
       },
       {
         id: "es-presente", chapter: 2, verified: true,
+        folle: { verified: true, t: "La papa habla francés.", tr: "La pomme de terre parle français.", wrong: ["La pomme de terre parle espagnol.", "La pomme de terre habite en ville."] },
         scene: {
           verified: true,
           where: "Andrés et Gabriela parlent de leur travail.",
@@ -1475,6 +1494,7 @@ export const COURSES = {
       },
       {
         id: "es-frutas", chapter: 2, verified: true,
+        folle: { verified: true, t: "El aguacate vive con mi hermana.", tr: "L'avocat habite avec ma sœur.", wrong: ["L'ananas habite avec ma sœur.", "L'avocat travaille avec ma mère."] },
         scene: {
           verified: true,
           where: "Andrés commande un jus au stand de Gabriela.",
@@ -1510,6 +1530,7 @@ export const COURSES = {
       },
       {
         id: "es-mesa", chapter: 2, verified: true,
+        folle: { verified: true, t: "El tenedor no quiere trabajar hoy.", tr: "La fourchette ne veut pas travailler aujourd'hui.", wrong: ["La cuillère ne veut pas travailler aujourd'hui.", "Le couteau ne veut pas manger aujourd'hui."] },
         scene: {
           verified: true,
           where: "Gabriela prépare le dîner ; Andrés arrive dans la cuisine.",
@@ -1546,6 +1567,7 @@ export const COURSES = {
       },
       {
         id: "es-puedo", chapter: 2, verified: true,
+        folle: { verified: true, t: "El queso no puede venir, está enfermo.", tr: "Le fromage ne peut pas venir, il est malade.", wrong: ["Le fromage doit étudier, il est fatigué.", "Le pain ne peut pas sortir, il est malade."] },
         scene: {
           verified: true,
           where: "Gabriela organise une fête et invite Andrés.",
@@ -1581,6 +1603,7 @@ export const COURSES = {
       },
       {
         id: "es-mercado", chapter: 2, verified: true,
+        folle: { verified: true, t: "¿Tiene amigos baratos?", tr: "Vous avez des amis bon marché ?", wrong: ["Vous avez des amis au marché ?", "Vous avez des amis très chers ?"] },
         scene: {
           verified: true,
           where: "Andrés fait ses courses au stand de Gabriela, qui offre toujours un petit extra : la yapa.",
@@ -1616,6 +1639,7 @@ export const COURSES = {
       },
       {
         id: "es-familia", chapter: 2, verified: true,
+        folle: { verified: true, t: "Mi abuela es una zanahoria.", tr: "Ma grand-mère est une carotte.", wrong: ["Ma grand-mère mange une carotte.", "Ma tante est un oignon."] },
         scene: {
           verified: true,
           where: "Andrés montre une photo de famille à Gabriela.",
@@ -1651,6 +1675,7 @@ export const COURSES = {
       },
       {
         id: "es-porque", chapter: 2, verified: true,
+        folle: { verified: true, t: "No como porque la sopa me mira.", tr: "Je ne mange pas parce que la soupe me regarde.", wrong: ["Je ne mange pas parce que la soupe a peur.", "Je ne dors pas parce que la soupe me regarde."] },
         scene: {
           verified: true,
           where: "Pendant le dîner, Andrés ne touche pas à son assiette.",
@@ -1687,6 +1712,7 @@ export const COURSES = {
       },
       {
         id: "es-dias", chapter: 2, verified: true,
+        folle: { verified: true, t: "Los domingos, mi tío es una mesa.", tr: "Le dimanche, mon oncle est une table.", wrong: ["Le samedi, mon oncle est une table.", "Le dimanche, mon oncle est un livre."] },
         scene: {
           verified: true,
           where: "Andrés et Gabriela cherchent un moment pour se voir.",

@@ -562,9 +562,32 @@ function construire(container, { species = "capybara", look = null, salon = null
   }
   // Le serveur désigne l'objet inutilisable. Les autres dégâts sont visuels.
   let mess = null, bazar = null;
+  // La farce vient d'être arrêtée : sa scène de fin se joue (js/bazar.js), puis finishMess prévient l'écran.
+  let ending = null; // { onEnd, waited, fadeUntil }
   function clearBazar() {
     bazar?.dispose();
     bazar = null;
+  }
+  function finishMess(t, party) {
+    const { onEnd } = ending;
+    ending = null;
+    clearBazar();
+    if (calm) el.style.opacity = "1";
+    if (party && pet && !calm && !sick() && act.kind === "idle") { // ouf : il s'ébroue, puis saute de joie
+      act = { kind: "heal", start: t, until: t + 2.8, emoted: true };
+      emotes.clear();
+      playSfx("shake", { volume: stranger ? 0.5 : 1 });
+    }
+    onEnd?.();
+  }
+  // À chaque image pendant la fin. playing : la farce est bien à l'écran (ni soin, ni urgence, ni jeu).
+  function tickEnding(t, dt, playing) {
+    ending.waited = playing ? 0 : ending.waited + dt;
+    if (!bazar || urgency || editing || ending.waited > 2.5) finishMess(t, false);
+    else if (calm) { // mouvements réduits : un fondu
+      if (!ending.fadeUntil) { ending.fadeUntil = t + 0.4; el.style.transition = "opacity .35s ease-in-out"; el.style.opacity = "0"; }
+      else if (t > ending.fadeUntil) finishMess(t, false);
+    } else if (bazar.done) finishMess(t, playing);
   }
   function applyMess() {
     const item = CATALOG[mess?.item]?.use === "floor"
@@ -1154,7 +1177,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   // Activité suivante, tirée selon l'humeur, son énergie et l'heure (la nuit, il dort beaucoup)
   function nextAction(t) {
     if (urgency) return urgentAct(t);
-    if (mess) return { kind: "idle", until: t + 2 };
+    if (mess || ending) return { kind: "idle", until: t + 2 };
     // Dans l'aperçu interactif, laisser le compagnon et la balle à portée du geste.
     if (roam === "manual") return { kind: "idle", until: t + 4, start: t, glance: Math.random() < .5 };
     const from = { x: pet.position.x, z: pet.position.z };
@@ -1327,6 +1350,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       return;
     }
     if (fingers.size && startPan(e)) return; // deuxième doigt pendant qu'on se déplace : pincer
+    if (ending && bazar && !calm) { bazar.hurry(); return; } // la fin d'une farce passe en accéléré
     if (editing) { peekUntil = 0; grabDecor(e); return; } // un geste ramène le plan
     if (stranger) { // l'animal de l'autre : il réagit, ou se laisse caresser s'il a accepté
       if (!pet || urgency) return; // pendant son urgence, on regarde seulement
@@ -1402,7 +1426,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     if (act.kind === "folie") act = { kind: "idle", until: clock.elapsedTime + 1, start: clock.elapsedTime };
     folie?.fin(camera);
   }
-  const libreDeRire = t => montree && ready && Boolean(rig) && !urgency && !mess && !sick() && !healDue && !editing && !held && !stroking && !away && !inside && !pile &&
+  const libreDeRire = t => montree && ready && Boolean(rig) && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !inside && !pile &&
     !act.trip && !act.stranger && !act.bed && !act.then && !act.bowl && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) &&
     t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && groundY < floorY + .3 && petInFrame(petModel, camera) &&
     mood.hunger >= 35 && mood.love >= 35 && !toys.some(o => o.flying || o.carried);
@@ -1757,7 +1781,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   let ombres = 0;
   const vu = new THREE.Vector3();
   function ombrer() {
-    const bouge = pet && (vu.distanceToSquared(pet.position) > 1e-6 || held || mess || editing || toys.some(o => o.flying || o.carried));
+    const bouge = pet && (vu.distanceToSquared(pet.position) > 1e-6 || held || mess || ending || editing || toys.some(o => o.flying || o.carried));
     if (pet) vu.copy(pet.position);
     if (--ombres > 0) return;
     ombres = bouge ? 2 : 6;
@@ -1785,7 +1809,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       else { act = urgentAct(t); stroking = false; }
     }
     // Un Bazar interrompt les activités spontanées, jamais les soins ou les jeux.
-    if (mess && ready && !urgency && !editing && !held && !stroking) {
+    if ((mess || ending) && ready && !urgency && !editing && !held && !stroking) {
       if (away || act.trip === "out") comeBack(t, true);
       else if (["lie", "look", "sniff", "sit", "folie"].includes(act.kind) ||
           (act.kind === "walk" && !act.then && !act.bowl && !act.trip && !act.stranger && !act.flee)) {
@@ -1793,8 +1817,10 @@ function construire(container, { species = "capybara", look = null, salon = null
         act = { kind: "idle", until: t + 2 };
       }
     }
-    const panic = mess && ready && !urgency && !editing && !held && !stroking && act.kind === "idle" && t >= pettingUntil;
-    if (panic) bazar ??= createBazar(scene, shownSpecies, mess.level, calm, cloneModel, habitat.userData.foliage, shadow, stranger ? .8 : 1, voix());
+    const playing = (mess || ending) && ready && !urgency && !editing && !held && !stroking && act.kind === "idle" && t >= pettingUntil;
+    if (playing && mess) bazar ??= createBazar(scene, shownSpecies, mess.level, calm, cloneModel, habitat.userData.foliage, shadow, stranger ? .8 : 1, voix());
+    if (ending) tickEnding(t, dt, playing);
+    const panic = playing && bazar;
     // Malade (hors urgence) : il ne joue pas, ne rapporte pas, et revient s'il était en promenade
     if (pet && sick() && !urgency) {
       if (away) comeBack(t);
@@ -2418,7 +2444,8 @@ function construire(container, { species = "capybara", look = null, salon = null
     if (lamp) glow.position.copy(lamp.obj.position).add(tmpV.set(0, .48, .34));
     if (panic) {
       if (bazar.center > 0) glow.visible = false;
-      bazar.tick(dt, { pet, shadow, decor, floorY, rig, mouth, camera, night, height: tall * shownGrowth });
+      bazar.tick(dt, { pet, shadow, decor, floorY, rig, mouth, camera, night, height: tall * shownGrowth,
+        emote: (kind, seconds) => emotes.show(kind, seconds, t) });
       emotes.tick(t, pet.position.x, pet.position.y + tall * shownGrowth, pet.position.z);
     } else bazar?.hide();
     tickCure(t, dt);
@@ -2517,6 +2544,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       return {
         act: act.kind, toy: act.toy?.name ?? null, phase: act.phase ?? null, after: act.after ?? null,
         bazarTime: bazar?.time ?? null,
+        bazarEnd: ending ? bazar?.ended ?? 0 : null,
         // où il est, son cap, où regarde sa tête, et s'il est dans sa maison
         at: pet && { x: pet.position.x, z: pet.position.z, heading, headYaw, inHouse: Boolean(inHouse()) },
         // malade : l'outil du soin et le rond sur sa tête, dans la page (px), pour viser dans un test
@@ -2548,8 +2576,20 @@ function construire(container, { species = "capybara", look = null, salon = null
     },
     setMood(next) { mood = { ...mood, ...next }; },
     setGrowth(g) { if (g !== growth) { growth = g; buildMap(); } },
-    /** @param {{ item: string | null, level?: number } | null} m */
-    setMess(m) {
+    /**
+     * null : la farce s'arrête, par une vraie scène de fin si elle est en cours ; puis onEnd().
+     * @param {{ item: string | null, level?: number } | null} m @param {{ onEnd?: () => void }} [cb]
+     */
+    setMess(m, { onEnd } = {}) {
+      if (!m) {
+        if (!mess) return;
+        mess = null;
+        applyMess();
+        ending = { onEnd, waited: 0, fadeUntil: 0 };
+        bazar?.stop();
+        return;
+      }
+      if (ending) finishMess(clock.elapsedTime, false); // une nouvelle farce arrive pendant la fin
       clearBazar();
       mess = m ? { item: m.item ?? null, level: [2,3].includes(m.level) ? m.level : 1 } : null;
       applyMess();
@@ -2678,6 +2718,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       stop();
       arreteFolie();
       if (editing) this.setEditing(false);
+      if (ending) { ending.onEnd = null; finishMess(clock.elapsedTime, false); } // l'écran est parti
       rainSound?.stop(); buzzSound?.stop();
       rainSound = buzzSound = null;
       renderer.setAnimationLoop(null);

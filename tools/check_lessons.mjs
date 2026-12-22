@@ -58,6 +58,24 @@ for (const [key, course] of Object.entries(COURSES)) {
     for (const [who, n] of Object.entries(per)) if (n > 3) errors.push(`${where} : ${who} a ${n} répliques (3 au plus)`);
   }
 }
+// Les phrases folles (relues ou non) : trois sens différents, une phrase qui n'est à personne d'autre ; un mot
+// jamais vu jusque-là est signalé
+for (const [key, course] of Object.entries(COURSES)) {
+  const mots = new Set(), vues = new Set();
+  for (const l of course.lessons) {
+    for (const t of [...l.items.map(i => i.t), ...(l.drills ?? []).flatMap(d => [d.a, ...d.wrong]), ...(l.scene?.lines ?? []).map(x => x.t), ...l.breakdown.map(b => b[0])]) for (const w of normalize(t).split(" ")) mots.add(w);
+    const f = l.folle;
+    if (!f) continue;
+    const where = `${key}/${l.id} (phrase folle)`;
+    if (typeof f.verified !== "boolean") errors.push(`${where} : verified manquant`);
+    if (!f.t?.trim() || !f.tr?.trim() || f.wrong?.length !== 2) { errors.push(`${where} : phrase, sens ou deux mauvais sens manquants`); continue; }
+    if (new Set([f.tr, ...f.wrong].map(normalize)).size !== 3) errors.push(`${where} : deux sens identiques`);
+    if (vues.has(normalize(f.t)) || course.lessons.some(x => x.items.some(i => normalize(i.t) === normalize(f.t)))) errors.push(`${where} : « ${f.t} » existe déjà`);
+    vues.add(normalize(f.t));
+    const neufs = normalize(f.t).split(" ").filter(w => !mots.has(w));
+    if (neufs.length) warnings.push(`${where} : mots pas encore vus : ${neufs.join(", ")}`);
+  }
+}
 // Chaque texte joué doit avoir son MP3, dans chaque voix (sinon : node tools/gen_audio.mjs)
 for (const key of Object.keys(COURSES)) {
   const { phrases, words } = collectTexts(COURSES[key]);

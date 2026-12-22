@@ -70,3 +70,29 @@ test("En mouvement réduit, une seule réaction discrète et aucun déluge d’i
   assert.equal(events.length, 1);
   assert.ok(events[0].lowpass);
 });
+
+test("À l'arrêt, la panique se tait, la boucle s'éteint et la fin a ses propres sons", () => {
+  for (const pet of ["chat", "chien", "capybara"]) for (const level of [1, 2, 3]) {
+    const events = [];
+    const mix = farceSounds(pet, level, false, 1, {
+      ready: () => true, prepare: id => assert.ok(SOUNDS[id], id),
+      play(id, options) {
+        assert.ok(SOUNDS[id], id);
+        const event = { id, ...options };
+        events.push(event);
+        return { stop(fade) { event.stopped = fade ?? .15; } };
+      },
+    });
+    for (let t = 0; t < 12; t += .05) mix.tick(t, null, 0);
+    const before = events.length;
+    mix.end();
+    const at = [];
+    for (let e = 0; e < 5.5; e += .05) { mix.tick(12+e, null, e); while (at.length < events.length-before) at.push(e); }
+    const label = `${pet} ${level}`;
+    assert.ok(at.length >= 2 && at.length < 14, `${label} : ${at.length} sons`);
+    assert.ok(at.every(e => e < 4.9), label);
+    assert.ok(events.slice(before).every(s => !s.loop), label);
+    for (const s of events.filter(s => s.loop)) assert.ok(s.stopped >= .5, `${label} : la boucle s'éteint en douceur`);
+    mix.stop();
+  }
+});

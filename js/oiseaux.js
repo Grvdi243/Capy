@@ -96,5 +96,6 @@ export function createFlock(species) {
       }
     }
   };
+  flock.name = "oiseaux";
   return flock;
 }

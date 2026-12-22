@@ -76,7 +76,7 @@
 .bigScreen { gap: 0; }
 .bigStage { flex: 1 1 0; min-height: 0; }
 
-/* Rappeler et ranger sur une seule ligne, même sur un petit écran. */
+/* Rappeler et arrêter la farce sur une seule ligne, même sur un petit écran. */
 .petActions { display: flex; justify-content: center; gap: 10px; }
 .callBtn {
   pointer-events: auto; justify-self: center; display: inline-flex; align-items: center; gap: 8px;
