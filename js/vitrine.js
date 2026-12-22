@@ -1,0 +1,266 @@
+// ============================================================
+//  La vitrine : un compagnon à la fois, vivant, sur un podium (écran « Choisis ton compagnon »).
+//  Fond transparent : la couleur, le pagne et le grand nom sont en HTML derrière (Choose.tsx).
+//  API : createVitrine(container, { onTouch }) → { show(look, sens), fete(), prepare(looks), dispose }
+//  - sens : 1 il entre par la droite (on avance), -1 par la gauche
+//  Il arrive en courant, saute sur le podium, fait son geste à lui, puis vit (respire, regarde le doigt, recommence).
+// ============================================================
+import * as THREE from "three";
+import { placeModel, animalPath, disposeScene } from "./models3d.js";
+import { rigAnimal } from "./rig.js";
+import { createEmotes } from "./emotes.js";
+import { COMPAGNONS, tailleDe } from "./compagnons.js";
+
+const TAILLE = 1.72;      // hauteur à l'écran, la même pour tous (dans leur lieu, chacun garde la sienne)
+const MARCHE = 0.34;      // hauteur du podium
+const LOIN = 3.6;         // hors du cadre
+const ENTREE = 1.15, SORTIE = 0.6;
+const FACE = -0.3;        // de trois quarts
+const { sin, PI, abs, min, max } = Math;
+const lisse = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const bond = (e, debut, duree, h) => { const k = (e - debut) / duree; return k > 0 && k < 1 ? 4 * h * k * (1 - k) : 0; };
+const cloche = (e, a, b) => lisse(a, a + .3, e) * (1 - lisse(b - .3, b, e));
+
+// Le geste de chaque animal : e = secondes depuis le début du geste
+const GESTES = {
+  // Il s'assoit, penche la tête d'un côté puis de l'autre, ravi
+  chat: { duree: 3.4, pose: e => ({ sit: cloche(e, 0, 3.4), roulis: sin(e * 2.6) * .28 * cloche(e, .4, 3), joie: cloche(e, 1.2, 2.8), queue: sin(e * 5) * .7 }) },
+  // Deux petits bonds puis un tour sur lui-même en l'air
+  renard: { duree: 2.3, pose: e => ({ y: bond(e, 0, .38, .2) + bond(e, .42, .38, .24) + bond(e, .95, .62, .62), tour: lisse(.95, 1.57, e) * 2 * PI, queue: sin(e * 14) * .8, joie: cloche(e, 1.5, 2.3) }) },
+  // Très digne : il tourne la tête à gauche, à droite, puis sautille deux fois
+  alpaga: { duree: 3.6, pose: e => ({ tete: sin(e * 1.9) * .6 * cloche(e, 0, 2.6), haut: -.18 * cloche(e, 0, 2.4), y: bond(e, 2.5, .42, .24) + bond(e, 2.95, .42, .24), joie: cloche(e, 2.4, 3.6) }) },
+  // Il danse d'une patte sur l'autre, la queue en balancier
+  lemur: { duree: 3, pose: e => { const k = cloche(e, 0, 3); return { penche: sin(e * 6.3) * .13 * k, y: abs(sin(e * 6.3)) * .09 * k, roulis: -sin(e * 6.3) * .2 * k, queue: sin(e * 6.3 - .8) * 1.1, joie: cloche(e, 1.6, 2.8) }; } },
+  // Il se tourne un peu, remue le derrière, puis bat des ailes en sautant
+  canard: { duree: 2.8, pose: e => { const k = cloche(e, 0, 1.5); return { tour: -.9 * k, penche: sin(e * 21) * .11 * k, y: bond(e, 1.6, .5, .34) + bond(e, 2.12, .4, .2), joie: cloche(e, 1.4, 2.8) }; } },
+};
+const FETE = { duree: 2.6, pose: e => ({ y: bond(e, 0, .5, .45) + bond(e, .55, .6, .6) + bond(e, 1.2, .5, .4), tour: lisse(.55, 1.15, e) * 2 * PI, joie: 1, queue: sin(e * 15) * .9 }) };
+const COUCOU = { duree: .9, pose: e => ({ y: bond(e, 0, .4, .22), joie: cloche(e, 0, .9) + .3, queue: sin(e * 15) * .8 }) };
+
+// Le bandeau de pagne autour du podium : losanges et points, dessinés
+function bandeau() {
+  const c = document.createElement("canvas"); c.width = 128; c.height = 64;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fffaf0"; g.fillRect(0, 0, 128, 64);
+  g.fillStyle = "#1c2a22"; g.fillRect(0, 0, 128, 5); g.fillRect(0, 59, 128, 5);
+  g.beginPath(); g.moveTo(32, 12); g.lineTo(54, 32); g.lineTo(32, 52); g.lineTo(10, 32); g.closePath(); g.fill();
+  g.fillStyle = "#f2b53c"; g.beginPath(); g.arc(32, 32, 7, 0, 2 * PI); g.fill();
+  g.fillStyle = "#d9472f"; g.beginPath(); g.arc(96, 32, 13, 0, 2 * PI); g.fill();
+  g.fillStyle = "#1c2a22"; g.beginPath(); g.arc(96, 32, 5, 0, 2 * PI); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(14, 1); t.anisotropy = 4;
+  return t;
+}
+
+/**
+ * @param {HTMLElement} container
+ * @param {{ onTouch?: (famille: string) => void }} [options]
+ */
+export function createVitrine(container, { onTouch } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(26, 1, .5, 40);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.6));
+  const soleil = new THREE.DirectionalLight(0xffffff, 1.7);
+  soleil.position.set(-3, 6, 5);
+  soleil.castShadow = true;
+  soleil.shadow.mapSize.set(1024, 1024);
+  Object.assign(soleil.shadow.camera, { left: -3, right: 3, top: 3, bottom: -2, near: 1, far: 16 });
+  soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .025;
+  scene.add(soleil);
+  const contre = new THREE.DirectionalLight(0xffffff, 1.5); // détache la fourrure du fond
+  contre.position.set(2, 3, -5);
+  scene.add(contre);
+
+  // Le podium, et l'ombre qu'il pose sur le fond
+  const podium = new THREE.Group();
+  const dessus = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, .05, 72), new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: .95 }));
+  dessus.position.y = -.025; dessus.receiveShadow = true;
+  const tour = new THREE.Mesh(new THREE.CylinderGeometry(1.14, 1.14, MARCHE - .05, 72, 1, true), new THREE.MeshStandardMaterial({ map: bandeau(), roughness: .9 }));
+  tour.position.y = -.05 - (MARCHE - .05) / 2;
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), new THREE.ShadowMaterial({ opacity: .22 }));
+  sol.rotation.x = -PI / 2; sol.position.y = -MARCHE; sol.receiveShadow = true;
+  dessus.castShadow = tour.castShadow = true;
+  podium.add(dessus, tour);
+  scene.add(podium, sol);
+  const emotes = createEmotes(scene);
+
+  const calme = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  let mort = false, demande = 0, actuel = null, zoom = 0, zoomVoulu = 0, avant = performance.now() / 1000;
+  const doigt = { x: 0, y: 0 };
+  const acteurs = new Map(); // look → acteur, construit une fois puis gardé
+
+  function construire(look) {
+    if (!acteurs.has(look)) acteurs.set(look, (async () => {
+      const c = COMPAGNONS[look];
+      const corps = await placeModel(animalPath(c.species, look), { height: tailleDe(look) });
+      if (mort) return null;
+      const groupe = new THREE.Group();
+      corps.traverse(o => { if (o.isMesh && !o.userData.pelage && !o.material.transparent) o.castShadow = true; });
+      const rig = rigAnimal(corps, c.species, look);
+      const k = TAILLE / tailleDe(look);
+      corps.scale.setScalar(k);
+      groupe.add(corps);
+      groupe.visible = false;
+      scene.add(groupe);
+      return { look, famille: c.famille, groupe, rig, k, haut: corps.userData.box.max.y * k, etat: "loge", t0: 0, sens: 1, geste: null, g0: 0, prochain: 0, x: LOIN, y: 0, cap: FACE,
+        p: { sit: 0, headYaw: 0, headPitch: 0, headRoll: 0, tail: 0, joie: 0, walk: 0, penche: 0 } };
+    })().catch(err => { acteurs.delete(look); throw err; }));
+    return acteurs.get(look);
+  }
+
+  function animer(a, t, dt) {
+    const e = t - a.t0, x0 = a.x;
+    let y = 0, tourne = 0, v = 0, cap = FACE;
+    const but = { sit: 0, headYaw: 0, headPitch: 0, headRoll: 0, tail: sin(t * 2.2) * .25, joie: 0, walk: 0, penche: 0 };
+    if (a.etat === "entre" || a.etat === "sort") {
+      const entre = a.etat === "entre", k = min(1, e / (entre ? ENTREE : SORTIE));
+      a.x = calme ? 0 : entre ? a.sens * LOIN * (1 - k) ** 1.6 : -a.sens * LOIN * k ** 1.5;
+      v = abs(a.x - x0) / max(dt, .001);
+      cap = -a.sens * PI / 2;
+      // Le podium : un bond pour monter, un pour descendre
+      const d = abs(a.x), monte = lisse(1.75, .85, d);
+      y = calme ? 0 : -MARCHE * (1 - monte) + sin(PI * min(1, max(0, (1.9 - d) / 1.3))) * .38;
+      but.walk = 1;
+      if (entre && k > .82) { cap = FACE; but.walk = 0; }
+      if (k >= 1) {
+        if (entre) { a.etat = "la"; a.x = 0; a.geste = calme ? null : GESTES[a.famille]; a.g0 = t; a.prochain = t + a.geste?.duree + 3; }
+        else { a.etat = "loge"; a.groupe.visible = false; return; }
+      }
+    } else if (a.geste) {
+      const g = t - a.g0;
+      if (g > a.geste.duree) { a.geste = null; a.prochain = t + 3 + 3 * Math.random(); }
+      else {
+        const p = a.geste.pose(g);
+        y = p.y ?? 0; tourne = p.tour ?? 0;
+        Object.assign(but, { sit: p.sit ?? 0, headYaw: p.tete ?? 0, headPitch: p.haut ?? 0, headRoll: p.roulis ?? 0, tail: p.queue ?? but.tail, joie: p.joie ?? 0, penche: p.penche ?? 0 });
+      }
+    } else {
+      // Au repos : il suit le doigt des yeux, ou regarde autour de lui
+      but.headYaw = doigt.x ? doigt.x * .55 - FACE : sin(t * .7) * .35 - FACE * .6;
+      but.headPitch = doigt.y * .25 + sin(t * .5) * .05;
+      but.headRoll = sin(t * .45) * .09;
+      if (!calme && t > a.prochain) { a.geste = GESTES[a.famille]; a.g0 = t; }
+    }
+    const vite = min(1, 12 * dt);
+    for (const c in but) a.p[c] += (but[c] - a.p[c]) * (c === "tail" ? min(1, 18 * dt) : vite);
+    a.cap += (cap - a.cap) * min(1, 13 * dt);
+    a.y = y;
+    // Tassé juste avant et après un bond, étiré en l'air
+    const etire = calme ? 0 : min(.07, y > 0 ? y * .14 : 0);
+    a.groupe.position.set(a.x, y, 0);
+    a.groupe.rotation.set(0, a.cap + tourne, a.p.penche);
+    a.groupe.scale.set(1 - etire * .5, 1 + etire + sin(t * 2.4) * .006, 1 - etire * .5);
+    a.rig?.pose({ ...a.p, vitesse: v / a.k, breath: sin(t * 2.4) * .015 });
+  }
+
+  function image() {
+    const t = performance.now() / 1000, dt = min(.05, t - avant);
+    avant = t;
+    zoom += (zoomVoulu - zoom) * min(1, 4 * dt);
+    for (const a of vivants) if (a.etat !== "loge") animer(a, t, dt);
+    cadrer();
+    emotes.tick(t, (actuel?.x ?? 0) - .1, (actuel?.haut ?? 1.5) + (actuel?.y ?? 0) - .1, .3);
+    renderer.render(scene, camera);
+  }
+  const vivants = new Set();
+
+  // Le podium et l'animal tiennent toujours dans la largeur ; il garde les pieds dans le bas du cadre
+  let ratio = 1;
+  function cadrer() {
+    const demi = Math.tan(camera.fov * PI / 360);
+    const d = max(1.42 / (demi * ratio), 1.62 / demi) * (1 - .1 * zoom);
+    camera.position.set(0, .95 + d * .1, d);
+    camera.lookAt(0, .82, 0);
+  }
+  const taille = () => {
+    const w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = ratio = w / h;
+    camera.updateProjectionMatrix();
+  };
+  const ro = new ResizeObserver(taille);
+  ro.observe(container);
+  taille();
+
+  // Le doigt (ou la souris) : il le suit des yeux ; toucher l'animal lui fait plaisir
+  const rayon = new THREE.Raycaster(), pt = new THREE.Vector2(), boite = new THREE.Box3();
+  let depart = null;
+  const place = ev => {
+    const r = container.getBoundingClientRect();
+    doigt.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+    doigt.y = ((ev.clientY - r.top) / r.height) * 2 - 1;
+  };
+  const bouge = ev => place(ev);
+  const pose = ev => { place(ev); depart = [ev.clientX, ev.clientY]; };
+  const leve = ev => {
+    const tape = depart && Math.hypot(ev.clientX - depart[0], ev.clientY - depart[1]) < 10;
+    depart = null;
+    if (ev.pointerType !== "mouse") doigt.x = doigt.y = 0;
+    if (!tape || !actuel || actuel.etat !== "la") return;
+    place(ev);
+    rayon.setFromCamera(pt.set(doigt.x, -doigt.y), camera);
+    boite.set(new THREE.Vector3(-.85, 0, -.8), new THREE.Vector3(.85, actuel.haut, .8));
+    if (!rayon.ray.intersectsBox(boite)) return;
+    if (actuel.geste !== FETE && !calme) { actuel.geste = COUCOU; actuel.g0 = performance.now() / 1000; }
+    for (let i = 0; i < 3; i++) setTimeout(() => { if (!mort) emotes.heart(undefined, 1.2); }, i * 130);
+    onTouch?.(actuel.famille);
+  };
+  const parti = () => { doigt.x = doigt.y = 0; depart = null; };
+  container.addEventListener("pointerdown", pose);
+  container.addEventListener("pointermove", bouge);
+  container.addEventListener("pointerup", leve);
+  container.addEventListener("pointercancel", parti);
+  container.addEventListener("pointerleave", parti);
+
+  renderer.setAnimationLoop(image);
+
+  return {
+    /** Fait entrer ce compagnon ; celui qui était là s'en va de l'autre côté. */
+    async show(look, sens = 1) {
+      const moi = ++demande;
+      const a = await construire(look);
+      if (mort || moi !== demande || !a || a === actuel) return;
+      const t = performance.now() / 1000;
+      if (actuel) Object.assign(actuel, { etat: calme ? "loge" : "sort", t0: t, sens, geste: null });
+      if (calme && actuel) actuel.groupe.visible = false;
+      Object.assign(a, { etat: "entre", t0: t, sens, x: sens * LOIN, geste: null, cap: -sens * PI / 2 });
+      a.groupe.visible = true;
+      vivants.add(a);
+      actuel = a;
+      zoomVoulu = 0;
+    },
+    /** Adopté : il saute de joie, des cœurs s'envolent, on se rapproche. */
+    fete() {
+      if (!actuel) return;
+      Object.assign(actuel, { etat: "la", x: 0, geste: calme ? null : FETE, g0: performance.now() / 1000 });
+      zoomVoulu = 1;
+      for (let i = 0; i < 26; i++) setTimeout(() => { if (!mort) emotes.heart(undefined, 3.2); }, i * 75);
+    },
+    /** Construit à l'avance, un par un, ceux qu'on risque de voir ensuite (ils entrent alors sans attendre). */
+    async prepare(looks) {
+      for (const l of looks) {
+        if (mort) return;
+        await construire(l).catch(() => {});
+        await new Promise(r => setTimeout(r, 60));
+      }
+    },
+    dispose() {
+      mort = true;
+      renderer.setAnimationLoop(null);
+      ro.disconnect();
+      for (const [n, f] of [["pointerdown", pose], ["pointermove", bouge], ["pointerup", leve], ["pointercancel", parti], ["pointerleave", parti]]) container.removeEventListener(n, f);
+      tour.material.map.dispose();
+      disposeScene(scene);
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}

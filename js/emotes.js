@@ -128,10 +128,10 @@ export function createEmotes(scene) {
       until = Math.max(until, t + seconds);
     },
     // Un petit cœur qui s'envole (caresse)
-    heart(t = performance.now() / 1000) {
+    heart(t = performance.now() / 1000, large = 0.5) { // large : de quelle largeur ils s'éparpillent
       const s = sprite("heart", false);
       s.userData.born = t;
-      s.userData.dx = (Math.random() - 0.5) * 0.5;
+      s.userData.dx = (Math.random() - 0.5) * large;
       scene.add(s);
       floaters.push(s);
     },
