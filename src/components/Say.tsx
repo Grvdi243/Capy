@@ -154,7 +154,7 @@ export function Say({ item, learning, onScore, onNext }: {
         <SayPanel item={item} learning={learning} askFirst onLater={onNext}
           onScore={n => { setScored(true); onScore(n) }} />
       </motion.div>
-      <Button variant={scored ? 'primary' : 'secondary'} onClick={onNext}>{t.next}</Button>
+      <Button className={s.next} variant={scored ? 'primary' : 'secondary'} onClick={onNext}>{t.next}</Button>
     </>
   )
 }

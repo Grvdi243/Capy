@@ -30,11 +30,14 @@
 /* Jouets : deux par ligne */
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.grid3 .toyName { font-size: .82rem; }
+.grid3 .toyName { font-size: .84rem; }
 .grid3 .tag { font-size: .72rem; padding: 4px 6px; }
-.grid3 .toyImg { width: 52px; height: 52px; }
+.grid3 .toyImg { width: 48px; height: 48px; }
+.grid3 .toyCard { padding: 6px 7px; gap: 2px; }
+.grid3 .tag { min-height: 36px; }
 .toyCard { display: grid; justify-items: center; gap: 4px; padding: 8px; text-align: center; min-width: 0; }
-.toyName { max-width: 100%; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Nom entier, sur deux lignes au besoin ; la même hauteur pour tous : les boutons restent alignés */
+.toyName { max-width: 100%; min-height: 2.3em; display: grid; place-items: center; font-size: .95rem; overflow-wrap: break-word; }
 .toyImg { width: 56px; height: 56px; border-radius: var(--radius-s); border: var(--border); object-fit: cover; }
 .isLocked .toyImg { filter: grayscale(.85) opacity(.6); }
 

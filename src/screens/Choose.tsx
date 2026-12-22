@@ -99,7 +99,7 @@ export function Choose({ animals = ANIMALS, change = false, askName = true, onAd
 
   return (
     <Screen className={s.screen}>
-      <TopBar title={adopted ? t.adopted : change ? t.newLookTitle : t.chooseTitle} />
+      <TopBar title={adopted ? (change ? t.newLookDone : t.adopted) : change ? t.newLookTitle : t.chooseTitle} />
       {change && !adopted && <p className={s.trait}>{t.newLookHelp}</p>}
 
       <div

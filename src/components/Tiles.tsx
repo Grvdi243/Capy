@@ -21,9 +21,10 @@ interface Props {
   voice?: string // langue apprise = dossier audio/<langue> ; absent : pas de voix (duel)
   showSolution?: boolean // false quand l'écran affiche déjà la correction ailleurs
   tries?: number // essais avant la réponse définitive (quiz : 2 ; duel : 1). Raté avant : les mots restent, à corriger
+  fill?: boolean // remplit l'écran : les mots au milieu, « Vérifier » en bas (leçon)
 }
 
-export function Tiles({ item, words, locked, onAnswer, voice, showSolution = true, tries = 1 }: Props) {
+export function Tiles({ item, words, locked, onAnswer, voice, showSolution = true, tries = 1, fill = false }: Props) {
   const { t } = useApp()
   const [placed, setPlaced] = useState<number[]>([]) // indices dans words, dans l'ordre de la phrase
   const [result, setResult] = useState<'good' | 'bad' | 'retry' | null>(null) // retry : raté, encore un essai
@@ -49,7 +50,7 @@ export function Tiles({ item, words, locked, onAnswer, voice, showSolution = tru
   }
 
   return (
-    <div className={s.wrap}>
+    <div className={cx(s.wrap, fill && s.fill)}>
       <div className={cx(s.line, result && s[result])} aria-live="polite">
         <AnimatePresence initial={false}>
           {placed.map(i => (

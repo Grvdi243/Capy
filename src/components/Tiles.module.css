@@ -1,4 +1,7 @@
 .wrap { display: grid; gap: 16px; }
+/* Dans une leçon : les mots au milieu, « Vérifier » en bas de l'écran */
+.fill { flex: 1; display: flex; flex-direction: column; }
+.fill .pool { margin-block: auto; }
 
 /* Ligne d'écriture du cahier : les mots se posent dessus */
 .line {

@@ -2,11 +2,11 @@
 // Le canal temps réel ne fait que prévenir ; les points et les pièces passent par les RPC.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Gift, Swords, Timer, X } from 'lucide-react'
+import { Gift, Mail, Swords, Timer, X } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
-import { giftText, growthOf } from '../lib/game'
-import type { Duel } from '../lib/types'
+import { animalOf, giftText, growthOf } from '../lib/game'
+import type { Duel, Pet } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { makeTiles } from '../../js/course.js'
 import { allowedStakes, createDeck, duelPool, tugPosition } from '../../js/duel.js'
@@ -14,16 +14,38 @@ import { createArena } from '../../js/arena.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Tiles, type TileItem } from '../components/Tiles'
+import { Pagne } from '../components/Pagne'
+import { WriteNoteSheet } from '../components/Letters'
+import { COULEURS, lookDe } from '../../js/compagnons.js'
 import stage from '../components/PetStage.module.css'
 import s from './Duel.module.css'
 
-// ---------------- Carte de l'accueil ----------------
+// Les deux animaux face à face, chacun devant le pagne de sa couleur, reliés par la corde
+function FaceOff({ mine, theirs }: { mine: Pet; theirs: Pet }) {
+  return (
+    <div className={s.faceOff} aria-hidden>
+      {[mine, theirs].map((p, i) => {
+        const c = COULEURS[animalOf(p)]
+        return (
+          <div key={i} className={s.corner} style={{ background: c.fond }}>
+            <Pagne clair={c.clair} sombre={c.sombre} className={s.cornerPagne} />
+            <img src={`${import.meta.env.BASE_URL}models/compagnons/${lookDe(p.species, p.look)}.webp`} alt="" draggable={false} />
+          </div>
+        )
+      })}
+      <span className={s.rope} />
+    </div>
+  )
+}
+
+// ---------------- Carte de la page Duels ----------------
 export function DuelCard() {
   const { t, state, partnerOnline, refresh, notify, setView } = useApp()
   const { busy, run } = useAction()
   const st = state!
   const d = st.duel
   const partner = st.partner!.name
+  const [writing, setWriting] = useState(false)
   const stakes = allowedStakes(st.duel_max_stake ?? 0) as number[]
 
   const create = (stake: number) => run(async () => {
@@ -64,6 +86,7 @@ export function DuelCard() {
     actions = <Button variant="secondary" loading={busy} onClick={() => decline(d)}>{t.cancel}</Button>
   } else if (!partnerOnline) {
     text = t.duelOffline(partner)
+    if (st.social) actions = <Button variant="accent" onClick={() => setWriting(true)}><Mail size={20} strokeWidth={2.5} aria-hidden /> {t.sendNote}</Button>
   } else if (!stakes.length) {
     text = t.duelNoCoins
   } else {
@@ -86,8 +109,10 @@ export function DuelCard() {
         <h2 className={s.cardTitle}>{t.duelTitle}</h2>
         <span className={s.online}><span className={cx(s.dot, partnerOnline && s.dotOn)} /> {partner}</span>
       </div>
+      <FaceOff mine={st.my_pet!} theirs={st.partner_pet!} />
       <p className={s.text}>{text}</p>
       {actions}
+      {st.social && <WriteNoteSheet open={writing} onClose={() => setWriting(false)} />}
     </section>
   )
 }

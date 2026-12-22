@@ -45,9 +45,9 @@
 .twinName small { display: block; font-weight: 600; font-size: .82rem; color: var(--ink-soft); margin-top: 2px; }
 
 /* Tous les animaux, d'un coup d'œil */
-.row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.row { display: flex; justify-content: center; gap: 8px; }
 .thumb {
-  position: relative; padding: 0; aspect-ratio: 1; border: var(--border); border-radius: var(--radius-m); overflow: hidden;
+  position: relative; width: calc((100% - 32px) / 5); padding: 0; aspect-ratio: 1; border: var(--border); border-radius: var(--radius-m); overflow: hidden;
   background: color-mix(in srgb, var(--fond) 30%, var(--card)); box-shadow: var(--shadow);
   transition: transform .25s var(--spring), background .25s, box-shadow .15s;
 }

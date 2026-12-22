@@ -1,5 +1,6 @@
 // Écrans de mise en place : profil manquant, invitation (liaison, depuis l'accueil). Le choix de l'animal : Choose.tsx
 import { useEffect, useState, type FormEvent } from 'react'
+import { Copy, Share2 } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
 import type { Learning } from '../lib/types'
@@ -51,6 +52,10 @@ export function InviteScreen() {
   const current = state?.pair?.code
   const expired = Boolean(state?.pair && !current)
   const partner = state?.partner?.name
+  const copy = (c: string) => navigator.clipboard.writeText(c).then(() => toast(t.copied), () => toast(t.copyFailed))
+  // Le menu de partage du téléphone (message, WhatsApp…) ; refermé sans rien envoyer : rien à dire
+  const share = (c: string) => navigator.share({ text: t.shareText(c, location.origin + import.meta.env.BASE_URL) })
+    .catch((e: unknown) => { if ((e as Error)?.name !== 'AbortError') void copy(c) })
 
   // L'autre a saisi mon code (ou j'ai saisi le sien) : retour à l'accueil
   useEffect(() => {
@@ -65,6 +70,10 @@ export function InviteScreen() {
         <Card className={s.codeCard}>
           <p className={s.codeLabel}>{t.yourCode}</p>
           <p className={s.code}>{current}</p>
+          <div className={s.row}>
+            {'share' in navigator && <Button onClick={() => share(current)}><Share2 size={20} strokeWidth={2.5} aria-hidden /> {t.share}</Button>}
+            <Button variant="secondary" className={'share' in navigator ? undefined : s.wide} onClick={() => copy(current)}><Copy size={20} strokeWidth={2.5} aria-hidden /> {t.copy}</Button>
+          </div>
           <Waiting text={t.waitingPartner} />
         </Card>
       ) : (

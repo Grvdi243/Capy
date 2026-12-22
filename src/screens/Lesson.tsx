@@ -2,9 +2,9 @@
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Flame, Heart, Mic, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, Flame, Heart, Mic, RotateCcw, Sparkles, Utensils, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp } from '../app/context'
-import { api } from '../lib/supabase'
+import { api, FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
 import { loadPractice, savePractice } from '../lib/practice'
@@ -171,7 +171,10 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
     if (!lesson) return
     const id = lesson.id
     setView({ kind: 'end', good, total, lessonId: id, speech })
-    api.completeLesson(id, good, total).then(setProgress, fail).then(() => pay(id))
+    api.completeLesson(id, good, total).then(list => {
+      setProgress(list)
+      setView(v => (v?.kind === 'end' && v.lessonId === id ? { ...v, settled: true } : v))
+    }, fail).then(() => pay(id))
   }
   const next = (ok: boolean) => {
     const after = advance(run, ok, pool) as Run
@@ -248,7 +251,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
       <AnimatePresence mode="wait">
         <motion.div
           key={ex.id}
-          style={{ display: 'grid', gap: 18 }}
+          className={s.step}
           initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }}
           transition={{ duration: .22, ease: 'easeOut' }}
         >
@@ -286,14 +289,14 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
           {!missed && streak >= 2 && ex.kind !== 'new' && ex.kind !== 'scene' && ex.kind !== 'say' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
 
           {ex.kind === 'scene' || ex.kind === 'say' ? null : ex.kind === 'new' ? (
-            <Button onClick={() => next(true)}>{t.next}</Button>
+            <Button className={s.action} onClick={() => next(true)}>{t.next}</Button>
           ) : ex.kind === 'pairs' ? (
             // Une erreur de paire est permise ; au-delà, l'exercice revient à la fin
-            <Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning}
-              onDone={m => answer(m <= 1, '', true)} />
+            <div className={s.middle}><Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning}
+              onDone={m => answer(m <= 1, '', true)} /></div>
           ) : ex.kind === 'tiles' ? (
             <>
-              <Tiles item={ex.item} words={ex.tiles} locked={Boolean(feedback || correction)} voice={ex.native ? undefined : learning} showSolution={false}
+              <Tiles fill item={ex.item} words={ex.tiles} locked={Boolean(feedback || correction)} voice={ex.native ? undefined : learning} showSolution={false}
                 tries={2} onAnswer={(ok, built, final) => answer(ok, built, final, !ex.native)} />
               {!ex.native && <p className={s.credit}>Voix : ElevenLabs</p>}
             </>
@@ -376,13 +379,13 @@ function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: 
 }
 
 // ---------------- Fin du quiz ----------------
-export function EndScreen({ good, total, lessonId, review = false, coins, speech }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number }) {
-  const { t, passed, setView } = useApp()
+export function EndScreen({ good, total, lessonId, review = false, coins, speech, settled: answered = false }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean }) {
+  const { t, state, passed, setView } = useApp()
   const { course } = useLesson()
-  // Le verdict n'est connu qu'au retour du serveur (complete_lesson met à jour la progression)
-  const [initial] = useState(passed)
   const on10 = scoreOn10({ good, total }) // comme le serveur : réussie à 8/10
-  const settled = review || passed !== initial // révision : rien à attendre du serveur
+  // Le verdict n'est connu qu'au retour du serveur (complete_lesson) ; révision : rien à attendre. C'est la vue qui le dit :
+  // comparer la progression à celle du montage le ratait quand le serveur répondait avant l'arrivée de l'écran
+  const settled = review || answered
   const ok = review ? on10 >= 8 : passed.has(lessonId)
   // Bruitage du verdict, une fois connu ; puis les pièces gagnées
   useEffect(() => {
@@ -394,9 +397,16 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
     if (coins) playSfx('coins', { delay: 1.2 })
   }, [coins])
   const next = currentLesson(course, passed)
+  // La suite, une fois le verdict connu : leçon suivante, ou réessayer ; et nourrir son animal s'il a un creux
+  const onward = !settled || review ? null
+    : !ok ? { label: t.tryLesson, go: () => setView({ kind: 'quiz' }) }
+    : next && !passed.has(next.id) ? { label: t.nextLesson, go: () => setView({ kind: 'lesson' }) } : null
+  const pet = state?.my_pet
+  const hungry = Boolean(settled && pet && pet.hunger < FULL_BELLY)
   const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   return (
     <Screen>
+      <Spacer />
       <div className={s.score}>
         <motion.div
           className={s.scoreRing} style={{ background: ringColor }}
@@ -424,7 +434,13 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
         </motion.p>
       )}
       <Spacer />
-      <Button onClick={() => setView(null)}>{t.back}</Button>
+      {onward && <Button onClick={onward.go}>{onward.label}</Button>}
+      {hungry && (
+        <Button variant={onward ? 'secondary' : 'primary'} onClick={() => setView({ kind: 'pet' })}>
+          <Utensils size={20} strokeWidth={2.5} aria-hidden /> {t.feedNamed(pet!.name)}
+        </Button>
+      )}
+      <Button variant={onward || hungry ? 'ghost' : 'primary'} onClick={() => setView(null)}>{t.goHome}</Button>
     </Screen>
   )
 }

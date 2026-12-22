@@ -3,6 +3,8 @@
   position: relative; display: grid; gap: 8px; justify-items: center; padding: 28px 16px 18px;
   border: var(--border); border-radius: var(--radius-l); background: var(--card); box-shadow: var(--shadow-lg);
 }
+/* « Suivant » en bas de l'écran, la carte au milieu (.step de Lesson.module.css) */
+.next { margin-top: auto; }
 .badge {
   position: absolute; top: -14px; left: 16px; display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 10px; border: var(--border); border-radius: 99px; background: var(--tomato); color: var(--on-accent); font-weight: 800; font-size: .85rem;
