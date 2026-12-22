@@ -71,6 +71,7 @@ Des événements inattendus où il faut agir vite : averse sur la berge, chat co
 - Un événement visible : « Glady a offert une écharpe au chat de Christina 🎁 ».
 
 ## 2. 👒 Accessoires 3D
+- **En validation (22/12/2026)** : planches de la garde-robe dans `design/garde-robe/` (200 objets : jouets, déco, vêtements, bijoux, par compagnon femelle ou mâle). Après le choix de Glady : modèles 3D, emplacements (tête, cou, corps, pattes, queue, oreilles), prix en pièces, migration.
 - Des accessoires simples faits de formes Three.js : chapeau, écharpe, nœud, lunettes.
 - Posés sur des points d'ancrage tête/cou définis pour chaque espèce.
 - Des variantes de couleur pour multiplier le catalogue à moindre coût.
