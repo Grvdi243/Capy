@@ -47,19 +47,22 @@ interface Props {
   illness?: string | null // maladie en cours (migration 024) : « fever »… ; null sinon
   convalescent?: boolean // soigné il y a moins de 20 min : les signes restent, il se comporte normalement
   onCure?: () => void // son animal : l'outil du soin est proposé ; posé sur lui → onCure (sinon, pas d'outil)
+  folies?: 'chez' | 'espion' | null // coups de folie (js/folies.js) : chez soi, ou dans Espionner
+  onFolie?: (nom: string, phase: string) => void // phase : debut, noir (caméra coupée), image (le moment fort), fin
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
   const awayRef = useRef(onAway)
   const doneRef = useRef(onUrgencyDone)
   const cureRef = useRef(onCure)
-  useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway; doneRef.current = onUrgencyDone; cureRef.current = onCure }, [onStroke, onAway, onUrgencyDone, onCure])
+  const folieRef = useRef(onFolie)
+  useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway; doneRef.current = onUrgencyDone; cureRef.current = onCure; folieRef.current = onFolie }, [onStroke, onAway, onUrgencyDone, onCure, onFolie])
 
   // Création / libération de la scène (une seule par cadre)
   useEffect(() => {
@@ -76,6 +79,8 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
       stranger,
       memory,
       nightAt,
+      folies,
+      onFolie: (nom: string, phase: string) => folieRef.current?.(nom, phase),
       onAway: state => awayRef.current?.(state),
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,
     })

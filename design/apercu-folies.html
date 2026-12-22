@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Les coups de folie (js/folies.js), au format téléphone. Vrai moteur (js/animals.js), sans compte.
+     npm run dev → /Capy/design/apercu-folies.html ; ?c=cygne : le compagnon ; ?ou=espion : comme dans Espionner ;
+     ?f=vitre : lancé tout de suite ; ?bas=1 : le cadre bas de l'accueil ; ?nuit=1 ; ?meubles=id,id ; console : scene.folie('drame') -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Coups de folie</title>
+  <style>
+    :root { --encre: #1c2a22; --papier: #f4ecdc; --carte: #fffaf0; --foret: #21573f; --tomate: #d9472f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; background: var(--papier); color: var(--encre); font: 16px/1.4 "Segoe UI", sans-serif; }
+    main { max-width: 430px; margin: auto; padding: 14px 14px 24px; }
+    h1 { font: 700 26px/1.1 Georgia, serif; margin: 0 0 10px; }
+    button { font: inherit; font-weight: 600; font-size: 15px; padding: 7px 13px; color: inherit; cursor: pointer; background: var(--carte); border: 2px solid var(--encre); border-radius: 18px; box-shadow: 3px 3px 0 var(--encre); }
+    button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--encre); }
+    button:focus-visible { outline: 3px solid var(--tomate); outline-offset: 2px; }
+    button[aria-pressed=true] { background: var(--foret); color: var(--carte); }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    #cadre { height: 560px; overflow: hidden; border: 2px solid; border-radius: 26px; box-shadow: 3px 3px 0 var(--encre); touch-action: none; background: linear-gradient(#a3dcf4, #e6f5fa); }
+    .bas #cadre { height: 330px; }
+    #cadre canvas { display: block; width: 100% !important; height: 100% !important; }
+    #etat { min-height: 1.4em; margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Coups de folie</h1>
+    <nav id="animaux" aria-label="Animal"></nav>
+    <div id="cadre"></div>
+    <p id="etat" role="status"></p>
+    <nav id="folies" aria-label="Coups de folie"></nav>
+  </main>
+  <script type="module">
+    import { createAnimal } from '../js/animals.js'
+    import { initSfx } from '../js/sfx.js'
+    import { COMPAGNONS, FAMILLES } from '../js/compagnons.js'
+    import { FOLIES } from '../js/folies.js'
+    const NOMS = { vitre: 'Contre la vitre', eternue: 'L’éternuement', coin: 'Le coin vide', carotte: 'La carotte pressée', lune: 'À reculons', drame: 'Le drame', cache: 'Personne', coupe: 'Signal perdu' }
+    const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), espion = q.get('ou') === 'espion'
+    document.body.classList.toggle('bas', q.has('bas'))
+    let scene = null
+    initSfx()
+    const bouton = (texte, clic, presse) => {
+      const b = document.createElement('button')
+      b.textContent = texte; b.onclick = clic
+      if (presse !== undefined) b.setAttribute('aria-pressed', presse)
+      return b
+    }
+    function vivre(look) {
+      const c = COMPAGNONS[look]
+      scene?.dispose(); $('#cadre').replaceChildren()
+      scene = window.scene = createAnimal($('#cadre'), { species: c.species, look, zoom: q.has('bas') || espion ? 1 : 1.35, shiftUp: -0.07, stranger: espion,
+        onStroke: () => {}, nightAt: () => q.get('nuit') === '1', decor: (q.get('meubles') ?? '').split(',').filter(Boolean).map(id => ({ id, x: null, z: null, rot: null })),
+        onFolie: (nom, phase) => { $('#etat').textContent = phase === 'fin' ? '' : phase === 'noir' ? 'Écran neigeux : signal perdu' : NOMS[nom] } })
+      scene.setMood({ hunger: 70, love: 70 })
+      $('#animaux').replaceChildren(...Object.values(FAMILLES).map(f => {
+        const ici = f.looks.includes(look)
+        return bouton(f.fr, () => vivre(ici ? f.looks.find(l => l !== look) : f.looks[0]), ici)
+      }))
+    }
+    // Pas le moment (il joue, il vient de finir…) : on réessaie un peu
+    const lance = (nom, essais = 40) => { if (!scene.folie(nom) && essais) setTimeout(() => lance(nom, essais - 1), 250); else if (!essais) $('#etat').textContent = 'Impossible ici' }
+    $('#folies').replaceChildren(...Object.keys({ ...FOLIES.chez, ...FOLIES.espion }).map(nom => bouton(NOMS[nom], () => lance(nom))))
+    vivre(COMPAGNONS[q.get('c')] ? q.get('c') : 'chat-blanc')
+    if (NOMS[q.get('f')]) lance(q.get('f'), 80)
+  </script>
+</body>
+</html>

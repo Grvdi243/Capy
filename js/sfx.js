@@ -87,6 +87,10 @@ const common = {
   whimper_lemur: { gain: 0.7, vary: 0.05 },
   whimper_canard: { gain: 0.7, vary: 0.05 },
   heal: { gain: 0.8 },
+  // Coups de folie (js/folies.js) : l'éternuement, le coup d'orchestre, la caméra qui lâche
+  sneeze: { gain: 0.8, vary: 0.06 },
+  stab: { gain: 0.75 },
+  static: { gain: 0.35 },
 };
 
 export const SOUNDS = { ...common, ...SYNTH };

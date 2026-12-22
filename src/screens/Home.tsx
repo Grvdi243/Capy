@@ -17,6 +17,7 @@ import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
+import { Neige } from '../components/Neige'
 import { NamePetSheet } from '../components/NamePet'
 import { FeedSheet } from '../components/FeedSheet'
 import { ReviewSheet } from '../components/ReviewSheet'
@@ -268,7 +269,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} paused={repairing && !ev} roam memory="mine" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={big && kits > 0 && !curing ? onCure : undefined}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={big && kits > 0 && !curing ? onCure : undefined}>
         <div className={s.top}>
           <p className={cx(s.bubble, (ev || ill) && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : ill ? t.illnessStatus(ill.kind, petName) : away && !mess ? t.awayStatus(animalOf(p), p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}
             {ill && big && !ev && !editing && !curing && !canCall && (
@@ -475,19 +476,31 @@ export function SpyScreen() {
   const partner = state!.partner?.name ?? ''
   const ev = state!.partner_event // son urgence : on la voit, on ne peut rien faire (v1)
   const ill = op?.illness // sa maladie : on la voit, c'est à l'autre de le soigner
+  // Il sait qu'on l'espionne (js/folies.js) : sa bulle le dit au moment fort, et la caméra peut lâcher
+  const [folie, setFolie] = useState<{ nom: string; phase: string } | null>(null)
+  const onFolie = useCallback((nom: string, phase: string) => setFolie(phase === 'fin' ? null : { nom, phase }), [])
+  const coupee = folie?.phase === 'noir'
+  useEffect(() => { // jamais d'écran neigeux qui reste (app mise en arrière-plan juste à ce moment-là)
+    if (!coupee) return
+    const id = setTimeout(() => setFolie(null), 4000)
+    return () => clearTimeout(id)
+  }, [coupee])
+  const dit = folie?.phase === 'image' ? t.spyFolie[folie.nom] : undefined
   return (
     <Screen className={s.spyScreen}>
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {op && (
-        <PetStage className={s.spyStage} stranger urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)} tenue={partnerTenue(state!)} {...illnessView(op)}>
+        <PetStage className={s.spyStage} stranger folies="espion" onFolie={onFolie} urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)} tenue={partnerTenue(state!)} {...illnessView(op)}>
+          {coupee && <Neige label={t.spyLost} />}
           <div className={s.top}>
             <p className={cx(s.bubble, (ev || ill) && s.urgentBubble)}>
               {ev ? t.urgentTheirs(ev.kind, t.theirPet(animalOf(op), partner, op.name))
                 : ill ? t.illnessStatus(ill.kind, t.theirPet(animalOf(op), partner, op.name))
+                : dit ? dit(t.theirPet(animalOf(op), partner, op.name))
                 : `${t.theirPet(animalOf(op), partner, op.name)} ${state!.social?.partner_mess ? t.inMess : t.status[statusKey(op)]}`}
             </p>
-            <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
+            {!coupee && <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>}
           </div>
           <SpyActions sick={Boolean(ill)} petName={t.theirPet(animalOf(op), partner, op.name)} />
           <div className={s.bottom}>

@@ -79,6 +79,10 @@ export const PROMPTS = {
   whimper_lemur: { d: 1.2, p: 0.75, text: "A sick baby lemur making a weak soft sad squeak, quiet and tired, close up, clean, no background" },
   whimper_canard: { d: 1.2, p: 0.75, text: "A sick duckling making one weak soft sad peep, quiet and tired, close up, clean, no background" },
   heal: { d: 1.8, p: 0.7, text: "Gentle warm healing chime, a soft kalimba arpeggio rising with a light sparkle, comforting recovery sound, solo instrument" },
+  // Coups de folie (js/folies.js)
+  sneeze: { d: 0.8, p: 0.75, text: "One sudden loud comedic cartoon sneeze from a small cute animal, starts immediately with the burst, short, close up, no build up, no background" },
+  stab: { d: 1.4, p: 0.75, text: "A single dramatic orchestral hit, soap opera shock reveal sting, brass and timpani, starts immediately, short decay" },
+  static: { d: 3, p: 0.75, text: "Old television white noise static, no signal, constant hiss, seamless, no voices, no music" },
 };
 
 const SRC = "design/sons", OUT = "public/audio/sfx";
