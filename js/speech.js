@@ -4,12 +4,15 @@
 //  touche ni la réussite de la leçon ni les pièces.
 //  Une règle par langue (spec docs/superpowers/specs/2026-12-20-prononciation-design.md) :
 //  - espagnol : Scribe est exact, donc mot pour mot (accents ignorés, pas le ñ : « ano » ≠ « año ») ;
+//  - anglais : exact aussi ; une contraction est un seul mot (« I'm »), les chiffres de Scribe (« $20 »)
+//    sont remis en lettres (js/anglais.js) ; la forme longue (« I am ») vient des variantes de la phrase ;
 //  - lingala : Scribe ne connaît pas la langue et transcrit à l'oreille (« Uzali » pour « Ozali »,
 //    « mponayo » pour « mpo na yo ») : on compare les lettres, après une normalisation phonétique.
 // ============================================================
+import { numbersInWords } from "./anglais.js";
 
 // Les langues qui ont la carte (retirer « lingala » ici si sa note se révèle trop approximative)
-export const SPEECH_COURSES = ["espagnol", "lingala"];
+export const SPEECH_COURSES = ["espagnol", "lingala", "anglais"];
 // Lingala : un mot est compris si ses lettres (après normalisation phonétique) sont toutes retrouvées
 // à leur place, sans lettre collée en trop ; une lettre de travers est tolérée à partir de LONG_WORD
 // lettres, sauf au début du mot. Les préfixes (na-, o-, a-, e-) restent stricts : « Ozali » n'est pas « Nazali », c'est ce
@@ -19,14 +22,16 @@ const VOWEL = /[aeo]/;
 // Les HEAD premières lettres d'un mot portent la grammaire (na-, o-, to-, ba-…) : jamais de tolérance
 const HEAD = 2; // après normalisation, i et u sont devenus e et o
 
-const words = s => s.normalize("NFC").toLowerCase()
-  .replace(/['’\-–—/]/g, " ")
+// Ce qui sépare deux mots ; en anglais l'apostrophe est dans le mot (rule.whole : « I'm », « o'clock »)
+const breaks = rule => (rule.whole ? /[-–—/]/g : /['’\-–—/]/g);
+const words = (s, rule) => (rule.read ? rule.read(s) : s).normalize("NFC").toLowerCase()
+  .replace(breaks(rule), " ")
   .replace(/[^\p{L}\p{N}\s]/gu, "")
   .split(/\s+/).filter(Boolean);
 
 // Les mots tels qu'affichés (écriture d'origine, sans ponctuation collée)
-const shown = s => s.normalize("NFC").replace(/['’\-–—/]/g, " ")
-  .split(/\s+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
+const shown = (s, rule) => s.normalize("NFC").replace(breaks(rule), " ")
+  .split(/\s+/).map(w => w.replace(rule.whole ? /[^\p{L}\p{N}'’]/gu : /[^\p{L}\p{N}]/gu, "")).filter(Boolean);
 
 // Accents retirés, sauf le tilde du ñ
 const unaccentEs = w => w.replace(/ñ/g, "\u0001").normalize("NFD").replace(/\p{M}/gu, "").replace(/\u0001/g, "ñ");
@@ -134,22 +139,23 @@ function wordsOk(expected, heard, rule, doubt = []) {
 const SURE_LOGPROB = -0.3;
 const RULES = {
   espagnol: { norm: w => unaccentEs(w).replace(/[^\p{L}]/gu, ""), long: Infinity, elide: false, sure: true },
+  anglais: { norm: w => w.replace(/[^\p{L}]/gu, ""), long: Infinity, elide: false, sure: true, whole: true, read: numbersInWords },
   lingala: { norm: phonetic, long: LONG_WORD, elide: true, sure: false },
 };
 
 // Les mots entendus, chacun marqué douteux ou non (conf : les mots de Scribe et leur logprob)
 function heardWords(heard, conf, rule) {
-  if (!rule.sure || !conf?.length) return { list: words(heard), doubt: [] };
+  if (!rule.sure || !conf?.length) return { list: words(heard, rule), doubt: [] };
   const list = [], doubt = [];
-  for (const { w, p } of conf) for (const x of words(w)) { list.push(x); doubt.push(p < SURE_LOGPROB); }
+  for (const { w, p } of conf) for (const x of words(w, rule)) { list.push(x); doubt.push(p < SURE_LOGPROB); }
   return { list, doubt };
 }
 
 function scoreOne(course, heard, expected, conf) {
-  const show = shown(expected);
   const rule = RULES[course] ?? RULES.espagnol;
+  const show = shown(expected, rule);
   const h = heardWords(heard, conf, rule);
-  const ok = wordsOk(words(expected), h.list, rule, h.doubt);
+  const ok = wordsOk(words(expected, rule), h.list, rule, h.doubt);
   const good = ok.filter(Boolean).length;
   return {
     score: ok.length ? Math.round((10 * good) / ok.length) : 0,

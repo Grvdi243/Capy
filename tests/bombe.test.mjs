@@ -14,7 +14,7 @@ test("mèches : les mêmes que _bomb_fuse (038)", () => {
 });
 
 test("questions : 4 choix différents, une seule bonne réponse, jamais deux possibles", () => {
-  for (const c of ["lingala", "espagnol"]) {
+  for (const c of ["lingala", "espagnol", "anglais"]) {
     const items = visibleLessons(COURSES[c]).flatMap(l => l.items), deck = createBombDeck(COURSES[c], tous(c));
     for (let k = 0; k < 400; k++) {
       const q = deck.next(k % 40);

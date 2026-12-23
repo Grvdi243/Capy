@@ -47,7 +47,7 @@ create table public.pairs (
 create table public.profiles (
   user_id    uuid primary key references auth.users (id) on delete cascade,
   name       text not null check (char_length(name) between 1 and 20),
-  learning   text not null check (learning in ('lingala', 'espagnol')),
+  learning   text not null check (learning in ('lingala', 'espagnol', 'anglais')),
   pair_id    uuid references public.pairs (id) on delete set null,
   slot       smallint check (slot in (1, 2)),
   coins      int not null default 0,

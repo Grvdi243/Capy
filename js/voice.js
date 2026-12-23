@@ -21,6 +21,10 @@ export const VOICES = {
     { id: "matilda", name: "Matilda", voiceId: "XrExE9yKIg1WjnnlVkGX", model: "eleven_v4", lang: "es" },
     { id: "esau", name: "Esaú", voiceId: "DZksvRcjbVkbnIwYVMEQ", model: "eleven_v4", lang: "es" }, // équatorien (Carchi), choisi par Glady
   ],
+  anglais: [ // américaines, choisies par Claude (lectures vérifiées par Scribe)
+    { id: "abigail", name: "Abigail", voiceId: "7jQ3jNk3Fcw65sWUmzun", model: "eleven_v4", lang: "en" },
+    { id: "tyler", name: "Tyler", voiceId: "raMcNf2S8wCmuaBcyI6E", model: "eleven_v4", lang: "en" },
+  ],
 };
 const firstVoice = course => VOICES[course]?.[0]?.id;
 // Une voix de la langue, au hasard (rand injectable pour les tests)
@@ -49,6 +53,12 @@ export const phraseKey = p => "p" + fnv1a(nfc(p).replace(/\s+/g, " ").trim());
 export const SAY_AS = {
   lingala: { soso: "sosso", madesu: "madessu", musuni: "mussuni", naye: "nayé", baye: "bayé", nalie: "nalié", mokie: "mukié" },
 };
+// Pareil, mais pour un mot lu seul (étiquette) : dans une phrase, la voix le dit bien. « live » est ici toujours le
+// verbe (« liv »), les lettres s'épellent (repéré par tools/verifier_voix.mjs)
+export const SAY_ALONE = {
+  anglais: { g: "gee", h: "aitch", j: "jay", i: "I", live: "liv", lives: "livz" },
+};
+export const spokenWord = (w, course) => SAY_ALONE[course]?.[w] ?? spoken(w, course);
 export const spoken = (p, course) => p.replace(/\s*\/\s*/g, ", ").replace(/\p{L}+/gu, w => SAY_AS[course]?.[w.toLowerCase()] ?? w);
 
 export const wordUrl = (course, w, voice = firstVoice(course)) => `audio/${course}/${voice}/${wordKey(w)}.mp3`;

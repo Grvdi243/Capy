@@ -20,7 +20,7 @@ interface Item { t: string; tr: string; alt?: string[] }
 interface Lesson { id: string; items: Item[]; drills?: { q: string; a: string; wrong: string[] }[] }
 
 const q = new URLSearchParams(location.search)
-const learning = q.get('langue') === 'lingala' ? 'lingala' : 'espagnol'
+const learning = q.get('langue') === 'lingala' ? 'lingala' : q.get('langue') === 'anglais' ? 'anglais' : 'espagnol'
 const long = q.has('long')
 const course = COURSES[learning]
 const lessons = visibleLessons(course) as Lesson[]

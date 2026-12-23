@@ -1,6 +1,6 @@
 // ============================================================
 //  Edge Function `speech` : transcrit un essai de prononciation (carte « À toi de dire »).
-//  POST multipart/form-data : audio (fichier, ≤ 250 Ko), course (lingala | espagnol).
+//  POST multipart/form-data : audio (fichier, ≤ 250 Ko), course (lingala | espagnol | anglais).
 //  1. claim_speech() est appelé AVEC LE JETON DE L'UTILISATEUR (en-tête Authorization) : non connecté → 401,
 //     quota personnel ou global atteint → 429 (migration 022). Scribe n'est appelé qu'ensuite.
 //  2. ElevenLabs Scribe (scribe_v3) → { text, words, left } : le texte entendu, ses mots avec la confiance
@@ -26,7 +26,7 @@ const MAX_BYTES = 250 * 1024;
 // La langue envoyée à Scribe. Le lingala n'existe pas chez Scribe : sans indication (ou avec « lin »)
 // il écrit parfois en hindi ou en japonais ; le swahili (bantou, alphabet latin) donne la meilleure
 // transcription à l'oreille (calibré le 20/12/2026 : 85 phrases sur 91 bien notées, js/speech.js).
-const LANGS: Record<string, string> = { espagnol: "es", lingala: "sw" };
+const LANGS: Record<string, string> = { espagnol: "es", lingala: "sw", anglais: "en" };
 
 const publishable = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default ?? Deno.env.get("SUPABASE_ANON_KEY")!;
 

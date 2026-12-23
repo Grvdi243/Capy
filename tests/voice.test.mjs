@@ -1,7 +1,7 @@
 // tests/voice.test.mjs : lancer avec `node --test tests/*.mjs`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fnv1a, wordKey, phraseKey, spoken, wordUrl, phraseUrl, collectTexts, VOICES, pickVoice } from "../js/voice.js";
+import { fnv1a, wordKey, phraseKey, spoken, spokenWord, wordUrl, phraseUrl, collectTexts, VOICES, pickVoice } from "../js/voice.js";
 import { COURSES } from "../js/lessons.js";
 
 test("fnv1a : valeurs de référence FNV-1a 32 bits", () => {
@@ -27,6 +27,9 @@ test("spoken : le « / » devient une pause", () => {
   assert.equal(spoken("Olingi soso ?", "lingala"), "Olingi sosso ?"); // mots mal lus : écrits comme ils se disent
   assert.equal(spoken("Naye", "lingala"), "nayé");
   assert.equal(spoken("Es soso", "espagnol"), "Es soso");
+  assert.equal(spokenWord("lives", "anglais"), "livz"); // le verbe, seul
+  assert.equal(spoken("He lives alone", "anglais"), "He lives alone"); // dans la phrase, la voix le dit bien
+  assert.equal(spokenWord("soso", "lingala"), "sosso");
 });
 
 test("urls dans audio/<langue>/<voix>/, première voix par défaut", () => {
