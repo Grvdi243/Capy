@@ -285,6 +285,8 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       prevenir(nom, "debut");
       return act;
     },
+    /** Le cadre a changé de taille en plein spectacle (agrandi, réduit) : de combien reculer, ici. */
+    recadre(o) { const besoin = visiteurs.besoin(act.nom); vers = besoin ? cadre(o, besoin) : { k: 1, m: 0 }; },
     /** Ce qu'il joue à cet instant (dans la boucle de js/animals.js). */
     jeu(t, o) {
       const j = JEUX[act.nom](t - act.start, o, act);

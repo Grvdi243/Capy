@@ -1418,13 +1418,17 @@ function construire(container, { species = "capybara", look = null, salon = null
     haut: tall * shownGrowth, voix: voix(), nuit: night, capCamera: camHeading, sauter: () => { bounceStart = clock.elapsedTime; }, libre: (a, b) => Boolean(walkMap) && clearPath(walkMap, a, b) });
   // Une fois lancé, rien ne l'arrête (demande de Glady, 23/12/2026) : ni le toucher, ni un repas, une urgence, une farce
   // ou une maladie qui arrivent entre-temps. Ce qu'on demande à la scène pendant ce temps attend sa fin (plusTard).
-  // Seul l'écran qui s'en va y met fin : il n'y a plus d'image où le jouer.
+  // Seul l'écran qui s'en va y met fin : il n'y a plus d'image où le jouer. Agrandir ou réduire le cadre ne compte pas :
+  // la même scène change de cadre (ranger, puis reprendre aussitôt), le spectacle continue et la vue se recale.
+  const SUSPENS = 1500; // ms sans nouveau cadre : l'écran est vraiment parti
+  let suspens = null, recadreJusqua = 0;
   const attente = [];
   const plusTard = faire => act.kind === "folie" && Boolean(attente.push(faire)); // vrai : mis en attente
   const rattrape = () => { for (const faire of attente.splice(0)) faire(); };
   function arreteFolie() {
     if (act.kind === "folie") act = { kind: "idle", until: clock.elapsedTime + 1, start: clock.elapsedTime };
     folie?.fin(camera);
+    clearTimeout(suspens); suspens = null;
     rattrape();
   }
   // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni repas, ni geste de notre part. Son humeur ne compte pas :
@@ -2479,6 +2483,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       emotes.tick(t, pet.position.x, pet.position.y + tall * shownGrowth, pet.position.z);
     } else bazar?.hide();
     tickCure(t, dt);
+    if (pet && folie?.act && t < recadreJusqua) folie.recadre(pourFolie()); // nouveau cadre : la vue s'y fait
     if (pet && folie?.actif) folie.avant(t, pourFolie());
     if (montree) { ombrer(); renderer.render(scene, camera); }
     folie?.apres();
@@ -2488,7 +2493,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   };
   renderer.setAnimationLoop(loop);
   if (folies) ouvre(folies);
-  if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, sun, animal: () => pet, eclaire: () => { nextLightCheck = 0; }, folie: folieMaintenant }; // mesures, essais
+  if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, sun, animal: () => pet, eclaire: () => { nextLightCheck = 0; }, folie: folieMaintenant, get acte() { return act.kind; } }; // mesures, essais
 
   // ---------- Mémoire : reprendre là où il en était (voir MEMORY) ----------
   // Temps enregistrés en durées restantes (l'horloge du cadre suivant repart de 0) ;
@@ -2749,7 +2754,8 @@ function construire(container, { species = "capybara", look = null, salon = null
     ranger() {
       if (!montree || !ready) return false;
       stop();
-      arreteFolie();
+      if (act.kind === "folie") suspens = setTimeout(arreteFolie, SUSPENS); // peut-être seulement un autre cadre
+      else arreteFolie();
       if (editing) this.setEditing(false);
       if (ending) { ending.onEnd = null; finishMess(clock.elapsedTime, false); } // l'écran est parti
       rainSound?.stop(); buzzSound?.stop();
@@ -2764,6 +2770,10 @@ function construire(container, { species = "capybara", look = null, salon = null
       container = cadre;
       ({ zoom = 1, shiftUp = 0, roam = false, onStroke, onAway, folies = null, onFolie } = o);
       if (folies) ouvre(folies);
+      if (suspens) { // en plein coup de folie : il continue dans le nouveau cadre
+        clearTimeout(suspens); suspens = null;
+        if (folies) recadreJusqua = clock.elapsedTime + .8; else arreteFolie();
+      }
       lastPanAt = -Infinity;
       container.appendChild(el);
       observer.observe(container);
