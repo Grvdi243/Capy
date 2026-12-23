@@ -19,14 +19,15 @@ test("chacun son lieu : l'éternuement et le drame chez soi, la cachette et la c
   for (const k of ["cache", "coupe"]) assert.ok(FOLIES.espion[k] && !FOLIES.chez[k], k);
 });
 
-test("la tête contre la vitre a été retirée (demande de Glady) : elle n'arrive plus nulle part", () => {
-  for (const ou of ["chez", "espion"]) assert.ok(!("vitre" in FOLIES[ou]), ou);
-  assert.ok(!("vitre" in DUREE));
+test("retirés à la demande de Glady : la tête contre la vitre et le coin vide n'arrivent plus nulle part", () => {
+  for (const k of ["vitre", "coin"]) {
+    for (const ou of ["chez", "espion"]) assert.ok(!(k in FOLIES[ou]), `${k} ${ou}`);
+    assert.ok(!(k in DUREE), k);
+  }
 });
 
-test("mouvements réduits : seulement celui qui ne le déplace pas, même deux fois de suite", () => {
-  assert.equal(tireFolie({ ou: "chez", calm: true }), "coin");
-  assert.equal(tireFolie({ ou: "espion", calm: true, last: "coin" }), "coin");
+test("mouvements réduits : aucun coup de folie, ils bougent tous", () => {
+  for (const ou of ["chez", "espion"]) assert.equal(tireFolie({ ou, calm: true }), null);
 });
 
 test("un coup de folie impossible ici est écarté ; plus aucun : rien", () => {

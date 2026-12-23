@@ -13,16 +13,16 @@ import { headingTo, shortestAngle } from "./behavior.js";
 
 // Poids de tirage : chez soi, et chez l'autre (Espionner : il sait qu'on est là)
 export const FOLIES = {
-  chez: { eternue: 3, coin: 2, carotte: 2.5, lune: 2.5, drame: 1.2 },
-  espion: { cache: 4, coupe: 3, coin: 1, carotte: 1.2, lune: 1 },
+  chez: { eternue: 3, carotte: 2.5, lune: 2.5, drame: 1.2 },
+  espion: { cache: 4, coupe: 3, carotte: 1.2, lune: 1 },
 };
 // Durée (s) ; la carotte s'arrête une fois sortie du cadre
-export const DUREE = { eternue: 4.6, coin: 4.4, carotte: 11, lune: 5, drame: 4.6, cache: 11.4, coupe: 8.4 };
-const SUR_PLACE = ["coin"]; // mouvements réduits
+export const DUREE = { eternue: 4.6, carotte: 11, lune: 5, drame: 4.6, cache: 11.4, coupe: 8.4 };
 
-/** Le coup de folie suivant : jamais le même deux fois de suite, jamais un de `sauf` (impossible ici). */
+/** Le coup de folie suivant : jamais le même deux fois de suite, jamais un de `sauf` (impossible ici) ; mouvements réduits (calm) : aucun. */
 export function tireFolie({ ou, last = null, calm = false, sauf = [] }, rnd = Math.random) {
-  const poids = FOLIES[ou], permis = Object.keys(poids).filter(k => !sauf.includes(k) && (calm ? SUR_PLACE.includes(k) : k !== last));
+  if (calm) return null;
+  const poids = FOLIES[ou], permis = Object.keys(poids).filter(k => !sauf.includes(k) && k !== last);
   let r = rnd() * permis.reduce((s, k) => s + poids[k], 0);
   for (const k of permis) { r -= poids[k]; if (r < 0) return k; }
   return permis.at(-1) ?? null;
@@ -102,7 +102,6 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       }
       return null;
     },
-    coin: ({ capCamera }) => ({ cap: capCamera() + (Math.random() < .5 ? 1 : -1) * 1.25 }),
     carotte({ camera, solides, fond, pet, floorY }) {
       const dist = camera.position.distanceTo(v.set(0, floorY, fond)), demi = Math.min(8, demiVue(camera, dist).w + 1);
       const z = couloir(solides, { zMin: fond, zMax: Math.min(-1.6, pet.position.z - 1.8), demi, r: .55 });
@@ -133,9 +132,6 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       }
       if (e > 3.1) une("sonne", () => emotes.show("dizzy", 1.3));
       return { want: capCamera(), pitch: parti ? .6 * (1 - doux(entre(e, 2.5, 3))) : -inspire, vif: parti ? 22 : 9, assis: e > 2.7 ? 1 : 0, gonfle: parti ? 0 : inspire * .16 };
-    },
-    coin(e) { // figé, le poil qui monte… puis plus rien
-      return { want: act.cap, pitch: -.1, gonfle: .15 * doux(entre(e, 1.5, 1.9)) * (1 - doux(entre(e, 3.7, 4.1))) };
     },
     carotte(e, { pet, capCamera }) {
       if (e > .6) une("part", () => { passage = { ...act, t0: act.start + .6 }; });

@@ -11,13 +11,13 @@ L'absurde joué très sérieusement, avec rarement un peu de mème. Aucune expli
 - Rare et imprévisible : environ un coup de folie par visite, jamais deux fois le même de suite (retenu d'une visite à l'autre).
 - Jamais : malade, urgence, farce en cours, aménagement, repas, caresse, jouet tenu ou lancé, promenade au fond, dans son couchage, triste ou affamé (il montre alors ce qui ne va pas).
 - Un toucher l'arrête net. Ni note, ni pièces, ni jauge, ni serveur.
-- Mouvements réduits : seulement « coin », qui ne le déplace pas.
+- Mouvements réduits : aucun (« coin », le seul qui ne le déplaçait pas, a été retiré).
 
 ## Étape 1 : l'animal et Espionner
 Chez soi :
 - `vitre` (**retiré le 23/12/2026 à la demande de Glady**) : il nous regarde, court vers nous, sort par le bas. Cadre vide, silence. Sa tête remonte, énorme, contre la vitre. Il fixe, de la buée apparaît, il penche la tête. Il redescend et rentre comme si de rien n'était.
 - `eternue` : deux inspirations, puis un éternuement si fort qu'il part en arrière.
-- `coin` : il se fige devant un endroit vide, se gonfle, puis renifle par terre comme si de rien n'était.
+- `coin` (**retiré le 23/12/2026 à la demande de Glady**) : il se fige devant un endroit vide, se gonfle, puis renifle par terre comme si de rien n'était.
 - `carotte` : une carotte géante à petites jambes traverse le fond. Il la suit des yeux, puis nous regarde.
 - `lune` : il traverse la pièce en marche arrière, en glissant, l'air normal.
 - `drame` : il tourne la tête vers nous, trois zooms secs sur trois coups d'orchestre (le mème, tiré moins souvent).
@@ -26,7 +26,7 @@ Dans Espionner (il sait qu'on est là) :
 - `vitre` (**retiré**, voir plus haut) : le même, plus souvent. La bulle devient « Biscuit te regarde aussi ».
 - `cache` : il se fige, glisse hors du cadre de côté sans bouger les pattes, puis seule sa tête dépasse du bord. « Biscuit n'est pas là ».
 - `coupe` : il fonce sur la caméra : neige de télé, « Signal perdu ». L'image revient : il est assis, innocent.
-- et `coin`, `carotte`, `lune`.
+- et `carotte`, `lune`.
 
 ## Étapes 2 et 3 : une phrase folle dans les leçons (abandonnées)
 Construites, puis retirées à la demande de Glady (22/12/2026) : l'humour reste chez l'animal, les leçons restent sérieuses. Le code est dans l'historique (commits 8214474 et 62f5979).

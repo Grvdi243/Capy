@@ -37,7 +37,7 @@
     import { initSfx } from '../js/sfx.js'
     import { COMPAGNONS, FAMILLES } from '../js/compagnons.js'
     import { FOLIES } from '../js/folies.js'
-    const NOMS = { eternue: 'L’éternuement', coin: 'Le coin vide', carotte: 'La carotte pressée', lune: 'À reculons', drame: 'Le drame', cache: 'Personne', coupe: 'Signal perdu' }
+    const NOMS = { eternue: 'L’éternuement', carotte: 'La carotte pressée', lune: 'À reculons', drame: 'Le drame', cache: 'Personne', coupe: 'Signal perdu' }
     const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), espion = q.get('ou') === 'espion'
     document.body.classList.toggle('bas', q.has('bas'))
     let scene = null
