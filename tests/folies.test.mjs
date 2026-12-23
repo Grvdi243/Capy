@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { DUREE, FOLIES, allureRacine, couloir, prochaine, tireFolie } from "../js/folies.js";
+import { DUREE, FOLIES, allureRacine, couloir, prochaine, sortie, tireFolie } from "../js/folies.js";
 import { FAMILLE, visage } from "../js/invites.js";
 import { hein, temoin, tournis } from "../js/acteur.js";
 import { SOUNDS } from "../js/sfx.js";
@@ -65,7 +65,7 @@ test("la carotte ne traverse aucun meuble : la rangée la plus au fond qui est l
 
 test("chaque coup de folie a sa durée, courte", () => {
   for (const k of new Set([...Object.keys(FOLIES.chez), ...Object.keys(FOLIES.espion)])) assert.ok(DUREE[k] > 2 && DUREE[k] <= (["ovni", "vitre", "pince"].includes(k) ? 20 : 14), k); // l'ovni : 5 s d'absence ; la vitre : le temps d'écrire
-  for (const s of ["sneeze", "breath", "glass", "claw_shake", "hug", "ufo", "ufo_beam", "claw", "claw_grab", "ducks", "fake_quack", "disco", "scratch"]) assert.ok(SOUNDS[s], s);
+  for (const s of ["sneeze", "breath", "glass", "sneak", "claw_shake", "hug", "ufo", "ufo_beam", "claw", "claw_grab", "ducks", "fake_quack", "disco", "scratch"]) assert.ok(SOUNDS[s], s);
 });
 
 test("les visiteurs : tous chez soi ; l'ovni et les canards aussi dans Espionner", () => {
@@ -131,4 +131,17 @@ test("Madame Crochet : son visage change vraiment d'une humeur à l'autre, sans 
   assert.ok(mine(2.6).paupiere_g[0] > mine(.6).paupiere_g[0] + .7, "yeux fermés");
   assert.ok(mine(1.6).sourcil_g[4] > mine(.6).sourcil_g[4] + .02 && mine(1.6).bouche[7] > 1.6);
   for (let e = .02; e < 3; e += .02) assert.ok(Math.abs(mine(e).paupiere_g[0] - mine(e - .02).paupiere_g[0]) < .35, "elle glisse");
+});
+
+test("« Personne » : il s'éclipse en trois fois, avec de vrais arrêts, sans jamais revenir en arrière", () => {
+  let avant = 0, arrets = 0, bouge = false;
+  for (let e = 0; e <= 5.3; e += .05) {
+    const k = sortie(e);
+    assert.ok(k >= avant - 1e-9);
+    if (k - avant > 1e-6) bouge = true; else if (bouge) { arrets++; bouge = false; }
+    avant = k;
+  }
+  assert.equal(sortie(1), 0);
+  assert.equal(sortie(5.3), 1);
+  assert.equal(arrets, 3);
 });

@@ -1,6 +1,6 @@
 // ============================================================
 //  La vitre embuée (coup de folie « vitre », js/folies.js) : son souffle couvre l'écran, puis il y écrit
-//  du bout du museau le prénom de la personne et un cœur (ou un grand cœur seul).
+//  de la patte (ou de l'aile) le prénom de la personne et un cœur (ou un grand cœur seul).
 //  Un seul plan devant l'objectif ; la buée et les lettres sont dessinées dans une toile, refaite seulement quand ça change.
 // ============================================================
 import * as THREE from "three";
@@ -66,7 +66,7 @@ export function creerBuee() {
     }
     texture.needsUpdate = true;
   }
-  /** Où est le bout du museau dans l'image (de -1 à 1) quand il en est là. */
+  /** Où est le bout de sa patte dans l'image (de -1 à 1) quand il en est là. */
   function plume(kMot, kCoeur, e) {
     let x, y;
     if (mot && kCoeur <= 0) { x = plan.x + plan.large * kMot; y = plan.y + 20 * plan.k * Math.sin(e * 15) * (kMot > 0 && kMot < 1 ? 1 : 0); }

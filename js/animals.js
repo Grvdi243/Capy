@@ -2278,7 +2278,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       headRoll = lerp(headRoll, calm ? 0 : inclination, 1 - Math.exp(-dt * 6));
       const nod = calm || rig?.foulees ? 0 : walking * Math.sin(2 * gait - .7) * (dog ? .06 : .032);
       rig?.pose({ vitesse: Math.min(3, jeu?.allure ?? pace) / pet.scale.x, lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait,
-        headYaw, headPitch: headPitch + nod - breath, headRoll, breath, tail: wag, joie: (petting || cuddled) && !ill ? 1 : 0, triste: sad || ill ? 1 : 0, choc: jeu?.choc ?? 0, cligne: jeu?.cligne ?? 0 });
+        headYaw, headPitch: headPitch + nod - breath, headRoll, breath, tail: wag, joie: (petting || cuddled) && !ill ? 1 : 0, triste: sad || ill ? 1 : 0, choc: jeu?.choc ?? 0, cligne: jeu?.cligne ?? 0, debout: jeu?.debout ?? false });
       // fièvre : de petites salves de frissons (js/illness.js) ; guéri : il s'ébroue
       const signes = illLook?.tick(t);
       const shiver = ill && !calm ? signes?.shiver ?? 0 : 0;

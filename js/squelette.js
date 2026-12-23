@@ -79,10 +79,10 @@ export function squelette(group, look) {
   for (const p of peaux) p.userData.poils = p.geometry.attributes._poil && /^(Corps|Assis|Debout)$/.test(p.material.name) ? pelage(p, H, c.meches, peaux.some(q => q.material.name === "Assis") ? 7500 : 15000) : [];
   // Le chat et le lémur ont deux corps : assis (la sculpture d'origine, au repos) et debout (pour marcher et se coucher)
   const assis = peaux.filter(p => p.material.name === "Assis"), debout = peaux.filter(p => /^(Debout|Pelage)$/.test(p.material.name));
-  let pose_assise = false, change = -1;
+  let pose_assise = false, change = -1, debout_ = false;
   function choisisCorps(p, couche) {
     if (!assis.length) return false;
-    const vouluAssis = p.walk < (pose_assise ? .3 : .12) && couche < .06;
+    const vouluAssis = !debout_ && p.walk < (pose_assise ? .3 : .12) && couche < .06;
     if (vouluAssis !== pose_assise) { pose_assise = vouluAssis; change = p.t; }
     for (const m of assis) for (const x of [m, ...m.userData.poils]) x.visible = pose_assise;
     for (const m of debout) for (const x of [m, ...m.userData.poils]) x.visible = !pose_assise;
@@ -280,7 +280,9 @@ export function squelette(group, look) {
    * vitesse (unités / s, ramenée à un animal d'échelle 1) : il règle lui-même son pas pour que ses pieds ne glissent pas.
    * Sans vitesse (duel, moquerie, farces) : il marche sur place au rythme de phase.
    */
-  function pose({ vitesse: v, lie = 0, sit = 0, sleep = 0, walk = 0, phase = 0, headYaw = 0, headPitch = 0, headRoll = 0, breath = 0, tail = 0, joie: content = 0, triste: peine = 0, choc: surpris = 0, cligne = 0 }) {
+  function pose({ vitesse: v, lie = 0, sit = 0, sleep = 0, walk = 0, phase = 0, headYaw = 0, headPitch = 0, headRoll = 0, breath = 0, tail = 0, joie: content = 0, triste: peine = 0, choc: surpris = 0, cligne = 0, debout: leve = false }) {
+    debout_ = leve;
+    if (tendue) { for (const n of tendue) os[n]?.scale.setScalar(1); tendue = null; }
     const t = performance.now() / 1000, dt = min(.1, max(0, t - avant));
     avant = t;
     joie += (content - joie) * min(1, 7 * dt);
@@ -306,8 +308,42 @@ export function squelette(group, look) {
     }, couche * etendu + (1 - couche) * sit * sols.sit);
   }
 
+  // ----- Une patte avant (ou une aile) tendue vers un point : écrire sur la vitre (js/folies.js) -----
+  // Le bout de la patte au repos, vu de l'épaule : la moyenne de ses points les plus éloignés
+  let tendue = null;
+  function boutDe(k) {
+    const cle = "bout_" + k;
+    if (cache[cle]) return cache[cle];
+    const ep = "patte_av_" + k, ge = "genou_av_" + k, o0 = new THREE.Vector3(), pts = [], v = new THREE.Vector3();
+    for (let b = ep, p = os[ep]; p?.isBone; p = p.parent, b = p?.name) o0.add(repos[b]);
+    for (const peau of peaux) {
+      if (/^(Assis|Paupiere|Trait|Yeux)/.test(peau.material.name)) continue;
+      const { position: P, skinIndex: I, skinWeight: Q } = peau.geometry.attributes, ids = [ep, ge].map(n => peau.skeleton.bones.indexOf(os[n]));
+      for (let i = 0; i < P.count; i++) { let w = 0; for (let e = 0; e < 4; e++) if (ids.includes(I.getComponent(i, e))) w += Q.getComponent(i, e); if (w > .6) pts.push(v.fromBufferAttribute(P, i).clone().sub(o0)); }
+    }
+    pts.sort((a, b) => b.lengthSq() - a.lengthSq());
+    const loin = pts.slice(0, max(1, Math.round(pts.length * .06)));
+    return cache[cle] = loin.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(loin.length || 1);
+  }
+  const vers = new THREE.Vector3(), vise = new THREE.Quaternion();
+  /** k : côté (« D », « G ») ; cible : un point de la scène ; force : de 0 (posée) à 1 (tendue jusqu'au point). À appeler après pose(). */
+  function tends(k, cible, force) {
+    const ep = os["patte_av_" + k], ge = os["genou_av_" + k], bout = boutDe(k);
+    if (!ep || !force || !bout.lengthSq()) return;
+    ep.parent.updateWorldMatrix(true, false);
+    ep.parent.worldToLocal(vers.copy(cible)).sub(ep.position);
+    const etire = 1 + (min(3.2, max(.6, vers.length() / bout.length())) - 1) * force;
+    ep.quaternion.slerp(vise.setFromUnitVectors(e2.copy(bout).normalize(), vers.normalize()), force);
+    tendue = ["patte_av_" + k, "genou_av_" + k];
+    if (ge) { // le bras s'allonge, la patte au bout garde sa forme
+      const seg = ge.position.length() / bout.length(), bras = (etire - (1 - seg)) / seg;
+      ep.scale.y = bras; ge.rotation.set(0, 0, 0); ge.scale.y = 1 / bras;
+    } else ep.scale.setScalar(1 + (etire - 1) * .8);
+  }
+  const e2 = new THREE.Vector3();
+
   return {
-    pose,
+    pose, tends,
     foulees: () => cycle,        // où il en est de son pas, en radians (empreintes)
     // Le sol des attitudes est déjà dans pose() : il ne reste que le roulis (« faire le mort »)
     lift: (_p, roll = 0) => flanc * min(1, abs(sin(roll)) / sin(ROLL)),

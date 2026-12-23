@@ -67,3 +67,4 @@ Retour de Glady sur les visiteurs en formes simples : « trop géométrique, ça
 Scènes : Racine traverse le fond d'un pas pressé, sans s'arrêter ni courir (demande de Glady). Ananard se fige, regarde l'animal, puis nous, puis détale. Madame Crochet lâche l'animal et détourne la tête ; Câlinou descend lui faire un câlin ; sa mère revient l'attraper par la casquette.
 
 Retours de Glady (23/12/2026) : Madame Crochet plus expressive (visage mobile, douze humeurs) ; tous les événements bien dans le cadre (la vue s'adapte) et accordés à la pièce (canards posés au sol, avec leur ombre).
+Puis : `cache` (« Personne ») devient une sortie en douce, sur la pointe des pieds, avec des arrêts où il vérifie qu'on ne regarde pas ; `vitre` : il écrit avec sa patte, ou son aile.

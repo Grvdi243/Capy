@@ -91,6 +91,7 @@ const common = {
   sneeze: { gain: 0.8, vary: 0.06 },
   breath: { gain: 0.6, vary: 0.05 },
   glass: { gain: 0.35 },
+  sneak: { gain: 0.6 },
   // Les visiteurs (js/visiteurs.js) : ovni, pince, canards, boule disco
   ufo: { gain: 0.4 },
   ufo_beam: { gain: 0.55 },
