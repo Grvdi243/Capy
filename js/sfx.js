@@ -87,10 +87,8 @@ const common = {
   whimper_lemur: { gain: 0.7, vary: 0.05 },
   whimper_canard: { gain: 0.7, vary: 0.05 },
   heal: { gain: 0.8 },
-  // Coups de folie (js/folies.js) : l'éternuement, le doigt sur la vitre embuée
+  // Coups de folie (js/folies.js) : l'éternuement, les pas de loup
   sneeze: { gain: 0.8, vary: 0.06 },
-  breath: { gain: 0.6, vary: 0.05 },
-  glass: { gain: 0.35 },
   sneak: { gain: 0.6 },
   // Les visiteurs (js/visiteurs.js) : ovni, pince, canards, boule disco
   ufo: { gain: 0.4 },

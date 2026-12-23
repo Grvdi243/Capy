@@ -81,9 +81,7 @@ export const PROMPTS = {
   heal: { d: 1.8, p: 0.7, text: "Gentle warm healing chime, a soft kalimba arpeggio rising with a light sparkle, comforting recovery sound, solo instrument" },
   // Coups de folie (js/folies.js)
   sneeze: { d: 0.8, p: 0.75, text: "One sudden loud comedic cartoon sneeze from a small cute animal, starts immediately with the burst, short, close up, no build up, no background" },
-  breath: { d: 0.9, p: 0.75, text: "One warm soft exhale of a small animal breathing hot air onto a window to fog it up, haaa, close up, starts immediately, no voice, no background" },
   sneak: { d: 0.9, p: 0.75, text: "Three quick cartoon tiptoe steps, soft pizzicato string plucks going up, sneaky, starts immediately, short, no reverb" },
-  glass: { d: 3, p: 0.75, text: "A finger slowly drawing on a foggy wet window, small squeaky rubbing sounds, close up, continuous, seamless, no music" },
   // Les visiteurs (js/visiteurs.js)
   ufo: { d: 4, p: 0.7, text: "Small retro cartoon flying saucer hovering, soft wobbling theremin-like hum, continuous, seamless, no music" },
   ufo_beam: { d: 2, p: 0.7, text: "Cartoon tractor beam lifting something, soft shimmering rising tone, playful sci-fi, starts immediately" },

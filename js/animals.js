@@ -172,7 +172,7 @@ export function libererScene() {
  * @param {{ species?: string, look?: string | null, salon?: string | null, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
  *           tenue?: string[], decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
  *           roam?: boolean | "manual", onAway?: (state: {away: boolean, canCall: boolean}) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean,
- *           folies?: 'chez' | 'espion' | null, onFolie?: (nom: string, phase: string) => void, prenom?: string }} [options]  prenom : de la personne qui regarde (il l'écrit dans la buée)
+ *           folies?: 'chez' | 'espion' | null, onFolie?: (nom: string, phase: string) => void }} [options]
  * tenue : ce qu'il porte (ids de js/garde-robe.js) ; changée en direct par setTenue.
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
  * memory : clé de sa mémoire (MEMORY) : il reprend ce qu'il faisait dans le cadre précédent.
@@ -195,7 +195,7 @@ export function createAnimal(container, options = {}) {
   };
   return animal;
 }
-function construire(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight, folies = null, onFolie, prenom = "" } = {}) {
+function construire(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight, folies = null, onFolie } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   let place = cadre(container.clientWidth, container.clientHeight), finesse = creerFinesse(window.devicePixelRatio, finesseRetenue(place));
@@ -1421,7 +1421,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     return folie;
   };
   const pourFolie = () => ({ pet, rig, camera, floorY, heading, cible: target, ombre: shadow, solides: solids, corps: bodyAt(shownGrowth), fond: backLimit(shownSpecies) + .6,
-    haut: tall * shownGrowth, voix: voix(), prenom, nuit: night, capCamera: camHeading, sauter: () => { bounceStart = clock.elapsedTime; }, libre: (a, b) => Boolean(walkMap) && clearPath(walkMap, a, b) });
+    haut: tall * shownGrowth, voix: voix(), nuit: night, capCamera: camHeading, sauter: () => { bounceStart = clock.elapsedTime; }, libre: (a, b) => Boolean(walkMap) && clearPath(walkMap, a, b) });
   // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni jeu, ni sieste ; triste ou affamé, il le montre plutôt
   function arreteFolie() {
     if (act.kind === "folie") act = { kind: "idle", until: clock.elapsedTime + 1, start: clock.elapsedTime };
@@ -2278,7 +2278,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       headRoll = lerp(headRoll, calm ? 0 : inclination, 1 - Math.exp(-dt * 6));
       const nod = calm || rig?.foulees ? 0 : walking * Math.sin(2 * gait - .7) * (dog ? .06 : .032);
       rig?.pose({ vitesse: Math.min(3, jeu?.allure ?? pace) / pet.scale.x, lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait,
-        headYaw, headPitch: headPitch + nod - breath, headRoll, breath, tail: wag, joie: (petting || cuddled) && !ill ? 1 : 0, triste: sad || ill ? 1 : 0, choc: jeu?.choc ?? 0, cligne: jeu?.cligne ?? 0, debout: jeu?.debout ?? false });
+        headYaw, headPitch: headPitch + nod - breath, headRoll, breath, tail: wag, joie: (petting || cuddled) && !ill ? 1 : 0, triste: sad || ill ? 1 : 0, choc: jeu?.choc ?? 0, cligne: jeu?.cligne ?? 0 });
       // fièvre : de petites salves de frissons (js/illness.js) ; guéri : il s'ébroue
       const signes = illLook?.tick(t);
       const shiver = ill && !calm ? signes?.shiver ?? 0 : 0;
@@ -2747,7 +2747,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     /** Un autre écran la montre : même pièce, autre cadre. */
     reprendre(cadre, o) {
       container = cadre;
-      ({ zoom = 1, shiftUp = 0, roam = false, onStroke, onAway, folies = null, onFolie, prenom = "" } = o);
+      ({ zoom = 1, shiftUp = 0, roam = false, onStroke, onAway, folies = null, onFolie } = o);
       if (folies) ouvre(folies);
       lastPanAt = -Infinity;
       container.appendChild(el);

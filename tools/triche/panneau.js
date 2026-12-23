@@ -10,7 +10,7 @@ let heure = localStorage.getItem("triche_heure") ?? "auto";
 Date.prototype.getHours = function () { return HEURES[heure] ?? vraieHeure.call(this); };
 
 // ---------- La fenêtre ----------
-const NOMS = { ovni: "Ovni", canards: "Famille de canards", pince: "Pince de fête foraine", disco: "Boule disco", vitre: "Buée sur la vitre", eternue: "Éternuement", carotte: "Carotte géante", lune: "À reculons", cache: "Cachette (Espionner)" };
+const NOMS = { ovni: "Ovni", canards: "Famille de canards", pince: "Pince de fête foraine", disco: "Boule disco", eternue: "Éternuement", carotte: "Carotte géante", lune: "À reculons", cache: "Cachette (Espionner)" };
 const folies = [...new Set(Object.values(FOLIES).flatMap(Object.keys))];
 const ONGLETS = [["partie", "Partie"], ["boutique", "Boutique"], ["animal", "Animal"], ["moments", "Moments"]];
 const options = liste => liste.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");

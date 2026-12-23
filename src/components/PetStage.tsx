@@ -50,13 +50,12 @@ interface Props {
   onCure?: () => void // son animal : l'outil du soin est proposé ; posé sur lui → onCure (sinon, pas d'outil)
   folies?: 'chez' | 'espion' | null // coups de folie (js/folies.js) : chez soi, ou dans Espionner
   onFolie?: (nom: string, phase: string) => void // phase : debut, image (le moment fort), fin
-  prenom?: string // de la personne qui regarde : il l'écrit dans la buée de la vitre
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, prenom, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -83,7 +82,6 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
       memory,
       nightAt,
       folies,
-      prenom,
       onFolie: (nom: string, phase: string) => folieRef.current?.(nom, phase),
       onAway: state => awayRef.current?.(state),
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,

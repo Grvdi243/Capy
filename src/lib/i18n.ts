@@ -154,7 +154,7 @@ const fr = {
   spyWho: (s: Animal, p: string, name?: string | null) => `${name ? `${name}, ` : ''}${({ chat: 'le chat', renard: 'le renard', alpaga: "l'alpaga", lemur: 'le lémur', canard: 'le canard' })[s]} de ${p}`,
   spyLive: 'En direct',
   // Ses coups de folie dans Espionner (js/folies.js) ; les autres n'ont pas de texte : aucune explication
-  spyFolie: { vitre: p => `${p} te regarde aussi`, cache: p => `${p} n'est pas là`, ovni: p => `${p} est sorti` } as Record<string, (p: string) => string>,
+  spyFolie: { cache: p => `${p} n'est pas là`, ovni: p => `${p} est sorti` } as Record<string, (p: string) => string>,
   menu: 'Menu', close: 'Fermer', language: 'Langue',
   music: 'Musique', musicOff: 'Couper la musique', musicOn: 'Remettre la musique',
   sfx: 'Bruitages', sfxOff: 'Couper les bruitages', sfxOn: 'Remettre les bruitages', volume: 'volume',
@@ -423,7 +423,7 @@ const es: Texts = {
   spy: 'Espiar',
   spyWho: (s, p, name) => `${name ? `${name}, ` : ''}${({ chat: 'el gato', renard: 'el zorro', alpaga: 'la alpaca', lemur: 'el lémur', canard: 'el pato' })[s]} de ${p}`,
   spyLive: 'En vivo',
-  spyFolie: { vitre: p => `${p} también te mira`, cache: p => `${p} no está`, ovni: p => `${p} ha salido` },
+  spyFolie: { cache: p => `${p} no está`, ovni: p => `${p} ha salido` },
   menu: 'Menú', close: 'Cerrar', language: 'Idioma',
   music: 'Música', musicOff: 'Apagar la música', musicOn: 'Poner la música',
   sfx: 'Efectos de sonido', sfxOff: 'Apagar los efectos', sfxOn: 'Poner los efectos', volume: 'volumen',

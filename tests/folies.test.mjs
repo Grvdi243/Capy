@@ -21,15 +21,14 @@ test("jamais deux fois le même coup de folie de suite", () => {
 test("chacun son lieu : l'éternuement chez soi, la cachette chez l'autre", () => {
   for (const k of ["eternue"]) assert.ok(FOLIES.chez[k] && !FOLIES.espion[k], k);
   for (const k of ["cache"]) assert.ok(FOLIES.espion[k] && !FOLIES.chez[k], k);
-  assert.ok(FOLIES.chez.vitre && FOLIES.espion.vitre);
 });
 
 test("mouvements réduits : aucun, ils le déplacent tous", () => {
   for (const ou of ["chez", "espion"]) assert.equal(tireFolie({ ou, calm: true }), null);
 });
 
-test("retirés à la demande de Glady (23/12/2026) : gravité, coin vide, drame, signal perdu, ascenseur", () => {
-  for (const k of ["gravite", "coin", "drame", "coupe", "ascenseur"]) assert.ok(!(k in FOLIES.chez) && !(k in FOLIES.espion) && !(k in DUREE), k);
+test("retirés à la demande de Glady (23/12/2026) : gravité, coin vide, drame, signal perdu, ascenseur, vitre embuée", () => {
+  for (const k of ["gravite", "coin", "drame", "coupe", "ascenseur", "vitre"]) assert.ok(!(k in FOLIES.chez) && !(k in FOLIES.espion) && !(k in DUREE), k);
 });
 
 test("un coup de folie impossible ici est écarté ; plus aucun : rien", () => {
@@ -64,8 +63,8 @@ test("la carotte ne traverse aucun meuble : la rangée la plus au fond qui est l
 });
 
 test("chaque coup de folie a sa durée, courte", () => {
-  for (const k of new Set([...Object.keys(FOLIES.chez), ...Object.keys(FOLIES.espion)])) assert.ok(DUREE[k] > 2 && DUREE[k] <= (["ovni", "vitre", "pince"].includes(k) ? 20 : 14), k); // l'ovni : 5 s d'absence ; la vitre : le temps d'écrire
-  for (const s of ["sneeze", "breath", "glass", "sneak", "claw_shake", "hug", "ufo", "ufo_beam", "claw", "claw_grab", "ducks", "fake_quack", "disco", "scratch"]) assert.ok(SOUNDS[s], s);
+  for (const k of new Set([...Object.keys(FOLIES.chez), ...Object.keys(FOLIES.espion)])) assert.ok(DUREE[k] > 2 && DUREE[k] <= (["ovni", "pince"].includes(k) ? 20 : 14), k); // l'ovni : 5 s d'absence
+  for (const s of ["sneeze", "sneak", "claw_shake", "hug", "ufo", "ufo_beam", "claw", "claw_grab", "ducks", "fake_quack", "disco", "scratch"]) assert.ok(SOUNDS[s], s);
 });
 
 test("les visiteurs : tous chez soi ; l'ovni et les canards aussi dans Espionner", () => {

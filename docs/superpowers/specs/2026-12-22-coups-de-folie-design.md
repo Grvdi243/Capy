@@ -15,7 +15,7 @@ L'absurde joué très sérieusement, avec rarement un peu de mème. Aucune expli
 
 ## Étape 1 : l'animal et Espionner
 Chez soi :
-- `vitre` : il nous regarde, court vers nous, sort par le bas. Cadre vide, silence. Sa tête remonte, énorme, contre la vitre. Il fixe, de la buée apparaît, il penche la tête. Il redescend et rentre comme si de rien n'était.
+- `vitre` (**retiré le 23/12/2026 à la demande de Glady**) : il nous regarde, court vers nous, sort par le bas. Cadre vide, silence. Sa tête remonte, énorme, contre la vitre. Il fixe, de la buée apparaît, il penche la tête. Il redescend et rentre comme si de rien n'était.
 - `eternue` : deux inspirations, puis un éternuement si fort qu'il part en arrière.
 - `coin` : il se fige devant un endroit vide, se gonfle, puis renifle par terre comme si de rien n'était.
 - `carotte` : une carotte géante à petites jambes traverse le fond. Il la suit des yeux, puis nous regarde.
@@ -23,7 +23,7 @@ Chez soi :
 - `drame` : il tourne la tête vers nous, trois zooms secs sur trois coups d'orchestre (le mème, tiré moins souvent).
 
 Dans Espionner (il sait qu'on est là) :
-- `vitre` : le même, plus souvent. La bulle devient « Biscuit te regarde aussi ».
+- `vitre` (**retiré**) : le même, plus souvent. La bulle devient « Biscuit te regarde aussi ».
 - `cache` : il se fige, glisse hors du cadre de côté sans bouger les pattes, puis seule sa tête dépasse du bord. « Biscuit n'est pas là ».
 - `coupe` : il fonce sur la caméra : neige de télé, « Signal perdu ». L'image revient : il est assis, innocent.
 - et `coin`, `carotte`, `lune`.
@@ -56,7 +56,7 @@ Approches : la même que l'étape 1 (retenue) ; des vidéos toutes faites perdra
 Retour de Glady sur les visiteurs en formes simples : « trop géométrique, ça ressemble à rien ». Il veut des **invités mémorables**, reconnaissables comme des personnages de jeu, dont on pourrait faire des autocollants et des porte-clés, **modelés dans Blender**.
 - Retirés à sa demande : plus de gravité, le coin vide, le drame, signal perdu, l'ascenseur. Gardés tels quels : à reculons, la boule disco.
 - `pince` : elle secoue l'animal (un petit coup, puis un grand) avant de le lâcher ; il a le tournis environ 3 s.
-- `vitre` : deux grands souffles couvrent l'écran de buée, puis il y écrit du bout du museau le **prénom de la personne qui regarde** et un cœur, ou un grand cœur seul (une fois sur quatre) ; il contemple son œuvre, la buée s'évapore.
+- `vitre` (**retiré ensuite, 23/12/2026**) : deux grands souffles couvrent l'écran de buée, puis il y écrit du bout du museau le **prénom de la personne qui regarde** et un cœur, ou un grand cœur seul (une fois sur quatre) ; il contemple son œuvre, la buée s'évapore.
 - **L'animal est aussi perdu que nous** (`js/acteur.js`) : sursaut, yeux écarquillés, bulle « ?! », il nous prend à témoin, regarde de nouveau, cligne deux fois. Après la disco, il est pris sur le fait.
 - Personnages : deux propositions par invité dans `design/invites/index.html` (croquis Higgsfield, règle : choisir sur image avant la 3D). **À choisir par Glady**, puis Blender : modèle, matières cuites en une texture, os pour marcher et cligner, GLB léger. Les formes en code restent en attendant.
 - Contrainte : personnages originaux, aucun qui rappelle une licence connue (un alien vert à un œil fait penser à un film d'animation célèbre : à éviter pour des produits dérivés).
@@ -68,3 +68,4 @@ Scènes : Racine traverse le fond d'un pas pressé, sans s'arrêter ni courir (d
 
 Retours de Glady (23/12/2026) : Madame Crochet plus expressive (visage mobile, douze humeurs) ; tous les événements bien dans le cadre (la vue s'adapte) et accordés à la pièce (canards posés au sol, avec leur ombre).
 Puis : `cache` (« Personne ») devient une sortie en douce, sur la pointe des pieds, avec des arrêts où il vérifie qu'on ne regarde pas ; `vitre` : il écrit avec sa patte, ou son aile.
+Enfin : `vitre` est retirée entièrement (tête contre l'écran, buée, prénom), à la demande de Glady.
