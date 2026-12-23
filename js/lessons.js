@@ -5,7 +5,10 @@
 //  lingala : verified: true seulement après relecture de Glady.
 //  Après toute modification : node tools/check_lessons.mjs
 // ============================================================
+import { ANGLAIS } from "./lessons-anglais.js"; // l'anglais a son fichier
+
 export const COURSES = {
+  anglais: ANGLAIS,
   // Qui apprend le lingala lit les sens et les explications en français (tous deux parlent français)
   lingala: {
     cast: { mbayo: "Junior", abi: "Merveille" }, // personnages des scènes (voix → prénom)

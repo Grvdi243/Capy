@@ -48,7 +48,7 @@ racine.innerHTML = `
     <div class="l"><span>Heure</span><div>${[["auto", "Auto"], ["jour", "Jour"], ["nuit", "Nuit"]].map(([h, n]) => `<button data-heure="${h}">${n}</button>`).join("")}</div></div>
     <div class="l"><span>Pièces <b data-v="pieces"></b></span><div><button data-a="pieces" data-n="100">+100</button><button data-a="pieces" data-n="1000">+1000</button><button data-a="pieces" data-n="-1000000">Zéro</button></div></div>
     <div class="l"><span>Leçons <b data-v="lecons"></b></span><div><button data-lecon="-1" aria-label="Une leçon de moins">−1</button><button data-lecon="1" aria-label="Une leçon de plus">+1</button><button data-lecon="tout">Toutes</button><button data-lecon="rien">Aucune</button></div></div>
-    <div class="l"><span>Langue</span><select data-s="langue" aria-label="Langue">${options([["espagnol", "Espagnol"], ["lingala", "Lingala"]])}</select></div>
+    <div class="l"><span>Langue</span><select data-s="langue" aria-label="Langue">${options([["espagnol", "Espagnol"], ["lingala", "Lingala"], ["anglais", "Anglais"]])}</select></div>
     <div class="l"><button data-a="recommencer">Recommencer la partie de test</button></div>
     </div><div data-page="boutique">
     <div class="l"><button id="cadenas">Cadenas ouverts</button></div>

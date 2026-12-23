@@ -19,7 +19,7 @@ initSfx()
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => Number(q.get(k) ?? d)
 const DECALE = 7_000 // l'horloge du « serveur » n'est pas celle du téléphone
 const trip = () => new Promise(r => setTimeout(r, num('reseau', 60) * (.6 + .8 * Math.random())))
-const langue = q.has('lingala') ? 'lingala' : 'espagnol'
+const langue = q.has('lingala') ? 'lingala' : q.has('anglais') ? 'anglais' : 'espagnol'
 const now = () => Date.now() + DECALE, iso = (ms: number) => new Date(ms).toISOString()
 
 function fauxServeur() {

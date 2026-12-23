@@ -2,12 +2,13 @@
 // à lancer depuis la racine du projet :
 //   node tools/gen_audio.mjs [options]
 //   --dry-run          compte seulement (fichiers, caractères) ; n'appelle pas l'API
-//   --only <langue>    lingala ou espagnol
+//   --only <langue>    lingala, espagnol ou anglais
 //   --voice <id>       une seule voix (ex. abi)
 //   --limit <N>        au plus N fichiers générés (essai)
 //   --redo "<texte>"   régénère ce mot ou cette phrase même s'il existe déjà
 //   --redo-all         régénère tout (après un changement de voix dans js/voice.js)
 //   --clean-only       ne génère rien : renettoie tout depuis les originaux (après un réglage de tools/clean_audio.mjs)
+//   Deux textes à la fois ; deux voix en même temps : lancer le script deux fois avec --voice (4 demandes, sous la limite Creator)
 //   --prune            supprime les MP3 qui ne correspondent plus à aucun texte
 // Original d'ElevenLabs gardé dans design/voix/brut/<langue>/<voix>/ (hors git), puis retouché selon la voix
 // (PROFILES de tools/clean_audio.mjs, ffmpeg : variable FFMPEG) vers public/audio/<langue>/<voix>/.
@@ -47,7 +48,8 @@ async function tts(voice, text, key) {
       body: JSON.stringify({ text, model_id: voice.model, language_code: voice.lang }),
     });
     if (r.ok) return Buffer.from(await r.arrayBuffer());
-    if ((r.status === 429 || r.status >= 500) && attempt < 5) { await sleep(2000 * attempt); continue; }
+    // 409 : voix de la bibliothèque en cours d'ajout par une autre demande
+    if ((r.status === 409 || r.status === 429 || r.status >= 500) && attempt < 5) { await sleep(2000 * attempt); continue; }
     throw new Error(`HTTP ${r.status} : ${(await r.text()).slice(0, 300)}`);
   }
 }
@@ -87,13 +89,16 @@ for (const course of only ? [only] : Object.keys(COURSES)) {
     const cost = todo.reduce((s, j) => s + j.text.length, 0);
     console.log(`${course}/${voice.id} : ${jobs.length} textes, ${todo.length} à générer (${cost} caractères), voix ${voice.name}`);
     if (dry) continue;
-    for (const j of todo) {
-      if (left-- <= 0) break;
-      fs.writeFileSync(path.join(raw, j.file), await tts(voice, j.text, key));
-      cleanVoice(path.join(raw, j.file), path.join(dir, j.file), voice.id);
-      made++; chars += j.text.length;
-      console.log(`  ✓ ${course}/${voice.id}/${j.file}  ${j.label}`);
-    }
+    const queue = [...todo];
+    await Promise.all([1, 2].map(async () => {
+      for (let j; left > 0 && (j = queue.shift());) {
+        left--;
+        fs.writeFileSync(path.join(raw, j.file), await tts(voice, j.text, key));
+        cleanVoice(path.join(raw, j.file), path.join(dir, j.file), voice.id);
+        made++; chars += j.text.length;
+        console.log(`  ✓ ${course}/${voice.id}/${j.file}  ${j.label}`);
+      }
+    }));
   }
 }
 if (cleanOnly) console.log(`Terminé : ${cleaned} fichiers renettoyés.`);

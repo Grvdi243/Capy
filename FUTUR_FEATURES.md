@@ -10,7 +10,9 @@ Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ord
 2. **Groupes jusqu'à 4** : couple, amis, famille (aujourd'hui un lien = 2 personnes).
 3. **Obligations App Store / RGPD** : supprimer son compte (chacun le sien), se délier, signaler / bloquer (mots doux), politique de confidentialité et CGU.
 4. **Relecture du contenu** : outil pour relecteurs (valider / refuser phrases et mots) + correction plus souple des réponses de l'élève.
-5. Plus tard : anti-triche côté serveur (duel, réparations), vrai service d'envoi d'emails (domaine), nouvelles langues, modèle économique (freemium ou achat unique, à trancher).
+5. Plus tard : anti-triche côté serveur (duel, réparations), vrai service d'envoi d'emails (domaine), autres langues, modèle économique (freemium ou achat unique, à trancher).
+
+✅ **Anglais** (23/12/2026, branche `anglais`, pas encore en ligne) : troisième langue, choisie à l'inscription, 25 leçons avec scènes et voix américaines. Suite possible : changer de langue avec un compte existant (la progression est déjà gardée par leçon).
 
 ✅ **Plats** (22/12/2026) : 25 aliments en 3D, 5 par animal, 3 simples (10 pièces) et 2 de fête (20 pièces, +50 ventre), choix du plat au moment de nourrir. En ligne, base comprise (`035_plats.sql`).
 

@@ -1,4 +1,4 @@
-// Page de relecture des scènes (design/apercu-scenes.html) : chaque scène (lingala ou espagnol), relue ou non,
+// Page de relecture des scènes (design/apercu-scenes.html) : chaque scène (lingala, espagnol ou anglais), relue ou non,
 // telle que l'app l'affiche, avec la leçon dont elle vient et son état de relecture.
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -13,14 +13,14 @@ import { Scene, type SceneData, type SceneLook } from '../src/components/Scene'
 Object.assign(document.getElementById('root')!.style, { overflowY: 'auto', overscrollBehavior: 'contain' })
 
 type Lesson = { id: string; title: string; scene?: SceneData & { verified: boolean } }
-type Course = 'lingala' | 'espagnol'
+type Course = 'lingala' | 'espagnol' | 'anglais'
 const scenesOf = (course: Course) => (visibleLessons(COURSES[course]) as Lesson[]).filter(l => l.scene)
 const labels = { badge: 'Scène', next: 'Suivant', showText: 'Afficher le texte', hideText: 'Masquer le texte' }
 
 function Page() {
   const [look, setLook] = useState<SceneLook>('voice')
   const [textOpen, setTextOpen] = useState(true) // relecture : le texte affiché d'emblée
-  const [course, setCourse] = useState<Course>(() => (new URLSearchParams(location.search).get('langue') === 'espagnol' ? 'espagnol' : 'lingala'))
+  const [course, setCourse] = useState<Course>(() => { const l = new URLSearchParams(location.search).get('langue') as Course; return l in COURSES ? l : 'lingala' })
   const lessons = scenesOf(course)
   const tab = (v: Course, text: string) => (
     <button type="button" onClick={() => setCourse(v)} style={{
@@ -39,11 +39,11 @@ function Page() {
       <header style={{ display: 'grid', gap: 10 }}>
         <h1 style={{ color: 'var(--forest)', fontSize: '1.9rem' }}>Les scènes à relire</h1>
         <p style={{ color: 'var(--ink-soft)', fontWeight: 700 }}>
-          Une scène par leçon, après les cartes « Nouveau » : Mbayo et Abi en lingala, Matilda et Esaú en espagnol. Une scène n'apparaît dans l'app
+          Une scène par leçon, après les cartes « Nouveau » : Mbayo et Abi en lingala, Matilda et Esaú en espagnol, Abigail et Tyler en anglais. Une scène n'apparaît dans l'app
           qu'une fois relue (verified: true dans js/lessons.js). Chaque message se joue avec son bouton lecture.
         </p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <b style={{ color: 'var(--ink-soft)' }}>Langue :</b> {tab('lingala', 'Lingala')} {tab('espagnol', 'Espagnol')}
+          <b style={{ color: 'var(--ink-soft)' }}>Langue :</b> {tab('lingala', 'Lingala')} {tab('espagnol', 'Espagnol')} {tab('anglais', 'Anglais')}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <b style={{ color: 'var(--ink-soft)' }}>Texte des vocaux :</b>

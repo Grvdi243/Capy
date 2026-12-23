@@ -5,8 +5,8 @@ import { scoreSpeech, phonetic, SPEECH_COURSES } from "../js/speech.js";
 
 const oks = r => r.words.map(w => w.ok);
 
-test("les deux langues ont la carte", () => {
-  assert.deepEqual(SPEECH_COURSES, ["espagnol", "lingala"]);
+test("les trois langues ont la carte", () => {
+  assert.deepEqual(SPEECH_COURSES, ["espagnol", "lingala", "anglais"]);
 });
 
 test("espagnol : exact = 10, ponctuation et majuscules ignorées", () => {
@@ -109,4 +109,36 @@ test("espagnol : un mot coupé en deux dont un morceau est douteux est rouge", (
 test("lingala : la confiance de Scribe est ignorée (il ne connaît pas la langue)", () => {
   const conf = [{ w: "Uzali", p: -2 }, { w: "wapi?", p: -2 }];
   assert.equal(scoreSpeech("lingala", "Uzali wapi?", "Ozali wapi ?", [], conf).score, 10);
+});
+
+test("anglais : exact = 10, la contraction reste un seul mot", () => {
+  const r = scoreSpeech("anglais", "I’m a little tired.", "I'm a little tired");
+  assert.equal(r.score, 10);
+  assert.deepEqual(r.words.map(w => w.w), ["I'm", "a", "little", "tired"]);
+  assert.equal(scoreSpeech("anglais", "It's five o'clock.", "It's five o'clock").score, 10);
+});
+
+test("anglais : la forme longue est acceptée (alt de la phrase)", () => {
+  assert.equal(scoreSpeech("anglais", "I am tired.", "I'm tired", ["I am tired"]).score, 10);
+});
+
+test("anglais : un nombre écrit en chiffres par Scribe vaut le mot", () => {
+  assert.equal(scoreSpeech("anglais", "It's $20.", "It's twenty dollars").score, 10);
+  assert.equal(scoreSpeech("anglais", "I'm 20 years old.", "I'm twenty years old").score, 10);
+  assert.equal(scoreSpeech("anglais", "It's 3:30.", "It's three thirty").score, 10);
+  assert.equal(scoreSpeech("anglais", "At 8 o'clock.", "At eight o'clock").score, 10);
+  assert.equal(scoreSpeech("anglais", "At 8:00.", "At eight o'clock").score, 10);
+  assert.equal(scoreSpeech("anglais", "35", "Thirty-five").score, 10);
+  assert.equal(scoreSpeech("anglais", "1,000", "One thousand").score, 10);
+  assert.ok(scoreSpeech("anglais", "It's $30.", "It's twenty dollars").score < 10);
+});
+
+test("anglais : le -s oublié et le mauvais mot sont rouges", () => {
+  assert.deepEqual(oks(scoreSpeech("anglais", "She work here", "She works here")), [true, false, true]);
+  assert.deepEqual(oks(scoreSpeech("anglais", "I sink so", "I think so")), [true, false, true]);
+});
+
+test("anglais : un mot entendu sans assurance est rouge", () => {
+  const conf = [{ w: "I", p: 0 }, { w: "think", p: -0.8 }, { w: "so.", p: 0 }];
+  assert.deepEqual(oks(scoreSpeech("anglais", "I think so.", "I think so", [], conf)), [true, false, true]);
 });

@@ -25,8 +25,8 @@ export function LearningChoice({ value, onChange }: { value: Learning | null; on
 function LearningButtons({ value, onChange }: { value: Learning | null; onChange: (l: Learning) => void }) {
   const { t } = useApp()
   return (
-    <div className={s.row}>
-      {(['lingala', 'espagnol'] as const).map(l => (
+    <div className={cx(s.row, s.langues)}>
+      {(['lingala', 'espagnol', 'anglais'] as const).map(l => (
         <Button key={l} type="button" variant="secondary" selected={value === l} role="radio" aria-checked={value === l} onClick={() => onChange(l)}>
           <Flag of={l} /> {t[l]}
         </Button>

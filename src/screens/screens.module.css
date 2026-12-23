@@ -83,7 +83,9 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
 .form { display: grid; gap: 14px; }
 .question { font-weight: 800; font-size: .9rem; padding-left: 2px; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 360px) { .authForm .row { gap: 10px; } .authForm .row button { padding-inline: 8px; gap: 8px; } }
+/* Trois langues sur une ligne : le drapeau au-dessus du nom */
+.langues { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.langues button { flex-direction: column; gap: 4px; padding: 9px 2px; font-size: .95rem; white-space: nowrap; }
 
 .title { font-size: 1.75rem; line-height: 1.15; color: var(--forest); }
 .help { color: var(--ink-soft); font-weight: 600; }

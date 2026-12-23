@@ -30,7 +30,7 @@ for (const [, theme, block] of css.matchAll(/\[data-swatch="(\w+)"\]\s*\{([^}]*)
   writeFileSync(new URL(`public/manifest${theme === "carnet" ? "" : `-${theme}`}.json`, root), JSON.stringify({
     name: "Capy",
     short_name: "Capy",
-    description: "Apprendre le lingala et l'espagnol en prenant soin de son compagnon.",
+    description: "Apprendre le lingala, l'espagnol et l'anglais en prenant soin de son compagnon.",
     start_url: "./",
     scope: "./",
     display: "standalone",

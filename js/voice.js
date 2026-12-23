@@ -21,6 +21,10 @@ export const VOICES = {
     { id: "matilda", name: "Matilda", voiceId: "XrExE9yKIg1WjnnlVkGX", model: "eleven_v4", lang: "es" },
     { id: "esau", name: "Esaú", voiceId: "DZksvRcjbVkbnIwYVMEQ", model: "eleven_v4", lang: "es" }, // équatorien (Carchi), choisi par Glady
   ],
+  anglais: [ // américaines, choisies par Claude (lectures vérifiées par Scribe)
+    { id: "abigail", name: "Abigail", voiceId: "7jQ3jNk3Fcw65sWUmzun", model: "eleven_v4", lang: "en" },
+    { id: "tyler", name: "Tyler", voiceId: "raMcNf2S8wCmuaBcyI6E", model: "eleven_v4", lang: "en" },
+  ],
 };
 const firstVoice = course => VOICES[course]?.[0]?.id;
 // Une voix de la langue, au hasard (rand injectable pour les tests)
