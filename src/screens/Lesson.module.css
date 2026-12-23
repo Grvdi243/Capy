@@ -5,81 +5,84 @@
 /* ---------- Explication ---------- */
 .kicker { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink-soft); font-size: .9rem; }
 .title { font-size: 2.1rem; line-height: 1.08; color: var(--forest); }
-.cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 6px 0; }
+.lecture { display: grid; gap: 26px; }
+.words { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px 10px; padding-block: 18px; }
+.wordBox { display: grid; justify-items: center; gap: 7px; }
 .word {
-  min-width: 84px; padding: 12px 14px 10px; text-align: center;
-  background: var(--card); border: var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow);
+  display: block; min-width: 62px; padding: 9px 13px; text-align: center; color: var(--ink);
+  border: var(--border); border-radius: var(--radius-s); background: var(--paper);
+  font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; line-height: 1.1;
 }
-.word:nth-child(3n + 1) { transform: rotate(-2.5deg); }
-.word:nth-child(3n + 2) { transform: rotate(1.5deg); background: var(--sun-soft); }
-.word:nth-child(3n) { transform: rotate(-1deg); background: var(--mint); }
-.word b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.45rem; line-height: 1.1; }
-.word small { display: block; margin-top: 4px; font-size: .85rem; font-weight: 700; color: var(--ink-soft); }
-/* Un mot qui a sa voix : toute la carte se touche */
-.wordVoice { all: unset; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.word:has(.wordVoice:active) { box-shadow: none; translate: 2px 2px; }
-.listenAll { align-self: center; max-width: 100%; }
-.explain {
-  font-size: 1.08rem; line-height: 1.6; padding: 16px 18px;
-  background: var(--card); border: var(--border); border-left-width: 8px; border-left-color: var(--tomato);
-  border-radius: var(--radius-m);
-}
+.wordBox small { font-size: .95rem; line-height: 1.2; font-weight: 700; color: var(--contrast); text-align: center; }
+.word b { font-weight: 400; }
+/* Un mot qui a sa voix est un autocollant : il se touche. Un morceau muet est imprimé, à plat. */
+.wordVoice { background: var(--sun-soft); box-shadow: var(--shadow); transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out); }
+.wordVoice:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+.explain { display: flex; gap: 12px; padding: 0 6px; font-size: 1.08rem; line-height: 1.55; }
+.explain svg, .corrRule svg { flex: none; margin-top: 2px; color: var(--tomato); }
 
-/* L'exercice remplit l'écran : la question en haut, ce qu'on touche au milieu, le bouton toujours en bas, sous le
-   pouce. Les réponses restent au milieu : le bandeau de correction, en bas, les cacherait. */
-.step { flex: 1 0 auto; display: flex; flex-direction: column; gap: 18px; }
-.step > .action { margin-top: auto; }
-.middle, .step > .choices, .step > .newCard { margin-block: auto; }
+/* L'exercice remplit l'écran : la carte (ce qu'on lit) prend la place libre, dessous ce qu'on touche, sous le pouce.
+   Une bonne réponse se voit sur la carte (tampon) : plus de bandeau par-dessus les réponses. */
+.step { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; gap: 26px; }
+.step > .action { margin-top: auto; display: grid; }
+.question { flex: 1 0 auto; max-height: 334px; }
+.compact { padding-block: 20px; }
+.sheet { position: relative; padding: 0; overflow: visible; }
+.meaning { font-weight: 700; font-size: 1.3rem; line-height: 1.25; color: var(--contrast); text-align: center; text-wrap: balance; }
 
-/* ---------- Question ---------- */
-.label { text-align: center; font-weight: 800; color: var(--ink-soft); margin-top: 8px; }
-.promptRow { display: flex; align-items: center; justify-content: center; gap: 12px; }
-.prompt { text-align: center; font-family: var(--font-display); font-size: 2rem; line-height: 1.15; overflow-wrap: anywhere; }
-.streak {
-  align-self: center; display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 12px; border-radius: 99px; border: 2px solid var(--ink);
-  background: var(--tomato-soft); color: var(--tomato); font-weight: 800; font-size: .9rem;
-}
-.choices { display: grid; gap: 12px; }
-.choice { justify-content: flex-start; text-align: left; font-weight: 700; font-size: 1.1rem; }
-.choiceGood { background: var(--forest) !important; color: var(--on-accent) !important; }
-.choiceBad { background: var(--tomato-deep) !important; color: var(--card) !important; animation: shake .4s; }
+/* ---------- Réponses ---------- */
+.choices { display: grid; gap: 12px; margin-block: auto; }
+.choiceBox { position: relative; display: grid; }
+.choices .choice { overflow: hidden; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), background-color .2s, opacity .2s, color .1s .13s; /* le texte s'éclaircit quand la couleur l'atteint */ justify-content: flex-start; gap: 14px; padding: 12px 18px 12px 14px; text-align: left; font-weight: 700; font-size: 1.12rem; line-height: 1.25; }
+.choice > span { position: relative; }
+/* La réponse se colore depuis sa pastille */
+.choice::before { content: ''; position: absolute; inset: 0; background: var(--forest); clip-path: circle(0 at 29px 50%); transition: clip-path .38s var(--ease-out); }
+.mark { flex: none; width: 28px; height: 28px; border: 2px solid var(--paper-rule); border-radius: 50%; background: var(--card); }
+.choice:active .mark { border-color: var(--ink); }
+.mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.choices .choiceGood { color: var(--on-accent); }
+.choiceGood::before { clip-path: circle(150% at 29px 50%); }
+.choiceGood .mark { border-color: var(--card); color: var(--forest); }
+.choices .choiceBad { opacity: 1; background: var(--tomato-soft); color: var(--tomato-deep); border-color: var(--tomato-deep); box-shadow: none; animation: shake .4s; }
+.choiceBad .mark { border-color: var(--tomato-deep); background: var(--tomato-deep); color: var(--card); }
+.choiceBad .mark + span { text-decoration: line-through; text-decoration-thickness: 2px; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
-/* Bandeau de correction, en bas */
+/* Bandeau en bas : des paires à refaire */
 .feedback {
   position: fixed; left: 0; right: 0; bottom: calc(100% - var(--app-h, 100%)); z-index: 30;
   padding: 18px 22px calc(env(safe-area-inset-bottom) + 20px);
   border-top: var(--border); font-weight: 800; font-size: 1.08rem;
   display: flex; align-items: center; gap: 12px;
 }
-.feedbackGood { background: var(--mint); color: var(--forest); }
-.feedbackBad { background: var(--tomato-soft); color: var(--tomato); }
-.feedback span { color: var(--ink); font-weight: 700; }
+.feedbackBad { background: var(--tomato-soft); color: var(--tomato-deep); }
 .tryAgain {
-  align-self: center; padding: 4px 14px; border-radius: 99px; border: 2px solid var(--ink);
+  padding: 5px 16px; border-radius: 99px; border: 2px solid var(--ink);
   background: var(--sun-soft); color: var(--ink); font-weight: 800; font-size: .95rem;
 }
 
 /* Correction après deux essais ratés : fiche en bas, la bonne réponse et pourquoi */
 .correction {
   position: fixed; left: 0; right: 0; bottom: calc(100% - var(--app-h, 100%)); z-index: 30;
-  max-height: 78%; overflow-y: auto; display: grid; gap: 10px;
+  max-height: 78%; overflow-y: auto; display: grid; gap: 12px;
   padding: 18px 20px calc(env(safe-area-inset-bottom) + 18px);
-  border-top: var(--border); background: var(--tomato-soft);
+  border-top: var(--border); background: var(--card);
   border-radius: var(--radius-l) var(--radius-l) 0 0;
 }
-.corrTitle { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.08rem; color: var(--tomato); }
-.corrAnswerRow { display: flex; align-items: center; gap: 12px; }
-.corrAnswer { flex: 1; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
+.corrTitle { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.35rem; color: var(--tomato-deep); }
+.corrTitle span { display: grid; place-items: center; width: 32px; height: 32px; border: var(--border); border-radius: 50%; background: var(--tomato); color: var(--card); }
 .corrGiven { font-weight: 700; color: var(--ink-soft); }
-.corrGiven del { color: var(--tomato); text-decoration-thickness: 2px; }
-.corrList { display: grid; gap: 4px; padding-left: 20px; font-weight: 700; line-height: 1.4; }
-.corrRule {
-  display: grid; gap: 2px; padding: 10px 12px; line-height: 1.45;
-  background: var(--card); border: var(--border); border-left-width: 6px; border-left-color: var(--tomato); border-radius: var(--radius-m);
+.corrGiven del { color: var(--tomato-deep); text-decoration-thickness: 2px; }
+/* La bonne réponse : verte, comme une réponse juste */
+.corrAnswer {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px;
+  border: var(--border); border-radius: var(--radius-m); background: var(--forest); color: var(--on-accent);
 }
-.corrRule b { font-size: .85rem; color: var(--ink-soft); }
+.corrAnswer p { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.2; overflow-wrap: anywhere; }
+.corrList { display: grid; gap: 4px; margin: 0; padding-left: 20px; font-weight: 700; line-height: 1.4; }
+.corrList:empty { display: none; }
+.corrRule { display: flex; gap: 10px; padding: 12px 14px; line-height: 1.45; background: var(--sun-soft); border-radius: var(--radius-m); }
+.corrRule b { display: block; font-size: .9rem; }
 .credit { text-align: center; font-size: .75rem; color: var(--ink-soft); }
 
 /* ---------- Fin de leçon ---------- */
@@ -110,22 +113,6 @@
   display: block; height: 100%; border-right: 2px solid var(--ink);
   background: repeating-linear-gradient(115deg, transparent 0 9px, var(--gleam) 9px 13px), var(--forest);
 }
-.retryTag {
-  display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; margin-right: 4px;
-  border: var(--border); border-radius: 99px; background: var(--sun-soft); color: var(--ink); font-size: .8rem;
-}
-/* Carte « Nouveau » : la phrase, sa voix, son sens */
-.newCard {
-  position: relative; display: grid; gap: 10px; justify-items: center; padding: 30px 18px 22px;
-  border: var(--border); border-radius: var(--radius-l); background: var(--card); box-shadow: var(--shadow-lg);
-}
-.newBadge {
-  position: absolute; top: -14px; left: 16px; display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 10px; border: var(--border); border-radius: 99px; background: var(--sun); color: var(--on-sun); font-weight: 800; font-size: .85rem;
-}
-.newTarget { font-family: var(--font-display); font-size: 2.1rem; line-height: 1.15; color: var(--forest); text-align: center; overflow-wrap: anywhere; }
-.newMeaning { font-weight: 700; font-size: 1.2rem; color: var(--ink-soft); text-align: center; }
-
 /* Grand écran : le bandeau et la fiche de correction restent dans la colonne de l'écran */
 @media (min-width: 700px) {
   .feedback, .correction {
@@ -136,10 +123,27 @@
 /* Écran bas : titres et cercle du score resserrés */
 @media (max-height: 720px) {
   .title { font-size: 1.8rem; }
-  .prompt, .newTarget { font-size: 1.7rem; }
+  .step { gap: 16px; }
+  .compact { flex-direction: row; padding-block: 16px; }
+  .lecture .compact p { font-size: 1.55rem; }
+  .words { padding-block: 13px; gap: 9px 8px; }
+  .word { min-width: 48px; padding: 7px 10px; font-size: 1.15rem; }
+  .wordBox { gap: 4px; }
+  .choices { gap: 9px; }
+  .meaning { font-size: 1.15rem; }
+  .lecture { gap: 15px; }
+  .explain { font-size: .97rem; line-height: 1.4; }
+  .restart { margin-block: -10px; }
   .score { margin-block: 46px 44px; }
   .scoreRing { width: 136px; height: 136px; font-size: 2.8rem; }
   .scorePagne { width: 256px; height: 256px; top: -60px; bottom: -60px; }
+}
+/* Téléphone couché : réponses sur deux colonnes, tout tient */
+@media (orientation: landscape) and (max-height: 500px) {
+  .step { gap: 12px; }
+  .question { max-height: none; }
+  .compact { flex-direction: column; }
+  .choices { grid-template-columns: 1fr 1fr; }
 }
 /* Téléphone couché : la note et sa rosace en petit */
 @media (max-height: 500px) {

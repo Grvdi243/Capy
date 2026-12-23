@@ -30,7 +30,7 @@ export type View =
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
 
-interface AppValue {
+export interface AppValue {
   state: GameState | null
   screen: ScreenName
   view: View | null
@@ -58,7 +58,7 @@ interface AppValue {
   leaveDuel: (id: string | null) => void
 }
 
-const Ctx = createContext<AppValue | null>(null)
+export const Ctx = createContext<AppValue | null>(null)
 
 export function useApp() {
   const v = useContext(Ctx)

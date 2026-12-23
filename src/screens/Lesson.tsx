@@ -1,20 +1,22 @@
 // Leçon (explication), quiz en escalier (~15 exercices notés, js/course.js) et fin de quiz.
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { Check, Flame, Heart, Mic, RotateCcw, Sparkles, Utensils, Volume2, VolumeX, X } from 'lucide-react'
+import { AnimatePresence, motion, MotionConfig } from 'motion/react'
+import { BookOpen, Flame, Heart, Languages, Lightbulb, Link2, MessageCircleQuestion, Mic, RotateCcw, Shuffle, Sparkles, SquarePen, Utensils, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords } from '../../js/course.js'
 import { loadPractice, savePractice } from '../lib/practice'
 import { partnerTenue } from '../lib/game'
+import { fr } from '../lib/typo'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
 import { Tiles, type TileItem } from '../components/Tiles'
+import { Carte, Coin, Eclats, Ecouter, ETAPE, etape, Phrase, Recto, Suite, Verso } from '../components/Carte'
 import { Pagne } from '../components/Pagne'
 import { Pairs } from '../components/Pairs'
 import { Scene, type SceneData } from '../components/Scene'
@@ -44,44 +46,49 @@ export function LessonScreen() {
   if (!lesson || !place) return null
   const wordVoice = (w: string) => { const ws = tileWords(w); return ws.length === 1 && audible.has(normalize(ws[0])) }
   return (
-    <Screen>
+    <Screen><MotionConfig reducedMotion="user">
       <div className={s.head}>
         <span className={s.kicker}><Flag of={learning} /> {t.lessonOf(place.chapter, place.index, place.total)}</span>
         <Spacer />
         <IconButton label={t.quit} onClick={() => setView(null)}><X size={22} strokeWidth={2.75} /></IconButton>
       </div>
       <h1 className={s.title}>{lesson.title}</h1>
-      <div className={s.cards} aria-label={t.breakdown}>
-        {lesson.breakdown.map(([word, gloss]: [string, string], i: number) => (
-          <motion.div
-            key={word + i} className={s.word}
-            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: .08 * i + .1, type: 'spring', stiffness: 300, damping: 22 }}
-          >
-            {wordVoice(word) ? (
-              <button type="button" className={s.wordVoice} aria-label={`${t.listen} : ${word}`} onClick={() => sayWord(learning, word)}>
-                <b>{word}</b><small>{gloss}</small>
-              </button>
-            ) : (<><b>{word}</b><small>{gloss}</small></>)}
-          </motion.div>
-        ))}
-      </div>
-      {example && canTile(example) && (
-        <Button variant="secondary" className={s.listenAll} onClick={() => sayPhrase(learning, example.t)}>
-          <Volume2 size={20} strokeWidth={2.5} /> {t.listen} : {example.t}
-        </Button>
-      )}
-      <p className={s.explain}>{lesson.explain}</p>
+      <motion.div className={s.lecture} {...ETAPE}>
+        {/* La phrase de la leçon, puis les mots qui la composent */}
+        <Carte icone={BookOpen} titre={t.breakdown}>
+          {example && (
+            <Recto ton="appris" className={s.compact}>
+              <Phrase>{example.t}</Phrase>
+              {canTile(example) && <Ecouter label={t.listen} onPlay={() => sayPhrase(learning, example.t)} />}
+            </Recto>
+          )}
+          <Verso className={s.words}>
+            {lesson.breakdown.map(([word, gloss]: [string, string], i: number) => (
+              <motion.div
+                key={word + i} className={s.wordBox}
+                initial={{ opacity: 0, y: 14, scale: .8 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: .09 * i + .3, type: 'spring', stiffness: 380, damping: 20 }}
+              >
+                {wordVoice(word) ? (
+                  <button type="button" className={cx(s.word, s.wordVoice)} aria-label={`${t.listen} : ${word}`} onClick={() => sayWord(learning, word)}><b>{word}</b></button>
+                ) : <b className={s.word}>{word}</b>}
+                <small>{gloss}</small>
+              </motion.div>
+            ))}
+          </Verso>
+        </Carte>
+        <Suite rang={5} className={s.explain}><Lightbulb size={24} strokeWidth={2.25} aria-hidden /><p>{fr(lesson.explain)}</p></Suite>
+      </motion.div>
       <Spacer />
       {saved ? (
         <>
           <Button onClick={() => setView({ kind: 'quiz' })}>{t.resume}</Button>
-          <Button variant="secondary" onClick={() => { clearRun(learning, lesson.id); setView({ kind: 'quiz' }) }}>{t.restart}</Button>
+          <Button variant="ghost" className={s.restart} onClick={() => { clearRun(learning, lesson.id); setView({ kind: 'quiz' }) }}>{t.restart}</Button>
         </>
       ) : (
         <Button onClick={() => setView({ kind: 'quiz' })}>{t.start}</Button>
       )}
-    </Screen>
+    </MotionConfig></Screen>
   )
 }
 
@@ -117,12 +124,14 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
   // Révision : les leçons réussies (ou celle choisie), les phrases ratées ou pas vues depuis longtemps d'abord
   const scope = useMemo(() => (reviewOf && passed.has(reviewOf) ? new Set([reviewOf]) : passed), []) // eslint-disable-line react-hooks/exhaustive-deps
   const pool = useMemo(() => (review ? reviewPool(course, scope) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
-  const saveId = review ? (reviewOf ? `review:${reviewOf}` : 'review') : lesson?.id ?? ''
+  // Fixé à l'ouverture : à la fin, la leçon « en cours » devient la suivante, et ce déroulé s'enregistrerait sous son nom
+  const [saveId] = useState(() => (review ? (reviewOf ? `review:${reviewOf}` : 'review') : lesson?.id ?? ''))
   const [run, setRun] = useState<Run>(() => loadRun<Run>(learning, saveId, course) ?? createRun(
     review ? buildReview(course, scope, loadPractice(learning)) : lesson ? buildSession(course, lesson, passed) : [],
   ) as Run)
   const [streak, setStreak] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
+  const [won, setWon] = useState(true) // comment la carte s'en va : juste, elle s'envole ; ratée, elle repart sous le paquet
   const [feedback, setFeedback] = useState<{ ok: boolean } | null>(null)
   const [missed, setMissed] = useState(false)            // 1er essai raté : il en reste un
   const [wrongPicks, setWrongPicks] = useState<string[]>([]) // QCM : les choix déjà ratés
@@ -180,7 +189,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
   const next = (ok: boolean) => {
     const after = advance(run, ok, pool) as Run
     if (runDone(after)) return finish(after)
-    setRun(after); setPicked(null); setFeedback(null); setMissed(false); setWrongPicks([]); setCorrection(null)
+    setWon(ok); setRun(after); setPicked(null); setFeedback(null); setMissed(false); setWrongPicks([]); setCorrection(null)
   }
 
   // Une réponse. final : plus d'essai après celui-ci (2e essai, ou associer les paires) ;
@@ -202,7 +211,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
     playSfx(ok ? ((streak + 1) % 3 === 0 ? 'streak' : 'good') : 'bad')
     if (ok) { // étiquettes : le temps d'entendre la phrase relue
       setFeedback({ ok: true })
-      timer.current = window.setTimeout(() => next(true), slow ? 1800 : 700)
+      timer.current = window.setTimeout(() => next(true), slow ? 1800 : 950)
     } else if (!final && !missed) { // encore un essai ; le 1er raté compte déjà dans la note
       setMissed(true)
       setRun(noteFirst(run, false) as Run)
@@ -221,10 +230,20 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
   }
 
   const scene = ex.kind === 'scene' ? (sceneFor(course, ex.lesson) as SceneData | null) : null
-  const label = ex.kind === 'new' ? (tileWords(ex.item.t).length === 1 ? t.newWord : t.newLabel)
+  const title = ex.kind === 'new' ? (tileWords(ex.item.t).length === 1 ? t.newWord : t.newLabel)
     : ex.kind === 'pairs' ? t.pairsLabel
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
-    : ex.kind === 'drill' ? t.transform : ex.kind === 'scene' || ex.kind === 'say' ? '' : ex.reverse ? t.howSay : t.whatMeans
+    : ex.kind === 'drill' ? t.transform : ex.kind === 'qcm' ? (ex.reverse ? t.howSay : t.whatMeans) : ''
+  const icon = { new: Sparkles, qcm: ex.kind === 'qcm' && ex.reverse ? Languages : MessageCircleQuestion, drill: Shuffle, tiles: SquarePen, pairs: Link2, scene: Sparkles, say: Mic }[ex.kind]
+  const third = streak > 0 && streak % 3 === 0 // le carillon plus riche va avec plus d'éclats
+  // Ce que toutes les cartes notées ont en commun : consigne, série, essais, tampon
+  const card = {
+    icone: icon, titre: title.replace(/\s*:$/, ''), pile: run.queue.length - run.pos - 1,
+    coin: ex.retry ? <Coin icone={RotateCcw} ton="encore">{t.retryTag}</Coin>
+      : !missed && streak >= 2 && ex.kind !== 'new' ? <Coin key={streak} icone={Flame} ton="serie">{t.streak(streak)}</Coin> : null,
+    note: missed && !correction && !feedback ? <span className={s.tryAgain} role="status">{t.tryAgain}</span> : null,
+    tampon: feedback?.ok ? t.good : null, secoue: (missed && !feedback) || Boolean(correction),
+  }
   const toggleMute = () => { setMuted(!muted); setMutedState(!muted) }
   // Prononciation : la meilleure note de l'étape en cours (carte « Nouveau » ou « À toi de dire »)
   const sayScore = (n: number) => setRun(r => ({ ...r, speech: { ...r.speech, [ex.id]: Math.max(n, r.speech?.[ex.id] ?? 0) } }))
@@ -238,7 +257,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
   const correctionVoice = answerItem && correction?.answer === answerItem.t && hasVoice(answerItem) ? answerItem : null
 
   return (
-    <Screen>
+    <Screen><MotionConfig reducedMotion="user">
       <div className={s.head}>
         <IconButton label={t.quit} onClick={() => setView(null)}><X size={22} strokeWidth={2.75} /></IconButton>
         <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
@@ -249,85 +268,98 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
         </IconButton>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={ex.id}
-          className={s.step}
-          initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }}
-          transition={{ duration: .22, ease: 'easeOut' }}
-        >
-          {/* La scène a son badge « Scène » : pas de consigne au-dessus (place gagnée sur petit iPhone) */}
-          {ex.kind !== 'scene' && ex.kind !== 'say' && <p className={s.label}>{ex.retry && <span className={s.retryTag}><RotateCcw size={14} strokeWidth={3} aria-hidden /> {t.retryTag}</span>} {label}</p>}
-
+      <AnimatePresence mode="popLayout" custom={won}>
+        <motion.div key={ex.id} className={s.step} variants={etape} {...ETAPE}>
           {ex.kind === 'say' ? (
             <Say item={ex.item} learning={learning} onNext={() => next(true)} onScore={sayScore} />
           ) : ex.kind === 'scene' ? (scene && (
             <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={muted} onNext={() => next(true)}
               labels={{ badge: t.sceneBadge, next: t.next, showText: t.sceneShowText, hideText: t.sceneHideText }} />
           )) : ex.kind === 'new' ? (
-            <motion.div className={s.newCard} initial={{ scale: .9, rotate: -2 }} animate={{ scale: 1, rotate: -1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
-              <span className={s.newBadge}><Sparkles size={14} strokeWidth={2.75} aria-hidden /> {t.newBadge}</span>
-              <div className={s.promptRow}>
-                <p className={s.newTarget}>{ex.item.t}</p>
-                {hasVoice(ex.item) && <IconButton label={t.listen} onClick={() => speak(learning, ex.item)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>}
-              </div>
-              <p className={s.newMeaning}>{ex.item.tr}</p>
-              {/* On répète ce qu'on vient d'entendre (micro facultatif ; phrases de 2 à 6 mots seulement) */}
-              {canTile(ex.item) && canSpeak(learning, SPEECH_COURSES) && (
-                <SayPanel key={ex.id} item={ex.item} learning={learning} tapLabel={t.sayRepeat}
-                  onLater={() => setSpeechTick(n => n + 1)} onScore={sayScore} />
-              )}
-            </motion.div>
-          ) : ex.kind !== 'pairs' && (
-            <div className={s.promptRow}>
-              <p className={s.prompt}>{ex.prompt}</p>
-              {spoken && hasVoice(spoken) && (
-                <IconButton label={t.listen} onClick={() => speak(learning, spoken)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>
-              )}
-            </div>
-          )}
-          {missed && !correction && <span className={s.tryAgain} role="status">{t.tryAgain}</span>}
-          {!missed && streak >= 2 && ex.kind !== 'new' && ex.kind !== 'scene' && ex.kind !== 'say' && <span className={s.streak}><Flame size={16} strokeWidth={2.5} aria-hidden /> {t.streak(streak)}</span>}
-
-          {ex.kind === 'scene' || ex.kind === 'say' ? null : ex.kind === 'new' ? (
-            <Button className={s.action} onClick={() => next(true)}>{t.next}</Button>
+            <>
+              <Spacer />
+              <Carte {...card} retourne>
+                <Recto ton="appris">
+                  <Phrase>{ex.item.t}</Phrase>
+                  {hasVoice(ex.item) && <Ecouter label={t.listen} onPlay={() => speak(learning, ex.item)} />}
+                </Recto>
+                <Verso>
+                  <p className={s.meaning}>{fr(ex.item.tr)}</p>
+                  {/* On répète ce qu'on vient d'entendre (micro facultatif ; phrases de 2 à 6 mots seulement) */}
+                  {canTile(ex.item) && canSpeak(learning, SPEECH_COURSES) && (
+                    <SayPanel key={ex.id} item={ex.item} learning={learning} tapLabel={t.sayRepeat}
+                      onLater={() => setSpeechTick(n => n + 1)} onScore={sayScore} />
+                  )}
+                </Verso>
+              </Carte>
+              <Spacer />
+              <Suite rang={4} className={s.action}><Button onClick={() => next(true)}>{t.next}</Button></Suite>
+            </>
           ) : ex.kind === 'pairs' ? (
             // Une erreur de paire est permise ; au-delà, l'exercice revient à la fin
-            <div className={s.middle}><Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning}
-              onDone={m => answer(m <= 1, '', true)} /></div>
+            <>
+            <Spacer />
+            <Carte {...card}>
+              <Verso><Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning} onDone={m => answer(m <= 1, '', true)} /></Verso>
+            </Carte>
+            <Spacer />
+            </>
           ) : ex.kind === 'tiles' ? (
             <>
               <Tiles fill item={ex.item} words={ex.tiles} locked={Boolean(feedback || correction)} voice={ex.native ? undefined : learning} showSolution={false}
-                tries={2} onAnswer={(ok, built, final) => answer(ok, built, final, !ex.native)} />
-              {!ex.native && <p className={s.credit}>Voix : ElevenLabs</p>}
+                tries={2} onAnswer={(ok, built, final) => answer(ok, built, final, !ex.native)}
+                cadre={line => (
+                  <Carte {...card}>
+                    <Recto ton={ex.native ? 'appris' : 'connu'} className={s.compact}>
+                      <Phrase>{ex.prompt}</Phrase>
+                      {spoken && hasVoice(spoken) && <Ecouter label={t.listen} onPlay={() => speak(learning, spoken)} />}
+                    </Recto>
+                    <Verso className={s.sheet}>{line}{feedback?.ok && <Eclats force={third} />}</Verso>
+                  </Carte>
+                )} />
+              {!ex.native && <Suite rang={5} className={s.credit}>Voix : ElevenLabs</Suite>}
             </>
           ) : (
-            <div className={s.choices}>
-              {ex.choices.map(c => (
-                <Button
-                  key={c} variant="secondary"
-                  className={cx(s.choice, (feedback || correction) && c === ex.answer && s.choiceGood, wrongPicks.includes(c) && s.choiceBad)}
-                  onClick={() => pick(c)}
-                  disabled={wrongPicks.includes(c) || (Boolean(feedback || correction) && c !== ex.answer && picked !== c)}
-                >
-                  {c}
-                </Button>
-              ))}
-            </div>
+            <>
+              <Carte {...card} className={s.question}>
+                <Recto ton={ex.kind === 'qcm' && !ex.reverse ? 'appris' : 'connu'}>
+                  <Phrase>{ex.prompt}</Phrase>
+                  {spoken && hasVoice(spoken) && <Ecouter label={t.listen} onPlay={() => speak(learning, spoken)} />}
+                </Recto>
+              </Carte>
+              <div className={s.choices}>
+                {ex.choices.map((c, i) => {
+                  const done = Boolean(feedback || correction), good = done && c === ex.answer, bad = wrongPicks.includes(c)
+                  return (
+                    <Suite key={c} rang={i + 1} className={s.choiceBox}>
+                      <Button variant="secondary" className={cx(s.choice, good && s.choiceGood, bad && s.choiceBad)}
+                        onClick={() => pick(c)} disabled={bad || (done && !good && picked !== c)}>
+                        <span className={s.mark} aria-hidden>
+                          {(good || bad) && (
+                            <svg viewBox="0 0 24 24"><motion.path d={good ? 'M5 12.5 10 17.5 19 7' : 'M7 7 17 17M17 7 7 17'} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: .28, delay: .08 }} /></svg>
+                          )}
+                        </span>
+                        <span>{fr(c)}</span>
+                      </Button>
+                      {feedback?.ok && picked === c && <Eclats force={third} />}
+                    </Suite>
+                  )
+                })}
+              </div>
+            </>
           )}
         </motion.div>
       </AnimatePresence>
 
       <AnimatePresence>
-        {feedback && (
+        {feedback && !feedback.ok && (
           <motion.div
-            className={cx(s.feedback, feedback.ok ? s.feedbackGood : s.feedbackBad)}
+            className={cx(s.feedback, s.feedbackBad)}
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
             role="status"
           >
-            {feedback.ok ? <Check size={24} strokeWidth={3} aria-hidden /> : <X size={24} strokeWidth={3} aria-hidden />}
-            {feedback.ok ? t.good : t.pairsAgain}
+            <RotateCcw size={22} strokeWidth={3} aria-hidden /> {t.pairsAgain}
           </motion.div>
         )}
       </AnimatePresence>
@@ -335,7 +367,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
         {correction && <Correction miss={correction} learning={learning} spoken={correctionVoice} onNext={() => next(false)} />}
       </AnimatePresence>
       {rival && <Taunt ref={taunt} species={rival.species} look={rival.look} tenue={partnerTenue(state!)} />}
-    </Screen>
+    </MotionConfig></Screen>
   )
 }
 
@@ -360,20 +392,20 @@ function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: 
       initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
       transition={{ type: 'spring', stiffness: 420, damping: 34 }}
     >
-      <p className={s.corrTitle}><X size={22} strokeWidth={3} aria-hidden /> {t.correction}</p>
-      <div className={s.corrAnswerRow}>
-        <p className={s.corrAnswer}>{answer}</p>
-        {spoken && <IconButton label={t.listen} onClick={() => speak(learning, spoken)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>}
-      </div>
-      {given && <p className={s.corrGiven}>{t.yourAnswer} <del>{given}</del></p>}
+      <p className={s.corrTitle}><span><X size={18} strokeWidth={3.5} aria-hidden /></span> {t.correction}</p>
+      {given && <p className={s.corrGiven}>{fr(t.yourAnswer)} <del>{fr(given)}</del></p>}
+      <motion.div className={s.corrAnswer} initial={{ opacity: 0, scale: .92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: .16, type: 'spring', stiffness: 380, damping: 20 }}>
+        <p>{answer}</p>
+        {spoken && <Ecouter label={t.listen} onPlay={() => speak(learning, spoken)} />}
+      </motion.div>
       <ul className={s.corrList}>
         {diff?.missing.length ? <li>{t.missing(diff.missing.join(', '))}</li> : null}
         {diff?.extra.length ? <li>{t.extra(diff.extra.join(', '))}</li> : null}
         {diff?.order && <li>{t.wrongOrder}</li>}
-        {otherLine && <li>{otherLine}</li>}
-        {means && <li>{t.means(means[0], means[1])}</li>}
+        {otherLine && <li>{fr(otherLine)}</li>}
+        {means && <li>{fr(t.means(means[0], means[1]))}</li>}
       </ul>
-      {rule && <p className={s.corrRule}><b>{t.rule}</b>{rule}</p>}
+      {rule && <div className={s.corrRule}><Lightbulb size={22} strokeWidth={2.25} aria-hidden /><p><b>{t.rule}</b>{fr(rule)}</p></div>}
       <Button onClick={onNext}>{t.goOn}</Button>
     </motion.div>
   )
@@ -423,6 +455,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
         >
           <span>{good}<small>/{total}</small></span>
         </motion.div>
+        {settled && ok && <Eclats force />}
       </div>
       <div className={s.rewards}>
         {good === 0 ? (

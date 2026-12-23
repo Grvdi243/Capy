@@ -100,7 +100,7 @@ with sync_playwright() as p:
                     if e[u]["solution"] and time.time() > coups[u]:
                         coups[u] = time.time() + (.15 if u == A else .6)
                         g.evaluate("""mots => { const pose = [...document.querySelectorAll('[class*=_line_] button')].length, reste = mots.split(' ')[pose];
-                            const b = reste ? [...document.querySelectorAll('[class*=_pool_] button:enabled')].find(b => b.textContent === reste && !b.className.includes('_used_')) : [...document.querySelectorAll('[class*=_wrap_] > button')].find(b => !b.disabled); b?.click() }""", e[u]["solution"])
+                            const b = reste ? [...document.querySelectorAll('[class*=_pool_] button:enabled')].find(b => b.textContent === reste) : [...document.querySelectorAll('[class*=_check_] button')].find(b => !b.disabled); b?.click() }""", e[u]["solution"])
             ga.wait_for_timeout(60)
         e = {u: g.evaluate(ETAT) for u, g in pages.items()}; ga.screenshot(path=out / "corde-fin-glady.png"); gb.screenshot(path=out / "corde-fin-christina.png")
         print("scores", [(x["score"], x["result"], x["scene"]) for x in e.values()]); print("base", sql("select status, stake, challenger_score, opponent_score, winner_id, reward_item from public.duels order by created_at desc")[:1])

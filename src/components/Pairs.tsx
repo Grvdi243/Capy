@@ -1,13 +1,16 @@
 // Associer les paires : à gauche les phrases de la langue apprise, à droite leurs traductions.
-// On touche une carte de chaque côté (dans n'importe quel ordre) : bonne paire → elles se grisent ;
+// On touche une carte de chaque côté (dans n'importe quel ordre) : bonne paire → elles sautent de joie et restent vertes, lisibles ;
 // mauvaise → elles tremblent en rouge. Fini quand tout est associé : onDone(nombre d'erreurs).
 // Toucher une phrase de la langue apprise la fait entendre (si elle a un fichier audio).
 import { useState } from 'react'
 import { motion } from 'motion/react'
+import { Check } from 'lucide-react'
 import { canTile, tileWords } from '../../js/course.js'
 import { sayPhrase, sayWord } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
+import { fr } from '../lib/typo'
 import { cx } from './ui'
+import { Eclats } from './Carte'
 import s from './Pairs.module.css'
 
 interface Pair { id: number; t: string; tr: string }
@@ -51,17 +54,19 @@ export function Pairs({ pairs, left, right, voice, onDone }: { pairs: Pair[]; le
         className={cx(s.card, side === 'left' && s.target, sel?.side === side && sel.id === id && s.selected, matched.has(id) && s.done, isWrong && s.wrong)}
         disabled={matched.has(id)}
         onClick={() => touch(side, id)}
-        animate={isWrong ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
-        transition={{ duration: .35 }}
+        animate={isWrong ? { x: [0, -6, 6, -4, 4, 0] } : matched.has(id) ? { scale: [1, 1.09, 1], rotate: [0, side === 'left' ? -3 : 3, 0] } : { x: 0 }}
+        transition={{ duration: .38 }}
       >
-        {side === 'left' ? p.t : p.tr}
+        {fr(side === 'left' ? p.t : p.tr)}
+        {matched.has(id) && <span className={s.check}><Check size={13} strokeWidth={4} aria-hidden /></span>}
+        {matched.has(id) && side === 'left' && <Eclats />}
       </motion.button>
     )
   }
   return (
     <div className={s.grid}>
-      <div className={s.col}>{left.map(id => card('left', id))}</div>
-      <div className={s.col}>{right.map(id => card('right', id))}</div>
+      {/* Ligne par ligne : chaque ligne n'est haute que de ses deux cartes */}
+      {left.flatMap((id, i) => [card('left', id), card('right', right[i])])}
     </div>
   )
 }

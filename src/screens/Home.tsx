@@ -1,12 +1,12 @@
 // Accueil : mon animal (à caresser, agrandissable) avec son statut et ses jauges dans le cadre,
-// la leçon en cours, puis deux tuiles : les jeux, et la caméra sur l'animal de l'autre.
+// la leçon en cours (le dessus d'un paquet de cartes), puis deux tuiles : les duels, et la caméra sur l'animal de l'autre.
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ArrowRight, Bandage, Camera, Check, CircleStop, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Package, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
+import { Archive, ArrowRight, BookOpen, Check, CircleStop, Hand, Heart, Hourglass, Maximize2, Minimize2, Pencil, RotateCw, Shuffle, Timer, UserPlus } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
-import { animalOf, growthOf, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
+import { animalOf, eatsAs, growthOf, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
 import type { EventKind, GameState, IllnessKind, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
@@ -14,48 +14,29 @@ import { illnessView } from '../../js/behavior.js'
 import { playSfx } from '../../js/sfx.js'
 import { decorLayout, mesAffaires, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
+import { fr } from '../lib/typo'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
+import { Bombe } from '../components/Bombe'
+import { Carte, ETAPE, Suite } from '../components/Carte'
+import { portrait } from '../components/Welcome'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
 import { FeedSheet } from '../components/FeedSheet'
+import { FoodIcon } from '../components/FoodIcon'
+import { Carton, Etal, Fauteuil, Flacon, Rideaux, Sifflet } from '../components/Dessins'
+import { Jauges } from '../components/Jauges'
+import { Outil, Outils } from '../components/Outils'
 import { ThingsSheet } from '../components/ThingsSheet'
 import { ReviewSheet } from '../components/ReviewSheet'
 import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
 import { LetterCard } from '../components/Letters'
 import { PageHead } from './Games'
+import { COULEURS, lookDe } from '../../js/compagnons.js'
 import { AMBIANCES_SALON } from '../../js/matieres.js'
 import s from './Home.module.css'
-
-function Gauges({ pet, compact }: { pet: Pet; compact?: boolean }) {
-  const { t } = useApp()
-  const rows = [
-    { key: 'belly', label: t.belly, value: pet.hunger, Icon: Utensils },
-    { key: 'love', label: t.love, value: pet.love, Icon: Heart },
-    { key: 'health', label: t.health, value: pet.health ?? 100, Icon: Bandage },
-  ] as const
-  return (
-    <div className={cx(s.gauges, compact && s.compact)}>
-      {rows.map(({ key, label, value, Icon }) => (
-        <div className={s.gauge} key={key}>
-          <span className={s.gaugeLabel} title={label}>
-            <Icon size={16} strokeWidth={2.75} className={key === 'belly' ? s.bellyIcon : key === 'love' ? s.loveIcon : s.healthIcon} aria-hidden />
-          </span>
-          <div className={s.track} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
-            <motion.div
-              className={cx(s.fill, s[key], value < 35 && s.low)}
-              initial={{ width: 0 }}
-              animate={{ width: `${Math.max(9, value)}%` }}
-              transition={{ type: 'spring', stiffness: 110, damping: 18, delay: .15 }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
 
 // L'animal de l'autre a besoin d'attention : pastille sur la tuile caméra
 const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'happy'
@@ -102,35 +83,19 @@ function useMinutesLeft(deadline: string | undefined) {
   return deadline ? Math.max(1, Math.ceil((Date.parse(deadline) - now) / 60_000)) : 0
 }
 
-// Mode « s'occuper » : la colonne de boutons à droite du cadre agrandi
-// (malade : Soigner en premier, avec le nombre de trousses)
-function CareActions({ onEat, onArrange, food, sick, kits, curing, onCure }: {
-  onEat: () => void; onArrange: () => void; food: number; sick: boolean; kits: number; curing: boolean; onCure: () => void
+// Mode « s'occuper » : les boutons posés en bas à droite du cadre agrandi (malade : Soigner en premier, avec le
+// nombre de trousses). Celui dont il a besoin maintenant sautille.
+function CareActions({ pet, onEat, onArrange, food, sick, kits, curing, onCure }: {
+  pet: Pet; onEat: () => void; onArrange: () => void; food: number; sick: boolean; kits: number; curing: boolean; onCure: () => void
 }) {
   const { t, setView } = useApp()
   return (
-    <div className={cx(s.actions, sick && s.withCure)}>
-      {sick && (
-        <button className={cx(s.action, s.cureAction)} onClick={onCure} disabled={curing} aria-busy={curing || undefined} aria-label={`${t.cure} (${t.kits(kits)})`}>
-          <span className={s.actionIcon}><Bandage size={24} strokeWidth={2.5} aria-hidden /></span>
-          <span className={s.actionLabel}>{t.cure}</span>
-          <span className={cx(s.badge, kits === 0 && s.badgeEmpty)} aria-hidden>{kits}</span>
-        </button>
-      )}
-      <button className={cx(s.action, s.feedAction)} onClick={onEat} aria-label={`${t.feedPet} (${t.portions(food)})`}>
-        <span className={s.actionIcon}><Utensils size={24} strokeWidth={2.5} aria-hidden /></span>
-        <span className={s.actionLabel}>{t.feedPet}</span>
-        <span className={cx(s.badge, food === 0 && s.badgeEmpty)} aria-hidden>{food}</span>
-      </button>
-      <button className={s.action} onClick={onArrange}>
-        <span className={s.actionIcon}><Sofa size={24} strokeWidth={2.5} aria-hidden /></span>
-        <span className={s.actionLabel}>{t.arrange}</span>
-      </button>
-      <button className={s.action} onClick={() => setView({ kind: 'shop', from: 'pet' })}>
-        <span className={s.actionIcon}><Store size={24} strokeWidth={2.5} aria-hidden /></span>
-        <span className={s.actionLabel}>{t.shop}</span>
-      </button>
-    </div>
+    <Outils nombre={sick ? 4 : 3}>
+      {sick && <Outil nom={t.cure} ton="tomate" dessin={<Flacon />} badge={kits} vide={kits === 0} appelle onClick={onCure} disabled={curing} aria-busy={curing || undefined} aria-label={`${t.cure} (${t.kits(kits)})`} />}
+      <Outil rang={1} nom={t.feedPet} ton="soleil" dessin={<FoodIcon eats={eatsAs(pet)} />} badge={food} vide={food === 0} appelle={!sick && pet.hunger < 35} onClick={onEat} aria-label={`${t.feedPet} (${t.portions(food)})`} />
+      <Outil rang={2} nom={t.arrange} ton="bleu" dessin={<Fauteuil />} onClick={onArrange} />
+      <Outil rang={3} nom={t.shop} ton="foret" dessin={<Etal />} onClick={() => setView({ kind: 'shop', from: 'pet' })} />
+    </Outils>
   )
 }
 
@@ -290,21 +255,20 @@ function MyPetStage({ big }: { big?: boolean }) {
     <>
       <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={big && kits > 0 && !curing ? onCure : undefined}>
         <div className={s.top}>
-          <p className={cx(s.bubble, (ev || ill) && !editing && s.urgentBubble)}>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : ill ? t.illnessStatus(ill.kind, petName) : away && !mess ? t.awayStatus(animalOf(p), p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}
+          <div className={cx(s.bubble, (ev || ill) && !editing && s.urgentBubble)}><span>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : ill ? t.illnessStatus(ill.kind, petName) : away && !mess ? t.awayStatus(animalOf(p), p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}</span>
+            {/* Le crayon est dans la bulle, à côté de son nom : le haut du cadre reste dégagé */}
+            {big && !editing && (
+              <button className={s.rename} aria-label={t.nameEdit} title={t.nameEdit} onClick={() => { playSfx('tap'); setNaming(true) }}><Pencil size={16} strokeWidth={2.75} aria-hidden /></button>
+            )}
             {ill && big && !ev && !editing && !curing && !canCall && (
               <span className={cx(s.hint, s.cureHint)} role="status">
-                <Bandage size={14} strokeWidth={2.75} aria-hidden /> {kits === 0 ? t.noKit : showHow ? t.cureHow : t.cureHint}
+                <Flacon className={s.btnDessin} /> {kits === 0 ? t.noKit : showHow ? t.cureHow : t.cureHint}
               </span>
             )}
-          </p>
+          </div>
           {!editing && (
             <div className={s.topButtons}>
               <ShieldChip />
-              {big && (
-                <IconButton className={s.zoom} label={t.nameEdit} onClick={() => setNaming(true)}>
-                  <Pencil size={20} strokeWidth={2.75} />
-                </IconButton>
-              )}
               <IconButton
                 className={s.zoom} label={big ? t.shrink : t.enlarge}
                 onClick={() => setView(big ? null : { kind: 'pet' })}
@@ -314,7 +278,7 @@ function MyPetStage({ big }: { big?: boolean }) {
             </div>
           )}
         </div>
-        {big && !editing && <CareActions onEat={onEat} onArrange={onArrange} food={food} sick={sick && !ev} kits={kits} curing={curing} onCure={onCureButton} />}
+        {big && !editing && <CareActions pet={p} onEat={onEat} onArrange={onArrange} food={food} sick={sick && !ev} kits={kits} curing={curing} onCure={onCureButton} />}
         {editing ? (
           <div className={s.bottom}>
             {!selected && (stowed
@@ -324,7 +288,7 @@ function MyPetStage({ big }: { big?: boolean }) {
               <div className={s.swatches} role="radiogroup" aria-label={t.salonColors}>
                 {Object.entries(AMBIANCES_SALON).map(([id, a]) => (
                   <button key={id} className={s.swatch} role="radio" aria-checked={id === salon} aria-label={a[lang]} title={a[lang]} onClick={() => paint(id)}>
-                    <span style={{ background: `linear-gradient(90deg, ${a.rideaux} 50%, ${a.murs} 50%)` }} aria-hidden />
+                    <Rideaux tissu={a.rideaux} mur={a.murs} />
                   </button>
                 ))}
               </div>
@@ -341,7 +305,7 @@ function MyPetStage({ big }: { big?: boolean }) {
                 </>
               ) : (
                 <button className={s.editBtn} onClick={() => { setStowed(false); setThings(true) }}>
-                  <Package size={20} strokeWidth={2.5} aria-hidden /> {t.myThings}
+                  <Carton className={s.btnDessin} /> {t.myThings}
                 </button>
               )}
               <button className={cx(s.editBtn, s.editDone)} onClick={() => { setEditing(false); setSelected(null); setStowed(false) }}>
@@ -360,12 +324,12 @@ function MyPetStage({ big }: { big?: boolean }) {
             <div className={s.petActions}>
               {canCall && (
                 <button className={cx(s.callBtn, (mess || (ill && !big)) && s.callIcon)} aria-label={t.callPet} onClick={() => stage.current?.call()}>
-                  <Megaphone size={20} strokeWidth={2.5} aria-hidden /> {!mess && !(ill && !big) && t.callPet}
+                  <Sifflet className={s.btnDessin} /> {!mess && !(ill && !big) && t.callPet}
                 </button>
               )}
               {ill && !big && (
                 <button className={cx(s.callBtn, s.cureBtn)} onClick={onCureButton} disabled={curing} aria-busy={curing || undefined}>
-                  <Bandage size={20} strokeWidth={2.5} aria-hidden /> {t.cure}
+                  <Flacon className={s.btnDessin} /> {t.cure}
                 </button>
               )}
               {/* Malade : on arrête la farce après l'avoir soigné */}
@@ -377,7 +341,7 @@ function MyPetStage({ big }: { big?: boolean }) {
             </div>
           )}
           {!ev && !ill && !away && !canCall && !mess && !stoppedBy && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
-          <Gauges pet={p} compact />
+          <Jauges pet={p} />
         </div>
         )}
       </PetStage>
@@ -417,7 +381,7 @@ export function HomeScreen() {
   const course = COURSES[me.learning]
   const lesson = currentLesson(course, passed)
   const vis = visibleLessons(course)
-  const upToDate = isUpToDate(course, passed) // tout réussi : le ticket propose de réviser
+  const upToDate = isUpToDate(course, passed) // tout réussi : la carte propose de réviser
   const place = lesson ? lessonPlace(course, lesson) : null
   const started = lesson ? loadRun(me.learning, lesson.id, course) !== null : false // quittée en cours : elle reprend
   const canReview = vis.some((l: { id: string }) => passed.has(l.id)) // révision mélangée : au moins une leçon réussie
@@ -432,63 +396,72 @@ export function HomeScreen() {
 
       {st.social && <LetterCard />}
 
-      <div className={s.sectionRow}>
-        <h2 className={s.section}>{t.feedTitle}</h2>
-        {canReview && (
-          <button className={s.reviewBtn} onClick={() => setPickReview(true)}>
+      {/* La leçon en cours : le dessus du paquet de cartes (Carte.tsx), le même que pendant la leçon */}
+      <motion.div {...ETAPE}>
+        <Carte icone={BookOpen} titre={t.lessonLabel} coin={canReview && (
+          <button className={s.reviewTab} onClick={() => { playSfx('tap'); setPickReview(true) }}>
             <Shuffle size={16} strokeWidth={2.75} aria-hidden /> {t.review}
           </button>
-        )}
-      </div>
-      <ReviewSheet open={pickReview} onClose={() => setPickReview(false)} />
-      <button className={s.ticket} disabled={!lesson} onClick={() => (upToDate ? setPickReview(true) : setView({ kind: 'lesson' }))}>
-        <span className={s.stub}>
-          <Flag of={me.learning} size={30} />
-          {upToDate ? <Check size={26} strokeWidth={3} aria-hidden /> : place && <span className={s.stubNum}>{place.index}</span>}
-        </span>
-        <span className={s.ticketBody}>
-          <span className={s.ticketKicker}>{upToDate ? t.upToDateSub : place ? t.lessonOf(place.chapter, place.index, place.total) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
-          <span className={s.ticketTitle}>{upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons}</span>
-        </span>
-        {lesson && <span className={s.ticketGo}>{upToDate ? <Shuffle size={20} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={22} strokeWidth={2.75} aria-hidden />}</span>}
-      </button>
-
-      <div className={s.tiles}>
-        {!st.partner ? (
-          <button className={cx(s.tile, s.wideTile, s.inviteTile)} onClick={() => setView({ kind: 'invite' })}>
-            <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
-            <span className={s.tileIcon}><UserPlus size={26} strokeWidth={2.5} aria-hidden /></span>
-            <span className={s.tileTitle}>{t.inviteTitle}</span>
-            <span className={s.tileSub}>{t.inviteSub}</span>
+        )}>
+          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); if (upToDate) setPickReview(true); else setView({ kind: 'lesson' }) }}>
+            <span className={s.lessonText}>
+              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {upToDate ? t.upToDateSub : place ? t.lessonOf(place.chapter, place.index, place.total) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
+              <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
+              {/* Le chapitre, leçon par leçon : faites, en cours, à venir */}
+              {place && (
+                <span className={s.steps} aria-hidden>
+                  {Array.from({ length: place.total }, (_, i) => <i key={i} className={cx((upToDate || i < place.index - 1) && s.stepDone, !upToDate && i === place.index - 1 && s.stepNow)} />)}
+                </span>
+              )}
+            </span>
+            {lesson && <span className={s.go}>{upToDate ? <Shuffle size={24} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={26} strokeWidth={2.75} aria-hidden />}</span>}
           </button>
+        </Carte>
+      </motion.div>
+      <ReviewSheet open={pickReview} onClose={() => setPickReview(false)} />
+
+      <motion.div className={s.tiles} {...ETAPE}>
+        {!st.partner ? (
+          <Suite rang={2} className={s.wideTile}>
+            <button className={cx(s.tile, s.sunTile)} onClick={() => { playSfx('tap'); setView({ kind: 'invite' }) }}>
+              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
+              <span className={s.tileTitle}>{t.inviteTitle}</span>
+              <span className={s.tileSub}>{t.inviteSub}</span>
+              <span className={s.lens}><UserPlus size={30} strokeWidth={2.25} aria-hidden /></span>
+            </button>
+          </Suite>
         ) : !op ? (
-          <div className={cx(s.tile, s.wideTile, s.spyTile)}>
-            <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
-            <span className={s.tileIcon}><Hourglass size={26} strokeWidth={2.5} aria-hidden /></span>
-            <span className={s.tileSub}>{t.partnerChoosing(partner)}</span>
-          </div>
+          <Suite rang={2} className={s.wideTile}>
+            <div className={cx(s.tile, s.spyTile)}>
+              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
+              <span className={s.tileSub}>{t.partnerChoosing(partner)}</span>
+              <span className={s.lens}><Hourglass size={28} strokeWidth={2.25} aria-hidden /></span>
+            </div>
+          </Suite>
         ) : (
           <>
-            <button className={cx(s.tile, s.gamesTile, invited && s.invited)} onClick={() => setView({ kind: 'games' })}>
-              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
-              <span className={s.tileIcon}><Gamepad2 size={26} strokeWidth={2.5} aria-hidden /></span>
-              <span className={s.tileTitle}>{t.gamesTitle}</span>
-              <span className={s.tileSub}>
-                {invited ? t.gamesInvite(partner) : t.gamesSub}
-              </span>
-              {partnerOnline && !invited && <span className={s.onlineDot} aria-hidden />}
-            </button>
-            <button className={cx(s.tile, s.spyTile)} onClick={() => setView({ kind: 'spy' })}>
-              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
-              <span className={s.tileIcon}><Camera size={26} strokeWidth={2.5} aria-hidden /></span>
-              <span className={s.tileTitle}>{t.spy}</span>
-              <span className={s.tileSub}>{t.spyWho(animalOf(op), partner, op.name)}</span>
-              {(needsCare(op) || st.partner_event) && <span className={s.alert} aria-hidden />}
-            </button>
+            <Suite rang={2}>
+              <button className={cx(s.tile, invited ? s.invited : s.sunTile)} onClick={() => { playSfx('tap'); setView({ kind: 'games' }) }}>
+                <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
+                <span className={s.tileTitle}>{t.gamesTitle}</span>
+                <span className={s.tileSub}>{invited ? t.gamesInvite(partner) : t.gamesSub}</span>
+                <Bombe className={s.bomb} />
+                {partnerOnline && !invited && <span className={s.onlineDot} aria-hidden />}
+              </button>
+            </Suite>
+            <Suite rang={3}>
+              <button className={cx(s.tile, s.spyTile)} onClick={() => { playSfx('tap'); setView({ kind: 'spy' }) }}>
+                <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
+                <span className={s.tileTitle}>{t.spy}</span>
+                <span className={s.tileSub}>{t.spyWho(animalOf(op), partner, op.name)}</span>
+                {/* Son animal dans l'objectif : il se baisse et revient, comme s'il nous avait vus */}
+                <span className={s.lens} style={{ background: COULEURS[animalOf(op)].fond }}><img src={portrait(lookDe(op.species, op.look))} alt="" draggable={false} /></span>
+                {(needsCare(op) || st.partner_event) && <span className={s.alert} aria-hidden />}
+              </button>
+            </Suite>
           </>
         )}
-      </div>
-
+      </motion.div>
     </Screen>
   )
 }
@@ -528,9 +501,10 @@ export function SpyScreen() {
             </p>
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
           </div>
+          <span className={s.viseur} aria-hidden />
           <SpyActions sick={Boolean(ill)} petName={t.theirPet(animalOf(op), partner, op.name)} />
           <div className={s.bottom}>
-            <Gauges pet={op} compact />
+            <Jauges pet={op} />
           </div>
         </PetStage>
       )}

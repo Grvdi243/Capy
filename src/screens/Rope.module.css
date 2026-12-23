@@ -1,7 +1,7 @@
 /* Le tir à la corde : la kermesse. Couleurs propres à cette scène (l'herbe, moi en moutarde, l'autre en bleu, comme La Bombe), hors thèmes. */
 .screen { max-width: none; padding: 0; gap: 0; overflow: hidden; }
 .root {
-  --grass: #1f5a34; --me: #f6b93b; --them: #7cc4ff; --dark: #17261f; --light: #fbf3e6; --mud: #6f4427; --tile-line: #fbf3e64d;
+  --grass: #1f5a34; --me: #f6b93b; --them: #7cc4ff; --dark: #17261f; --light: #fbf3e6; --mud: #6f4427; --paper-rule: #fbf3e64d; /* les lignes et les places vides des étiquettes (Tiles) */
   position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--grass); color: var(--light); overflow: hidden;
 }
 .bump { animation: bump .22s ease-out; } @keyframes bump { 40% { transform: translateX(-5px); } }
@@ -45,7 +45,6 @@
 .card p { margin: 0; text-align: center; }
 .label { font-weight: 800; font-size: .9rem; opacity: .82; }
 .prompt { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
-.card button:not([class*='_used_']) { color: var(--dark); }
 .card [class*='_btn_']:disabled { color: var(--light); opacity: .6; } /* « Vérifier » en attente : lisible sur l'herbe */
 
 /* ---------- La fin : la scène reste visible, le perdant dans la boue ---------- */

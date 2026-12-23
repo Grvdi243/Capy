@@ -60,6 +60,6 @@ if (q.has('auto')) setInterval(() => {
   const voulu = (window as unknown as { __rope?: { stats(): { solution: string | null } } }).__rope?.stats().solution
   if (!voulu) return
   const ligne = document.querySelector('[class*=_line_]'), pose = [...(ligne?.querySelectorAll('button') ?? [])].map(b => b.textContent), mots = voulu.split(' '), reste = mots[pose.length]
-  if (!reste) { [...document.querySelectorAll<HTMLButtonElement>('[class*=_wrap_] > button')].find(b => !b.disabled)?.click(); return }
-  [...document.querySelectorAll<HTMLButtonElement>('[class*=_pool_] button:enabled')].find(b => b.textContent === reste && !b.className.includes('_used_'))?.click()
+  if (!reste) { [...document.querySelectorAll<HTMLButtonElement>('[class*=_check_] button')].find(b => !b.disabled)?.click(); return }
+  [...document.querySelectorAll<HTMLButtonElement>('[class*=_pool_] button:enabled')].find(b => b.textContent === reste)?.click()
 }, 420)

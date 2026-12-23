@@ -1,19 +1,9 @@
-/* La carte « À toi de dire » : même autocollant que la carte « Nouveau », badge tomate */
-.card {
-  position: relative; display: grid; gap: 8px; justify-items: center; padding: 28px 16px 18px;
-  border: var(--border); border-radius: var(--radius-l); background: var(--card); box-shadow: var(--shadow-lg);
-}
-/* « Suivant » en bas de l'écran, la carte au milieu (.step de Lesson.module.css) */
+/* La carte « À toi de dire » (Carte.tsx) au milieu, « Suivant » en bas de l'écran (.step de Lesson.module.css) */
 .next { margin-top: auto; }
-.badge {
-  position: absolute; top: -14px; left: 16px; display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 10px; border: var(--border); border-radius: 99px; background: var(--tomato); color: var(--on-accent); font-weight: 800; font-size: .85rem;
-}
-.row { display: flex; align-items: center; gap: 10px; justify-content: center; }
-.target { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; color: var(--forest); text-align: center; overflow-wrap: anywhere; }
-.meaning { font-weight: 700; font-size: 1.1rem; color: var(--ink-soft); text-align: center; }
+.wide { width: 100%; }
+.meaning { font-weight: 700; font-size: 1.25rem; line-height: 1.25; color: var(--contrast); text-align: center; text-wrap: balance; }
 
-.panel { display: grid; gap: 6px; justify-items: center; width: 100%; margin-top: 4px; padding-top: 10px; border-top: 2px dashed var(--ink-soft); }
+.panel { display: grid; gap: 6px; justify-items: center; width: 100%; margin-top: 2px; padding-top: 12px; border-top: 2px dashed var(--paper-rule); }
 .result { display: grid; gap: 6px; justify-items: center; width: 100%; }
 .verdict { font-weight: 800; font-size: 1.1rem; text-align: center; }
 .verdict b { display: inline-block; margin-right: 6px; padding: 0 8px; border: var(--border); border-radius: 99px; }
@@ -50,8 +40,7 @@
 }
 /* Écran bas (iPhone SE) : tout tient sans défiler */
 @media (max-height: 720px) {
-  .card { padding: 24px 14px 14px; gap: 6px; }
-  .target { font-size: 1.55rem; }
+  .meaning { font-size: 1.1rem; }
   .mic { width: 56px; height: 56px; }
   .panel { padding-top: 6px; }
 }
