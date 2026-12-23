@@ -275,3 +275,34 @@ test("walkSpeed : malade, il rentre de promenade plus lentement, sans se traîne
 test("malade, une promenade n'est jamais tirée, même en pleine forme et permise", () => {
   for (let i = 0; i < 200; i++) assert.notEqual(chooseAction({ hunger: 90, love: 90, sick: true }, { canRoam: true, energy: 1 }), "roam");
 });
+
+// ---------- Envies : chasse, course folle, flânerie, invitation à jouer ----------
+const joyeux = { hunger: 90, love: 90 }, tout = { envies: true, prey: true, mine: true, fetchToy: true, energy: 0.6 };
+test("envies : rien sans l'option, rien si malade, triste ou mouvements réduits", () => {
+  for (const w of [actionWeights(joyeux), actionWeights({ ...joyeux, sick: true }, tout), actionWeights({ hunger: 20, love: 90 }, tout), actionWeights(joyeux, { ...tout, calm: true })])
+    assert.deepEqual([w.hunt, w.zoom, w.explore, w.offer], [0, 0, 0, 0]);
+});
+test("envies : heureux, il chasse, court, flâne et invite", () => {
+  const w = actionWeights(joyeux, tout);
+  assert.deepEqual([w.hunt, w.zoom, w.explore, w.offer], [2.5, 1.2, 1.5, 1.2]);
+});
+test("envies : pas de chasse sans proie, pas d'invitation chez l'autre ou sans jouet à lancer", () => {
+  assert.equal(actionWeights(joyeux, { ...tout, prey: false }).hunt, 0);
+  assert.equal(actionWeights(joyeux, { ...tout, mine: false }).offer, 0);
+  assert.equal(actionWeights(joyeux, { ...tout, fetchToy: false }).offer, 0);
+});
+test("envies : fatigué ni chasse ni course ; la nuit pas de chasse", () => {
+  const las = actionWeights(joyeux, { ...tout, energy: 0.2 });
+  assert.deepEqual([las.hunt, las.zoom], [0, 0]);
+  assert.equal(actionWeights(joyeux, { ...tout, night: true }).hunt, 0);
+});
+test("envies : l'entrain donne plus de chasse, de course et de jeu", () => {
+  const a = actionWeights(joyeux, tout), b = actionWeights(joyeux, { ...tout, pep: true });
+  for (const k of ["hunt", "zoom", "play"]) assert.ok(Math.abs(b[k] - a[k] * 1.6) < 1e-9, k);
+  assert.equal(b.explore, a.explore);
+});
+test("envies : la course coûte cher, elle va vite", () => {
+  assert.equal(energyRate("zoom"), -0.03);
+  assert.equal(energyRate("hunt"), -0.009);
+  assert.equal(walkSpeed({ zoom: true }), 3);
+});
