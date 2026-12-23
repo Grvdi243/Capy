@@ -18,7 +18,7 @@
     .joueurs { position: relative; z-index: 3; color: var(--ink); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .joueur { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: var(--border); border-radius: 99px; background: var(--card); font-weight: 800; transition: background .2s, translate .2s; }
     .joueur:last-child { flex-direction: row-reverse; }
-    .joueur.actif { background: var(--sun); translate: 0 -2px; box-shadow: var(--shadow); }
+    .joueur:not(.actif) { opacity: .62; } .joueur.actif { background: var(--sun); scale: 1.03; box-shadow: 0 0 0 3px #fff8, 0 0 22px #ffc22e; } .joueur.actif:last-child { background: #7cc4ff; box-shadow: 0 0 0 3px #fff8, 0 0 22px #4aa8ff; }
     .joueur span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .joueur:last-child span:first-child { text-align: right; }
     .vie { width: 17px; height: 17px; border-radius: 50%; background: var(--ink); flex: none; position: relative; transition: .3s; }
@@ -52,7 +52,7 @@
     .chaud .sec { color: #ff6a4a; animation: bat .5s infinite alternate; } @keyframes bat { to { scale: 1.22; } }
     /* La question */
     .carte { display: grid; gap: 10px; }
-    .consigne { min-height: 1.5em; text-align: center; font-weight: 800; color: #c9c0e6; font-size: .95rem; }
+    .consigne { justify-self: center; min-height: 1.9em; padding: 3px 16px; border-radius: 99px; background: var(--sun); color: var(--ink); text-align: center; font-weight: 800; } .consigne:empty { visibility: hidden; } .carte:has(.autre) .consigne { background: #7cc4ff; } .consigne { font-size: .95rem; }
     .question { min-height: 2.4em; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-size: 1.55rem; line-height: 1.2; }
     .choix { min-height: 134px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .choix button { color: var(--ink) !important; min-height: 62px; padding: 8px 10px; border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow); font-weight: 700; line-height: 1.2; transition: translate .08s, box-shadow .08s; }
