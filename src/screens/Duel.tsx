@@ -1,12 +1,15 @@
-// Duel : la carte de l'accueil (défier, accepter, attendre) et l'écran de jeu.
+// Duels : les cartes de la page Duels (défier, accepter, attendre), l'écran du tir à la corde et le branchement de La Bombe.
 // Le canal temps réel ne fait que prévenir ; les points et les pièces passent par les RPC.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Gift, Mail, Swords, Timer, X } from 'lucide-react'
+import { Bomb, Gift, Mail, Swords, Timer, X } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
 import { animalOf, giftText, growthOf, myTenue, partnerTenue } from '../lib/game'
-import type { Duel, Pet } from '../lib/types'
+import type { Duel, DuelGame, Pet } from '../lib/types'
+import { preloadBombSound } from '../../js/bombe-son.js'
+import { animalPath, cloneModel } from '../../js/models3d.js'
+import { BombGame, type BombLink } from './Bomb'
 import { COURSES } from '../../js/lessons.js'
 import { makeTiles } from '../../js/course.js'
 import { allowedStakes, createDeck, duelPool, tugPosition } from '../../js/duel.js'
@@ -39,18 +42,13 @@ function FaceOff({ mine, theirs }: { mine: Pet; theirs: Pet }) {
   )
 }
 
-// ---------------- Carte de la page Duels ----------------
-export function DuelCard() {
-  const { t, state, partnerOnline, refresh, notify, setView } = useApp()
+// ---------------- Cartes de la page Duels ----------------
+/** Défier, accepter, refuser : le même chemin pour tous les jeux. */
+function useChallenge() {
+  const { refresh, notify, setView } = useApp()
   const { busy, run } = useAction()
-  const st = state!
-  const d = st.duel
-  const partner = st.partner!.name
-  const [writing, setWriting] = useState(false)
-  const stakes = allowedStakes(st.duel_max_stake ?? 0) as number[]
-
-  const create = (stake: number) => run(async () => {
-    try { await api.createDuel(stake) } catch (e) {
+  const challenge = (game: DuelGame, stake: number) => run(async () => {
+    try { await api.createDuel(stake, game) } catch (e) {
       await refresh() // ex. les deux se défient en même temps : on affiche l'invitation de l'autre
       if (/duels_one_active_idx/.test((e as Error).message)) return
       throw e
@@ -61,7 +59,7 @@ export function DuelCard() {
   })
   const accept = (duel: Duel) => run(async () => {
     let live: Duel
-    try { live = (await api.acceptDuel(duel.id)) as unknown as Duel } catch (e) { await refresh(); throw e }
+    try { live = await api.acceptDuel(duel.id, duel.game ?? 'tug') } catch (e) { await refresh(); throw e }
     live.received_at = Date.now()
     notify('start')
     setView({ kind: 'duel', duel: live })
@@ -71,50 +69,107 @@ export function DuelCard() {
     if (after?.status === 'declined') notify('decline') // sinon l'autre a déjà accepté : le duel est lancé
     await refresh()
   })
+  return { busy, challenge, accept, decline }
+}
 
-  let text: string
-  let actions: ReactNode = null
-  if (d?.status === 'pending' && !d.challenger) {
-    text = t.duelInvite(partner, d.stake)
-    actions = (
-      <div className={s.stakes}>
-        <Button variant="accent" loading={busy} onClick={() => accept(d)}>{t.accept}</Button>
-        <Button variant="secondary" disabled={busy} onClick={() => decline(d)}>{t.decline}</Button>
-      </div>
-    )
-  } else if (d?.status === 'pending') {
-    text = t.duelWaiting(partner)
-    actions = <Button variant="secondary" loading={busy} onClick={() => decline(d)}>{t.cancel}</Button>
-  } else if (!partnerOnline) {
-    text = t.duelOffline(partner)
-    if (st.social) actions = <Button variant="accent" onClick={() => setWriting(true)}><Mail size={20} strokeWidth={2.5} aria-hidden /> {t.sendNote}</Button>
-  } else if (!stakes.length) {
-    text = t.duelNoCoins
-  } else {
-    text = t.duelChoose(partner)
-    actions = (
-      <div className={s.stakes}>
-        {stakes.map(n => (
-          <Button key={n} variant="accent" className={s.stake} disabled={busy} onClick={() => create(n)}>
-            <CoinIcon size={16} /> {n}
-          </Button>
-        ))}
-      </div>
+const GAMES = { tug: { Icon: Swords, card: '' }, bomb: { Icon: Bomb, card: s.bombCard } }
+
+/** Les jeux, un par carte ; pendant une invitation, seulement celle du jeu concerné. */
+export function DuelCards() {
+  const { t, state, partnerOnline, partnerBomb } = useApp()
+  const { busy, challenge, accept, decline } = useChallenge()
+  const st = state!, partner = st.partner!.name
+  const d = st.duel?.status === 'pending' ? st.duel : null
+  const [writing, setWriting] = useState(false)
+  const stakes = allowedStakes(st.duel_max_stake ?? 0) as number[]
+  const title = { tug: t.duelTitle, bomb: t.bombTitle }, rules = { tug: t.duelRules, bomb: t.bombRules }
+
+  // Prêt avant qu'on accepte : les sons de La Bombe et les deux animaux
+  useEffect(() => {
+    preloadBombSound()
+    for (const p of [st.my_pet!, st.partner_pet!]) cloneModel(animalPath(p.species, p.look)).catch(() => {})
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const card = (game: DuelGame, text: string, actions: ReactNode) => {
+    const { Icon, card } = GAMES[game]
+    return (
+      <section key={game} className={cx(s.card, card)} aria-live="polite">
+        <div className={s.cardHead}><Icon size={24} strokeWidth={2.5} aria-hidden /><h2 className={s.cardTitle}>{title[game]}</h2></div>
+        <p className={s.text}>{text}</p>
+        {actions}
+      </section>
     )
   }
+  const pending = d && card(d.game ?? 'tug',
+    d.challenger ? t.duelWaiting(partner) : (d.game === 'bomb' ? t.bombInvite : t.duelInvite)(partner, d.stake),
+    d.challenger
+      ? <Button variant="secondary" loading={busy} onClick={() => decline(d)}>{t.cancel}</Button>
+      : <div className={s.stakes}>
+          <Button variant="accent" loading={busy} onClick={() => accept(d)}>{t.accept}</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => decline(d)}>{t.decline}</Button>
+        </div>)
+  const open = (game: DuelGame) => card(game, game === 'bomb' && partnerOnline && !partnerBomb ? t.bombUpdate(partner) : rules[game],
+    partnerOnline && stakes.length > 0 && (game === 'tug' || partnerBomb) && (
+      <div className={s.stakeRow}>
+        <span className={s.stakeLabel}>{t.stakeLabel}</span>
+        {stakes.map(n => <Button key={n} variant="accent" className={s.stake} disabled={busy} aria-label={`${title[game]}, ${t.stakeLabel} : ${n}`} onClick={() => challenge(game, n)}><CoinIcon size={16} /> {n}</Button>)}
+      </div>
+    ))
 
   return (
-    <section className={s.card} aria-live="polite">
-      <div className={s.cardHead}>
-        <Swords size={24} strokeWidth={2.5} aria-hidden />
-        <h2 className={s.cardTitle}>{t.duelTitle}</h2>
+    <>
+      <div className={s.versus}>
+        <FaceOff mine={st.my_pet!} theirs={st.partner_pet!} />
         <span className={s.online}><span className={cx(s.dot, partnerOnline && s.dotOn)} /> {partner}</span>
       </div>
-      <FaceOff mine={st.my_pet!} theirs={st.partner_pet!} />
-      <p className={s.text}>{text}</p>
-      {actions}
+      {pending ?? <div className={s.games}>{open('bomb')}{open('tug')}</div>}
+      {!d && (partnerOnline
+        ? <p className={s.hint}>{stakes.length ? t.duelPot : t.duelNoCoins}</p>
+        : <>
+            <p className={s.hint}>{t.duelOffline(partner)}</p>
+            {st.social && <Button onClick={() => setWriting(true)}><Mail size={20} strokeWidth={2.5} aria-hidden /> {t.sendNote}</Button>}
+          </>)}
       {st.social && <WriteNoteSheet open={writing} onClose={() => setWriting(false)} />}
-    </section>
+    </>
+  )
+}
+
+// ---------------- La Bombe : la vraie partie (l'écran est dans Bomb.tsx) ----------------
+export function BombScreen({ duel }: { duel: Duel }) {
+  const { t, lang, state, passed, setView, refresh, notify, onDuelPoint, leaveDuel, partnerOnline } = useApp()
+  const { challenge } = useChallenge()
+  const st = state!
+  const [ended, setEnded] = useState(false)
+  const link = useMemo<BombLink>(() => ({
+    answer: (turn, ok) => api.bombAnswer(duel.id, turn, ok),
+    state: () => api.bombState(duel.id),
+    quit: () => api.bombQuit(duel.id),
+    send: notify,
+    listen: fn => { onDuelPoint(fn); return () => onDuelPoint(null) },
+  }), [duel.id, notify, onDuelPoint])
+  const player = (name: string, p: Pet, tenue: string[]) => ({ name, species: p.species, look: p.look, animal: animalOf(p) as string, growth: growthOf(p.xp), tenue })
+  const back = () => { setView({ kind: 'games' }); refresh() }
+
+  // Fini : on guette la revanche de l'autre (son message peut se perdre), et on va la lui accepter sur la page Duels
+  useEffect(() => {
+    if (!ended) return
+    const id = window.setInterval(refresh, 5_000)
+    return () => clearInterval(id)
+  }, [ended, refresh])
+  // Une NOUVELLE invitation : l'état garde encore celle de cette partie chez celui qui l'a acceptée
+  const invited = ended && st.duel?.status === 'pending' && !st.duel.challenger && st.duel.id !== duel.id
+  useEffect(() => { if (invited) setView({ kind: 'games' }) }, [invited, setView])
+
+  return (
+    <BombGame
+      duel={duel} link={link} course={COURSES[st.me!.learning]} passed={passed}
+      me={player(st.me!.name, st.my_pet!, myTenue(st))} them={player(st.partner!.name, st.partner_pet!, partnerTenue(st))}
+      giftOf={d => giftText(d, t, lang, st.my_pet?.species, st.partner_pet?.species, st.partner?.name ?? '')}
+      onEnd={() => { leaveDuel(duel.id); localStorage.setItem(`duel_seen_${duel.id}`, '1'); setEnded(true); refresh() }}
+      onBack={back}
+      // On revient d'abord sur la page Duels : de l'écran de fin, l'app n'enverrait pas dans la nouvelle partie
+      onRematch={partnerOnline ? () => { setView({ kind: 'games' }); challenge('bomb', duel.stake) } : undefined}
+    />
   )
 }
 

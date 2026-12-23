@@ -7,5 +7,5 @@ const dehors = [".worktrees", "HF-Skills", "dist"];
 export default defineConfig({
   root: ".", base: "/Capy/", plugins: [react()], cacheDir: "node_modules/.vite-apercu",
   server: { watch: { ignored: dehors.map(d => `**/${d}/**`) } },
-  optimizeDeps: { entries: ["index.html", "design/essai-bombe.html", "design/apercu-bombe.html"] },
+  optimizeDeps: { entries: ["index.html", "design/apercu-bombe.html"] },
 });
