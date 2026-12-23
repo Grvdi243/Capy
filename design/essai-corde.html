@@ -22,12 +22,15 @@
   nav { position: fixed; z-index: 5; inset: auto 0 10px; display: flex; justify-content: center; gap: 8px; }
   nav button { font: inherit; padding: 11px 16px; border: 2px solid #17261f; border-radius: 99px; background: #fbf3e6; cursor: pointer; } nav button[aria-pressed=true] { background: #d8452b; color: #fff; }
   .haut span.t.bas10 { background: #d8452b; color: #fff; }
+  #son { position: absolute; z-index: 10; left: 12px; top: 62px; display: flex; align-items: center; gap: 8px; font: inherit; font-size: .85rem; padding: 5px 12px; border: 2px solid #17261f; border-radius: 99px; background: #fbf3e6; color: #17261f; cursor: pointer; }
+  #son i { width: 54px; height: 8px; border-radius: 9px; background: #17805c; transform-origin: 0 50%; transform: scaleX(0); } #son.alerte { background: #d8452b; color: #fff; font-size: 1rem; padding: 9px 14px; } #son.alerte i { display: none; }
   #depart { position: fixed; z-index: 9; inset: 0; display: grid; place-content: center; background: #0f2a18a0; } #depart button { font: 400 1.7rem/1 "Young Serif", serif; padding: 18px 34px; border: 2px solid #17261f; border-radius: 99px; background: #f6b93b; color: #17261f; box-shadow: 4px 4px 0 #17261f; cursor: pointer; } #depart.charge { opacity: .5; }
 </style>
 </head>
 <body>
 <div id="ecran">
   <div class="haut"><div>Glady <b id="moi">0</b></div><span class="t">42 s</span><div>Christina <b id="elle">0</b></div></div>
+  <button id="son"><span>Son</span><i></i></button>
   <div id="scene"></div>
   <div class="bas"><p>Comment vas-tu ?</p><div class="ligne"></div><div class="mots"><i>estás</i><i>Cómo</i><i>juntos</i><i>en</i></div></div>
 </div>

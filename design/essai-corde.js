@@ -7,7 +7,7 @@ import { rigAnimal } from "../js/rig.js";
 import { COMPAGNONS, tailleDe } from "../js/compagnons.js";
 import { createKermesse } from "../js/kermesse.js";
 import { createRopeSound, preloadRopeSound } from "../js/corde-son.js";
-import { initSfx, sfxOutput } from "../js/sfx.js";
+import { initSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxOutput, sfxVolume } from "../js/sfx.js";
 
 const { sin, cos, PI, min, max, random } = Math, q = new URLSearchParams(location.search), $ = s => document.querySelector(s);
 const mix = (a, b, k) => a + (b - a) * k, h = (a = 1) => (random() - .5) * 2 * a, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -70,6 +70,18 @@ function partie() { score[0] = score[1] = but = 0; fini = false; debut = T; tic 
 $("#go").onclick = async () => { $("#depart").classList.add("charge"); for (let i = 0; i < 40 && sfxOutput()?.ctx.state !== "running"; i++) await new Promise(f => setTimeout(f, 50)); await preloadRopeSound(); $("#depart").remove(); partie(); };
 const moi = i => () => { if (debut === null || fini) return; coup(i); prochain = T + 4; }; // on joue soi-même : les coups automatiques attendent 4 s
 $("#tire").onclick = moi(0); $("#cede").onclick = moi(1);
+// L'état du son, toujours visible : le réglage du menu de Capy vaut aussi ici, et un essai muet sans explication ne sert à rien
+const etat = $("#son"), jauge = $("#son i"); let ecoute = null;
+const coupe = () => !sfxEnabled() || sfxVolume() === 0;
+etat.onclick = async () => { if (sfxVolume() === 0) setSfxVolume(1); setSfxEnabled(true); await preloadRopeSound(); };
+setInterval(() => {
+  const o = sfxOutput(), marche = o?.ctx.state === "running";
+  if (marche && ecoute?.ctx !== o.ctx) { const a = o.ctx.createAnalyser(); o.master.connect(a); ecoute = { ctx: o.ctx, a, d: new Uint8Array(a.fftSize) }; }
+  let niveau = 0; if (marche && ecoute) { ecoute.a.getByteTimeDomainData(ecoute.d); for (const v of ecoute.d) niveau = max(niveau, Math.abs(v - 128) / 128); }
+  etat.classList.toggle("alerte", coupe() || (debut !== null && !marche));
+  $("#son span").textContent = coupe() ? "Son coupé dans Capy : touche ici pour l'activer" : marche || debut === null ? "Son" : "Touche ici pour lancer le son";
+  jauge.style.transform = `scaleX(${min(1, niveau * 1.6)})`;
+}, 90);
 function deroule() {
   if (debut === null) { son.mix({}); return; }
   const left = max(0, DUREE - (T - debut)), sec = Math.ceil(left);
