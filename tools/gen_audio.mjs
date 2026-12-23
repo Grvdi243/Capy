@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { COURSES } from "../js/lessons.js";
 import { normalize } from "../js/course.js";
-import { VOICES, collectTexts, spoken, wordKey, phraseKey } from "../js/voice.js";
+import { VOICES, collectTexts, spoken, spokenWord, wordKey, phraseKey } from "../js/voice.js";
 import { cleanVoice } from "./clean_audio.mjs";
 
 const args = process.argv.slice(2);
@@ -34,7 +34,7 @@ function jobsFor(course) {
   const { phrases, words } = collectTexts(COURSES[course], { drafts: true }); // scènes à relire comprises
   return [
     ...phrases.map(p => ({ file: `${phraseKey(p)}.mp3`, label: p, text: spoken(p, course) })),
-    ...words.map(w => ({ file: `${wordKey(w)}.mp3`, label: w, text: spoken(w, course) })),
+    ...words.map(w => ({ file: `${wordKey(w)}.mp3`, label: w, text: spokenWord(w, course) })),
   ];
 }
 
