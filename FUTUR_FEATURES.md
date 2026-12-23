@@ -35,6 +35,12 @@ Des moments « c'est quoi ça ?! ». Conception : `docs/superpowers/specs/2026-1
 - Plus tard : vêtements et accessoires de l'animal, à ajouter au tirage des cadeaux.
 - Plus tard peut-être : revanche en un clic, historique des duels.
 
+## 💣 Duels : d'autres jeux (depuis le 23/12/2026)
+- ✅ **La Bombe** (idée de Glady) : **en ligne depuis le 23/12/2026** (`038_bombe.sql`). Reste : essai sur vos deux iPhones. Conception : `docs/superpowers/specs/2026-12-23-la-bombe-design.md`.
+- Règle pour tous les jeux (« stimulants ») : on agit sur l'autre, on prend des risques, ça monte, rien n'est joué d'avance. Pas un quiz avec une animation autour.
+- Idées suivantes : La Course (écouter un mot, toucher son sens), Pluie de mots, Les Paires.
+- **En différé** : jouer quand l'autre n'est pas là, il a 24 h pour battre le score (pas pour La Bombe, qui se joue chacun son tour).
+
 ## 🎭 Farces et gentillesses (en cours, conçu le 16/12/2026)
 Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le but reste d'apprendre : on agit, on se protège et on répare grâce aux leçons (règles dans CLAUDE.md).
 - ✅ Étape 1 : serveur (`migrations/010_social.sql`, testé sous PGlite).
@@ -122,7 +128,7 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 ## 7. 🎮 Mini-jeux avec son animal
 - De temps en temps, à côté du quiz, pour l'affection.
 - L'apprentissage reste le cœur : les mini-jeux sont un plus.
-- Leur place est prête : la page **Duels** de l'accueil (`src/screens/Games.tsx`), aujourd'hui avec le seul tir à la corde.
+- Leur place est prête : la page **Duels** de l'accueil (`src/screens/Games.tsx`).
 
 ## 8. ⚔️ Défis entre vous deux (en partie couvert par le Duel)
 - S'envoyer des défis et des scores à battre, pour la chamaillerie.

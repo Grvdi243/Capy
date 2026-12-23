@@ -12,7 +12,7 @@ import { HomeScreen, PetScreen, SpyScreen } from './screens/Home'
 import { GamesScreen } from './screens/Games'
 import { ShopScreen } from './screens/Shop'
 import { EndScreen, LessonScreen, QuizScreen } from './screens/Lesson'
-import { DuelScreen } from './screens/Duel'
+import { BombScreen, DuelScreen } from './screens/Duel'
 
 function Screens() {
   const { screen, view, navDir, toastMsg, state } = useApp()
@@ -41,7 +41,9 @@ function Screens() {
         {home && view?.kind === 'pet' && <PetScreen key="pet" />}
         {home && view?.kind === 'invite' && <InviteScreen key="invite" />}
         {home && view?.kind === 'shop' && <ShopScreen key="shop" start={view.tab} />}
-        {home && linked && view?.kind === 'duel' && <DuelScreen key={`duel-${view.duel.id}`} duel={view.duel} />}
+        {home && linked && view?.kind === 'duel' && (view.duel.game === 'bomb'
+          ? <BombScreen key={`duel-${view.duel.id}`} duel={view.duel} />
+          : <DuelScreen key={`duel-${view.duel.id}`} duel={view.duel} />)}
       </AnimatePresence>
       <AnimatePresence>{toastMsg && <Toast key="toast" message={toastMsg} />}</AnimatePresence>
       <Splash ready={screen !== 'loading'} onDone={enter} />

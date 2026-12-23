@@ -1,8 +1,8 @@
-// Page « Jeux » : la liste des jeux à deux. Pour l'instant, le duel ; les suivants viendront ici.
-import { ChevronLeft, Sparkles } from 'lucide-react'
+// Page « Duels » : la liste des jeux à deux (tir à la corde, La Bombe ; les suivants viendront ici).
+import { ChevronLeft } from 'lucide-react'
 import { useApp } from '../app/context'
 import { IconButton, Screen, TopBar } from '../components/ui'
-import { DuelCard } from './Duel'
+import { DuelCards } from './Duel'
 import s from './Games.module.css'
 
 // En-tête commun des pages ouvertes depuis l'accueil (Jeux, caméra, boutique) ; retour à l'accueil par défaut
@@ -19,11 +19,10 @@ export function PageHead({ title, onBack }: { title: string; onBack?: () => void
 export function GamesScreen() {
   const { t, state } = useApp()
   return (
-    <Screen palmes="bas">
+    <Screen palmes="bas" className={s.games}>
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.gamesTitle} />
-      <DuelCard />
-      <p className={s.soon}><Sparkles size={18} strokeWidth={2.5} aria-hidden /> {t.gamesSoon}</p>
+      <DuelCards />
     </Screen>
   )
 }
