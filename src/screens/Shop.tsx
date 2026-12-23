@@ -114,6 +114,8 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
         ))}
       </div>
       {wearing && look && <Cabine look={look} tenue={tenue} slot={vise} />}
+      {/* Seule la liste défile : titre, onglets et cabine restent en vue (key : un autre onglet repart du haut) */}
+      <div key={tab} className={s.liste}>
       {!rows && !wearing && <p className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</p>}
 
       {tab === 'care' && items.length === 0 && <p className={s.lessons}>{t.shopCareEmpty}</p>}
@@ -151,6 +153,7 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
           })}
         </div>
       )}
+      </div>
     </Screen>
   )
 }

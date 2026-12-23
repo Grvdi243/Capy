@@ -64,7 +64,7 @@
 /* Correction après deux essais ratés : fiche en bas, la bonne réponse et pourquoi */
 .correction {
   position: fixed; left: 0; right: 0; bottom: calc(100% - var(--app-h, 100%)); z-index: 30;
-  max-height: 78%; overflow-y: auto; display: grid; gap: 12px;
+  max-height: calc(100% - env(safe-area-inset-top) - 10px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 12px;
   padding: 18px 20px calc(env(safe-area-inset-bottom) + 18px);
   border-top: var(--border); background: var(--card);
   border-radius: var(--radius-l) var(--radius-l) 0 0;
@@ -83,6 +83,8 @@
 .corrList:empty { display: none; }
 .corrRule { display: flex; gap: 10px; padding: 12px 14px; line-height: 1.45; background: var(--sun-soft); border-radius: var(--radius-m); }
 .corrRule b { display: block; font-size: .9rem; }
+/* Correction très longue : « Continuer » reste sous le pouce */
+.correction > :last-child { position: sticky; bottom: 0; }
 .credit { text-align: center; font-size: .75rem; color: var(--ink-soft); }
 
 /* ---------- Fin de leçon ---------- */
@@ -120,20 +122,42 @@
     border: var(--border); border-bottom: 0; border-radius: var(--radius-l) var(--radius-l) 0 0;
   }
 }
+/* Explication trop haute pour l'écran : elle se resserre cran par cran (src/lib/ajuste.ts), le bouton reste visible ; les exercices (.step) aussi.
+   1 : la carte seulement, le texte garde sa taille ; 2 : tout, un peu ; 3 : petits écrans */
+[data-serre] .title { font-size: 1.8rem; }
+[data-serre] .lecture { gap: 18px; }
+[data-serre] .lecture .compact { flex-direction: row; padding-block: 16px; }
+[data-serre] .lecture .compact p { font-size: 1.55rem; }
+[data-serre] .words { padding-block: 14px; }
+[data-serre] .step { gap: 10px; }
+[data-serre] .step .compact { padding-block: 11px; }
+[data-serre='3'] .step { gap: 7px; }
+[data-serre='3'] .step .compact { padding-block: 8px; }
+[data-serre='3'] .step .compact p { font-size: 1.2rem; }
+[data-serre] .restart { margin-block: -10px; }
+:is([data-serre='2'], [data-serre='3']) .lecture { gap: 15px; }
+:is([data-serre='2'], [data-serre='3']) .words { padding-block: 13px; gap: 9px 8px; }
+:is([data-serre='2'], [data-serre='3']) .word { min-width: 48px; padding: 7px 10px; font-size: 1.15rem; }
+:is([data-serre='2'], [data-serre='3']) .wordBox { gap: 4px; }
+:is([data-serre='2'], [data-serre='3']) .explain { font-size: .97rem; line-height: 1.4; }
+[data-serre='3'] .title { font-size: 1.5rem; }
+[data-serre='3'] .lecture { gap: 11px; }
+[data-serre='3'] .lecture .compact { padding-block: 13px; }
+[data-serre='3'] .lecture .compact p { font-size: 1.35rem; }
+[data-serre='3'] .words { padding-block: 10px; gap: 6px; }
+[data-serre='3'] .word { min-width: 40px; padding: 5px 8px; font-size: 1.05rem; }
+[data-serre='3'] .wordBox { gap: 2px; }
+[data-serre='3'] .wordBox small { font-size: .85rem; }
+[data-serre='3'] .explain { gap: 9px; font-size: .92rem; line-height: 1.32; }
 /* Écran bas : titres et cercle du score resserrés */
 @media (max-height: 720px) {
-  .title { font-size: 1.8rem; }
   .step { gap: 16px; }
   .compact { flex-direction: row; padding-block: 16px; }
-  .lecture .compact p { font-size: 1.55rem; }
-  .words { padding-block: 13px; gap: 9px 8px; }
-  .word { min-width: 48px; padding: 7px 10px; font-size: 1.15rem; }
-  .wordBox { gap: 4px; }
   .choices { gap: 9px; }
   .meaning { font-size: 1.15rem; }
-  .lecture { gap: 15px; }
-  .explain { font-size: .97rem; line-height: 1.4; }
-  .restart { margin-block: -10px; }
+  .correction { gap: 9px; padding-top: 14px; }
+  .corrAnswer { padding-block: 10px; }
+  .corrAnswer p { font-size: 1.35rem; }
   .score { margin-block: 46px 44px; }
   .scoreRing { width: 136px; height: 136px; font-size: 2.8rem; }
   .scorePagne { width: 256px; height: 256px; top: -60px; bottom: -60px; }

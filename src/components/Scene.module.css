@@ -1,7 +1,7 @@
 /* Scène : la situation sur le recto bleu, puis la conversation, bulles de part et d'autre */
 .card {
   /* Ne dépasse jamais l'écran (iPhone SE) : c'est la conversation qui défile, pas l'écran */
-  max-height: calc(var(--app-h, 100dvh) - 132px);
+  max-height: calc(var(--app-h, 100dvh) - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 .where { flex: none; padding: 18px 20px; font-weight: 700; font-size: 1.02rem; line-height: 1.35; text-wrap: balance; }
 .lines {
