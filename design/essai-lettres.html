@@ -22,6 +22,9 @@
     figcaption { font: 400 20px/1.1 'Young Serif', serif; color: var(--forest); text-align: center; }
     .tel { position: relative; flex: 1; min-height: 0; overflow: clip; border: 2px solid var(--ink); border-radius: 34px; background: var(--paper-deep); }
     .scene { position: absolute; inset: 0; touch-action: none; }
+    .vue { position: absolute; inset: 0; }
+    .vue.dessus { opacity: 0; transition: opacity .4s; }
+    .vue.dessus.la { opacity: 1; }
     .scene canvas { display: block; width: 100% !important; height: 100% !important; }
     .haut { position: absolute; inset: 0; pointer-events: none; transition: opacity .3s; }
     .tel.occupe .haut { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
@@ -143,19 +146,36 @@
         while (mot.scrollHeight > PAPIER.lignes * PAPIER.ligne + 4 && mot.value) { mot.value = mot.value.slice(0, -1); mets(feuille, brouillon()) } // la feuille est pleine
         g('.oui').disabled = !mot.value.trim()
       }
+      // La lettre part de chez soi : sa propre maison se prépare derrière la feuille pendant qu'on écrit.
+      let depart = null // { vue, prete } : ma maison, par-dessus celle de l'autre
+      const quitte = () => { depart?.vue.ferme(); depart = null }
       t.ecrire = () => {
+        const vue = t.batir('chez', true)
+        depart = { vue, prete: vue.prete.then(() => { vue.boite.classList.add('la'); t.vue.animal.setPaused(true) }) }
+        t.avis('Chez toi', 1e6)
         mot.value = ''; mot.oninput()
         occupe(true); feuille.className = 'feuille ecrit la monte'; g('.pour-ecrire').classList.add('la')
         mot.focus({ preventScroll: true })
       }
-      g('.non').onclick = () => { feuille.className = 'feuille ecrit part'; g('.pour-ecrire').classList.remove('la'); mot.blur(); occupe(false) }
-      t.envoyer = () => {
+      g('.non').onclick = () => { feuille.className = 'feuille ecrit part'; g('.pour-ecrire').classList.remove('la'); mot.blur(); occupe(false); t.avis(''); quitte(); t.vue.animal.setPaused(false) }
+      t.envoyer = async () => {
         const lettre = { ...brouillon(), id: numero++ }, dest = autre
         if (!lettre.texte.trim()) return
         const rect = feuille.getBoundingClientRect() // le clavier va se fermer : la feuille se plie là où elle était
         g('.pour-ecrire').classList.remove('la'); mot.blur()
+        const { vue, prete } = depart
+        await prete
+        calque.regarde(vue.moteur.camera)
         setTimeout(() => g('.voile').classList.remove('la'), 1700)
-        t.ciel.partir({ lettre, rect: () => rect, pret: () => { feuille.className = 'feuille ecrit' }, parti: async () => { occupe(false); t.avis(`Ta lettre est partie chez ${maisons[dest].nom}`); await attendre(600); distribuer(dest, lettre) } })
+        vue.ciel.partir({ lettre, rect: () => rect, pret: () => { feuille.className = 'feuille ecrit' }, loin() {
+          t.avis(`En route vers ${maisons[dest].nom}`, 1e6)
+          setTimeout(() => { quitte(); t.vue.animal.setPaused(!visible(id)) }, 700) // caché par les nuages : on change de maison
+          calque.voyage({ lettre, nuit, proche() {
+            calque.regarde(t.vue.moteur.camera)
+            t.avis(`Chez ${maisons[dest].nom}`, 1e6); occupe(false)
+            distribuer(dest, lettre)
+          } })
+        } })
       }
       g('.oui').onclick = t.envoyer
 
@@ -168,6 +188,7 @@
         t.ciel.ouvrir(a, () => lue.getBoundingClientRect(), () => { lue.className = 'feuille lue la'; g('.pour-lire').classList.add('la') })
         const m = maisons[id]
         m.sol = m.sol.filter(l => l !== ouverte)
+        if (tels[autre].mode === 'espion') tels[autre].ciel?.disparait(ouverte.id) // celui qui espionne voit qu'elle est lue
       }
       g('.ferme').onclick = () => { lue.className = 'feuille lue part'; g('.pour-lire').classList.remove('la'); ouverte = null; occupe(false) }
       // Avant l'animal : un avion sous le doigt passe d'abord
@@ -177,41 +198,55 @@
       }, true)
 
       // ---------- Chez soi, ou Espionner ----------
+      t.batir = (mode, dessus = false) => {
+        const maison = maisons[mode === 'espion' ? autre : id], boite = document.createElement('div')
+        boite.className = dessus ? 'vue dessus' : 'vue'
+        g('.scene').append(boite)
+        const animal = createAnimal(boite, { species: maison.species, look: maison.look, zoom: 1.12, stranger: mode === 'espion', onStroke: () => {}, nightAt: () => nuit })
+        animal.setMood({ hunger: 80, love: 90 }); animal.setPaused(false)
+        const vue = { mode, boite, animal, moteur: window.__scene, ciel: null, fermee: false, ferme() { vue.fermee = true; vue.ciel?.arrete(); animal.dispose(); boite.remove() } } // __scene : celle qu'on vient de créer (développement)
+        vue.prete = (async () => {
+          while (!vue.moteur.animal()) { await attendre(60); if (vue.fermee) return }
+          if (dessus) await attendre(500) // le décor finit de se peindre
+          if (vue.fermee) return
+          vue.ciel = creerCiel({ ...vue.moteur, species: maison.species, calque, son: (n, o) => { if (visible(id)) playSfx(n, o) },
+            onPose: () => { const n = vue.ciel.avions.filter(a => a.etat === 'sol').length; t.avis(mode === 'espion' ? `Ta lettre est arrivée chez ${maison.nom}` : n > 1 ? `${n} lettres par terre : touche un avion` : 'Touche l’avion pour lire sa lettre', 5000) } })
+          if (dessus) calque.regarde(t.vue.moteur.camera)
+          for (const l of maison.sol) if (l.vue || mode === 'espion') vue.ciel.poser(l)
+        })()
+        return vue
+      }
       t.montrer = async mode => {
-        const maison = maisons[mode === 'espion' ? autre : id], jeton = t.jeton = {}
+        t.vue?.ferme(); t.ciel = null; t.avis('')
         t.mode = mode
-        t.ciel?.arrete(); t.ciel = null; t.animal?.dispose()
-        g('.scene').replaceChildren(); t.avis('')
         g('.haut').className = `haut ${mode}`
         haut.render(mode === 'chez'
           ? h('button', { className: 'b espionner', onClick: () => t.montrer('espion') }, `Espionner ${maisons[autre].nom}`)
           : h(Fragment, null,
-            h('div', { className: s.top }, h('p', { className: s.bubble }, `Tu espionnes ${maison.nom}`), h('span', { className: s.rec }, h('span', { className: s.recDot }), ' En direct')),
+            h('div', { className: s.top }, h('p', { className: s.bubble }, `Tu espionnes ${maisons[autre].nom}`), h('span', { className: s.rec }, h('span', { className: s.recDot }), ' En direct')),
             h('span', { className: s.viseur }),
             h(Outils, { nombre: 3 },
               h(Outil, { nom: 'Farces', ton: 'rose', dessin: h(Deguisement), onClick: () => t.avis('Pas dans cet essai') }),
               h(Outil, { rang: 1, nom: 'Offrir', ton: 'soleil', dessin: h(Cadeau), onClick: () => t.avis('Pas dans cet essai') }),
               h(Outil, { rang: 2, nom: 'Lettre', ton: 'bleu', dessin: h(Lettre), onClick: t.ecrire })),
             h('button', { className: 'b retour', onClick: () => t.montrer('chez') }, 'Chez moi')))
-        t.animal = createAnimal(g('.scene'), { species: maison.species, look: maison.look, zoom: 1.12, stranger: mode === 'espion', onStroke: () => {}, nightAt: () => nuit })
-        t.animal.setMood({ hunger: 80, love: 90 })
-        const moteur = t.moteur = window.__scene // celui qu'on vient de créer (développement seulement)
-        t.animal.setPaused(false)
-        while (!moteur.animal()) { await attendre(60); if (t.jeton !== jeton) return }
-        t.ciel = creerCiel({ ...moteur, species: maison.species, calque, son: (n, o) => { if (visible(id)) playSfx(n, o) },
-          onPose: () => { const n = t.ciel.avions.filter(a => a.etat === 'sol').length; t.avis(n > 1 ? `${n} lettres par terre : touche un avion` : 'Touche l’avion pour lire sa lettre', 5000) } })
-        if (mode === 'chez') for (const l of maison.sol) if (l.vue) t.ciel.poser(l)
+        const vue = t.vue = t.batir(mode)
+        await vue.prete
+        if (vue.fermee) return
+        t.ciel = vue.ciel
         livrer(t)
-        if (!visible(id)) t.animal.setPaused(true)
+        if (!visible(id)) t.vue.animal.setPaused(true)
       }
     }
 
-    // Deux comptes : celui qui écrit voit sa lettre partir ; l'autre la reçoit chez lui, et nulle part ailleurs.
+    // La lettre arrive chez l'autre : celui qui l'a écrite la voit se poser, et l'autre aussi, sur son téléphone.
     function distribuer(chezQui, lettre) {
       const t = tels[chezQui]
       maisons[chezQui].sol.push(lettre)
       if (t.mode === 'espion') t.avis(`Une lettre de ${lettre.de} t’attend chez toi`, 6000)
       livrer(t)
+      const de = tels[t.autre]
+      if (de.mode === 'espion' && de.ciel) de.ciel.arriver(lettre)
     }
     // Les lettres pas encore vues tombent dès que leur destinataire est chez lui, devant son écran.
     async function livrer(t) {
@@ -231,7 +266,7 @@
       vu = id
       for (const [k, t] of Object.entries(tels)) {
         t.fig.classList.toggle('cache', !visible(k))
-        if (t.ciel) t.animal.setPaused(!visible(k))
+        if (t.ciel) t.vue.animal.setPaused(!visible(k))
         $(`[data-voir=${k}]`).setAttribute('aria-pressed', k === id)
         livrer(t)
       }

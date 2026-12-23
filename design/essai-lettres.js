@@ -2,6 +2,7 @@
 //   creerCalque(hôte) : la feuille devant nous, sur son propre calque, aussi nette que l'écran ; elle se plie et se déplie.
 //   creerCiel(moteur, calque) : les avions d'une scène (partir, arriver, se poser, être touchés), par-dessus js/animals.js.
 import * as THREE from 'three'
+import { moodOf } from '../js/ambiances.js'
 
 // ---------- Le papier : l'écran et la 3D le dessinent avec les mêmes mesures, le passage de l'un à l'autre ne se voit pas ----------
 export const PAPIER = { w: 300, h: 400, gauche: 40, droite: 16, base: 47, ligne: 30, lignes: 10 }
@@ -136,6 +137,23 @@ function maillage(n) {
 // ---------- Le calque : la feuille devant nous ----------
 const image = (canvas, brut) => { const t = new THREE.CanvasTexture(canvas); if (brut) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter } else { t.colorSpace = THREE.SRGBColorSpace } t.anisotropy = 8; return t }
 
+// ---------- Le voyage : on suit l'avion dans le ciel, de nuage en nuage ----------
+let nuages = null
+function peinsNuage(graine) { // un cumulus peint : des touches rondes et floues, claires en haut, bleutées dessous
+  let n = graine; const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647
+  const w = 640, h = 400, c = document.createElement('canvas'); c.width = w; c.height = h
+  const x = c.getContext('2d')
+  const touche = (px, py, r, coul, a) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${coul},${a})`); g.addColorStop(.62, `rgba(${coul},${a * .82})`); g.addColorStop(1, `rgba(${coul},0)`); x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r) }
+  const bosses = [[.3, .55], [.52, 1], [.74, .62]].map(([a, b]) => [a + .08 * (rnd() - .5), b * (.85 + .3 * rnd())])
+  const contour = u => Math.max(...bosses.map(([a, b]) => b * Math.exp(-(((u - a) / .13) ** 2))), .22 * Math.sin(Math.PI * u))
+  for (let i = 0; i < 150; i++) { const u = .12 + .76 * rnd(), k = contour(u), v = rnd(); touche(u * w, h * (.76 - .5 * k * v), h * (.07 + .1 * k * (1 - .5 * v)), '255,255,255', .9) }
+  x.globalCompositeOperation = 'source-atop'
+  const ombre = x.createLinearGradient(0, h * .2, 0, h * .84); ombre.addColorStop(0, 'rgba(126,166,214,0)'); ombre.addColorStop(1, 'rgba(126,166,214,.62)')
+  x.fillStyle = ombre; x.fillRect(0, 0, w, h)
+  for (let i = 0; i < 46; i++) { const u = .16 + .68 * rnd(), k = contour(u), v = .3 + .7 * rnd(); touche(u * w - 8, h * (.73 - .5 * k * v), h * (.04 + .06 * k), '255,255,255', .5) }
+  return image(c)
+}
+
 export function creerCalque(hote) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scene = new THREE.Scene(), ratio = Math.min(3, Math.max(2, devicePixelRatio))
   renderer.setPixelRatio(ratio); renderer.setClearAlpha(0)
@@ -162,6 +180,38 @@ export function creerCalque(hote) {
   obj.frustumCulled = false
   scene.add(obj)
   let camera = null, actif = false
+  // Le ciel du voyage, préparé au premier envoi
+  let ciel = null
+  function prepareCiel() {
+    nuages ??= [7, 77, 777, 7777].map(peinsNuage)
+    const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .1, 200), avion = new THREE.Group()
+    const fond = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+      uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() } },
+      vertexShader: 'varying float y; void main() { y = uv.y; gl_Position = vec4(position.xy, 1., 1.); }',
+      fragmentShader: 'uniform vec3 a, b, c; varying float y; void main() { gl_FragColor = vec4(y > .5 ? mix(b, a, smoothstep(.5, 1., y)) : mix(c, b, smoothstep(.12, .5, y)), 1.);\n#include <colorspace_fragment>\n}' }))
+    fond.renderOrder = -10; fond.frustumCulled = false
+    const blanc = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true,
+      uniforms: { c: { value: new THREE.Color() }, o: { value: 1 } },
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform vec3 c; uniform float o; void main() { gl_FragColor = vec4(c, o);\n#include <colorspace_fragment>\n}' }))
+    blanc.renderOrder = 99; blanc.frustumCulled = false
+    const forme = new THREE.PlaneGeometry(1.6, 1), liste = Array.from({ length: 52 }, (_, i) => {
+      const m = new THREE.Mesh(forme, new THREE.MeshBasicMaterial({ map: nuages[i % 4], transparent: true, depthWrite: false })), a = (i * .618) % 1, mer = i % 5 < 3
+      // Une mer de nuages dessous, quelques-uns sur les côtés ; le milieu reste libre pour l'avion
+      m.userData = { x: mer ? -17 + 34 * a : (i % 2 ? 1 : -1) * (4.2 + 8 * a), y: mer ? -4.6 - 3.2 * ((i * .37) % 1) : -1.5 + 6 * ((i * .73) % 1), z: -((i * .381) % 1) * 84, t: mer ? 8 + 5 * a : 4 + 3.5 * a }
+      if (i % 3 === 0) m.scale.x = -1
+      s.add(m)
+      return m
+    })
+    const filets = [-1, 1].map(cote => {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute([0, -H / 2, 0, 0, -H / 2 + .02, .014, 0, -H / 2 - 3.4, 0, 0, -H / 2 - 3.4, .014].map((v, i) => i % 3 ? v : cote * W * .33), 3))
+      g.setAttribute('a', new THREE.Float32BufferAttribute([1, 1, 0, 0], 1)); g.setIndex([0, 1, 2, 1, 3, 2])
+      const m = new THREE.Mesh(g, vent()); m.material.uniforms.force.value = .75; m.position.z = W * .13; avion.add(m)
+      return m
+    })
+    s.add(fond, blanc, avion)
+    return { s, cam, avion, fond, blanc, liste, filets }
+  }
   return {
     obj, ratio,
     regarde(c) { camera = c },
@@ -179,6 +229,43 @@ export function creerCalque(hote) {
     },
     rend() { if (actif && camera) renderer.render(scene, camera) },
     cache() { actif = false; renderer.domElement.style.display = 'none' },
+    /** On suit l'avion dans le ciel. proche() : on arrive, l'autre maison peut apparaître dessous ; puis le ciel s'efface. */
+    voyage({ lettre, nuit, proche }) {
+      ciel ??= prepareCiel()
+      this.montre(lettre, false)
+      feuille.plie(PLIE, PLIE); matiere.uniforms.ombre.value.set(0, 0, 0, 0)
+      const { s, cam, avion, fond, blanc, liste } = ciel, mood = moodOf('chat', nuit), toile = renderer.domElement, DUREE = 2.9
+      ;['a', 'b', 'c'].forEach((k, i) => fond.material.uniforms[k].value.set(mood.sky[i]))
+      blanc.material.uniforms.c.value.set(nuit ? '#6f7fb4' : '#f4fafd')
+      avion.add(obj); obj.position.set(0, 0, 0); obj.quaternion.identity()
+      cam.aspect = hote.clientWidth / hote.clientHeight; cam.updateProjectionMatrix()
+      toile.style.opacity = 0
+      const t0 = performance.now(), a = new THREE.Vector3(), b = new THREE.Vector3(), rouli = new THREE.Quaternion()
+      const ou = (t, v) => { // il entre par en bas, plane devant nous, puis file vers l'autre maison
+        const e = lisse(t / .95), f = lisse((t - 1.95) / .95)
+        return v.set(-1.3 * (1 - e) + .34 * Math.sin(t * 2.3) * e + .4 * f, -1.7 + 1.45 * e + .1 * Math.sin(t * 3.1) + .5 * f, -1.8 - 1.5 * e - 24 * f * f)
+      }
+      let arrive = false
+      const image = ms => {
+        const t = (ms - t0) / 1000
+        ou(t, a); ou(t + .02, b)
+        avion.position.copy(a)
+        const vx = (b.x - a.x) / .02, vy = (b.y - a.y) / .02
+        avion.quaternion.copy(repere(v.set(vx * .13, vy * .1 + .8, -1), HAUT)).premultiply(rouli.setFromAxisAngle(axe.set(0, 0, 1), -vx * .42))
+        for (const m of liste) {
+          const u = m.userData, z = ((u.z + t * 30 + 84) % 84) - 80, loin = lisse((z + 80) / 22), pres = lisse((3 - z) / 5)
+          m.position.set(u.x, u.y, z); m.scale.set(Math.sign(m.scale.x) * u.t, u.t, 1)
+          m.material.opacity = .96 * loin * pres; m.material.color.set(nuit ? '#8492cc' : '#ffffff')
+        }
+        blanc.material.uniforms.o.value = Math.max(1 - lisse(t / .55), lisse((t - DUREE + .5) / .42))
+        toile.style.opacity = Math.min(1, t / .3, 1 - (t - DUREE - .05) / .55)
+        renderer.render(s, cam)
+        if (t > DUREE && !arrive) { arrive = true; proche() }
+        if (t < DUREE + .6) requestAnimationFrame(image)
+        else { scene.add(obj); toile.style.opacity = 1; this.cache() }
+      }
+      requestAnimationFrame(image)
+    },
   }
 }
 
@@ -257,7 +344,7 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
   // ---------- Un avion ----------
   let n = 0
   function nouvel(lettre, etat) {
-    const map = image(dessine(lettre, 1.6)), mat = (m, side) => new THREE.MeshLambertMaterial({ map: m, side, shadowSide: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: m, emissiveIntensity: .16 })
+    const map = image(dessine(lettre, 1.6)), mat = (m, side) => new THREE.MeshLambertMaterial({ map: m, side, shadowSide: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: m, emissiveIntensity: .34 })
     const obj = new THREE.Group(), face = new THREE.Mesh(forme.geo, mat(map, THREE.FrontSide)), dos = new THREE.Mesh(forme.geo, mat(dosLoin, THREE.BackSide))
     face.castShadow = true; face.frustumCulled = dos.frustumCulled = false
     obj.add(face, dos); scene.add(obj)
@@ -349,6 +436,7 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
         if (a.atterrit) q.slerp(a.repos, lisse((s - .93) / .07))
         o.quaternion.copy(q)
         a.vent.suis(o, .5 * borne(k * 8) * borne((1 - k) * 5))
+        if (k > .74 && a.loin) { const loin = a.loin; a.loin = null; loin() }
         if (k === 1) { const fin = a.fin; a.fin = null; fin?.() }
       } else if (a.etat === 'sol') {
         const saut = t - a.t0
@@ -370,6 +458,9 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
         o.position.lerpVectors(d0, pf, e); o.position.y += .55 * Math.sin(Math.PI * e)
         o.quaternion.slerpQuaternions(qa, qf, e).multiply(tour.setFromAxisAngle(HAUT, a.sens * 2 * Math.PI * (1 - e)))
         if (k === 1) { const fin = a.fin; a.fin = null; fin?.() }
+      } else if (a.etat === 'fond') { // lue : elle s'efface chez celui qui espionne
+        o.scale.setScalar(1 - lisse(k)); o.position.y += dt * .5; bouge = true
+        if (k === 1) retire(a)
       }
     }
     if (bouge) renderer.shadowMap.needsUpdate = true
@@ -378,8 +469,8 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
 
   return {
     avions, salle: () => salle,
-    /** La lettre écrite se plie devant nous, puis on la lance : elle s'en va par la fenêtre ou dans le ciel, et ne revient pas. */
-    partir({ lettre, rect, pret, parti }) {
+    /** La lettre écrite se plie devant nous, puis on la lance : elle s'en va par la fenêtre ou dans le ciel (loin() : on ne la voit presque plus). */
+    partir({ lettre, rect, pret, loin, parti }) {
       calque.montre(lettre, false)
       son?.('envelope', { delay: .05 })
       geste = { sens: 1, rect, sons: [], fin() {
@@ -387,7 +478,7 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
         const x = camera.position.x, s = fenetreEnVue()
         a.obj.position.copy(d); a.obj.quaternion.copy(calque.obj.quaternion)
         son?.('throw')
-        voler(a, [d, d.clone().addScaledVector(nez, 1.1), P(x - s * .85, 2.4, .7), ...sortie(s)], calme ? .4 : 3.4, () => { retire(a); parti?.() }, { depuis: a.obj.quaternion.clone(), fenetre: species === 'chat' ? s : 0 })
+        voler(a, [d, d.clone().addScaledVector(nez, 1.1), P(x - s * .85, 2.4, .7), ...sortie(s)], calme ? .4 : 3.4, () => { retire(a); parti?.() }, { depuis: a.obj.quaternion.clone(), fenetre: species === 'chat' ? s : 0, loin })
         requestAnimationFrame(() => calque.cache())
       } }
       // le papier de l'écran ne s'efface qu'une fois la feuille dessinée
@@ -416,7 +507,8 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
         requestAnimationFrame(() => retire(a))
       } })
     },
+    disparait(id) { const a = avions.find(o => o.lettre.id === id); if (a) { a.vent?.libere(); a.vent = null; Object.assign(a, { etat: 'fond', t0: null, duree: .6, but: null }) } },
     ecran: a => ecran(a.obj.position),
-    arrete() { cancelAnimationFrame(boucle); calque.cache(); if (salle) salle.userData.tick = tick0; for (const a of [...avions]) retire(a); forme.geo.dispose(); dosLoin.dispose() },
+    arrete() { cancelAnimationFrame(boucle); if (salle) salle.userData.tick = tick0; for (const a of [...avions]) retire(a); forme.geo.dispose(); dosLoin.dispose() },
   }
 }
