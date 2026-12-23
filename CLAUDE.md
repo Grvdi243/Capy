@@ -198,6 +198,7 @@ Capy vise l’apprentissage de multiples langues. Le lingala et l’espagnol ser
 - Test E2E Playwright à 2 utilisateurs : il crée de vrais comptes de test dans Supabase (à supprimer ensuite dans Authentication → Users).
 
 ## Roadmap
+**Vers les stores** : `WAY_TO_STORE.md` (checklist Play Store / App Store, par étapes ; cocher au fur et à mesure, y ajouter tout nouveau point qui touche aux stores).
 Voir **`FUTUR_FEATURES.md`** : c'est la liste priorisée des prochaines fonctionnalités (boutique, accessoires, voix, malade, mort, évolution, mini-jeux, défis, espèces, mots dans l'app). Tiens-la à jour à chaque fonctionnalité livrée ou ajoutée.
 
 ## En ligne

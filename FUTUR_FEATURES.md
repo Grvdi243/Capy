@@ -5,6 +5,7 @@ Les idées pour la suite, par ordre de priorité proposé. On avance une étape 
 ---
 
 ## 🌍 Vers une vraie app publique (direction décidée le 18/12/2026)
+Le détail, étape par étape : `WAY_TO_STORE.md`.
 Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ordre :
 1. ✅ **Mode solo** (livré le 18/12/2026, migration 020) : on s'inscrit et on choisit son propre animal, tout marche seul ; on se lie quand on veut (tuile « Inviter quelqu'un ») et on peut se délier (menu).
 2. **Groupes jusqu'à 4** : couple, amis, famille (aujourd'hui un lien = 2 personnes).
