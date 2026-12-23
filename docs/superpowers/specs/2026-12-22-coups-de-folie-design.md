@@ -38,3 +38,16 @@ Construites, puis retirées à la demande de Glady (22/12/2026) : l'humour reste
 
 ## Choix de Claude
 Le moment : 9 à 30 s après l'ouverture de la scène, 3 fois sur 4 ; ensuite 4 à 8 min. Espionner, où l'on reste moins : 6 à 16 s, 4 fois sur 5 ; ensuite 90 à 180 s. Aucune notification, aucune statistique.
+
+## Étape 4 : les visiteurs (23/12/2026)
+Demande de Glady : « d'autres événements un peu WTF, la carotte ne suffit pas ». Constat : la carotte est le seul coup de folie où quelque chose d'extérieur débarque. Six de plus, même ton, mêmes règles, même rythme (environ un par visite), mais tirés plus souvent que les anciens.
+- `ovni` (scénario de Glady) : la soucoupe arrive, aspire l'animal et **repart avec lui**. Pièce vide **5 secondes**. Elle revient le déposer : à l'envers, sur la tête. Elle hésite, rallume son rayon, le remet à l'endroit et s'en va. Un canard de bain est aux commandes. Un toucher pendant qu'il n'est pas là ne fait rien (l'arrêter net le ferait surgir du néant).
+- `pince` : une pince de fête foraine le vise par à-coups, le soulève… et le lâche.
+- `gravite` : lui, ses jouets et ses meubles flottent, puis tout retombe.
+- `ascenseur` : il sort du sol, « ding », les portes s'ouvrent sur la carotte et sa mallette. Elle nous regarde, le regarde, nous regarde. Ce n'est pas son étage.
+- `cortege` : sept canards de bain en file, solennels. Le dernier s'arrête, nous dévisage, court rattraper les autres.
+- `disco` : la lumière baisse, la boule descend, il danse 5 secondes, impassible ; la lumière revient. Aucun flash : la lumière bouge lentement (yeux sensibles).
+
+Chez soi : les six. Espionner : `ovni` (bulle « Biscuit est sorti »), `ascenseur`, `cortege`. Interrompu, le visiteur file en une demi-seconde (le cortège, lui, termine son chemin, comme la carotte). Mouvements réduits : aucun des six.
+
+Approches : la même que l'étape 1 (retenue) ; des vidéos toutes faites perdraient sa pièce et ses habits ; des modèles Blender seraient plus lourds à charger pour des objets vus dix secondes, donc formes construites en code, comme la carotte.
