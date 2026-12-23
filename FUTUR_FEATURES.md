@@ -26,14 +26,14 @@ Des moments « c'est quoi ça ?! ». Conception : `docs/superpowers/specs/2026-1
 - 💡 Plus tard : autocollants et porte-clés des invités.
 - Phrases absurdes dans les leçons : essayées, puis retirées à la demande de Glady (22/12/2026). Les leçons restent sérieuses.
 
-## 🦋 Des animaux libres (conçu et construit le 23/12/2026, pas encore en ligne)
+## 🦋 Des animaux libres (en ligne depuis le 23/12/2026)
 
 Demande de Glady : l'animal a sa propre vie, notre présence est un plus. Conception : `docs/superpowers/specs/2026-12-23-animaux-libres-design.md`. Branche `animaux-libres`.
 
 - ✅ Il chasse ce qui vole (papillon, plume du salon), court pour le plaisir, flâne.
 - ✅ Il vient dire bonjour à l'ouverture et propose un jouet à lancer ; sans réponse, il joue seul.
 - ✅ Caresse, jouet lancé, repas : 3 minutes d'entrain.
-- À faire : l'essai de Glady sur son iPhone, puis la mise en ligne (rien à faire côté base).
+- À faire : l'essai de Glady sur son iPhone ; régler la fréquence des envies selon son avis.
 - Idées pour la suite : chasser les lucioles la nuit dans la prairie, creuser, patauger au bord de l'eau (demandent de nouveaux mouvements de pattes), jouer à deux quand on espionne.
 
 ## ✅ ⚔️ Duels : Tir à la corde
