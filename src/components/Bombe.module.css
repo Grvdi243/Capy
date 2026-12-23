@@ -1,0 +1,8 @@
+.feu { transform-origin: 85.5px 20px; animation: crepite .7s steps(1) infinite; }
+@keyframes crepite {
+  0% { transform: scale(1) rotate(0); }
+  25% { transform: scale(.78) rotate(24deg); }
+  50% { transform: scale(1.12) rotate(-12deg); }
+  75% { transform: scale(.88) rotate(38deg); }
+}
+@media (prefers-reduced-motion: reduce) { .feu { animation: none; } }

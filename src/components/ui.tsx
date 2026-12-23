@@ -1,15 +1,12 @@
 // Composants de base, partagés par tous les écrans
-import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, useId, useState } from 'react'
 import { CapyLogo } from './Logo'
 import { LeaveSheet } from './LeaveSheet'
-import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'motion/react'
-import { Bell, BellOff, Eye, EyeOff, LogOut, Menu, MessageCircleHeart, MessageCircleOff, Store, UserMinus, Volume2, VolumeX, X } from 'lucide-react'
-import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
-import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
-import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
+import { SideMenu } from './SideMenu'
+import { motion } from 'motion/react'
+import { Eye, EyeOff, Menu, Store } from 'lucide-react'
+import { playSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
-import { getTheme, setTheme, THEMES } from '../lib/theme'
 import s from './ui.module.css'
 
 export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
@@ -93,168 +90,7 @@ export function TopBar({ coins, title }: { coins?: number; title?: string }) {
   )
 }
 
-// Menu latéral : glisse depuis la gauche, par-dessus l'écran (portail : hors des transformations de l'écran)
-function SideMenu({ open, onClose, onLeave }: { open: boolean; onClose: () => void; onLeave: () => void }) {
-  const { t, state, logout } = useApp()
-  const closeBtn = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (!open) return
-    closeBtn.current?.focus()
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
-
-  return createPortal(
-    <AnimatePresence>
-      {open && (
-        <motion.div key="menu" className={s.menuLayer} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className={s.backdrop} onClick={onClose} />
-          <motion.nav
-            className={s.drawer} role="dialog" aria-modal="true" aria-label={t.menu}
-            initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-          >
-            <div className={s.drawerHead}>
-              <Brand />
-              <IconButton ref={closeBtn} label={t.close} onClick={onClose}><X size={22} strokeWidth={2.75} /></IconButton>
-            </div>
-            {state?.me && <p className={s.drawerHello}>{t.hello(state.me.name)}</p>}
-            <div className={s.drawerRow}>
-              <span>{t.language}</span>
-              <LangSwitch />
-            </div>
-            <ThemeRow />
-            <MusicRow />
-            <SfxRow />
-            <NotifyRow />
-            <div className={s.spacer} />
-            {state?.partner && (
-              <button className={s.drawerItem} onClick={() => { onClose(); onLeave() }}>
-                <UserMinus size={20} strokeWidth={2.5} aria-hidden /> {t.leave(state.partner.name)}
-              </button>
-            )}
-            <button className={s.drawerItem} onClick={() => { onClose(); logout() }}>
-              <LogOut size={20} strokeWidth={2.5} aria-hidden /> {t.logout}
-            </button>
-          </motion.nav>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
-  )
-}
-
-// Thème de couleur : une pastille par thème (papier + encre principale, data-swatch
-// dans global.css) ; celle choisie est enfoncée, comme un autocollant pressé.
-function ThemeRow() {
-  const { t } = useApp()
-  const [theme, setCurrent] = useState(getTheme)
-  return (
-    <div className={cx(s.drawerRow, s.volumeRow)}>
-      <div className={s.volumeHead}>
-        <span>{t.theme}</span>
-        <span className={s.themeName}>{t.themeNames[theme]}</span>
-      </div>
-      <div className={s.swatches} role="group" aria-label={t.theme}>
-        {THEMES.map(id => (
-          <button
-            key={id} type="button" data-swatch={id} aria-label={t.themeNames[id]} aria-pressed={theme === id}
-            className={s.swatch}
-            onClick={() => { if (id === theme) return; playSfx('tap'); setTheme(id); setCurrent(id) }}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// Un réglage de son : bouton couper / remettre, et curseur de volume (tous deux mémorisés).
-// Le curseur reste utilisable son coupé, mais grisé ; le bouton dit l'état (barré = coupé).
-function VolumeRow({ label, on, volume, onToggle, onVolume, offLabel, onLabel, icon, iconOff }: {
-  label: string; on: boolean; volume: number; onToggle: () => void; onVolume: (v: number) => void
-  offLabel: string; onLabel: string; icon: ReactNode; iconOff: ReactNode
-}) {
-  const { t } = useApp()
-  return (
-    <div className={cx(s.drawerRow, s.volumeRow)}>
-      <div className={s.volumeHead}>
-        <span>{label}</span>
-        <IconButton label={on ? offLabel : onLabel} aria-pressed={!on} className={cx(!on && s.musicOff)} onClick={onToggle}>
-          {on ? icon : iconOff}
-        </IconButton>
-      </div>
-      <input
-        type="range" min={0} max={100} step={5} value={Math.round(volume * 100)}
-        className={cx(s.slider, !on && s.sliderOff)} aria-label={`${label} : ${t.volume}`}
-        style={{ '--fill': `${Math.round(volume * 100)}%` } as CSSProperties}
-        onChange={e => onVolume(Number(e.target.value) / 100)}
-      />
-    </div>
-  )
-}
-
-// Musique d'ambiance (js/music.js) : haut-parleur = elle joue, barré = coupée
-function MusicRow() {
-  const { t } = useApp()
-  const [on, setOn] = useState(musicEnabled)
-  const [vol, setVol] = useState(musicVolume)
-  return (
-    <VolumeRow
-      label={t.music} on={on} volume={vol} offLabel={t.musicOff} onLabel={t.musicOn}
-      icon={<Volume2 size={22} strokeWidth={2.5} />} iconOff={<VolumeX size={22} strokeWidth={2.5} />}
-      onToggle={() => { setMusicEnabled(!on); setOn(!on) }}
-      onVolume={v => { setMusicVolume(v); setVol(v) }}
-    />
-  )
-}
-
-// Bruitages (js/sfx.js) : cloche = actifs, barrée = coupés (indépendant de la musique).
-// En bougeant le curseur, un petit carillon fait entendre le nouveau niveau.
-function SfxRow() {
-  const { t } = useApp()
-  const [on, setOn] = useState(sfxEnabled)
-  const [vol, setVol] = useState(sfxVolume)
-  return (
-    <VolumeRow
-      label={t.sfx} on={on} volume={vol} offLabel={t.sfxOff} onLabel={t.sfxOn}
-      icon={<Bell size={22} strokeWidth={2.5} />} iconOff={<BellOff size={22} strokeWidth={2.5} />}
-      onToggle={() => { setSfxEnabled(!on); setOn(!on); if (!on) playSfx('good') }}
-      onVolume={v => { setSfxVolume(v); setVol(v); playSfx('tile', { every: 0.15 }) }}
-    />
-  )
-}
-
-// Notifications (src/lib/push.ts) : interrupteur de cet appareil. Sur iPhone dans Safari, l'explication
-// pour ajouter Capy à l'écran d'accueil (seul moyen d'avoir les notifications sur iOS).
-function NotifyRow() {
-  const { t, lang, fail } = useApp()
-  const [on, setOn] = useState(pushEnabled)
-  const [busy, setBusy] = useState(false)
-  const [denied, setDenied] = useState(pushDenied)
-  const hint = needsInstall() ? t.notifyInstall : !pushSupported() ? t.notifyUnsupported : denied ? t.notifyDenied : null
-  const toggle = () => {
-    if (busy) return
-    setBusy(true)
-    const done = on ? disablePush().then(() => false) : enablePush(lang) // permission demandée tout de suite (geste)
-    done.then(v => { setOn(v); setDenied(pushDenied()) }, fail).finally(() => setBusy(false))
-  }
-  return (
-    <div className={cx(s.drawerRow, s.volumeRow)}>
-      <div className={s.volumeHead}>
-        <span>{t.notify}</span>
-        {!hint && (
-          <IconButton label={on ? t.notifyOff : t.notifyOn} aria-pressed={on} className={cx(!on && s.musicOff)} onClick={toggle} disabled={busy}>
-            {on ? <MessageCircleHeart size={22} strokeWidth={2.5} /> : <MessageCircleOff size={22} strokeWidth={2.5} />}
-          </IconButton>
-        )}
-      </div>
-      {hint && <p className={s.drawerHint}>{hint}</p>}
-    </div>
-  )
-}
-
-type BtnProps =ButtonHTMLAttributes<HTMLButtonElement> & {
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'danger'
   loading?: boolean
   selected?: boolean

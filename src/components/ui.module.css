@@ -136,64 +136,6 @@
   font-weight: 700;
 }
 
-/* ---------- Menu latéral ---------- */
-.menuLayer { position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); z-index: 60; }
-.backdrop { position: absolute; inset: 0; background: #1c2a2266; }
-.drawer {
-  position: absolute; top: 0; bottom: 0; left: 0; width: min(82vw, 320px);
-  display: flex; flex-direction: column; gap: 20px;
-  padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px);
-  background: var(--paper); border-right: var(--border); box-shadow: var(--shadow-lg);
-  overflow-y: auto; overscroll-behavior: contain; /* fenêtre basse (ordinateur, téléphone couché) : le menu défile */
-}
-.drawer > * { flex-shrink: 0; }
-.drawerHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
-.drawerHello { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; color: var(--forest); }
-.drawerRow {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 14px; border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);
-  font-weight: 800;
-}
-.musicOff { background: var(--tomato-soft); color: var(--tomato); }
-/* Notifications : explication (iPhone dans Safari, bloquées) */
-.drawerHint { margin: 0; font-weight: 600; font-size: .85rem; line-height: 1.35; color: var(--ink-soft); }
-/* Réglage de son : titre + bouton, puis curseur de volume (piste encrée, remplie en vert forêt) */
-.volumeRow { flex-direction: column; align-items: stretch; gap: 10px; }
-.volumeHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.slider {
-  appearance: none; -webkit-appearance: none; width: 100%; height: 14px; margin: 4px 0;
-  border: var(--border); border-radius: 999px; cursor: pointer; touch-action: pan-x;
-  background: linear-gradient(to right, var(--forest) var(--fill), var(--paper-deep) var(--fill));
-}
-.slider::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%;
-  border: var(--border); background: var(--sun); box-shadow: 2px 2px 0 var(--ink);
-}
-.slider::-moz-range-thumb {
-  width: 24px; height: 24px; border-radius: 50%;
-  border: var(--border); background: var(--sun); box-shadow: 2px 2px 0 var(--ink);
-}
-.slider:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
-.sliderOff { opacity: .45; }
-/* Thème : pastilles « papier | encre » du thème qu'elles représentent (variables via data-swatch) */
-.themeName { font-weight: 700; color: var(--ink-soft); }
-.swatches { display: flex; gap: 16px; }
-.swatch {
-  width: 42px; height: 42px; padding: 0; border-radius: 50%;
-  border: 2px solid currentColor; box-shadow: var(--shadow);
-  background: linear-gradient(135deg, var(--paper) 0 50%, var(--forest) 50% 100%);
-  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
-}
-.swatch:active, .swatch[aria-pressed='true'] { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
-.swatch[aria-pressed='true'] { outline: 3px solid var(--sun); outline-offset: 2px; }
-.drawerItem {
-  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px;
-  border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);
-  font-weight: 800; color: var(--tomato);
-  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
-}
-.drawerItem:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
-
 /* ============================================================
    Tailles d'écran (en plus du téléphone en portrait, le format de base) :
    - iPad / ordinateur : la colonne s'élargit (plus une colonne de téléphone perdue au milieu) ;
@@ -205,7 +147,6 @@
   .toast { max-width: 520px; }
 }
 @media (max-height: 720px) {
-  .drawer { gap: 14px; }
   .screen { gap: 12px; padding-top: calc(env(safe-area-inset-top) + 10px); padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
 }
 /* Téléphone à l'horizontale : la colonne prend toute la largeur, encoche comprise */

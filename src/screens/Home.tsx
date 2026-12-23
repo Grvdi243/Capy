@@ -1,9 +1,9 @@
 // Accueil : mon animal (à caresser, agrandissable) avec son statut et ses jauges dans le cadre,
-// la leçon en cours, puis deux tuiles : les jeux, et la caméra sur l'animal de l'autre.
+// la leçon en cours (le dessus d'un paquet de cartes), puis deux tuiles : les duels, et la caméra sur l'animal de l'autre.
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ArrowRight, Bandage, Camera, Check, CircleStop, Gamepad2, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Package, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
+import { Archive, ArrowRight, Bandage, BookOpen, Check, CircleStop, Hand, Heart, Hourglass, Maximize2, Megaphone, Minimize2, Package, Pencil, RotateCw, Shuffle, Sofa, Store, Timer, UserPlus, Utensils } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { animalOf, growthOf, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
@@ -14,8 +14,12 @@ import { illnessView } from '../../js/behavior.js'
 import { playSfx } from '../../js/sfx.js'
 import { decorLayout, mesAffaires, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
+import { fr } from '../lib/typo'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
+import { Bombe } from '../components/Bombe'
+import { Carte, ETAPE, Suite } from '../components/Carte'
+import { portrait } from '../components/Welcome'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { Neige } from '../components/Neige'
@@ -27,6 +31,7 @@ import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
 import { LetterCard } from '../components/Letters'
 import { PageHead } from './Games'
+import { COULEURS, lookDe } from '../../js/compagnons.js'
 import { AMBIANCES_SALON } from '../../js/matieres.js'
 import s from './Home.module.css'
 
@@ -418,7 +423,7 @@ export function HomeScreen() {
   const course = COURSES[me.learning]
   const lesson = currentLesson(course, passed)
   const vis = visibleLessons(course)
-  const upToDate = isUpToDate(course, passed) // tout réussi : le ticket propose de réviser
+  const upToDate = isUpToDate(course, passed) // tout réussi : la carte propose de réviser
   const place = lesson ? lessonPlace(course, lesson) : null
   const started = lesson ? loadRun(me.learning, lesson.id, course) !== null : false // quittée en cours : elle reprend
   const canReview = vis.some((l: { id: string }) => passed.has(l.id)) // révision mélangée : au moins une leçon réussie
@@ -433,63 +438,72 @@ export function HomeScreen() {
 
       {st.social && <LetterCard />}
 
-      <div className={s.sectionRow}>
-        <h2 className={s.section}>{t.feedTitle}</h2>
-        {canReview && (
-          <button className={s.reviewBtn} onClick={() => setPickReview(true)}>
+      {/* La leçon en cours : le dessus du paquet de cartes (Carte.tsx), le même que pendant la leçon */}
+      <motion.div {...ETAPE}>
+        <Carte icone={BookOpen} titre={t.lessonLabel} coin={canReview && (
+          <button className={s.reviewTab} onClick={() => { playSfx('tap'); setPickReview(true) }}>
             <Shuffle size={16} strokeWidth={2.75} aria-hidden /> {t.review}
           </button>
-        )}
-      </div>
-      <ReviewSheet open={pickReview} onClose={() => setPickReview(false)} />
-      <button className={s.ticket} disabled={!lesson} onClick={() => (upToDate ? setPickReview(true) : setView({ kind: 'lesson' }))}>
-        <span className={s.stub}>
-          <Flag of={me.learning} size={30} />
-          {upToDate ? <Check size={26} strokeWidth={3} aria-hidden /> : place && <span className={s.stubNum}>{place.index}</span>}
-        </span>
-        <span className={s.ticketBody}>
-          <span className={s.ticketKicker}>{upToDate ? t.upToDateSub : place ? t.lessonOf(place.chapter, place.index, place.total) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
-          <span className={s.ticketTitle}>{upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons}</span>
-        </span>
-        {lesson && <span className={s.ticketGo}>{upToDate ? <Shuffle size={20} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={22} strokeWidth={2.75} aria-hidden />}</span>}
-      </button>
-
-      <div className={s.tiles}>
-        {!st.partner ? (
-          <button className={cx(s.tile, s.wideTile, s.inviteTile)} onClick={() => setView({ kind: 'invite' })}>
-            <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
-            <span className={s.tileIcon}><UserPlus size={26} strokeWidth={2.5} aria-hidden /></span>
-            <span className={s.tileTitle}>{t.inviteTitle}</span>
-            <span className={s.tileSub}>{t.inviteSub}</span>
+        )}>
+          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); if (upToDate) setPickReview(true); else setView({ kind: 'lesson' }) }}>
+            <span className={s.lessonText}>
+              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {upToDate ? t.upToDateSub : place ? t.lessonOf(place.chapter, place.index, place.total) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
+              <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
+              {/* Le chapitre, leçon par leçon : faites, en cours, à venir */}
+              {place && (
+                <span className={s.steps} aria-hidden>
+                  {Array.from({ length: place.total }, (_, i) => <i key={i} className={cx((upToDate || i < place.index - 1) && s.stepDone, !upToDate && i === place.index - 1 && s.stepNow)} />)}
+                </span>
+              )}
+            </span>
+            {lesson && <span className={s.go}>{upToDate ? <Shuffle size={24} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={26} strokeWidth={2.75} aria-hidden />}</span>}
           </button>
+        </Carte>
+      </motion.div>
+      <ReviewSheet open={pickReview} onClose={() => setPickReview(false)} />
+
+      <motion.div className={s.tiles} {...ETAPE}>
+        {!st.partner ? (
+          <Suite rang={2} className={s.wideTile}>
+            <button className={cx(s.tile, s.sunTile)} onClick={() => { playSfx('tap'); setView({ kind: 'invite' }) }}>
+              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
+              <span className={s.tileTitle}>{t.inviteTitle}</span>
+              <span className={s.tileSub}>{t.inviteSub}</span>
+              <span className={s.lens}><UserPlus size={30} strokeWidth={2.25} aria-hidden /></span>
+            </button>
+          </Suite>
         ) : !op ? (
-          <div className={cx(s.tile, s.wideTile, s.spyTile)}>
-            <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
-            <span className={s.tileIcon}><Hourglass size={26} strokeWidth={2.5} aria-hidden /></span>
-            <span className={s.tileSub}>{t.partnerChoosing(partner)}</span>
-          </div>
+          <Suite rang={2} className={s.wideTile}>
+            <div className={cx(s.tile, s.spyTile)}>
+              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
+              <span className={s.tileSub}>{t.partnerChoosing(partner)}</span>
+              <span className={s.lens}><Hourglass size={28} strokeWidth={2.25} aria-hidden /></span>
+            </div>
+          </Suite>
         ) : (
           <>
-            <button className={cx(s.tile, s.gamesTile, invited && s.invited)} onClick={() => setView({ kind: 'games' })}>
-              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
-              <span className={s.tileIcon}><Gamepad2 size={26} strokeWidth={2.5} aria-hidden /></span>
-              <span className={s.tileTitle}>{t.gamesTitle}</span>
-              <span className={s.tileSub}>
-                {invited ? t.gamesInvite(partner) : t.gamesSub}
-              </span>
-              {partnerOnline && !invited && <span className={s.onlineDot} aria-hidden />}
-            </button>
-            <button className={cx(s.tile, s.spyTile)} onClick={() => setView({ kind: 'spy' })}>
-              <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
-              <span className={s.tileIcon}><Camera size={26} strokeWidth={2.5} aria-hidden /></span>
-              <span className={s.tileTitle}>{t.spy}</span>
-              <span className={s.tileSub}>{t.spyWho(animalOf(op), partner, op.name)}</span>
-              {(needsCare(op) || st.partner_event) && <span className={s.alert} aria-hidden />}
-            </button>
+            <Suite rang={2}>
+              <button className={cx(s.tile, invited ? s.invited : s.sunTile)} onClick={() => { playSfx('tap'); setView({ kind: 'games' }) }}>
+                <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
+                <span className={s.tileTitle}>{t.gamesTitle}</span>
+                <span className={s.tileSub}>{invited ? t.gamesInvite(partner) : t.gamesSub}</span>
+                <Bombe className={s.bomb} />
+                {partnerOnline && !invited && <span className={s.onlineDot} aria-hidden />}
+              </button>
+            </Suite>
+            <Suite rang={3}>
+              <button className={cx(s.tile, s.spyTile)} onClick={() => { playSfx('tap'); setView({ kind: 'spy' }) }}>
+                <Pagne clair="var(--voile-clair)" sombre="var(--voile-sombre)" className={s.tilePagne} />
+                <span className={s.tileTitle}>{t.spy}</span>
+                <span className={s.tileSub}>{t.spyWho(animalOf(op), partner, op.name)}</span>
+                {/* Son animal dans l'objectif : il se baisse et revient, comme s'il nous avait vus */}
+                <span className={s.lens} style={{ background: COULEURS[animalOf(op)].fond }}><img src={portrait(lookDe(op.species, op.look))} alt="" draggable={false} /></span>
+                {(needsCare(op) || st.partner_event) && <span className={s.alert} aria-hidden />}
+              </button>
+            </Suite>
           </>
         )}
-      </div>
-
+      </motion.div>
     </Screen>
   )
 }

@@ -128,79 +128,75 @@
 @keyframes lowPulse { 50% { opacity: .7; } } /* reste lisible au plus pâle */
 @keyframes blink { 50% { opacity: .4; } }
 
-/* ---------- Titres de section ---------- */
-.section { font-family: var(--font-display); font-size: 1.2rem; margin: 6px 0 -6px 2px; }
-.section em { font-style: normal; color: var(--tomato); }
-
-/* ---------- Ticket de leçon ---------- */
-.ticket {
-  position: relative; display: flex; align-items: stretch; width: 100%; padding: 0; text-align: left;
-  border: var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow-lg);
-  background: var(--sun); color: var(--on-sun); overflow: hidden;
+/* ---------- La leçon : le dessus du paquet ---------- */
+.lesson {
+  position: relative; display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 18px 18px 22px;
+  border: 0; border-radius: 22px; background: var(--forest); color: var(--on-accent); text-align: left;
+  transition: background-color .15s;
+}
+.lesson::before { content: ''; position: absolute; inset: 7px; border: 2px dashed var(--voile-clair); border-radius: 16px; pointer-events: none; }
+.lesson:active:not(:disabled) { background: var(--forest-deep); }
+.lesson:disabled { cursor: default; }
+.lessonText { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.lessonKicker { display: flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 700; line-height: 1.2; }
+.lessonTitle { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.08; text-wrap: balance; }
+.lessonLong { font-size: 1.4rem; line-height: 1.15; }
+.steps { display: flex; gap: 4px; margin-top: 5px; }
+.steps i { flex: 1; max-width: 26px; height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--on-accent) 26%, transparent); }
+.steps .stepDone { background: var(--sun); }
+.steps .stepNow { background: var(--on-accent); }
+.go {
+  flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+  border: var(--border); background: var(--sun); color: var(--on-sun); box-shadow: var(--shadow);
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
-.ticket:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
-.ticket:disabled { opacity: .55; cursor: default; }
-.ticketGo, .tileIcon { transition: transform .32s var(--spring); }
-@media (hover: hover) and (pointer: fine) {
-  :is(.tile, .ticket, .reviewBtn):enabled:hover:not(:active) { transform: translateY(-2px); box-shadow: var(--lift); }
-  .tile:enabled:hover .tileIcon { transform: rotate(-10deg) scale(1.08); }
-  .ticket:enabled:hover .ticketGo { transform: translateX(4px); }
+.lesson:active:not(:disabled) .go { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+/* Réviser : le second onglet du paquet */
+.reviewTab {
+  display: inline-flex; align-items: center; gap: 7px; height: 48px; padding: 0 14px 14px;
+  border: var(--border); border-radius: 14px 14px 0 0; background: var(--card); color: var(--ink); font-weight: 800; font-size: .95rem;
+  transition: translate .15s var(--ease-out);
 }
-.tile:active .tileIcon { transform: scale(.9); }
-.ticket:active .ticketGo { transform: translateX(4px); }
-.stub {
-  width: 74px; flex: none; display: grid; place-items: center; gap: 4px; padding: 12px 0;
-  border-right: 2px dashed var(--ink); background: var(--sun-soft); color: var(--ink);
-}
-.stubNum { font-family: var(--font-display); font-size: 1.5rem; line-height: 1; }
-.ticketBody { flex: 1; min-width: 0; display: grid; align-content: center; gap: 2px; padding: 14px 12px 14px 16px; }
-.ticketKicker { font-size: .78rem; font-weight: 800; color: #1c2a22b3; }
-.ticketTitle { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15; }
-.ticketGo {
-  align-self: center; margin-right: 14px; width: 42px; height: 42px; flex: none; border-radius: 50%;
-  display: grid; place-items: center; background: var(--ink); color: var(--sun);
-}
-
-/* Révision mélangée : pastille sur la ligne du titre de section (rien ne s'ajoute en hauteur) */
-.sectionRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 -6px 2px; }
-.sectionRow .section { margin: 0; }
-.reviewBtn {
-  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
-  border: var(--border); border-radius: 999px; box-shadow: var(--shadow);
-  background: var(--mint); color: var(--forest-deep); font-weight: 800; font-size: .85rem;
-  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
-}
-.reviewBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.reviewTab:active { translate: 0 4px; }
 
 /* ---------- Cœurs des caresses ---------- */
 .heart { position: fixed; z-index: 40; pointer-events: none; color: var(--rose); }
 .heart svg { stroke: var(--ink); stroke-width: 1.5; }
 
-/* ---------- Tuiles : jeux et caméra (autocollants côte à côte) ---------- */
+/* ---------- Tuiles : les duels et la caméra ---------- */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.tiles > * { display: grid; }
+.wideTile { grid-column: 1 / -1; }
 .tile {
-  position: relative; display: grid; justify-items: start; align-content: start; gap: 4px;
-  padding: 14px; text-align: left; color: var(--on-accent);
-  border: var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow-lg); overflow: hidden;
+  position: relative; isolation: isolate; display: grid; justify-items: start; align-content: start; gap: 4px;
+  min-height: 140px; padding: 14px 14px 16px; text-align: left; color: var(--on-accent);
+  border: var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow); overflow: hidden;
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
-.tile:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
-/* La rosace de pagne en filigrane, dans le coin. Immobile : l'animal 3D tourne déjà à côté */
-.tile { isolation: isolate; }
-.tile .tilePagne { z-index: -1; left: auto; right: -88px; top: auto; bottom: -88px; width: 196px; translate: none; pointer-events: none; }
+button.tile:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+/* La rosace tourne derrière le dessin, dans le coin : jamais derrière le texte. Immobile, l'animal 3D bouge déjà à côté */
+.tile .tilePagne { z-index: -1; left: auto; right: -52px; top: auto; bottom: -58px; width: 190px; translate: none; pointer-events: none; mask-image: linear-gradient(transparent 28%, #000 46%); }
 .tilePagne > g { animation: none; }
-.gamesTile { background: var(--forest); }
+.sunTile { background: var(--sun); color: var(--on-sun); }
 .spyTile { background: var(--contrast); }
-.wideTile { grid-column: 1 / -1; }
-.inviteTile { background: var(--forest); }
 .invited { background: var(--tomato); }
-.tileIcon {
-  width: 44px; height: 44px; margin-bottom: 4px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--paper); color: var(--ink); border: var(--border);
+.tileTitle { font-family: var(--font-display); font-size: 1.4rem; line-height: 1.1; }
+.tileSub { font-size: .9rem; font-weight: 700; line-height: 1.25; }
+.bomb { position: absolute; right: 8px; bottom: 6px; width: 74px; transition: transform .3s var(--spring); }
+.lens {
+  position: absolute; right: 10px; bottom: 10px; width: 68px; height: 68px; display: grid; place-items: center; overflow: hidden;
+  border: 4px solid var(--card); outline: 2px solid var(--ink); border-radius: 50%; background: var(--card); color: var(--ink);
+  transition: transform .3s var(--spring);
 }
-.tileTitle { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.1; }
-.tileSub { font-size: .85rem; font-weight: 700; line-height: 1.3; color: color-mix(in srgb, var(--on-accent) 88%, transparent); }
+.lens img { width: 96%; margin-top: 10%; animation: guette 9s ease-in-out 2s infinite; }
+@keyframes guette { 0%, 78%, 100% { transform: none; } 83%, 89% { transform: translateY(52%); } 94% { transform: translateY(-4%); } }
+.wideTile .tile { min-height: 96px; padding-right: 96px; align-content: center; }
+button.tile:active :is(.bomb, .lens) { transform: scale(.92) rotate(-6deg); }
+@media (hover: hover) and (pointer: fine) {
+  button.tile:hover:not(:active) { transform: translateY(-2px); box-shadow: var(--lift); }
+  button.tile:hover:not(:active) :is(.bomb, .lens) { transform: scale(1.08) rotate(5deg); }
+  .lesson:enabled:hover:not(:active) .go { transform: translate(2px, -2px); box-shadow: var(--lift); }
+}
 .onlineDot, .alert {
   position: absolute; top: 12px; right: 12px; width: 14px; height: 14px; border-radius: 50%;
   border: var(--border);
@@ -222,13 +218,17 @@
 @media (max-height: 720px) {
   .myStage, .spyStage { min-height: 200px; }
   .tiles { gap: 12px; }
-  .tile { padding: 10px 12px; }
-  .tileIcon { width: 36px; height: 36px; margin-bottom: 2px; }
-  .tileIcon svg { width: 22px; height: 22px; }
-  .tileTitle { font-size: 1.15rem; }
-  .stub { width: 64px; padding: 8px 0; }
-  .ticketBody { padding: 10px 10px 10px 14px; }
-  .ticketTitle { font-size: 1.2rem; }
+  .tile { min-height: 112px; padding: 10px 12px; }
+  .tileTitle { font-size: 1.2rem; }
+  .tileSub { font-size: .84rem; }
+  .bomb { width: 56px; }
+  .lens { width: 52px; height: 52px; border-width: 3px; right: 8px; bottom: 8px; }
+  .wideTile .tile { min-height: 80px; }
+  .lesson { padding: 13px 16px 13px 20px; }
+  .lessonTitle { font-size: 1.4rem; }
+  .lessonLong { font-size: 1.2rem; }
+  .lessonText { gap: 3px; }
+  .go { width: 46px; height: 46px; }
 }
 
 /* Écran large et couché (ordinateur, iPad à l'horizontale, téléphone à l'horizontale) :
@@ -243,21 +243,18 @@
   .home > * { grid-column: 2; }
   .home > :first-child { grid-column: 1 / -1; }   /* barre du haut */
   .home > .myStage { grid-column: 1; grid-row: 2 / -1; min-height: 0; }
-  .home .sectionRow { margin-top: 0; }
   /* Mon animal agrandi et la caméra : le cadre profite de la largeur */
   main.bigScreen, main.spyScreen { max-width: 1180px; }
 }
 /* Téléphone à l'horizontale : très peu de hauteur */
 @media (orientation: landscape) and (max-height: 500px) {
   main.home { grid-template-columns: minmax(0, 1.2fr) minmax(260px, 1fr); column-gap: 16px; }
-  .tile { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 10px; }
-  .tileIcon { width: 34px; height: 34px; margin: 0; }
-  .tileIcon svg { width: 20px; height: 20px; }
+  .tile, .wideTile .tile { min-height: 60px; padding: 8px 74px 8px 12px; align-content: center; }
+  .tile .tilePagne { width: 140px; right: -40px; bottom: -50px; }
   .tiles { grid-template-columns: 1fr; gap: 10px; }   /* l'une sous l'autre : la colonne est étroite */
-  .tileTitle { font-size: 1.05rem; }
-  .onlineDot, .alert { top: 6px; right: 6px; width: 12px; height: 12px; }
-  .tileSub { display: none; }
-  .wideTile .tileSub, .spyTile:not(button) .tileSub { display: block; }
+  .bomb { width: 46px; bottom: 5px; }
+  .lens { width: 44px; height: 44px; bottom: 6px; }
+  .tiles > :not(.wideTile) .tileSub { display: none; }
   /* Mon animal agrandi : colonne de boutons resserrée */
   .actions { gap: 6px; }
   .actions.withCure { grid-template-columns: auto auto; gap: 10px 14px; } /* 4 boutons : 2 par ligne */
