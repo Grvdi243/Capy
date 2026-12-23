@@ -9,8 +9,8 @@ L'absurde joué très sérieusement, avec rarement un peu de mème. Aucune expli
 
 ## Règles
 - Rare et imprévisible : environ un coup de folie par visite, jamais deux fois le même de suite (retenu d'une visite à l'autre).
-- Jamais : malade, urgence, farce en cours, aménagement, repas, caresse, jouet tenu ou lancé, promenade au fond, dans son couchage, triste ou affamé (il montre alors ce qui ne va pas).
-- Un toucher l'arrête net. Ni note, ni pièces, ni jauge, ni serveur.
+- Il attend la fin de : maladie, urgence, farce en cours, aménagement, repas, caresse, jouet tenu ou lancé, promenade au fond. **Son humeur ne compte plus** (demande de Glady, 23/12/2026) : triste ou affamé, il a lieu quand même ; endormi, même dans son couchage, il est réveillé pour l'occasion.
+- **Rien ne l'arrête** (demande de Glady, 23/12/2026) : le toucher ne fait rien, et ce qui arrive entre-temps (repas, urgence, farce, maladie, Aménager) attend sa fin. Agrandir ou réduire le cadre ne l'arrête pas (il continue dans le nouveau cadre) ; seul l'écran qui s'en va pour de bon y met fin. Ni note, ni pièces, ni jauge, ni serveur.
 - Mouvements réduits : seulement « coin », qui ne le déplace pas.
 
 ## Étape 1 : l'animal et Espionner
