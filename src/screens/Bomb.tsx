@@ -6,11 +6,13 @@ import { X } from 'lucide-react'
 import { useApp } from '../app/context'
 import type { Texts } from '../lib/i18n'
 import type { Duel } from '../lib/types'
+import { useRetour } from '../lib/retour'
 import { createBombDeck, createClock, fuse, isNewer, LIVES, mirror, tickEvery } from '../../js/bombe.js'
 import { createBombScene } from '../../js/bombe-scene.js'
 import { createBombSound, preloadBombSound } from '../../js/bombe-son.js'
 import { centerOf, createFx, PARTY } from '../../js/fx.js'
 import { holdMusic } from '../../js/music.js'
+import { ECRAN } from '../../js/retour.js'
 import { Button, CoinIcon, Screen, cx } from '../components/ui'
 import { Sheet, sheetStyles } from '../components/Sheet'
 import s from './Bomb.module.css'
@@ -305,6 +307,7 @@ export function BombGame(props: Props) {
   const root = useRef<HTMLDivElement>(null)
   const game = useRef<ReturnType<typeof engine> | null>(null)
   const [quitting, setQuitting] = useState(false)
+  useRetour(true, () => { if (ui.end) onBack(); else setQuitting(true) }, ECRAN) // jamais une sortie directe : la mise est en jeu
   const [ui, setUi] = useState<Ui>({ active: null, lives: [duel.my_score, duel.their_score], q: null, label: '', note: '', picked: null, right: null, end: null })
 
   useEffect(() => {

@@ -8,3 +8,6 @@ export function directionOf(de, vers) {
   if (de?.kind === "end" && vers) return 1; // après une leçon, on continue : ce n'est pas un retour
   return depthOf(vers) < depthOf(de) ? -1 : 1;
 }
+
+/** Où ramène Retour : la boutique revient d'où l'on vient, tout le reste à l'accueil (null). */
+export const precedente = view => (view?.kind === "shop" && view.from ? { kind: view.from } : null);

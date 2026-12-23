@@ -15,6 +15,8 @@ import { playSfx } from '../../js/sfx.js'
 import { decorLayout, mesAffaires, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
 import { fr } from '../lib/typo'
+import { useRetour } from '../lib/retour'
+import { ECRAN } from '../../js/retour.js'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
 import { Bombe } from '../components/Bombe'
@@ -186,6 +188,9 @@ function MyPetStage({ big }: { big?: boolean }) {
   // Aménager : on déplace sa déco ; chaque pose est enregistrée côté serveur (l'autre la voit)
   const [editing, setEditing] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
+  const [stowed, setStowed] = useState(false) // on vient de ranger : l'indice dit où c'est passé
+  const endEditing = () => { setEditing(false); setSelected(null); setStowed(false) }
+  useRetour(editing, endEditing, ECRAN)
   const onMove = useCallback((id: string, x: number, z: number, rot: number) => {
     api.placeItem(id, x, z, rot).then(route, fail)
   }, [route, fail])
@@ -200,7 +205,6 @@ function MyPetStage({ big }: { big?: boolean }) {
     setUsing(true)
     return api.useItem(id, on).then(st => { route(st); return true }, fail).finally(() => setUsing(false))
   }
-  const [stowed, setStowed] = useState(false) // on vient de ranger : l'indice dit où c'est passé
   const onPutAway = async () => { if (selected && await onUse(selected, false)) setStowed(true) }
   // Les couleurs du salon : elles changent tout de suite, puis sont gardées sur le compte (l'autre les voit).
   // Base pas encore migrée (029) : pas de choix en ligne ; en dev, on peut l'essayer sans rien enregistrer.
@@ -308,7 +312,7 @@ function MyPetStage({ big }: { big?: boolean }) {
                   <Carton className={s.btnDessin} /> {t.myThings}
                 </button>
               )}
-              <button className={cx(s.editBtn, s.editDone)} onClick={() => { setEditing(false); setSelected(null); setStowed(false) }}>
+              <button className={cx(s.editBtn, s.editDone)} onClick={endEditing}>
                 <Check size={20} strokeWidth={3} aria-hidden /> {t.done}
               </button>
             </div>

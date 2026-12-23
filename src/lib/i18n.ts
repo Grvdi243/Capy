@@ -182,6 +182,8 @@ const fr = {
   notifyInstall: "Sur iPhone : touche Partager, puis « Sur l'écran d'accueil », et ouvre Capy depuis l'icône.",
   notifyDenied: 'Notifications bloquées : Réglages du téléphone → Capy → Notifications.',
   notifyUnsupported: 'Pas disponibles sur ce navigateur.',
+  install: 'Installer Capy', installGo: 'Installer',
+  installHow: "Dans Chrome, touche ⋮ en haut, puis « Ajouter à l'écran d'accueil ».",
   theme: 'Thème', themeNames: { carnet: 'Carnet', rose: 'Rose', argile: 'Argile' },
   // Farces et gentillesses (Espionner)
   prankMess: 'Farces', giftFood: 'Offrir',
@@ -471,6 +473,8 @@ const es: Texts = {
   notifyInstall: 'En iPhone: toca Compartir, luego « Agregar a inicio », y abre Capy desde el ícono.',
   notifyDenied: 'Notificaciones bloqueadas: Ajustes del teléfono → Capy → Notificaciones.',
   notifyUnsupported: 'No disponibles en este navegador.',
+  install: 'Instalar Capy', installGo: 'Instalar',
+  installHow: 'En Chrome, toca ⋮ arriba, luego « Agregar a la pantalla principal ».',
   theme: 'Tema', themeNames: { carnet: 'Cuaderno', rose: 'Rosa', argile: 'Arcilla' },
   prankMess: 'Bromas', giftFood: 'Regalar',
   prankTitle: p => `Bromas para ${p}`,

@@ -11,6 +11,8 @@ import { Mail, X } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api, NOTE_MAX } from '../lib/supabase'
 import type { GameState, NoteIn } from '../lib/types'
+import { useRetour } from '../lib/retour'
+import { FICHE } from '../../js/retour.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, IconButton, cx } from './ui'
 import { Sheet, sheetStyles as sh } from './Sheet'
@@ -120,6 +122,7 @@ function MiniEnvelope({ initial }: { initial: string }) {
 type Phase = 'closed' | 'opening' | 'reading'
 
 function LetterOverlay({ note, onClose }: { note: NoteIn | null; onClose: () => void }) {
+  useRetour(note !== null, onClose, FICHE)
   return createPortal(
     <AnimatePresence>
       {note && (

@@ -6,12 +6,14 @@ import { X } from 'lucide-react'
 import { useApp } from '../app/context'
 import type { Texts } from '../lib/i18n'
 import type { Duel } from '../lib/types'
+import { useRetour } from '../lib/retour'
 import { makeTiles, tileWords } from '../../js/course.js'
 import { createDeck, duelPool, tugPosition } from '../../js/duel.js'
 import { createRopeScene, SPLASH } from '../../js/corde-scene.js'
 import { createRopeSound, preloadRopeSound } from '../../js/corde-son.js'
 import { createFx, PARTY } from '../../js/fx.js'
 import { holdMusic } from '../../js/music.js'
+import { ECRAN } from '../../js/retour.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, Screen, cx } from '../components/ui'
 import { Sheet, sheetStyles } from '../components/Sheet'
@@ -177,6 +179,7 @@ export function RopeGame(props: Props) {
   const { t } = useApp(), { duel, me, them, giftOf, onBack, onQuit, onRematch } = props
   const root = useRef<HTMLDivElement>(null), game = useRef<ReturnType<typeof engine> | null>(null)
   const [quitting, setQuitting] = useState(false)
+  useRetour(true, () => { if (ui.over) onBack(); else setQuitting(true) }, ECRAN) // jamais une sortie directe : la mise est en jeu
   const [ui, setUi] = useState<Ui>({ count: 0, scores: [duel.my_score, duel.their_score], entry: null, locked: true, note: '', end: null, late: false, over: false })
 
   useEffect(() => {

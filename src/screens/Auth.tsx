@@ -6,6 +6,8 @@ import { ChevronLeft } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { sendPasswordReset, signIn, signUp, updatePassword } from '../lib/supabase'
 import type { Learning } from '../lib/types'
+import { useRetour } from '../lib/retour'
+import { ECRAN } from '../../js/retour.js'
 import { Brand, Button, Field, LangSwitch, Screen, cx } from '../components/ui'
 import { Welcome } from '../components/Welcome'
 import { Flag } from '../components/Flag'
@@ -62,6 +64,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
 
   const go = (next: Step, d = 1) => { setDir(d); setStep(next) }
   const back = () => go(step === 'name' || step === 'forgot' ? 'login' : SIGNUP[SIGNUP.indexOf(step) - 1], -1)
+  useRetour(step !== 'login' && step !== 'reset', back, ECRAN)
 
   const bubble = {
     login: t.capyHello,

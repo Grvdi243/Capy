@@ -13,7 +13,7 @@ self.addEventListener("push", e => {
     tag: msg.tag || "capy",          // même sorte : la nouvelle remplace l'ancienne
     renotify: Boolean(msg.tag),
     icon: base + "icons/carnet-192.png",
-    badge: base + "icons/carnet-192.png",
+    badge: base + "icons/badge.png",
     data: { url: msg.url || base },
   }));
 });

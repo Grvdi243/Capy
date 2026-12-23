@@ -1,17 +1,14 @@
 // Une fiche qui monte du bas, par-dessus l'écran (portail), au-dessus d'un fond assombri.
-// Échap ou toucher le fond la referme. Le contenu est monté à chaque ouverture.
-import { useEffect, type ReactNode } from 'react'
+// Retour (Android), Échap ou toucher le fond la referme. Le contenu est monté à chaque ouverture.
+import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
+import { useRetour } from '../lib/retour'
+import { FICHE } from '../../js/retour.js'
 import s from './Sheet.module.css'
 
 export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  useRetour(open, onClose, FICHE)
 
   return createPortal(
     <AnimatePresence>
