@@ -14,7 +14,7 @@ Avec Blender 4.5, lancer depuis la racine `blender -b --factory-startup --python
 
 - `sols` produit les modules en relief dans public/models/sols/.
 - `paysages` produit les reliefs extérieurs dans public/models/paysages/. Le salon donne sur la prairie.
-- `salon` produit chat.glb et charpente.glb dans public/models/paysages/. La charpente se masque en mode Aménager.
+- `salon` produit chat.glb, battant.glb et charpente.glb dans public/models/paysages/. Les deux fenêtres du milieu s’ouvrent vers le jardin (`g.userData.fenetres.ouvre(-1 | 1, oui)` de js/rooms.js) ; fermées, elles se voient comme avant. La charpente se masque en mode Aménager.
 - `objets` produit les dix articles de la migration 026 dans public/models/deco/ et leurs vignettes dans public/shop/.
 
 Les paysages de la lagune et de la prairie utilisent les quatre cases de la texture de feuillage dessinée dans js/vegetation.js. Garder les UV de `spray` dans tools/paysages_blender.py synchronisés avec cette texture. La coordonnée u = 0 réserve les troncs et le relief fixes. Le vent anime les feuilles et les brins d’herbe avec une horloge par lieu. Partager les textures et les géométries, libérer les matériaux de vent avec la pièce. Les hirondelles de js/oiseaux.js et les papillons volent le jour.

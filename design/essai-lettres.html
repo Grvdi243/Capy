@@ -1,71 +1,76 @@
 <!doctype html>
-<!-- ESSAI : écrire une lettre comme un message ; elle se plie en avion, sort par la fenêtre, arrive du ciel chez l'autre
-     et se pose par terre. On touche l'avion : il se déplie. Vrai moteur (js/animals.js), sans compte ni base.
-     Ordinateur : les deux téléphones côte à côte. Téléphone : un à la fois, on suit la lettre.
-     Console : lettres.envoyer('toi', 'Salut'), lettres.cote.elle.ciel.avions -->
+<!-- ESSAI : dans Espionner, « Lettre » ; on écrit, la feuille se plie en avion et s'envole ; elle entre chez l'autre par la
+     fenêtre (salon) ou du ciel, et se pose par terre. On touche l'avion : il se déplie. Vrai moteur, sans compte ni base.
+     ?chez=chien|capybara|chat : chez Christina ; ?ecriture=aurore|pomme|sacramento ; ?nuit=1 ; console : lettres -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Les lettres en avion</title>
   <style>
+    @font-face { font-family: 'La Belle Aurore'; src: url('./essai-lettres/la-belle-aurore.woff2') format('woff2'); }
+    @font-face { font-family: 'Homemade Apple'; src: url('./essai-lettres/homemade-apple.woff2') format('woff2'); }
+    @font-face { font-family: 'Sacramento'; src: url('./essai-lettres/sacramento.woff2') format('woff2'); }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; overflow: hidden; }
-    body { background: var(--paper); color: var(--ink); font: 16px/1.35 'Atkinson Hyperlegible Next Variable', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px; }
-    button { font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; background: var(--card); border: 2px solid var(--ink); border-radius: 999px; padding: 9px 16px; }
-    button:focus-visible, textarea:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
-    button:disabled { opacity: .5; cursor: default; }
-    .outils { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-    .outils button { box-shadow: 2px 2px 0 var(--ink); font-size: 15px; }
+    body { background: var(--paper); color: var(--ink); font: 16px/1.35 'Atkinson Hyperlegible Next Variable', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px; }
+    .b { font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; background: var(--card); border: 2px solid var(--ink); border-radius: 999px; padding: 9px 16px; white-space: nowrap; }
+    button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+    .b:disabled { opacity: .55; cursor: default; }
+    .outils { display: flex; gap: 10px; }
+    .outils .b { box-shadow: 2px 2px 0 var(--ink); font-size: 15px; }
     .onglets { display: none; }
     #telephones { flex: 1; min-height: 0; display: flex; gap: 40px; justify-content: center; }
     figure { margin: 0; display: flex; flex-direction: column; gap: 8px; height: 100%; width: min(46vw, calc((100dvh - 124px) * .49)); }
     figcaption { font: 400 20px/1.1 'Young Serif', serif; color: var(--forest); text-align: center; }
     .tel { position: relative; flex: 1; min-height: 0; overflow: clip; border: 2px solid var(--ink); border-radius: 34px; background: var(--paper-deep); }
     .scene { position: absolute; inset: 0; touch-action: none; }
-    .scene canvas { display: block; }
-    .tel button { box-shadow: 0 3px 10px rgb(23 38 31 / .28); }
-    .avis { position: absolute; top: 18px; left: 50%; translate: -50% 0; width: max-content; max-width: 88%; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 18px; background: var(--card); font-weight: 700; text-align: center; transition: opacity .3s; pointer-events: none; }
+    .scene canvas { display: block; width: 100% !important; height: 100% !important; }
+    .haut { position: absolute; inset: 0; pointer-events: none; transition: opacity .3s; }
+    .tel.occupe .haut { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+    .haut .b { pointer-events: auto; box-shadow: var(--shadow-scene, 0 3px 10px #17261f48); }
+    .chez .espionner { position: absolute; left: 16px; right: 16px; bottom: 18px; min-height: 52px; background: var(--contrast); color: var(--on-accent); }
+    .retour { position: absolute; left: 12px; bottom: 16px; min-height: 44px; }
+    .avis { position: absolute; z-index: 6; top: 66px; left: 50%; translate: -50% 0; width: max-content; max-width: 90%; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 18px; background: var(--sun); color: var(--on-sun); font-weight: 700; text-align: center; transition: opacity .3s; pointer-events: none; }
     .avis:empty { opacity: 0; }
-    .ecrire { position: absolute; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; }
-    .ecrire.plein, .fort { background: var(--forest); color: var(--on-accent); }
-    svg.i { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .voile { position: absolute; inset: 0; z-index: 1; background: #10201a; opacity: 0; transition: opacity .5s; pointer-events: none; }
+    .voile.la { opacity: .42; }
+    .calque { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
     /* Le papier : mesures de PAPIER (essai-lettres.js) */
-    .feuille { position: absolute; left: 50%; top: 44%; width: 280px; height: 364px; translate: -50% -50%; visibility: hidden; color: var(--ink);
-      background: linear-gradient(to right, transparent 22px, #f3b3a4 22px 23.5px, transparent 23.5px), repeating-linear-gradient(to bottom, transparent 0 31px, #ddceb3 31px 32px) 0 22px, #fffdf8; }
+    .feuille { position: absolute; z-index: 3; left: 50%; top: 45%; width: 300px; height: 400px; margin: -200px 0 0 -150px; visibility: hidden; color: #1b2f4b; background-size: 100% 100%; }
     .feuille.la { visibility: visible; }
-    .feuille.monte { animation: monte .45s cubic-bezier(.2, .9, .3, 1); }
-    @keyframes monte { from { transform: translateY(70%); opacity: 0; } }
-    .feuille.part { visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
-    .main { position: absolute; left: 34px; right: 16px; top: 22px; height: 256px; padding: 0; margin: 0; border: 0; background: none; outline: 0 !important; resize: none; overflow: hidden; color: inherit; font: 500 30px/32px 'Caveat Variable', cursive; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .main::placeholder { color: #8d9a90; }
-    .signe { position: absolute; right: 16px; bottom: 14px; margin: 0; font: 600 28px/32px 'Caveat Variable', cursive; color: var(--forest); }
-    .gestes { position: absolute; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); display: none; gap: 10px; }
+    .feuille.monte { animation: monte .5s cubic-bezier(.2, .9, .3, 1); }
+    @keyframes monte { from { transform: translateY(80%) rotate(5deg); opacity: 0; } }
+    .feuille.part { visibility: hidden; transform: translateY(60%) rotate(4deg); opacity: 0; transition: transform .4s ease-in, opacity .35s, visibility 0s .4s; }
+    .main { position: absolute; left: 40px; width: 244px; height: 300px; padding: 0; margin: 0; border: 0; background: none; outline: 0; resize: none; overflow: hidden; color: inherit; line-height: 30px; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--tomato); outline: 0 !important; box-shadow: none !important; }
+    .main::placeholder { color: #8b94a0; }
+    .signe { position: absolute; right: 16px; margin: 0; line-height: 30px; }
+    .gestes { position: absolute; z-index: 4; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); display: none; gap: 10px; }
     .gestes.la { display: flex; }
-    .gestes button { flex: 1; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-    [hidden] { display: none !important; }
+    .gestes .b { flex: 1; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .fort { background: var(--forest) !important; color: var(--on-accent) !important; }
+    svg.i { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
     @media (max-width: 760px) {
       body { padding: 0; gap: 0; }
-      .outils { position: fixed; z-index: 5; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
-      .outils button { font-size: 13px; padding: 6px 11px; box-shadow: none; }
+      .outils { width: 100%; padding: calc(7px + env(safe-area-inset-top)) 8px 7px; gap: 6px; overflow-x: auto; scrollbar-width: none; border-bottom: 2px solid var(--ink); }
+      .outils .b { font-size: 13px; padding: 6px 11px; box-shadow: none; }
       .onglets { display: contents; }
       .onglets [aria-pressed=true] { background: var(--forest); color: var(--on-accent); }
       #telephones { width: 100%; position: relative; }
       figure { position: absolute; inset: 0; width: auto; }
-      figure.cache { visibility: hidden; }
-      figure.cache * { visibility: hidden !important; }
+      figure.cache, figure.cache * { visibility: hidden !important; }
       figcaption { display: none; }
       .tel { border: 0; border-radius: 0; }
-      .avis { top: calc(58px + env(safe-area-inset-top)); }
     }
-    @media (max-width: 760px) and (max-height: 560px) { .feuille { top: 46%; scale: .8; } } /* clavier ouvert */
   </style>
 </head>
 <body>
   <div class="outils">
-    <span class="onglets"><button data-voir="toi">Chez toi</button><button data-voir="elle">Chez Christina</button></span>
-    <button id="dix">10 lettres</button>
-    <button id="nuit">Nuit</button>
+    <span class="onglets"><button class="b" data-voir="toi">Ton téléphone</button><button class="b" data-voir="elle">Celui de Christina</button></span>
+    <button class="b" id="dix">10 lettres</button>
+    <button class="b" id="lieu"></button>
+    <button class="b" id="ecriture"></button>
+    <button class="b" id="nuit"></button>
   </div>
   <div id="telephones"></div>
 
@@ -74,12 +79,14 @@
       <figcaption></figcaption>
       <div class="tel">
         <div class="scene"></div>
+        <div class="haut"></div>
         <div class="avis" role="status"></div>
-        <button class="ecrire"></button>
-        <div class="feuille ecrit"><textarea class="main" maxlength="240" aria-label="Ta lettre"></textarea><p class="signe"></p></div>
+        <div class="voile"></div>
+        <div class="calque"></div>
+        <div class="feuille ecrit"><textarea class="main" maxlength="240" aria-label="Ta lettre" spellcheck="false"></textarea><p class="signe"></p></div>
         <div class="feuille lue"><p class="main"></p><p class="signe"></p></div>
-        <div class="gestes pour-ecrire"><button class="non">Annuler</button><button class="oui fort" disabled></button></div>
-        <div class="gestes pour-lire"><button class="ferme">Refermer</button><button class="repond fort">Répondre</button></div>
+        <div class="gestes pour-ecrire"><button class="b non">Annuler</button><button class="b oui fort" disabled></button></div>
+        <div class="gestes pour-lire"><button class="b ferme">Refermer</button></div>
       </div>
     </figure>
   </template>
@@ -89,125 +96,164 @@
     import '@fontsource-variable/atkinson-hyperlegible-next/wght.css'
     import '@fontsource-variable/caveat/wght.css'
     import '../src/styles/global.css'
+    import { createElement as h, Fragment } from 'react'
+    import { createRoot } from 'react-dom/client'
+    import { Outil, Outils } from '../src/components/Outils'
+    import { Cadeau, Deguisement, Lettre } from '../src/components/Dessins'
+    import s from '../src/screens/Home.module.css'
     import { createAnimal } from '../js/animals.js'
     import { initSfx, playSfx } from '../js/sfx.js'
-    import { creerCiel, tailleTexte } from './essai-lettres.js'
+    import { creerCalque, creerCiel, dessine, ligneDeBase, PAPIER, POLICES, taille } from './essai-lettres.js'
 
-    const $ = (s, r = document) => r.querySelector(s)
+    const $ = (q, r = document) => r.querySelector(q), q = new URLSearchParams(location.search)
     const AVION = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>'
     const etroit = matchMedia('(max-width: 760px)'), attendre = ms => new Promise(r => setTimeout(r, ms))
-    let nuit = new URLSearchParams(location.search).get('nuit') === '1', vu = 'toi'
+    const LIEUX = { chat: ['Salon', 'chat-gris'], chien: ['Prairie', 'renard-roux'], capybara: ['Lagune', 'caneton'] }
+    let nuit = q.get('nuit') === '1', vu = 'toi', police = POLICES[q.get('ecriture')] ? q.get('ecriture') : 'aurore', numero = 0
     initSfx()
-    await Promise.all([document.fonts.load('500 30px "Caveat Variable"'), document.fonts.load('600 28px "Caveat Variable"')])
+    await Promise.all(Object.values(POLICES).map(p => document.fonts.load(`30px "${p.nom}"`)))
 
-    const cote = {
-      toi: { nom: 'Glady', titre: 'Chez toi', autre: 'elle', species: 'chat', look: 'chat-blanc' },
-      elle: { nom: 'Christina', titre: 'Chez Christina', autre: 'toi', species: 'chien', look: 'renard-roux' },
-    }
+    // Ce que la base retiendrait : l'animal de chacun, et les lettres pas encore lues par terre chez lui
+    const maisons = { toi: { nom: 'Glady', species: 'chat', look: 'chat-blanc', sol: [] }, elle: { nom: 'Christina', species: 'chat', look: 'chat-gris', sol: [] } }
+    const chez = LIEUX[q.get('chez')] ? q.get('chez') : 'chat'
+    Object.assign(maisons.elle, { species: chez, look: LIEUX[chez][1] })
+    const fonds = [false, true].map(plis => `url(${dessine({}, 3, plis).toDataURL()})`)
+    const tels = {}
+    const visible = id => !etroit.matches || vu === id
 
-    async function installer(id) {
-      const c = cote[id], fig = $('#modele').content.firstElementChild.cloneNode(true), q = s => $(s, fig), l = cote[c.autre]
-      c.fig = fig
+    function installer(id, titre) {
+      const autre = id === 'toi' ? 'elle' : 'toi', fig = $('#modele').content.firstElementChild.cloneNode(true), g = c => $(c, fig)
+      const t = tels[id] = { id, autre, fig, mode: null, ciel: null }
       $('#telephones').append(fig)
-      q('figcaption').textContent = c.titre
-      q('.ecrire').innerHTML = `${AVION}Écrire à ${l.nom}`
-      q('.oui').innerHTML = `${AVION}Envoyer`
-      q('.ecrit textarea').placeholder = `Écris à ${l.nom}…`
-      q('.ecrit .signe').textContent = c.nom
-      c.animal = createAnimal(q('.scene'), { species: c.species, look: c.look, zoom: 1.12, onStroke: () => {}, nightAt: () => nuit })
-      c.animal.setMood({ hunger: 80, love: 90 })
-      const moteur = c.moteur = window.__scene // celui qu'on vient de créer (développement seulement)
-      while (!moteur.animal()) await attendre(80)
+      g('figcaption').textContent = titre
+      g('.oui').innerHTML = `${AVION}Envoyer`
+      const calque = creerCalque(g('.calque')), haut = createRoot(g('.haut'))
+      const occupe = (oui, voile = oui) => { g('.tel').classList.toggle('occupe', oui); g('.voile').classList.toggle('la', voile) }
+      t.avis = (texte, ms = 3500) => { const a = g('.avis'); a.textContent = texte; clearTimeout(a.fin); a.fin = setTimeout(() => { a.textContent = '' }, ms) }
 
-      const mot = q('.ecrit textarea'), feuille = q('.ecrit'), lue = q('.lue')
-      const montre = (sel, oui) => q(sel).classList.toggle('la', oui)
-      const avis = (texte, ms = 3500) => { const a = q('.avis'); a.textContent = texte; clearTimeout(a.fin); a.fin = setTimeout(() => { a.textContent = '' }, ms) }
-      const compte = () => { const n = c.ciel.avions.filter(a => a.etat === 'sol').length; return n > 1 ? `${n} lettres par terre : touche un avion` : 'Touche l’avion pour lire sa lettre' }
-      c.ciel = creerCiel({ ...moteur, species: c.species, son: (s, o) => { if (visible(id)) playSfx(s, o) }, onPose: () => { avis(compte(), 6000) } })
+      function mets(feuille, lettre) { // le texte posé sur les lignes du papier
+        const px = taille(lettre.texte, lettre.police), P = POLICES[lettre.police], corps = $('.main', feuille), signe = $('.signe', feuille)
+        corps.style.font = `400 ${px}px/30px "${P.nom}", "Caveat Variable"`; corps.style.top = `${PAPIER.base - ligneDeBase(lettre.police, px)}px`
+        signe.style.font = `400 ${P.signe}px/30px "${P.nom}", "Caveat Variable"`; signe.style.top = `${PAPIER.h - 24 - ligneDeBase(lettre.police, P.signe)}px`
+        signe.textContent = lettre.de
+      }
 
       // ---------- Écrire ----------
-      c.ecrire = () => {
+      const mot = g('.ecrit .main'), feuille = g('.ecrit'), lue = g('.lue'), brouillon = () => ({ texte: mot.value, de: maisons[id].nom, police })
+      feuille.style.backgroundImage = fonds[0]; lue.style.backgroundImage = fonds[1]
+      mot.placeholder = `Écris à ${maisons[autre].nom}…`
+      mot.oninput = () => {
+        mets(feuille, brouillon())
+        while (mot.scrollHeight > PAPIER.lignes * PAPIER.ligne + 4 && mot.value) { mot.value = mot.value.slice(0, -1); mets(feuille, brouillon()) } // la feuille est pleine
+        g('.oui').disabled = !mot.value.trim()
+      }
+      t.ecrire = () => {
         mot.value = ''; mot.oninput()
-        feuille.className = 'feuille ecrit la monte'
-        montre('.pour-ecrire', true); q('.ecrire').hidden = true
+        occupe(true); feuille.className = 'feuille ecrit la monte'; g('.pour-ecrire').classList.add('la')
         mot.focus({ preventScroll: true })
       }
-      const range = () => { montre('.pour-ecrire', false); q('.ecrire').hidden = false; mot.blur() }
-      mot.oninput = () => {
-        mot.style.fontSize = `${tailleTexte(mot.value)}px`
-        while (mot.scrollHeight > 258 && mot.value) mot.value = mot.value.slice(0, -1) // la feuille est pleine
-        q('.oui').disabled = !mot.value.trim()
+      g('.non').onclick = () => { feuille.className = 'feuille ecrit part'; g('.pour-ecrire').classList.remove('la'); mot.blur(); occupe(false) }
+      t.envoyer = () => {
+        const lettre = { ...brouillon(), id: numero++ }, dest = autre
+        if (!lettre.texte.trim()) return
+        const rect = feuille.getBoundingClientRect() // le clavier va se fermer : la feuille se plie là où elle était
+        g('.pour-ecrire').classList.remove('la'); mot.blur()
+        setTimeout(() => g('.voile').classList.remove('la'), 1700)
+        t.ciel.partir({ lettre, rect: () => rect, pret: () => { feuille.className = 'feuille ecrit' }, parti: async () => { occupe(false); await attendre(900); distribuer(dest, lettre) } })
       }
-      q('.ecrire').onclick = c.ecrire
-      q('.non').onclick = () => { feuille.className = 'feuille ecrit'; range() }
-      q('.oui').onclick = () => envoyer(id, mot.value.trim())
-      c.papier = () => feuille.getBoundingClientRect()
-      c.pose = texte => { mot.value = texte; mot.oninput(); feuille.className = 'feuille ecrit la' }
-      c.efface = () => { feuille.className = 'feuille ecrit'; range() }
+      g('.oui').onclick = t.envoyer
 
       // ---------- Lire ----------
       let ouverte = null
-      c.lire = a => {
-        if (ouverte || !q('.ecrire').offsetParent) return
-        ouverte = a
-        q('.ecrire').hidden = true; avis('')
-        q('.lue .main').textContent = a.texte; q('.lue .main').style.fontSize = `${tailleTexte(a.texte)}px`; q('.lue .signe').textContent = a.de
-        c.ciel.ouvrir(a, () => lue.getBoundingClientRect(), () => { lue.className = 'feuille lue la'; montre('.pour-lire', true); a.f.obj.visible = false })
+      t.lire = a => {
+        if (ouverte) return
+        ouverte = a.lettre; t.avis('')
+        occupe(true); mets(lue, ouverte); $('.main', lue).textContent = ouverte.texte
+        t.ciel.ouvrir(a, () => lue.getBoundingClientRect(), () => { lue.className = 'feuille lue la'; g('.pour-lire').classList.add('la') })
+        const m = maisons[id]
+        m.sol = m.sol.filter(l => l !== ouverte)
+        for (const o of Object.values(tels)) if (o !== t && o.mode === 'espion') o.ciel?.disparait(ouverte.id) // celui qui espionne voit qu'elle est lue
       }
-      const refermer = () => {
-        lue.className = 'feuille lue part'; montre('.pour-lire', false); q('.ecrire').hidden = false
-        c.ciel.retire(ouverte); ouverte = null
-      }
-      q('.ferme').onclick = refermer
-      q('.repond').onclick = () => { refermer(); c.ecrire() }
+      g('.ferme').onclick = () => { lue.className = 'feuille lue part'; g('.pour-lire').classList.remove('la'); ouverte = null; occupe(false) }
       // Avant l'animal : un avion sous le doigt passe d'abord
-      q('.scene').addEventListener('pointerdown', e => { const a = c.ciel.sous(e.clientX, e.clientY); if (a) { e.stopPropagation(); c.lire(a) } }, true)
-      c.avis = avis
+      g('.scene').addEventListener('pointerdown', e => {
+        const a = t.ciel?.sous(e.clientX, e.clientY)
+        if (!a) return
+        e.stopPropagation()
+        if (t.mode === 'chez') t.lire(a); else t.avis(`${maisons[autre].nom} ne l’a pas encore lue`)
+      }, true)
+
+      // ---------- Chez soi, ou Espionner ----------
+      t.montrer = async mode => {
+        const maison = maisons[mode === 'espion' ? autre : id], jeton = t.jeton = {}
+        t.mode = mode
+        t.ciel?.arrete(); t.ciel = null; t.animal?.dispose()
+        g('.scene').replaceChildren(); t.avis('')
+        g('.haut').className = `haut ${mode}`
+        haut.render(mode === 'chez'
+          ? h('button', { className: 'b espionner', onClick: () => t.montrer('espion') }, `Espionner ${maisons[autre].nom}`)
+          : h(Fragment, null,
+            h('div', { className: s.top }, h('p', { className: s.bubble }, `Chez ${maison.nom}`), h('span', { className: s.rec }, h('span', { className: s.recDot }), ' En direct')),
+            h('span', { className: s.viseur }),
+            h(Outils, { nombre: 3 },
+              h(Outil, { nom: 'Farces', ton: 'rose', dessin: h(Deguisement), onClick: () => t.avis('Pas dans cet essai') }),
+              h(Outil, { rang: 1, nom: 'Offrir', ton: 'soleil', dessin: h(Cadeau), onClick: () => t.avis('Pas dans cet essai') }),
+              h(Outil, { rang: 2, nom: 'Lettre', ton: 'bleu', dessin: h(Lettre), onClick: t.ecrire })),
+            h('button', { className: 'b retour', onClick: () => t.montrer('chez') }, 'Chez moi')))
+        t.animal = createAnimal(g('.scene'), { species: maison.species, look: maison.look, zoom: 1.12, stranger: mode === 'espion', onStroke: () => {}, nightAt: () => nuit })
+        t.animal.setMood({ hunger: 80, love: 90 })
+        const moteur = t.moteur = window.__scene // celui qu'on vient de créer (développement seulement)
+        t.animal.setPaused(false)
+        while (!moteur.animal()) { await attendre(60); if (t.jeton !== jeton) return }
+        t.ciel = creerCiel({ ...moteur, species: maison.species, calque, son: (n, o) => { if (visible(id)) playSfx(n, o) },
+          onPose: () => { const n = maison.sol.length; t.avis(mode === 'espion' ? `Ta lettre est arrivée chez ${maison.nom}` : n > 1 ? `${n} lettres par terre : touche un avion` : 'Touche l’avion pour lire sa lettre', 5000) } })
+        for (const l of maison.sol) t.ciel.poser(l)
+        if (!visible(id)) t.animal.setPaused(true)
+      }
     }
 
-    const visible = id => !etroit.matches || vu === id
+    /** La lettre arrive dans une maison : tous ceux qui regardent cette maison la voient tomber. */
+    function distribuer(chezQui, lettre) {
+      const m = maisons[chezQui]
+      m.sol.push(lettre)
+      for (const t of Object.values(tels)) {
+        if ((t.mode === 'espion' ? t.autre : t.id) !== chezQui || !t.ciel) continue
+        if (!visible(t.id)) { t.ciel.poser(lettre); continue }
+        if (t.mode === 'chez') { t.avis(`Une lettre de ${lettre.de} !`); playSfx('letter', { volume: .6, every: 3 }) }
+        t.ciel.arriver(lettre)
+      }
+    }
+
     function voir(id) {
       vu = id
-      for (const [k, c] of Object.entries(cote)) {
-        c.fig?.classList.toggle('cache', !visible(k))
-        c.animal?.setPaused(!visible(k))
+      for (const [k, t] of Object.entries(tels)) {
+        t.fig.classList.toggle('cache', !visible(k))
+        if (t.ciel) t.animal.setPaused(!visible(k))
         $(`[data-voir=${k}]`).setAttribute('aria-pressed', k === id)
       }
     }
-
-    /** La lettre se plie chez l'un, s'en va, et arrive chez l'autre. */
-    function envoyer(id, texte) {
-      const c = cote[id], l = cote[c.autre]
-      if (!texte) return
-      c.pose(texte)
-      const rect = c.papier() // le clavier va se fermer : la feuille se plie là où elle était
-      c.ciel.partir({ texte, de: c.nom, rect: () => rect, pret: c.efface,
-        parti: async () => {
-          c.avis('Ta lettre est partie')
-          if (etroit.matches) { await attendre(900); voir(c.autre) }
-          await attendre(700)
-          l.avis(`Une lettre de ${c.nom} !`)
-          if (visible(c.autre)) playSfx('letter', { volume: .6 })
-          l.ciel.arriver({ texte, de: c.nom })
-        } })
-    }
-
     const MOTS = ['Coucou toi', 'Tu me manques', 'On mange quoi ce soir ?', 'J’ai réussi ma leçon !', 'Regarde le ciel', 'Encore moi', 'Le chat te dit bonjour', 'Bonne nuit', 'Je pense à toi', 'C’est la dixième, promis j’arrête']
-    async function dix() {
-      if (etroit.matches) voir('elle')
-      cote.elle.avis('10 lettres de Glady !')
-      playSfx('letter', { volume: .6 })
-      for (const m of MOTS) { cote.elle.ciel.arriver({ texte: m, de: 'Glady' }); await attendre(520) }
-    }
+    async function dix() { for (const texte of MOTS) { distribuer('elle', { id: numero++, texte, de: 'Glady', police }); await attendre(520) } }
+    const etiquettes = () => { $('#lieu').textContent = `Chez Christina : ${LIEUX[maisons.elle.species][0]}`; $('#ecriture').textContent = `Écriture ${Object.keys(POLICES).indexOf(police) + 1} / 3`; $('#nuit').textContent = nuit ? 'Jour' : 'Nuit' }
+    const suivant = (liste, x) => liste[(liste.indexOf(x) + 1) % liste.length]
     $('#dix').onclick = dix
-    $('#nuit').onclick = () => { nuit = !nuit; $('#nuit').textContent = nuit ? 'Jour' : 'Nuit'; for (const c of Object.values(cote)) c.moteur.eclaire() }
+    $('#lieu').onclick = () => {
+      const m = maisons.elle
+      m.species = suivant(Object.keys(LIEUX), m.species); m.look = LIEUX[m.species][1]
+      for (const l of m.sol) l.place = null
+      for (const t of Object.values(tels)) if ((t.mode === 'espion' ? t.autre : t.id) === 'elle') t.montrer(t.mode)
+      etiquettes()
+    }
+    $('#ecriture').onclick = () => { police = suivant(Object.keys(POLICES), police); etiquettes(); for (const t of Object.values(tels)) if ($('.ecrit.la', t.fig)) $('.ecrit .main', t.fig).oninput() }
+    $('#nuit').onclick = () => { nuit = !nuit; etiquettes(); for (const t of Object.values(tels)) t.moteur.eclaire() }
     document.querySelectorAll('[data-voir]').forEach(b => { b.onclick = () => voir(b.dataset.voir) })
     etroit.onchange = () => voir(vu)
 
-    await installer('toi')
-    await installer('elle')
+    etiquettes()
+    installer('toi', 'Ton téléphone : Espionner'); installer('elle', 'Le téléphone de Christina')
+    await tels.toi.montrer('espion'); await tels.elle.montrer('chez')
     voir('toi')
-    window.lettres = { cote, envoyer, dix, voir, pret: true }
+    window.lettres = { tels, maisons, distribuer, dix, voir, pret: true }
   </script>
 </body>
 </html>

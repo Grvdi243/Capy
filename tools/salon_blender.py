@@ -14,6 +14,7 @@ WALL = -6.72
 SILL, SPRING, HEAD = 1.27, 2.90, 4.85
 RADIUS = 1.30
 CENTRES = (-6.31, -2.12, 2.12, 6.31)
+OUVRANTES = (-2.12, 2.12)  # leurs battants sont à part (battant.glb), ouverts par js/rooms.js
 HALF_WIDTH = 9.25
 FRONT = 6.60
 THICKNESS = .24
@@ -65,8 +66,12 @@ def fanlight(x):
     grid(rings)
     matiere(BOIS)
     # Petits bois en éventail et traverse du bas. Les quatre carreaux restent ouverts.
-    box(x, -6.84, 2.68, .082, .095, 2.78, HONEY)
-    for z, h in ((SPRING, .093), (2.08, .069), (1.336, .132)):
+    ouvrante = x in OUVRANTES
+    if ouvrante:
+        box(x, -6.84, 3.485, .082, .095, 1.17, HONEY)
+    else:
+        box(x, -6.84, 2.68, .082, .095, 2.78, HONEY)
+    for z, h in ((SPRING, .093), (1.336, .132)) if ouvrante else ((SPRING, .093), (2.08, .069), (1.336, .132)):
         box(x, -6.816, z, 2.36, .116, h, OAK)
         box(x, -6.753, z+h*.33, 2.35, .015, .016, EDGE)
     for side in (-1, 1):
@@ -76,6 +81,18 @@ def fanlight(x):
     box(x, -6.706, 1.271, 2.99, .395, .056, HONEY)
     box(x, -6.507, 1.29, 2.97, .024, .022, EDGE)
     matiere(ENDUIT)
+
+
+def battant():
+    """Un battant vitré, charnière à x = 0, fermé vers les x positifs ; l'autre est son miroir."""
+    matiere(BOIS)
+    bas, haut, large, y = 1.408, 2.848, 1.158, 0
+    for x, w in ((.036, .072), (large-.027, .054)):
+        box(x, y, (bas+haut)/2, w, .074, haut-bas, HONEY)
+        box(x, y+.041, (bas+haut)/2, w*.42, .012, haut-bas-.05, EDGE)
+    for z, h in ((bas+.041, .082), (2.08, .05), (haut-.033, .066)):
+        box(large/2, y-.002, z, large-.1, .066, h, OAK)
+        box(large/2, y+.036, z+h*.3, large-.13, .012, .013, EDGE)
 
 
 def dado(width):
@@ -209,6 +226,16 @@ def build():
                               export_active_vertex_color_when_no_material=True,
                               export_materials="NONE", export_animations=False)
     obj.select_set(False)
+    battant()
+    leaf = finish("SM_Battant", 0)
+    adoucir(leaf, .011, 1)
+    leaf.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(out / "battant.glb"), use_selection=True,
+                              export_format="GLB", export_vertex_color="ACTIVE",
+                              export_active_vertex_color_when_no_material=True,
+                              export_materials="NONE", export_animations=False)
+    leaf.select_set(False)
+    leaf.hide_set(True)
     charpente()
     frame = finish("SM_Charpente", 0)
     adoucir(frame, .018, 1)

@@ -94,13 +94,16 @@ test("les lames et les rides sont en creux, les pousses dépassent du sol", asyn
 test("les baies ouvrent sur le paysage et les retours du salon ferment les côtés", async () => {
   const room = await model("paysages/chat");
   const frame = await model("paysages/charpente");
+  const leaf = await model("paysages/battant"); // charnière à x = 0, fermé jusqu’au milieu de la baie
   const hits = (mesh, x,y,z,dx,dy,dz) => new Raycaster(
     new Vector3(x,y,z), new Vector3(dx,dy,dz)
   ).intersectObject(mesh).length;
+  assert.ok(hits(leaf,1.13,2.5,3,0,0,-1) && hits(leaf,.6,2.08,3,0,0,-1));
+  assert.equal(hits(leaf,.6,2.5,3,0,0,-1), 0);
   for (const sign of [-1, 1]) {
     for (const x of [2.12,6.31]) {
       assert.equal(hits(room,sign*(x+.48),2.5,0,0,0,-1), 0);
-      assert.ok(hits(room,sign*x,2.5,0,0,0,-1));
+      assert.equal(hits(room,sign*x,2.5,0,0,0,-1) > 0, x !== 2.12, "les deux fenêtres du milieu s’ouvrent : leur barre est sur les battants");
     }
     for (const z of [-6,0,6.5]) assert.ok(hits(room,0,2,z,sign,0,0));
     assert.ok(hits(frame,0,2,9,sign,0,0));

@@ -457,6 +457,51 @@ async function volume(g, path, material, cast = false) {
   g.add(scenery(model));
 }
 
+// Les deux fenêtres du milieu s'ouvrent vers le jardin (tools/salon_blender.py : `battant`), pour laisser passer
+// une lettre. g.userData.fenetres.ouvre(-1 | 1, oui) : gauche ou droite ; angle(côté) : 0 fermée, 1 ouverte.
+const BATTANT = { x: 2.12, demi: 1.165, z: -6.84, bas: 1.41, haut: 2.85, large: 1.158 };
+async function battants(g, material) {
+  const modele = await cloneModel("paysages/battant.glb");
+  modele.traverse(o => { if (o.isMesh) { o.material = material; o.receiveShadow = true; } });
+  const { x, demi, z, bas, haut, large } = BATTANT;
+  const reflet = canvasTexture("vitre", 256, 320, (c, w, h) => { // le ciel qui glisse en biais sur le verre
+    const fond = c.createLinearGradient(0, 0, 0, h);
+    fond.addColorStop(0, "#eaf7ff66"); fond.addColorStop(1, "#eaf7ff1c");
+    c.fillStyle = fond; c.fillRect(0, 0, w, h);
+    c.filter = "blur(5px)"; c.fillStyle = "#ffffff80";
+    for (const [a, l] of [[.18, .16], [.42, .05]]) { c.beginPath(); c.moveTo(w*(a+.5), -9); c.lineTo(w*(a+.5+l), -9); c.lineTo(w*(a+l-.28), h+9); c.lineTo(w*(a-.28), h+9); c.fill(); }
+  }, false);
+  const verre = new THREE.PlaneGeometry(large-.12, haut-bas-.13).translate(large/2, (bas+haut)/2, 0);
+  const baies = [-1, 1].map(cote => {
+    const vitre = new THREE.MeshBasicMaterial({ map: reflet, transparent: true, opacity: .4, depthWrite: false, side: THREE.DoubleSide });
+    const ailes = [-1, 1].map(s => {
+      const aile = new THREE.Group();
+      aile.add(modele.clone(), new THREE.Mesh(verre, vitre));
+      aile.position.set(cote*x + s*demi, 0, z);
+      aile.scale.x = -s; // chaque battant part de sa charnière vers le milieu
+      g.add(scenery(aile));
+      return { aile, s };
+    });
+    return { cote, vitre, ailes, but: 0, angle: 0, elan: 0 };
+  });
+  let avant = 0;
+  g.userData.fenetres = {
+    ouvre(cote, oui) { baies[cote < 0 ? 0 : 1].but = oui ? 1 : 0; },
+    angle: cote => baies[cote < 0 ? 0 : 1].angle,
+    tick(t) {
+      const dt = Math.min(.05, Math.max(0, t-avant)); avant = t;
+      for (const b of baies) {
+        if (Math.abs(b.but-b.angle) < 1e-4 && Math.abs(b.elan) < 1e-4) continue;
+        b.elan += ((b.but-b.angle)*(b.but ? 46 : 30) - b.elan*(b.but ? 8.5 : 10)) * dt; // un ressort : elle dépasse un peu, puis se cale
+        b.angle += b.elan*dt;
+        if (b.angle < 0) { b.angle = 0; b.elan *= -.25; } // elle bute contre le cadre
+        for (const { aile, s } of b.ailes) aile.rotation.y = -s * b.angle * 1.3;
+        b.vitre.opacity = .4 + .35*Math.sin(Math.PI*Math.min(1, b.angle));
+      }
+    },
+  };
+}
+
 function placementGuide(g) {
   const { side, front, back } = DECOR_AREA;
   const guide = decal(canvasTexture("limits",1024,672,(c,w,h) => {
@@ -520,7 +565,7 @@ function landscape(g, sp) {
   if (wood) {
     const walls = relief(sp, teintes, true); // murs et lambris prennent les couleurs choisies (AMBIANCES_SALON)
     own.push(walls);
-    loads.push(volume(g, "paysages/chat", walls), volume(extension, "paysages/charpente", walls));
+    loads.push(volume(g, "paysages/chat", walls), battants(g, walls), volume(extension, "paysages/charpente", walls));
   }
   let guide;
   g.userData.cutaway = open => {
@@ -843,6 +888,7 @@ export function createRoom(species) {
     shadows.position.x = .33*Math.sin(.82*t);
     shadows.material.opacity = .14 + .026*Math.sin(1.37*t);
     animate(t);
+    g.userData.fenetres?.tick(t);
     const proie = g.userData.proie;
     if (proie) {
       proie.la = proie.obj.visible && !g.userData.night && !proie.cachee;
