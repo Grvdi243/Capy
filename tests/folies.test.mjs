@@ -17,7 +17,11 @@ test("jamais deux fois le même coup de folie de suite", () => {
 test("chacun son lieu : l'éternuement et le drame chez soi, la cachette et la caméra coupée chez l'autre", () => {
   for (const k of ["eternue", "drame"]) assert.ok(FOLIES.chez[k] && !FOLIES.espion[k], k);
   for (const k of ["cache", "coupe"]) assert.ok(FOLIES.espion[k] && !FOLIES.chez[k], k);
-  assert.ok(FOLIES.chez.vitre && FOLIES.espion.vitre);
+});
+
+test("la tête contre la vitre a été retirée (demande de Glady) : elle n'arrive plus nulle part", () => {
+  for (const ou of ["chez", "espion"]) assert.ok(!("vitre" in FOLIES[ou]), ou);
+  assert.ok(!("vitre" in DUREE));
 });
 
 test("mouvements réduits : seulement celui qui ne le déplace pas, même deux fois de suite", () => {

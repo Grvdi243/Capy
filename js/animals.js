@@ -2259,7 +2259,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       // Tête penchée, comme un chiot curieux, quand il nous regarde
       const curious = act.kind === "attention" || (act.kind === "idle" && Math.sin(t * 0.7) > 0.55);
       const listen = dog ? .32 : cat ? -.21 : .14;
-      const inclination = petting ? .12 * Math.sin(t * 5) : curious ? listen : jeu?.penche ?? 0;
+      const inclination = petting ? .12 * Math.sin(t * 5) : curious ? listen : 0;
       headRoll = lerp(headRoll, calm ? 0 : inclination, 1 - Math.exp(-dt * 6));
       const nod = calm || rig?.foulees ? 0 : walking * Math.sin(2 * gait - .7) * (dog ? .06 : .032);
       rig?.pose({ vitesse: Math.min(3, jeu?.allure ?? pace) / pet.scale.x, lie: lying, sit: sitting, sleep: sleeping, walk: walking, phase: gait,

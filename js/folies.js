@@ -3,7 +3,7 @@
 //  Conception et règles : docs/superpowers/specs/2026-12-22-coups-de-folie-design.md
 //  En haut, sans 3D (testé par tests/folies.test.mjs) : lequel, quand, et où passe la carotte.
 //  En bas, la mise en scène : js/animals.js la branche comme une activité (« folie »). L'animal garde sa vraie
-//  place dans la pièce ; la tête collée à la vitre ou les zooms sont posés après la caméra (avant) et retirés
+//  place dans la pièce ; la tête au bord du cadre ou les zooms sont posés après la caméra (avant) et retirés
 //  après l'image (apres). S'arrêter, même en plein milieu, le montre donc aussitôt là où il est vraiment.
 //  Ajouter un coup de folie : son poids dans FOLIES, sa durée dans DUREE, son jeu dans JEUX (et AVANT).
 // ============================================================
@@ -13,11 +13,11 @@ import { headingTo, shortestAngle } from "./behavior.js";
 
 // Poids de tirage : chez soi, et chez l'autre (Espionner : il sait qu'on est là)
 export const FOLIES = {
-  chez: { vitre: 3, eternue: 3, coin: 2, carotte: 2.5, lune: 2.5, drame: 1.2 },
-  espion: { vitre: 4, cache: 4, coupe: 3, coin: 1, carotte: 1.2, lune: 1 },
+  chez: { eternue: 3, coin: 2, carotte: 2.5, lune: 2.5, drame: 1.2 },
+  espion: { cache: 4, coupe: 3, coin: 1, carotte: 1.2, lune: 1 },
 };
 // Durée (s) ; la carotte s'arrête une fois sortie du cadre
-export const DUREE = { vitre: 12.4, eternue: 4.6, coin: 4.4, carotte: 11, lune: 5, drame: 4.6, cache: 11.4, coupe: 8.4 };
+export const DUREE = { eternue: 4.6, coin: 4.4, carotte: 11, lune: 5, drame: 4.6, cache: 11.4, coupe: 8.4 };
 const SUR_PLACE = ["coin"]; // mouvements réduits
 
 /** Le coup de folie suivant : jamais le même deux fois de suite, jamais un de `sauf` (impossible ici). */
@@ -66,8 +66,6 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const entre = (e, a, b) => clamp((e - a) / (b - a), 0, 1);       // où l'on en est entre deux instants, de 0 à 1
 const doux = k => k * k * (3 - 2 * k);
 
-// Vers la vitre : il court, le cadre reste vide, puis sa tête remonte
-const COURT = 1.1, DEHORS = 2, MONTE = 3.3, YEUX = 4.2, POUSSE = 5.4, COLLE = 5.9, DESCEND = 9.7, RENTRE = 10.9, RENTRE_FIN = 11.8;
 const COUPS = [.95, 1.5, 2.05], PRES = [1, .62, .4, .24];       // drame : les trois zooms
 const NOIR = 1.75, IMAGE = 3.9;                                 // coupe : la caméra lâche, puis revient
 const FILE = 1.2, PARTI = 3, TETE = 4.6, TETE_FIN = 7.4, REVIENT = 8.4, REVENU = 10.4; // cache
@@ -77,8 +75,8 @@ const FILE = 1.2, PARTI = 3, TETE = 4.6, TETE_FIN = 7.4, REVIENT = 8.4, REVENU =
  * @param {{ emotes: { show: Function, clear: Function }, son: Function, prevenir: (kind: string, phase: string) => void }} o
  */
 export function creerFolies(scene, { emotes, son, prevenir }) {
-  const buee = creerBuee(), carotte = creerCarotte();
-  scene.add(buee, carotte);
+  const carotte = creerCarotte();
+  scene.add(carotte);
   let act = null, passage = null, retenu = null; // passage : la carotte en chemin ; retenu : ce que « avant » a changé
   const v = new THREE.Vector3(), c = new THREE.Vector3(), avantDe = new THREE.Vector3(), droite = new THREE.Vector3(), haut = new THREE.Vector3();
   const tourne = new THREE.Quaternion(), AXE = new THREE.Vector3(0, 0, 1);
@@ -122,15 +120,8 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     },
   };
 
-  // Ce qu'il joue, à sa place : cap (want), tête (yaw, pitch, penche), assis, pas…
+  // Ce qu'il joue, à sa place : cap (want), tête (yaw, pitch), assis, pas…
   const JEUX = {
-    vitre(e, { capCamera }) {
-      const rentre = e > DESCEND + .3, court = (e > COURT && e < DEHORS) || (e > RENTRE && e < RENTRE_FIN);
-      if (e > COLLE) une("tap", () => { son("tap"); prevenir(act.nom, "image"); });
-      if (e > COURT) une("zip", () => son("zip", { volume: .5 }));
-      return { want: capCamera() + (rentre ? Math.PI : 0), vif: 12, marche: court, allure: court ? 3 : 0,
-        penche: .3 * doux(entre(e, 7.1, 7.5)) * (1 - doux(entre(e, 8.9, 9.3))) };
-    },
     eternue(e, { pet, capCamera, sauter }) {
       const inspire = .35 * doux(entre(e, .5, 1)) - .2 * doux(entre(e, 1.1, 1.3)) + .5 * doux(entre(e, 1.4, 2));
       const parti = e > 2.15;
@@ -185,14 +176,12 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     pet.position.x += (v.x - pet.position.x) * k;
     pet.position.z += (v.z - pet.position.z) * k;
   }
-  // La tête à un endroit de l'image : x, y de -1 à 1 (bords du cadre), ras (0 à 1) : descendue jusqu'à ce que
-  // seuls ses yeux dépassent du bord du bas, taille = sa part du cadre, incline (radians)
-  function teteDevant({ pet, rig, camera }, { x = 0, y = 0, ras = 0, taille = 1, incline = 0 }) {
+  // La tête à un endroit de l'image : x, y de -1 à 1 (bords du cadre), taille = sa part du cadre, incline (radians)
+  function teteDevant({ pet, rig, camera }, { x = 0, y = 0, taille = 1, incline = 0 }) {
     if (!act.tete) { // mesurée une fois : largeur et hauteur de la tête
       pet.updateMatrixWorld(true);
       const t = rig.headBox.getSize(new THREE.Vector3()).multiply(rig.head.getWorldScale(new THREE.Vector3()));
-      const joue = rig.head.localToWorld(v.copy(rig.cheek)).y - rig.head.localToWorld(rig.headBox.getCenter(c)).y;
-      act.tete = { w: t.x, h: t.y, joue };
+      act.tete = { w: t.x, h: t.y };
     }
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const d = Math.max(act.tete.w / (2 * tan * camera.aspect * taille), act.tete.h / (2 * tan * taille)), vue = demiVue(camera, d);
@@ -202,33 +191,11 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     pet.quaternion.copy(camera.quaternion).multiply(tourne.setFromAxisAngle(AXE, incline));
     pet.updateMatrixWorld(true);
     rig.head.localToWorld(rig.headBox.getCenter(c));
-    v.copy(camera.position).addScaledVector(avantDe, -d).addScaledVector(droite, x * vue.w).addScaledVector(haut, (y + milieu) * vue.h + ras * (-.72 * vue.h - act.tete.joue));
+    v.copy(camera.position).addScaledVector(avantDe, -d).addScaledVector(droite, x * vue.w).addScaledVector(haut, (y + milieu) * vue.h);
     pet.position.add(v.sub(c));
-    return { d, vue };
   }
 
   const AVANT = {
-    vitre(e, o) {
-      const { pet, camera, floorY } = o;
-      if (e < COURT || e > RENTRE_FIN) return;
-      if (e < DEHORS) { versNous(camera, floorY, entre(e, COURT, DEHORS) ** 1.5, pet); return; }
-      if (e > RENTRE) { versNous(camera, floorY, 1 - doux(entre(e, RENTRE, RENTRE_FIN)), pet); return; }
-      const bas = -2.6; // sous le cadre
-      const ras = e < COLLE ? 1 - doux(entre(e, POUSSE, COLLE)) : 0; // d'abord seulement les yeux qui dépassent
-      const y = e < POUSSE ? 0 : bas * entre(e, DESCEND, DESCEND + .35) ** 2;
-      const cachee = 1.4 * (1 - doux(entre(e, MONTE, YEUX)));
-      pet.visible = e > MONTE && e < DESCEND + .35;
-      if (!pet.visible) return;
-      const { d, vue } = teteDevant(o, { y: y - cachee, ras, taille: 1.02 });
-      // Son souffle sur la vitre, sous le museau
-      const souffle = entre(e, COLLE, COLLE + .5) * (1 - entre(e, DESCEND + .1, DESCEND + 1)) * (.45 + .55 * Math.sin((e - COLLE) * 2.6) ** 2);
-      buee.visible = souffle > .01;
-      buee.material.opacity = .8 * souffle;
-      o.rig.head.localToWorld(buee.position.copy(o.rig.snout));
-      buee.position.sub(camera.position).multiplyScalar(.32 / d).add(camera.position); // tout contre l'objectif
-      buee.quaternion.copy(camera.quaternion);
-      buee.scale.setScalar(vue.w * .32 / d * (.5 + .3 * souffle));
-    },
     eternue(e, { camera }) { // l'image tremble
       const k = .13 * (1 - entre(e, 2.15, 2.75)) * (e > 2.15 ? 1 : 0);
       camera.position.x += k * Math.sin(e * 71);
@@ -276,7 +243,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
   }
 
   return {
-    objets: [buee, carotte],
+    objets: [carotte],
     get act() { return act; },
     get actif() { return Boolean(act || passage); },
     /** Lance ce coup de folie : l'activité à jouer, ou null s'il est impossible ici. */
@@ -297,7 +264,6 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     /** Caméra placée, juste avant l'image. */
     avant(t, o) {
       marcheCarotte(t);
-      buee.visible = false;
       if (!act || !AVANT[act.nom]) return;
       const { pet, camera, ombre } = o;
       retenu = { pet, camera, ombre, p: pet.position.clone(), q: pet.quaternion.clone(), cp: camera.position.clone(), cq: camera.quaternion.clone(), near: camera.near, o: ombre.visible };
@@ -321,23 +287,10 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       act.neige?.stop();
       const { nom } = act;
       act = null;
-      buee.visible = false;
       camera.updateProjectionMatrix();
       prevenir(nom, "fin");
     },
   };
-}
-
-function creerBuee() {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 128;
-  const x = canvas.getContext("2d"), g = x.createRadialGradient(64, 64, 6, 64, 64, 62);
-  g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.55, "rgba(255,255,255,.7)"); g.addColorStop(1, "rgba(255,255,255,0)");
-  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false, depthWrite: false, fog: false }));
-  m.renderOrder = 20;
-  m.visible = false;
-  return m;
 }
 
 // Une carotte plus grande que lui, en route pour le travail, mallette à la main

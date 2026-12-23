@@ -15,7 +15,7 @@ L'absurde joué très sérieusement, avec rarement un peu de mème. Aucune expli
 
 ## Étape 1 : l'animal et Espionner
 Chez soi :
-- `vitre` : il nous regarde, court vers nous, sort par le bas. Cadre vide, silence. Sa tête remonte, énorme, contre la vitre. Il fixe, de la buée apparaît, il penche la tête. Il redescend et rentre comme si de rien n'était.
+- `vitre` (**retiré le 23/12/2026 à la demande de Glady**) : il nous regarde, court vers nous, sort par le bas. Cadre vide, silence. Sa tête remonte, énorme, contre la vitre. Il fixe, de la buée apparaît, il penche la tête. Il redescend et rentre comme si de rien n'était.
 - `eternue` : deux inspirations, puis un éternuement si fort qu'il part en arrière.
 - `coin` : il se fige devant un endroit vide, se gonfle, puis renifle par terre comme si de rien n'était.
 - `carotte` : une carotte géante à petites jambes traverse le fond. Il la suit des yeux, puis nous regarde.
@@ -23,7 +23,7 @@ Chez soi :
 - `drame` : il tourne la tête vers nous, trois zooms secs sur trois coups d'orchestre (le mème, tiré moins souvent).
 
 Dans Espionner (il sait qu'on est là) :
-- `vitre` : le même, plus souvent. La bulle devient « Biscuit te regarde aussi ».
+- `vitre` (**retiré**, voir plus haut) : le même, plus souvent. La bulle devient « Biscuit te regarde aussi ».
 - `cache` : il se fige, glisse hors du cadre de côté sans bouger les pattes, puis seule sa tête dépasse du bord. « Biscuit n'est pas là ».
 - `coupe` : il fonce sur la caméra : neige de télé, « Signal perdu ». L'image revient : il est assis, innocent.
 - et `coin`, `carotte`, `lune`.
