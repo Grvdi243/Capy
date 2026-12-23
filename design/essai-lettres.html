@@ -1,16 +1,13 @@
 <!doctype html>
 <!-- ESSAI : dans Espionner, « Lettre » ; on écrit, la feuille se plie en avion et s'envole ; elle entre chez l'autre par la
      fenêtre (salon) ou du ciel, et se pose par terre. On touche l'avion : il se déplie. Vrai moteur, sans compte ni base.
-     ?chez=chien|capybara|chat : chez Christina ; ?ecriture=aurore|pomme|sacramento ; ?nuit=1 ; console : lettres -->
+     ?chez=chien|capybara|chat : chez Christina ; ?nuit=1 ; console : lettres -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Les lettres en avion</title>
   <style>
-    @font-face { font-family: 'La Belle Aurore'; src: url('./essai-lettres/la-belle-aurore.woff2') format('woff2'); }
-    @font-face { font-family: 'Homemade Apple'; src: url('./essai-lettres/homemade-apple.woff2') format('woff2'); }
-    @font-face { font-family: 'Sacramento'; src: url('./essai-lettres/sacramento.woff2') format('woff2'); }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; overflow: hidden; }
     body { background: var(--paper); color: var(--ink); font: 16px/1.35 'Atkinson Hyperlegible Next Variable', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px; }
@@ -42,7 +39,7 @@
     .feuille.monte { animation: monte .5s cubic-bezier(.2, .9, .3, 1); }
     @keyframes monte { from { transform: translateY(80%) rotate(5deg); opacity: 0; } }
     .feuille.part { visibility: hidden; transform: translateY(60%) rotate(4deg); opacity: 0; transition: transform .4s ease-in, opacity .35s, visibility 0s .4s; }
-    .main { position: absolute; left: 40px; width: 244px; height: 300px; padding: 0; margin: 0; border: 0; background: none; outline: 0; resize: none; overflow: hidden; color: inherit; line-height: 30px; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--tomato); outline: 0 !important; box-shadow: none !important; }
+    .main { position: absolute; left: 40px; width: 256px; height: 300px; padding: 0 12px 0 0; margin: 0; border: 0; background: none; outline: 0; resize: none; overflow: hidden; color: inherit; line-height: 30px; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--tomato); outline: 0 !important; box-shadow: none !important; }
     .main::placeholder { color: #8b94a0; }
     .signe { position: absolute; right: 16px; margin: 0; line-height: 30px; }
     .gestes { position: absolute; z-index: 4; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); display: none; gap: 10px; }
@@ -66,11 +63,9 @@
 </head>
 <body>
   <div class="outils">
-    <span class="onglets"><button class="b" data-voir="toi">Ton téléphone</button><button class="b" data-voir="elle">Celui de Christina</button></span>
+    <span class="onglets"><button class="b" data-voir="toi">Ton compte</button><button class="b" data-voir="elle">Christina</button></span>
     <button class="b" id="dix">10 lettres</button>
     <button class="b" id="lieu"></button>
-    <button class="b" id="ecriture"></button>
-    <button class="b" id="nuit"></button>
   </div>
   <div id="telephones"></div>
 
@@ -103,15 +98,16 @@
     import s from '../src/screens/Home.module.css'
     import { createAnimal } from '../js/animals.js'
     import { initSfx, playSfx } from '../js/sfx.js'
-    import { creerCalque, creerCiel, dessine, ligneDeBase, PAPIER, POLICES, taille } from './essai-lettres.js'
+    import { creerCalque, creerCiel, dessine, fonte, ligneDeBase, PAPIER, POLICE, taille } from './essai-lettres.js'
 
     const $ = (q, r = document) => r.querySelector(q), q = new URLSearchParams(location.search)
     const AVION = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>'
     const etroit = matchMedia('(max-width: 760px)'), attendre = ms => new Promise(r => setTimeout(r, ms))
     const LIEUX = { chat: ['Salon', 'chat-gris'], chien: ['Prairie', 'renard-roux'], capybara: ['Lagune', 'caneton'] }
-    let nuit = q.get('nuit') === '1', vu = 'toi', police = POLICES[q.get('ecriture')] ? q.get('ecriture') : 'aurore', numero = 0
+    const nuit = q.get('nuit') === '1'
+    let vu = 'toi', numero = 0
     initSfx()
-    await Promise.all(Object.values(POLICES).map(p => document.fonts.load(`30px "${p.nom}"`)))
+    await document.fonts.load(`500 30px "${POLICE.nom}"`)
 
     // Ce que la base retiendrait : l'animal de chacun, et les lettres pas encore lues par terre chez lui
     const maisons = { toi: { nom: 'Glady', species: 'chat', look: 'chat-blanc', sol: [] }, elle: { nom: 'Christina', species: 'chat', look: 'chat-gris', sol: [] } }
@@ -132,14 +128,14 @@
       t.avis = (texte, ms = 3500) => { const a = g('.avis'); a.textContent = texte; clearTimeout(a.fin); a.fin = setTimeout(() => { a.textContent = '' }, ms) }
 
       function mets(feuille, lettre) { // le texte posé sur les lignes du papier
-        const px = taille(lettre.texte, lettre.police), P = POLICES[lettre.police], corps = $('.main', feuille), signe = $('.signe', feuille)
-        corps.style.font = `400 ${px}px/30px "${P.nom}", "Caveat Variable"`; corps.style.top = `${PAPIER.base - ligneDeBase(lettre.police, px)}px`
-        signe.style.font = `400 ${P.signe}px/30px "${P.nom}", "Caveat Variable"`; signe.style.top = `${PAPIER.h - 24 - ligneDeBase(lettre.police, P.signe)}px`
+        const px = taille(lettre.texte), corps = $('.main', feuille), signe = $('.signe', feuille)
+        corps.style.font = fonte(px); corps.style.top = `${PAPIER.base - ligneDeBase(px)}px`
+        signe.style.font = fonte(POLICE.signe); signe.style.top = `${PAPIER.h - 24 - ligneDeBase(POLICE.signe)}px`
         signe.textContent = lettre.de
       }
 
       // ---------- Écrire ----------
-      const mot = g('.ecrit .main'), feuille = g('.ecrit'), lue = g('.lue'), brouillon = () => ({ texte: mot.value, de: maisons[id].nom, police })
+      const mot = g('.ecrit .main'), feuille = g('.ecrit'), lue = g('.lue'), brouillon = () => ({ texte: mot.value, de: maisons[id].nom })
       feuille.style.backgroundImage = fonds[0]; lue.style.backgroundImage = fonds[1]
       mot.placeholder = `Écris à ${maisons[autre].nom}…`
       mot.oninput = () => {
@@ -159,7 +155,7 @@
         const rect = feuille.getBoundingClientRect() // le clavier va se fermer : la feuille se plie là où elle était
         g('.pour-ecrire').classList.remove('la'); mot.blur()
         setTimeout(() => g('.voile').classList.remove('la'), 1700)
-        t.ciel.partir({ lettre, rect: () => rect, pret: () => { feuille.className = 'feuille ecrit' }, parti: async () => { occupe(false); await attendre(900); distribuer(dest, lettre) } })
+        t.ciel.partir({ lettre, rect: () => rect, pret: () => { feuille.className = 'feuille ecrit' }, parti: async () => { occupe(false); t.avis(`Ta lettre est partie chez ${maisons[dest].nom}`); await attendre(600); distribuer(dest, lettre) } })
       }
       g('.oui').onclick = t.envoyer
 
@@ -172,15 +168,12 @@
         t.ciel.ouvrir(a, () => lue.getBoundingClientRect(), () => { lue.className = 'feuille lue la'; g('.pour-lire').classList.add('la') })
         const m = maisons[id]
         m.sol = m.sol.filter(l => l !== ouverte)
-        for (const o of Object.values(tels)) if (o !== t && o.mode === 'espion') o.ciel?.disparait(ouverte.id) // celui qui espionne voit qu'elle est lue
       }
       g('.ferme').onclick = () => { lue.className = 'feuille lue part'; g('.pour-lire').classList.remove('la'); ouverte = null; occupe(false) }
       // Avant l'animal : un avion sous le doigt passe d'abord
       g('.scene').addEventListener('pointerdown', e => {
-        const a = t.ciel?.sous(e.clientX, e.clientY)
-        if (!a) return
-        e.stopPropagation()
-        if (t.mode === 'chez') t.lire(a); else t.avis(`${maisons[autre].nom} ne l’a pas encore lue`)
+        const a = t.mode === 'chez' && t.ciel?.sous(e.clientX, e.clientY)
+        if (a) { e.stopPropagation(); t.lire(a) }
       }, true)
 
       // ---------- Chez soi, ou Espionner ----------
@@ -193,7 +186,7 @@
         haut.render(mode === 'chez'
           ? h('button', { className: 'b espionner', onClick: () => t.montrer('espion') }, `Espionner ${maisons[autre].nom}`)
           : h(Fragment, null,
-            h('div', { className: s.top }, h('p', { className: s.bubble }, `Chez ${maison.nom}`), h('span', { className: s.rec }, h('span', { className: s.recDot }), ' En direct')),
+            h('div', { className: s.top }, h('p', { className: s.bubble }, `Tu espionnes ${maison.nom}`), h('span', { className: s.rec }, h('span', { className: s.recDot }), ' En direct')),
             h('span', { className: s.viseur }),
             h(Outils, { nombre: 3 },
               h(Outil, { nom: 'Farces', ton: 'rose', dessin: h(Deguisement), onClick: () => t.avis('Pas dans cet essai') }),
@@ -206,22 +199,32 @@
         t.animal.setPaused(false)
         while (!moteur.animal()) { await attendre(60); if (t.jeton !== jeton) return }
         t.ciel = creerCiel({ ...moteur, species: maison.species, calque, son: (n, o) => { if (visible(id)) playSfx(n, o) },
-          onPose: () => { const n = maison.sol.length; t.avis(mode === 'espion' ? `Ta lettre est arrivée chez ${maison.nom}` : n > 1 ? `${n} lettres par terre : touche un avion` : 'Touche l’avion pour lire sa lettre', 5000) } })
-        for (const l of maison.sol) t.ciel.poser(l)
+          onPose: () => { const n = t.ciel.avions.filter(a => a.etat === 'sol').length; t.avis(n > 1 ? `${n} lettres par terre : touche un avion` : 'Touche l’avion pour lire sa lettre', 5000) } })
+        if (mode === 'chez') for (const l of maison.sol) if (l.vue) t.ciel.poser(l)
+        livrer(t)
         if (!visible(id)) t.animal.setPaused(true)
       }
     }
 
-    /** La lettre arrive dans une maison : tous ceux qui regardent cette maison la voient tomber. */
+    // Deux comptes : celui qui écrit voit sa lettre partir ; l'autre la reçoit chez lui, et nulle part ailleurs.
     function distribuer(chezQui, lettre) {
-      const m = maisons[chezQui]
-      m.sol.push(lettre)
-      for (const t of Object.values(tels)) {
-        if ((t.mode === 'espion' ? t.autre : t.id) !== chezQui || !t.ciel) continue
-        if (!visible(t.id)) { t.ciel.poser(lettre); continue }
-        if (t.mode === 'chez') { t.avis(`Une lettre de ${lettre.de} !`); playSfx('letter', { volume: .6, every: 3 }) }
-        t.ciel.arriver(lettre)
+      const t = tels[chezQui]
+      maisons[chezQui].sol.push(lettre)
+      if (t.mode === 'espion') t.avis(`Une lettre de ${lettre.de} t’attend chez toi`, 6000)
+      livrer(t)
+    }
+    // Les lettres pas encore vues tombent dès que leur destinataire est chez lui, devant son écran.
+    async function livrer(t) {
+      if (t.livre) return
+      t.livre = true
+      const suivante = () => t.mode === 'chez' && t.ciel && visible(t.id) && maisons[t.id].sol.find(l => !l.vue)
+      for (let l; (l = suivante());) {
+        l.vue = true
+        t.avis(`Une lettre de ${l.de} !`); playSfx('letter', { volume: .6, every: 3 })
+        t.ciel.arriver(l)
+        await attendre(520)
       }
+      t.livre = false
     }
 
     function voir(id) {
@@ -230,11 +233,12 @@
         t.fig.classList.toggle('cache', !visible(k))
         if (t.ciel) t.animal.setPaused(!visible(k))
         $(`[data-voir=${k}]`).setAttribute('aria-pressed', k === id)
+        livrer(t)
       }
     }
     const MOTS = ['Coucou toi', 'Tu me manques', 'On mange quoi ce soir ?', 'J’ai réussi ma leçon !', 'Regarde le ciel', 'Encore moi', 'Le chat te dit bonjour', 'Bonne nuit', 'Je pense à toi', 'C’est la dixième, promis j’arrête']
-    async function dix() { for (const texte of MOTS) { distribuer('elle', { id: numero++, texte, de: 'Glady', police }); await attendre(520) } }
-    const etiquettes = () => { $('#lieu').textContent = `Chez Christina : ${LIEUX[maisons.elle.species][0]}`; $('#ecriture').textContent = `Écriture ${Object.keys(POLICES).indexOf(police) + 1} / 3`; $('#nuit').textContent = nuit ? 'Jour' : 'Nuit' }
+    async function dix() { for (const texte of MOTS) { distribuer('elle', { id: numero++, texte, de: 'Glady' }); await attendre(520) } }
+    const etiquettes = () => { $('#lieu').textContent = `Chez Christina : ${LIEUX[maisons.elle.species][0]}` }
     const suivant = (liste, x) => liste[(liste.indexOf(x) + 1) % liste.length]
     $('#dix').onclick = dix
     $('#lieu').onclick = () => {
@@ -244,13 +248,11 @@
       for (const t of Object.values(tels)) if ((t.mode === 'espion' ? t.autre : t.id) === 'elle') t.montrer(t.mode)
       etiquettes()
     }
-    $('#ecriture').onclick = () => { police = suivant(Object.keys(POLICES), police); etiquettes(); for (const t of Object.values(tels)) if ($('.ecrit.la', t.fig)) $('.ecrit .main', t.fig).oninput() }
-    $('#nuit').onclick = () => { nuit = !nuit; etiquettes(); for (const t of Object.values(tels)) t.moteur.eclaire() }
     document.querySelectorAll('[data-voir]').forEach(b => { b.onclick = () => voir(b.dataset.voir) })
     etroit.onchange = () => voir(vu)
 
     etiquettes()
-    installer('toi', 'Ton téléphone : Espionner'); installer('elle', 'Le téléphone de Christina')
+    installer('toi', 'Ton compte'); installer('elle', 'Le compte de Christina')
     await tels.toi.montrer('espion'); await tels.elle.montrer('chez')
     voir('toi')
     window.lettres = { tels, maisons, distribuer, dix, voir, pret: true }

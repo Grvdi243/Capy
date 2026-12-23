@@ -5,24 +5,20 @@ import * as THREE from 'three'
 
 // ---------- Le papier : l'écran et la 3D le dessinent avec les mêmes mesures, le passage de l'un à l'autre ne se voit pas ----------
 export const PAPIER = { w: 300, h: 400, gauche: 40, droite: 16, base: 47, ligne: 30, lignes: 10 }
-export const POLICES = {
-  aurore: { nom: 'La Belle Aurore', tailles: [29, 25, 22], signe: 31 },
-  pomme: { nom: 'Homemade Apple', tailles: [20, 18, 16], signe: 21 },
-  sacramento: { nom: 'Sacramento', tailles: [32, 28, 25], signe: 34 },
-}
+export const POLICE = { nom: 'Caveat Variable', tailles: [30, 26, 23], signe: 30 }
 const W = .92, H = W * PAPIER.h / PAPIER.w
-export const taille = (texte, police) => POLICES[police].tailles[texte.length <= 60 ? 0 : texte.length <= 130 ? 1 : 2]
-const fonte = (police, px) => `400 ${px}px "${POLICES[police].nom}", "Caveat Variable"`
+export const taille = texte => POLICE.tailles[texte.length <= 60 ? 0 : texte.length <= 130 ? 1 : 2]
+export const fonte = px => `500 ${px}px/${PAPIER.ligne}px "${POLICE.nom}"`
 const mesure = document.createElement('canvas').getContext('2d')
 /** Du haut d'une ligne de texte (CSS, line-height: PAPIER.ligne) à sa ligne d'écriture. */
-export function ligneDeBase(police, px) {
-  mesure.font = fonte(police, px)
+export function ligneDeBase(px) {
+  mesure.font = fonte(px)
   const m = mesure.measureText('x')
   return (PAPIER.ligne - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent
 }
 
 /** La feuille dessinée. plis : elle a déjà voyagé, ses marques de pli restent. */
-export function dessine({ texte = '', de = '', police = 'aurore' } = {}, k = 2, plis = false) {
+export function dessine({ texte = '', de = '' } = {}, k = 2, plis = false) {
   const { w, h, gauche, droite, base, ligne } = PAPIER, c = document.createElement('canvas')
   c.width = Math.round(w * k); c.height = Math.round(h * k)
   const x = c.getContext('2d')
@@ -40,8 +36,8 @@ export function dessine({ texte = '', de = '', police = 'aurore' } = {}, k = 2, 
     for (const s of [-1, 1]) { trait(m, 0, m + s * m, m); trait(m, 0, m + s * m, m / tan); trait(m + s * 2, 0, m + s * w * .137, h) }
   }
   if (texte) {
-    const t = taille(texte, police), large = w - gauche - droite
-    x.fillStyle = '#1b2f4b'; x.font = fonte(police, t); x.textBaseline = 'alphabetic'
+    const t = taille(texte), large = w - gauche - droite
+    x.fillStyle = '#1b2f4b'; x.font = fonte(t); x.textBaseline = 'alphabetic'
     let y = base
     const ecris = l => { x.fillText(l, gauche, y); y += ligne }
     for (const bloc of texte.split('\n')) {
@@ -55,7 +51,7 @@ export function dessine({ texte = '', de = '', police = 'aurore' } = {}, k = 2, 
       }
       ecris(l)
     }
-    x.font = fonte(police, POLICES[police].signe); x.textAlign = 'right'
+    x.font = fonte(POLICE.signe); x.textAlign = 'right'
     x.fillText(de, w - droite, h - 24)
   }
   return c
@@ -204,7 +200,11 @@ function repere(dir, haut) { // nez vers dir, dessus vers haut
   const f = dir.clone().normalize(), r = new THREE.Vector3().crossVectors(f, haut).normalize(), u = new THREE.Vector3().crossVectors(r, f)
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, f, u))
 }
-// Par où l'on entre : au salon, la fenêtre qui s'ouvre (s : gauche ou droite) ; dehors, le ciel
+// Par où l'on part et par où l'on arrive : au salon, la fenêtre qui s'ouvre (s : gauche ou droite) ; dehors, le ciel
+const SORTIES = {
+  chat: s => [P(-s * .5, 2.5, -1.2), P(s * 1.3, 2.35, -4), P(s * 2.12, 2.16, -6.84), P(s * 2.1, 2.5, -10), P(s * 1.4, 3.9, -16), P(-s * 1.5, 8, -28)],
+  dehors: s => [P(-s * .3, 2.6, -2), P(s * 1.3, 3.6, -6), P(s * .8, 6.2, -13), P(-s * 2.2, 10, -24), P(-s * 4, 15, -38)],
+}
 const ENTREES = {
   chat: s => [P(-s * 1, 6, -25), P(s * 1.7, 3.3, -14), P(s * 2.1, 2.35, -9), P(s * 2.12, 2.16, -6.84), P(s * 1.85, 2.2, -4.6)],
   dehors: s => [P(-s * 3, 11, -26), P(s * 1.2, 6.4, -13), P(s * 1.8, 3.8, -5.5)],
@@ -214,7 +214,7 @@ const vent = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: fal
   fragmentShader: 'uniform float force; varying float k; void main() { gl_FragColor = vec4(1., 1., 1., force * k * k); }' })
 
 export function creerCiel({ scene, camera, renderer, animal, species, calque, onPose, son }) {
-  const entree = ENTREES[species] ?? ENTREES.dehors, avions = [], proj = new THREE.Vector3(), forme = maillage(1), dosLoin = image(dessine({}, 1))
+  const entree = ENTREES[species] ?? ENTREES.dehors, sortie = SORTIES[species] ?? SORTIES.dehors, avions = [], proj = new THREE.Vector3(), forme = maillage(1), dosLoin = image(dessine({}, 1))
   forme.plie(PLIE)
   calque.regarde(camera)
   let salle = null
@@ -224,7 +224,7 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
     tick0(t)
     const a = avions.find(o => o.etat === 'vole')
     if (a) salle.userData.interest = a.obj.position
-    for (const s of [-1, 1]) salle.userData.fenetres?.ouvre(s, avions.some(o => o.etat === 'vole' && o.fenetre === s && o.obj.position.z < -4.4))
+    for (const s of [-1, 1]) salle.userData.fenetres?.ouvre(s, avions.some(o => o.etat === 'vole' && o.fenetre === s && (o.atterrit ? o.obj.position.z < -4.4 : o.obj.position.z > -9)))
   }
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -370,9 +370,6 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
         o.position.lerpVectors(d0, pf, e); o.position.y += .55 * Math.sin(Math.PI * e)
         o.quaternion.slerpQuaternions(qa, qf, e).multiply(tour.setFromAxisAngle(HAUT, a.sens * 2 * Math.PI * (1 - e)))
         if (k === 1) { const fin = a.fin; a.fin = null; fin?.() }
-      } else if (a.etat === 'fond') { // l'autre l'a ouverte : il s'efface
-        o.scale.setScalar(1 - lisse(k)); o.position.y += dt * .5; bouge = true
-        if (k === 1) retire(a)
       }
     }
     if (bouge) renderer.shadowMap.needsUpdate = true
@@ -381,15 +378,16 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
 
   return {
     avions, salle: () => salle,
-    /** La lettre écrite se plie devant nous, puis on la lance : elle remonte dans le ciel, par-dessus nous. */
+    /** La lettre écrite se plie devant nous, puis on la lance : elle s'en va par la fenêtre ou dans le ciel, et ne revient pas. */
     partir({ lettre, rect, pret, parti }) {
       calque.montre(lettre, false)
       son?.('envelope', { delay: .05 })
       geste = { sens: 1, rect, sons: [], fin() {
-        const a = nouvel(lettre, 'vole'), d = calque.obj.position.clone(), nez = v.set(0, 1, 0).applyQuaternion(calque.obj.quaternion).clone(), x = camera.position.x
+        const a = nouvel(lettre, 'vole'), d = calque.obj.position.clone(), nez = v.set(0, 1, 0).applyQuaternion(calque.obj.quaternion).clone()
+        const x = camera.position.x, s = fenetreEnVue()
         a.obj.position.copy(d); a.obj.quaternion.copy(calque.obj.quaternion)
         son?.('throw')
-        voler(a, [d, d.clone().addScaledVector(nez, 1.1), P(x - .85, 2.35, .6), P(x - .2, 2.55, -1.3), P(x + .9, 3.2, -1.5), P(x + .95, 4.4, .2), P(x + .3, 5.6, 3), P(x, 7, 8)], calme ? .4 : 2.6, () => { retire(a); parti?.() }, { depuis: a.obj.quaternion.clone() })
+        voler(a, [d, d.clone().addScaledVector(nez, 1.1), P(x - s * .85, 2.4, .7), ...sortie(s)], calme ? .4 : 3.4, () => { retire(a); parti?.() }, { depuis: a.obj.quaternion.clone(), fenetre: species === 'chat' ? s : 0 })
         requestAnimationFrame(() => calque.cache())
       } }
       // le papier de l'écran ne s'efface qu'une fois la feuille dessinée
@@ -418,7 +416,6 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
         requestAnimationFrame(() => retire(a))
       } })
     },
-    disparait(id) { const a = avions.find(o => o.lettre.id === id); if (a) { a.vent?.libere(); a.vent = null; Object.assign(a, { etat: 'fond', t0: null, duree: .6, but: null }) } },
     ecran: a => ecran(a.obj.position),
     arrete() { cancelAnimationFrame(boucle); calque.cache(); if (salle) salle.userData.tick = tick0; for (const a of [...avions]) retire(a); forme.geo.dispose(); dosLoin.dispose() },
   }
