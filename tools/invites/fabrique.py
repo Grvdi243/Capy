@@ -31,6 +31,9 @@ def ailes(x, y, z, x0, zz, yy=(-9, 9), f=.03):
 def tete(pivot, a, b, parent="corps", y=9): return ("tete", parent, pivot, lambda P, C: s(a, b, P[:, 2]) * (1 - s(y - .05, y + .05, P[:, 1])))
 largeur = lambda z: .055 + (z - .12) * .3  # demi-largeur de la carotte à la hauteur z
 
+OEIL_Y = -.13
+def bosse(P, x, z, rx, rz):  # une zone douce du visage, devant
+    return .97 * np.exp(-(((P[:, 0] - x) / rx) ** 2 + ((P[:, 2] - z) / rz) ** 2) ** 1.5) * (P[:, 1] < -.03)
 def doigts():
     L = []
     for k in range(4):
@@ -59,7 +62,10 @@ OS = {
     "touffe": [*pattes(.1, 0, .1), ("huppe", "tete", (0, .02, .6), lambda P, C: s(.58, .7, P[:, 2])), tete((0, 0, .34), .3, .4)],
     "trompinou": [("pilote", "corps", (0, -.2, .42), lambda P, C: np.maximum((np.minimum(C[:, 2], C[:, 0]) > C[:, 1] * 1.13) * (C[:, 2] > C[:, 0] * .85) * boite(P, x=(-.3, .3), z=(.36, .7)) * (P[:, 1] < -.15), (np.abs(P[:, 0]) < .27) * (P[:, 1] < -.335 + (P[:, 2] - .4) * .4) * (P[:, 2] > .405) * 1.)),
         ("colis", "corps", (0, .07, .74), lambda P, C: s(.74, .78, P[:, 2]))],
-    "crochet": [*doigts(), ("couronne", "tete", (0, .045, .82), lambda P, C: s(.805, .825, P[:, 2])), ("tete", "racine", (0, .045, .47), lambda P, C: s(.45, .475, P[:, 2]))],
+    "crochet": [*[(f"{b}_{c}", "tete", (x, OEIL_Y, .637), lambda P, C, k=k: (lis("bras") == k) * 1.) for k, (b, c, x) in enumerate((b, c, x) for b in ("oeil", "paupiere", "bas") for c, x in (("d", -.107), ("g", .107))) for k in (k + 1,)],
+        *[(f"sourcil_{c}", "tete", (x, -.16, .765), lambda P, C, x=x: bosse(P, x, .768, .075, .024)) for c, x in (("d", -.105), ("g", .105))],
+        *[(f"coin_{c}", "tete", (x, -.19, .549), lambda P, C, x=x: bosse(P, x, .549, .02, .016)) for c, x in (("d", -.052), ("g", .052))], ("bouche", "tete", (0, -.2, .565), lambda P, C: bosse(P, 0, .566, .05, .026)),
+        *doigts(), ("couronne", "tete", (0, .045, .82), lambda P, C: s(.805, .825, P[:, 2])), ("tete", "racine", (0, .045, .47), lambda P, C: s(.45, .475, P[:, 2]))],
     "calinou": [],
 }
 BUDGET = {"racine": 9000, "ananard": 8000, "plume": 8000, "trompinou": 14000, "crochet": 12000, "calinou": 6000, "touffe": 7000}  # triangles ; canetons : 5000
@@ -177,7 +183,56 @@ def plumes():
         allege(n, 1500); c = V((0, NUQUE, .6)); n.data.transform(Matrix.Translation(c + V((0, .03, -.03))) @ Matrix.Rotation(math.radians(angle), 4, "Z") @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)); n.select_set(True)
     o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.join()
 NUQUE = .02
-RETOUCHES = {"touffe": plumes, "racine": croque, "crochet": rayures}
+def yeux():
+    """Madame Crochet : de vrais yeux (ils suivent du regard), des paupières turquoise avec leurs cils, par-dessus ceux qui étaient peints ; et une peau assez fine pour bouger."""
+    global OEIL_Y, YEUX
+    for n, bx, bz in ((1, .2, (.5, .8)), (1, .19, (.53, .60)), (1, .19, (.735, .80))):
+        Q = pos(); b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); m = (Q[:, 1] < -.03) & (np.abs(Q[:, 0]) < bx) & (Q[:, 2] > bz[0]) & (Q[:, 2] < bz[1])
+        bmesh.ops.subdivide_edges(b, edges=[e for e in b.edges if m[e.verts[0].index] and m[e.verts[1].index]], cuts=n, use_grid_fill=True); bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 3]); b.to_mesh(me); b.free()
+    Q = pos(); R = .069; cz = .637; pres = (np.abs(np.abs(Q[:, 0]) - .107) < .022) & (np.abs(Q[:, 2] - cz) < .022) & (Q[:, 1] < -.05); OEIL_Y = float(Q[pres][:, 1].min()) + R - .016
+    # La petite image des yeux : à gauche l'iris (vu de face), à droite les paupières (de bas en haut : bord noir, turquoise ; puis la peau de la paupière du bas)
+    n = 256; G = np.ones((n, n * 2, 4), np.float32); y, x = np.mgrid[0:n, 0:n]; X, Y = (x + .5) / n * 2 - 1, (y + .5) / n * 2 - 1; d = np.hypot(X, Y)
+    def mets(m, c): G[:, :n, :3] = G[:, :n, :3] * (1 - m[..., None]) + A(c) * m[..., None]
+    G[:, :n, :3] = A([.95, .925, .90]) * (1 - .22 * s(.55, 1, d))[..., None]; di = np.hypot(X, Y + .02)
+    mets(1 - s(.70, .735, di), [.20, .09, .03]); ambre = A([.62, .33, .09]) + (A([.96, .66, .25]) - A([.62, .33, .09])) * s(.35, -.55, Y)[..., None]; strie = (.97 + .03 * np.sin(np.arctan2(Y + .02, X) * 46))[..., None]; m = 1 - s(.64, .69, di); G[:, :n, :3] = G[:, :n, :3] * (1 - m[..., None]) + ambre * strie * m[..., None]
+    mets(1 - s(.47, .51, di), [.045, .04, .055]); mets(1 - s(.115, .14, np.hypot(X + .27, Y - .27)), [1, 1, 1]); mets(1 - s(.07, .09, np.hypot(X - .28, Y - .25)), [1, 1, 1])
+    v = (np.arange(n) + .5) / n; col = A([.50, .71, .67]) + (A([.33, .52, .50]) - A([.50, .71, .67])) * s(.35, .95, v)[:, None]; col = col + .10 * np.exp(-((v - .42) / .12) ** 2)[:, None]; k = 1 - s(.15, .18, v); col = col * (1 - k[:, None]) + A([.05, .045, .05]) * k[:, None]; G[:, n:n + 128, :3] = col[:, None, :]
+    col = np.tile(A([.90, .80, .74]), (n, 1)); k = 1 - s(.07, .10, v); col = col * (1 - k[:, None]) + A([.12, .10, .11]) * k[:, None]; G[:, n + 128:, :3] = col[:, None, :]
+    im = bpy.data.images.new("t_yeux", n * 2, n); im.pixels.foreach_set(G.ravel().astype(np.float32)); im.pack(); YEUX = bpy.data.materials.new("yeux"); YEUX.use_nodes = True; N = YEUX.node_tree; t = N.nodes.new("ShaderNodeTexImage"); t.image = im; N.links.new(t.outputs[0], N.nodes["Principled BSDF"].inputs["Base Color"]); N.nodes["Principled BSDF"].inputs["Roughness"].default_value = .72
+    pieces = [(o, 0)]; bpy.ops.object.select_all(action="DESELECT")
+    def piece(b, ident): bmesh.ops.recalc_face_normals(b, faces=b.faces); mm = bpy.data.meshes.new("p"); b.to_mesh(mm); b.free(); mm.materials.append(YEUX); ob = bpy.data.objects.new("p", mm); bpy.context.scene.collection.objects.link(ob); pieces.append((ob, ident))
+    for j, c in enumerate((-1, 1)):
+        ctr = V((c * .107, OEIL_Y, cz))
+        b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=22, v_segments=14, radius=R); uv = b.loops.layers.uv.new("UVMap")
+        for f in b.faces:
+            for l in f.loops: p = l.vert.co / R; l[uv].uv = ((p.x * .5 + .5) * .5, p.z * .5 + .5) if p.y < .1 else (.012, .5)
+        for w in b.verts: w.co += ctr
+        piece(b, 1 + j)
+        for ident, rayon, e0, e1, ub in ((3 + j, R * 1.055, 21, 168, .75), (5 + j, R * 1.04, -66, -170, .95)):  # paupière du haut, paupière du bas : des coques qui tournent autour de l'oeil
+            b = bmesh.new(); uv = b.loops.layers.uv.new("UVMap"); I, J = 16, 9; g = []
+            for a in np.linspace(-80, 80, I):   # a : de gauche à droite ; e : de l'avant vers l'arrière, par-dessus (ou par-dessous)
+                rang = []
+                for q, t_ in enumerate(np.linspace(0, 1, J)):
+                    e = math.radians(e0 + (e1 - e0) * t_ ** 1.2); h = math.radians(a); ep = rayon * (1.05 if q == 0 else 1); rang.append((b.verts.new(ctr + V((math.sin(h), -math.cos(h) * math.cos(e), math.cos(h) * math.sin(e))) * ep), t_))
+                g.append(rang)
+            for i in range(I - 1):
+                for q in range(J - 1):
+                    f = b.faces.new([g[i][q][0], g[i + 1][q][0], g[i + 1][q + 1][0], g[i][q + 1][0]])
+                    for l, t_ in zip(f.loops, (g[i][q][1], g[i + 1][q][1], g[i + 1][q + 1][1], g[i][q + 1][1])): l[uv].uv = (ub * .5 + (.25 if ub < .9 else .49), min(.98, .02 + t_ * 1.5))
+            if ident < 5:  # les cils, vers le coin extérieur
+                for a, L in ((74, .040), (60, .036), (45, .029), (29, .021), (12, .015)):
+                    h, e = math.radians(a * c), math.radians(e0 - 1); d0 = V((math.sin(h), -math.cos(h) * math.cos(e), math.cos(h) * math.sin(e))); base = ctr + d0 * rayon * 1.0; dir_ = (d0 * .8 + V((c * .55, -.15, .42))).normalized(); lat = dir_.cross(V((0, 1, 0))).normalized() * .0055
+                    tri = [b.verts.new(base + lat), b.verts.new(base - lat), b.verts.new(base + dir_ * L + V((0, 0, L * .25))), b.verts.new(base + V((0, -.004, 0)))]
+                    for f in ((0, 1, 3), (0, 3, 2), (3, 1, 2), (1, 0, 2)):
+                        fa = b.faces.new([tri[i] for i in f])
+                        for l in fa.loops: l[uv].uv = (.62, .04)
+            piece(b, ident)
+    for ob, ident in pieces:
+        at = ob.data.attributes.new("bras", "FLOAT", "POINT"); at.data.foreach_set("value", np.full(len(ob.data.vertices), ident, np.float32)); ob.select_set(True)
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.join()
+YEUX = None
+def crochet(): rayures(); yeux()
+RETOUCHES = {"touffe": plumes, "racine": croque, "crochet": crochet}
 
 # ---------- Câlinou : bras refaits à neuf (laiton et caoutchouc), quatre moufles pareilles, touffes de poils ----------
 def calinou():
@@ -270,6 +325,7 @@ if nom == "calinou": calinou()
 
 # ---------- Poids et os ----------
 P = pos(me); C = couleurs(me); n = len(P); reste = np.ones(n); poids = {}
+if nom == "crochet": OS[nom] = [(b, p, (c[0], OEIL_Y, c[2]) if b.split("_")[0] in ("oeil", "paupiere", "bas") else c, z) for b, p, c, z in OS[nom]]
 for b, _, _, zone in OS[nom]:
     w = np.clip(np.asarray(zone(P, C), float), 0, 1) * reste; poids[b] = w; reste = reste - w
 poids["corps"] = reste
@@ -292,7 +348,8 @@ for f in me.polygons: f.use_smooth = True
 # ---------- Matière et export ----------
 c = COTE.get(nom, 512); sortie = bpy.data.images.new("t_" + nom, W, W); sortie.colorspace_settings.name = "sRGB"; T[:, :, 3] = 1; sortie.pixels.foreach_set(T.ravel()); sortie.scale(c, c); sortie.pack()
 mt = bpy.data.materials.new(nom); mt.use_nodes = True; N = mt.node_tree; bs = N.nodes["Principled BSDF"]; bs.inputs["Roughness"].default_value = .72; bs.inputs["Metallic"].default_value = 0; t = N.nodes.new("ShaderNodeTexImage"); t.image = sortie; N.links.new(t.outputs[0], bs.inputs["Base Color"])
-me.materials.clear(); me.materials.append(mt)
+if YEUX: me.materials[0] = mt
+else: me.materials.clear(); me.materials.append(mt)
 bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); ar.select_set(True); bpy.context.view_layer.objects.active = ar
 dest = f"{RACINE}/public/models/invites/{nom}.glb"; os.makedirs(os.path.dirname(dest), exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=dest, export_format="GLB", use_selection=True, export_yup=True, export_animations=False, export_attributes=False, export_tangents=False, export_morph=False, export_image_format="JPEG", export_image_quality=86)

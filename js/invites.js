@@ -9,7 +9,7 @@ import * as THREE from "three";
 
 export const FAMILLE = ["plume", "casserole", "bouee", "dodo", "bottes", "touffe", "ananard"]; // dans l'ordre de la file
 /** Leur taille dans la pièce. */
-export const TAILLES = { racine: 1.95, plume: 1.12, casserole: .7, bouee: .62, dodo: .62, bottes: .66, touffe: .74, ananard: .82 };
+export const TAILLES = { racine: 1.95, plume: 1.36, casserole: .86, bouee: .76, dodo: .76, bottes: .8, touffe: .9, ananard: 1 };
 const sin = Math.sin, abs = Math.abs;
 
 // Leurs textures gardent la lumière douce des images de départ : celle de la pièce ne fait que la compléter, sinon tout durcit
@@ -45,10 +45,16 @@ export function invite(nom) {
   return g;
 }
 
-/** Remet tous ses os à la pose de départ, puis applique { os: [x, y, z] } (radians). */
+/** Remet tous ses os à la pose de départ, puis applique { os: [rx, ry, rz, dx, dy, dz, ex, ey] } (radians ; déplacement et échelle, facultatifs). */
 export function pose(g, angles) {
   const { os } = g.userData;
-  for (const k in os) { const a = angles[k]; if (a) os[k].rotation.set(a[0], a[1], a[2]); else os[k].rotation.set(0, 0, 0); os[k].scale.setScalar(1); os[k].position.copy(os[k].userData.repos); }
+  for (const k in os) {
+    const o = os[k], a = angles[k];
+    o.rotation.set(a?.[0] ?? 0, a?.[1] ?? 0, a?.[2] ?? 0);
+    o.position.copy(o.userData.repos);
+    if (a?.length > 3) { o.position.x += a[3]; o.position.y += a[4]; o.position.z += a[5]; }
+    o.scale.set(a?.[6] ?? 1, a?.[7] ?? 1, 1);
+  }
 }
 
 /** La marche de chacun : f, la phase du pas ; k, son ampleur (0 : à l'arrêt) ; t, le temps qui passe (ce qui bouge même arrêté). */
@@ -71,6 +77,34 @@ export function marche(g, f, k, t, plus = {}) {
   pose(g, a);
   if (j.pan) os.casserole.position.y += j.pan;       // la casserole saute à chaque pas
   if (j.bulle) os.bulle.scale.setScalar(j.bulle);    // la bulle gonfle quand il ronfle
+}
+
+// ---------- Le visage de Madame Crochet ----------
+// Une humeur : [regard gauche-droite, regard haut-bas, paupières (0 fermées, .45 blasée, 1 écarquillées), sourcils levés, froncés (1) ou désolés (-1),
+//   sourire (-1 à 1), bouche ouverte (0 à 1), un seul sourcil levé (0 à 1)]
+const HUMEURS = {
+  blasee: [0, 0, .45, 0, 0, -.1, 0, 0], cherche: [0, -.12, .6, .25, 0, 0, 0, .35], trouve: [0, -.4, 1, 1, -.2, .35, .75, 0], ruse: [0, -.42, .38, -.1, .75, .9, 0, .8],
+  vise: [0, -.55, .55, .1, .7, .55, .15, 0], ravie: [0, -.4, .95, .8, -.2, 1, .7, 0], force: [0, -.2, .22, -.5, 1, -.6, .35, 0], oups: [0, -.6, 1.08, 1.1, -1, -.4, 1, 0],
+  innocente: [.75, .5, .85, .9, -.5, -.05, .55, 0], digne: [0, 0, .04, .8, -.1, -.35, 0, 0], furieuse: [0, -.55, .62, -.45, 1.1, -1, .25, 0], soupir: [0, .75, .42, .5, -.9, -.7, .4, 0],
+};
+/** Son visage à l'instant e, d'après une liste [[instant, humeur], …] : elle glisse d'une humeur à l'autre. regard : ce qui s'ajoute au regard [x, y]. */
+export function visage(e, suite, regard = [0, 0], t = e) {
+  let i = 0;
+  while (i < suite.length - 1 && e >= suite[i + 1][0]) i++;
+  const k = Math.min(1, Math.max(0, (e - suite[i][0]) / .22)), lisse = k * k * (3 - 2 * k), a = HUMEURS[suite[Math.max(0, i - 1)][1]], b = HUMEURS[suite[i][1]];
+  const [gx, gy, paup, haut, fronce, sourire, ouverte, un] = a.map((x, j) => x + (b[j] - x) * lisse);
+  const cligne = Math.max(0, 1 - abs((t % 3.1) - .12) / .09) * (paup > .2 ? 1 : 0), p = paup * (1 - cligne), x = gx + regard[0], y = gy + regard[1], lid = -(p - .45) * (p > .45 ? .95 : 2.35);
+  const r = {};
+  for (const [c, s] of [["g", 1], ["d", -1]]) {
+    const leve = haut + un * (s > 0 ? 1 : -.35);
+    r[`oeil_${c}`] = [-y * .55, x * .62, 0];
+    r[`paupiere_${c}`] = [lid - y * .16, 0, 0];
+    r[`bas_${c}`] = [-.35 * Math.max(0, sourire) - .3 * Math.max(0, .4 - paup) * (paup > .1 ? 1 : 0), 0, 0];
+    r[`sourcil_${c}`] = [0, 0, s * (.6 * fronce), -s * .008 * Math.max(0, fronce), .034 * leve - .012 * Math.max(0, fronce), 0];
+    r[`coin_${c}`] = [0, 0, 0, s * (.02 * sourire - .012 * ouverte), .036 * sourire + .004 * ouverte, 0];
+  }
+  r.bouche = [0, 0, 0, 0, -.006 * ouverte + .004 * sourire, .006 * ouverte, 1 + .4 * sourire - .32 * ouverte, 1 + 1.3 * ouverte];
+  return r;
 }
 
 /** Les doigts de Madame Crochet : 0 fermés sur lui, 1 grands ouverts. */

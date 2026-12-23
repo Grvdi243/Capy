@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { headingTo, shortestAngle } from "./behavior.js";
 import { hein, temoin, tournis } from "./acteur.js";
-import { FAMILLE, brasCalinou, eclaire, invite, marche, ouvreDoigts, pose as attitude } from "./invites.js";
+import { FAMILLE, brasCalinou, eclaire, invite, marche, ouvreDoigts, pose as attitude, visage } from "./invites.js";
 
 export const VISITEURS = ["ovni", "pince", "canards", "disco"];
 
@@ -22,6 +22,9 @@ const melange = (a, b, k) => a + (b - a) * k;
 export const OVNI = { arrive: 1.9, rayon: 2.2, avale: 4.3, file: 4.9, parti: 5.6, revient: 10.6, dessus: 11.8, rend: 13.7, hesite: 14.3, reprend: 14.9, retourne: 15.8, pose: 16.3, adieu: 16.7, loin: 17.3 };
 const PINCE = { vise: 2.8, descend: 3.9, ferme: 4.25, monte: 4.6, haut: 5.7, secoue: 6, encore: 6.9, lache: 8.3, tombe: 8.68, part: 9.3 };
 const FILS = { descend: 10.6, la: 11.7, serre: 12.1, mere: 13.5, prend: 14.4, part: 15, partis: 16.3 }; // Câlinou, le fils, vient faire un câlin ; sa mère revient le chercher
+// Ce qui lui passe par la tête : elle s'ennuie, cherche, trouve, manigance… puis regarde ailleurs comme si de rien n'était
+const DAME = [[0, "blasee"], [.9, "cherche"], [1.85, "trouve"], [2.45, "ruse"], [2.9, "vise"], [4.3, "ravie"], [5.95, "force"], [8, "ruse"], [8.25, "oups"], [8.75, "innocente"], [9.35, "digne"]];
+const MERE = [[13, "digne"], [13.6, "furieuse"], [14.75, "soupir"], [15.6, "blasee"]];
 const secousse = e => .55 * Math.sin(Math.PI * entre(e, PINCE.secoue, PINCE.secoue + .6)) + Math.sin(Math.PI * entre(e, PINCE.encore, PINCE.encore + 1.15)) ** .5; // un petit coup… puis un grand
 const DISCO = { noir: .9, bas: 1.6, danse: 1.9, tour: 5.4, stop: 6.9, jour: 7.7 };
 
@@ -30,7 +33,7 @@ const ETAPES = [[.9, 1.35], [1.35, .55], [1.8, .55], [2.05, -.35], [2.35, -.35],
 const viseur = e => ETAPES.slice(1).reduce((x, [t, a], i) => melange(x, a, doux(entre(e, ETAPES[i][0], t))), 1.35);
 
 // ---------- Les canards : la mère, cinq canetons, et l'intrus en dernier ----------
-const ECART = [0, 1.02, .68, .66, .78, .66, .8];
+const ECART = [0, 1.24, .82, .8, .95, .8, .98];
 const RETARD = ECART.map((_, i) => ECART.slice(0, i + 1).reduce((a, b) => a + b, 0));
 const PART = .5, PAUSE = 2.4;                                     // l'intrus se sent regardé
 const pasDe = demi => Math.max(.85, (demi * 2 + RETARD[6]) / 8); // cadre large : ils se dépêchent
@@ -66,13 +69,15 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
     return v.multiplyScalar((z - camera.position.z) / v.z).add(camera.position);
   };
   const largeur = (camera, z) => vise(camera, 1, 0, z).x - vise(camera, -1, 0, z).x;
-  // Les canards passent tout contre l'écran, les pattes juste au-dessus de la barre des jauges (58 px, posée par l'app)
+  // Les canards passent tout contre l'écran, bien posés au sol, les pattes juste au-dessus de la barre des jauges (58 px, posée par l'app)
   const bord = camera => -1 + 2 * 66 / (camera.view?.fullHeight ?? 900);
   const pres = (camera, floorY) => {
     camera.updateMatrixWorld();
     v.set(0, bord(camera), .5).unproject(camera).sub(camera.position);
-    return camera.position.z + v.z * (floorY - camera.position.y) / v.y + 1.3;
+    return camera.position.z + v.z * (floorY - camera.position.y) / v.y;
   };
+  // Le haut de l'image où rien ne gêne : la bulle et les boutons de l'app occupent les 62 premiers pixels
+  const haute = camera => 1 - 2 * Math.min(66, .13 * (camera.view?.fullHeight ?? 900)) / (camera.view?.fullHeight ?? 900);
   const boucle = (act, cle, id, o) => une(cle, () => { (act.boucles ??= {})[cle] = son(id, { ...o, loop: true }); });
   const tais = (act, cle) => { act.boucles?.[cle]?.stop(); };
   // Tenu par son milieu : un point de l'espace, son cap, puis une inclinaison face à nous
@@ -82,14 +87,21 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
     pet.position.set(x, y, z).sub(n.set(0, haut * taille / 2, 0).applyQuaternion(pet.quaternion));
   }
 
+  // Le câble reste accroché à sa couronne, même quand elle penche ou rentre la tête
+  function accroche() {
+    const { lui, cable } = pince.userData, { couronne } = lui.userData.os;
+    pince.updateMatrixWorld(true);
+    cable.position.copy(pince.worldToLocal(couronne.localToWorld(v.set(0, .15, 0))));
+  }
+
   const PREPARE = {
     ovni({ pet, camera, floorY, haut }) {
       const l = largeur(camera, pet.position.z);
       if (!prets("ovni")) return null;
-      const top = vise(camera, 0, .93, pet.position.z).y, bas = floorY + haut * 1.22, H = clamp(top - bas, .85, Math.min(2.1, l * .72)); // H : hauteur de la soucoupe, colis compris
+      const top = vise(camera, 0, haute(camera), pet.position.z).y, bas = floorY + haut * 1.28, H = clamp(top - bas, haut * .9, haut * 1.75); // H : hauteur de la soucoupe, colis compris
       return { r: H * .5, H, y: Math.max(bas, top - H), cote: Math.random() < .5 ? 1 : -1, large: l };
     },
-    pince: ({ pet, camera, haut }) => prets("pince") && ({ top: vise(camera, 0, 1, pet.position.z).y, k: haut * 1.5, cote: Math.random() < .5 ? 1 : -1, flanc: pet.position.x > camera.position.x ? -1 : 1 }),
+    pince: ({ pet, camera, floorY, haut }) => prets("pince") && ({ top: vise(camera, 0, 1, pet.position.z).y, net: Math.min(vise(camera, 0, haute(camera), pet.position.z).y, floorY + haut * 2.45), k: haut * 1.32, cote: Math.random() < .5 ? 1 : -1, flanc: pet.position.x > camera.position.x ? -1 : 1 }),
     canards({ camera, floorY }) { // tout contre l'écran, devant tous les meubles
       if (!prets("canards")) return null;
       const demi = largeur(camera, pres(camera, floorY)) / 2 + .85;
@@ -210,9 +222,9 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
       }
     },
     pince(e, { pet, floorY, haut }, act) {
-      const T = PINCE, { x, z } = pet.position, { k, top, cote } = act, repos = top - k * .86, prise = floorY + haut * .42; // le bout de ses doigts
+      const T = PINCE, { x, z } = pet.position, { k, top, net, cote } = act, repos = net - k, prise = floorY + haut * .42; // le bout de ses doigts
       const ecart = viseur(e), s = secousse(e), va = s * Math.sin(e * 25); // va : la secousse, de gauche à droite
-      const leve = clamp(top - prise - k * .8, .35 * haut, .95 * haut); // son visage reste à l'image
+      const leve = clamp(net - prise - k, .3 * haut, .95 * haut); // elle reste entière à l'image, couronne comprise
       const monte = leve * doux(entre(e, T.monte, T.haut));
       let y = melange(top + k * .2, repos, doux(entre(e, .3, .9)));
       y = melange(y, prise, doux(entre(e, T.vise, T.descend)));
@@ -220,14 +232,17 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
       if (e > T.part) y += (top + k * .3 - prise - monte) * doux(entre(e, T.part, T.part + 1));
       const balance = e > T.monte && e < T.part ? .13 * Math.sin((e - T.monte) * 4.2) * entre(e, T.monte, T.monte + .4) : 0;
       pince.visible = (e > .3 && e < T.part + 1) || (e > FILS.mere && e < FILS.partis);
-      pince.position.set(x + cote * ecart * k * 1.1 + va * .2 * haut, y + s * .06 * haut * Math.sin(e * 37), z);
+      pince.position.set(x + cote * ecart * k * .5 + va * .2 * haut, y + s * .06 * haut * Math.sin(e * 37), z);
       pince.rotation.set(0, 0, .22 * va);
       pince.scale.setScalar(k);
       const ouvre = Math.max(doux(entre(e, 2.5, 2.8)) * (1 - doux(entre(e, T.descend, T.ferme))), entre(e, T.lache - .08, T.lache + .04) * (1 - doux(entre(e, T.part, T.part + .6))));
       // Madame Crochet : elle toise la pièce, le regarde de haut, le lâche et détourne la tête
       const dame = pince.userData.lui, snobe = temoin(e, T.lache + .25, T.part + 1.2);
-      attitude(dame, { tete: [.22 * temoin(e, T.vise - .4, T.lache) - .16 * snobe, -.5 * cote * ecart * .5 * (1 - snobe) + .75 * snobe, .16 * va + .05 * Math.sin(e * 2)], couronne: [0, 0, .12 * va] });
+      const gonfle = temoin(e, T.vise - .75, T.vise - .35), effort = doux(entre(e, T.monte, T.monte + .3)) * (1 - doux(entre(e, T.haut - .2, T.haut + .1)));
+      attitude(dame, { ...visage(e, DAME, [-cote * ecart * .8 * (1 - snobe) + .18 * Math.sin(e * 1.7), 0]),
+        tete: [.26 * temoin(e, T.vise - .4, T.lache) - .2 * snobe, -.3 * cote * ecart * (1 - snobe) + .8 * snobe, .16 * va + .07 * Math.sin(e * 2.2) + .22 * temoin(e, 1.9, 2.7), 0, .03 * gonfle, 0, 1 + .05 * effort - .05 * gonfle, 1 - .09 * effort + .1 * gonfle], couronne: [0, 0, .16 * va + .12 * Math.sin(e * 9) * gonfle] });
       ouvreDoigts(dame, ouvre);
+      accroche();
       calin(e, act, pet, haut, floorY);
       if (e > T.monte && e < T.lache) { // il pend, sans un mot
         pet.position.y += monte;
@@ -262,7 +277,7 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
 
   // Câlinou descend à côté de lui, le serre joue contre joue dans ses quatre moufles ; sa mère l'attrape par la casquette et l'emmène, il tend les bras
   function calin(e, { top, flanc }, pet, haut, floorY) {
-    const F = FILS, k = haut * 1.32, x = pet.position.x + flanc * haut * .84, z = pet.position.z - haut * .02, lui = fils.userData.lui, dame = pince.userData.lui;
+    const F = FILS, k = haut * 1.15, x = pet.position.x + flanc * haut * .78, z = pet.position.z - haut * .02, lui = fils.userData.lui, dame = pince.userData.lui;
     fils.visible = e > F.descend && e < F.partis;
     if (!fils.visible) return;
     const serre = doux(entre(e, F.la, F.serre)) * (1 - doux(entre(e, F.prend, F.part))), monte = doux(entre(e, F.part, F.partis)), bas = floorY + haut * .04;
@@ -272,10 +287,11 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
     fils.rotation.set(0, -flanc * .58 * (1 - monte), .1 * Math.sin(e * 5) * (1 - monte) * (1 - serre) + .16 * Math.sin(e * 11) * monte + flanc * .16 * serre);
     attitude(lui, { ...brasCalinou(lui, serre, (1 - serre) * (.45 + .55 * monte), e), corps: [.12 * serre, 0, .07 * Math.sin(e * 6) * serre] });
     if (e > F.mere) { // sa mère, au-dessus de lui
-      const K = haut * 1.5, pris = y + k * .8, vient = doux(entre(e, F.mere, F.prend));
+      const K = haut * 1.32, pris = y + k * .84, vient = doux(entre(e, F.mere, F.prend));
       pince.position.set(x, melange(top + K * .2, pris, vient), z);
       pince.rotation.set(0, 0, 0); pince.scale.setScalar(K);
-      attitude(dame, { tete: [.3 * vient, .12 * Math.sin(e * 6) * temoin(e, F.prend - .3, F.part + .3), 0] }); // « tss »
+      attitude(dame, { ...visage(e, MERE), tete: [.3 * vient - .3 * doux(entre(e, F.part, F.part + .3)), .16 * Math.sin(e * 9) * temoin(e, F.prend - .6, F.part), 0] }); // elle fait non de la tête, puis lève les yeux au ciel
+      accroche();
       ouvreDoigts(dame, .7 * (1 - doux(entre(e, F.prend - .25, F.prend))) - .25 * doux(entre(e, F.prend - .25, F.prend)));
     }
   }
@@ -288,7 +304,7 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
       else {
         famille.visible = true;
         const z = pres(camera, defile.sol);
-        famille.position.set(camera.position.x, vise(camera, 0, bord(camera), z).y, z); // même si la vue bouge
+        famille.position.set(camera.position.x, defile.sol, z); // même si la vue bouge
         famille.children.forEach((c, i) => {
           const { x, arret, court } = l[i], f = e * (court ? 24 : [8, 13, 13, 9, 11, 12.5, 12][i]) + i * 1.9;
           c.visible = true;
@@ -313,6 +329,10 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
 
   return {
     objets, PREPARE, JEUX, AVANT, passe,
+    /** Ce qui doit tenir dans l'image : hauteur et demi-largeur autour de l'animal, en fois sa taille (js/folies.js recule la vue s'il le faut). */
+    besoin: nom => ({ ovni: [2.45, 1.0], pince: [2.34, 1.5], disco: [1.95, .8] })[nom] ?? null,
+    haute,
+    basse: camera => -1 + 2 * 88 / (camera.view?.fullHeight ?? 900), // où poser ses pattes : un peu au-dessus de la barre des jauges
     /** Télécharge les invités de ce coup de folie (rien à faire pour les autres). */
     charge: (nom, prepare) => Promise.all((QUI[nom] ?? []).map(g => g.userData.charge(prepare))),
     get actif() { return Boolean(defile || departs.length); },
@@ -365,9 +385,10 @@ function creerSoucoupe() {
 function suspendu(nom, haut) {
   const g = new THREE.Group(), lui = invite(nom);
   lui.visible = true;
-  g.add(lui, pose(new THREE.CylinderGeometry(.012, .012, 9, 8), mat(0x4a4038, .8), [0, haut + 4.48, nom === "crochet" ? -.045 : 0]));
+  const cable = pose(new THREE.CylinderGeometry(.014, .014, 9, 8).translate(0, 4.5, 0), mat(0x9a7a56, .9), [0, haut - .02, nom === "crochet" ? -.045 : 0]);
+  g.add(lui, cable);
   g.visible = false;
-  g.userData = { lui };
+  g.userData = { lui, cable };
   return g;
 }
 

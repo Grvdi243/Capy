@@ -86,6 +86,30 @@ const FILE = 1.2, PARTI = 3, TETE = 4.6, TETE_FIN = 7.4, REVIENT = 8.4, REVENU =
 export function creerFolies(scene, { emotes, son, prevenir }) {
   const buee = creerBuee(), carotte = invite("racine"); // Monsieur Racine, en route pour le bureau
   scene.add(buee.mesh, carotte);
+  // Le cadre : pendant certains événements, la vue se relève (le sol vide du bas laisse la place à ce qui vient d'en haut),
+  // puis recule juste assez pour que tout tienne dans l'image, sous les boutons
+  let arriere = 1, monte = 0, vers = { k: 1, m: 0 }, cadreA = 0;
+  function recule({ camera, cible }, k, m) {
+    if (k > 1.001) camera.position.sub(cible).multiplyScalar(k).add(cible);
+    camera.position.y += m;
+    camera.updateMatrixWorld();
+  }
+  // De combien, pour que `besoin` (hauteur, demi-largeur, en fois sa taille) tienne autour de l'animal
+  function cadre(o, besoin) {
+    const { camera, pet, floorY, haut } = o, p = camera.position.clone(), haute = visiteurs.haute(camera), basse = visiteurs.basse(camera);
+    const ny = y => v.set(pet.position.x, floorY + y, pet.position.z).project(camera).y;
+    let k = 1, m = 0;
+    for (; k < 1.8; k += .02) {
+      camera.position.copy(p); recule(o, k, 0);
+      const a = ny(0), b = (ny(haut) - a) / haut;       // où sont ses pattes, et ce que vaut une unité dans l'image
+      m = Math.max(0, Math.min((a - basse) / b, (ny(besoin[0] * haut) - haute) / b * 1.04)); // pas plus que nécessaire
+      camera.position.y += m; camera.updateMatrixWorld();
+      const x = Math.max(...[-1, 1].map(s => Math.abs(v.set(pet.position.x + s * besoin[1] * haut, floorY, pet.position.z).project(camera).x)));
+      if (ny(besoin[0] * haut) <= haute + .01 && x <= .98) break;
+    }
+    camera.position.copy(p); camera.updateMatrixWorld();
+    return { k, m };
+  }
   let act = null, passage = null, retenu = null; // passage : la carotte en chemin ; retenu : ce que « avant » a changé
   const v = new THREE.Vector3(), c = new THREE.Vector3(), avantDe = new THREE.Vector3(), droite = new THREE.Vector3(), haut = new THREE.Vector3();
   const tourne = new THREE.Quaternion(), AXE = new THREE.Vector3(0, 0, 1);
@@ -283,15 +307,19 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
   return {
     objets: [buee.mesh, carotte, ...visiteurs.objets],
     get act() { return act; },
-    get actif() { return Boolean(act || passage || visiteurs.actif); },
+    get actif() { return Boolean(act || passage || visiteurs.actif || arriere > 1.001 || monte > .002); },
     /** Prépare ce coup de folie : télécharge ses invités et les envoie à la carte graphique (prepare), sans rien montrer. */
     charge: (nom, prepare) => (nom === "carotte" ? carotte.userData.charge(prepare) : visiteurs.charge(nom, prepare)),
     /** Vrai pendant qu'il est loin (l'ovni) : le toucher est ignoré, il ne surgirait que du néant. */
     sourd: t => Boolean(act) && visiteurs.sourd(act, t - act.start),
     /** Lance ce coup de folie : l'activité à jouer, ou null s'il est impossible ici. */
     commence(nom, t, o) {
+      const besoin = visiteurs.besoin(nom), p = o.camera.position.clone(), ici = besoin ? cadre(o, besoin) : { k: 1, m: 0 };
+      recule(o, ici.k, ici.m); // les réglages se prennent dans le cadre définitif
       const reglages = PREPARE[nom] ? PREPARE[nom](o) : {};
+      o.camera.position.copy(p); o.camera.updateMatrixWorld();
       if (!reglages) return null;
+      vers = ici;
       visiteurs.commence(nom, o.nuit);
       eclaire(carotte, o.nuit);
       act = { kind: "folie", nom, start: t, until: t + (nom === "carotte" ? reglages.sortie + 3 : reglages.duree ?? DUREE[nom]), emoted: true, fait: {}, sol: o.floorY, ...reglages };
@@ -311,10 +339,17 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       marcheCarotte(t);
       visiteurs.passe(t, o.camera);
       buee.mesh.visible = false;
-      if (!act || !(AVANT[act.nom] || act.geste)) return;
+      const dt = Math.min(.05, Math.max(0, t - cadreA)); cadreA = t;
+      const but = act && t < act.until - .9 ? vers : { k: 1, m: 0 }, suit = 1 - Math.exp(-dt * (act ? 4.5 : 6));
+      arriere += (but.k - arriere) * suit; monte += (but.m - monte) * suit;
+      const bouge = arriere > 1.001 || monte > .002;
+      if (!bouge) { arriere = 1; monte = 0; }
+      if (!bouge && (!act || !(AVANT[act.nom] || act.geste))) return;
       const { pet, camera, ombre } = o;
       retenu = { pet, camera, ombre, p: pet.position.clone(), q: pet.quaternion.clone(), cp: camera.position.clone(), cq: camera.quaternion.clone(), near: camera.near, o: ombre.visible };
-      if (camera.near !== .25) { camera.near = .25; camera.updateProjectionMatrix(); }
+      if (act && camera.near !== .25) { camera.near = .25; camera.updateProjectionMatrix(); }
+      recule(o, arriere, monte);
+      if (!act) return;
       const { saut = 0, recul = 0, tremble = 0, vacille = 0 } = act.geste ?? {}, e = t - act.start; // son corps (js/acteur.js)
       if (recul || vacille) pet.rotateX(-recul + .1 * vacille * Math.cos(e * 4.6));
       if (vacille) pet.quaternion.premultiply(tourne.setFromAxisAngle(AXE, -.18 * vacille * Math.sin(e * 4.6)));

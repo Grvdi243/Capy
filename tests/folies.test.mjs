@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { DUREE, FOLIES, allureRacine, couloir, prochaine, tireFolie } from "../js/folies.js";
-import { FAMILLE } from "../js/invites.js";
+import { FAMILLE, visage } from "../js/invites.js";
 import { hein, temoin, tournis } from "../js/acteur.js";
 import { SOUNDS } from "../js/sfx.js";
 import { OVNI, VISITEURS, dureeFile, file } from "../js/visiteurs.js";
@@ -114,7 +114,7 @@ test("Monsieur Racine traverse d'un pas pressé, sans traîner même sur un gran
 
 test("les invités : leur modèle est là, léger, avec les os que l'app fait bouger", () => {
   const os = { racine: ["bras_g", "bras_d"], plume: ["cou", "queue"], casserole: ["casserole"], bouee: ["bouee"], dodo: ["bulle", "couverture"], bottes: ["aile_g"], touffe: ["huppe"], ananard: ["feuilles"],
-    trompinou: ["pilote", "colis"], crochet: ["couronne", ...[0, 1, 2, 3].flatMap(i => [`doigt_${i}`, `bout_${i}`])], calinou: ["haut_g", "haut_d", "bas_g", "bas_d"].flatMap(k => [`bras_${k}`, `main_${k}`]) };
+    trompinou: ["pilote", "colis"], crochet: ["couronne", "bouche", ...["oeil", "paupiere", "bas", "sourcil", "coin"].flatMap(k => [`${k}_g`, `${k}_d`]), ...[0, 1, 2, 3].flatMap(i => [`doigt_${i}`, `bout_${i}`])], calinou: ["haut_g", "haut_d", "bas_g", "bas_d"].flatMap(k => [`bras_${k}`, `main_${k}`]) };
   const marcheurs = ["racine", ...FAMILLE];
   for (const [nom, l] of Object.entries(os)) {
     const f = new URL(`../public/models/invites/${nom}.glb`, import.meta.url);
@@ -123,4 +123,12 @@ test("les invités : leur modèle est là, léger, avec les os que l'app fait bo
     const b = readFileSync(f), json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8")), noms = json.nodes.map(n => n.name);
     for (const o of ["racine", "corps", ...l, ...(marcheurs.includes(nom) ? ["tete", "jambe_g", "jambe_d"] : [])]) assert.equal(noms.filter(n => n === o).length, 1, `${nom} : os ${o}`);
   }
+});
+
+test("Madame Crochet : son visage change vraiment d'une humeur à l'autre, sans saut", () => {
+  const suite = [[0, "blasee"], [1, "trouve"], [2, "digne"]], mine = e => visage(e, suite, [0, 0], 1);
+  assert.ok(mine(1.6).paupiere_g[0] < mine(.6).paupiere_g[0] - .3, "yeux écarquillés");
+  assert.ok(mine(2.6).paupiere_g[0] > mine(.6).paupiere_g[0] + .7, "yeux fermés");
+  assert.ok(mine(1.6).sourcil_g[4] > mine(.6).sourcil_g[4] + .02 && mine(1.6).bouche[7] > 1.6);
+  for (let e = .02; e < 3; e += .02) assert.ok(Math.abs(mine(e).paupiere_g[0] - mine(e - .02).paupiere_g[0]) < .35, "elle glisse");
 });
