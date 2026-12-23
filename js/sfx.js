@@ -96,6 +96,7 @@ const common = {
   ufo_beam: { gain: 0.55 },
   claw: { gain: 0.35 },
   claw_grab: { gain: 0.6 },
+  hug: { gain: 0.7 },
   claw_shake: { gain: 0.6, vary: 0.08 },
   ducks: { gain: 0.55 },
   fake_quack: { gain: 0.8 },

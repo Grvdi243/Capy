@@ -60,3 +60,8 @@ Retour de Glady sur les visiteurs en formes simples : « trop géométrique, ça
 - **L'animal est aussi perdu que nous** (`js/acteur.js`) : sursaut, yeux écarquillés, bulle « ?! », il nous prend à témoin, regarde de nouveau, cligne deux fois. Après la disco, il est pris sur le fait.
 - Personnages : deux propositions par invité dans `design/invites/index.html` (croquis Higgsfield, règle : choisir sur image avant la 3D). **À choisir par Glady**, puis Blender : modèle, matières cuites en une texture, os pour marcher et cligner, GLB léger. Les formes en code restent en attendant.
 - Contrainte : personnages originaux, aucun qui rappelle une licence connue (un alien vert à un œil fait penser à un film d'animation célèbre : à éviter pour des produits dérivés).
+
+## Les invités retenus par Glady (23/12/2026)
+**Monsieur Racine** (carotte), **Madame Plume** et ses cinq (Casserole, Bouée, Dodo, Bottes, Touffe), **Trompinou** (ovni), **Madame Crochet** (pince) et **Câlinou, son fils**. Le Poussinanas change de nom : **Ananard** (ananas + canard, proposé par Claude).
+« Exactement les mêmes que sur les photos », puis Blender. Chaîne : image choisie → le personnage seul, en pose neutre (`design/invites/poses/`) → modèle brut tiré de l'image (Rodin 2.5 rapide, 3 crédits ; Touffe : Tripo) → Blender (`tools/invites/fabrique.py`) : morsure de Racine, rayures et quatre pinces de Madame Crochet, bras, moufles et pelage de Câlinou, nuque de Touffe, allègement, os, poids.
+Scènes : Racine s'arrête, soupire, boit une gorgée, voit l'heure et repart en courant. Ananard se fige, regarde l'animal, puis nous, puis détale. Madame Crochet lâche l'animal et détourne la tête ; Câlinou descend lui faire un câlin ; sa mère revient l'attraper par la casquette.

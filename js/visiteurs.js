@@ -3,12 +3,13 @@
 //  ovni, pince, canards, disco. Conception : docs/superpowers/specs/2026-12-22-coups-de-folie-design.md
 //  En haut, sans 3D (testé par tests/folies.test.mjs) : les temps forts et les trajets.
 //  Puis la mise en scène : PREPARE (possible ici ?), JEUX (ce que fait l'animal), AVANT (posé après la caméra,
-//  retiré après l'image). En bas, les modèles, construits en code comme la carotte.
+//  retiré après l'image). Les personnages viennent de js/invites.js (Blender) ; en bas, ce qui les entoure : câbles, rayon, boule disco, pénombre.
 //  Interrompu : le visiteur file en une demi-seconde ; les canards, eux, terminent leur chemin.
 // ============================================================
 import * as THREE from "three";
 import { headingTo, shortestAngle } from "./behavior.js";
 import { hein, temoin, tournis } from "./acteur.js";
+import { FAMILLE, brasCalinou, eclaire, invite, marche, ouvreDoigts, pose as attitude } from "./invites.js";
 
 export const VISITEURS = ["ovni", "pince", "canards", "disco"];
 
@@ -20,6 +21,7 @@ const melange = (a, b, k) => a + (b - a) * k;
 // L'ovni : il l'avale, part, la pièce reste vide 5 s, il revient le rendre (à l'envers), le retourne, s'en va
 export const OVNI = { arrive: 1.9, rayon: 2.2, avale: 4.3, file: 4.9, parti: 5.6, revient: 10.6, dessus: 11.8, rend: 13.7, hesite: 14.3, reprend: 14.9, retourne: 15.8, pose: 16.3, adieu: 16.7, loin: 17.3 };
 const PINCE = { vise: 2.8, descend: 3.9, ferme: 4.25, monte: 4.6, haut: 5.7, secoue: 6, encore: 6.9, lache: 8.3, tombe: 8.68, part: 9.3 };
+const FILS = { descend: 10.6, la: 11.7, serre: 12.1, mere: 13.5, prend: 14.4, part: 15, partis: 16.3 }; // Câlinou, le fils, vient faire un câlin ; sa mère revient le chercher
 const secousse = e => .55 * Math.sin(Math.PI * entre(e, PINCE.secoue, PINCE.secoue + .6)) + Math.sin(Math.PI * entre(e, PINCE.encore, PINCE.encore + 1.15)) ** .5; // un petit coup… puis un grand
 const DISCO = { noir: .9, bas: 1.6, danse: 1.9, tour: 5.4, stop: 6.9, jour: 7.7 };
 
@@ -28,7 +30,7 @@ const ETAPES = [[.9, 1.35], [1.35, .55], [1.8, .55], [2.05, -.35], [2.35, -.35],
 const viseur = e => ETAPES.slice(1).reduce((x, [t, a], i) => melange(x, a, doux(entre(e, ETAPES[i][0], t))), 1.35);
 
 // ---------- Les canards : la mère, cinq canetons, et l'intrus en dernier ----------
-const ECART = [0, .74, .54, .54, .54, .54, .62];
+const ECART = [0, 1.02, .68, .66, .78, .66, .8];
 const RETARD = ECART.map((_, i) => ECART.slice(0, i + 1).reduce((a, b) => a + b, 0));
 const PART = .5, PAUSE = 2.4;                                     // l'intrus se sent regardé
 const pasDe = demi => Math.max(.85, (demi * 2 + RETARD[6]) / 8); // cadre large : ils se dépêchent
@@ -47,9 +49,13 @@ export const dureeFile = demi => milieuDe(demi) + PAUSE + demi / (pasDe(demi) * 
 // ---------- Mise en scène ----------
 /** @param {{ emotes, son, prevenir, une: (cle: string, faire: () => void) => void }} o */
 export function creerVisiteurs({ emotes, son, prevenir, une }) {
-  const caneton = creerCanard(), soucoupe = creerSoucoupe(caneton), pince = creerPince();
-  const boule = creerBoule(), nuit = creerNuit(), famille = creerFamille(caneton);
-  const objets = [soucoupe, pince, boule, nuit, famille];
+  const soucoupe = creerSoucoupe(), pince = suspendu("crochet", 1.0), fils = suspendu("calinou", 1.0);
+  const boule = creerBoule(), nuit = creerNuit(), famille = new THREE.Group();
+  famille.add(...FAMILLE.map(invite));
+  famille.visible = false;
+  const objets = [soucoupe, pince, fils, boule, nuit, famille];
+  const QUI = { ovni: [soucoupe.userData.lui], pince: [pince.userData.lui, fils.userData.lui], canards: famille.children };
+  const prets = nom => QUI[nom].every(g => g.userData.pret);
   const v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion(), HAUT = new THREE.Vector3(0, 1, 0), FACE = new THREE.Vector3(0, 0, 1);
   let defile = null, departs = []; // les canards en chemin ; ceux qui filent
 
@@ -78,12 +84,15 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
 
   const PREPARE = {
     ovni({ pet, camera, floorY, haut }) {
-      const l = largeur(camera, pet.position.z), r = Math.min(1.25, l * .3, haut * 1.1);
-      return { r, y: clamp(vise(camera, 0, .66, pet.position.z).y, floorY + haut * 1.35, floorY + haut + 2.4), cote: Math.random() < .5 ? 1 : -1, large: l };
+      const l = largeur(camera, pet.position.z);
+      if (!prets("ovni")) return null;
+      const top = vise(camera, 0, .93, pet.position.z).y, bas = floorY + haut * 1.22, H = clamp(top - bas, .85, Math.min(2.1, l * .72)); // H : hauteur de la soucoupe, colis compris
+      return { r: H * .5, H, y: Math.max(bas, top - H), cote: Math.random() < .5 ? 1 : -1, large: l };
     },
-    pince: ({ pet, camera, haut }) => ({ top: vise(camera, 0, 1, pet.position.z).y, k: haut * .8, cote: Math.random() < .5 ? 1 : -1 }),
+    pince: ({ pet, camera, haut }) => prets("pince") && ({ top: vise(camera, 0, 1, pet.position.z).y, k: haut * 1.5, cote: Math.random() < .5 ? 1 : -1, flanc: pet.position.x > camera.position.x ? -1 : 1 }),
     canards({ camera, floorY }) { // tout contre l'écran, devant tous les meubles
-      const demi = largeur(camera, pres(camera, floorY)) / 2 + .75;
+      if (!prets("canards")) return null;
+      const demi = largeur(camera, pres(camera, floorY)) / 2 + .85;
       return { demi, s: Math.random() < .5 ? 1 : -1, stop: milieuDe(demi), duree: dureeFile(demi) + 3 };
     },
     disco: ({ pet, camera }) => ({ cote: Math.random() < .5 ? 1 : -1, y: vise(camera, 0, .7, pet.position.z).y, top: vise(camera, 0, 1.3, pet.position.z).y }),
@@ -116,10 +125,21 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
       if (e > PINCE.encore) une("encore", () => { son("claw_shake"); son(`hello_${voix}`, { rate: 1.3 }); });
       if (e > PINCE.lache) une("lache", () => son("claw_grab", { rate: 1.3 }));
       if (e > PINCE.tombe) une("pouf", () => { son("boing", { volume: .8 }); });
-      if (e > PINCE.tombe + .2) une("sonne", () => emotes.show("dizzy", 2.9));
-      if (e > PINCE.tombe + 3.3) une("pfff", () => emotes.show("huff", 1.2));
+      if (e > PINCE.tombe + .2) une("sonne", () => emotes.show("dizzy", 1.7));
       const choc = entre(e, PINCE.tombe, PINCE.tombe + .1) * (1 - doux(entre(e, PINCE.tombe + .15, PINCE.tombe + .5)));
       const T = PINCE, s = secousse(e), h = hein(e, 1, 1.2);
+      if (e > FILS.descend) { // le fils : surpris, puis il se laisse faire, puis encore plus perdu
+        if (e > FILS.descend + .2) une("fils", () => { emotes.show("quoi", 1.2); boucle(act, "fils", "claw", { volume: .4 }); });
+        if (e > FILS.la) une("arrive", () => tais(act, "fils"));
+        if (e > FILS.serre) une("calin", () => son("hug"));
+        for (let i = 0; i < 5; i++) if (e > FILS.serre + .2 + i * .4) une("coeur" + i, () => emotes.coeur());
+        if (e > FILS.prend) une("prend", () => son("claw_grab"));
+        if (e > FILS.part) une("emporte", () => son("claw", { volume: .5 }));
+        if (e > FILS.partis - .3) une("fin", () => emotes.show("quoi", 1.4));
+        const serre = doux(entre(e, FILS.la, FILS.serre)) * (1 - doux(entre(e, FILS.prend, FILS.part))), apres = e > FILS.part;
+        return { want: capCamera(), vif: 9, choc: serre > .5 ? 0 : 1, cligne: serre > .5 ? .92 : 0, gonfle: -.1 * serre, penche: -.3 * act.flanc * serre + .08 * serre * Math.sin(e * 6) + (e > FILS.partis + .2 ? .4 : 0), pitch: apres ? -.4 * temoin(e, FILS.part, FILS.partis + .2) : -.05,
+          tremble: serre > .2 ? 0 : hein(e, FILS.descend + .2).tremble, saut: hein(e, FILS.descend + .2).saut };
+      }
       if (e > T.tombe) return { ...tournis(e, T.tombe + .1, 3.2), want: capCamera(), gonfle: .16 * choc, vif: 14, assis: e > T.tombe + 3 ? 1 : 0, choc: 1 - doux(entre(e, T.tombe + .1, T.tombe + .4)) };
       // Il la suit des yeux, se fait tout petit quand elle descend, puis pend, secoué comme un tapis
       return { ...h, choc: Math.max(h.choc, .5, e > T.vise ? 1 : 0), want: capCamera(), vif: s > .05 ? 30 : 9,
@@ -162,19 +182,22 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
       const presque = .12 * doux(entre(e, T.rend + .1, T.hesite)) * (1 - doux(entre(e, T.hesite, T.reprend - .2))); // il part… ah, non
       soucoupe.visible = (e > .4 && e < T.parti) || (e > T.revient && e < T.loin);
       soucoupe.position.set(p.x - cote * presque * 5, p.y + .05 * Math.sin(e * 3.1) + presque, z);
-      soucoupe.rotation.set(0, 0, .05 * Math.sin(e * 2.3) - (p.x - x) * .12 + (e > T.avale && e < T.file ? .12 * Math.sin(e * 24) : 0));
-      soucoupe.scale.setScalar(r);
-      const { rayon, tourne, sol } = soucoupe.userData;
-      tourne.rotation.y = e * 2.2;
+      soucoupe.userData.lui.rotation.set(0, -.28 * cote, .05 * Math.sin(e * 2.3) - (p.x - x) * .12 + (e > T.avale && e < T.file ? .12 * Math.sin(e * 24) : 0));
+      soucoupe.scale.setScalar(act.H);
+      const { rayon, sol, lui } = soucoupe.userData, file = Math.abs(p.x - x) / large;
+      // Trompinou, blasé : il regarde à peine ce qu'il ramasse, consulte son écran quand il s'aperçoit de l'erreur ; les colis tanguent
+      const lit = temoin(e, T.rend + .1, T.reprend - .1);
+      attitude(lui, { pilote: [.05 * Math.sin(e * 2.1) + .2 * temoin(e, T.rayon, T.avale) + .16 * lit, .35 * Math.sin(e * .9) * (1 - lit) - .35 * lit, .07 * Math.sin(e * 1.6)], colis: [.05 * Math.sin(e * 5.3), 0, .06 * Math.sin(e * 4.1) + .25 * file * cote] });
       const allume = Math.max(doux(entre(e, T.arrive + .1, T.rayon + .2)) * (1 - entre(e, T.avale, T.avale + .2)),
         entre(e, T.dessus, T.dessus + .3) * (1 - entre(e, T.rend, T.rend + .2)), entre(e, T.reprend, T.reprend + .2) * (1 - entre(e, T.pose, T.pose + .2)));
       rayon.visible = sol.visible = allume > .01;
-      rayon.scale.y = sol.position.y = (floorY + .03 - soucoupe.position.y) / r; // jusqu'au sol, quelle que soit sa taille
+      rayon.scale.y = sol.position.y = (floorY + .03 - soucoupe.position.y) / act.H; // jusqu'au sol, quelle que soit sa taille
+      rayon.scale.x = rayon.scale.z = sol.scale.x = sol.scale.y = clamp(haut * .8 / act.H, .4, .8)
       rayon.scale.y *= -1;
       rayon.material.opacity = .7 * allume * (.93 + .07 * Math.sin(e * 9));
       sol.material.opacity = .3 * allume;
       // Lui
-      const bas = floorY + haut / 2, dedans = act.y - r * .1;
+      const bas = floorY + haut / 2, dedans = act.y + act.H * .3;
       if (e > T.rayon && e < T.avale) {
         const k = entre(e, T.rayon, T.avale) ** 1.7;
         tiens(pet, haut, x, melange(bas, dedans, k), z, { tour: 1.1 * Math.sin(k * 5) * k, roule: .14 * Math.sin(e * 2.6) * Math.min(1, k * 5), taille: 1 - .78 * doux(entre(k, .5, 1)) });
@@ -187,21 +210,25 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
       }
     },
     pince(e, { pet, floorY, haut }, act) {
-      const T = PINCE, { x, z } = pet.position, { k, top, cote } = act, repos = top - k * .4, prise = floorY + haut + k * .2;
+      const T = PINCE, { x, z } = pet.position, { k, top, cote } = act, repos = top - k * .86, prise = floorY + haut * .42; // le bout de ses doigts
       const ecart = viseur(e), s = secousse(e), va = s * Math.sin(e * 25); // va : la secousse, de gauche à droite
-      const leve = Math.min(top - prise - k * .1, haut * .95);
-      const monte = Math.max(.25 * haut, leve) * doux(entre(e, T.monte, T.haut));
-      let y = melange(top + k * 1.4, repos, doux(entre(e, .3, .9)));
+      const leve = clamp(top - prise - k * .8, .35 * haut, .95 * haut); // son visage reste à l'image
+      const monte = leve * doux(entre(e, T.monte, T.haut));
+      let y = melange(top + k * .2, repos, doux(entre(e, .3, .9)));
       y = melange(y, prise, doux(entre(e, T.vise, T.descend)));
       if (e > T.monte) y = prise + monte;
-      if (e > T.part) y += (top + k * 1.6 - prise - monte) * doux(entre(e, T.part, T.part + 1));
+      if (e > T.part) y += (top + k * .3 - prise - monte) * doux(entre(e, T.part, T.part + 1));
       const balance = e > T.monte && e < T.part ? .13 * Math.sin((e - T.monte) * 4.2) * entre(e, T.monte, T.monte + .4) : 0;
-      pince.visible = e > .3 && e < T.part + 1;
+      pince.visible = (e > .3 && e < T.part + 1) || (e > FILS.mere && e < FILS.partis);
       pince.position.set(x + cote * ecart * k * 1.1 + va * .2 * haut, y + s * .06 * haut * Math.sin(e * 37), z);
-      pince.rotation.set(0, .5, .22 * va);
+      pince.rotation.set(0, 0, .22 * va);
       pince.scale.setScalar(k);
-      const ouvre = .16 + .5 * Math.max(doux(entre(e, 2.5, 2.8)) * (1 - doux(entre(e, T.descend, T.ferme))), entre(e, T.lache - .08, T.lache + .04) * (1 - doux(entre(e, T.part, T.part + .6))));
-      for (const d of pince.userData.doigts) d.rotation.x = -ouvre;
+      const ouvre = Math.max(doux(entre(e, 2.5, 2.8)) * (1 - doux(entre(e, T.descend, T.ferme))), entre(e, T.lache - .08, T.lache + .04) * (1 - doux(entre(e, T.part, T.part + .6))));
+      // Madame Crochet : elle toise la pièce, le regarde de haut, le lâche et détourne la tête
+      const dame = pince.userData.lui, snobe = temoin(e, T.lache + .25, T.part + 1.2);
+      attitude(dame, { tete: [.22 * temoin(e, T.vise - .4, T.lache) - .16 * snobe, -.5 * cote * ecart * .5 * (1 - snobe) + .75 * snobe, .16 * va + .05 * Math.sin(e * 2)], couronne: [0, 0, .12 * va] });
+      ouvreDoigts(dame, ouvre);
+      calin(e, act, pet, haut, floorY);
       if (e > T.monte && e < T.lache) { // il pend, sans un mot
         pet.position.y += monte;
         const roule = balance + .75 * s * Math.sin(e * 25 - .9); // le corps suit avec un temps de retard
@@ -233,6 +260,26 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
     },
   };
 
+  // Câlinou descend à côté de lui, le serre joue contre joue dans ses quatre moufles ; sa mère l'attrape par la casquette et l'emmène, il tend les bras
+  function calin(e, { top, flanc }, pet, haut, floorY) {
+    const F = FILS, k = haut * 1.32, x = pet.position.x + flanc * haut * .84, z = pet.position.z - haut * .02, lui = fils.userData.lui, dame = pince.userData.lui;
+    fils.visible = e > F.descend && e < F.partis;
+    if (!fils.visible) return;
+    const serre = doux(entre(e, F.la, F.serre)) * (1 - doux(entre(e, F.prend, F.part))), monte = doux(entre(e, F.part, F.partis)), bas = floorY + haut * .04;
+    const y = melange(top + k * .2, bas, doux(entre(e, F.descend, F.la))) + (top + k * .6 - bas) * monte + .02 * haut * Math.sin(e * 9) * serre;
+    fils.position.set(x - flanc * haut * .1 * serre, y, z);
+    fils.scale.setScalar(k);
+    fils.rotation.set(0, -flanc * .58 * (1 - monte), .1 * Math.sin(e * 5) * (1 - monte) * (1 - serre) + .16 * Math.sin(e * 11) * monte + flanc * .16 * serre);
+    attitude(lui, { ...brasCalinou(lui, serre, (1 - serre) * (.45 + .55 * monte), e), corps: [.12 * serre, 0, .07 * Math.sin(e * 6) * serre] });
+    if (e > F.mere) { // sa mère, au-dessus de lui
+      const K = haut * 1.5, pris = y + k * .8, vient = doux(entre(e, F.mere, F.prend));
+      pince.position.set(x, melange(top + K * .2, pris, vient), z);
+      pince.rotation.set(0, 0, 0); pince.scale.setScalar(K);
+      attitude(dame, { tete: [.3 * vient, .12 * Math.sin(e * 6) * temoin(e, F.prend - .3, F.part + .3), 0] }); // « tss »
+      ouvreDoigts(dame, .7 * (1 - doux(entre(e, F.prend - .25, F.prend))) - .25 * doux(entre(e, F.prend - .25, F.prend)));
+    }
+  }
+
   // Les canards en chemin, et les visiteurs interrompus qui filent
   function passe(t, camera) {
     if (defile) {
@@ -243,13 +290,15 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
         const z = pres(camera, defile.sol);
         famille.position.set(camera.position.x, vise(camera, 0, bord(camera), z).y, z); // même si la vue bouge
         famille.children.forEach((c, i) => {
-          const { x, arret, court } = l[i], f = e * (court ? 26 : i ? 15 : 9) + i * 1.9, regarde = arret ? doux(entre(e, defile.stop, defile.stop + .3)) : 0;
-          const { corps, pattes } = c.userData;
-          c.position.x = defile.s * x;
-          c.rotation.y = defile.s * Math.PI / 2 * (1 - regarde) + regarde * Math.PI * (e > defile.stop + 1.2 ? .03 : .97) * defile.s; // vers l'animal, puis vers nous
-          corps.rotation.z = arret ? 0 : (i ? .13 : .08) * Math.sin(f);
-          corps.position.y = arret ? 0 : .02 * Math.abs(Math.sin(f));
-          pattes.forEach((p, j) => { p.rotation.x = arret ? 0 : .7 * Math.sin(f + j * Math.PI); });
+          const { x, arret, court } = l[i], f = e * (court ? 24 : [8, 13, 13, 9, 11, 12.5, 12][i]) + i * 1.9;
+          c.visible = true;
+          c.position.set(defile.s * x, arret ? 0 : [.02, .03, .03, .01, .05, .03, .025][i] * Math.abs(Math.sin(f)), 0);
+          if (i < 6) { c.rotation.y = defile.s * Math.PI / 2; marche(c, f, 1, e, i ? {} : { tete: [0, -.5 - .5 * defile.s, 0] }); return; } // Madame Plume regarde toujours vers nous
+          // Ananard : il se fige, tourne lentement la tête vers l'animal, puis vers nous, puis détale en battant des ailes
+          const d = e - defile.stop, tourne = arret ? doux(entre(d, .15, .5)) : 0, versNous = doux(entre(d, 1.25, 1.55));
+          c.rotation.y = defile.s * (Math.PI / 2 * (1 - tourne) + tourne * melange(Math.PI * .86, .06, versNous));
+          const bat = court ? .9 + .5 * Math.sin(e * 34) : 0, crispe = arret ? .25 : 0;
+          marche(c, f, arret ? 0 : 1, e, { aile_g: [0, 0, bat - crispe], aile_d: [0, 0, -bat + crispe], corps: [court ? .16 : 0, 0, 0] });
         });
       }
     }
@@ -264,29 +313,28 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
 
   return {
     objets, PREPARE, JEUX, AVANT, passe,
+    /** Télécharge les invités de ce coup de folie (rien à faire pour les autres). */
+    charge: (nom, prepare) => Promise.all((QUI[nom] ?? []).map(g => g.userData.charge(prepare))),
     get actif() { return Boolean(defile || departs.length); },
     /** Un nouveau spectacle commence : plus rien ne traîne du précédent. */
-    commence() { for (const d of departs) d.obj.visible = false; departs = []; },
+    commence(nom, nuit) { for (const d of departs) d.obj.visible = false; departs = []; for (const g of QUI[nom] ?? []) eclaire(g, nuit); },
     /** Il n'est pas là : le toucher ne peut pas le ramener d'un coup. */
     sourd: (act, e) => act.nom === "ovni" && e > OVNI.avale - .4 && e < OVNI.rend,
     fin(act) {
       for (const b of Object.values(act.boucles ?? {})) b?.stop();
       soucoupe.userData.rayon.visible = soucoupe.userData.sol.visible = false;
-      for (const [obj, sens] of [[soucoupe, 1], [pince, 1], [boule, 1], [nuit, 0]]) if (obj.visible) departs.push({ obj, sens, force: nuit.material.uniforms.force.value });
+      for (const [obj, sens] of [[soucoupe, 1], [pince, 1], [fils, 1], [boule, 1], [nuit, 0]]) if (obj.visible) departs.push({ obj, sens, force: nuit.material.uniforms.force.value });
     },
   };
 }
 
 // ---------- Les modèles ----------
 const mat = (color, roughness = .7, plus = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...plus });
-const ENCRE = 0x2b2622;
 const pose = (geo, m, [x, y, z] = [0, 0, 0], [sx, sy, sz] = [1, 1, 1], [rx, ry, rz] = [0, 0, 0]) => {
   const o = new THREE.Mesh(geo, m);
   o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz);
   return o;
 };
-const ombres = g => { g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); return g; };
-const rond = new THREE.SphereGeometry(1, 28, 20);
 function toile(w, h, dessine) {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
@@ -296,133 +344,30 @@ function toile(w, h, dessine) {
   return t;
 }
 
-// Deux pattes palmées au bout de leur tige
-function pattesPalmees(haut, ecart, m) {
-  return [-1, 1].map(s => {
-    const p = new THREE.Group();
-    p.position.set(s * ecart, haut, 0);
-    p.add(pose(new THREE.CylinderGeometry(.018, .022, haut, 10), m, [0, -haut / 2, 0]), pose(rond, m, [0, -haut + .012, .045], [.05, .014, .075]));
-    return p;
-  });
-}
-function creature(corps, pattes) {
-  const g = new THREE.Group(), c = new THREE.Group();
-  c.add(...corps); g.add(c, ...pattes);
-  return Object.assign(ombres(g), { userData: { corps: c, pattes } });
-}
-
-// Un canard, regardant vers +z : caneton jaune, ou sa mère, blanche
-function creerCanard(mere = false) {
-  const plume = mat(mere ? 0xf7f2e6 : 0xf8cf4a, .92), aile = mat(mere ? 0xe9e1cf : 0xefbb35, .92), bec = mat(0xee8a2c, .5), encre = mat(ENCRE, .25), blanc = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const k = mere ? 1.75 : 1, cou = mere ? .1 : 0, tete = [0, .44 + cou, .13 + cou * .3], r = mere ? .098 : .118; // proportions d'un petit : grosse tête
-  const corps = [
-    pose(rond, plume, [0, .235, 0], [.15, .135, .195]), pose(rond, plume, [0, .285, .09], [.115, .12, .11]),
-    pose(new THREE.CapsuleGeometry(.068, .1 + cou, 6, 18), plume, [0, .36 + cou * .5, .115], [1, 1, 1], [.12, 0, 0]),
-    pose(rond, plume, tete, [r, r * .97, r * 1.02]),
-    pose(new THREE.ConeGeometry(.075, .16, 18), plume, [0, .29, -.19], [1, 1, .6], [-1.0, 0, 0]),
-    pose(rond, bec, [0, tete[1] - .022, tete[2] + r + .024], [.05, .017, .068]), pose(rond, bec, [0, tete[1] - .04, tete[2] + r + .012], [.04, .012, .05]),
-  ];
-  for (const s of [-1, 1]) corps.push(
-    pose(rond, aile, [s * .135, .25, -.03], [.035, .085, .135], [.25, s * -.12, 0]),
-    pose(rond, encre, [s * r * .74, tete[1] + .025, tete[2] + r * .62], [.017, .021, .017]),
-    pose(rond, blanc, [s * r * .79, tete[1] + .033, tete[2] + r * .72], [.0055, .0055, .0055]));
-  const g = creature(corps, pattesPalmees(.12, .062, bec));
-  g.scale.setScalar(k);
-  return g;
-}
-
-// L'intrus : un ananas au faux bec de carton, tenu par une ficelle. Personne ne remarquera rien.
-function creerIntrus() {
-  const peau = mat(0xe9a92f, .8), pique = mat(0xa8661f, .85), feuille = mat(0x4f8f45, .75, { side: THREE.DoubleSide }), carton = mat(0xf08c2e, .9), encre = mat(ENCRE, .25), ficelle = mat(0xf4ead6, .9), blanc = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const r = .158, h = .2, cy = .32, corps = [pose(rond, peau, [0, cy, 0], [r, h, r])];
-  const ecaille = new THREE.ConeGeometry(.021, .03, 4), N = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0);
-  const points = [];
-  for (let l = 0; l < 8; l++) for (let i = 0; i < 12; i++) {
-    const a = (i + l % 2 / 2) / 12 * Math.PI * 2, b = -1.12 + l * .32;
-    N.set(Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a));
-    if (N.z > .72 && Math.abs(N.y) < .55) continue; // le visage
-    points.push(N.clone());
-  }
-  const peaux = new THREE.InstancedMesh(ecaille, pique, points.length);
-  points.forEach((p, i) => peaux.setMatrixAt(i, M.compose(new THREE.Vector3(p.x * r, cy + p.y * h, p.z * r), Q.setFromUnitVectors(U, p), new THREE.Vector3(1, 1, 1))));
-  corps.push(peaux);
-  for (let i = 0; i < 16; i++) { // le toupet
-    const a = i * 2.4, k = i / 16, penche = .95 - k * .8;
-    const f = pose(new THREE.ConeGeometry(.026, .2 + .07 * k, 6), feuille, [Math.sin(a) * .035 * (1 - k), cy + h + .06 + .03 * k, Math.cos(a) * .035 * (1 - k)], [1, 1, .4]);
-    f.quaternion.setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), penche).multiply(Q.setFromAxisAngle(U, a));
-    corps.push(f);
-  }
-  // Le bec, un peu de travers
-  corps.push(pose(rond, carton, [.006, cy + .015, r + .035], [.062, .021, .08], [0, .1, .16]), pose(rond, carton, [.004, cy - .012, r + .022], [.05, .014, .058], [.16, .1, .16]),
-    pose(new THREE.TorusGeometry(r * 1.015, .0055, 8, 48), ficelle, [0, cy + .015, 0], [1, 1, 1], [Math.PI / 2, .05, 0]));
-  for (const s of [-1, 1]) corps.push(pose(rond, blanc, [s * .055, cy + .085, r * .83], [.034, .038, .02]), pose(rond, encre, [s * .053, cy + .083, r * .83 + .017], [.015, .017, .009]));
-  return creature(corps, pattesPalmees(.13, .06, carton));
-}
-
-function creerFamille(caneton) { // pas d'ombre portée : ils passent tout contre l'objectif, loin au-dessus du sol
-  const g = new THREE.Group();
-  const petit = k => { // même géométrie, ses propres pattes
-    const c = new THREE.Group(), corps = caneton.userData.corps.clone(), pattes = caneton.userData.pattes.map(p => p.clone());
-    c.add(corps, ...pattes); c.scale.setScalar(k);
-    c.userData = { corps, pattes };
-    return c;
-  };
-  g.add(creerCanard(true), petit(1), petit(.92), petit(1.03), petit(.95), petit(.88), creerIntrus());
-  g.traverse(o => { o.castShadow = false; });
-  g.visible = false;
-  return g;
-}
-
-// La soucoupe (rayon 1) ; aux commandes, un caneton, très concentré
-function creerSoucoupe(caneton) {
-  const creme = mat(0xf4ead2, .38, { metalness: .15 }), bleu = mat(0x2f8f97, .4, { metalness: .2 }), tomate = mat(0xd9472f, .45);
-  const g = new THREE.Group(), tourne = new THREE.Group();
-  const coque = [[0, -.2], [.34, -.2], [.42, -.17], [.72, -.08], [.95, .0], [1, .045], [.95, .085], [.7, .16], [.46, .225], [.4, .24]].map(p => new THREE.Vector2(...p));
-  g.add(pose(new THREE.LatheGeometry(new THREE.SplineCurve(coque).getPoints(40), 56), creme), pose(new THREE.TorusGeometry(.985, .045, 14, 64), bleu, [0, .045, 0], [1, 1, 1], [Math.PI / 2, 0, 0]),
-    pose(new THREE.TorusGeometry(.41, .03, 12, 48), tomate, [0, .235, 0], [1, 1, 1], [Math.PI / 2, 0, 0]), pose(new THREE.CylinderGeometry(.33, .27, .07, 36), bleu, [0, -.22, 0]));
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * Math.PI * 2;
-    tourne.add(pose(rond, new THREE.MeshBasicMaterial({ color: [0xffd65c, 0xff7d5c, 0x8fe3d2][i % 3] }), [Math.cos(a) * .76, -.075, Math.sin(a) * .76], [.05, .035, .05]));
-  }
-  g.add(tourne);
-  const pilote = new THREE.Group();
-  pilote.add(caneton.userData.corps.clone());
-  pilote.position.set(0, .06, 0); pilote.scale.setScalar(.92);
-  const verre = pose(new THREE.SphereGeometry(.41, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9f2f4, roughness: .08, transparent: true, opacity: .3, depthWrite: false }), [0, .235, 0], [1, .98, 1]);
-  const reflet = pose(rond, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7, depthWrite: false }), [-.17, .52, .27], [.035, .075, .02], [0, 0, -.6]);
-  g.add(pilote, verre, reflet);
-  // Le rayon : un cône de lumière qui s'évase, plus doux vers le bas (longueur 1, réglée à chaque image)
+// La soucoupe de Trompinou (js/invites.js), et son rayon : un cône de lumière qui s'évase, plus doux vers le bas (longueur réglée à chaque image)
+function creerSoucoupe() {
+  const g = new THREE.Group(), lui = invite("trompinou");
   const degrade = toile(4, 128, c => { const d = c.createLinearGradient(0, 0, 0, 128); d.addColorStop(0, "#fff8cf"); d.addColorStop(.6, "#a89f6c"); d.addColorStop(1, "#4b4a34"); c.fillStyle = d; c.fillRect(0, 0, 4, 128); });
   const lueur = plus => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...plus });
   const cone = new THREE.CylinderGeometry(.27, .82, 1, 48, 1, true).translate(0, -.5, 0), rayon = new THREE.Mesh(cone, lueur({ map: degrade, side: THREE.BackSide })); // le fond du cône seulement : lui reste net devant la lumière
   const halo = toile(128, 128, c => { const d = c.createRadialGradient(64, 64, 8, 64, 64, 63); d.addColorStop(0, "#fff3b5"); d.addColorStop(.75, "#c9bd7a"); d.addColorStop(1, "#000"); c.fillStyle = d; c.fillRect(0, 0, 128, 128); });
   const sol = pose(new THREE.CircleGeometry(.95, 48), lueur({ map: halo }), [0, -1, 0], [1, 1, 1], [-Math.PI / 2, 0, 0]);
   rayon.renderOrder = sol.renderOrder = 12;
-  g.add(rayon, sol);
-  ombres(g);
+  rayon.position.y = .08;
+  lui.visible = true;
+  g.add(lui, rayon, sol);
   g.visible = false;
-  g.userData = { rayon, sol, tourne };
+  g.userData = { rayon, sol, lui };
   return g;
 }
 
-// La pince de fête foraine (origine : le moyeu ; les doigts descendent d'environ .75)
-function creerPince() {
-  const acier = mat(0xc3cbd0, .32, { metalness: .55 }), tomate = mat(0xd9472f, .42), jaune = mat(0xf2b53c, .45), encre = mat(ENCRE, .5);
-  const g = new THREE.Group(), doigts = [];
-  g.add(pose(new THREE.CylinderGeometry(.022, .022, 9, 10), encre, [0, 4.7, 0]), pose(new THREE.CylinderGeometry(.13, .2, .24, 32), tomate, [0, .16, 0]), pose(new THREE.TorusGeometry(.2, .03, 12, 36), jaune, [0, .05, 0], [1, 1, 1], [Math.PI / 2, 0, 0]),
-    pose(rond, acier, [0, 0, 0], [.17, .1, .17]), pose(rond, jaune, [0, .29, 0], [.08, .06, .08]));
-  const courbe = new THREE.CatmullRomCurve3([[0, 0, 0], [0, -.05, .24], [0, -.26, .4], [0, -.52, .37], [0, -.72, .2]].map(p => new THREE.Vector3(...p)));
-  const tube = new THREE.TubeGeometry(courbe, 28, .036, 10);
-  for (let i = 0; i < 4; i++) {
-    const axe = new THREE.Group(), d = new THREE.Group();
-    axe.rotation.y = i * Math.PI / 2;
-    d.position.set(0, 0, .13);
-    d.add(new THREE.Mesh(tube, acier), pose(rond, tomate, [0, -.72, .19], [.05, .05, .05]), pose(rond, jaune, [0, -.03, .02], [.055, .055, .055]));
-    axe.add(d); g.add(axe); doigts.push(d);
-  }
-  ombres(g);
+// Un invité pendu à son câble, accroché en haut de sa tête
+function suspendu(nom, haut) {
+  const g = new THREE.Group(), lui = invite(nom);
+  lui.visible = true;
+  g.add(lui, pose(new THREE.CylinderGeometry(.012, .012, 9, 8), mat(0x4a4038, .8), [0, haut + 4.48, nom === "crochet" ? -.045 : 0]));
   g.visible = false;
-  g.userData = { doigts };
+  g.userData = { lui };
   return g;
 }
 

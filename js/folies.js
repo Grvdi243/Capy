@@ -13,6 +13,7 @@ import { distanceTo } from "./collisions.js";
 import { headingTo, shortestAngle } from "./behavior.js";
 import { hein, temoin } from "./acteur.js";
 import { creerBuee } from "./buee.js";
+import { eclaire, invite, marche } from "./invites.js";
 import { creerVisiteurs } from "./visiteurs.js";
 
 // Poids de tirage : chez soi, et chez l'autre (Espionner : il sait qu'on est là)
@@ -21,7 +22,7 @@ export const FOLIES = {
   espion: { ovni: 4, canards: 4, vitre: 4, cache: 4, carotte: 2.5, lune: 1 },
 };
 // Durée (s) ; la carotte et les canards s'arrêtent une fois sortis du cadre
-export const DUREE = { vitre: 18, eternue: 4.6, carotte: 11, lune: 5, cache: 11.4, ovni: 19.6, pince: 13, canards: 14, disco: 10.4 };
+export const DUREE = { vitre: 18, eternue: 4.6, carotte: 14, lune: 5, cache: 11.4, ovni: 19.6, pince: 17.4, canards: 14, disco: 10.4 };
 
 /** Le coup de folie suivant : jamais le même deux fois de suite, jamais un de `sauf` (impossible ici) ; mouvements réduits (calm) : aucun. */
 export function tireFolie({ ou, last = null, calm = false, sauf = [] }, rnd = Math.random) {
@@ -52,6 +53,20 @@ export function couloir(solides, { zMin, zMax, demi, r }) {
   return null;
 }
 
+// Monsieur Racine : il presse le pas, s'arrête au milieu (à quoi bon ?), boit une gorgée, se souvient de l'heure et repart en courant
+const VITE = 1.15, FUITE = 2.7;
+export const SOUPIR = 3.4;
+/** Où il est à l'instant e, de -demi à +demi ; ou : où il s'arrête ; arret : depuis combien de temps il est arrêté (null : il marche). */
+const pasDe = demi => Math.max(VITE, demi / 3.4), fuite = demi => Math.max(FUITE, demi / 1.4);
+export const halteDe = (demi, ou = 0) => (demi + ou) / pasDe(demi);
+export function trajet(e, demi, ou = 0) {
+  const halte = halteDe(demi, ou);
+  if (e < halte) return { x: -demi + pasDe(demi) * e, arret: null, court: false };
+  if (e < halte + SOUPIR) return { x: ou, arret: e - halte, court: false };
+  return { x: ou + (e - halte - SOUPIR) * fuite(demi), arret: null, court: true };
+}
+export const dureeTrajet = (demi, ou = 0) => halteDe(demi, ou) + SOUPIR + (demi - ou) / fuite(demi);
+
 // Le rendez-vous survit au changement d'écran (accueil, boutique, leçon…) ; le dernier, d'une visite à l'autre
 const rendezVous = { chez: null, espion: null };
 const maintenant = () => performance.now() / 1000;
@@ -80,7 +95,7 @@ const FILE = 1.2, PARTI = 3, TETE = 4.6, TETE_FIN = 7.4, REVIENT = 8.4, REVENU =
  * @param {{ emotes: { show: Function, clear: Function }, son: Function, prevenir: (kind: string, phase: string) => void }} o
  */
 export function creerFolies(scene, { emotes, son, prevenir }) {
-  const buee = creerBuee(), carotte = creerCarotte();
+  const buee = creerBuee(), carotte = invite("racine"); // Monsieur Racine, en route pour le bureau
   scene.add(buee.mesh, carotte);
   let act = null, passage = null, retenu = null; // passage : la carotte en chemin ; retenu : ce que « avant » a changé
   const v = new THREE.Vector3(), c = new THREE.Vector3(), avantDe = new THREE.Vector3(), droite = new THREE.Vector3(), haut = new THREE.Vector3();
@@ -118,9 +133,12 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       return null;
     },
     carotte({ camera, solides, fond, pet, floorY }) {
+      if (!carotte.userData.pret) return null;
       const dist = camera.position.distanceTo(v.set(0, floorY, fond)), demi = Math.min(8, demiVue(camera, dist).w + 1);
       const z = couloir(solides, { zMin: fond, zMax: Math.min(-1.6, pet.position.z - 1.8), demi, r: .55 });
-      return z === null ? null : { z, demi, s: Math.random() < .5 ? 1 : -1, sortie: 1 + Math.min(6.5, demi * 2 / 1.25) };
+      if (z === null) return null;
+      const s = Math.random() < .5 ? 1 : -1, ou = clamp(s * pet.position.x - 1.25 * dist / camera.position.distanceTo(pet.position), -demi + 1.5, demi * .6); // il s'arrête à côté de l'animal, pas caché derrière lui
+      return { z, demi, s, ou, sortie: .6 + dureeTrajet(demi, ou), halte: .6 + halteDe(demi, ou) };
     },
     cache({ pet, camera, solides, corps }) {
       const { w } = demiVue(camera, camera.position.distanceTo(pet.position));
@@ -162,7 +180,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     },
     carotte(e, { pet, capCamera, voix }) {
       if (e > .6) une("part", () => { passage = { ...act, t0: act.start + .6 }; });
-      const vu = .6 + (act.sortie - .6) * .36, fin = act.sortie + .5, nous = capCamera(); // l'instant où il comprend
+      const vu = act.halte + .1, fin = act.sortie + .3, nous = capCamera(); // l'instant où il comprend
       if (e > vu) une("quoi", () => { emotes.show("quoi", 1.8); son(`hello_${voix}`, { rate: 1.25 }); });
       const la = headingTo(pet.position.x, pet.position.z, passage ? carotte.position.x : -act.s * act.demi, act.z);
       const aNous = Math.max(temoin(e, vu + 1.2, vu + 2.1), e > fin ? 1 : 0); // « tu vois ce que je vois ? »
@@ -266,28 +284,33 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
 
   function marcheCarotte(t) {
     if (!passage) return;
-    const k = (t - passage.t0) / (passage.sortie - .6), f = t * 11;
-    if (k >= 1) { passage = null; carotte.visible = false; return; }
-    carotte.visible = k >= 0;
-    carotte.position.set(passage.s * passage.demi * (2 * k - 1), passage.sol + .05 * Math.abs(Math.sin(f)), passage.z);
-    carotte.rotation.set(0, passage.s * Math.PI / 2, 0);
-    const { corps, jambes, bras } = carotte.userData;
-    corps.rotation.set(.09, 0, .05 * Math.sin(f));
-    jambes.forEach((j, i) => { j.rotation.x = .75 * Math.sin(f + i * Math.PI); });
-    bras.rotation.x = .3 * Math.sin(f + Math.PI);
+    const e = t - passage.t0, { x, arret, court } = trajet(e, passage.demi, passage.ou);
+    if (x >= passage.demi) { passage = null; carotte.visible = false; return; }
+    carotte.visible = e >= 0;
+    const f = e * (court ? 19 : 9.5), cap = passage.s * Math.PI / 2, a = arret ?? 0;
+    const nous = arret === null ? 0 : doux(entre(a, .2, .7)) * (1 - doux(entre(a, SOUPIR - .45, SOUPIR - .1))), soupire = temoin(a, .7, 2.0), boit = temoin(a, 1.9, 2.75), heure = temoin(a, 2.75, SOUPIR);
+    carotte.position.set(passage.s * x, passage.sol + (arret === null ? (court ? .07 : .035) * Math.abs(Math.sin(f)) : heure * .12 * Math.abs(Math.sin(a * 14))), passage.z);
+    carotte.rotation.set(0, cap * (1 - nous), 0);
+    marche(carotte, f, arret === null ? (court ? 1.35 : 1) : 0, t, {
+      tete: [.3 * soupire - .16 * boit - .1 * heure, 0, .1 * soupire], corps: [.1 * soupire + (court ? .22 : 0), 0, 0], // il s'affaisse, tout entier
+      bras_g: [-.95 * boit, -.75 * boit, .25 * boit + (court ? .5 : 0)], bras_d: [0, 0, court ? -.3 : 0],
+    });
   }
 
   return {
     objets: [buee.mesh, carotte, ...visiteurs.objets],
     get act() { return act; },
     get actif() { return Boolean(act || passage || visiteurs.actif); },
+    /** Prépare ce coup de folie : télécharge ses invités et les envoie à la carte graphique (prepare), sans rien montrer. */
+    charge: (nom, prepare) => (nom === "carotte" ? carotte.userData.charge(prepare) : visiteurs.charge(nom, prepare)),
     /** Vrai pendant qu'il est loin (l'ovni) : le toucher est ignoré, il ne surgirait que du néant. */
     sourd: t => Boolean(act) && visiteurs.sourd(act, t - act.start),
     /** Lance ce coup de folie : l'activité à jouer, ou null s'il est impossible ici. */
     commence(nom, t, o) {
       const reglages = PREPARE[nom] ? PREPARE[nom](o) : {};
       if (!reglages) return null;
-      visiteurs.commence();
+      visiteurs.commence(nom, o.nuit);
+      eclaire(carotte, o.nuit);
       act = { kind: "folie", nom, start: t, until: t + (nom === "carotte" ? reglages.sortie + 3 : reglages.duree ?? DUREE[nom]), emoted: true, fait: {}, sol: o.floorY, ...reglages };
       emotes.clear();
       prevenir(nom, "debut");
@@ -339,42 +362,4 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       prevenir(nom, "fin");
     },
   };
-}
-
-// Une carotte plus grande que lui, en route pour le travail, mallette à la main
-function creerCarotte() {
-  const mat = (color, roughness = .75) => new THREE.MeshStandardMaterial({ color, roughness });
-  const encre = mat(0x2b2622, .6), orange = mat(0xec7f27, .62), vert = mat(0x5c9a45, .8), cuir = mat(0x8a5430, .55);
-  const g = new THREE.Group(), corps = new THREE.Group(), jambes = [];
-  const profil = [];
-  for (let i = 0; i <= 48; i++) { // pointe en bas, épaules en haut, anneaux irréguliers
-    const k = i / 48, r = .4 * Math.pow(Math.sin(Math.min(1, k * 1.02) * Math.PI / 2), .8) * (k > .93 ? Math.sqrt(Math.max(0, 1 - ((k - .93) / .07) ** 2)) : 1);
-    profil.push(new THREE.Vector2(Math.max(.002, r * (1 - .035 * Math.max(0, Math.sin(k * 41 + 2 * Math.sin(k * 13))) ** 6)), .3 + k * 1.5));
-  }
-  corps.add(new THREE.Mesh(new THREE.LatheGeometry(profil, 40), orange));
-  for (let i = 0; i < 7; i++) { // fanes
-    const a = i * 2.4, f = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .42 + .1 * (i % 3), 4, 10), vert);
-    f.position.set(Math.cos(a) * .1, 2, Math.sin(a) * .1);
-    f.rotation.set(Math.sin(a) * .45, 0, -Math.cos(a) * .45);
-    corps.add(f);
-  }
-  const bras = new THREE.Group(); // la mallette
-  bras.position.set(.33, 1.2, 0);
-  const manche = new THREE.Mesh(new THREE.CapsuleGeometry(.03, .5, 4, 8), encre);
-  manche.position.y = -.25;
-  const valise = new THREE.Mesh(new THREE.BoxGeometry(.13, .3, .44), cuir), poignee = new THREE.Mesh(new THREE.TorusGeometry(.07, .018, 8, 16, Math.PI), encre);
-  valise.position.y = -.74; poignee.position.y = -.59; poignee.rotation.y = Math.PI / 2;
-  bras.add(manche, valise, poignee);
-  corps.add(bras);
-  g.add(corps);
-  for (const s of [-1, 1]) {
-    const j = new THREE.Group(), tige = new THREE.Mesh(new THREE.CapsuleGeometry(.035, .46, 4, 8), encre), pied = new THREE.Mesh(new THREE.SphereGeometry(.1, 16, 12), encre);
-    j.position.set(s * .13, .62, 0);
-    tige.position.y = -.28; pied.position.set(0, -.55, .06); pied.scale.set(.8, .65, 1.4);
-    j.add(tige, pied); g.add(j); jambes.push(j);
-  }
-  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-  g.visible = false;
-  g.userData = { corps, jambes, bras };
-  return g;
 }

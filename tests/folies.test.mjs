@@ -1,7 +1,9 @@
 // Les coups de folie de l'animal (js/folies.js) : tirage, rythme et place dans la pièce
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DUREE, FOLIES, couloir, prochaine, tireFolie } from "../js/folies.js";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { DUREE, FOLIES, SOUPIR, couloir, dureeTrajet, prochaine, tireFolie, trajet } from "../js/folies.js";
+import { FAMILLE } from "../js/invites.js";
 import { hein, temoin, tournis } from "../js/acteur.js";
 import { SOUNDS } from "../js/sfx.js";
 import { OVNI, VISITEURS, dureeFile, file } from "../js/visiteurs.js";
@@ -62,8 +64,8 @@ test("la carotte ne traverse aucun meuble : la rangée la plus au fond qui est l
 });
 
 test("chaque coup de folie a sa durée, courte", () => {
-  for (const k of new Set([...Object.keys(FOLIES.chez), ...Object.keys(FOLIES.espion)])) assert.ok(DUREE[k] > 2 && DUREE[k] <= (["ovni", "vitre"].includes(k) ? 20 : 14), k); // l'ovni : 5 s d'absence ; la vitre : le temps d'écrire
-  for (const s of ["sneeze", "breath", "glass", "claw_shake", "ufo", "ufo_beam", "claw", "claw_grab", "ducks", "fake_quack", "disco", "scratch"]) assert.ok(SOUNDS[s], s);
+  for (const k of new Set([...Object.keys(FOLIES.chez), ...Object.keys(FOLIES.espion)])) assert.ok(DUREE[k] > 2 && DUREE[k] <= (["ovni", "vitre", "pince"].includes(k) ? 20 : 14), k); // l'ovni : 5 s d'absence ; la vitre : le temps d'écrire
+  for (const s of ["sneeze", "breath", "glass", "claw_shake", "hug", "ufo", "ufo_beam", "claw", "claw_grab", "ducks", "fake_quack", "disco", "scratch"]) assert.ok(SOUNDS[s], s);
 });
 
 test("les visiteurs : tous chez soi ; l'ovni et les canards aussi dans Espionner", () => {
@@ -104,4 +106,33 @@ test("son jeu : « hein ?! » le fige les yeux grands ouverts, le tournis se cal
   assert.ok(tournis(2, 1).vacille > .9);
   for (const j of [hein(9, 1), tournis(9, 1)]) for (const [k, x] of Object.entries(j)) assert.ok(Math.abs(x) < 1e-9, k);
   assert.ok(temoin(2, 1, 3) === 1 && temoin(3, 1, 3) === 0);
+});
+
+test("Monsieur Racine presse le pas, s'arrête pour soupirer, puis repart plus vite et sort", () => {
+  for (const [demi, ou] of [[2, -.3], [4, -1.4], [8, 2]]) {
+    const fin = dureeTrajet(demi, ou);
+    assert.ok(fin < 14, `${fin} s`);
+    let avant = -demi, arret = 0;
+    for (let e = 0; e < fin; e += .05) {
+      const p = trajet(e, demi, ou);
+      assert.ok(p.x >= avant - 1e-9, "jamais en arrière");
+      avant = p.x;
+      if (p.arret !== null) { arret += .05; assert.equal(p.x, ou); assert.ok(!p.court); }
+    }
+    assert.ok(Math.abs(arret - SOUPIR) < .11);
+    assert.ok(Math.abs(trajet(fin, demi, ou).x - demi) < 1e-6 && trajet(fin, demi, ou).court);
+  }
+});
+
+test("les invités : leur modèle est là, léger, avec les os que l'app fait bouger", () => {
+  const os = { racine: ["bras_g", "bras_d"], plume: ["cou", "queue"], casserole: ["casserole"], bouee: ["bouee"], dodo: ["bulle", "couverture"], bottes: ["aile_g"], touffe: ["huppe"], ananard: ["feuilles"],
+    trompinou: ["pilote", "colis"], crochet: ["couronne", ...[0, 1, 2, 3].flatMap(i => [`doigt_${i}`, `bout_${i}`])], calinou: ["haut_g", "haut_d", "bas_g", "bas_d"].flatMap(k => [`bras_${k}`, `main_${k}`]) };
+  const marcheurs = ["racine", ...FAMILLE];
+  for (const [nom, l] of Object.entries(os)) {
+    const f = new URL(`../public/models/invites/${nom}.glb`, import.meta.url);
+    assert.ok(existsSync(f), nom);
+    assert.ok(statSync(f).size < 1.4e6, `${nom} : ${statSync(f).size} octets`);
+    const b = readFileSync(f), json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8")), noms = json.nodes.map(n => n.name);
+    for (const o of ["racine", "corps", ...l, ...(marcheurs.includes(nom) ? ["tete", "jambe_g", "jambe_d"] : [])]) assert.equal(noms.filter(n => n === o).length, 1, `${nom} : os ${o}`);
+  }
 });

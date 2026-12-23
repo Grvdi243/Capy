@@ -87,6 +87,7 @@ export const PROMPTS = {
   ufo: { d: 4, p: 0.7, text: "Small retro cartoon flying saucer hovering, soft wobbling theremin-like hum, continuous, seamless, no music" },
   ufo_beam: { d: 2, p: 0.7, text: "Cartoon tractor beam lifting something, soft shimmering rising tone, playful sci-fi, starts immediately" },
   claw: { d: 3, p: 0.75, text: "Arcade claw machine electric motor moving, small steady servo whir, continuous, seamless, no music" },
+  hug: { d: 1.6, p: 0.7, text: "A small adorable plush monster squeezing someone in a big hug, delighted tiny squeal then soft plush squish, cartoon, starts immediately, no words" },
   claw_shake: { d: 1.2, p: 0.75, text: "A small metal funfair claw machine shaken hard, loose chain and metal rattling fast, comedic, starts immediately, short" },
   claw_grab: { d: 0.6, p: 0.75, text: "Small metal claw snapping shut, one short mechanical clack, clean, no reverb" },
   ducks: { d: 7, p: 0.7, text: "A mother duck quacking softly now and then while a line of ducklings follows her peeping cheerfully, tiny webbed footsteps, close up, no background" },

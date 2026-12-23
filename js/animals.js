@@ -1414,14 +1414,14 @@ function construire(container, { species = "capybara", look = null, salon = null
   let folie = null; // la mise en scène, créée au premier
   const spectacle = () => {
     if (!folie) {
-      folie = creerFolies(scene, { emotes: { show: (k, s) => emotes.show(k, s, clock.elapsedTime), clear: emotes.clear },
+      folie = creerFolies(scene, { emotes: { show: (k, s) => emotes.show(k, s, clock.elapsedTime), clear: emotes.clear, coeur: () => emotes.heart(clock.elapsedTime) },
         son: (id, o = {}) => playSfx(id, stranger ? { ...o, volume: (o.volume ?? 1) * .7 } : o), prevenir: (nom, phase) => onFolie?.(nom, phase) });
       for (const o of folie.objets) renderer.compileAsync(o, camera, scene).catch(() => {}); // prêts avant de se montrer
     }
     return folie;
   };
   const pourFolie = () => ({ pet, rig, camera, floorY, heading, cible: target, ombre: shadow, solides: solids, corps: bodyAt(shownGrowth), fond: backLimit(shownSpecies) + .6,
-    haut: tall * shownGrowth, voix: voix(), prenom, capCamera: camHeading, sauter: () => { bounceStart = clock.elapsedTime; }, libre: (a, b) => Boolean(walkMap) && clearPath(walkMap, a, b) });
+    haut: tall * shownGrowth, voix: voix(), prenom, nuit: night, capCamera: camHeading, sauter: () => { bounceStart = clock.elapsedTime; }, libre: (a, b) => Boolean(walkMap) && clearPath(walkMap, a, b) });
   // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni jeu, ni sieste ; triste ou affamé, il le montre plutôt
   function arreteFolie() {
     if (act.kind === "folie") act = { kind: "idle", until: clock.elapsedTime + 1, start: clock.elapsedTime };
@@ -1431,15 +1431,28 @@ function construire(container, { species = "capybara", look = null, salon = null
     !act.trip && !act.stranger && !act.bed && !act.then && !act.bowl && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) &&
     t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && groundY < floorY + .3 && petInFrame(petModel, camera) &&
     mood.hunger >= 35 && mood.love >= 35 && !toys.some(o => o.flying || o.carried);
+  // Le prochain est tiré d'avance : ses invités (js/invites.js) se téléchargent pendant que rien ne se passe
+  let aVenir = null, prevoirA = 0;
+  const presente = async g => { // à la carte graphique avant de se montrer, sinon l'image se fige à son arrivée
+    g.traverse(o => { if (o.material?.map) renderer.initTexture(o.material.map); });
+    renderer.compile(g, camera, scene); // sans attendre par compileAsync : il plante si on change d'écran entre-temps
+    await new Promise(r => setTimeout(r, 400));
+  };
+  function prevois(t) {
+    prevoirA = t + 60;
+    aVenir = tireFolie({ ou: folies, last: dernier(folies), calm });
+    if (aVenir) spectacle().charge(aVenir, presente);
+  }
   function folieMaintenant(nom) { // aperçus et fenêtre de triche
+    spectacle().charge(nom, presente);
     if (act.kind === "lie" && !act.bed && !inside) act = { kind: "idle", until: clock.elapsedTime + 1 }; // réveillé pour l'occasion
     return Boolean(pet) && libreDeRire(clock.getElapsedTime()) && lanceFolie(clock.elapsedTime, nom);
   }
   function lanceFolie(t, voulue = null) {
     const sauf = [], last = folies && dernier(folies);
-    for (let nom; (nom = voulue ?? tireFolie({ ou: folies, last, calm, sauf }));) {
+    for (let nom; (nom = voulue ?? (aVenir && !sauf.includes(aVenir) ? aVenir : tireFolie({ ou: folies, last, calm, sauf })));) {
       const a = spectacle().commence(nom, t, pourFolie());
-      if (a) { act = a; if (!voulue) note(folies, nom); return true; }
+      if (a) { act = a; if (!voulue) { note(folies, nom); aVenir = null; prevoirA = t + 25; } return true; }
       if (voulue) return false;
       sauf.push(nom);
     }
@@ -1841,6 +1854,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       }
     }
     if (pet && healDue && !pending) tickHeal(t);
+    if (folies && montree && !aVenir && t > prevoirA) { if (prevoirA) prevois(t); else prevoirA = t + 2.5; } // la pièce d'abord
     if (folies && cEstLHeure(folies) && pet && libreDeRire(t)) lanceFolie(t);
     if (folie?.act && folie.act !== act) folie.fin(camera); // interrompu, ou fini à l'image d'avant
     // Rond qui pulse là où agir : au pied du palmier (averse), là où poser le coussin (rideau)
@@ -2570,6 +2584,8 @@ function construire(container, { species = "capybara", look = null, salon = null
     },
     /** Pour les aperçus : ce coup de folie tout de suite (false : impossible ici, ou pas le moment). */
     folie: folieMaintenant,
+    /** Attendre que ses invités soient téléchargés (aperçus). */
+    prepareFolie: nom => spectacle().charge(nom, presente),
     /** Pour les aperçus : il va dormir tout de suite (dans sa maison ou son panier s'il en a un). */
     nap() {
       const place = pet && sleepPlace();

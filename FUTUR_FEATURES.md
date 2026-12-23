@@ -22,7 +22,8 @@ Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ord
 Des moments « c'est quoi ça ?! ». Conception : `docs/superpowers/specs/2026-12-22-coups-de-folie-design.md`.
 - ✅ Étape 1 (en ligne depuis le 22/12/2026) : l'animal, chez soi et dans Espionner (8 coups de folie).
 - ✅ Les visiteurs (23/12/2026, branche `nouvelles-folies`, pas encore en ligne) : ovni, famille de canards et son intrus, pince de fête foraine, boule disco ; prénom écrit dans la buée ; l'animal réagit (« hein ?! »). Cinq autres retirés par Glady.
-- ⏳ Invités légendaires : choisir les personnages (`design/invites/index.html`), puis les modeler dans Blender.
+- ✅ Invités légendaires (23/12/2026, même branche) : Monsieur Racine, Madame Plume et ses cinq, Ananard, Trompinou, Madame Crochet et Câlinou, en 3D.
+- 💡 Plus tard : autocollants et porte-clés des invités.
 - Phrases absurdes dans les leçons : essayées, puis retirées à la demande de Glady (22/12/2026). Les leçons restent sérieuses.
 
 ## ✅ ⚔️ Duels : Tir à la corde
