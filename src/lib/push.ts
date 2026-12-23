@@ -4,6 +4,7 @@
 // doit être demandée au toucher (pas d'attente avant Notification.requestPermission).
 import { VAPID_PUBLIC_KEY } from '../../config.js'
 import { api } from './supabase'
+import { isIos, standalone } from './appareil'
 import type { Lang } from './i18n'
 
 const KEY = 'notify' // '1' : l'utilisateur les a activées sur cet appareil
@@ -11,9 +12,6 @@ const SW_URL = import.meta.env.BASE_URL + 'sw.js'
 
 export const pushSupported = () =>
   'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
-const isIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-const standalone = () =>
-  matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 // Sur iPhone dans Safari (pas encore sur l'écran d'accueil) : il faut d'abord l'installer
 export const needsInstall = () => isIos() && !standalone()
 export const pushDenied = () => 'Notification' in window && Notification.permission === 'denied'

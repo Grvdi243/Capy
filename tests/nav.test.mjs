@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { directionOf } from "../js/nav.js";
+import { directionOf, precedente } from "../js/nav.js";
 
 const v = (kind, more) => (kind ? { kind, ...more } : null);
 test("le sens du glissement : 1 on avance, -1 on revient", () => {
@@ -10,4 +10,9 @@ test("le sens du glissement : 1 on avance, -1 on revient", () => {
     ["end", "lesson", 1], ["end", "quiz", 1], ["end", "pet", 1], // après une leçon, on continue
     [null, null, 1],
   ]) assert.equal(directionOf(v(de), v(vers)), sens, `${de} → ${vers}`);
+});
+
+test("Retour : l'écran d'avant", () => {
+  assert.deepEqual(precedente(v("shop", { from: "pet" })), { kind: "pet" });
+  for (const kind of ["shop", "lesson", "quiz", "end", "games", "spy", "pet", "invite"]) assert.equal(precedente(v(kind)), null, kind);
 });

@@ -17,10 +17,12 @@ type Lesson = {
   id: string; title: string; explain: string; verified: boolean; chapter?: number; breakdown: [string, string][]
   items: Item[]; drills: { q: string; a: string; wrong: string[] }[]; scene?: SceneData & { verified: boolean }
 }
-type Course = 'lingala' | 'espagnol'
+type Course = 'lingala' | 'espagnol' | 'anglais'
+const NOMS: Record<Course, string> = { lingala: 'Lingala', espagnol: 'Espagnol', anglais: 'Anglais' }
 
 const query = new URLSearchParams(location.search)
-const course: Course = query.get('langue') === 'espagnol' ? 'espagnol' : 'lingala'
+const asked = query.get('langue') as Course
+const course: Course = asked in NOMS ? asked : 'lingala'
 const all = query.has('tout')
 const lessons = (COURSES[course].lessons as unknown as Lesson[]).filter(l => all || !l.verified)
 // Le rang dans le chapitre (relues comprises) : le même numéro d'une relecture à l'autre
@@ -45,9 +47,9 @@ function Page() {
       <header style={{ display: 'grid', gap: 8 }}>
         <h1 style={{ color: 'var(--forest)', fontSize: '1.9rem' }}>Les leçons à relire</h1>
         <p style={soft}>
-          {lessons.length ? `${course === 'lingala' ? 'Lingala' : 'Espagnol'} : ${lessons.length} leçons. Écoute avec les deux voix et note le numéro de ce qui cloche.` : 'Rien à relire.'}
+          {lessons.length ? `${NOMS[course]} : ${lessons.length} leçons. Écoute avec les deux voix et note le numéro de ce qui cloche.` : 'Rien à relire.'}
         </p>
-        <p><a href={`design/apercu-lecons.html?tout=1&langue=${course === 'lingala' ? 'espagnol' : 'lingala'}`}>Voir {course === 'lingala' ? "l'espagnol" : 'le lingala'}</a></p>
+        <p>{(Object.keys(NOMS) as Course[]).filter(c => c !== course).map(c => <a key={c} style={{ marginRight: 16 }} href={`design/apercu-lecons.html?tout=1&langue=${c}`}>{NOMS[c]}</a>)}</p>
       </header>
       {lessons.map(l => (
         <section key={l.id} style={{ display: 'grid', gap: 14 }}>

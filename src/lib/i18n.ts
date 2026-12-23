@@ -13,7 +13,7 @@ export type Lang = 'fr' | 'es'
 const fr = {
   signup: 'Créer mon compte', login: 'Se connecter', haveAccount: "J'ai déjà un compte", noAccount: 'Créer un compte',
   name: 'Ton prénom', email: 'Email', password: 'Mot de passe (6 caractères min.)',
-  learnQ: 'Tu veux apprendre…', lingala: 'Le lingala', espagnol: "L'espagnol",
+  learnQ: 'Tu veux apprendre…', lingala: 'Le lingala', espagnol: "L'espagnol", anglais: "L'anglais",
   checkMail: 'Vérifie ta boîte mail pour confirmer ton compte, puis connecte-toi.',
   welcome: 'Apprenez à deux, en prenant soin de vos animaux.',
   // Inscription racontée par Capy (bulle de BD au-dessus du capybara)
@@ -182,6 +182,8 @@ const fr = {
   notifyInstall: "Sur iPhone : touche Partager, puis « Sur l'écran d'accueil », et ouvre Capy depuis l'icône.",
   notifyDenied: 'Notifications bloquées : Réglages du téléphone → Capy → Notifications.',
   notifyUnsupported: 'Pas disponibles sur ce navigateur.',
+  install: 'Installer Capy', installGo: 'Installer',
+  installHow: "Dans Chrome, touche ⋮ en haut, puis « Ajouter à l'écran d'accueil ».",
   theme: 'Thème', themeNames: { carnet: 'Carnet', rose: 'Rose', argile: 'Argile' },
   // Farces et gentillesses (Espionner)
   prankMess: 'Farces', giftFood: 'Offrir',
@@ -223,7 +225,7 @@ const fr = {
   newsTitle: 'Pendant ton absence', newsOk: 'Compris',
   // Mot doux
   letter: 'Lettre',
-  inLang: { lingala: 'en lingala', espagnol: 'en espagnol' },
+  inLang: { lingala: 'en lingala', espagnol: 'en espagnol', anglais: 'en anglais' },
   writeTitle: (p: string) => `Un mot doux pour ${p}`,
   writeHint: (p: string) => `${p} devra le traduire avant de découvrir ce que tu voulais dire.`,
   writeBody: (lang: string) => `Ta lettre, ${lang}`,
@@ -306,7 +308,7 @@ export type Texts = typeof fr
 const es: Texts = {
   signup: 'Crear mi cuenta', login: 'Entrar', haveAccount: 'Ya tengo cuenta', noAccount: 'Crear una cuenta',
   name: 'Tu nombre', email: 'Email', password: 'Contraseña (mín. 6 caracteres)',
-  learnQ: 'Quieres aprender…', lingala: 'Lingala', espagnol: 'Español',
+  learnQ: 'Quieres aprender…', lingala: 'Lingala', espagnol: 'Español', anglais: 'Inglés',
   checkMail: 'Revisa tu correo para confirmar tu cuenta y luego entra.',
   welcome: 'Aprendan juntos, cuidando a sus animales.',
   capyHello: '¡Hola! ¡Mbote! Te doy la bienvenida a Capy.',
@@ -471,6 +473,8 @@ const es: Texts = {
   notifyInstall: 'En iPhone: toca Compartir, luego « Agregar a inicio », y abre Capy desde el ícono.',
   notifyDenied: 'Notificaciones bloqueadas: Ajustes del teléfono → Capy → Notificaciones.',
   notifyUnsupported: 'No disponibles en este navegador.',
+  install: 'Instalar Capy', installGo: 'Instalar',
+  installHow: 'En Chrome, toca ⋮ arriba, luego « Agregar a la pantalla principal ».',
   theme: 'Tema', themeNames: { carnet: 'Cuaderno', rose: 'Rosa', argile: 'Arcilla' },
   prankMess: 'Bromas', giftFood: 'Regalar',
   prankTitle: p => `Bromas para ${p}`,
@@ -510,7 +514,7 @@ const es: Texts = {
   shieldOff: 'Sin escudo: aprueba una lección para protegerte de las travesuras durante 24 h.',
   newsTitle: 'Mientras no estabas', newsOk: 'Entendido',
   letter: 'Carta',
-  inLang: { lingala: 'en lingala', espagnol: 'en español' },
+  inLang: { lingala: 'en lingala', espagnol: 'en español', anglais: 'en inglés' },
   writeTitle: p => `Una notita para ${p}`,
   writeHint: p => `${p} tendrá que traducirla antes de descubrir lo que quisiste decir.`,
   writeBody: lang => `Tu carta, ${lang}`,

@@ -33,6 +33,14 @@
 .rowLabel { flex: 1; font-weight: 800; font-size: 1.05rem; }
 .hint { font-weight: 600; font-size: .88rem; line-height: 1.4; color: var(--ink-soft); }
 
+/* « Installer » : le seul réglage qui est une action, donc un vrai bouton */
+.go {
+  position: relative; flex: none; min-height: 38px; padding: 0 16px; border: var(--border); border-radius: 99px;
+  background: var(--sun); color: var(--on-sun); font-weight: 800; transition: transform .2s var(--spring);
+}
+.go::after { content: ''; position: absolute; inset: -6px; } /* 48 px à toucher */
+.go:active { transform: scale(.95); }
+
 .switch {
   position: relative; flex: none; width: 62px; height: 36px; padding: 0; border: var(--border); border-radius: 99px;
   background: var(--paper-deep); transition: background-color .22s;
@@ -77,6 +85,21 @@
 .link:active { background: var(--paper-deep); }
 .linkDanger { color: var(--tomato-deep); }
 @media (hover: hover) and (pointer: fine) { .link:hover { background: var(--paper-deep); } }
+
+/* Android, pas encore installée : une ligne de plus, tout se resserre un peu pour tenir sans défiler */
+@media (max-height: 920px) {
+  .drawer:has([data-install]) .row { padding-block: 7px; }
+  .drawer:has([data-install]) .head { gap: 8px; padding-bottom: 38px; }
+  .drawer:has([data-install]) .medal { width: 72px; height: 72px; }
+  .drawer:has([data-install]) .hello { font-size: 1.4rem; }
+  .drawer:has([data-install]) .slider { margin-block: 9px; }
+  .drawer:has([data-install]) .leave { padding-block: 4px calc(env(safe-area-inset-bottom) + 8px); }
+  .drawer:has([data-install]) .link { min-height: 44px; }
+}
+@media (max-width: 380px) { /* « Installer Capy » sur une seule ligne */
+  [data-install] .rowHead { gap: 8px; }
+  [data-install] .go { padding: 0 11px; font-size: .9rem; }
+}
 
 @media (max-height: 720px) {
   .head { gap: 6px; padding-top: calc(env(safe-area-inset-top) + 10px); padding-bottom: 38px; }

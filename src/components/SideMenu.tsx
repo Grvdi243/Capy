@@ -4,13 +4,16 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, MotionConfig, type Variants } from 'motion/react'
-import { Bell, Check, Languages, LogOut, Music, Palette, Sparkles, UserMinus, X, type LucideIcon } from 'lucide-react'
+import { Bell, Check, Download, Languages, LogOut, Music, Palette, Sparkles, UserMinus, X, type LucideIcon } from 'lucide-react'
 import { useApp } from '../app/context'
 import { animalOf, statusKey } from '../lib/game'
 import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
+import { installer, useLigneInstaller } from '../lib/installer'
+import { useRetour } from '../lib/retour'
 import { getTheme, setTheme, THEMES } from '../lib/theme'
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
 import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
+import { FICHE } from '../../js/retour.js'
 import { COULEURS, lookDe } from '../../js/compagnons.js'
 import { CapyLogo } from './Logo'
 import { Pagne } from './Pagne'
@@ -35,13 +38,8 @@ const animal: Variants = {
 export function SideMenu({ open, onClose, onLeave }: { open: boolean; onClose: () => void; onLeave: () => void }) {
   const { t, state, logout } = useApp()
   const closeBtn = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (!open) return
-    closeBtn.current?.focus()
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  useRetour(open, onClose, FICHE)
+  useEffect(() => { if (open) closeBtn.current?.focus() }, [open])
   const pet = state?.my_pet?.look ? state.my_pet : null
   const teinte = pet && COULEURS[animalOf(pet)]
 
@@ -74,6 +72,7 @@ export function SideMenu({ open, onClose, onLeave }: { open: boolean; onClose: (
               </header>
 
               <div className={s.settings}>
+                <InstallRow />
                 <Row icon={Languages} label={t.language} end={<LangSwitch />} />
                 <ThemeRow />
                 <MusicRow />
@@ -101,9 +100,9 @@ export function SideMenu({ open, onClose, onLeave }: { open: boolean; onClose: (
 }
 
 // Une ligne de réglage : icône, nom, et à droite ce qui le change ; dessous, ce qui le précise (volume, explication)
-function Row({ icon: Icon, label, end, children }: { icon: LucideIcon; label: string; end?: ReactNode; children?: ReactNode }) {
+function Row({ icon: Icon, label, end, children, install }: { icon: LucideIcon; label: string; end?: ReactNode; children?: ReactNode; install?: boolean }) {
   return (
-    <motion.div className={s.row} variants={ligne}>
+    <motion.div className={s.row} data-install={install} variants={ligne}>
       <div className={s.rowHead}>
         <Icon size={21} strokeWidth={2.4} className={s.rowIcon} aria-hidden />
         <span className={s.rowLabel}>{label}</span>
@@ -120,6 +119,20 @@ function Switch({ on, label, onToggle, disabled }: { on: boolean; label: string;
     <button type="button" role="switch" aria-checked={on} aria-label={label} className={cx(s.switch, on && s.switchOn)} disabled={disabled} onClick={() => { playSfx('tap'); onToggle() }}>
       <span className={s.knob}>{on && <Check size={14} strokeWidth={4} aria-hidden />}</span>
     </button>
+  )
+}
+
+// Android : mettre Capy sur l'écran d'accueil (src/lib/installer.ts). Le navigateur ne sait pas faire : on explique.
+function InstallRow() {
+  const { t, fail } = useApp()
+  const ligne = useLigneInstaller()
+  if (!ligne) return null
+  return (
+    <Row install icon={Download} label={t.install} end={ligne === 'bouton' && (
+      <button type="button" className={s.go} aria-label={t.install} onClick={() => { playSfx('tap'); installer().catch(fail) }}>{t.installGo}</button>
+    )}>
+      {ligne === 'consigne' && <p className={s.hint}>{t.installHow}</p>}
+    </Row>
   )
 }
 

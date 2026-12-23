@@ -1,6 +1,7 @@
 // Icônes de l'app, une série par thème : le logo (design/logo/capy-logo.svg) couleur papier
 // sur l'encre du thème. Couleurs lues dans src/styles/global.css ([data-swatch=…]).
-// Écrit public/icons/<thème>-{180,192,512}.png et public/manifest[-<thème>].json.
+// Écrit public/icons/<thème>-{180,192,512}.png et public/manifest[-<thème>].json, et public/icons/badge.png
+// (petite icône des notifications : Android n'en garde que la forme, donc blanche sur fond transparent).
 // À relancer après un changement de logo, de couleur ou un nouveau thème : node tools/icons.mjs
 import sharp from "sharp";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -12,6 +13,9 @@ const css = read("src/styles/global.css");
 const d = read("design/logo/capy-logo.svg").match(/\sd="([^"]+)"/)[1];
 const [x, y, w, h] = read("src/components/logoPaths.ts").match(/VIEWBOX = '([^']+)'/)[1].split(" ").map(Number);
 const WIDTH = .74; // largeur du logo dans l'icône : reste dans le cercle sûr d'Android (80 %)
+
+const badge = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="${x} ${y - (w - h) / 2} ${w} ${w}"><path fill="#fff" fill-rule="evenodd" d="${d}"/></svg>`;
+await sharp(Buffer.from(badge)).resize(96, 96).png().toFile(fileURLToPath(new URL("public/icons/badge.png", root)));
 
 for (const [, theme, block] of css.matchAll(/\[data-swatch="(\w+)"\]\s*\{([^}]*)\}/g)) {
   const color = name => block.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`))[1];
@@ -30,7 +34,7 @@ for (const [, theme, block] of css.matchAll(/\[data-swatch="(\w+)"\]\s*\{([^}]*)
   writeFileSync(new URL(`public/manifest${theme === "carnet" ? "" : `-${theme}`}.json`, root), JSON.stringify({
     name: "Capy",
     short_name: "Capy",
-    description: "Apprendre le lingala et l'espagnol en prenant soin de son compagnon.",
+    description: "Apprendre le lingala, l'espagnol et l'anglais en prenant soin de son compagnon.",
     start_url: "./",
     scope: "./",
     display: "standalone",

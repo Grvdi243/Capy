@@ -1,6 +1,6 @@
 // Forme des données renvoyées par les RPC (supabase/schema.sql + migrations/003_duel.sql, 004_shop.sql)
 
-export type Learning = 'lingala' | 'espagnol'
+export type Learning = 'lingala' | 'espagnol' | 'anglais'
 export type Species = 'capybara' | 'chat' | 'chien' // le lieu : lagune, salon, prairie (boutique, jouets, farces)
 export type Animal = 'chat' | 'renard' | 'alpaga' | 'lemur' | 'canard' // ce qu'on voit (js/compagnons.js animalDe)
 

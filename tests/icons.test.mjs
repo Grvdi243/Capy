@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import sharp from "sharp";
 
 const at = p => new URL(`../${p}`, import.meta.url);
 const themes = readFileSync(at("src/lib/theme.ts"), "utf8").match(/THEMES = \[([^\]]+)\]/)[1].match(/\w+/g);
@@ -13,4 +14,15 @@ for (const theme of themes) test(`icône et manifeste du thème ${theme}`, () =>
   for (const i of m.icons) assert.ok(existsSync(at(`public/${i.src}`)), i.src);
   const paper = css.match(new RegExp(`\\[data-swatch="${theme}"\\]\\s*\\{[^}]*--paper:\\s*(#[0-9a-f]{6})`))[1];
   assert.equal(m.background_color, paper, "couleur changée : relancer node tools/icons.mjs");
+});
+
+// Android ne garde que la forme du badge des notifications : une image pleine donne un carré blanc
+test("badge des notifications : le logo en silhouette", async () => {
+  const { data, info } = await sharp(readFileSync(at("public/icons/badge.png"))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  assert.deepEqual([info.width, info.height], [96, 96]);
+  const alpha = data.filter((_, i) => i % 4 === 3);
+  const plein = alpha.filter(a => a > 200).length / alpha.length;
+  assert.equal(alpha[0], 0, "coin transparent");
+  assert.ok(plein > .08 && plein < .5, `part dessinée : ${plein}`);
+  assert.match(readFileSync(at("public/sw.js"), "utf8"), /badge: base \+ "icons\/badge\.png"/);
 });

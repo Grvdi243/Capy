@@ -1,7 +1,10 @@
 // Aiguillage : l'écran se déduit de l'état serveur, une « vue » peut passer par-dessus l'accueil
 import { useCallback, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
-import { AppProvider, useApp } from './app/context'
+import { AppProvider, useApp, type View } from './app/context'
+import { useRetour } from './lib/retour'
+import { VUE } from '../js/retour.js'
+import { precedente } from '../js/nav.js'
 import { Brand, Toast } from './components/ui'
 import { motion } from 'motion/react'
 import { Splash } from './components/Splash'
@@ -15,11 +18,13 @@ import { EndScreen, LessonScreen, QuizScreen } from './screens/Lesson'
 import { BombScreen, DuelScreen } from './screens/Duel'
 
 function Screens() {
-  const { screen, view, navDir, toastMsg, state } = useApp()
+  const { screen, view, setView, navDir, toastMsg, state } = useApp()
   const [entered, setEntered] = useState(false) // l'ouverture est finie : les écrans peuvent se monter
   const enter = useCallback(() => setEntered(true), [])
   const home = entered && screen === 'home'
   const linked = Boolean(state?.partner_pet)
+  // Retour (Android) : l'écran d'avant. En duel, c'est l'écran de jeu qui répond (il demande d'abord)
+  useRetour(home && view !== null && view.kind !== 'duel', () => setView(precedente(view) as View | null), VUE)
   return (
     <>
       <AnimatePresence mode="wait" custom={navDir}>
