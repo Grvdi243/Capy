@@ -168,7 +168,8 @@ export function BombScreen({ duel }: { duel: Duel }) {
       onEnd={() => { leaveDuel(duel.id); localStorage.setItem(`duel_seen_${duel.id}`, '1'); setEnded(true); refresh() }}
       onBack={back}
       // On revient d'abord sur la page Duels : de l'écran de fin, l'app n'enverrait pas dans la nouvelle partie
-      onRematch={partnerOnline ? () => { setView({ kind: 'games' }); challenge('bomb', duel.stake) } : undefined}
+      // Seulement si l'autre est là et que vous pouvez encore miser autant, tous les deux
+      onRematch={partnerOnline && (st.duel_max_stake ?? 0) >= duel.stake ? () => { setView({ kind: 'games' }); challenge('bomb', duel.stake) } : undefined}
     />
   )
 }

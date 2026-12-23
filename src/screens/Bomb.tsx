@@ -55,7 +55,7 @@ function engine(dom: Dom, props: Props, t: Texts, patch: (p: Partial<Ui>) => voi
   let dead = false, shown: Duel | null = null, polling = false
   let turn: { n: number; who: Who; starts: number; ends: number; answered: boolean; expired: boolean; answer: string | null } | null = null
   let theirs: { turn: number; q: Question; answer: string } | null = null // la question de l'autre, reçue en direct
-  let asked = 0, heat = 0, hushedAt = 0, taunts = 0, tauntTimer = 0, lastTaunt = 0, frame = 0
+  let asked = 0, heat = 0, hushedAt = 0, taunts = 0, tauntTimer = 0, lastTaunt = 0, heard = 0, frame = 0
   const streak = { me: 0, them: 0 }
   const timers = new Set<number>()
   const later = (sec: number, fn: () => void) => { const k = window.setTimeout(() => { timers.delete(k); if (!dead) fn() }, Math.max(0, sec) * 1000); timers.add(k) }
@@ -249,7 +249,7 @@ function engine(dom: Dom, props: Props, t: Texts, patch: (p: Partial<Ui>) => voi
       const d = p.state as Duel | undefined
       if (d?.id === id && Number.isInteger(d.bomb?.turn)) apply(mirror(d) as Duel) // tout de suite ; la relecture de chaque seconde confirme
     } else if (event === 'taunt' && shown?.result === 'lose' && performance.now() - lastTaunt > 2500) {
-      lastTaunt = performance.now(); tease(true, String(p.kind)); plan()
+      heard++; lastTaunt = performance.now(); tease(true, String(p.kind)); plan()
     }
   })
 
@@ -287,7 +287,7 @@ function engine(dom: Dom, props: Props, t: Texts, patch: (p: Partial<Ui>) => voi
   return {
     answer, taunt,
     async quit() { try { const d = await link.quit(); link.send('bomb_turn', { id, state: d }); apply(d) } catch { poll() } },
-    stats: () => ({ scene: scene.stats(), turn, shown }),
+    stats: () => ({ scene: scene.stats(), turn, shown, heard }), // développement (tools/duel_local.py)
     dispose() {
       dead = true; cancelAnimationFrame(frame); clearInterval(every); clearInterval(tauntTimer); cut(); unlisten()
       document.removeEventListener('visibilitychange', onVisible)
