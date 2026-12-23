@@ -30,7 +30,7 @@ drop function if exists public.get_capybara(), public.feed(int), public.pet(), p
   public.name_pet(text), public._note_text(text), public._expire_pranks(uuid), public._social_json(uuid, uuid),
   public._mess_price(int), public.prank_mess(int), public.repair_mess(text, uuid),
   public.prank_mess(), public.repair_mess(text), public.gift_food(), public.send_note(text, text),
-  public.open_note(uuid), public.answer_note(uuid, text), public.mark_seen(),
+  public.open_note(uuid), public.answer_note(uuid, text), public.send_letter(uuid, text), public.my_letters(), public.mark_seen(),
   public._event_chance(), public._event_rand(uuid, date, text), public._event_slot(uuid, date, text),
   public._event_kinds(text, boolean, int), public._spawn_event(uuid), public._settle_events(uuid),
   public.set_tz(text), public.resolve_event(uuid), public.leave_pair() cascade;
@@ -4337,3 +4337,115 @@ begin
 end $$;
 revoke all on function public.note_stop(jsonb) from public, anon;
 grant execute on function public.note_stop(jsonb) to authenticated;
+
+-- ============================================================
+--  041 : les lettres en avion. Une lettre est un simple message : plus de sens caché ni de traduction à deviner.
+--  Pas encore ouverte, elle attend par terre chez l'autre ; ouverte (open_note, 010), elle va dans sa boîte à lettres.
+--  Additif et relançable. À appliquer AVANT l'app. Les anciennes fonctions (send_note, answer_note) restent
+--  pour les apps pas encore à jour ; les anciens mots doux gardent leur sens, montré dans la boîte.
+--  _social_json : identique à 027, plus letters, letters_read et letters_out. Ne plus rejouer 010 ni 027 ensuite.
+-- ============================================================
+alter table public.notes alter column meaning drop not null;
+create index if not exists notes_from on public.notes (from_id, created_at desc);
+
+-- p_id : choisi par l'app et gardé avec le brouillon. Réponse perdue en route, l'app renvoie : la lettre n'est pas doublée.
+create or replace function public.send_letter(p_id uuid, p_body text) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare me public.profiles; partner public.profiles; b text := public._note_text(p_body);
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  if p_id is null then raise exception 'lettre invalide'; end if;
+  select * into me from public.profiles where user_id = auth.uid() for update;
+  if exists (select 1 from public.notes where id = p_id and from_id = auth.uid()) then return public.get_state(); end if;
+  partner := public._partner_of(me);
+  -- Dix avions par terre au plus : la pièce de l'autre n'est pas une corbeille à papier
+  if (select count(*) from public.notes where from_id = me.user_id and to_id = partner.user_id and opened_at is null) >= 10 then
+    raise exception 'attends qu''il ouvre tes lettres';
+  end if;
+  if exists (select 1 from public.notes where from_id = me.user_id and created_at > now() - interval '10 seconds') then
+    raise exception 'une lettre à la fois';
+  end if;
+  insert into public.notes (id, pair_id, from_id, to_id, body) values (p_id, me.pair_id, me.user_id, partner.user_id, b);
+  return public.get_state();
+end $$;
+
+-- L'ancien mot doux : la nouvelle app ne traduit plus, compter les lettres sans réponse bloquerait une app pas à jour
+create or replace function public.send_note(p_body text, p_meaning text) returns json
+language plpgsql volatile security definer set search_path = public as $$
+declare me public.profiles; partner public.profiles; b text := public._note_text(p_body); m text := public._note_text(p_meaning);
+begin
+  select * into me from public.profiles where user_id = auth.uid() for update;
+  partner := public._partner_of(me);
+  if (select count(*) from public.notes where from_id = me.user_id and opened_at is null) >= 10 then
+    raise exception 'attends qu''il réponde à tes lettres';
+  end if;
+  if exists (select 1 from public.notes where from_id = me.user_id and created_at > now() - interval '30 seconds') then
+    raise exception 'une lettre à la fois';
+  end if;
+  insert into public.notes (pair_id, from_id, to_id, body, meaning) values (me.pair_id, me.user_id, partner.user_id, b, m);
+  return public.get_state();
+end $$;
+
+-- La boîte à lettres : celles que j'ai ouvertes, de la plus récente à la plus ancienne (100 au plus)
+create or replace function public.my_letters() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', id, 'body', body, 'meaning', meaning, 'created_at', created_at) order by created_at desc), '[]'::json)
+    from (select * from public.notes where to_id = auth.uid() and opened_at is not null order by created_at desc limit 100) n;
+$$;
+
+create or replace function public._social_json(p_me uuid, p_partner uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'tokens', me.action_tokens,
+    'shield', coalesce(me.shield_at > now() - interval '24 hours', false),
+    -- Le bazar chez moi, et chez l'autre (vu en espionnant : « déjà en désordre »)
+    'mess', (select json_build_object('id', id, 'item', item, 'created_at', created_at,
+                                      'level', level, 'price', public._mess_price(level),
+                                      'expires_at', created_at + interval '48 hours')
+               from public.pranks where to_id = p_me and resolved_at is null),
+    'partner_mess', (select json_build_object('id', id, 'item', item, 'created_at', created_at,
+                                              'level', level, 'price', public._mess_price(level))
+                       from public.pranks where to_id = p_partner and resolved_at is null),
+    -- Pas encore vu : farces subies (ou bloquées), fin de mes farces, cadeaux reçus
+    'news', (
+      select coalesce(json_agg(x order by x.at), '[]'::json) from (
+        select case when resolution = 'shield' then 'blocked' else 'mess' end as type,
+               item, null::text as how, null::int as qty, created_at as at
+          from public.pranks where to_id = p_me and not seen_to
+        union all
+        select 'mess_end', item, resolution, null, resolved_at
+          from public.pranks where from_id = p_me and resolved_at is not null and not seen_from
+        union all
+        select 'gift', item, null, qty, created_at
+          from public.gifts where to_id = p_me and not seen
+      ) x
+    ),
+    -- Lettres reçues : le sens voulu reste caché tant qu'on n'a pas proposé sa traduction
+    'notes_in', (
+      select coalesce(json_agg(json_build_object('id', id, 'body', body, 'created_at', created_at,
+               'opened', opened_at is not null, 'answer', answer,
+               'meaning', case when answered_at is not null then meaning end) order by created_at desc), '[]'::json)
+        from (select * from public.notes where to_id = p_me order by created_at desc limit 10) n
+    ),
+    'notes_out', (
+      select coalesce(json_agg(json_build_object('id', id, 'body', body, 'meaning', meaning, 'created_at', created_at,
+               'opened', opened_at is not null, 'answer', answer) order by created_at desc), '[]'::json)
+        from (select * from public.notes where from_id = p_me order by created_at desc limit 5) n
+    ),
+    -- Lettres en avion (041) : toutes celles qui attendent par terre, de la plus ancienne à la plus récente ;
+    -- le nombre de lues (la boîte à lettres) ; mes lettres que l'autre n'a pas encore ouvertes
+    'letters', (
+      select coalesce(json_agg(json_build_object('id', id, 'body', body, 'created_at', created_at) order by created_at), '[]'::json)
+        from public.notes where to_id = p_me and opened_at is null
+    ),
+    'letters_read', (select count(*) from public.notes where to_id = p_me and opened_at is not null),
+    'letters_out', (
+      select coalesce(json_agg(json_build_object('id', id, 'body', body, 'created_at', created_at) order by created_at), '[]'::json)
+        from public.notes where from_id = p_me and opened_at is null
+    )
+  ) from public.profiles me where me.user_id = p_me;
+$$;
+
+revoke all on function public.send_letter(uuid, text), public.my_letters() from public, anon;
+grant execute on function public.send_letter(uuid, text), public.my_letters() to authenticated;
+revoke all on function public._social_json(uuid, uuid) from public, anon, authenticated;

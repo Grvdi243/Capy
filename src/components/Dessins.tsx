@@ -67,6 +67,16 @@ export const Lettre = (p: DessinProps) => (
     <path d="M32 42c-7-4-6-9-3-9 2 0 3 2 3 2s1-2 3-2c3 0 4 5-3 9Z" fill={CREME} stroke="none" />
   </Dessin>
 )
+// Le fanion est levé quand une lettre attend
+export const BoiteLettres = ({ pleine, ...p }: DessinProps & { pleine: boolean }) => (
+  <Dessin {...p}>
+    <path d="M32 44v15" strokeWidth="7" />
+    <path d="M8 44V27c0-8 5-13 12-13h24c7 0 12 5 12 13v17Z" fill="var(--tomato)" />
+    <path d="M8 44V27c0-8 5-13 12-13s12 5 12 13v17Z" fill={CREME} />
+    <path d="M14 29h12" />
+    <path d={pleine ? 'M44 31V9h11v8H44' : 'M44 31h14v7H50v-7'} fill="var(--sun)" />
+  </Dessin>
+)
 export const Sifflet = (p: DessinProps) => (
   <Dessin {...p}>
     <path d="M25 24h33v13H42a17 17 0 1 1-17-13Z" fill="var(--tomato)" />

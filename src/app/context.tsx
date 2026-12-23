@@ -25,7 +25,7 @@ export type View =
   | { kind: 'end'; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean } // settled : le serveur a répondu, le verdict est connu
   | { kind: 'duel'; duel: Duel }
   | { kind: 'games' }
-  | { kind: 'spy' }
+  | { kind: 'spy'; write?: boolean }   // write : une feuille est déjà sortie, pour lui écrire
   | { kind: 'pet' }
   | { kind: 'shop'; from?: 'pet' | 'games' | 'spy'; tab?: ShopTab }   // from : d'où l'on vient (rien : l'accueil), pour y revenir ; tab : onglet ouvert (« À manger » sinon)
   | { kind: 'invite' }   // liaison : créer ou saisir un code

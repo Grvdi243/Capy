@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ArrowRight, BookOpen, Check, CircleStop, Hand, Heart, Hourglass, Maximize2, Minimize2, Pencil, RotateCw, Shuffle, Timer, UserPlus } from 'lucide-react'
+import { Archive, ArrowRight, BookOpen, Check, CircleStop, Hand, Heart, Hourglass, Maximize2, Minimize2, Pencil, RotateCw, Send, Shuffle, Timer, UserPlus } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { animalOf, eatsAs, growthOf, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
@@ -36,7 +36,7 @@ import { ThingsSheet } from '../components/ThingsSheet'
 import { ReviewSheet } from '../components/ReviewSheet'
 import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
-import { LetterCard } from '../components/Letters'
+import { Avions, BoiteBouton, EcrireLettre, useCourrier } from '../components/Courrier'
 import { PageHead } from './Games'
 import { COULEURS, lookDe } from '../../js/compagnons.js'
 import { AMBIANCES_SALON } from '../../js/matieres.js'
@@ -123,6 +123,7 @@ function MyPetStage({ big }: { big?: boolean }) {
   const [repairId, setRepairId] = useState<string | null>(null)
   const repairing = mess?.id === repairId
   // Farce arrêtée : on ne le fête qu'une fois sa scène de fin jouée (pas si elle s'est arrêtée toute seule)
+  const courrier = useCourrier()
   const [stoppedBy, setStoppedBy] = useState<'quiz' | 'coins' | null>(null)
   const onMessEnd = () => {
     if (!stoppedBy) return
@@ -260,6 +261,7 @@ function MyPetStage({ big }: { big?: boolean }) {
   return (
     <>
       <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={big && kits > 0 && !curing ? onCure : undefined}>
+        <Avions stage={stage} lettres={courrier.nonLues} de={courrier.de} onTouche={courrier.ouvrir} onPose={courrier.onPose} />
         <div className={s.top}>
           <div className={cx(s.bubble, (ev || ill) && !editing && s.urgentBubble)}><span>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : ill ? t.illnessStatus(ill.kind, petName) : away && !mess ? t.awayStatus(animalOf(p), p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}</span>
             {/* Le crayon est dans la bulle, à côté de son nom : le haut du cadre reste dégagé */}
@@ -274,6 +276,7 @@ function MyPetStage({ big }: { big?: boolean }) {
           </div>
           {!editing && (
             <div className={s.topButtons}>
+              {courrier.aUneBoite && <BoiteBouton nombre={courrier.nonLues.length} onClick={courrier.ouvrirBoite} />}
               <ShieldChip />
               <IconButton
                 className={s.zoom} label={big ? t.shrink : t.enlarge}
@@ -346,7 +349,9 @@ function MyPetStage({ big }: { big?: boolean }) {
               )}
             </div>
           )}
-          {!ev && !ill && !away && !canCall && !mess && !stoppedBy && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
+          {!ev && !ill && !canCall && !mess && !stoppedBy && courrier.nonLues.length > 0 && !courrier.lit
+            ? <p className={s.hint}><Send size={14} strokeWidth={2.75} aria-hidden /> {t.letterHint}</p>
+            : !ev && !ill && !away && !canCall && !mess && !stoppedBy && p.love < 35 && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
           <Jauges pet={p} />
         </div>
         )}
@@ -357,7 +362,8 @@ function MyPetStage({ big }: { big?: boolean }) {
       <FeedSheet open={picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
       <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} onStopped={setStoppedBy} />
       <ThingsSheet open={editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
-      <NewsSheet open={!naming && !repairing && !editing && !ev} />
+      <NewsSheet open={!naming && !repairing && !editing && !ev && !courrier.lit} />
+      {courrier.fiches}
       <AnimatePresence>
         {hearts.map(h => (
           <motion.span
@@ -400,8 +406,6 @@ export function HomeScreen() {
       <TopBar coins={me.coins} />
 
       <MyPetStage />
-
-      {st.social && <LetterCard />}
 
       {/* La leçon en cours : le dessus du paquet de cartes (Carte.tsx), le même que pendant la leçon */}
       <motion.div {...ETAPE}>
@@ -484,7 +488,7 @@ export function PetScreen() {
 
 // Caméra : on « espionne » l'animal de l'autre, en direct, avec son statut et ses jauges
 export function SpyScreen() {
-  const { t, state } = useApp()
+  const { t, state, view, toast } = useApp()
   const op = state!.partner_pet && withDevIllness(state!.partner_pet)
   const partner = state!.partner?.name ?? ''
   const ev = state!.partner_event // son urgence : on la voit, on ne peut rien faire (v1)
@@ -492,13 +496,22 @@ export function SpyScreen() {
   // Il sait qu'on l'espionne (js/folies.js) : sa bulle le dit au moment fort
   const [folie, setFolie] = useState<{ nom: string; phase: string } | null>(null)
   const onFolie = useCallback((nom: string, phase: string) => setFolie(phase === 'fin' ? null : { nom, phase }), [])
+  // Écrire : ma maison prend la place de la sienne derrière la feuille, le temps que la lettre en parte (Courrier.tsx)
+  const stage = useRef<PetStageHandle>(null)
+  const [writing, setWriting] = useState(view?.kind === 'spy' && Boolean(view.write))
+  const [atHome, setAtHome] = useState(false)
+  const mine = state!.my_pet!
   const dit = folie?.phase === 'image' ? t.spyFolie[folie.nom] : undefined
   return (
     <Screen className={s.spyScreen}>
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
-      {op && (
-        <PetStage className={s.spyStage} stranger folies="espion" onFolie={onFolie} urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)} tenue={partnerTenue(state!)} {...illnessView(op)}>
+      {atHome ? (
+        <PetStage key="moi" ref={stage} className={s.spyStage} species={mine.species} look={mine.look} salon={mine.salon} mood={mine} growth={growthOf(mine.xp)} shiftUp={-0.07} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} memory="mine" {...illnessView(mine)}>
+          <div className={s.top}><p className={s.bubble}>{t.letterHome}</p></div>
+        </PetStage>
+      ) : op && (
+        <PetStage key="lui" ref={stage} className={s.spyStage} stranger folies="espion" onFolie={onFolie} urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)} tenue={partnerTenue(state!)} {...illnessView(op)}>
           <div className={s.top}>
             <p className={cx(s.bubble, (ev || ill) && s.urgentBubble)}>
               {ev ? t.urgentTheirs(ev.kind, t.theirPet(animalOf(op), partner, op.name))
@@ -509,12 +522,14 @@ export function SpyScreen() {
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
           </div>
           <span className={s.viseur} aria-hidden />
-          <SpyActions sick={Boolean(ill)} petName={t.theirPet(animalOf(op), partner, op.name)} />
+          <Avions stage={stage} lettres={state!.social?.letters_out ?? []} de={state!.me!.name} onPose={() => toast(t.letterArrived(partner))} />
+          <SpyActions sick={Boolean(ill)} petName={t.theirPet(animalOf(op), partner, op.name)} onWrite={() => setWriting(true)} />
           <div className={s.bottom}>
             <Jauges pet={op} />
           </div>
         </PetStage>
       )}
+      {writing && state!.partner && <EcrireLettre stage={stage} onMaison={setAtHome} onFin={() => setWriting(false)} />}
     </Screen>
   )
 }

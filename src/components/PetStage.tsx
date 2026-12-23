@@ -7,6 +7,7 @@ import type { Mess, Species } from '../lib/types'
 import s from './PetStage.module.css'
 
 type Animal = ReturnType<typeof createAnimal>
+export type Moteur = NonNullable<ReturnType<Animal['moteur']>>
 const NO_TOYS: string[] = []
 
 // Ce que l'écran peut demander à l'animal
@@ -17,6 +18,7 @@ export interface PetStageHandle {
   setEditing: (on: boolean, cb?: { onSelect: (id: string | null) => void; onMove: (id: string, x: number, z: number, rot: number) => void } | null) => void
   rotate: () => void
   refuse: () => void // malade, on lui propose à manger : il détourne la tête
+  moteur: () => Moteur | null // la scène, pour les lettres en avion (null : pas prête)
   showCure: () => void // l'outil du soin saute sur place, pour se montrer
 }
 export type DecorPlacement = { id: string; x: number | null; z: number | null; rot: number | null }
@@ -97,6 +99,7 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
     setEditing: (on, cb) => animal.current?.setEditing(on, cb ?? null),
     rotate: () => animal.current?.rotateSelected(),
     refuse: () => animal.current?.refuse(),
+    moteur: () => animal.current?.moteur() ?? null,
     showCure: () => animal.current?.showCure(),
   }), [])
 

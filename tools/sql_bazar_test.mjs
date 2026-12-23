@@ -67,6 +67,7 @@ test("027 : Bazar sur base neuve et après migration", async t => {
   await db.exec(migration);
   await db.exec(migration);
   await db.exec(sql("migrations/031_sante_et_compagnons.sql")); // 027 recollée : 031 remet la santé dans prank_mess
+  await db.exec(sql("migrations/041_lettres.sql")); // … et 041 les lettres dans _social_json
   assert.deepEqual(await definitions(), fresh);
   const legacy = (await state(B)).social.mess;
   assert.equal(legacy.id, first.social.partner_mess.id);

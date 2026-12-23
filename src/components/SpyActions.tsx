@@ -2,7 +2,7 @@
 // Boutons en bas à droite du cadre, comme le mode « s'occuper » (Outils.tsx) :
 //  - Farces : choisir la farce selon l'animal visé, puis confirmer le prix même en cas de bouclier.
 //  - Offrir : 10 pièces → une portion de nourriture chez l'autre.
-//  - Lettre : un mot doux à traduire (WriteNoteSheet, src/components/Letters.tsx).
+//  - Lettre : on lui écrit (EcrireLettre, src/components/Courrier.tsx).
 // Après chaque action, l'autre est prévenu par le canal temps réel (son état se rafraîchit).
 import { useState } from 'react'
 import { Shield } from 'lucide-react'
@@ -12,18 +12,16 @@ import type { MessLevel } from '../lib/types'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, cx } from './ui'
 import { Sheet, sheetStyles as sh } from './Sheet'
-import { WriteNoteSheet } from './Letters'
 import { Cadeau, Deguisement, Lettre } from './Dessins'
 import { Outil, Outils } from './Outils'
 import s from './SpyActions.module.css'
 
 // sick : son animal est malade, pas de bazar (le serveur refuse aussi, sans prendre le jeton)
-export function SpyActions({ sick, petName }: { sick: boolean; petName: string }) {
+export function SpyActions({ sick, petName, onWrite }: { sick: boolean; petName: string; onWrite: () => void }) {
   const { t, state, route, toast, notify } = useApp()
   const { busy, run } = useAction()
   const [confirm, setConfirm] = useState(false)
   const [level, setLevel] = useState<MessLevel>(1)
-  const [writing, setWriting] = useState(false)
   const social = state!.social
   const pet = state!.partner_pet
   if (!social || !pet || !state!.partner) return null
@@ -60,10 +58,9 @@ export function SpyActions({ sick, petName }: { sick: boolean; petName: string }
       <Outils nombre={3}>
         <Outil nom={t.prankMess} ton="rose" dessin={<Deguisement />} onClick={onPrank} disabled={busy} aria-disabled={messy || sick || undefined} />
         <Outil rang={1} nom={t.giftFood} ton="soleil" dessin={<Cadeau />} badge={<><CoinIcon size={11} />{GIFT_FOOD_COINS}</>} onClick={onGift} disabled={busy} aria-label={`${t.giftFood} : ${GIFT_FOOD_COINS} ${t.coins}`} />
-        <Outil rang={2} nom={t.letter} ton="bleu" dessin={<Lettre />} onClick={() => setWriting(true)} />
+        <Outil rang={2} nom={t.letter} ton="bleu" dessin={<Lettre />} onClick={onWrite} />
       </Outils>
 
-      <WriteNoteSheet open={writing} onClose={() => setWriting(false)} />
       <Sheet open={confirm} onClose={() => setConfirm(false)} label={t.prankTitle(partner)}>
         <p className={cx(sh.title, s.title)}>{t.prankTitle(partner)}</p>
         <p className={cx(sh.text, s.intro)}>{t.prankText}</p>

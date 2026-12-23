@@ -59,7 +59,7 @@ racine.innerHTML = `
     ${jauge("ventre", "Ventre")}${jauge("amour", "Amour")}${jauge("sante", "Santé")}
     <div class="l"><span>Maladie</span><div><button data-a="fievre">Fièvre</button><button data-a="guerir">Guérir</button></div></div>
     </div><div data-page="moments">
-    <div class="l"><span>À lancer</span><div><button data-a="urgence">Urgence</button>${[1, 2, 3].map(n => `<button data-a="farce" data-n="${n}">Farce ${n}</button>`).join("")}<button data-a="calme">Tout arrêter</button></div></div>
+    <div class="l"><span>À lancer</span><div><button data-a="urgence">Urgence</button>${[1, 2, 3].map(n => `<button data-a="farce" data-n="${n}">Farce ${n}</button>`).join("")}<button data-a="lettre">Lettre</button><button data-a="calme">Tout arrêter</button></div></div>
     <div class="l"><span>Folie</span><div><select id="folie" aria-label="Coup de folie">${options(folies.map(f => [f, NOMS[f] ?? f]))}</select><button id="jouer">Jouer</button></div></div>
     <div class="l"><span>Envie</span><div><select id="envie" aria-label="Envie de l'animal">${options([["hunt", "Chasser"], ["zoom", "Course folle"], ["explore", "Flâner"], ["greet", "Bonjour"], ["offer", "Proposer un jouet"]])}</select><button id="envier">Jouer</button></div></div>
     </div>

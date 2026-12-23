@@ -18,7 +18,6 @@ import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, cx } from '../components/ui'
 import { Sheet, sheetStyles } from '../components/Sheet'
 import { portrait } from '../components/Welcome'
-import { WriteNoteSheet } from '../components/Letters'
 import { lookDe } from '../../js/compagnons.js'
 import s from './Duel.module.css'
 
@@ -74,11 +73,10 @@ const ORDER: DuelGame[] = ['bomb', 'tug']
 
 /** Les jeux, une affiche chacun ; on en touche une pour choisir sa mise. Pendant une invitation, seulement l'affiche du jeu concerné. */
 export function DuelCards() {
-  const { t, state, partnerOnline, partnerBomb } = useApp()
+  const { t, state, setView, partnerOnline, partnerBomb } = useApp()
   const { busy, challenge, accept, decline } = useChallenge()
   const st = state!, partner = st.partner!.name, mine = st.my_pet!, theirs = st.partner_pet!
   const d = st.duel?.status === 'pending' ? st.duel : null
-  const [writing, setWriting] = useState(false)
   const [picked, setPicked] = useState<DuelGame | null>(null) // l'affiche touchée
   const [wish, setWish] = useState(10)
   const stakes = allowedStakes(st.duel_max_stake ?? 0) as number[], stake = stakes.includes(wish) ? wish : stakes[0]
@@ -126,7 +124,7 @@ export function DuelCards() {
           </button>
         ))}
       </div>
-      <Sheet open={picked !== null && !writing} onClose={() => setPicked(null)} label={picked ? title[picked] : ''}>
+      <Sheet open={picked !== null} onClose={() => setPicked(null)} label={picked ? title[picked] : ''}>
         {picked && (
           <div className={sheetStyles.form}>
             <p className={sheetStyles.title}>{title[picked]}</p>
@@ -141,11 +139,10 @@ export function DuelCards() {
                 <Button variant="accent" loading={busy} onClick={() => { challenge(picked, stake).finally(() => setPicked(null)) }}>{t.challenge(partner)}</Button>
               </>
             )}
-            {!partnerOnline && st.social && <Button onClick={() => setWriting(true)}><Mail size={20} strokeWidth={2.5} aria-hidden /> {t.sendNote}</Button>}
+            {!partnerOnline && st.social && <Button onClick={() => setView({ kind: 'spy', write: true })}><Mail size={20} strokeWidth={2.5} aria-hidden /> {t.sendNote}</Button>}
           </div>
         )}
       </Sheet>
-      {st.social && <WriteNoteSheet open={writing} onClose={() => { setWriting(false); setPicked(null) }} />}
     </>
   )
 }

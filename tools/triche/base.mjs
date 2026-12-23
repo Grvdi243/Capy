@@ -105,6 +105,10 @@ export async function creerPartie() {
                  where i.user_id = $1 and i.qty > 0 and s.kind = 'decor' order by random() limit 1)
           from public.profiles where user_id = $1`, [MOI, AMI, niveau]);
     }),
+    // Une lettre de l'autre : un avion en papier arrive
+    lettre: () => db.query(`insert into public.notes (pair_id, from_id, to_id, body)
+      select pair_id, $2, user_id, (array['Coucou toi, on mange quoi ce soir ?', E'J’ai pensé à toi toute la journée.\nJe t’embrasse très fort !', 'Biscuit a encore mangé ma chaussette. Je te raconte ce soir, prépare-toi à rire.'])[1 + floor(random() * 3)::int]
+        from public.profiles where user_id = $1 and (select count(*) from public.notes where to_id = $1 and opened_at is null) < 10`, [MOI, AMI]),
     // Urgence et farce s'arrêtent, sans perte
     async calme() {
       await db.query("update public.pet_events set resolved_at = now(), outcome = 'saved' where owner_id = $1 and resolved_at is null", [MOI]);

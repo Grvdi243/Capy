@@ -2,7 +2,7 @@
 //  Un animal 3D dans son lieu de vie (construit en code, js/rooms.js : il remplit tout le cadre),
 //  avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
-//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, guetter, setUrgency, setIllness, setEditing, rotateSelected, setPaused, dispose }
+//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, guetter, moteur, setUrgency, setIllness, setEditing, rotateSelected, setPaused, dispose }
 //  Déco possédée (option decor, ids de js/catalog.js) : posée à sa place (choisie, sinon spot du catalogue), l'animal
 //  en fait le tour ; il va dormir dans son panier (use: "bed") et manger à sa gamelle (use: "bowl").
 //  Repas (eat) : à la gamelle s'il en a une, sinon une portion tombe par terre devant lui
@@ -42,7 +42,7 @@
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
-import { TOYS, animalPath, canFetch, decoPath, isToyOf, toyPath, placeModel, cloneModel, groundAt, disposeScene } from "./models3d.js";
+import { TOYS, animalPath, canFetch, decoPath, isToyOf, toyPath, placeModel, cloneModel, groundAt, disposeScene, prepareProgrammes } from "./models3d.js";
 import { accorde, penderie } from "./garderobe.js";
 import { PLATS, platPath } from "./plats.js";
 import { CATALOG, DECOR_AREA, decorPosition } from "./catalog.js";
@@ -359,7 +359,8 @@ function construire(container, { species = "capybara", look = null, salon = null
   async function montrer(id) {
     if (!montree) {
       const dodo = () => new Promise(suite => setTimeout(suite));
-      await renderer.compileAsync(scene, camera);
+      await prepareProgrammes(renderer, scene, camera);
+      if (id !== loadId) return;
       const images = new Set();
       scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const k in m) if (m[k]?.isTexture && m[k].image) images.add(m[k]); });
       let debut = performance.now();
@@ -1521,7 +1522,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     if (!folie) {
       folie = creerFolies(scene, { emotes: { show: (k, s) => emotes.show(k, s, clock.elapsedTime), clear: emotes.clear, coeur: () => emotes.heart(clock.elapsedTime) },
         son: (id, o = {}) => playSfx(id, stranger ? { ...o, volume: (o.volume ?? 1) * .7 } : o), prevenir: (nom, phase) => onFolie?.(nom, phase) });
-      for (const o of folie.objets) renderer.compileAsync(o, camera, scene).catch(() => {}); // prêts avant de se montrer
+      for (const o of folie.objets) prepareProgrammes(renderer, o, camera, scene); // prêts avant de se montrer
     }
     return folie;
   };
@@ -2985,6 +2986,14 @@ function construire(container, { species = "capybara", look = null, salon = null
       if (act.kind === "guet") act.until = guet.fin;
       emotes.show("question", 1.6, t);
       return true;
+    },
+    /** Pour les lettres en avion (js/lettres.js) : de quoi faire voler, poser et toucher quelque chose dans son lieu. null : pas prêt. */
+    moteur() {
+      if (!montree || !ready || !pet) return null;
+      return { scene, camera, renderer, species: shownSpecies, animal: () => pet, guetter: this.guetter,
+        panne: () => clock.elapsedTime - lastPanAt < PAN_RETURN || editing, // on déplace la vue nous-mêmes
+        libre: () => !editing && !urgency && !mess && !ending && act.kind !== "folie" && !pile, // rien d'autre ne se joue : une lettre peut arriver
+        touchable: () => !editing && !urgency }; // même pendant un coup de folie, on peut ouvrir sa lettre
     },
     // Pause : une seule scène 3D animée à la fois sur téléphone
     setPaused(p) {

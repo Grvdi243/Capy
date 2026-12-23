@@ -6,7 +6,7 @@
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js'
 import { FOOD } from '../../js/catalog.js'
-import type { GameState, LessonProgress, MessLevel, Duel, DuelGame } from './types'
+import type { GameState, Letter, LessonProgress, MessLevel, Duel, DuelGame } from './types'
 
 // Constantes d'affichage : à garder alignées avec le SQL
 export const PET_COOLDOWN_MS = 2000 // une caresse comptée toutes les 2 s, +20 d'amour (migration 023)
@@ -17,7 +17,6 @@ export const FULL_BELLY = 90  // au-delà, il n'a plus faim (eat refuse)
 export const MESS_COINS: Record<MessLevel, number> = { 1: 15, 2: 25, 3: 35 }
 export const GIFT_FOOD_COINS = 10 // offrir une portion
 export const GIFTS_PER_DAY = 3
-export const NOTE_COINS = 5       // traduire un mot doux (une fois par jour)
 export const NOTE_MAX = 200       // caractères d'une lettre
 export const MESS_HOURS = 48      // la farce s'arrête toute seule
 
@@ -140,9 +139,9 @@ export const api = {
   prankMess: (level: MessLevel) => rpc('prank_mess', { p_level: level }),
   repairMess: (how: 'quiz' | 'coins', id: string) => rpc('repair_mess', { p_how: how, p_id: id }),
   giftFood: () => rpc('gift_food'),
-  sendNote: (body: string, meaning: string) => rpc('send_note', { p_body: body, p_meaning: meaning }),
+  sendLetter: (id: string, body: string) => rpc('send_letter', { p_id: id, p_body: body }), // 041 ; id : pas de doublon si on renvoie
+  myLetters: () => rpc<Letter[]>('my_letters'),
   openNote: (id: string) => rpc('open_note', { p_id: id }),
-  answerNote: (id: string, answer: string) => rpc('answer_note', { p_id: id, p_answer: answer }),
   markSeen: () => rpc('mark_seen'),
   // Urgences (migrations/013_urgences.sql)
   resolveEvent: (id: string) => rpc('resolve_event', { p_id: id }),

@@ -113,8 +113,10 @@ export interface Social {
   mess: (Mess & { expires_at: string }) | null // le bazar chez moi
   partner_mess: Mess | null // le bazar chez l'autre
   news: SocialNews[] // pas encore vu (feuille « Pendant ton absence »)
-  notes_in: NoteIn[]
-  notes_out: NoteOut[]
+  // Lettres en avion (041 ; absentes avant)
+  letters?: Letter[] // reçues, pas encore ouvertes, de la plus ancienne à la plus récente
+  letters_read?: number // celles de la boîte à lettres
+  letters_out?: Letter[] // les miennes, pas encore ouvertes par l'autre
 }
 export interface SocialNews {
   type: 'mess' | 'blocked' | 'mess_end' | 'gift'
@@ -123,9 +125,8 @@ export interface SocialNews {
   qty: number | null
   at: string
 }
-// Lettre reçue : le sens voulu (meaning) reste caché tant que je n'ai pas proposé ma traduction
-export interface NoteIn { id: string; body: string; created_at: string; opened: boolean; answer: string | null; meaning: string | null }
-export interface NoteOut { id: string; body: string; meaning: string; created_at: string; opened: boolean; answer: string | null }
+// meaning : seulement les anciens mots doux (avant 041), écrits dans la langue que l'autre apprend
+export interface Letter { id: string; body: string; created_at: string; meaning?: string | null; opened?: boolean }
 
 export interface LessonProgress {
   lesson_id: string

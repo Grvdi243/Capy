@@ -1,0 +1,58 @@
+/* ---------- Plein écran : la feuille, le ciel ---------- */
+.plein { position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); z-index: 50; overflow: hidden; --vh: var(--app-h, 100dvh); --vt: 0px; }
+.dessus { z-index: 65; } /* lue depuis la fiche de la boîte : par-dessus elle */
+.voile { position: absolute; inset: 0; background: #10201a; opacity: 0; transition: opacity .45s; }
+.voile.la { opacity: .46; animation: voile .45s; }
+@keyframes voile { from { opacity: 0; } }
+.calque { position: absolute; inset: 0; pointer-events: none; }
+
+/* La feuille : mesures de PAPIER (js/lettres.js), réduite si l'écran est bas (clavier ouvert, téléphone couché) */
+.cadre { position: absolute; inset: 0; }
+.feuille {
+  --e: min(1, calc((var(--vh) - 116px) / 400px));
+  position: absolute; left: calc(50% - 150px); top: calc(var(--vt) + max(env(safe-area-inset-top) + 8px, (var(--vh) - 84px) / 2 - 200px * var(--e)));
+  width: 300px; height: 400px; transform-origin: 50% 0; scale: var(--e);
+  background-size: 100% 100%; color: #1b2f4b;
+}
+.monte { animation: monte .5s cubic-bezier(.2, .9, .3, 1); }
+@keyframes monte { from { transform: translateY(80%) rotate(5deg); opacity: 0; } }
+.cachee { visibility: hidden; }
+.fantome { opacity: 0; pointer-events: none; }
+.main {
+  position: absolute; left: 40px; width: 256px; height: 300px; padding: 0 12px 0 0; margin: 0;
+  border: 0; border-radius: 0; background: none; color: inherit; resize: none; overflow: hidden;
+  white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--tomato);
+}
+.main:focus, .main:focus-visible { outline: none; box-shadow: none; } /* le curseur suffit : la feuille est seule à l'écran */
+.main::placeholder { color: #7c8590; opacity: 1; }
+.signe { position: absolute; right: 16px; margin: 0; }
+
+.gestes {
+  position: absolute; left: 16px; right: 16px; top: calc(var(--vt) + var(--vh) - max(env(safe-area-inset-bottom), 14px)); translate: 0 -100%;
+  display: grid; gap: 10px; max-width: 420px; margin: 0 auto;
+}
+.deux { grid-template-columns: 1fr 1.25fr; }
+.sens { padding: 9px 14px; border: var(--border); border-radius: var(--radius-m); background: var(--card); font-weight: 600; line-height: 1.35; }
+.route {
+  position: absolute; left: 50%; translate: -50% 0; top: calc(env(safe-area-inset-top) + 26px); width: max-content; max-width: 90%;
+  padding: 7px 16px; border: var(--border); border-radius: 99px; background: var(--sun); color: var(--on-sun); font-weight: 800;
+}
+
+/* ---------- La boîte à lettres ---------- */
+.boite { position: relative; pointer-events: auto; width: 44px; height: 44px; padding: 0; border: 0; background: none; transition: transform .18s var(--spring); }
+.boite svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px #1c2a2259); }
+.boite:active { transform: scale(.9) rotate(-6deg); }
+.nombre {
+  position: absolute; top: -7px; right: -7px; min-width: 23px; height: 23px; padding: 0 5px; border: var(--border); border-radius: 99px;
+  display: grid; place-items: center; background: var(--tomato-deep); color: var(--on-accent); font-size: .78rem; font-weight: 800; line-height: 1;
+}
+.liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin: 0; padding: 2px; list-style: none; max-height: min(52dvh, 430px); overflow-y: auto; overscroll-behavior: contain; }
+.ligne {
+  display: flex; align-items: baseline; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px; text-align: left;
+  border: var(--border); border-radius: var(--radius-s); background: var(--card); color: var(--ink);
+}
+.extrait { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 1.45rem/1.2 var(--font-hand); }
+.date { flex: none; font-size: .85rem; font-weight: 700; color: var(--ink-soft); }
+.neuve { background: var(--sun-soft); }
+.neuve .extrait { font: 800 1rem/1.3 inherit; font-family: inherit; }
+.neuve .date { color: var(--tomato-deep); }

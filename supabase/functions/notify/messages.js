@@ -50,8 +50,8 @@ export const TEXTS = {
     es: { title: "{pet}", body: ["¡Unas avispas me rodean! ¡Ayúdame!"] },
   },
   note: {
-    fr: { title: "{partner} t'a écrit", body: ["Une lettre t'attend. Sauras-tu la traduire ?", "Un mot doux est arrivé pour toi."] },
-    es: { title: "{partner} te escribió", body: ["Te espera una carta. ¿Podrás traducirla?", "Te llegó una notita de amor."] },
+    fr: { title: "{partner} t'a écrit", body: ["Un avion en papier s'est posé chez moi. C'est pour toi !", "Une lettre est tombée du ciel. Viens vite l'ouvrir !"] },
+    es: { title: "{partner} te escribió", body: ["Un avión de papel aterrizó en mi casa. ¡Es para ti!", "Cayó una carta del cielo. ¡Ven a abrirla!"] },
   },
   // Farce : ironique, une ou deux lignes (60 caractères au plus, sinon le cadre de la notification est trop plein)
   prank: {

@@ -56,6 +56,13 @@ function load(path) {
 }
 
 /** Rend un modèle qui ne servira plus de sitôt (un invité reparti) : géométries, matières, images. Il sera rechargé au besoin. */
+// Préparer les programmes sans bloquer l'image. Comme renderer.compileAsync, mais sans planter si la scène est libérée
+// entre-temps (il lit alors un programme qui n'existe plus, dans une minuterie : impossible à rattraper).
+export async function prepareProgrammes(renderer, objet, camera, scene = null) {
+  const attend = [...renderer.compile(objet, camera, scene)];
+  const pret = m => renderer.properties.get(m).currentProgram?.isReady() ?? true;
+  for (const fin = performance.now() + 4000; performance.now() < fin && !attend.every(pret);) await new Promise(r => setTimeout(r, 10));
+}
 export async function decharger(path) {
   const source = await cache.get(path)?.catch(() => null);
   if (!source) return;

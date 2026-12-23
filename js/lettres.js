@@ -1,8 +1,13 @@
-// ESSAI (à refaire proprement dans l'app) : la lettre qui devient un avion en papier.
-//   creerCalque(hôte) : la feuille devant nous, sur son propre calque, aussi nette que l'écran ; elle se plie et se déplie.
-//   creerCiel(moteur, calque) : les avions d'une scène (partir, arriver, se poser, être touchés), par-dessus js/animals.js.
+// ============================================================
+//  Les lettres en avion : une lettre écrite se plie, sort de chez soi, traverse le ciel et se pose par terre chez l'autre.
+//    creerCalque(hôte) : la feuille devant nous, en plein écran, sur son propre calque (contexte WebGL créé à l'ouverture,
+//      à libérer) ; elle se plie, se déplie, et on la suit dans le ciel.
+//    creerCiel(moteur) : les avions d'une scène de js/animals.js (`moteur()`) : lancés, arrivés, posés, touchés.
+//  Côté React : src/components/Courrier.tsx.
+// ============================================================
 import * as THREE from 'three'
-import { moodOf } from '../js/ambiances.js'
+import { moodOf } from './ambiances.js'
+import { prepareProgrammes } from './models3d.js'
 
 // ---------- Le papier : l'écran et la 3D le dessinent avec les mêmes mesures, le passage de l'un à l'autre ne se voit pas ----------
 export const PAPIER = { w: 300, h: 400, gauche: 40, droite: 16, base: 47, ligne: 30, lignes: 10 }
@@ -181,8 +186,10 @@ function peinsNuage(graine) { // un cumulus peint : des touches rondes et floues
   return image(c)
 }
 
+const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export function creerCalque(hote) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scene = new THREE.Scene(), ratio = Math.min(3, Math.max(2, devicePixelRatio))
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scene = new THREE.Scene(), ratio = 2 // jamais plus : il s'ajoute à la scène, la mémoire de l'iPhone est comptée
   renderer.setPixelRatio(ratio); renderer.setClearAlpha(0)
   Object.assign(renderer.domElement.style, { position: 'absolute', inset: 0, pointerEvents: 'none', display: 'none' })
   hote.append(renderer.domElement)
@@ -206,8 +213,58 @@ export function creerCalque(hote) {
   const obj = new THREE.Mesh(feuille.geo, matiere)
   obj.frustumCulled = false
   scene.add(obj)
-  renderer.compileAsync(scene, new THREE.PerspectiveCamera()).catch(() => {}) // prête avant le premier pli
-  let camera = null, actif = false, sortie = 0
+  renderer.compile(scene, new THREE.PerspectiveCamera()) // prête avant le premier pli
+  let actif = false, libere = false, boucle = 0
+  // La caméra de la scène, élargie à tout l'écran : la feuille et l'avion sont exactement au même endroit dans les deux.
+  // Sans scène (la boîte à lettres) : une caméra à nous.
+  const large = new THREE.PerspectiveCamera(), seule = new THREE.PerspectiveCamera(36, 1, .1, 50), S = new THREE.Matrix4()
+  large.matrixAutoUpdate = large.matrixWorldAutoUpdate = false
+  let vue = null // { camera, renderer } de la scène
+  function vise() {
+    const h = hote.getBoundingClientRect(), r = (vue?.renderer.domElement ?? hote).getBoundingClientRect(), c = vue?.camera ?? seule
+    if (!vue) { seule.aspect = h.width / h.height; seule.updateProjectionMatrix() }
+    c.updateMatrixWorld()
+    S.set(r.width / h.width, 0, 0, (2 * (r.left - h.left) + r.width) / h.width - 1, 0, r.height / h.height, 0, 1 - (2 * (r.top - h.top) + r.height) / h.height, 0, 0, 1, 0, 0, 0, 0, 1)
+    large.projectionMatrix.multiplyMatrices(S, c.projectionMatrix); large.projectionMatrixInverse.copy(large.projectionMatrix).invert()
+    large.matrixWorld.copy(c.matrixWorld); large.matrixWorldInverse.copy(c.matrixWorldInverse)
+  }
+  const q0 = new THREE.Quaternion(), p0 = new THREE.Vector3()
+  let distance = 1
+  function devantNous(rect) { // là où la feuille a exactement la taille et la place du papier de l'écran
+    vise()
+    const h = hote.getBoundingClientRect()
+    distance = W * h.height * large.projectionMatrix.elements[5] / (2 * rect.width)
+    p0.set((rect.left + rect.width / 2 - h.left) / h.width * 2 - 1, 1 - (rect.top + rect.height / 2 - h.top) / h.height * 2, .5).applyMatrix4(large.projectionMatrixInverse)
+    p0.multiplyScalar(-distance / p0.z).applyMatrix4(large.matrixWorld); q0.setFromRotationMatrix(large.matrixWorld)
+  }
+  function anime(image) { // une seule animation à la fois ; image(secondes) rend vrai quand elle est finie
+    cancelAnimationFrame(boucle)
+    return new Promise(fini => {
+      let t0 = null
+      const suite = ms => {
+        if (libere) return
+        t0 ??= ms
+        if (image((ms - t0) / 1000)) fini(); else boucle = requestAnimationFrame(suite)
+      }
+      boucle = requestAnimationFrame(suite)
+    })
+  }
+  const rend = () => renderer.render(scene, large)
+  function montre(lettre, plis) {
+    Object.assign(renderer.domElement.style, { transition: '', transform: '', opacity: 1 })
+    matiere.uniforms.relief.value = 0
+    matiere.uniforms.face.value?.dispose()
+    matiere.uniforms.face.value = image(dessine(lettre, 3, plis), true)
+    renderer.setSize(hote.clientWidth, hote.clientHeight)
+    actif = true
+    renderer.domElement.style.display = 'block'
+  }
+  function plie(droite, gauche) {
+    feuille.plie(droite, gauche)
+    const o = k => Math.sin(Math.PI * k) * .9 + .1 * k
+    matiere.uniforms.ombre.value.set(o(droite.a), o(droite.b), o(gauche.a), o(gauche.b))
+  }
+  const cache = () => { actif = false; cancelAnimationFrame(boucle); renderer.domElement.style.display = 'none' }
   // Le ciel du voyage, préparé au premier envoi
   let ciel = null
   function prepareCiel() {
@@ -242,60 +299,95 @@ export function creerCalque(hote) {
     return { s, cam, avion, fond, blanc, liste, filets }
   }
   return {
-    obj, ratio,
-    regarde(c) { camera = c },
+    /** La scène devant laquelle on se trouve ({ camera, renderer }), ou null. */
+    regarde(m) { vue = m },
     /** Pendant qu'on écrit : les nuages se peignent un par un, puis tout part à la carte graphique (sinon l'image se fige au décollage). */
     async prepare() {
-      if (ciel) return
+      if (ciel || libere) return
       const souffle = () => new Promise(r => setTimeout(r, 90))
       nuages ??= []
-      for (const [i, graine] of [7, 77, 777, 7777].entries()) { nuages[i] ??= peinsNuage(graine); renderer.initTexture(nuages[i]); await souffle() }
+      for (const [i, graine] of [7, 77, 777, 7777].entries()) { nuages[i] ??= peinsNuage(graine); renderer.initTexture(nuages[i]); await souffle(); if (libere) return }
       ciel ??= prepareCiel()
-      await renderer.compileAsync(ciel.s, ciel.cam).catch(() => {})
-      if (!actif) { renderer.setSize(hote.clientWidth, hote.clientHeight); renderer.render(ciel.s, ciel.cam) } // une première image, cachée
+      await prepareProgrammes(renderer, ciel.s, ciel.cam)
+      if (!actif && !libere) { renderer.setSize(hote.clientWidth, hote.clientHeight); renderer.render(ciel.s, ciel.cam) } // une première image, cachée
     },
-    montre(lettre, plis) {
-      clearTimeout(sortie); Object.assign(renderer.domElement.style, { transition: '', transform: '', opacity: 1 })
-      matiere.uniforms.relief.value = 0
-      matiere.uniforms.face.value?.dispose()
-      matiere.uniforms.face.value = image(dessine(lettre, ratio, plis), true)
-      renderer.setSize(hote.clientWidth, hote.clientHeight)
-      actif = true
-      renderer.domElement.style.display = 'block'
+    /** La feuille écrite se plie devant nous. pret() : elle est dessinée, celle de l'écran peut s'effacer. Fini : un avion, en main. */
+    plier({ lettre, rect, pret, son }) {
+      montre(lettre, false)
+      son?.('envelope', { delay: .05 })
+      const vite = calme() ? 20 : 1, sons = [.6, 1.25, 1.8]
+      let vues = 0
+      return anime(s => {
+        const u = s * vite
+        devantNous(rect); tenue(obj, u, p0, q0, distance); plie(main(u, 0), main(u, .13)); rend()
+        if (++vues === 3) pret?.()
+        while (u > sons[0]) { sons.shift(); son?.('tile', { volume: .45, rate: 1.06 - .12 * sons.length }) }
+        return u > MAINS + .22 && vues > 3
+      })
     },
-    plie(droite, gauche) {
-      feuille.plie(droite, gauche)
-      const o = k => Math.sin(Math.PI * k) * .9 + .1 * k
-      matiere.uniforms.ombre.value.set(o(droite.a), o(droite.b), o(gauche.a), o(gauche.b))
+    /** L'avion en main : sa place dans la scène, pour la lui rendre. */
+    enMain: () => ({ position: obj.position.clone(), quaternion: obj.quaternion.clone() }),
+    /** La lettre s'ouvre et reste là, dépliée, le temps de la lire. rect() : la place de la feuille ; depuis : l'avion touché
+     *  ({ position, quaternion, sens }), sinon elle monte du bas, déjà ouverte. pris() : la scène peut retirer le sien. */
+    deplier({ lettre, rect, depuis, pris, son }) {
+      montre(lettre, true)
+      const doux = !calme(), VIENT = depuis && doux ? .85 : 0, sons = [1.8, 1.25, .6]
+      let vues = 0, lue = null
+      if (depuis) plie(PLIE, PLIE); else plie(rouvre(-1, 0), rouvre(-1, 0))
+      return new Promise(fini => {
+        anime(s => {
+          devantNous(rect())
+          if (++vues === 3) pris?.()
+          if (s < VIENT) { // il décolle, fait un tonneau et vient dans notre main
+            const e = lisse(s / VIENT)
+            tenue(obj, MAINS + .1, p0, q0, distance)
+            const pf = obj.position.clone(), qf = obj.quaternion.clone()
+            obj.position.lerpVectors(depuis.position, pf, e); obj.position.y += .55 * Math.sin(Math.PI * e)
+            obj.quaternion.slerpQuaternions(depuis.quaternion, qf, e).multiply(tour.setFromAxisAngle(HAUT, depuis.sens * 2 * Math.PI * (1 - e)))
+            rend()
+            return false
+          }
+          const u = depuis && doux ? MAINS + .1 - (s - VIENT) * 1.12 : -1, lu = 1 - entre(u, -.35, .75) // le même geste que plier, à l'envers
+          tenue(obj, u, p0, q0, distance, lu); matiere.uniforms.relief.value = lu
+          if (lue !== null && doux) obj.quaternion.multiply(tour.setFromEuler(euler.set(.012 * Math.sin((s - lue) * 1.1), .016 * Math.sin((s - lue) * .8), 0))) // tenue en main
+          if (u < 0 && u > -1) { // à plat : la feuille retombe doucement
+            const w = -u
+            obj.quaternion.multiply(tour.setFromEuler(euler.set(.13 * Math.sin(w * 9) * Math.exp(-w * 5), 0, .03 * Math.sin(w * 7) * Math.exp(-w * 5))))
+          }
+          if (lue === null) plie(rouvre(u, 0), rouvre(u, .13))
+          while (u < sons[0] && depuis && doux) { sons.shift(); son?.('tile', { volume: .45, rate: .7 + .12 * sons.length }) }
+          rend()
+          if (lue === null && u < -.55) { lue = s; fini() }
+          return false // elle reste jusqu'à ce qu'on la referme (ranger, liberer)
+        })
+        if (!depuis && doux) renderer.domElement.animate([{ transform: 'translateY(70%) rotate(5deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' })
+      })
     },
-    relief(x) { matiere.uniforms.relief.value = x },
     /** La lettre lue s'en va vers le bas. */
-    range() {
-      actif = false
+    ranger() {
       Object.assign(renderer.domElement.style, { transition: 'transform .4s ease-in, opacity .35s', transform: 'translateY(60%) rotate(4deg)', opacity: 0 })
-      sortie = setTimeout(() => this.cache(), 420)
+      return new Promise(r => setTimeout(r, 420))
     },
-    rend() { if (actif && camera) renderer.render(scene, camera) },
-    cache() { actif = false; renderer.domElement.style.display = 'none' },
-    /** On suit l'avion dans le ciel. proche() : on arrive, l'autre maison peut apparaître dessous ; puis le ciel s'efface. */
-    voyage({ lettre, nuit, proche }) {
+    cache,
+    /** On suit l'avion dans le ciel. proche() : tout est blanc, on change de maison dessous ; prête (promesse), le nuage s'efface. */
+    async voyage({ lettre, nuit, proche }) {
       ciel ??= prepareCiel()
-      this.montre(lettre, false)
+      montre(lettre, false)
       feuille.plie(PLIE, PLIE); matiere.uniforms.ombre.value.set(0, 0, 0, 0)
-      const { s, cam, avion, fond, blanc, liste } = ciel, mood = moodOf('chat', nuit), toile = renderer.domElement, DUREE = 2.9
+      const { s, cam, avion, fond, blanc, liste } = ciel, mood = moodOf('chat', nuit), toile = renderer.domElement, DUREE = calme() ? .7 : 2.9
       ;['a', 'b', 'c'].forEach((k, i) => fond.material.uniforms[k].value.set(mood.sky[i]))
       blanc.material.uniforms.c.value.set(nuit ? '#6f7fb4' : '#f4fafd')
       avion.add(obj); obj.position.set(0, 0, 0); obj.quaternion.identity()
       cam.aspect = hote.clientWidth / hote.clientHeight; cam.updateProjectionMatrix()
       toile.style.opacity = 0
-      const t0 = performance.now(), a = new THREE.Vector3(), b = new THREE.Vector3(), rouli = new THREE.Quaternion()
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), rouli = new THREE.Quaternion()
       const ou = (t, v) => { // il entre par en bas, plane devant nous, puis file vers l'autre maison
         const e = lisse(t / .95), f = lisse((t - 1.95) / .95)
         return v.set(-1.3 * (1 - e) + .34 * Math.sin(t * 2.3) * e + .4 * f, -1.7 + 1.45 * e + .1 * Math.sin(t * 3.1) + .5 * f, -1.8 - 1.5 * e - 24 * f * f)
       }
-      let arrive = false
-      const image = ms => {
-        const t = (ms - t0) / 1000
+      let arrive = false, clair = Infinity // clair : l'autre maison est prête
+      avion.visible = !calme()
+      await anime(t => {
         ou(t, a); ou(t + .02, b)
         avion.position.copy(a)
         const vx = (b.x - a.x) / .02, vy = (b.y - a.y) / .02
@@ -306,13 +398,21 @@ export function creerCalque(hote) {
           m.material.opacity = .96 * loin * pres; m.material.color.set(nuit ? '#8492cc' : '#ffffff')
         }
         blanc.material.uniforms.o.value = Math.max(1 - lisse(t / .55), lisse((t - DUREE + .5) / .42))
-        toile.style.opacity = Math.min(1, t / .3, 1 - (t - DUREE - .05) / .55)
+        toile.style.opacity = Math.min(1, t / .3, 1 - (t - clair) / .55)
         renderer.render(s, cam)
-        if (t > DUREE && !arrive) { arrive = true; proche() }
-        if (t < DUREE + .6) requestAnimationFrame(image)
-        else { scene.add(obj); toile.style.opacity = 1; this.cache() }
-      }
-      requestAnimationFrame(image)
+        if (t > DUREE && !arrive) { arrive = true; Promise.resolve(proche()).finally(() => { clair = -1 }) }
+        if (clair === -1) clair = t + .05
+        return t > clair + .55
+      })
+      scene.add(obj); toile.style.opacity = 1; cache()
+    },
+    liberer() {
+      libere = true; cancelAnimationFrame(boucle)
+      feuille.geo.dispose(); dos.dispose(); matiere.uniforms.face.value?.dispose(); matiere.dispose()
+      if (ciel) for (const s of [ciel.s, ciel.avion]) s.traverse(o => { o.geometry?.dispose(); o.material?.dispose() })
+      for (const n of nuages ?? []) n?.dispose()
+      nuages = null
+      renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     },
   }
 }
@@ -352,10 +452,13 @@ const vent = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: fal
   vertexShader: 'attribute float a; varying float k; void main() { k = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: 'uniform float force; varying float k; void main() { gl_FragColor = vec4(1., 1., 1., force * k * k); }' })
 
-export function creerCiel({ scene, camera, renderer, animal, guetter = () => false, species, calque, onPose, son }) {
+// Tiré de l'id de la lettre : toujours la même place, la même fenêtre et le même vol, d'un écran à l'autre
+const PLACES = new Map() // id → { x, z }
+function hasard(id, k) { let h = 2166136261 ^ k; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ (h >>> 13)) >>> 0) / 4294967296 }
+
+export function creerCiel({ scene, camera, renderer, animal, guetter = () => false, panne = () => false, species, onPose, son }) {
   const entree = ENTREES[species] ?? ENTREES.dehors, sortie = SORTIES[species] ?? SORTIES.dehors, avions = [], proj = new THREE.Vector3(), forme = maillage(1), dosLoin = image(dessine({}, 1))
   forme.plie(PLIE)
-  calque.regarde(camera)
   let salle = null
   scene.traverse(o => { if (o.userData.room) salle ??= o })
   const tick0 = salle?.userData.tick
@@ -370,17 +473,7 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
     if (a && guetter(a.obj.position)) suivi = a
     else if (!a && suivi) { suivi = null; guetter(null) }
   }
-  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  const q0 = new THREE.Quaternion(), p0 = new THREE.Vector3()
-  let distance = 1
-  function devantNous(rect) { // là où la feuille a exactement la taille et la place du papier de l'écran
-    const r = renderer.domElement.getBoundingClientRect()
-    distance = W * r.height * camera.projectionMatrix.elements[5] / (2 * rect.width)
-    p0.set((rect.left + rect.width / 2 - r.left) / r.width * 2 - 1, 1 - (rect.top + rect.height / 2 - r.top) / r.height * 2, .5).applyMatrix4(camera.projectionMatrixInverse)
-    p0.multiplyScalar(-distance / p0.z)
-    camera.updateMatrixWorld(); camera.localToWorld(p0); camera.getWorldQuaternion(q0)
-  }
   const ecran = p => { const r = renderer.domElement.getBoundingClientRect(); proj.copy(p).project(camera); return { x: r.left + (proj.x + 1) / 2 * r.width, y: r.top + (1 - proj.y) / 2 * r.height } }
 
   // Rien entre nous et cette place du sol : ni meuble dessus, ni plante devant
@@ -396,12 +489,12 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
     }
     return true
   }
-  function placeLibre() { // au sol : visible, dégagée, loin de l'animal et des autres avions
-    const pet = animal()?.position ?? P(0, 0, 0), places = []
+  function placeLibre(id) { // au sol : visible, dégagée, loin de l'animal et des autres avions
+    const pet = animal()?.position ?? P(0, 0, 0), places = [], bas = Math.max(-.62, 224 / renderer.domElement.clientHeight - 1) // ni sous l'indice et les jauges
     for (let i = 0; i < 160; i++) {
-      const x = camera.position.x - 2.2 + 4.4 * Math.random(), z = -.4 + 5.6 * Math.random()
+      const x = camera.position.x - 2.2 + 4.4 * hasard(id, 2 * i), z = -.4 + 5.6 * hasard(id, 2 * i + 1)
       proj.set(x, 0, z).project(camera)
-      if (Math.abs(proj.x) > .72 || proj.y < -.62 || (proj.x > .3 && proj.y < -.3)) continue // ni sous les boutons
+      if (Math.abs(proj.x) > .72 || proj.y < bas || (proj.x > .3 && proj.y < -.3)) continue // ni sous les boutons
       const seul = Math.hypot(x - pet.x, z - pet.z) - .7 - (z < pet.z + .3 && Math.abs(x - pet.x) < 1.2 ? 1 : 0)
       const note = Math.min(seul, 1.6, ...avions.filter(a => a.but).map(a => Math.hypot(x - a.but.x, (z - a.but.z) * .8)))
       places.push({ note, x, z })
@@ -409,12 +502,12 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
     places.sort((a, b) => b.note - a.note)
     return places.slice(0, 14).find(p => degage(p.x, p.z)) ?? places[0] ?? { x: .6, z: 1.8 }
   }
-  const fenetreEnVue = () => camera.position.x > .05 ? 1 : camera.position.x < -.05 ? -1 : Math.random() < .5 ? 1 : -1
+  const fenetreEnVue = id => camera.position.x > .05 ? 1 : camera.position.x < -.05 ? -1 : hasard(id, 7) < .5 ? 1 : -1
 
   // ---------- Un avion ----------
   let n = 0
   function nouvel(lettre, etat) {
-    const map = image(dessine(lettre, 1.6)), mat = (m, side) => new THREE.MeshLambertMaterial({ map: m, side, shadowSide: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: m, emissiveIntensity: .34 })
+    const map = image(dessine(lettre, .8)), mat = (m, side) => new THREE.MeshLambertMaterial({ map: m, side, shadowSide: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: m, emissiveIntensity: .34 })
     const obj = new THREE.Group(), face = new THREE.Mesh(forme.geo, mat(map, THREE.FrontSide)), dos = new THREE.Mesh(forme.geo, mat(dosLoin, THREE.BackSide))
     face.castShadow = true; face.frustumCulled = dos.frustumCulled = false
     obj.add(face, dos); scene.add(obj)
@@ -461,9 +554,10 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
     if (sonne) { son?.('tile', { volume: .7 }); onPose?.(a) }
   }
   function prepare(lettre) {
-    const a = nouvel(lettre, 'attend'), { x, z } = lettre.place ??= placeLibre(), g = lettre.id % 2 ? 1 : -1
+    const a = nouvel(lettre, 'attend'), place = PLACES.get(lettre.id) ?? placeLibre(lettre.id), { x, z } = place, g = hasard(lettre.id, 1) < .5 ? 1 : -1
+    PLACES.set(lettre.id, place)
     a.sens = g; a.dir = P(x * .4 - g * .9, 0, .8).normalize()
-    a.repos = new THREE.Quaternion().setFromAxisAngle(a.dir, g * (.34 + .28 * ((lettre.id * .37) % 1))).multiply(repere(a.dir, HAUT))
+    a.repos = new THREE.Quaternion().setFromAxisAngle(a.dir, g * (.34 + .28 * hasard(lettre.id, 3))).multiply(repere(a.dir, HAUT))
     let y = 0; const pts = forme.geo.attributes.position
     for (let i = 0; i < pts.count; i++) y = Math.min(y, v.fromBufferAttribute(pts, i).applyQuaternion(a.repos).y)
     a.but = P(x, .004 - y, z)
@@ -471,45 +565,13 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
   }
 
   // ---------- Chaque image ----------
-  let boucle = 0, avant = performance.now(), geste = null // geste : la feuille du calque { sens, rect, t0, vient, lue… }
+  let boucle = 0, avant = performance.now()
   function tick(ms) {
     boucle = requestAnimationFrame(tick)
     const dt = Math.min(.05, (ms - avant) / 1000), t = ms / 1000, pet = animal()
     avant = ms
     let bouge = false
     regards()
-    if (geste?.vient) { // touché : il décolle, fait un tonneau et vient dans notre main
-      const { d0, qa, sens, duree } = geste.vient, o = calque.obj
-      geste.t0 ??= t
-      const k = Math.min(1, (t - geste.t0) / duree), e = lisse(k)
-      devantNous(geste.rect())
-      tenue(o, MAINS + .1, p0, q0, distance)
-      const pf = o.position.clone(), qf = o.quaternion.clone()
-      o.position.lerpVectors(d0, pf, e); o.position.y += .55 * Math.sin(Math.PI * e)
-      o.quaternion.slerpQuaternions(qa, qf, e).multiply(tour.setFromAxisAngle(HAUT, sens * 2 * Math.PI * (1 - e)))
-      calque.rend()
-      if (k === 1) { geste.vient = null; geste.t0 = null; son?.('envelope') }
-    } else if (geste) {
-      const g = geste, deplie = g.sens < 0
-      g.t0 ??= t
-      devantNous(g.rect())
-      let u = (t - g.t0) * (calme ? 20 : 1)
-      if (deplie) u = MAINS + .1 - u * 1.12 // on déplie : le même geste, à l'envers
-      const lu = deplie ? 1 - entre(u, -.35, .75) : 0
-      tenue(calque.obj, u, p0, q0, distance, lu)
-      if (deplie) calque.relief(lu)
-      if (g.lue && !calme) calque.obj.quaternion.multiply(tour.setFromEuler(euler.set(.012 * Math.sin(t * 1.1), .016 * Math.sin(t * .8), 0))) // tenue en main
-      if (deplie && u < 0) { // à plat : la feuille retombe doucement
-        const w = -u
-        calque.obj.quaternion.multiply(tour.setFromEuler(euler.set(.13 * Math.sin(w * 9) * Math.exp(-w * 5), 0, .03 * Math.sin(w * 7) * Math.exp(-w * 5))))
-      }
-      if (!deplie) calque.plie(main(u, 0), main(u, .13))
-      else if (!g.lue) calque.plie(rouvre(u, 0), rouvre(u, .13))
-      for (const [i, quand] of [.6, 1.25, 1.8].entries()) if (!g.sons[i] && (g.sens > 0 ? u > quand : u < quand)) { g.sons[i] = true; son?.('tile', { volume: .45, rate: .7 + .12 * i }) }
-      calque.rend()
-      if (deplie && !g.lue && u < (calme ? 0 : -.55)) { g.lue = true; g.fin() } // elle reste là, dépliée, le temps de la lire
-      else if (!deplie && u > MAINS + .22) { geste = null; g.fin() }
-    }
     for (const a of [...avions]) {
       const o = a.obj
       a.t0 ??= t
@@ -535,8 +597,8 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
         const saut = t - a.t0
         o.position.y = a.but.y + (saut < .5 && !a.deja ? .07 * Math.abs(Math.sin(saut * 12)) * (1 - saut * 2) : 0)
         bouge ||= saut < .6
-        proj.copy(o.position).project(camera) // la vue suit l'animal : un courant d'air ramène l'avion qui sortirait de l'écran
-        if (Math.abs(proj.x) > .8) { a.but.x -= Math.sign(proj.x) * Math.min(1, (Math.abs(proj.x) - .8) * 5) * 1.6 * dt; bouge = true }
+        proj.copy(o.position).project(camera) // la vue suit l'animal : un courant d'air ramène l'avion qui sortirait de l'écran (pas quand c'est nous qui bougeons la vue)
+        if (Math.abs(proj.x) > .8 && !panne()) { a.but.x -= Math.sign(proj.x) * Math.min(1, (Math.abs(proj.x) - .8) * 5) * 1.6 * dt; bouge = true }
         if (pet) { // l'animal le pousse en passant
           const dx = a.but.x - pet.position.x, dz = a.but.z - pet.position.z, d = Math.hypot(dx, dz) || 1
           if (d < .95) { const f = (.95 - d) * Math.min(1, dt * 9) / d; a.but.x += dx * f; a.but.z += dz * f; a.repos.premultiply(new THREE.Quaternion().setFromAxisAngle(HAUT, dt * .9)); bouge = true }
@@ -552,26 +614,19 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
   boucle = requestAnimationFrame(tick)
 
   return {
-    avions, salle: () => salle,
-    /** La lettre écrite se plie devant nous, puis on la lance : elle s'en va par la fenêtre ou dans le ciel (loin() : on ne la voit presque plus). */
-    partir({ lettre, rect, pret, loin, parti }) {
-      calque.montre(lettre, false)
-      son?.('envelope', { delay: .05 })
-      geste = { sens: 1, rect, sons: [], fin() {
-        const a = nouvel(lettre, 'vole'), d = calque.obj.position.clone(), nez = v.set(0, 1, 0).applyQuaternion(calque.obj.quaternion).clone()
-        const x = camera.position.x, s = fenetreEnVue()
-        a.obj.position.copy(d); a.obj.quaternion.copy(calque.obj.quaternion)
-        son?.('throw')
-        voler(a, [d, d.clone().addScaledVector(nez, 1.1), P(x - s * .85, 2.4, .7), ...sortie(s)], calme ? .4 : 3.4, () => { retire(a); parti?.() }, { depuis: a.obj.quaternion.clone(), fenetre: species === 'chat' ? s : 0, loin })
-        requestAnimationFrame(() => calque.cache())
-      } }
-      // le papier de l'écran ne s'efface qu'une fois la feuille dessinée
-      requestAnimationFrame(() => requestAnimationFrame(() => pret?.()))
+    avions,
+    /** On lance l'avion qu'on a en main (depuis) : par la fenêtre ou dans le ciel. Fini : on ne le voit presque plus. */
+    lancer(lettre, depuis) {
+      const a = nouvel(lettre, 'vole'), d = depuis.position, nez = new THREE.Vector3(0, 1, 0).applyQuaternion(depuis.quaternion)
+      const x = camera.position.x, s = fenetreEnVue(lettre.id)
+      a.obj.position.copy(d); a.obj.quaternion.copy(depuis.quaternion)
+      son?.('throw')
+      return new Promise(loin => voler(a, [d, d.clone().addScaledVector(nez, 1.1), P(x - s * .85, 2.4, .7), ...sortie(s)], calme() ? .4 : 3.4, () => retire(a), { depuis: a.obj.quaternion.clone(), fenetre: species === 'chat' ? s : 0, loin }))
     },
     /** Une lettre arrive : par la fenêtre ou du ciel, jusqu'au sol. */
     arriver(lettre) {
-      if (calme) return this.poser(lettre)
-      const a = prepare(lettre), b = a.but, g = a.sens, dir = a.dir, large = 1.3 + .3 * ((lettre.id * .61) % 1), f = lettre.cote ??= fenetreEnVue() // la même fenêtre et le même vol sur les deux téléphones
+      if (calme()) { const a = this.poser(lettre); son?.('tile', { volume: .7 }); onPose?.(a); return a }
+      const a = prepare(lettre), b = a.but, g = a.sens, dir = a.dir, large = 1.3 + .3 * hasard(lettre.id, 5), f = fenetreEnVue(lettre.id)
       voler(a, [...entree(f), P(-g * large * .3, 2.3, -.9), P(g * large, 1.95, .5), P(g * large * .55, 1.45, 2), P(b.x - dir.x * 1.5, .85, b.z - dir.z * 1.5 + .2), P(b.x - dir.x * .55, b.y + .07, b.z - dir.z * .55), b.clone()], 5.6, () => pose(a), { atterrit: true, fenetre: species === 'chat' ? f : 0 })
       return a
     },
@@ -582,15 +637,10 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
       for (const a of avions) if (a.etat === 'sol') { const p = ecran(a.obj.position), d = Math.hypot(p.x - x, p.y - y); if (d < 44 && (!mieux || d < mieux.d)) mieux = { a, d } }
       return mieux?.a ?? null
     },
-    ouvrir(a, rect, fini) { // dès qu'on le touche, l'avion passe sur le calque, au-dessus du voile
-      son?.('throw', { volume: .6 })
-      calque.montre(a.lettre, true); calque.plie(PLIE, PLIE)
-      geste = { sens: -1, rect, sons: [], fin: fini, vient: { d0: a.obj.position.clone(), qa: a.obj.quaternion.clone(), sens: a.sens, duree: calme ? .1 : .85 } }
-      requestAnimationFrame(() => requestAnimationFrame(() => retire(a)))
-    },
-    refermer() { geste = null; calque.range() },
+    /** Où il est, pour que le calque le reprenne exactement là. */
+    prise: a => ({ position: a.obj.position.clone(), quaternion: a.obj.quaternion.clone(), sens: a.sens }),
+    enlever(id) { const a = avions.find(o => o.lettre.id === id); if (a) retire(a) },
     disparait(id) { const a = avions.find(o => o.lettre.id === id); if (a) { a.vent?.libere(); a.vent = null; Object.assign(a, { etat: 'fond', t0: null, duree: .6, but: null }) } },
-    ecran: a => ecran(a.obj.position),
     arrete() { cancelAnimationFrame(boucle); if (salle) salle.userData.tick = tick0; if (suivi) guetter(null); modele.libere(); for (const a of [...avions]) retire(a); forme.geo.dispose(); dosLoin.dispose() },
   }
 }
