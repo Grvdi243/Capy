@@ -6,18 +6,21 @@
 //  place dans la pièce ; la tête collée à la vitre ou les zooms sont posés après la caméra (avant) et retirés
 //  après l'image (apres). S'arrêter, même en plein milieu, le montre donc aussitôt là où il est vraiment.
 //  Ajouter un coup de folie : son poids dans FOLIES, sa durée dans DUREE, son jeu dans JEUX (et AVANT).
+//  Ceux où quelque chose débarque (ovni, ascenseur, famille de canards…) sont dans js/visiteurs.js.
 // ============================================================
 import * as THREE from "three";
 import { distanceTo } from "./collisions.js";
 import { headingTo, shortestAngle } from "./behavior.js";
+import { creerVisiteurs } from "./visiteurs.js";
 
 // Poids de tirage : chez soi, et chez l'autre (Espionner : il sait qu'on est là)
 export const FOLIES = {
-  chez: { vitre: 3, eternue: 3, coin: 2, carotte: 2.5, lune: 2.5, drame: 1.2 },
-  espion: { vitre: 4, cache: 4, coupe: 3, coin: 1, carotte: 1.2, lune: 1 },
+  chez: { ovni: 4, canards: 4, ascenseur: 3.5, gravite: 3.5, pince: 3.5, disco: 3.5, vitre: 3, eternue: 3, coin: 2, carotte: 2.5, lune: 2.5, drame: 1.2 },
+  espion: { ovni: 4, canards: 4, ascenseur: 3.5, vitre: 4, cache: 4, coupe: 3, coin: 1, carotte: 1.2, lune: 1 },
 };
-// Durée (s) ; la carotte s'arrête une fois sortie du cadre
-export const DUREE = { vitre: 12.4, eternue: 4.6, coin: 4.4, carotte: 11, lune: 5, drame: 4.6, cache: 11.4, coupe: 8.4 };
+// Durée (s) ; la carotte et les canards s'arrêtent une fois sortis du cadre
+export const DUREE = { vitre: 12.4, eternue: 4.6, coin: 4.4, carotte: 11, lune: 5, drame: 4.6, cache: 11.4, coupe: 8.4,
+  ovni: 18.6, pince: 9.6, gravite: 9, ascenseur: 10.4, canards: 14, disco: 9.4 };
 const SUR_PLACE = ["coin"]; // mouvements réduits
 
 /** Le coup de folie suivant : jamais le même deux fois de suite, jamais un de `sauf` (impossible ici). */
@@ -85,8 +88,12 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
   const une = (cle, faire) => { if (!act.fait[cle]) { act.fait[cle] = true; faire(); } }; // une seule fois par coup de folie
   const demiVue = (camera, d) => { const h = d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return { h, w: h * camera.aspect }; };
 
+  const visiteurs = creerVisiteurs({ emotes, son, prevenir, une, creerCarotte });
+  scene.add(...visiteurs.objets);
+
   // Ce qu'il faut pour qu'il soit possible ici : ses réglages, ou null
   const PREPARE = {
+    ...visiteurs.PREPARE,
     lune({ pet, camera, corps, libre }) { // il part du côté où il y a le plus de place, sans sortir du cadre
       const bord = demiVue(camera, camera.position.distanceTo(pet.position)).w - corps.back - .15;
       let mieux = null;
@@ -124,6 +131,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
 
   // Ce qu'il joue, à sa place : cap (want), tête (yaw, pitch, penche), assis, pas…
   const JEUX = {
+    ...visiteurs.JEUX,
     vitre(e, { capCamera }) {
       const rentre = e > DESCEND + .3, court = (e > COURT && e < DEHORS) || (e > RENTRE && e < RENTRE_FIN);
       if (e > COLLE) une("tap", () => { son("tap"); prevenir(act.nom, "image"); });
@@ -208,6 +216,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
   }
 
   const AVANT = {
+    ...visiteurs.AVANT,
     vitre(e, o) {
       const { pet, camera, floorY } = o;
       if (e < COURT || e > RENTRE_FIN) return;
@@ -276,38 +285,43 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
   }
 
   return {
-    objets: [buee, carotte],
+    objets: [buee, carotte, ...visiteurs.objets],
     get act() { return act; },
-    get actif() { return Boolean(act || passage); },
+    get actif() { return Boolean(act || passage || visiteurs.actif); },
+    /** Vrai pendant qu'il est loin (l'ovni) : le toucher est ignoré, il ne surgirait que du néant. */
+    sourd: t => Boolean(act) && visiteurs.sourd(act, t - act.start),
     /** Lance ce coup de folie : l'activité à jouer, ou null s'il est impossible ici. */
     commence(nom, t, o) {
       const reglages = PREPARE[nom] ? PREPARE[nom](o) : {};
       if (!reglages) return null;
-      act = { kind: "folie", nom, start: t, until: t + (nom === "carotte" ? reglages.sortie + 3 : DUREE[nom]), emoted: true, fait: {}, sol: o.floorY, ...reglages };
+      visiteurs.commence();
+      act = { kind: "folie", nom, start: t, until: t + (nom === "carotte" ? reglages.sortie + 3 : reglages.duree ?? DUREE[nom]), emoted: true, fait: {}, sol: o.floorY, ...reglages };
       emotes.clear();
       prevenir(nom, "debut");
       return act;
     },
     /** Ce qu'il joue à cet instant (dans la boucle de js/animals.js). */
     jeu(t, o) {
-      const j = JEUX[act.nom](t - act.start, o);
+      const j = JEUX[act.nom](t - act.start, o, act);
       if (j.tete !== undefined) j.yaw = clamp(shortestAngle(o.heading, j.tete), -.95, .95);
       return j;
     },
     /** Caméra placée, juste avant l'image. */
     avant(t, o) {
       marcheCarotte(t);
+      visiteurs.passe(t, o.camera);
       buee.visible = false;
       if (!act || !AVANT[act.nom]) return;
       const { pet, camera, ombre } = o;
       retenu = { pet, camera, ombre, p: pet.position.clone(), q: pet.quaternion.clone(), cp: camera.position.clone(), cq: camera.quaternion.clone(), near: camera.near, o: ombre.visible };
       if (camera.near !== .25) { camera.near = .25; camera.updateProjectionMatrix(); }
-      AVANT[act.nom](t - act.start, o);
+      AVANT[act.nom](t - act.start, o, act);
       if (!pet.visible || pet.position.y > act.sol + 1) ombre.visible = false;
       else ombre.position.set(pet.position.x, ombre.position.y, pet.position.z);
     },
     /** L'image est faite : tout reprend sa vraie place (les matrices de l'image restent, pour le toucher). */
     apres() {
+      visiteurs.apres();
       if (!retenu) return;
       const { pet, camera, ombre, p, q, cp, cq, near, o } = retenu;
       retenu = null;
@@ -315,10 +329,11 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       camera.position.copy(cp); camera.quaternion.copy(cq); camera.near = near;
       ombre.visible = o;
     },
-    /** Fini ou interrompu. La carotte, elle, termine son chemin. */
+    /** Fini ou interrompu. La carotte et les canards, eux, terminent leur chemin. */
     fin(camera) {
       if (!act) return;
       act.neige?.stop();
+      visiteurs.fin(act);
       const { nom } = act;
       act = null;
       buee.visible = false;

@@ -18,7 +18,7 @@ Rien côté serveur ; un toucher arrête ; aucun flash ; aucun texte sauf la bul
 - Sans déco ni jouets : la gravité marche avec l'animal seul.
 
 ### Task 1 : tirage et trajets
-- [ ] Tests (`tests/folies.test.mjs`) : les six chez soi, trois dans Espionner, plus de la moitié des tirages chez soi ; absence de 5 s (`OVNI.revient - OVNI.parti`) ; `cortege(e, demi)` : file en ordre, le dernier s'arrête au milieu puis sort ; `placeAscenseur` : jamais dans un meuble, sinon null ; sons présents. Rouge, code, vert.
+- [ ] Tests (`tests/folies.test.mjs`) : les six chez soi, trois dans Espionner, plus de la moitié des tirages chez soi ; absence de 5 s (`OVNI.revient - OVNI.parti`) ; `file(e, demi)` : canards en ordre, l'intrus (dernier) s'arrête au milieu puis sort ; `placeAscenseur` : jamais dans un meuble, sinon null ; sons présents. Rouge, code, vert.
 ### Task 2 : modèles, mise en scène, branchement, sons (`tools/gen_sfx.mjs`, `js/sfx.js`)
 - [ ] Regarder chacun image par image dans `design/apercu-folies.html`, cadre haut et bas, large, Espionner, chat et oiseau ; interrompre en plein milieu.
 ### Task 3 : écrans et livraison

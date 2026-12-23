@@ -45,9 +45,9 @@ Demande de Glady : « d'autres événements un peu WTF, la carotte ne suffit pas
 - `pince` : une pince de fête foraine le vise par à-coups, le soulève… et le lâche.
 - `gravite` : lui, ses jouets et ses meubles flottent, puis tout retombe.
 - `ascenseur` : il sort du sol, « ding », les portes s'ouvrent sur la carotte et sa mallette. Elle nous regarde, le regarde, nous regarde. Ce n'est pas son étage.
-- `cortege` : sept canards de bain en file, solennels. Le dernier s'arrête, nous dévisage, court rattraper les autres.
+- `canards` (scénario de Glady) : une famille de canards passe devant l'animal, tout près de l'écran : la mère, cinq canetons… et un intrus, un ananas au faux bec tenu par une ficelle. L'animal suit la file des yeux, sursaute, fixe l'intrus la tête penchée. L'intrus s'arrête, se sent regardé, lâche un « coin » pas crédible et court rattraper la famille. L'animal nous regarde.
 - `disco` : la lumière baisse, la boule descend, il danse 5 secondes, impassible ; la lumière revient. Aucun flash : la lumière bouge lentement (yeux sensibles).
 
-Chez soi : les six. Espionner : `ovni` (bulle « Biscuit est sorti »), `ascenseur`, `cortege`. Interrompu, le visiteur file en une demi-seconde (le cortège, lui, termine son chemin, comme la carotte). Mouvements réduits : aucun des six.
+Chez soi : les six. Espionner : `ovni` (bulle « Biscuit est sorti »), `ascenseur`, `canards`. Interrompu, le visiteur file en une demi-seconde (les canards, eux, terminent leur chemin, comme la carotte). Mouvements réduits : aucun des six.
 
 Approches : la même que l'étape 1 (retenue) ; des vidéos toutes faites perdraient sa pièce et ses habits ; des modèles Blender seraient plus lourds à charger pour des objets vus dix secondes, donc formes construites en code, comme la carotte.

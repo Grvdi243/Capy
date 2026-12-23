@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Les coups de folie (js/folies.js), au format téléphone. Vrai moteur (js/animals.js), sans compte.
      npm run dev → /Capy/design/apercu-folies.html ; ?c=cygne : le compagnon ; ?ou=espion : comme dans Espionner ;
-     ?f=vitre : lancé tout de suite ; ?bas=1 : le cadre bas de l'accueil ; ?nuit=1 ; ?meubles=id,id ; console : scene.folie('drame') -->
+     ?f=vitre : lancé tout de suite ; ?bas=1 : le cadre bas de l'accueil ; ?nuit=1 ; ?meubles=id,id ; ?jouets=1 : tous ses jouets ; console : scene.folie('drame') -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -34,10 +34,12 @@
   </main>
   <script type="module">
     import { createAnimal } from '../js/animals.js'
+    import { TOYS } from '../js/models3d.js'
     import { initSfx } from '../js/sfx.js'
     import { COMPAGNONS, FAMILLES } from '../js/compagnons.js'
     import { FOLIES } from '../js/folies.js'
-    const NOMS = { vitre: 'Contre la vitre', eternue: 'L’éternuement', coin: 'Le coin vide', carotte: 'La carotte pressée', lune: 'À reculons', drame: 'Le drame', cache: 'Personne', coupe: 'Signal perdu' }
+    const NOMS = { vitre: 'Contre la vitre', eternue: 'L’éternuement', coin: 'Le coin vide', carotte: 'La carotte pressée', lune: 'À reculons', drame: 'Le drame', cache: 'Personne', coupe: 'Signal perdu',
+      ovni: 'L’ovni', canards: 'La famille de canards', ascenseur: 'L’ascenseur', gravite: 'Plus de gravité', pince: 'La pince', disco: 'La boule disco' }
     const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), espion = q.get('ou') === 'espion'
     document.body.classList.toggle('bas', q.has('bas'))
     let scene = null
@@ -52,7 +54,7 @@
       const c = COMPAGNONS[look]
       scene?.dispose(); $('#cadre').replaceChildren()
       scene = window.scene = createAnimal($('#cadre'), { species: c.species, look, zoom: q.has('bas') || espion ? 1 : 1.35, shiftUp: -0.07, stranger: espion,
-        onStroke: () => {}, nightAt: () => q.get('nuit') === '1', decor: (q.get('meubles') ?? '').split(',').filter(Boolean).map(id => ({ id, x: null, z: null, rot: null })),
+        onStroke: () => {}, nightAt: () => q.get('nuit') === '1', toys: q.has('jouets') ? TOYS[c.species] : [], decor: (q.get('meubles') ?? '').split(',').filter(Boolean).map(id => ({ id, x: null, z: null, rot: null })),
         onFolie: (nom, phase) => { $('#etat').textContent = phase === 'fin' ? '' : phase === 'noir' ? 'Écran neigeux : signal perdu' : NOMS[nom] } })
       scene.setMood({ hunger: 70, love: 70 })
       $('#animaux').replaceChildren(...Object.values(FAMILLES).map(f => {

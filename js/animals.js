@@ -1344,6 +1344,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   el.addEventListener("pointerdown", e => {
     if (act.kind === "folie") { // pris sur le fait : il redevient normal
       const t = clock.getElapsedTime();
+      if (folie?.sourd(t)) return; // l'ovni l'a emporté : il reviendra tout seul
       act = { kind: "attention", until: t + 1.6, emoted: true, ...(stranger && { stranger: true }) };
       emotes.show("bang", 1, t);
       playSfx(`hello_${voix()}`, { every: 3 });
@@ -1420,6 +1421,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     return folie;
   };
   const pourFolie = () => ({ pet, rig, camera, floorY, heading, cible: target, ombre: shadow, solides: solids, corps: bodyAt(shownGrowth), fond: backLimit(shownSpecies) + .6,
+    haut: tall * shownGrowth, objets: [...decor, ...toys].map(o => o.obj), praticable: (x, z) => Boolean(walkMap?.walkable(x, z)),
     capCamera: camHeading, sauter: () => { bounceStart = clock.elapsedTime; }, libre: (a, b) => Boolean(walkMap) && clearPath(walkMap, a, b) });
   // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni jeu, ni sieste ; triste ou affamé, il le montre plutôt
   function arreteFolie() {
