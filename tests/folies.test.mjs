@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { DUREE, FOLIES, SOUPIR, couloir, dureeTrajet, prochaine, tireFolie, trajet } from "../js/folies.js";
+import { DUREE, FOLIES, allureRacine, couloir, prochaine, tireFolie } from "../js/folies.js";
 import { FAMILLE } from "../js/invites.js";
 import { hein, temoin, tournis } from "../js/acteur.js";
 import { SOUNDS } from "../js/sfx.js";
@@ -108,20 +108,8 @@ test("son jeu : « hein ?! » le fige les yeux grands ouverts, le tournis se cal
   assert.ok(temoin(2, 1, 3) === 1 && temoin(3, 1, 3) === 0);
 });
 
-test("Monsieur Racine presse le pas, s'arrête pour soupirer, puis repart plus vite et sort", () => {
-  for (const [demi, ou] of [[2, -.3], [4, -1.4], [8, 2]]) {
-    const fin = dureeTrajet(demi, ou);
-    assert.ok(fin < 14, `${fin} s`);
-    let avant = -demi, arret = 0;
-    for (let e = 0; e < fin; e += .05) {
-      const p = trajet(e, demi, ou);
-      assert.ok(p.x >= avant - 1e-9, "jamais en arrière");
-      avant = p.x;
-      if (p.arret !== null) { arret += .05; assert.equal(p.x, ou); assert.ok(!p.court); }
-    }
-    assert.ok(Math.abs(arret - SOUPIR) < .11);
-    assert.ok(Math.abs(trajet(fin, demi, ou).x - demi) < 1e-6 && trajet(fin, demi, ou).court);
-  }
+test("Monsieur Racine traverse d'un pas pressé, sans traîner même sur un grand écran", () => {
+  for (const demi of [2, 4, 8]) { assert.ok(allureRacine(demi) >= 1.5); assert.ok(demi * 2 / allureRacine(demi) < 6); }
 });
 
 test("les invités : leur modèle est là, léger, avec les os que l'app fait bouger", () => {

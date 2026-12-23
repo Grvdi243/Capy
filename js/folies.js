@@ -53,19 +53,8 @@ export function couloir(solides, { zMin, zMax, demi, r }) {
   return null;
 }
 
-// Monsieur Racine : il presse le pas, s'arrête au milieu (à quoi bon ?), boit une gorgée, se souvient de l'heure et repart en courant
-const VITE = 1.15, FUITE = 2.7;
-export const SOUPIR = 3.4;
-/** Où il est à l'instant e, de -demi à +demi ; ou : où il s'arrête ; arret : depuis combien de temps il est arrêté (null : il marche). */
-const pasDe = demi => Math.max(VITE, demi / 3.4), fuite = demi => Math.max(FUITE, demi / 1.4);
-export const halteDe = (demi, ou = 0) => (demi + ou) / pasDe(demi);
-export function trajet(e, demi, ou = 0) {
-  const halte = halteDe(demi, ou);
-  if (e < halte) return { x: -demi + pasDe(demi) * e, arret: null, court: false };
-  if (e < halte + SOUPIR) return { x: ou, arret: e - halte, court: false };
-  return { x: ou + (e - halte - SOUPIR) * fuite(demi), arret: null, court: true };
-}
-export const dureeTrajet = (demi, ou = 0) => halteDe(demi, ou) + SOUPIR + (demi - ou) / fuite(demi);
+// Monsieur Racine traverse le fond d'un pas pressé, sans s'arrêter ni courir (demande de Glady, 23/12/2026)
+export const allureRacine = demi => Math.max(1.5, demi / 2.8);
 
 // Le rendez-vous survit au changement d'écran (accueil, boutique, leçon…) ; le dernier, d'une visite à l'autre
 const rendezVous = { chez: null, espion: null };
@@ -137,8 +126,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       const dist = camera.position.distanceTo(v.set(0, floorY, fond)), demi = Math.min(8, demiVue(camera, dist).w + 1);
       const z = couloir(solides, { zMin: fond, zMax: Math.min(-1.6, pet.position.z - 1.8), demi, r: .55 });
       if (z === null) return null;
-      const s = Math.random() < .5 ? 1 : -1, ou = clamp(s * pet.position.x - 1.25 * dist / camera.position.distanceTo(pet.position), -demi + 1.5, demi * .6); // il s'arrête à côté de l'animal, pas caché derrière lui
-      return { z, demi, s, ou, sortie: .6 + dureeTrajet(demi, ou), halte: .6 + halteDe(demi, ou) };
+      return { z, demi, s: Math.random() < .5 ? 1 : -1, sortie: .6 + demi * 2 / allureRacine(demi) };
     },
     cache({ pet, camera, solides, corps }) {
       const { w } = demiVue(camera, camera.position.distanceTo(pet.position));
@@ -180,7 +168,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     },
     carotte(e, { pet, capCamera, voix }) {
       if (e > .6) une("part", () => { passage = { ...act, t0: act.start + .6 }; });
-      const vu = act.halte + .1, fin = act.sortie + .3, nous = capCamera(); // l'instant où il comprend
+      const vu = .6 + (act.sortie - .6) * .34, fin = act.sortie + .3, nous = capCamera(); // l'instant où il comprend
       if (e > vu) une("quoi", () => { emotes.show("quoi", 1.8); son(`hello_${voix}`, { rate: 1.25 }); });
       const la = headingTo(pet.position.x, pet.position.z, passage ? carotte.position.x : -act.s * act.demi, act.z);
       const aNous = Math.max(temoin(e, vu + 1.2, vu + 2.1), e > fin ? 1 : 0); // « tu vois ce que je vois ? »
@@ -284,17 +272,12 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
 
   function marcheCarotte(t) {
     if (!passage) return;
-    const e = t - passage.t0, { x, arret, court } = trajet(e, passage.demi, passage.ou);
+    const e = t - passage.t0, x = -passage.demi + allureRacine(passage.demi) * e, f = e * 12.5;
     if (x >= passage.demi) { passage = null; carotte.visible = false; return; }
     carotte.visible = e >= 0;
-    const f = e * (court ? 19 : 9.5), cap = passage.s * Math.PI / 2, a = arret ?? 0;
-    const nous = arret === null ? 0 : doux(entre(a, .2, .7)) * (1 - doux(entre(a, SOUPIR - .45, SOUPIR - .1))), soupire = temoin(a, .7, 2.0), boit = temoin(a, 1.9, 2.75), heure = temoin(a, 2.75, SOUPIR);
-    carotte.position.set(passage.s * x, passage.sol + (arret === null ? (court ? .07 : .035) * Math.abs(Math.sin(f)) : heure * .12 * Math.abs(Math.sin(a * 14))), passage.z);
-    carotte.rotation.set(0, cap * (1 - nous), 0);
-    marche(carotte, f, arret === null ? (court ? 1.35 : 1) : 0, t, {
-      tete: [.3 * soupire - .16 * boit - .1 * heure, 0, .1 * soupire], corps: [.1 * soupire + (court ? .22 : 0), 0, 0], // il s'affaisse, tout entier
-      bras_g: [-.95 * boit, -.75 * boit, .25 * boit + (court ? .5 : 0)], bras_d: [0, 0, court ? -.3 : 0],
-    });
+    carotte.position.set(passage.s * x, passage.sol + .04 * Math.abs(Math.sin(f)), passage.z);
+    carotte.rotation.set(0, passage.s * Math.PI / 2, 0);
+    marche(carotte, f, 1, t, { tete: [0, -.55 * passage.s, 0], corps: [0, -.25 * passage.s, 0] }); // un peu tourné vers nous : on voit sa tête fatiguée
   }
 
   return {
