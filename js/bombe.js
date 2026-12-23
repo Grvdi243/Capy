@@ -45,7 +45,7 @@ export function createBombDeck(course, passed, rnd = Math.random) {
     next(n) {
       if (!all.length) return null;
       const open = lessons.slice(0, 3 + n).flatMap(l => l.items);
-      const max = 2 + Math.floor(n / 2), min = Math.min(4, Math.floor(n / 3)); // une partie : 7 à 10 questions chacun
+      const max = 2 + Math.floor(n / 2), min = Math.min(4, 1 + Math.floor(n / 3)); // une partie : 7 à 10 questions chacun
       const pick = f => open.filter(i => !seen.includes(i) && f(words(i.t)));
       let list = pick(w => w >= min && w <= max);
       if (!list.length) list = pick(() => true);
