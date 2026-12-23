@@ -183,7 +183,7 @@ for o in source:
         n = fige(o); bm = bmesh.new(); bm.from_mesh(n.data)      # globe parfois à l'envers (alpaga) : plus aucun reflet ; après la cuisson, qui lit ces normales
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(n.data); bm.free(); met(n, faits[k]); yeux['G' if 'left' in o.name.lower() else 'D'] = n
     elif o.name != 'Body':
-        n = fige(o, 4000 if o.name in ('Necklace', 'Collar', 'Horns') else 1200)
+        n = fige(o, 4000 if o.name in ('Necklace', 'Collar', 'Horns', 'Blanket') else 1200)
         if not n.material_slots: D.objects.remove(n); continue
         n['nom'] = o.name; acc.append(n)
 allege(corps, 8000 if meches else 16000)
