@@ -61,6 +61,7 @@ import { playSfx } from "./sfx.js";
 import { CUSHION_TOP, createCushion, createRain, createWasps } from "./urgences.js";
 import { createCureTool, createIllnessLook } from "./illness.js";
 import { cEstLHeure, creerFolies, dernier, note, ouvre, tireFolie } from "./folies.js";
+import { createPrey, greetKind, huntBouts, OFFER_WAIT, PEP_SECONDS, planZoom } from "./envies.js";
 
 export const SPECIES = {
   capybara: { fr: "Capybara", es: "Capibara" },
@@ -154,6 +155,7 @@ const MEMORY = new Map();
 const MEMORY_FRESH = 5 * 60;
 // Malade, il gémit en levant la tête à l'ouverture du cadre ; pas à chaque aller-retour accueil ↔ agrandi
 const MOANED = new Map(); // clé de mémoire → dernière fois (s)
+const GREETED = new Map(); // clé de mémoire → son dernier bonjour (s) : pas deux à moins de 5 min (js/envies.js)
 const MOAN_AGAIN = 120;
 
 // La scène de son propre animal survit au changement d'écran (accueil, agrandi, boutique, leçon) : la refaire
@@ -313,6 +315,8 @@ function construire(container, { species = "capybara", look = null, salon = null
     world.add(habitat);
     lightRoom(nightAt());
     floorY = groundAt(habitat, 0, PET_Z);
+    prey = hab.userData.proie && !calm ? createPrey({ bounds: { minX: -3, maxX: 3, minZ: backLimit(sp) + 0.6, maxZ: 1 }, floor: floorY }) : null;
+    if (prey) hab.userData.proie.pilote = true;
     pet = new THREE.Group();
     pet.add(animal);
     rig = animalRig;
@@ -745,6 +749,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   // Un plat choisi (js/plats.js) est toujours posé devant lui, même s'il a une gamelle
   function serveMeal(t) {
     const plat = served; served = null;
+    if (!stranger) pepUntil = t + PEP_SECONDS; // nourri : il a de l'entrain
     if (inside) { act = getOut(t, { kind: "idle", until: t, serve: true }); if (inside) return; }
     const bowl = decor.find(d => d.use === "bowl" && !d.tipped); // renversée : par terre
     const to = !plat && bowl && frontOf(bowl);
@@ -834,6 +839,12 @@ function construire(container, { species = "capybara", look = null, salon = null
   // Instantané du cadre précédent, lu tout de suite (en dev, React monte, démonte et remonte :
   // tant qu'il n'est pas restauré, on n'en enregistre pas d'autre par-dessus)
   let pending = memory ? MEMORY.get(memory) ?? null : null;
+  // Ses envies (js/envies.js) : la proie de son lieu, l'entrain qu'on lui donne, le bonjour de l'ouverture
+  let prey = null;            // ce qui vole ici et qu'il chasse, piloté dès que la pièce est là
+  let pepUntil = 0;           // caressé, nourri ou un jouet lancé : il a de l'entrain jusque-là
+  let lastExplore = null;     // sa dernière façon de flâner (jamais deux fois la même de suite)
+  let greetDue = roam === true && !stranger; // seulement son propre animal
+  let greeting = null;        // le bonjour décidé, qui part quand la pièce apparaît
 
   // ---------- Urgence en cours (setUrgency) ----------
   let urgency = null;     // null, ou { kind, onDone }
@@ -932,7 +943,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   const falling = [];     // signes qui tombent à la fin de la convalescence : { look, t0, y0, s0 }
   const sick = () => Boolean(illness && !illness.convalescent);
   // Ce qu'un malade ne fait pas (hors urgence) : jouer, rapporter (ni rester en promenade : voir loop)
-  const unfitWhenSick = a => ["play", "chase", "fetch", "folie"].includes(a.kind) || (a.kind === "walk" && Boolean(a.then));
+  const unfitWhenSick = a => ["play", "chase", "fetch", "folie", "hunt", "explore", "offer"].includes(a.kind) || (a.kind === "walk" && (Boolean(a.then) || Boolean(a.zoom)));
   const SICK_FAR = -3;    // malade plus loin que ça, au fond du décor : il revient près de nous (nextAction)
   // Installé dans son couchage, ou dans sa maison (même en train d'en sortir) : changer d'activité le ferait
   // se retourner sur place, à travers les murs
@@ -1187,8 +1198,16 @@ function construire(container, { species = "capybara", look = null, salon = null
       const path = planExcursion(walkMap, from, shownSpecies, { returning: true });
       if (path.at(-1)?.z > SICK_FAR) return { ...stroll(path), trip: "back" }; // sinon (bloqué par un meuble) : il reste là
     }
-    const kind = walkMap ? chooseAction({ ...mood, sick: sick() }, { hasToys: toys.length > 0, calm, canRoam: roam, energy, night }) : "idle";
+    const kind = walkMap ? chooseAction({ ...mood, sick: sick() }, { hasToys: toys.length > 0, calm, canRoam: roam, energy, night,
+      envies: enviesOk(), prey: Boolean(prey && habitat.userData.proie.la), mine: roam === true && !stranger && Boolean(onStroke),
+      fetchToy: toys.some(o => o.fetch && !o.flying && !o.carried), pep: t < pepUntil }) : "idle";
     if (kind === "roam") return excursion() ?? { kind: "idle", until: t + 2 };
+    if (ENVIES.includes(kind)) { // une envie à lui ; pas possible ici (lieu encombré, proie partie) : il se balade
+      const envie = startEnvie(kind, t);
+      if (envie) return envie;
+      const route = planStroll(walkMap, from);
+      return route.length ? stroll(route) : { kind: "idle", until: t + 2, start: t };
+    }
     if (kind === "walk") { // une balade en plusieurs étapes, avec des arrêts pour renifler
       const route = planStroll(walkMap, from);
       if (route.length) return stroll(route);
@@ -1216,6 +1235,66 @@ function construire(container, { species = "capybara", look = null, salon = null
   // Balade : l'étape suivante de son itinéraire
   const stroll = route => ({ kind: "walk", to: route[0], route: route.slice(1), then: null });
 
+  // ---------- Ses envies : ce qu'il fait tout seul, pour le plaisir (js/envies.js) ----------
+  // Chasser ce qui vole (hunt), courir d'un bout à l'autre (zoom), flâner (explore), nous apporter un jouet (offer),
+  // venir nous dire bonjour (greet). Jamais malade, triste, affamé, ni pendant qu'on s'occupe de lui.
+  const ENVIES = ["hunt", "zoom", "explore", "offer"];
+  const enviesOk = () => ready && Boolean(walkMap) && !calm && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking &&
+    !away && !inside && !pile && mood.hunger >= 35 && mood.love >= 35 && groundY < floorY + 0.3;
+  function startEnvie(kind, t) {
+    if (kind === "hunt") { // la proie vient voleter près de lui : il la guette, bondit, la rate, lui court après
+      const proie = prey && habitat.userData.proie;
+      const to = proie?.la && pickTarget(walkMap, here(), Math.random, { min: 1.2, max: 2.6 });
+      if (!to) return null;
+      prey.lure(to);
+      emotes.show("bang", 1.2, t);
+      return { kind: "hunt", phase: "stalk", bouts: huntBouts(), start: t, ready: t + 0.9 + Math.random() * 0.5, until: t + 40, emoted: true };
+    }
+    if (kind === "zoom") { // la course folle : de longues traversées à fond
+      const route = planZoom(walkMap, here());
+      if (!route.length) return null;
+      emotes.show("star", 1.4, t);
+      playSfx("zip", { volume: stranger ? 0.3 : 0.5 });
+      return { ...stroll(route), zoom: true, emoted: true };
+    }
+    if (kind === "explore") { // un moment à lui : se rouler sur le dos, suivre les oiseaux du regard, s'étirer
+      const hows = ["roll", "stretch", ...(night ? [] : ["birds"])].filter(h => h !== lastExplore);
+      const how = lastExplore = hows[Math.floor(Math.random() * hows.length)];
+      const seconds = how === "roll" ? 3 + Math.random() * 2 : how === "birds" ? 5 + Math.random() * 3 : 2.2;
+      emotes.show(how === "birds" ? "question" : "note", 1.5, t);
+      return { kind: "explore", how, start: t, until: t + seconds, emoted: true };
+    }
+    if (kind === "offer") { // il va chercher un jouet et le pose devant nous : « tu me le lances ? »
+      const mine = toys.filter(o => o.fetch && !o.flying && !o.carried && besideToy(o));
+      const toy = mine[Math.floor(Math.random() * mine.length)];
+      if (!toy) return null;
+      emotes.show("bang", 1.2, t);
+      return { kind: "fetch", toy, phase: "chase", offer: true };
+    }
+    return null;
+  }
+  // La chasse est finie : la proie reprend son vol, il la regarde partir
+  function endHunt(t) {
+    prey?.release();
+    emotes.show("note", 1.6, t);
+    return { kind: "look", until: t + 2.5, from: heading, start: t };
+  }
+  // Le bonjour : il vient devant nous ("run" : il accourt ; "walk" : affamé ou délaissé, au pas)
+  function greet(how, t) {
+    const to = giveSpot();
+    if (Math.hypot(to.x - pet.position.x, to.z - pet.position.z) < 0.3) return { kind: "attention", greet: how, until: t + 2.5 };
+    return { kind: "walk", to, then: null, greet: how, emoted: true, next: { kind: "attention", greet: how } };
+  }
+  /** Aperçus, tests et fenêtre de triche : cette envie tout de suite (false : pas possible ici, ou pas le moment). */
+  function envieMaintenant(nom) {
+    if (!pet || !enviesOk() || act.trip || act.bed) return false;
+    const t = clock.getElapsedTime();
+    const a = nom === "greet" ? greet("run", t) : ENVIES.includes(nom) ? startEnvie(nom, t) : null;
+    if (a) { lying = sleeping = 0; act = a; }
+    return Boolean(a);
+  }
+  const envieOf = a => a.kind === "hunt" ? "hunt" : a.zoom ? "zoom" : a.kind === "explore" ? "explore" : a.greet ? "greet" : a.offer || a.kind === "offer" ? "offer" : null;
+
   // Une activité est finie : la suite
   function afterActivity(t) {
     if (act.after === "snub") { // il a regardé le jouet voler… et n'ira pas le chercher
@@ -1229,6 +1308,15 @@ function construire(container, { species = "capybara", look = null, salon = null
     }
     if (act.kind === "lie" && act.sleep) return { kind: "look", until: t + 2.5, from: heading, start: t }; // il se réveille, regarde autour
     if (act.kind === "play" && act.bouts > 0) return playOn(t);
+    if (act.kind === "hunt") return endHunt(t);
+    if (act.kind === "offer") { // personne ne le lance : « pfff », il joue avec, tout seul
+      emotes.show("huff", 1.5, t);
+      playSfx("huff", { volume: 0.5 });
+      const toy = act.toy, to = besideToy(toy);
+      if (to) return { kind: "walk", to, then: toy, bouts: 2, emoted: true };
+      toy.hopAt = t + 0.25;
+      return { kind: "play", toy, until: t + 1.6, start: t, bouts: 1, emoted: true };
+    }
     if (act.route?.length) return stroll(act.route);
     if (act.kind === "folie") return { kind: "look", until: t + 2.5, from: heading, start: t }; // comme si de rien n'était
     return nextAction(t);
@@ -1285,6 +1373,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     raycaster.setFromCamera(pointer, camera);
   };
   const hitsPet = e => { aim(e); return Boolean(pet) && !bazar?.covered && raycaster.intersectObject(pet, true).length > 0; };
+  const nearPet = (e, px) => { const p = toScreen(tmpV.set(pet.position.x, pet.position.y + tall * shownGrowth * 0.5, pet.position.z)); return Math.hypot(p.x - e.clientX, p.y - e.clientY) < px; };
   const hitToy = e => { aim(e); return toys.find(t => raycaster.intersectObject(t.obj, true).length > 0); };
 
   // ---------- Un inconnu le touche (Espionner) : il ne se laisse pas faire ----------
@@ -1404,7 +1493,9 @@ function construire(container, { species = "capybara", look = null, salon = null
       goPlay(toy, t);
       return;
     }
-    if (!hitsPet(e)) { startPan(e); return; } // à côté de lui : on se déplace dans la pièce
+    // En pleine course ou en pleine chasse, il file trop vite pour le doigt : toucher près de lui suffit à l'arrêter
+    const lance = (act.zoom || act.kind === "hunt") && nearPet(e, 90);
+    if (!lance && !hitsPet(e)) { startPan(e); return; } // à côté de lui : on se déplace dans la pièce
     if (away) { comeBack(t, true); return; }
     playSfx(sick() ? `whimper_${voix()}` : `hello_${voix()}`, { every: 3 });
     startStroke(t, e);
@@ -1428,7 +1519,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     folie?.fin(camera);
   }
   const libreDeRire = t => montree && ready && Boolean(rig) && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !inside && !pile &&
-    !act.trip && !act.stranger && !act.bed && !act.then && !act.bowl && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) &&
+    !act.trip && !act.stranger && !act.bed && !act.then && !act.bowl && !act.zoom && !act.greet && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) &&
     t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && groundY < floorY + .3 && petInFrame(petModel, camera) &&
     mood.hunger >= 35 && mood.love >= 35 && !toys.some(o => o.flying || o.carried);
   // Le prochain est tiré d'avance : ses invités (js/invites.js) se téléchargent pendant que rien ne se passe
@@ -1485,6 +1576,7 @@ function construire(container, { species = "capybara", look = null, salon = null
         playSfx(`whimper_${voix()}`, { every: 2.2, volume: 0.7 });
         emotes.show("sick", 1.6, t);
       } else playSfx(`pet_${voix()}`, { every: 2.2 });
+      if (!stranger) pepUntil = t + PEP_SECONDS; // on s'occupe de lui : il a de l'entrain
       onStroke?.(e.clientX, e.clientY); // rien côté serveur pour l'animal de l'autre
     }
   });
@@ -1523,6 +1615,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     const t = clock.getElapsedTime();
     if (!moved) { toy.hopAt = t; playSfx("bounce"); goPlay(toy, t); return; }
     playSfx("throw");
+    if (!stranger) pepUntil = t + PEP_SECONDS;
     const o = toy.obj.position;
     const recent = samples.filter(p => performance.now() / 1000 - p.t < .12);
     toy.flying = { x: o.x, y: o.y, z: o.z, spin: toy.obj.rotation.y, ...throwVelocity(recent) };
@@ -1816,6 +1909,15 @@ function construire(container, { species = "capybara", look = null, salon = null
       if (dark !== night) lightRoom(dark);
     }
     if (!calm) habitat?.userData.tick?.(t);
+    // Ce qui vole ici (papillon, plume) : seul, il suit son vol ; chassé, il taquine l'animal puis lui échappe
+    const proie = prey && habitat?.userData.proie;
+    if (proie) {
+      if (act.kind !== "hunt" && prey.mode !== "libre") prey.release();
+      proie.chasse = act.kind === "hunt";
+      if (!proie.la && !proie.chasse) prey.pos = null; // partie : elle réapparaîtra là où le lieu la met
+      prey.tick(dt, proie.maison);
+      proie.obj.position.set(prey.pos.x, prey.pos.y, prey.pos.z);
+    }
     rain?.tick(dt, target.x, floorY);
     if (pet && wasps) wasps.tick(dt, t, pet.position.x, floorY, pet.position.z);
     if (waspy() && !saved && !buzzSound) buzzSound = playSfx("buzz", { volume: stranger ? 0.4 : 0.6, loop: true });
@@ -1829,7 +1931,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     // Un Bazar interrompt les activités spontanées, jamais les soins ou les jeux.
     if ((mess || ending) && ready && !urgency && !editing && !held && !stroking) {
       if (away || act.trip === "out") comeBack(t, true);
-      else if (["lie", "look", "sniff", "sit", "folie"].includes(act.kind) ||
+      else if (["lie", "look", "sniff", "sit", "folie", "hunt", "explore", "offer"].includes(act.kind) ||
           (act.kind === "walk" && !act.then && !act.bowl && !act.trip && !act.stranger && !act.flee)) {
         if (act.kind === "lie" && act.exit) leaveBed(act.exit);
         act = { kind: "idle", until: t + 2 };
@@ -1854,6 +1956,25 @@ function construire(container, { species = "capybara", look = null, salon = null
       }
     }
     if (pet && healDue && !pending) tickHeal(t);
+    // Le bonjour de l'ouverture : décidé une fois la mémoire reprise ; s'il est juste devant nous et qu'on ne le
+    // voit pas encore, il part de plus loin (il accourt) ; il démarre quand la pièce apparaît.
+    if (greetDue && pet && ready && !pending) {
+      greetDue = false;
+      const key = memory ?? shownSpecies, now = performance.now() / 1000;
+      const how = greetKind({ gap: now - (GREETED.get(key) ?? -Infinity), asleep: act.kind === "lie" && Boolean(act.sleep), sick: sick(), calm,
+        urgent: Boolean(urgency || mess || ending || editing), ...mood });
+      if (how && walkMap && !away && !act.trip && !inside && !act.bed) {
+        GREETED.set(key, now);
+        greeting = how;
+        const to = giveSpot();
+        const far = !montree && how === "run" && Math.hypot(to.x - pet.position.x, to.z - pet.position.z) < 1.5 && pickTarget(walkMap, to, Math.random, { min: 2, max: 3.5 });
+        if (far) { pet.position.x = far.x; pet.position.z = far.z; heading = headingTo(far.x, far.z, to.x, to.z); }
+      }
+    }
+    if (greeting && montree) {
+      if (enviesOk() || (greeting === "walk" && !urgency && !mess && !ending && !sick() && !stroking && !held && !inside && !away && !pile)) act = greet(greeting, t);
+      greeting = null;
+    }
     if (folies && montree && !aVenir && t > prevoirA) { if (prevoirA) prevois(t); else prevoirA = t + 2.5; } // la pièce d'abord
     if (folies && cEstLHeure(folies) && pet && libreDeRire(t)) lanceFolie(t);
     if (folie?.act && folie.act !== act) folie.fin(camera); // interrompu, ou fini à l'image d'avant
@@ -1910,6 +2031,12 @@ function construire(container, { species = "capybara", look = null, salon = null
         act.emoted = true;
         if (act.kind === "sniff") emotes.show("question", 1.6, t);
         else if (act.kind === "walk" && act.then) emotes.show("bang", 1.3, t);
+        else if (act.kind === "attention" && act.greet === "walk") emotes.show(mood.hunger < 35 ? "hungry" : "sad", 2.2, t); // ce qui ne va pas
+        else if (act.kind === "attention" && act.greet) { // bonjour ! un petit saut, sa voix
+          emotes.show("heart", 1.6, t);
+          playSfx(`hello_${voix()}`, { every: 3 });
+          bounceStart = t;
+        }
         else if (act.kind === "attention") emotes.show(ill ? "sick" : "heart", 1.6, t);
         else if (act.kind === "play") emotes.show("star", 1.4, t);
       }
@@ -1941,8 +2068,8 @@ function construire(container, { species = "capybara", look = null, salon = null
         const leg = Math.hypot(dx, dz);
         let dist = Math.hypot(act.to.x - pet.position.x, act.to.z - pet.position.z);
         want = headingTo(pet.position.x, pet.position.z, via.x, via.z);
-        if (Math.abs(shortestAngle(heading, want)) < 0.4) { // il se tourne d'abord, puis avance
-          const speed = walkSpeed(act, { sad, ill });
+        if (Math.abs(shortestAngle(heading, want)) < (act.zoom ? 1.2 : 0.4)) { // il se tourne d'abord, puis avance (en pleine course, il dérape)
+          const speed = act.greet === "run" ? 2.2 : walkSpeed(act, { sad, ill });
           elan = lerp(elan, 1, Math.min(1, dt * 5));
           const freine = act.route?.length || act.bed || act.bowl || act.then ? 1 : Math.min(1, .25 + dist * 2.5);
           const step = Math.min(leg, speed * dt * Math.max(.2, elan) * freine);
@@ -1957,7 +2084,7 @@ function construire(container, { species = "capybara", look = null, salon = null
           else act = { kind: "idle", until: t + 1, start: t };
         }
         if (act.kind !== "walk") { /* il a renoncé */ }
-        else if (dist < 0.04 && act.next) act = { ...act.next, ...(act.next.kind === "look" && { from: heading, start: t }) };
+        else if (dist < 0.04 && act.next) act = { ...act.next, ...(act.next.kind === "look" && { from: heading, start: t }), ...(act.next.greet && { until: t + 2.5 }) };
         else if (dist < 0.04 && act.trip && act.route.length) {
           act = { ...stroll(act.route), trip: act.trip, hurry: act.hurry };
         } else if (dist < 0.04 && act.trip === "out") {
@@ -1983,14 +2110,17 @@ function construire(container, { species = "capybara", look = null, salon = null
           act = { kind: "eat", face: c, bowl: act.bowl, start: t + 0.3, until: t + 4, emoted: true };
           mealSound(0);
         } else if (dist < 0.04) {
-          const { then, route, bouts } = act;
+          const { then, route, bouts, zoom: zooming } = act;
           if (then) { // au jouet : une partie de 2 à 4 manches (une seule s'il est venu parce qu'on l'a touché)
             act = { kind: "play", toy: then, until: t + 1.6, start: t, bouts: bouts ?? 2 + Math.floor(Math.random() * 3) };
             then.hopAt = t + 0.25;
             bounceStart = t + 0.12;
+          } else if (route?.length && zooming) { // course folle : il repart aussitôt dans l'autre sens
+            act = { ...stroll(route), zoom: true, emoted: true };
           } else if (route?.length) { // en balade : il renifle parfois avant l'étape suivante
             act = Math.random() < 0.45 ? { kind: "sniff", until: t + durationOf("sniff"), start: t, route } : stroll(route);
-          } else act = { kind: "idle", until: t + 1 + Math.random() * 1.5, start: t };
+          } else if (zooming) act = { kind: "sit", pant: true, until: t + 4, start: t, emoted: true }; // essoufflé, content
+          else act = { kind: "idle", until: t + 1 + Math.random() * 1.5, start: t };
         }
       } else if (jeu) {
         want = jeu.want;
@@ -2055,10 +2185,16 @@ function construire(container, { species = "capybara", look = null, salon = null
           toy.obj.position.y = toy.baseY = floorY;
           toy.spin = toy.obj.rotation.y;
           buildMap();
-          act = { kind: "attention", until: t + 2.5, emoted: true };
-          emotes.show("heart", 1.6, t);
-          playSfx(`hello_${voix()}`);
-          bounceStart = t + 0.1;
+          if (act.offer) { // apporté de lui-même : il attend qu'on le lance
+            act = { kind: "offer", toy, start: t, until: t + OFFER_WAIT, emoted: true };
+            emotes.show("bang", 1.4, t);
+            toy.hopAt = t + 0.3;
+          } else {
+            act = { kind: "attention", until: t + 2.5, emoted: true };
+            emotes.show("heart", 1.6, t);
+            playSfx(`hello_${voix()}`);
+            bounceStart = t + 0.1;
+          }
         }
       } else if (act.kind === "chase") { // il court après le jouet qu'il vient de pousser
         const o = act.toy.obj.position;
@@ -2078,6 +2214,50 @@ function construire(container, { species = "capybara", look = null, salon = null
           act = { kind: "play", toy: act.toy, until: t + 1.6, start: t, bouts: act.bouts };
           act.toy.hopAt = t + 0.25;
           bounceStart = t + 0.12;
+        }
+      } else if (act.kind === "hunt") { // il guette ce qui vole, bondit, le rate, lui court après (il ne l'attrape jamais)
+        const g = prey.ground();
+        const dist = Math.hypot(g.x - pet.position.x, g.z - pet.position.z);
+        want = headingTo(pet.position.x, pet.position.z, g.x, g.z);
+        if (!habitat.userData.proie.la || !enviesOk()) act = endHunt(t); // elle est partie (la nuit tombe, la plume se pose)
+        else if (act.phase === "stalk") { // tassé, tête basse, l'arrière qui remue
+          sitTarget = 0.5;
+          pitch = 0.2;
+          if ((t > act.ready && prey.mode === "taquine" && dist < 3.2) || t > act.start + 4) { act.phase = "pounce"; act.start = t; act.dodged = false; bounceStart = t; }
+        } else {
+          const pounce = act.phase === "pounce";
+          const via = headFor(g, t);
+          const dx = via.x - pet.position.x, dz = via.z - pet.position.z, leg = Math.hypot(dx, dz);
+          want = headingTo(pet.position.x, pet.position.z, via.x, via.z);
+          if (dist > 0.5 && leg > 0.001 && Math.abs(shortestAngle(heading, want)) < 0.6) {
+            const step = Math.min(via === g ? dist - 0.45 : leg, (pounce ? 2.6 : 2.2) * dt);
+            pet.position.x += (dx / leg) * step;
+            pet.position.z += (dz / leg) * step;
+            moving = step > 0;
+            gait += step * 11;
+          }
+          pitch = -0.2; // le nez en l'air, vers elle
+          if (pounce && !act.dodged && t - act.start > 0.22) { act.dodged = true; prey.dodge(here()); }
+          if (pounce && t - act.start > 0.45) { act.phase = "chase"; act.start = t; }
+          else if (!pounce && ((dist <= 0.5 && prey.mode === "taquine") || t - act.start > 2.5 || stuck(t))) {
+            if (--act.bouts > 0 && !stuck(t)) { act.phase = "stalk"; act.start = t; act.ready = t + 0.6 + Math.random() * 0.5; }
+            else act = endHunt(t);
+          }
+        }
+      } else if (act.kind === "explore") { // un moment à lui
+        if (act.how === "roll") lieTarget = 1;                   // sur le dos, il se roule (roulis plus bas)
+        else if (act.how === "birds") {                          // assis, il suit les oiseaux du regard
+          sitTarget = 1;
+          pitch = -0.35;
+          yaw = 0.5 * Math.sin((t - act.start) * 1);
+        } else pitch = 0.35 * Math.sin(Math.PI * clamp((t - act.start) / 2.2, 0, 1)); // il s'étire, tête basse
+      } else if (act.kind === "offer") { // assis devant le jouet qu'il nous a apporté : il le regarde, nous regarde
+        sitTarget = 1;
+        want = camHeading();
+        if (Math.floor((t - act.start) / 1.5) % 2) {
+          const o = act.toy.obj.position;
+          yaw = clamp(shortestAngle(heading, Math.atan2(o.x - pet.position.x, o.z - pet.position.z)), -0.6, 0.6);
+          pitch = 0.3;
         }
       } else if (act.kind === "watch") {
         want = headingTo(pet.position.x, pet.position.z, act.toy.obj.position.x, act.toy.obj.position.z);
@@ -2237,7 +2417,7 @@ function construire(container, { species = "capybara", look = null, salon = null
           if (step > 0.4 * dt && !moving) { moving = true; gait += step * 11; }
         }
       }
-      energy = Math.min(1, Math.max(0, energy + energyRate(act.kind, Boolean(act.sleep) && sleeping > 0.5) * dt));
+      energy = Math.min(1, Math.max(0, energy + energyRate(act.zoom ? "zoom" : act.kind, Boolean(act.sleep) && sleeping > 0.5) * dt));
       lying = lerp(lying, lieTarget, Math.min(1, dt * (lieTarget ? 2 : 4)));
       sitting = lerp(sitting, sitTarget, Math.min(1, dt * (sitTarget ? 2.5 : 4)));
       sleeping = lerp(sleeping, sleepTarget, Math.min(1, dt * (sleepTarget ? 0.8 : 4)));
@@ -2253,7 +2433,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       shownGrowth = lerp(shownGrowth, growth * (sad || ill ? 0.95 : 1), 0.05);
       const slow = sad || ill || lying > 0.5;
       const dog = shownSpecies === "chien", cat = shownSpecies === "chat";
-      breathPhase += dt * (slow ? 1.2 : dog ? 2.9 : cat ? 2.25 : 1.85);
+      breathPhase += dt * (slow ? 1.2 : dog ? 2.9 : cat ? 2.25 : 1.85) * (act.pant ? 2.5 : 1); // essoufflé après sa course
       const breath = calm ? 0 : Math.sin(breathPhase) * (slow ? 0.014 : 0.02);
       // Sauts : quand on le touche, en jouant, et de temps en temps s'il est heureux
       const hop = jump(calm || ill ? -1 : t - bounceStart); // malade : pas de petits sauts
@@ -2264,10 +2444,12 @@ function construire(container, { species = "capybara", look = null, salon = null
       const puff = act.kind === "hiss" ? 1 + 0.14 * Math.min(1, (t - act.start) * 6) : 1 + (jeu?.gonfle ?? 0);
       // dans sa maison, il se fait petit s'il ne tient pas (houseTuck) ; il reprend sa taille en sortant
       tuck = lerp(tuck, inside && isHouse(inside) && act.kind !== "walk" ? houseTuck(inside) : 1, Math.min(1, dt * 2));
-      pet.scale.set(sxz * puff * tuck, sy * (1 + (puff - 1) * 0.5) * tuck, sxz * puff * tuck);
+      // il s'étire : plus long, plus bas
+      const etire = act.kind === "explore" && act.how === "stretch" ? Math.sin(Math.PI * clamp((t - act.start) / 2.2, 0, 1)) : 0;
+      pet.scale.set(sxz * puff * tuck, sy * (1 + (puff - 1) * 0.5) * tuck * (1 - 0.07 * etire), sxz * puff * tuck * (1 + 0.1 * etire));
       pet.rotation.y = heading;
       // Squelette : pattes, tête, queue (la queue bat s'il est heureux ou qu'on le caresse)
-      const excited = act.kind === "watch" || act.kind === "fetch" || act.kind === "chase" || act.kind === "play";
+      const excited = ["watch", "fetch", "chase", "play", "hunt", "offer"].includes(act.kind) || Boolean(act.zoom);
       const eager = (happy || petting || excited) && !ill;
       const wag = calm || jeu ? 0 : cat ? Math.sin(t * 2.3 + Math.sin(t * 1.6)) * (eager ? .44 : .22)
         : eager ? Math.sin(t * 9) * (.44 + .13 * Math.sin(t * 3)) : Math.sin(t * 1.6) * .15;
@@ -2284,8 +2466,10 @@ function construire(container, { species = "capybara", look = null, salon = null
       const shiver = ill && !calm ? signes?.shiver ?? 0 : 0;
       const roll = act.kind === "heal" && !calm && t - act.start < 1.1 ? Math.sin(t * 40) * 0.2 * Math.min(1, (1.1 - (t - act.start)) * 3)
         : act.kind === "playdead" ? (t - act.start > 0.35 ? ROLL : 0) : act.kind === "hiss" ? Math.sin(t * 45) * 0.05 :
+        act.kind === "explore" && act.how === "roll" ? ROLL * 0.85 * Math.sin((t - act.start) * 2.2) * Math.min(1, (t - act.start) * 2, (act.until - t) * 2) :
+        act.kind === "hunt" && act.phase === "stalk" ? Math.sin(t * 14) * 0.06 :
         act.kind === "shake" ? Math.sin(t * 40) * 0.2 * Math.min(1, (act.until - t) * 2) : act.kind === "shiver" && !calm ? Math.sin(t * 55) * 0.025 : lying > 0.5 || calm || rig?.foulees ? 0 : walking * Math.sin(gait) * (cat ? .018 : .04);
-      pet.rotation.z = lerp(pet.rotation.z, roll + Math.sin(t * 55) * 0.03 * shiver, petting || moving || shiver > 0 || ["hiss", "shake", "shiver", "heal"].includes(act.kind) ? 1 : act.kind === "playdead" ? 0.25 : 0.08);
+      pet.rotation.z = lerp(pet.rotation.z, roll + Math.sin(t * 55) * 0.03 * shiver, petting || moving || shiver > 0 || ["hiss", "shake", "shiver", "heal", "hunt"].includes(act.kind) ? 1 : act.kind === "playdead" || act.kind === "explore" ? 0.25 : 0.08);
       // Accroché au rideau : debout contre lui, le nez en l'air ; il se redresse pendant le saut
       const upright = -1.2;
       const tilt = act.kind === "cling" ? upright : act.kind === "drop" ? upright * (1 - dropK) : 0;
@@ -2394,7 +2578,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       const x = lerp(pet.position.x, 0, center), z = lerp(pet.position.z, PET_Z, center);
       const chase = act.kind === "fetch" && act.phase === "chase" && act.toy.obj.position;
       const strolling = away || act.trip;
-      const distant = strolling || act.kind === "fetch";
+      const distant = strolling || act.kind === "fetch" || Boolean(act.zoom);
       const goal = rain ? (x + shelter.x) / 2
         : chase ? (x + chase.x) / 2
         : cling ? (perch.x + cushion.obj.position.x) * .3
@@ -2477,7 +2661,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   };
   renderer.setAnimationLoop(loop);
   if (folies) ouvre(folies);
-  if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, sun, animal: () => pet, eclaire: () => { nextLightCheck = 0; }, folie: folieMaintenant }; // mesures, essais
+  if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, sun, animal: () => pet, eclaire: () => { nextLightCheck = 0; }, folie: folieMaintenant, envie: envieMaintenant, voir: () => ({ act: act.kind, envie: envieOf(act) }) }; // mesures, essais
 
   // ---------- Mémoire : reprendre là où il en était (voir MEMORY) ----------
   // Temps enregistrés en durées restantes (l'horloge du cadre suivant repart de 0) ;
@@ -2493,7 +2677,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     else if (a.kind === "play") s = { kind: "play", left, toy: a.toy?.name, bouts: a.bouts };
     return {
       inside: inside?.id ?? null, species: shownSpecies, savedAt: performance.now() / 1000, x: pet.position.x, z: pet.position.z,
-      heading, lying, sitting, sleeping, followX, followZ, energy, act: s,
+      heading, lying, sitting, sleeping, followX, followZ, energy, pep: Math.max(0, pepUntil - t), act: s,
       toys: toys.filter(o => !o.flying && !o.carried).map(o => ({ name: o.name, x: o.obj.position.x, z: o.obj.position.z, spin: o.spin })),
     };
   }
@@ -2504,6 +2688,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     const gap = performance.now() / 1000 - m.savedAt;
     const fresh = gap < MEMORY_FRESH;
     energy = fresh ? m.energy : lerp(m.energy, 0.75, Math.min(1, gap / 1800)); // longtemps après : il s'est reposé
+    pepUntil = t + Math.max(0, (m.pep ?? 0) - gap); // l'entrain qu'il lui restait
     for (const s of m.toys) { // les jouets restent où il les a poussés
       const toy = toys.find(o => o.name === s.name);
       if (!toy) continue;
@@ -2562,6 +2747,9 @@ function construire(container, { species = "capybara", look = null, salon = null
       const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3();
       return {
         act: act.kind, toy: act.toy?.name ?? null, phase: act.phase ?? null, after: act.after ?? null,
+        // son envie du moment (js/envies.js), sa façon de flâner, et où vole sa proie
+        envie: envieOf(act), how: act.how ?? null, proie: prey?.pos ? { ...prey.pos, mode: prey.mode, la: habitat.userData.proie.la } : null,
+        solides: solids.map(s => ({ ...s, d: undefined })),
         bazarTime: bazar?.time ?? null,
         bazarEnd: ending ? bazar?.ended ?? 0 : null,
         // où il est, son cap, où regarde sa tête, et s'il est dans sa maison
@@ -2584,6 +2772,10 @@ function construire(container, { species = "capybara", look = null, salon = null
     },
     /** Pour les aperçus : ce coup de folie tout de suite (false : impossible ici, ou pas le moment). */
     folie: folieMaintenant,
+    /** Pour les aperçus : cette envie tout de suite ("hunt", "zoom", "explore", "greet", "offer"). */
+    envie: envieMaintenant,
+    /** Pour les tests : la proie du lieu s'en va (comme quand la nuit tombe). */
+    cacheProie() { if (habitat?.userData.proie) habitat.userData.proie.cachee = true; },
     /** Attendre que ses invités soient téléchargés (aperçus). */
     prepareFolie: nom => spectacle().charge(nom, presente),
     /** Pour les aperçus : il va dormir tout de suite (dans sa maison ou son panier s'il en a un). */
