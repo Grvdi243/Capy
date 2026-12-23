@@ -14,6 +14,7 @@ import { disposeScene } from "./models3d.js";
 import { libererScene } from "./animals.js";
 
 export const SPLASH = .95; // du résultat au plouf : l'écran et les sons s'y calent
+const PEAU = /Corps|Assis|Debout|Pelage|Paupiere|[Mm]eche|[Cc]ouche|[Pp]oil/, ECLAIRCI = { "alpaga-noir": 24 }; // la boue assombrit la fourrure : sur du noir, il faut au contraire l'éclaircir pour la voir
 const ECART = 1.5, PROF = .15, RAYON = .05, ANNEAUX = 110, COTES = 9;
 const { sin, cos, abs, PI, min, max, random } = Math, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const mix = (a, b, k) => a + (b - a) * k, borne = x => min(1, max(0, x)), doux = k => { k = borne(k); return k * k * (3 - 2 * k); }, h = (a = 1) => (random() - .5) * 2 * a;
@@ -54,7 +55,8 @@ export function fabriqueCorde() {
         const r = i % ANNEAUX ? RAYON : 0; // les deux bouts sont fermés
         for (let k = 0; k <= COTES; k++) {
           const w = 2 * PI * k / COTES, j = (i * (COTES + 1) + k) * 3, x = a.x * cos(w) + b.x * sin(w), y = a.y * cos(w) + b.y * sin(w), z = a.z * cos(w) + b.z * sin(w);
-          nor[j] = x; nor[j + 1] = y; nor[j + 2] = z; pos[j] = p.x + x * r; pos[j + 1] = p.y + y * r; pos[j + 2] = p.z + z * r;
+          if (r) { nor[j] = x; nor[j + 1] = y; nor[j + 2] = z; } else { const sens = i ? 1 : -1; nor[j] = sens * t.x; nor[j + 1] = sens * t.y + .6; nor[j + 2] = sens * t.z + .6; } // la coupe prend la lumière
+          pos[j] = p.x + x * r; pos[j + 1] = p.y + y * r; pos[j + 2] = p.z + z * r;
         }
         if (i < ANNEAUX - 1) { p.copy(q); courbe.getPoint((i + 2) / ANNEAUX, q); } else p.copy(q);
       }
@@ -152,7 +154,7 @@ async function monte(boite, qui, vivant) {
     } else if (!depart) { rx *= .45; p.walk = .12; }
     j.pivot.position.set(x, y, PROF); j.pivot.rotation.set(0, ry, rz); j.corps.rotation.x = rx;
     j.rig.pose(p);
-    if (j.boue !== j.vu) { j.vu = j.boue; for (const [m, [c, e]] of j.mats) { m.color.copy(c); if (j.boue) m.color.multiply(MARRON).multiplyScalar(1.15); if (e) m.emissive.copy(e).multiplyScalar(j.boue ? .2 : 1); } }
+    if (j.boue !== j.vu) { j.vu = j.boue; for (const [m, [c, e]] of j.mats) { m.color.copy(c); if (j.boue) m.color.multiply(MARRON).multiplyScalar((PEAU.test(m.name) && ECLAIRCI[j.look]) || 1.15); if (e) m.emissive.copy(e).multiplyScalar(j.boue ? .2 : 1); } }
     j.emotes.tick(performance.now() / 1000, x - .4, j.haut + max(0, y) + .05, .4);
   }
 
