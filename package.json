@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "triche": "vite --config tools/triche/vite.config.mjs --open",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.mjs",
@@ -22,6 +23,7 @@
     "three": "^0.170.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^26.6.12",

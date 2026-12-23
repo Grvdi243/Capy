@@ -1430,6 +1430,10 @@ function construire(container, { species = "capybara", look = null, salon = null
     !act.trip && !act.stranger && !act.bed && !act.then && !act.bowl && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) &&
     t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && groundY < floorY + .3 && petInFrame(petModel, camera) &&
     mood.hunger >= 35 && mood.love >= 35 && !toys.some(o => o.flying || o.carried);
+  function folieMaintenant(nom) { // aperçus et fenêtre de triche
+    if (act.kind === "lie" && !act.bed && !inside) act = { kind: "idle", until: clock.elapsedTime + 1 }; // réveillé pour l'occasion
+    return Boolean(pet) && libreDeRire(clock.getElapsedTime()) && lanceFolie(clock.elapsedTime, nom);
+  }
   function lanceFolie(t, voulue = null) {
     const sauf = [], last = folies && dernier(folies);
     for (let nom; (nom = voulue ?? tireFolie({ ou: folies, last, calm, sauf }));) {
@@ -2458,7 +2462,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   };
   renderer.setAnimationLoop(loop);
   if (folies) ouvre(folies);
-  if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, sun, animal: () => pet, folie: nom => libreDeRire(clock.getElapsedTime()) && lanceFolie(clock.elapsedTime, nom) }; // mesures, essais
+  if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, sun, animal: () => pet, eclaire: () => { nextLightCheck = 0; }, folie: folieMaintenant }; // mesures, essais
 
   // ---------- Mémoire : reprendre là où il en était (voir MEMORY) ----------
   // Temps enregistrés en durées restantes (l'horloge du cadre suivant repart de 0) ;
@@ -2564,10 +2568,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       return Boolean(walk);
     },
     /** Pour les aperçus : ce coup de folie tout de suite (false : impossible ici, ou pas le moment). */
-    folie(nom) {
-      if (act.kind === "lie" && !act.bed && !inside) act = { kind: "idle", until: clock.elapsedTime + 1 }; // réveillé pour l'occasion
-      return Boolean(pet) && libreDeRire(clock.getElapsedTime()) && lanceFolie(clock.elapsedTime, nom);
-    },
+    folie: folieMaintenant,
     /** Pour les aperçus : il va dormir tout de suite (dans sa maison ou son panier s'il en a un). */
     nap() {
       const place = pet && sleepPlace();
