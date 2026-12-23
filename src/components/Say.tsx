@@ -6,14 +6,16 @@
 // Spec : docs/superpowers/specs/2026-12-20-prononciation-design.md
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { LoaderCircle, Mic, Square, Volume2 } from 'lucide-react'
+import { LoaderCircle, Mic, Square } from 'lucide-react'
 import { useApp } from '../app/context'
 import { scoreSpeech } from '../../js/speech.js'
 import { phraseUrls, sayPhrase, stopVoice, warm } from '../../js/voice.js'
 import { duckMusic } from '../../js/music.js'
 import { playSfx } from '../../js/sfx.js'
 import { acceptSpeech, askMic, blockSpeech, pauseSpeech, speechAccepted, SpeechQuota, startRecording, transcribe, type Recording } from '../lib/speech'
-import { Button, IconButton, cx } from './ui'
+import { fr } from '../lib/typo'
+import { Button, Spacer, cx } from './ui'
+import { Carte, Ecouter, Phrase, Recto, Suite, Verso } from './Carte'
 import { Sheet, sheetStyles } from './Sheet'
 import type { TileItem } from './Tiles'
 import s from './Say.module.css'
@@ -144,17 +146,20 @@ export function Say({ item, learning, onScore, onNext }: {
   useEffect(() => { warm(phraseUrls(learning, item.t)) }, [learning, item.t])
   return (
     <>
-      <motion.div className={s.card} initial={{ scale: .9, rotate: 2 }} animate={{ scale: 1, rotate: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
-        <span className={s.badge}><Mic size={14} strokeWidth={2.75} aria-hidden /> {t.sayBadge}</span>
-        <div className={s.row}>
-          <p className={s.target}>{item.t}</p>
-          <IconButton label={t.listen} onClick={() => sayPhrase(learning, item.t)}><Volume2 size={20} strokeWidth={2.5} /></IconButton>
-        </div>
-        <p className={s.meaning}>{item.tr}</p>
-        <SayPanel item={item} learning={learning} askFirst onLater={onNext}
-          onScore={n => { setScored(true); onScore(n) }} />
-      </motion.div>
-      <Button className={s.next} variant={scored ? 'primary' : 'secondary'} onClick={onNext}>{t.next}</Button>
+      <Spacer />
+      <Carte icone={Mic} titre={t.sayBadge}>
+        <Recto ton="appris">
+          <Phrase>{item.t}</Phrase>
+          <Ecouter label={t.listen} onPlay={() => sayPhrase(learning, item.t)} />
+        </Recto>
+        <Verso>
+          <p className={s.meaning}>{fr(item.tr)}</p>
+          <SayPanel item={item} learning={learning} askFirst onLater={onNext}
+            onScore={n => { setScored(true); onScore(n) }} />
+        </Verso>
+      </Carte>
+      <Spacer />
+      <Suite rang={3} className={s.next}><Button className={s.wide} variant={scored ? 'primary' : 'secondary'} onClick={onNext}>{t.next}</Button></Suite>
     </>
   )
 }

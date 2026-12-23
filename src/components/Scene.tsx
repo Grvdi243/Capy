@@ -10,6 +10,8 @@ import { motion } from 'motion/react'
 import { Eye, EyeOff, MessagesSquare, Pause, Play } from 'lucide-react'
 import { VOICES, fnv1a, phraseUrl, playSequence, stopVoice, voiceProgress, warm } from '../../js/voice.js'
 import { Button, cx } from './ui'
+import { Carte, Recto } from './Carte'
+import { fr } from '../lib/typo'
 import s from './Scene.module.css'
 
 export interface SceneLine { who: string; t: string; tr: string }
@@ -37,8 +39,6 @@ function bars(text: string) {
     return .18 + .82 * envelope * ((h % 1000) / 1000 * .7 + .3)
   })
 }
-// Typographie française : « ? » ou « ! » jamais seul en début de ligne
-const fr = (text: string) => text.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 const clock = (sec: number) => `0:${String(Math.max(1, Math.round(sec))).padStart(2, '0')}`
 
 export function Scene({ scene, course, muted, look = 'voice', labels, onNext, textOpen = false, cast = {} }: Props) {
@@ -93,9 +93,8 @@ export function Scene({ scene, course, muted, look = 'voice', labels, onNext, te
   }
 
   return (
-    <motion.div className={s.card} initial={{ scale: .94, rotate: 1 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
-      <span className={s.badge}><MessagesSquare size={14} strokeWidth={2.75} aria-hidden /> {labels.badge}</span>
-      <p className={s.where}>{fr(scene.where)}</p>
+    <Carte icone={MessagesSquare} titre={labels.badge} haute className={s.card}>
+      <Recto ton="connu" className={s.where}><p>{fr(scene.where)}</p></Recto>
       <ol className={s.lines}>
         {scene.lines.map((l, i) => {
           const named = scene.lines.findIndex(x => x.who === l.who) === i
@@ -141,6 +140,6 @@ export function Scene({ scene, course, muted, look = 'voice', labels, onNext, te
         })}
       </ol>
       {onNext && <Button className={s.next} onClick={onNext}>{labels.next}</Button>}
-    </motion.div>
+    </Carte>
   )
 }

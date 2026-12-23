@@ -7,28 +7,37 @@
 .line {
   min-height: 112px; padding: 8px 2px 10px;
   display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px;
-  background: repeating-linear-gradient(180deg, transparent 0 51px, #1c2a2238 51px 53px);
-  transition: background-color .2s;
+  background: repeating-linear-gradient(180deg, transparent 0 51px, var(--paper-rule) 51px 53px);
 }
-.line.good .tile { background: var(--forest); color: var(--on-accent); }
-.line.bad .tile, .line.retry .tile { background: var(--tomato); color: var(--on-accent); }
-.line.bad, .line.retry { animation: shake .4s; }
-@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+/* Dans la carte : une page de cahier, avec sa marge rouge */
+.cahier {
+  width: 100%; min-height: 126px; padding: 9px 12px 9px 36px; row-gap: 10px; border-radius: 0 0 22px 22px;
+  background:
+    linear-gradient(var(--tomato), var(--tomato)) 24px 0 / 2px 100% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 56px, var(--paper-rule) 56px 58px);
+}
 
 .pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.check { display: grid; }
+.slot { position: relative; display: inline-grid; }
+.slot > * { grid-area: 1 / 1; }
+.trace, .face { min-height: 48px; padding: 8px 14px; display: grid; place-items: center; font-size: 1.12rem; font-weight: 700; border: var(--border); border-radius: var(--radius-s); }
+.trace { color: transparent; border-style: dashed; border-color: var(--paper-rule); }
 
-.tile {
-  min-height: 44px; padding: 8px 14px;
-  border: var(--border); border-radius: var(--radius-s); background: var(--card); box-shadow: var(--shadow);
-  font-size: 1.08rem; font-weight: 700;
-  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
-}
-.tile:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
-.placed { background: var(--sun-soft); }
-/* L'étiquette utilisée laisse sa trace en pointillés (on voit d'où elle vient) */
-.used { color: transparent; background: transparent; border-style: dashed; box-shadow: none; }
+.tile { display: block; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink); }
+.face { background: var(--card); box-shadow: var(--shadow); transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), background-color .2s, color .2s; }
+.tile:active:not(:disabled) .face { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+.placed .face { background: var(--sun-soft); }
+
+/* Juste : une vague passe d'un mot à l'autre. Raté : les mots tremblent */
+.good .face { background: var(--forest); color: var(--on-accent); animation: vague .45s var(--ease-out) backwards; }
+.bad .face, .retry .face { background: var(--tomato-soft); color: var(--tomato-deep); border-color: var(--tomato-deep); animation: tremble .4s; }
+@keyframes vague { 45% { transform: translateY(-11px) rotate(-3deg); } }
+@keyframes tremble { 20%, 60% { transform: translateX(-4px) rotate(-2deg); } 40%, 80% { transform: translateX(4px) rotate(2deg); } }
 
 .solution {
   text-align: center; font-family: var(--font-display); font-size: 1.15rem; color: var(--forest);
   padding: 8px 12px; border-radius: var(--radius-s); background: var(--mint);
 }
+@media (max-height: 720px) { .cahier { min-height: 120px; } .fill { gap: 12px; } }
+@media (orientation: landscape) and (max-height: 500px) { .cahier { flex: 1; border-radius: 0 22px 22px 0; } .fill { gap: 10px; } }
