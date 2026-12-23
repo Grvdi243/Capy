@@ -10,9 +10,11 @@ import { initSfx } from '../js/sfx.js'
 import { applyTheme, getTheme } from './lib/theme'
 import { initModeles } from './lib/modeles'
 import { initVersion } from './lib/version'
+import { initCarnet } from './lib/carnet'
 
 applyTheme(getTheme()) // avant le premier rendu : pas d'éclair de l'ancien thème
 
+initCarnet() // avant tout : l'ouverture précédente s'est-elle arrêtée d'un coup ?
 initVersion() // une ancienne version ressortie de la mémoire de l'iPhone se remplace d'elle-même
 initModeles() // en ligne : modèles des compagnons lus dans l'espace privé
 initMusic() // musique d'ambiance : démarre au premier toucher

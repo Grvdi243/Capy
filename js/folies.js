@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { distanceTo } from "./collisions.js";
 import { headingTo, shortestAngle } from "./behavior.js";
 import { hein, temoin } from "./acteur.js";
+import { noter } from "./carnet.js";
 import { eclaire, invite, marche } from "./invites.js";
 import { creerVisiteurs } from "./visiteurs.js";
 
@@ -287,6 +288,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       eclaire(carotte, o.nuit);
       act = { kind: "folie", nom, start: t, until: t + (nom === "carotte" ? reglages.sortie + 3 : reglages.duree ?? DUREE[nom]), emoted: true, fait: {}, sol: o.floorY, ...reglages };
       venus = nom;
+      noter({ folie: nom });
       emotes.clear();
       prevenir(nom, "debut");
       return act;
@@ -340,6 +342,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       visiteurs.fin(act);
       const { nom } = act;
       act = null;
+      noter({ folie: `après ${nom}` });
       camera.updateProjectionMatrix();
       prevenir(nom, "fin");
     },

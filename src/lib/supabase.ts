@@ -146,6 +146,7 @@ export const api = {
   markSeen: () => rpc('mark_seen'),
   // Urgences (migrations/013_urgences.sql)
   resolveEvent: (id: string) => rpc('resolve_event', { p_id: id }),
+  noteStop: (info: Record<string, unknown>) => rpc<null>('note_stop', { p_info: info }), // carnet de bord (039)
   setTz: (tz: string) => rpc<null>('set_tz', { p_tz: tz }),
   // Notifications (migrations/012_push.sql) : l'abonnement Web Push de cet appareil
   savePush: (endpoint: string, p256dh: string, auth: string, lang: string, tz: string) =>
