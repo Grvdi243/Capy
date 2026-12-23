@@ -6,7 +6,7 @@
 //  - ShieldChip : le bouclier (actif si une leçon a été réussie dans les 24 h).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { Bug, CloudRain, Footprints, Gift, Shield, ShieldCheck, ShieldOff, Siren, Sparkles } from 'lucide-react'
+import { Bug, CloudRain, Footprints, Gift, ShieldCheck, Siren, Sparkles } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api, MESS_COINS } from '../lib/supabase'
 import { animalOf } from '../lib/game'
@@ -15,7 +15,8 @@ import { COURSES } from '../../js/lessons.js'
 import { makeTiles } from '../../js/course.js'
 import { createDeck, duelPool } from '../../js/duel.js'
 import { playSfx } from '../../js/sfx.js'
-import { Button, IconButton, cx } from './ui'
+import { Button, cx } from './ui'
+import { Bouclier } from './Dessins'
 import { Sheet, sheetStyles as sh } from './Sheet'
 import { Tiles, type TileItem } from './Tiles'
 import s from './Social.module.css'
@@ -168,8 +169,8 @@ export function ShieldChip() {
   if (!social) return null
   const on = social.shield
   return (
-    <IconButton className={cx(s.shield, on && s.shieldOn)} label={on ? t.shieldOn : t.shieldOff} onClick={() => toast(on ? t.shieldOn : t.shieldOff)}>
-      {on ? <Shield size={20} strokeWidth={2.75} /> : <ShieldOff size={20} strokeWidth={2.5} />}
-    </IconButton>
+    <button className={s.shield} aria-label={on ? t.shieldOn : t.shieldOff} title={on ? t.shieldOn : t.shieldOff} onClick={() => { playSfx('tap'); toast(on ? t.shieldOn : t.shieldOff) }}>
+      <Bouclier on={on} />
+    </button>
   )
 }

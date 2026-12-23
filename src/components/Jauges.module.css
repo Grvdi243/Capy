@@ -1,0 +1,15 @@
+/* Posées à même la scène, sans fond (demande de Glady, 23/12/2026) : texte clair cerné d'encre, lisible de jour comme de nuit */
+.jauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 0 4px 2px; }
+.jauge { display: grid; gap: 5px; min-width: 0; }
+.nom {
+  font-size: .9rem; font-weight: 800; line-height: 1.15; color: #fffdf8;
+  -webkit-text-stroke: 3px #1c2a22b8; paint-order: stroke fill;
+}
+.barre { display: block; height: 8px; border-radius: 99px; background: #1c2a2299; box-shadow: 0 0 0 1.5px #1c2a2299; overflow: hidden; }
+.plein { display: block; height: 100%; border-radius: 99px; background: var(--teinte); }
+/* Les couleurs de l'app, un peu éclaircies pour la nuit */
+.ventre { --teinte: color-mix(in srgb, var(--sun) 90%, #fff); }
+.amour { --teinte: color-mix(in srgb, var(--rose) 80%, #fff); }
+.sante { --teinte: color-mix(in srgb, var(--health-light) 90%, #fff); }
+/* Bas : seul le nom change de couleur */
+.bas .nom { color: #ffc2b3; }

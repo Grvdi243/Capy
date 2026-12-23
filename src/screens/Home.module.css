@@ -19,48 +19,27 @@
 .bubble::after { left: 18px; bottom: -10px; border-top: 10px solid var(--card); border-right-width: 10px; }
 .small { font-size: .92rem; padding: 7px 12px; max-width: 64%; }
 
+/* Le crayon, au bout de la bulle */
+.bubble:has(.rename) { display: flex; align-items: center; gap: 8px; }
+.rename {
+  pointer-events: auto; position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; padding: 0;
+  border: var(--border); border-radius: 50%; background: var(--sun); color: var(--on-sun); transition: transform .18s var(--spring);
+}
+.rename::after { content: ''; position: absolute; inset: -8px; } /* 46 px à toucher */
+.rename:active { transform: scale(.9) rotate(-12deg); }
+.hint svg { flex: none; }
+.btnDessin { width: 30px; height: 30px; margin-block: -4px; flex: none; }
 /* Bouton agrandir / réduire, en haut à droite du cadre (cliquable malgré la scène) */
 .zoom { pointer-events: auto; }
 .topButtons { display: flex; gap: 10px; flex-shrink: 0; }
 
-/* ---------- Mode « s'occuper » (cadre agrandi) : colonne de boutons à droite ---------- */
-.actions {
-  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-  display: grid; gap: 14px;
-}
-/* Le cadre rend ce qui est posé sur la scène « transparent » au doigt (caresses) : les boutons, non */
-.action {
-  pointer-events: auto;
-  position: relative; display: grid; justify-items: center; gap: 4px; padding: 0;
-  background: none; border: 0; color: var(--ink);
-}
-.actionIcon {
-  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--card); border: var(--border); box-shadow: var(--shadow);
-  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
-}
-.feedAction .actionIcon { background: var(--sun); color: var(--on-sun); }
-.cureAction .actionIcon { background: var(--tomato); color: var(--on-accent); }
-.action:active .actionIcon { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
-.actionLabel {
-  padding: 1px 8px; border-radius: 99px; background: var(--card); border: var(--border);
-  font-size: .75rem; font-weight: 800; line-height: 1.4;
-}
-.badge {
-  position: absolute; top: -4px; right: -6px; min-width: 24px; height: 24px; padding: 0 6px;
-  border-radius: 99px; display: grid; place-items: center;
-  background: var(--forest); color: var(--on-accent); border: var(--border);
-  font-size: .8rem; font-weight: 800;
-}
-.badgeEmpty { background: var(--tomato); }
-
 /* ---------- Aménager : barre d'outils en bas du cadre ---------- */
 /* Couleurs du salon : une pastille par ambiance, rideaux à gauche, murs à droite */
 .swatches { display: flex; justify-content: center; gap: 8px; }
-.swatch { pointer-events: auto; width: 48px; height: 48px; padding: 4px; border: 2px solid var(--ink); border-radius: 50%; background: var(--card); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
-.swatch > span { display: block; width: 100%; height: 100%; border-radius: 50%; }
-.swatch[aria-checked='true'] { background: var(--forest); outline: 3px solid var(--forest); outline-offset: 1px; }
-.swatch:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+.swatch { pointer-events: auto; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 13px; background: none; transition: transform .22s var(--spring); }
+.swatch svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px #1c2a2266); }
+.swatch[aria-checked='true'] { transform: translateY(-5px) rotate(-4deg); box-shadow: 0 0 0 4px var(--sun); }
+.swatch:active { transform: scale(.94); }
 .editBar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .editBar3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .editBar3 .editBtn { gap: 6px; font-size: .94rem; }
@@ -77,6 +56,8 @@
 /* Mon animal en grand : le cadre remplit l'écran */
 .bigScreen { gap: 0; }
 .bigStage { flex: 1 1 0; min-height: 0; }
+/* À gauche des boutons (Outils.tsx), jamais dessous */
+.bigStage .bottom > :is(.hint, .petActions) { justify-self: start; justify-content: flex-start; max-width: calc(100% - 90px); }
 
 /* Rappeler et arrêter la farce sur une seule ligne, même sur un petit écran. */
 .petActions { display: flex; justify-content: center; gap: 10px; }
@@ -95,7 +76,7 @@
 /* Urgence (migration 013) : bulle tomate, et l'indice avec le temps qui reste */
 .urgentBubble { background: var(--tomato-soft); }
 .urgentBubble::after { border-top-color: var(--tomato-soft); }
-.hint.urgentHint { background: var(--tomato); }
+.hint.urgentHint { background: var(--tomato-deep); color: var(--on-accent); }
 /* Malade (migration 024) : l'indice sous la bulle (le bas du cadre est pour le flacon du soin) */
 .cureHint {
   position: absolute; top: calc(100% + 18px); left: 0; width: max-content; max-width: min(320px, 82vw);
@@ -104,28 +85,10 @@
 
 .hint {
   justify-self: center; display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px; border-radius: 99px; background: #1c2a22cc; color: var(--on-accent);
-  font-size: .8rem; font-weight: 700;
+  padding: 5px 13px; border: var(--border); border-radius: 99px; background: var(--sun-soft); color: var(--ink);
+  font-size: .88rem; font-weight: 700; box-shadow: var(--shadow);
 }
 
-/* ---------- Jauges : une fine barre en bas du cadre (icône + barre, le nom pour VoiceOver) ---------- */
-.gauges {
-  display: grid; gap: 8px; padding: 7px 12px;
-  background: var(--card); border: var(--border); border-radius: 99px; box-shadow: var(--shadow);
-}
-.gauges.compact { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.gauge { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 7px; }
-.gaugeLabel { display: inline-flex; align-items: center; }
-.track { height: 10px; border-radius: 99px; border: 2px solid var(--ink); background: var(--paper-deep); overflow: hidden; }
-.fill { height: 100%; border-right: 2px solid var(--ink); }
-.belly { background: repeating-linear-gradient(-45deg, var(--sun) 0 7px, #f6c560 7px 14px); }
-.love { background: repeating-linear-gradient(-45deg, var(--rose) 0 7px, #ea82a3 7px 14px); }
-.health { background: repeating-linear-gradient(-45deg, var(--health) 0 7px, var(--health-light) 7px 14px); }
-.healthIcon { color: var(--health-deep); }
-.bellyIcon { color: #c98a10; }
-.loveIcon { color: var(--rose); }
-.low { animation: lowPulse 1s ease-in-out infinite; }
-@keyframes lowPulse { 50% { opacity: .7; } } /* reste lisible au plus pâle */
 @keyframes blink { 50% { opacity: .4; } }
 
 /* ---------- La leçon : le dessus du paquet ---------- */
@@ -204,7 +167,16 @@ button.tile:active :is(.bomb, .lens) { transform: scale(.92) rotate(-6deg); }
 .onlineDot { background: #7ef0a6; }
 .alert { background: var(--tomato); animation: blink 1s ease-in-out infinite; }
 
-/* ---------- Caméra : pastille « en direct » ---------- */
+/* ---------- Caméra : le viseur et la pastille « en direct » ---------- */
+.viseur {
+  position: absolute; inset: 58px 14px 58px; opacity: .85; --c: var(--card);
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / 26px 3px, linear-gradient(var(--c) 0 0) 0 0 / 3px 26px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 26px 3px, linear-gradient(var(--c) 0 0) 100% 0 / 3px 26px,
+    linear-gradient(var(--c) 0 0) 0 100% / 26px 3px, linear-gradient(var(--c) 0 0) 0 100% / 3px 26px; /* le coin en bas à droite est sous les boutons */
+  background-repeat: no-repeat; animation: viser 5s ease-in-out infinite;
+}
+@keyframes viser { 50% { transform: scale(.975); } }
 .rec {
   flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px;
   background: var(--ink); color: var(--paper); font-size: .8rem; font-weight: 800;
@@ -255,10 +227,5 @@ button.tile:active :is(.bomb, .lens) { transform: scale(.92) rotate(-6deg); }
   .bomb { width: 46px; bottom: 5px; }
   .lens { width: 44px; height: 44px; bottom: 6px; }
   .tiles > :not(.wideTile) .tileSub { display: none; }
-  /* Mon animal agrandi : colonne de boutons resserrée */
-  .actions { gap: 6px; }
-  .actions.withCure { grid-template-columns: auto auto; gap: 10px 14px; } /* 4 boutons : 2 par ligne */
-  .actionIcon { width: 46px; height: 46px; }
-  .actionIcon svg { width: 22px; height: 22px; }
   .bubble { font-size: .88rem; }
 }

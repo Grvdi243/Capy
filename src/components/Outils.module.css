@@ -1,0 +1,41 @@
+.outils { position: absolute; right: 12px; bottom: 74px; display: grid; gap: 11px; }
+.place { display: grid; }
+/* Le cadre rend ce qui est posé sur la scène « transparent » au doigt (caresses) : les boutons, non */
+.outil {
+  pointer-events: auto; position: relative; display: grid; justify-items: center; width: 78px; padding: 0 0 5px;
+  border: var(--border); border-radius: 18px; background: var(--fond); color: var(--encre); box-shadow: var(--shadow);
+  transition: transform .18s var(--spring);
+}
+.soleil { --fond: var(--sun); --encre: var(--on-sun); }
+.bleu { --fond: var(--contrast); --encre: var(--on-accent); }
+.foret { --fond: var(--forest); --encre: var(--on-accent); }
+.tomate { --fond: var(--tomato-deep); --encre: var(--on-accent); }
+.menthe { --fond: var(--mint); --encre: var(--ink); }
+.rose { --fond: var(--rose); --encre: var(--ink); }
+/* L'objet dépasse un peu du carton, il est posé dessus */
+.dessin { width: 54px; height: 50px; margin-top: -8px; transition: transform .25s var(--spring); filter: drop-shadow(0 2px 0 #0000002e); }
+.dessin svg { display: block; width: 54px; height: 54px; }
+.nom { font-size: .82rem; font-weight: 800; line-height: 1.2; }
+.badge {
+  position: absolute; top: -11px; right: -7px; min-width: 26px; height: 26px; padding: 0 6px; border: var(--border); border-radius: 99px;
+  display: flex; align-items: center; justify-content: center; gap: 2px; background: var(--card); color: var(--ink); font-size: .85rem; font-weight: 800;
+}
+.vide { background: var(--tomato); color: var(--on-accent); }
+.outil:active { transform: scale(.93); }
+.outil:active .dessin { transform: rotate(-10deg) scale(1.1); }
+.outil:disabled { opacity: .6; }
+.outil[aria-disabled='true'] .dessin, .outil[aria-disabled='true'] .nom { opacity: .5; }
+.appelle .dessin { animation: appelle 2.2s ease-in-out infinite; }
+@keyframes appelle { 0%, 50%, 100% { transform: none; } 58%, 74% { transform: translateY(-7px) rotate(-7deg); } 66%, 82% { transform: translateY(0) rotate(5deg); } }
+@media (hover: hover) and (pointer: fine) { .outil:enabled:hover .dessin { transform: translateY(-4px) rotate(-5deg); } }
+
+@media (max-height: 720px) { .outils { gap: 10px; bottom: 72px; } .outil { width: 72px; } .dessin { width: 46px; height: 42px; } .dessin svg { width: 46px; height: 46px; } }
+/* Téléphone à l'horizontale : sur une ligne (4 boutons : 2 par ligne) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .outils { grid-auto-flow: column; gap: 9px; bottom: 66px; }
+  .quatre { grid-auto-flow: row; grid-template-columns: auto auto; gap: 14px 12px; }
+  .outil { padding-bottom: 3px; }
+  .dessin { width: 40px; height: 35px; margin-top: -7px; }
+  .dessin svg { width: 40px; height: 40px; }
+  .nom { font-size: .78rem; }
+}
