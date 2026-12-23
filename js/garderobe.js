@@ -44,8 +44,20 @@ function retire(peau, c, slots, H) {
     let k = 0; for (let e = 1; e < 4; e++) if (W.getComponent(i, e) > W.getComponent(i, k)) k = e;
     cache.push(origine(c, os[I.getComponent(i, k)].name, P.getY(i), H)?.some(s => slots.has(s)) ?? false);
   }
-  const garde = [], ix = g.index;
-  for (let t = 0; t < ix.count; t += 3) if (!cache[ix.getX(t)]) garde.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2));
+  // Un accessoire part en entier : dès qu'un quart de ses points est concerné, toute la pièce (les points qui se touchent) disparaît.
+  // Sans cela, le bas de la fleur de l'alpaga noir restait sur son front sous un chapeau.
+  const ix = g.index, chef = new Map(), de = new Uint32Array(P.count), parent = [];
+  for (let i = 0; i < P.count; i++) {
+    const k = `${Math.round(P.getX(i) * 1e4)},${Math.round(P.getY(i) * 1e4)},${Math.round(P.getZ(i) * 1e4)}`;
+    if (!chef.has(k)) { chef.set(k, parent.length); parent.push(parent.length); }
+    de[i] = chef.get(k);
+  }
+  const racine = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+  for (let t = 0; t < ix.count; t += 3) { const a = racine(de[ix.getX(t)]); parent[racine(de[ix.getX(t + 1)])] = a; parent[racine(de[ix.getX(t + 2)])] = a; }
+  const total = new Map(), touches = new Map();
+  for (let i = 0; i < P.count; i++) { const r = racine(de[i]); total.set(r, (total.get(r) ?? 0) + 1); if (cache[i]) touches.set(r, (touches.get(r) ?? 0) + 1); }
+  const garde = [];
+  for (let t = 0; t < ix.count; t += 3) { const r = racine(de[ix.getX(t)]); if ((touches.get(r) ?? 0) < .25 * total.get(r)) garde.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)); }
   const n = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) n.setAttribute(k, a);
   n.setIndex(garde);
