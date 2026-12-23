@@ -39,7 +39,7 @@ Demande de Glady : l'animal a sa propre vie, notre présence est un plus. Concep
 ## ✅ ⚔️ Duels : Tir à la corde
 - Défi en direct quand l'autre a l'app ouverte, mise 10/15/20 🪙, 60 s de phrases à reconstruire, le gagnant prend le pot.
 - ✅ Les deux animaux tirent à la corde sur un terrain 3D (chaque point = un coup de corde, le foulard rouge glisse vers celui qui mène, le gagnant saute de joie, le perdant finit dans la boue).
-- ✅ **Refait (23/12/2026, branche `duels-kermesse`, pas encore en ligne)** : page Duels en affiches, tir à la corde à la kermesse (décor calculé dans Blender, public, bande-son, plongeon dans la boue, moquerie, revanche). Reste : essai sur vos deux iPhones.
+- ✅ **Refait, en ligne depuis le 23/12/2026** : page Duels en affiches, tir à la corde à la kermesse (décor calculé dans Blender, public, bande-son, plongeon dans la boue, moquerie, revanche). Reste : essai sur vos deux iPhones.
 - ✅ Renommé (16/12/2026) : le cadre s'appelle **Duels**, ce jeu **Tir à la corde** (« Jalar la cuerda »).
 - ✅ Phrases de plus en plus longues pendant la partie ; seulement celles des leçons réussies (le niveau de chacun).
 - ✅ Récompenses (16/12/2026) : en plus du pot, un cadeau tiré au hasard (nourriture, jouet, déco, rare), au plus un par 20 h (`migrations/008_duel_rewards.sql`).
