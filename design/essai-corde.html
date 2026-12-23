@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- ESSAI JETABLE : trois décors pour le tir à la corde, à choisir par Glady. Pas l'app.
+     npx vite --host --config tools/vite-apercu.config.mjs, puis /Capy/design/essai-corde.html (?decor=a, b ou c ; ?nu=1 sans les boutons) -->
+<html lang="fr">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<base href="/Capy/" /><title>Tir à la corde : trois décors</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #0d1020; }
+  body { font: 700 16px/1.25 "Atkinson Hyperlegible Next Variable", system-ui, sans-serif; color: #17261f; }
+  #ecran { --fond: #1d1f4a; position: relative; max-width: 480px; height: 100dvh; margin: auto; display: flex; flex-direction: column; background: var(--fond); overflow: hidden; }
+  #scene { position: relative; flex: 1; min-height: 0; } #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #scene::after { content: ""; position: absolute; inset: auto 0 0; height: 16%; background: linear-gradient(transparent, var(--fond)); }
+  .haut { position: absolute; z-index: 2; inset: 12px 12px auto; display: flex; gap: 8px; align-items: center; }
+  .haut div { flex: 1; display: flex; justify-content: space-between; align-items: center; padding: 6px 14px; border: 2px solid #17261f; border-radius: 99px; background: #f6b93b; font-weight: 800; }
+  .haut div:last-child { background: #7cc4ff; flex-direction: row-reverse; } .haut b { font: 400 1.5rem/1 "Young Serif", serif; }
+  .haut span.t { padding: 9px 12px; border: 2px solid #17261f; border-radius: 99px; background: #fbf3e6; }
+  .bas { padding: 4px 16px 74px; display: grid; gap: 12px; text-align: center; color: #fbf3e6; }
+  .bas p { font: 400 1.6rem/1.2 "Young Serif", serif; } .ligne { height: 40px; border-bottom: 2px solid #fbf3e666; }
+  .mots { display: flex; justify-content: center; gap: 9px; } .mots i { font-style: normal; padding: 10px 14px; color: #17261f; background: #fbf3e6; border: 2px solid #17261f; border-radius: 13px; box-shadow: 3px 3px 0 #0006; }
+  nav { position: fixed; z-index: 5; inset: auto 0 10px; display: flex; justify-content: center; gap: 8px; }
+  nav button { font: inherit; padding: 11px 16px; border: 2px solid #17261f; border-radius: 99px; background: #fbf3e6; cursor: pointer; } nav button[aria-pressed=true] { background: #d8452b; color: #fff; }
+</style>
+</head>
+<body>
+<div id="ecran">
+  <div class="haut"><div>Glady <b id="moi">0</b></div><span class="t">42 s</span><div>Christina <b id="elle">0</b></div></div>
+  <div id="scene"></div>
+  <div class="bas"><p>Comment vas-tu ?</p><div class="ligne"></div><div class="mots"><i>estás</i><i>Cómo</i><i>juntos</i><i>en</i></div></div>
+</div>
+<nav><button data-d="a">A. Soir de fête</button><button data-d="b">B. Kermesse</button><button data-d="c">C. Cirque</button></nav>
+<script type="module" src="design/essai-corde.js"></script>
+</body>
+</html>
