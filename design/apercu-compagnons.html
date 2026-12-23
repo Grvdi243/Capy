@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Chaque compagnon dans chaque attitude (js/squelette.js). ?m=chat-blanc,caneton ; ?portrait=chat-blanc : vignette seule, fond transparent ;
      ?tenue=tout ou ?tenue=beret,cape : habillés (js/garde-robe.js), pour voir si rien ne traverse ;
+     &w=380&h=350 : grandes cases ; &poses=0,2,5 : seulement ces attitudes ; &tour=3.14 : tous tournés d'autant (vus de dos) ;
      &temoin=1 : la peau cachée sous un vêtement est peinte en magenta : tout magenta visible est un défaut (&nu=1 : sans l'amincir) -->
 <html lang="fr"><head><meta charset="UTF-8" /><title>Attitudes</title>
 <style>body{margin:0;background:#e9dfca;font:600 13px sans-serif}body.p{background:none}canvas{display:block}</style></head><body>
@@ -13,9 +14,10 @@
   import { GARDE_ROBE, tenueDe } from '../js/garde-robe.js'
   const q = new URLSearchParams(location.search), portrait = q.get('portrait')
   const looks = portrait ? [portrait] : (q.get('m')?.split(',') ?? Object.keys(COMPAGNONS))
-  const poses = portrait ? [['', { headPitch: -.03 }, .42]] : [['repos', {}, .6], ['profil', {}, 1.57], ['marche 1', { walk: 1, phase: .9 }, 1.2], ['marche 2', { walk: 1, phase: 3.2 }, 1.2],
+  const toutes = portrait ? [['', { headPitch: -.03 }, .42]] : [['repos', {}, .6], ['profil', {}, 1.57], ['marche 1', { walk: 1, phase: .9 }, 1.2], ['marche 2', { walk: 1, phase: 3.2 }, 1.2],
     ['assis', { sit: 1 }, .7], ['couché', { lie: 1 }, .7], ['dort', { lie: 1, sleep: 1 }, .7], ['mange', { headPitch: .62 }, 1.1], ['saute', { walk: 1.18, phase: 5, tail: .3 }, .9], ['caresse', { joie: 1 }, .5], ['triste', { triste: 1, headPitch: .15 }, .4]]
-  const W = portrait ? 384 : 190, Hh = portrait ? 384 : 175
+  const poses = q.get('poses') ? q.get('poses').split(',').map(i => toutes[+i]) : toutes
+  const W = portrait ? 384 : +(q.get('w') ?? 190), Hh = portrait ? 384 : +(q.get('h') ?? 175), tour = +(q.get('tour') ?? 0)
   if (portrait) document.body.className = 'p'
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
   r.setPixelRatio(portrait ? 2 : 1); r.setSize(W * poses.length, Hh * looks.length); document.body.append(r.domElement)
@@ -24,7 +26,7 @@
   await Promise.all(looks.map(async (look, y) => { for (const [x, [, p, cap]] of poses.entries()) {
     const c = COMPAGNONS[look], s = new THREE.Scene()
     s.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.55)); const l = new THREE.DirectionalLight(0xffffff, 1.75); l.position.set(-3, 5, 5); s.add(l)
-    const m = await placeModel(animalPath(c.species, look), { height: c.tall }); const rig = rigAnimal(m, c.species, look); m.rotation.y = cap; s.add(m)
+    const m = await placeModel(animalPath(c.species, look), { height: c.tall }); const rig = rigAnimal(m, c.species, look); m.rotation.y = cap + tour; s.add(m)
     if (q.get('tenue')) { const ids = q.get('tenue') === 'tout' ? Object.keys(GARDE_ROBE) : q.get('tenue').split(',').map(n => look + '-' + n); await penderie(m, rig, look).porte(tenueDe(ids, look)); if (q.has('temoin')) temoin(m) }
     if (!portrait) { const sol = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshLambertMaterial({ color: 0xc9a36c })); sol.rotation.x = -Math.PI / 2; s.add(sol) }
     const cam = new THREE.PerspectiveCamera(24, W / Hh, .1, 50), b = m.userData.box, g = portrait ? Math.max(b.max.y, (b.max.z - b.min.z) * .86, (b.max.x - b.min.x) * .98) * 1.14 : 2.1

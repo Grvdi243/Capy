@@ -140,6 +140,7 @@ function peigne(poil, libre, peau) {
   }
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = g.index; geo.instanceCount = g.instanceCount;
+  geo.userData.total = g.userData.total;      // js/pelage.js dose le pelage d'après ce total : sans lui, plus un poil dès qu'il s'habille
   for (const [k, a] of Object.entries(g.attributes)) if (k !== nom) geo.setAttribute(k, a);
   if (!instances) geo.setAttribute("position", peau); // les couches de poils suivent la peau amincie
   geo.setAttribute(nom, instances ? new THREE.InstancedBufferAttribute(out, 3) : new THREE.BufferAttribute(out, 3));
