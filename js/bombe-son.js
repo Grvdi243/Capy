@@ -6,39 +6,14 @@
 //  Un son absent ou un téléphone muet n'empêche jamais de jouer.
 //  API : preloadBombSound() ; createBombSound() → { play(id, options), mix(doses), hush(on), boom(side, mine), stop() }
 // ============================================================
+import { createBank } from "./banque-son.js";
 import { playSfx, sfxOutput, SOUNDS } from "./sfx.js";
 
 const LOOPS = ["foule", "suspense", "panique", "meche"];
 export const BOMB_SOUNDS = [...LOOPS, "tic", "coeur", "lance", "attrape", "pschit", "grillon", "boum", "scratch", "toux", "ooh", "ouf", "rires",
   "joie", "tambour", "projo", "lampes", "rallume", "passage", "serie", "fete"];
-export const bombSoundUrl = id => `audio/bombe/${id}.mp3`;
-
-const buffers = new Map(), loading = new Map(); // gardés d'une partie à l'autre
-
-// Volume ramené au même niveau ; silence du début sauté (un tic en retard casse le rythme)
-function measure(b) {
-  const d = b.getChannelData(0); let sum = 0, n = 0, peak = 0, start = -1;
-  for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > .01) { sum += a * a; n++; } }
-  for (let i = 0; i < d.length && start < 0; i++) if (Math.abs(d[i]) > peak * .06) start = i;
-  return { b, gain: n ? Math.min(.18 / Math.sqrt(sum / n), .95 / peak) : 1, start: Math.max(0, start / b.sampleRate - .004) };
-}
-
-/** Télécharge et décode ce qui manque (à l'ouverture de la page Duels, jamais au lancement de l'app). */
-export function preloadBombSound() {
-  const out = sfxOutput();
-  if (!out) return Promise.resolve(); // pas encore de toucher : retenté à la partie
-  return Promise.all(BOMB_SOUNDS.map(id => {
-    if (buffers.has(id)) return null;
-    if (!loading.has(id)) loading.set(id, (async () => {
-      try {
-        const res = await fetch((import.meta.env?.BASE_URL ?? "/Capy/") + bombSoundUrl(id));
-        if (!res.ok) throw new Error(`${id} : ${res.status}`);
-        buffers.set(id, measure(await out.ctx.decodeAudioData(await res.arrayBuffer())));
-      } catch (e) { console.warn("son de la bombe", e); } finally { loading.delete(id); }
-    })());
-    return loading.get(id);
-  }));
-}
+const bank = createBank("bombe", BOMB_SOUNDS);
+export const bombSoundUrl = bank.url, preloadBombSound = bank.preload;
 
 export function createBombSound() {
   let g = null, stopped = false, quiet = false; // g : le montage audio, refait si le contexte a été recréé (iPhone)
@@ -66,7 +41,7 @@ export function createBombSound() {
   const to = (param, v, tau) => param.setTargetAtTime(v, g.ctx.currentTime, tau);
   function layer(id) { // une boucle démarre dès que son fichier est prêt
     if (g.layers[id]) return g.layers[id];
-    const s = buffers.get(id); if (!s) return null;
+    const s = bank.get(id); if (!s) return null;
     const src = g.ctx.createBufferSource(), gain = g.ctx.createGain(), pan = g.ctx.createStereoPanner();
     src.buffer = s.b; src.loop = true; gain.gain.value = 0;
     src.connect(gain).connect(pan).connect(g.bed); src.start();
@@ -75,7 +50,7 @@ export function createBombSound() {
 
   function play(id, { volume = 1, rate = 1, delay = 0, pan = 0, direct = false } = {}) {
     if (SOUNDS[id]) { playSfx(id, { volume, rate, delay, pan }); return; } // un bruitage de l'app (rires, voix des animaux…)
-    const s = buffers.get(id); if (!s || !build()) return;
+    const s = bank.get(id); if (!s || !build()) return;
     const src = g.ctx.createBufferSource(), gain = g.ctx.createGain(), p = g.ctx.createStereoPanner();
     src.buffer = s.b; src.playbackRate.value = rate; gain.gain.value = s.gain * volume; p.pan.value = pan;
     src.connect(gain).connect(p).connect(direct ? g.direct : g.muffle);

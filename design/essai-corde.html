@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- ESSAI : le tir à la corde à la kermesse (décor de js/kermesse.js, calculé dans Blender), à valider par Glady avant de le brancher au jeu.
-     npx vite --host --config tools/vite-apercu.config.mjs, puis /Capy/design/essai-corde.html (?moi=caneton&autre=lemur-roux ; ?seul=1 sans les coups automatiques) -->
+     npx vite --host --config tools/vite-apercu.config.mjs, puis /Capy/design/essai-corde.html (?moi=caneton&autre=lemur-roux ; ?seul=1 sans les coups automatiques ; ?duree=14 partie courte) -->
 <html lang="fr">
 <head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -21,6 +21,8 @@
   .mots { display: flex; justify-content: center; gap: 9px; } .mots i { font-style: normal; padding: 10px 14px; color: #17261f; background: #fbf3e6; border: 2px solid #17261f; border-radius: 13px; box-shadow: 3px 3px 0 #0006; }
   nav { position: fixed; z-index: 5; inset: auto 0 10px; display: flex; justify-content: center; gap: 8px; }
   nav button { font: inherit; padding: 11px 16px; border: 2px solid #17261f; border-radius: 99px; background: #fbf3e6; cursor: pointer; } nav button[aria-pressed=true] { background: #d8452b; color: #fff; }
+  .haut span.t.bas10 { background: #d8452b; color: #fff; }
+  #depart { position: fixed; z-index: 9; inset: 0; display: grid; place-content: center; background: #0f2a18a0; } #depart button { font: 400 1.7rem/1 "Young Serif", serif; padding: 18px 34px; border: 2px solid #17261f; border-radius: 99px; background: #f6b93b; color: #17261f; box-shadow: 4px 4px 0 #17261f; cursor: pointer; } #depart.charge { opacity: .5; }
 </style>
 </head>
 <body>
@@ -29,6 +31,7 @@
   <div id="scene"></div>
   <div class="bas"><p>Comment vas-tu ?</p><div class="ligne"></div><div class="mots"><i>estás</i><i>Cómo</i><i>juntos</i><i>en</i></div></div>
 </div>
+<div id="depart"><button id="go">Commencer</button></div>
 <nav><button id="tire">Je tire</button><button id="cede">Christina tire</button></nav>
 <script type="module" src="design/essai-corde.js"></script>
 </body>

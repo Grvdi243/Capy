@@ -6,6 +6,8 @@ import { animalPath, placeModel } from "../js/models3d.js";
 import { rigAnimal } from "../js/rig.js";
 import { COMPAGNONS, tailleDe } from "../js/compagnons.js";
 import { createKermesse } from "../js/kermesse.js";
+import { createRopeSound, preloadRopeSound } from "../js/corde-son.js";
+import { initSfx, sfxOutput } from "../js/sfx.js";
 
 const { sin, cos, PI, min, max, random } = Math, q = new URLSearchParams(location.search), $ = s => document.querySelector(s);
 const mix = (a, b, k) => a + (b - a) * k, h = (a = 1) => (random() - .5) * 2 * a, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -24,7 +26,7 @@ const ECART = 1.5, PROF = .15;
 const joueurs = await Promise.all([q.get("moi") ?? "renard-roux", q.get("autre") ?? "chat-blanc"].map(async (look, i) => {
   const corps = await placeModel(animalPath("chien", look), { height: 1.62 * tailleDe(look) / 1.7 }), pivot = new THREE.Group(); pivot.add(corps); scene.add(pivot);
   corps.traverse(o => { if (o.isSkinnedMesh && !o.userData.pelage) o.castShadow = true; });
-  return { cote: i ? 1 : -1, oiseau: COMPAGNONS[look].corps === "oiseau", corps, pivot, rig: rigAnimal(corps, "chien", look), tire: -9, glisse: -9 };
+  return { cote: i ? 1 : -1, famille: COMPAGNONS[look].famille, oiseau: COMPAGNONS[look].corps === "oiseau", corps, pivot, rig: rigAnimal(corps, "chien", look), tire: -9, glisse: -9 };
 }));
 await fete.prete;
 
@@ -53,20 +55,38 @@ const gueule = j => { // là où il mord la corde : sous le bout du museau, ou a
   return j.rig.head.localToWorld(j.oiseau ? V((b.min.x + b.max.x) / 2, mix(b.min.y, b.max.y, .3), b.max.z * .97) : b.getCenter(V(0, 0, 0)).lerp(j.rig.snout, .97).add(V(0, -.035, 0)));
 };
 
-// ---------- Le jeu (essai) ----------
-let T = 0, avant = performance.now(), mene = 0, but = 0, joie = 0, secousse = 0, prochain = 1.4, rang = 0; const score = [0, 0], SUITE = [0, 1, 0, 0, 1, 1, 1, 0];
+// ---------- La partie (essai) : 30 secondes, coups automatiques ou aux boutons, puis on recommence ----------
+initSfx();
+const DUREE = Number(q.get("duree") ?? 30), son = createRopeSound(); window.__son = son;
+let T = 0, avant = performance.now(), mene = 0, but = 0, joie = 0, effort = 0, secousse = 0, prochain = 1.4, debut = null, fini = false, tic = 0; const score = [0, 0];
+function affiche() { $("#moi").textContent = score[0]; $("#elle").textContent = score[1]; }
 function coup(i) {
-  const a = joueurs[i], b = joueurs[1 - i]; a.tire = T; b.glisse = T; score[i]++; but = max(-1, min(1, (score[0] - score[1]) / 3)); joie = 1; secousse = 1;
-  jette(a.pivot.position.x + a.cote * .1, a.cote * .6, 12); jette(b.pivot.position.x - b.cote * .3, -b.cote * .7, 16); $("#moi").textContent = score[0]; $("#elle").textContent = score[1];
+  const a = joueurs[i], b = joueurs[1 - i]; a.tire = T; b.glisse = T; score[i]++; but = max(-1, min(1, (score[0] - score[1]) / 3)); joie = effort = secousse = 1;
+  jette(a.pivot.position.x + a.cote * .1, a.cote * .6, 12); jette(b.pivot.position.x - b.cote * .3, -b.cote * .7, 16); affiche();
+  son.pull(i ? "them" : "me", { mine: a.famille, other: b.famille });
 }
-// Un doigt sur un bouton : on joue soi-même, les coups automatiques attendent 4 s
-$("#tire").onclick = () => { coup(0); prochain = T + 4; }; $("#cede").onclick = () => { coup(1); prochain = T + 4; };
+function partie() { score[0] = score[1] = but = 0; fini = false; debut = T; tic = 0; prochain = T + 2; affiche(); son.start(); }
+// Les navigateurs n'autorisent le son qu'après un toucher : c'est « Commencer » qui le donne
+$("#go").onclick = async () => { $("#depart").classList.add("charge"); for (let i = 0; i < 40 && sfxOutput()?.ctx.state !== "running"; i++) await new Promise(f => setTimeout(f, 50)); await preloadRopeSound(); $("#depart").remove(); partie(); };
+const moi = i => () => { if (debut === null || fini) return; coup(i); prochain = T + 4; }; // on joue soi-même : les coups automatiques attendent 4 s
+$("#tire").onclick = moi(0); $("#cede").onclick = moi(1);
+function deroule() {
+  if (debut === null) { son.mix({}); return; }
+  const left = max(0, DUREE - (T - debut)), sec = Math.ceil(left);
+  if (!fini) {
+    $(".t").textContent = `${sec} s`; $(".t").classList.toggle("bas10", sec <= 10);
+    if (sec !== tic) { tic = sec; if (sec <= 5 && sec > 0) son.play("count", { rate: 1 + (5 - sec) * .06 }); }
+    if (T > prochain && !q.has("seul")) { coup(random() < .5 ? 0 : 1); prochain = T + (left < 10 ? 1.3 : 2.2) + random() * .8; }
+    if (!left) { fini = true; joie = 1; son.finish(score[0] === score[1] ? "draw" : score[0] > score[1] ? "win" : "lose"); setTimeout(partie, 7000); }
+  } else joie = max(joie, .75);
+  son.mix({ left, joie, effort, lead: mene, fini });
+}
 const bosse = (t0, d) => { const k = (T - t0) / d; return k > 0 && k < 1 ? sin(k * PI) : 0; };
 new ResizeObserver(() => { const w = boite.clientWidth, hh = boite.clientHeight; rendu.setSize(w, hh, false); cam.aspect = w / hh; }).observe(boite);
 rendu.setAnimationLoop(() => {
   const n = performance.now(), dt = min(.05, (n - avant) / 1000); avant = n; T += dt;
-  if (T > prochain && !q.has("seul")) { coup(SUITE[rang++ % SUITE.length]); prochain = T + 2.1; }
-  mene = mix(mene, but, .07); joie = max(0, joie - dt * .6); secousse = max(0, secousse - dt * 2.6);
+  deroule();
+  mene = mix(mene, but, .07); joie = max(0, joie - dt * .6); effort = max(0, effort - dt * 1.2); secousse = max(0, secousse - dt * 2.6);
   for (const j of joueurs) {
     const y = bosse(j.tire, .6), g = bosse(j.glisse, .65), force = -j.cote * mene;
     j.pivot.position.set(j.cote * (ECART + .24 * y - .2 * g) - mene * .55, 0, PROF); j.pivot.rotation.y = -j.cote * 1.15;
