@@ -335,6 +335,8 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
     basse: camera => -1 + 2 * 88 / (camera.view?.fullHeight ?? 900), // où poser ses pattes : un peu au-dessus de la barre des jauges
     /** Télécharge les invités de ce coup de folie (rien à faire pour les autres). */
     charge: (nom, prepare) => Promise.all((QUI[nom] ?? []).map(g => g.userData.charge(prepare))),
+    /** Tous repartis : leurs modèles sont rendus. */
+    rends: nom => { for (const g of QUI[nom] ?? []) g.userData.rends(); },
     get actif() { return Boolean(defile || departs.length); },
     /** Un nouveau spectacle commence : plus rien ne traîne du précédent. */
     commence(nom, nuit) { for (const d of departs) d.obj.visible = false; departs = []; for (const g of QUI[nom] ?? []) eclaire(g, nuit); },

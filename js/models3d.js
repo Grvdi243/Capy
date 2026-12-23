@@ -55,6 +55,17 @@ function load(path) {
   return cache.get(path);
 }
 
+/** Rend un modèle qui ne servira plus de sitôt (un invité reparti) : géométries, matières, images. Il sera rechargé au besoin. */
+export async function decharger(path) {
+  const source = await cache.get(path)?.catch(() => null);
+  if (!source) return;
+  cache.delete(path);
+  source.traverse(o => {
+    o.geometry?.dispose();
+    for (const m of [o.material ?? []].flat()) { for (const v of Object.values(m)) if (v?.isTexture) { v.dispose(); v.source.data?.close?.(); } m.dispose(); }
+  });
+}
+
 // Les volumes fixes des lieux ont déjà leur position et leur échelle dans Blender.
 export async function cloneModel(path) {
   const source = await load(path);

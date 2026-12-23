@@ -61,7 +61,7 @@ import { createEmotes } from "./emotes.js";
 import { playSfx } from "./sfx.js";
 import { CUSHION_TOP, createCushion, createRain, createWasps } from "./urgences.js";
 import { createCureTool, createIllnessLook } from "./illness.js";
-import { cEstLHeure, creerFolies, dernier, note, ouvre, tireFolie } from "./folies.js";
+import { cEstLHeure, dansCombien, creerFolies, dernier, note, ouvre, tireFolie } from "./folies.js";
 import { createPrey, greetKind, huntBouts, OFFER_WAIT, PEP_SECONDS, planZoom } from "./envies.js";
 
 export const SPECIES = {
@@ -1989,7 +1989,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       if (enviesOk() || (greeting === "walk" && !urgency && !mess && !ending && !sick() && !stroking && !held && !inside && !away && !pile)) act = greet(greeting, t);
       greeting = null;
     }
-    if (folies && montree && !aVenir && t > prevoirA) { if (prevoirA) prevois(t); else prevoirA = t + 2.5; } // la pièce d'abord
+    if (folies && montree && !aVenir && t > prevoirA && dansCombien(folies) < 25) { if (prevoirA) prevois(t); else prevoirA = t + 2.5; } // la pièce d'abord
     if (folies && cEstLHeure(folies) && pet) { if (libreDeRire(t)) lanceFolie(t); else reveille(t); }
     if (folie?.act && folie.act !== act) folie.fin(camera); // fini à l'image d'avant
     if (attente.length && act.kind !== "folie") rattrape();
@@ -2985,6 +2985,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       loadId++;
       renderer.setAnimationLoop(null);
       observer.disconnect();
+      folie?.rendsTout();
       disposeScene(scene);
       sun.dispose(); // la carte des ombres
       renderer.dispose();

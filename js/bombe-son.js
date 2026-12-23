@@ -13,7 +13,7 @@ const LOOPS = ["foule", "suspense", "panique", "meche"];
 export const BOMB_SOUNDS = [...LOOPS, "tic", "coeur", "lance", "attrape", "pschit", "grillon", "boum", "scratch", "toux", "ooh", "ouf", "rires",
   "joie", "tambour", "projo", "lampes", "rallume", "passage", "serie", "fete"];
 const bank = createBank("bombe", BOMB_SOUNDS);
-export const bombSoundUrl = bank.url, preloadBombSound = bank.preload;
+export const bombSoundUrl = bank.url, preloadBombSound = bank.preload, freeBombSound = bank.free;
 
 export function createBombSound() {
   let g = null, stopped = false, quiet = false; // g : le montage audio, refait si le contexte a été recréé (iPhone)

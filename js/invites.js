@@ -2,7 +2,7 @@
 //  Les invités légendaires : Monsieur Racine, Madame Plume et ses cinq, Ananard, Trompinou, Madame Crochet et son fils Câlinou.
 //  Choisis par Glady (design/invites/), fabriqués par tools/invites/fabrique.py (Blender) : public/models/invites/<nom>.glb,
 //  hauteur 1, pieds au sol, face vers +z, os parallèles aux axes (rotation nulle = pose de départ).
-//  invite(nom) → un groupe vide, tout de suite ; charge() le remplit (une fois) ; pret : on peut le montrer.
+//  invite(nom) → un groupe vide, tout de suite ; charge() le remplit (une fois) ; pret : on peut le montrer ; rends() le vide.
 //  Leur caractère est ici (JEU) ; ce qu'ils font dans la pièce, dans js/folies.js et js/visiteurs.js.
 // ============================================================
 import * as THREE from "three";
@@ -40,6 +40,16 @@ export function invite(nom) {
         await prepare?.(g);
         g.userData.pret = true;
       }).catch(() => { demande = null; }); // hors ligne : on réessaiera, un autre coup de folie sera tiré
+    },
+    /** Reparti : son modèle est rendu (l'iPhone tue une page trop lourde) ; charge() le reprendra. */
+    rends() {
+      if (!g.userData.pret) return;
+      g.userData.pret = false; demande = null;
+      const [m] = g.children;
+      m.traverse(o => o.skeleton?.dispose());
+      g.remove(m);
+      for (const k in os) delete os[k];
+      return import("./models3d.js").then(({ decharger }) => decharger(`invites/${nom}.glb`));
     },
   };
   return g;

@@ -12,7 +12,7 @@ import { playSfx, sfxOutput, SOUNDS } from "./sfx.js";
 const LOOPS = ["kermesse", "orgue", "clameur", "tension", "tambours"];
 export const ROPE_SOUNDS = [...LOOPS, "hisse_1", "hisse_2", "claque", "glisse", "mottes", "effort_1", "effort_2", "hourra_1", "hourra_2", "oh", "cloche", "klaxon", "ballon", "final"];
 const bank = createBank("corde", ROPE_SOUNDS);
-export const ropeSoundUrl = bank.url, preloadRopeSound = bank.preload;
+export const ropeSoundUrl = bank.url, preloadRopeSound = bank.preload, freeRopeSound = bank.free;
 const borne = x => Math.min(1, Math.max(0, x)), entre = (a, b) => a + Math.random() * (b - a);
 
 /** Les doses de chaque boucle (pur, testé). left : secondes restantes, null hors partie ; joie, effort : 0 → 1 après un coup ; lead : -1 → 1. */

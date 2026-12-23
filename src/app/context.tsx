@@ -12,6 +12,8 @@ import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
 import { prechauffer } from '../lib/modeles'
+import { setOccupe } from '../lib/version'
+import { envoieArrets, noterVue } from '../lib/carnet'
 import { directionOf } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
@@ -163,6 +165,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [fail, setLang, setView, toast])
 
+  useEffect(() => { setOccupe(view !== null) }, [view]) // mise à jour de l'app : seulement depuis l'accueil
+
   const lastRefresh = useRef(0)
   const refresh = useCallback(async () => {
     lastRefresh.current = Date.now()
@@ -265,6 +269,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [state, needsPartner, setView])
 
   const screen: ScreenName = recovering && loggedIn ? 'reset' : loggedIn === null ? 'loading' : screenOf(state, loggedIn)
+  const ecran = view ? (view.kind === 'duel' ? `duel:${view.duel.game ?? 'tug'}` : view.kind) : screen
+  useEffect(() => { noterVue(ecran) }, [ecran]) // carnet de bord : où l'on était si la page s'arrête d'un coup
   const endRecovery = useCallback(async () => { setRecovering(false); await afterLogin() }, [afterLogin])
 
   // Rafraîchir au retour dans l'app, et régulièrement (sauf pendant leçon / quiz / duel) :
@@ -300,6 +306,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     prechauffer(species, look)
   }, [petKey])
   useEffect(() => { if (hasMe) refreshPush(lang) }, [hasMe, lang])
+  useEffect(() => { if (hasMe) void envoieArrets() }, [hasMe])
   // Urgences : l'heure de l'urgence du jour est celle de mon fuseau (migration 013 ; sans elle, l'appel échoue en silence).
   // set_tz note aussi que l'app est ouverte (018) : pas de rappel pendant qu'on s'en sert. À l'ouverture,
   // au retour au premier plan et toutes les 5 min tant qu'elle est visible.
