@@ -6,7 +6,7 @@
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js'
 import { FOOD } from '../../js/catalog.js'
-import type { GameState, LessonProgress, MessLevel } from './types'
+import type { GameState, LessonProgress, MessLevel, Duel, DuelGame } from './types'
 
 // Constantes d'affichage : à garder alignées avec le SQL
 export const PET_COOLDOWN_MS = 2000 // une caresse comptée toutes les 2 s, +20 d'amour (migration 023)
@@ -127,8 +127,12 @@ export const api = {
   progress: () => rpc<LessonProgress[]>('get_progress'),
   completeLesson: (lesson: string, good: number, total: number) =>
     rpc<LessonProgress[]>('complete_lesson', { p_lesson: lesson, p_good: good, p_total: total }),
-  createDuel: (stake: number) => rpc('create_duel', { p_stake: stake }),
-  acceptDuel: (id: string) => rpc('accept_duel', { p_id: id }),
+  // p_game seulement pour La Bombe : le tir à la corde marche aussi sans la migration 038
+  createDuel: (stake: number, game: DuelGame) => rpc('create_duel', { p_stake: stake, ...(game === 'tug' ? {} : { p_game: game }) }),
+  acceptDuel: (id: string, game: DuelGame) => rpc<Duel>('accept_duel', { p_id: id, ...(game === 'tug' ? {} : { p_game: game }) }),
+  bombAnswer: (id: string, turn: number, ok: boolean) => rpc<Duel>('bomb_answer', { p_id: id, p_turn: turn, p_ok: ok }),
+  bombState: (id: string) => rpc<Duel>('bomb_state', { p_id: id }),
+  bombQuit: (id: string) => rpc<Duel>('bomb_quit', { p_id: id }),
   declineDuel: (id: string) => rpc('decline_duel', { p_id: id }),
   duelPoint: (id: string) => rpc('duel_point', { p_id: id }),
   finishDuel: (id: string) => rpc('finish_duel', { p_id: id }),
@@ -159,16 +163,21 @@ export interface PairChannel {
 // Ce canal ne sert qu'à l'affichage : les pièces et le score officiel viennent des RPC.
 export async function joinPairChannel(
   topic: string,
-  { onOnline, onMessage }: { onOnline: (on: boolean) => void; onMessage: (event: string, payload: Record<string, unknown>) => void },
+  { onOnline, onMessage }: { onOnline: (on: boolean, bomb: boolean) => void; onMessage: (event: string, payload: Record<string, unknown>) => void },
 ): Promise<PairChannel> {
   await supabase.realtime.setAuth() // « Needed for Realtime Authorization » (doc Supabase Broadcast)
   const { data } = await supabase.auth.getSession()
   const me = data.session!.user.id
   const ch = supabase.channel(topic, { config: { private: true, presence: { key: me } } })
-  ch.on('presence', { event: 'sync' }, () => onOnline(Object.keys(ch.presenceState()).some(k => k !== me)))
+  // Chaque appareil annonce les jeux qu'il connaît. La Bombe seulement si TOUS ceux de l'autre la connaissent
+  // (simple confort : le vrai verrou est dans accept_duel)
+  ch.on('presence', { event: 'sync' }, () => {
+    const theirs = Object.entries(ch.presenceState<{ games?: string[] }>()).filter(([k]) => k !== me).flatMap(([, devices]) => devices)
+    onOnline(theirs.length > 0, theirs.length > 0 && theirs.every(d => d.games?.includes('bomb')))
+  })
     .on('broadcast', { event: '*' }, msg => onMessage(msg.event, msg.payload || {}))
     .subscribe(async (status, err) => {
-      if (status === 'SUBSCRIBED') await ch.track({ at: Date.now() })
+      if (status === 'SUBSCRIBED') await ch.track({ at: Date.now(), games: ['tug', 'bomb'] })
       else if (err) console.warn('Realtime', status, err)
     })
   return {

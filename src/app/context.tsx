@@ -52,6 +52,7 @@ interface AppValue {
   setCuring: (on: boolean) => void
   fail: (e: unknown) => void
   partnerOnline: boolean
+  partnerBomb: boolean // ses appareils connaissent La Bombe (app à jour)
   notify: (event: string, payload?: Record<string, unknown>) => void
   onDuelPoint: (fn: DuelListener | null) => void
   leaveDuel: (id: string | null) => void
@@ -76,6 +77,8 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
 
 // Jeux, caméra, animal agrandi et boutique sont « passifs » : on y laisse arriver les duels et les rafraîchissements
 const PASSIVE = new Set<View['kind']>(['games', 'spy', 'pet', 'shop', 'invite'])
+// Messages d'une partie en cours : pour l'écran de jeu, jamais une relecture de tout l'état
+const GAME_EVENTS = new Set(['point', 'bomb', 'pick', 'bomb_turn', 'taunt'])
 const isBusy = (v: View | null) => Boolean(v && !PASSIVE.has(v.kind))
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -90,6 +93,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [curing, setCuring] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [partnerOnline, setPartnerOnline] = useState(false)
+  const [partnerBomb, setPartnerBomb] = useState(false)
   const toastTimer = useRef<number | undefined>(undefined)
   const viewRef = useRef<View | null>(null)
   const duelLeft = useRef<string | null>(null) // duel quitté exprès : ne pas y renvoyer
@@ -149,7 +153,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (d?.status === 'done' && d.result && !localStorage.getItem(`duel_seen_${d.id}`)) {
       localStorage.setItem(`duel_seen_${d.id}`, '1') // une seule fois par partie, même après rechargement
       const gift = giftText(d, tRef.current, langRef.current, s.my_pet?.species, s.partner_pet?.species, s.partner?.name ?? '')
-      toast(`${tRef.current.duelResult[d.result]} ${d.my_score} – ${d.their_score}${gift ? ` · ${gift}` : ''}`)
+      if (d.game === 'bomb' && d.result === 'draw') toast(`${tRef.current.bombDraw}. ${tRef.current.bombRefund}`)
+      else toast(`${tRef.current.duelResult[d.result]} ${d.my_score} – ${d.their_score}${gift ? ` · ${gift}` : ''}`)
     }
     // Un duel vient de démarrer (accepté par l'autre) : on y va, sauf si on l'a quitté exprès
     if (d?.status === 'live' && d.id !== duelLeft.current && d.ends_at &&
@@ -186,9 +191,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const gen = ++channelGen.current
     let ch: PairChannel | null = null
     joinPairChannel(topic, {
-      onOnline: setPartnerOnline,
+      onOnline: (on, bomb) => { setPartnerOnline(on); setPartnerBomb(bomb) },
       onMessage: (event, payload) => {
-        if (event === 'point') { duelListener.current?.(event, payload); return }
+        if (GAME_EVENTS.has(event)) { duelListener.current?.(event, payload); return }
         if (event === 'decline') toast(tRef.current.duelCancelled)
         refresh() // invite / start / decline : on relit l'état serveur
       },
@@ -309,9 +314,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppValue>(() => ({
     state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
-    toast, toastMsg, curing, setCuring, fail, partnerOnline, notify, onDuelPoint, leaveDuel,
+    toast, toastMsg, curing, setCuring, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel,
   }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
-    toast, toastMsg, curing, fail, partnerOnline, notify, onDuelPoint, leaveDuel])
+    toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

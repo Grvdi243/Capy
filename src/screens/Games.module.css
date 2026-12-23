@@ -2,9 +2,4 @@
 .head { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 .title { font-size: 2rem; line-height: 1.1; color: var(--forest); }
 
-/* ---------- Emplacement des prochains jeux ---------- */
-.soon { background: var(--paper);
-  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 18px;
-  border: 2px dashed var(--ink-soft); border-radius: var(--radius-l);
-  color: var(--ink-soft); font-weight: 700; text-align: center;
-}
+@media (max-height: 720px) { .games { gap: 10px; } }
