@@ -100,7 +100,7 @@ const common = {
   ducks: { gain: 0.55 },
   fake_quack: { gain: 0.8 },
   disco: { gain: 0.6 },
-  scratch: { gain: 0.6 },
+  disco_stop: { gain: 0.6 },
 };
 
 export const SOUNDS = { ...common, ...SYNTH };

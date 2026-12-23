@@ -92,7 +92,7 @@ export const PROMPTS = {
   ducks: { d: 7, p: 0.7, text: "A mother duck quacking softly now and then while a line of ducklings follows her peeping cheerfully, tiny webbed footsteps, close up, no background" },
   fake_quack: { d: 0.8, p: 0.75, text: "A terrible unconvincing fake duck quack made with a cheap kazoo, one single awkward quack, starts immediately, comedic" },
   disco: { d: 6, p: 0.65, text: "Funky 1970s disco groove at 120 bpm, four on the floor drums, slap bass, wah guitar, starts immediately on the beat, instrumental" },
-  scratch: { d: 0.7, p: 0.8, text: "Vinyl record scratch stop, music abruptly interrupted, one short scratch, starts immediately" },
+  disco_stop: { d: 0.7, p: 0.8, text: "Vinyl record scratch stop, music abruptly interrupted, one short scratch, starts immediately" },
 };
 
 const SRC = "design/sons", OUT = "public/audio/sfx";

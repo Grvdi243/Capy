@@ -174,7 +174,7 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
     disco(e, { capCamera }, act) {
       const T = DISCO, danse = e > T.danse && e < T.stop, temps = (e - T.danse) * 2; // 120 à la minute
       if (e > T.bas) une("disco", () => { act.boucles = { disco: son("disco") }; });
-      if (e > T.stop) une("stop", () => { tais(act, "disco"); son("scratch"); });
+      if (e > T.stop) une("stop", () => { tais(act, "disco"); son("disco_stop"); });
       if (e > T.stop) { // la lumière revient : pris sur le fait. À gauche, à droite… personne n'a rien vu ?
         const f = e - T.stop;
         return { ...hein(e, T.stop, 2.2), saut: 0, recul: 0, want: capCamera(), yaw: .7 * act.cote * (temoin(f, .7, 1.35) - temoin(f, 1.35, 2.05)), vif: 13, assis: f > 2.2 ? 1 : 0 };

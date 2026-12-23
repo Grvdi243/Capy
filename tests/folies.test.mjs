@@ -64,7 +64,7 @@ test("la carotte ne traverse aucun meuble : la rangée la plus au fond qui est l
 
 test("chaque coup de folie a sa durée, courte", () => {
   for (const k of new Set([...Object.keys(FOLIES.chez), ...Object.keys(FOLIES.espion)])) assert.ok(DUREE[k] > 2 && DUREE[k] <= (["ovni", "pince"].includes(k) ? 20 : 14), k); // l'ovni : 5 s d'absence
-  for (const s of ["sneeze", "sneak", "claw_shake", "hug", "ufo", "ufo_beam", "claw", "claw_grab", "ducks", "fake_quack", "disco", "scratch"]) assert.ok(SOUNDS[s], s);
+  for (const s of ["sneeze", "sneak", "claw_shake", "hug", "ufo", "ufo_beam", "claw", "claw_grab", "ducks", "fake_quack", "disco", "disco_stop"]) assert.ok(SOUNDS[s], s);
 });
 
 test("les visiteurs : tous chez soi ; l'ovni et les canards aussi dans Espionner", () => {
