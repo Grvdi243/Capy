@@ -32,10 +32,11 @@ export function creerBuee() {
     toile.width = L; toile.height = H;
     texture.dispose(); // la toile a pu changer de taille
     c.font = ECRITURE;
-    const large = mot ? c.measureText(mot).width : 0, k = mot ? Math.min(2.1, L * .62 / large, H * .24 / 100) : 0;
-    const coeur = mot ? 30 * k + 6 : Math.min(L * .24, H * .19), total = mot ? large * k + 26 * k + coeur * 2 : coeur * 2;
-    const x = (L - total) / 2, y = H * .4;
-    plan = { H, k, x, y, h: Math.min(H * .3, L * .5), large: large * k, coeur, cx: mot ? x + total - coeur : L / 2, trait: Math.max(10, coeur * .3) };
+    const place = aspect < .72 ? L * .77 : L; // cadre haut (animal agrandi, Espionner) : les boutons occupent la droite
+    const large = mot ? c.measureText(mot).width : 0, k = mot ? Math.min(2.1, place * .62 / large, H * .24 / 100) : 0;
+    const coeur = mot ? 30 * k + 6 : Math.min(place * .24, H * .19), total = mot ? large * k + 26 * k + coeur * 2 : coeur * 2;
+    const x = (place - total) / 2, y = H * .4;
+    plan = { H, k, x, y, h: Math.min(H * .3, L * .5), large: large * k, coeur, cx: mot ? x + total - coeur : place / 2, trait: Math.max(10, coeur * .3) };
     embue(H);
     vu = "";
   }
