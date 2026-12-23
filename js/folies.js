@@ -63,6 +63,8 @@ export const dernier = ou => { try { return localStorage.getItem(`folie_${ou}`);
 export function ouvre(ou) {
   rendezVous[ou] = rendezVous[ou] === null ? maintenant() + prochaine({ ou, premiere: true }) : Math.max(rendezVous[ou], maintenant() + 6);
 }
+/** Secondes avant le prochain. */
+export const dansCombien = ou => (rendezVous[ou] === null ? Infinity : rendezVous[ou] - maintenant());
 export const cEstLHeure = ou => rendezVous[ou] !== null && maintenant() >= rendezVous[ou];
 export function note(ou, kind) {
   rendezVous[ou] = maintenant() + prochaine({ ou, premiere: false });
@@ -111,7 +113,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     camera.position.copy(p); camera.updateMatrixWorld();
     return { k, m };
   }
-  let act = null, passage = null, retenu = null; // passage : la carotte en chemin ; retenu : ce que « avant » a changé
+  let act = null, passage = null, retenu = null, venus = null; // venus : le coup de folie dont les invités sont encore là ; passage : la carotte en chemin ; retenu : ce que « avant » a changé
   const v = new THREE.Vector3(), c = new THREE.Vector3(), avantDe = new THREE.Vector3(), droite = new THREE.Vector3(), haut = new THREE.Vector3();
   const tourne = new THREE.Quaternion(), AXE = new THREE.Vector3(0, 0, 1);
   const une = (cle, faire) => { if (!act.fait[cle]) { act.fait[cle] = true; faire(); } }; // une seule fois par coup de folie
@@ -264,9 +266,12 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     marche(carotte, f, 1, t, { tete: [0, -.55 * passage.s, 0], corps: [0, -.25 * passage.s, 0] }); // un peu tourné vers nous : on voit sa tête fatiguée
   }
 
+  const rends = nom => (nom === "carotte" ? carotte.userData.rends() : visiteurs.rends(nom));
   return {
     objets: [carotte, ...visiteurs.objets],
     get act() { return act; },
+    /** La scène s'en va : tous les invités, même ceux téléchargés d'avance. */
+    rendsTout() { for (const nom of ["carotte", "ovni", "pince", "canards"]) rends(nom); venus = null; },
     get actif() { return Boolean(act || passage || visiteurs.actif || arriere > 1.001 || monte > .002); },
     /** Prépare ce coup de folie : télécharge ses invités et les envoie à la carte graphique (prepare), sans rien montrer. */
     charge: (nom, prepare) => (nom === "carotte" ? carotte.userData.charge(prepare) : visiteurs.charge(nom, prepare)),
@@ -281,6 +286,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       visiteurs.commence(nom, o.nuit);
       eclaire(carotte, o.nuit);
       act = { kind: "folie", nom, start: t, until: t + (nom === "carotte" ? reglages.sortie + 3 : reglages.duree ?? DUREE[nom]), emoted: true, fait: {}, sol: o.floorY, ...reglages };
+      venus = nom;
       emotes.clear();
       prevenir(nom, "debut");
       return act;
@@ -320,6 +326,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     },
     /** L'image est faite : tout reprend sa vraie place (les matrices de l'image restent, pour le toucher). */
     apres() {
+      if (venus && !act && !passage && !visiteurs.actif) { rends(venus); venus = null; }
       if (!retenu) return;
       const { pet, camera, ombre, p, q, cp, cq, near, o } = retenu;
       retenu = null;

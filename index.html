@@ -8,6 +8,17 @@
     <!-- Thème posé avant le premier affichage : l'ouverture a tout de suite la bonne couleur -->
     <script>try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
 
+    <!-- L'ancienne page, ressortie de la mémoire de l'appareil, réclame un fichier qui n'est plus en ligne : écran blanc. On la reprend du réseau, une fois (js/version.js) -->
+    <script>
+      addEventListener('error', function (e) {
+        try {
+          if (!e.target || e.target.tagName !== 'SCRIPT' || !navigator.onLine || sessionStorage.page_reprise) return
+          sessionStorage.page_reprise = '1'
+          fetch(location.pathname, { cache: 'reload' }).then(function (r) { if (r.ok) location.reload() }, function () { delete sessionStorage.page_reprise })
+        } catch (err) {}
+      }, true)
+    </script>
+
     <!-- Installation sur l'écran d'accueil (fichiers servis depuis public/) ; src/lib/theme.ts met ceux du thème -->
     <link rel="manifest" href="manifest.json" />
     <link rel="apple-touch-icon" href="icons/carnet-180.png" />

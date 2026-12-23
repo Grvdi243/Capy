@@ -9,9 +9,11 @@ import { initMusic } from '../js/music.js'
 import { initSfx } from '../js/sfx.js'
 import { applyTheme, getTheme } from './lib/theme'
 import { initModeles } from './lib/modeles'
+import { initVersion } from './lib/version'
 
 applyTheme(getTheme()) // avant le premier rendu : pas d'éclair de l'ancien thème
 
+initVersion() // une ancienne version ressortie de la mémoire de l'iPhone se remplace d'elle-même
 initModeles() // en ligne : modèles des compagnons lus dans l'espace privé
 initMusic() // musique d'ambiance : démarre au premier toucher
 initSfx() // bruitages : chargés au premier toucher

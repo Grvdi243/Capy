@@ -12,6 +12,8 @@ import { COURSES } from '../../js/lessons.js'
 import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
 import { illnessView } from '../../js/behavior.js'
 import { playSfx } from '../../js/sfx.js'
+import { freeBombSound } from '../../js/bombe-son.js'
+import { freeRopeSound } from '../../js/corde-son.js'
 import { decorLayout, mesAffaires, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
 import { fr } from '../lib/typo'
@@ -376,6 +378,7 @@ export function HomeScreen() {
   const me = st.me!
   const op = st.partner_pet && withDevIllness(st.partner_pet)
   const partner = st.partner?.name ?? ''
+  useEffect(() => { freeBombSound(); freeRopeSound() }, []) // revenu des duels : leurs sons sont rendus
 
   // Les leçons : uniquement la langue qu'on apprend
   const course = COURSES[me.learning]

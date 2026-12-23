@@ -12,6 +12,7 @@ import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
 import { prechauffer } from '../lib/modeles'
+import { setOccupe } from '../lib/version'
 import { directionOf } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
@@ -162,6 +163,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setView({ kind: 'duel', duel: d })
     }
   }, [fail, setLang, setView, toast])
+
+  useEffect(() => { setOccupe(view !== null) }, [view]) // mise à jour de l'app : seulement depuis l'accueil
 
   const lastRefresh = useRef(0)
   const refresh = useCallback(async () => {

@@ -26,6 +26,7 @@ export function Welcome({ className, children }: { className?: string; children?
     return () => {
       window.removeEventListener('pointerdown', jouer)
       document.removeEventListener('visibilitychange', jouer)
+      v.pause(); v.removeAttribute('src'); v.load() // connecté : le film est rendu (Safari le gardait en mémoire)
     }
   }, [calm])
 
