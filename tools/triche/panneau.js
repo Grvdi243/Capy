@@ -61,6 +61,7 @@ racine.innerHTML = `
     </div><div data-page="moments">
     <div class="l"><span>À lancer</span><div><button data-a="urgence">Urgence</button>${[1, 2, 3].map(n => `<button data-a="farce" data-n="${n}">Farce ${n}</button>`).join("")}<button data-a="calme">Tout arrêter</button></div></div>
     <div class="l"><span>Folie</span><div><select id="folie" aria-label="Coup de folie">${options(folies.map(f => [f, NOMS[f] ?? f]))}</select><button id="jouer">Jouer</button></div></div>
+    <div class="l"><span>Envie</span><div><select id="envie" aria-label="Envie de l'animal">${options([["hunt", "Chasser"], ["zoom", "Course folle"], ["explore", "Flâner"], ["greet", "Bonjour"], ["offer", "Proposer un jouet"]])}</select><button id="envier">Jouer</button></div></div>
     </div>
     <p role="status"></p>
   </main>
@@ -110,17 +111,19 @@ racine.addEventListener("click", ({ target }) => {
   else if (d.lecon && etat) agir("lecons", d.lecon === "tout" ? etat.total : d.lecon === "rien" ? 0 : etat.lecons + Number(d.lecon));
   else if (b.id === "cadenas") agir("cadenas", !etat?.cadenas);
   else if (b.id === "jouer") jouer($("#folie").value);
+  else if (b.id === "envier") jouer($("#envie").value, 32, "envie");
   else if (b.id === "reduire") reduire(!$("#f").classList.contains("reduite"));
 });
 $$("[data-s]").forEach(s => s.addEventListener("change", () => agir(s.dataset.s, s.value)));
 
 // Il finit d'abord ce qu'il fait : on réessaie pendant 8 s
 let essai;
-function jouer(nom, reste = 32) {
+function jouer(nom, reste = 32, quoi = "folie") { // quoi : "folie" (js/folies.js) ou "envie" (js/envies.js)
   clearTimeout(essai);
-  if (window.__scene?.folie(nom)) return dire("");
-  dire(reste ? "Il finit ce qu'il fait…" : "Impossible maintenant : il est occupé, triste, malade ou hors du cadre.");
-  if (reste) essai = setTimeout(jouer, 250, nom, reste - 1);
+  if (window.__scene?.[quoi](nom)) return dire("");
+  dire(reste ? "Il finit ce qu'il fait…" : quoi === "envie" ? "Impossible maintenant : occupé, triste, malade, pas de proie (la nuit) ou pas de jouet à lancer."
+    : "Impossible maintenant : il est occupé, triste, malade ou hors du cadre.");
+  if (reste) essai = setTimeout(jouer, 250, nom, reste - 1, quoi);
 }
 function ouvrir(id) {
   $$("[data-page]").forEach(p => { p.hidden = p.dataset.page !== id; });

@@ -697,6 +697,10 @@ function dapple(c, w, h, rnd) {
   c.fillStyle = fade; c.fillRect(0,0,w,h);
 }
 
+// Ce qui vole dans un lieu et que l'animal peut chasser (js/envies.js). maison : là où elle volerait seule ;
+// la : elle est là (visible) ; pilote : js/animals.js la place lui-même ; chasse : il la chasse en ce moment.
+const newPrey = obj => ({ obj, maison: new THREE.Vector3(), la: false, pilote: false, chasse: false, cachee: false }); // cachee : tests
+
 function butterfly(g, blue = false) {
   const body = new THREE.Group();
   const map = canvasTexture(blue ? "azure" : "wing",128,128,c => DRAW.wing(c,blue),false);
@@ -811,17 +815,24 @@ const BUILD = {
     const plume = backdrop(tex("feather", 192, 96, false), .58, .29, -2);
     plume.visible = false;
     g.add(plume);
+    // La proie du chat (js/envies.js) : tant qu'il la chasse, elle ne se pose pas.
+    const proie = g.userData.proie = newPrey(plume);
+    let size = 0;
     g.userData.tick = t => {
       beams(t);
       // Une plume portée par le courant d'air traverse le salon puis se pose.
       const p = (t % 13) / 6;
-      plume.visible = p < 1;
-      if (plume.visible) {
+      if (p < 1) {
         const side = Math.floor(t / 13) % 2 ? -1 : 1;
         const sway = Math.sin(t * 3);
-        plume.position.set(side * (2.6 - 4.3*p + .55*sway), 2.5*(1-p) + .1 + .14*sway*(1-p), -5 + 6*p);
+        proie.maison.set(side * (2.6 - 4.3*p + .55*sway), 2.5*(1-p) + .1 + .14*sway*(1-p), -5 + 6*p);
+      }
+      size = proie.chasse ? Math.min(1, size + .05) : Math.max(p < 1 ? Math.min(1, p*8, (1-p)*9) : 0, size - .04);
+      plume.visible = size > 0;
+      if (plume.visible) {
+        if (!proie.pilote) plume.position.copy(proie.maison);
         plume.rotation.z = Math.cos(t * 3) * .58;
-        plume.scale.setScalar(Math.min(1, p*8, (1-p)*9));
+        plume.scale.setScalar(size);
       }
       g.userData.interest = plume.visible ? plume.position : null;
     };
@@ -829,11 +840,13 @@ const BUILD = {
   chien(g) {
     const visitor = butterfly(g);
     g.userData.butterfly = visitor;
+    const proie = g.userData.proie = newPrey(visitor); // ce que le compagnon de la prairie chasse (js/envies.js)
     g.userData.tick = t => {
       const a = t * .57;
       const visit = (.5 + .5*Math.sin(a)) ** 3;
-      visitor.position.set(2.15 * Math.cos(a), 1.07 + .24 * Math.sin(t * 3.2) + .35 * Math.cos(2*a) + 1.5*visit, -2.25 + .92 * Math.sin(2*a) + 3.45*visit);
-      g.userData.interest = visitor.visible && visit > .25 ? visitor.position : null;
+      proie.maison.set(2.15 * Math.cos(a), 1.07 + .24 * Math.sin(t * 3.2) + .35 * Math.cos(2*a) + 1.5*visit, -2.25 + .92 * Math.sin(2*a) + 3.45*visit);
+      if (!proie.pilote) visitor.position.copy(proie.maison);
+      g.userData.interest = visitor.visible && (visit > .25 || proie.chasse) ? visitor.position : null;
       visitor.userData.flutter(t);
     };
     g.userData.tick(0);
@@ -937,6 +950,9 @@ export function createRoom(species) {
   g.add(birds);
   const azure = butterfly(g,true);
   birds.visible = azure.visible = false;
+  if (sp === "capybara") g.userData.proie = newPrey(azure); // à la lagune, le papillon bleu vient jusqu'à la rive
+  const lagoon = g.userData.proie?.obj === azure ? g.userData.proie : null;
+  const azureHome = lagoon?.maison ?? new THREE.Vector3();
   const animate = g.userData.tick;
   g.userData.tick = t => {
     g.userData.wind.value = t;
@@ -945,15 +961,21 @@ export function createRoom(species) {
       // Sur la rive, dans les hautes herbes ou dehors au ras des vitres.
       const a = .39*t + (sp === "chien" ? 2 : 0);
       const height = sp === "chat" ? 2.1 : 1;
-      azure.position.set(3.2*Math.sin(a)+.33*Math.cos(t*2),
+      azureHome.set(3.2*Math.sin(a)+.33*Math.cos(t*2),
         height+.4*Math.sin(a*3)+.19*Math.sin(t*3.1),
         (sp === "chat" ? -7.8 : -5.3) + .73*Math.cos(a*2));
+      if (!lagoon?.pilote) azure.position.copy(azureHome);
       azure.userData.flutter(t*.86);
       azure.visible = true;
     }
     shadows.position.x = .33*Math.sin(.82*t);
     shadows.material.opacity = .14 + .026*Math.sin(1.37*t);
     animate(t);
+    const proie = g.userData.proie;
+    if (proie) {
+      proie.la = proie.obj.visible && !g.userData.night && !proie.cachee;
+      if (proie.chasse && proie.la) g.userData.interest = proie.obj.position;
+    }
     if (swarm?.lights.visible) {
       const visitor = swarm.drift(t);
       g.userData.interest ??= visitor;

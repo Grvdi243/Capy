@@ -31,20 +31,33 @@ export function accorde(obj, species, force = .75) {
 }
 
 // Ce que l'animal porte d'origine (matière Accessoires) et l'emplacement qui le remplace
-function origine(famille, os, y, H) {
-  if (famille === "chat") return os === "poitrine" ? ["cou", "corps"] : null;
-  if (famille !== "alpaga") return null;
-  if (os === "tete" || os.startsWith("oreille")) return y > .76 * H ? ["tete"] : null; // la fleur
-  return os === "bassin" || os === "poitrine" ? ["cou", "corps"] : null;
+function origine(c, os, y, H) {
+  if (c.famille === "chat") return os === "poitrine" ? ["cou", "corps"] : null;
+  if (c.famille !== "alpaga") return null;
+  // La fleur : celle de l'alpaga beige est au pied de l'oreille, là où pendent ses pompons
+  if (os === "tete" || os.startsWith("oreille")) return y > .76 * H ? (c.look === "alpaga-beige" ? ["tete", "oreilles"] : ["tete"]) : null;
+  return os === "bassin" || os === "poitrine" ? ["cou", "corps", "dos"] : null; // collier ou couverture (la couverture brodée se pose au même endroit)
 }
-function retire(peau, famille, slots, H) {
+function retire(peau, c, slots, H) {
   const g = peau.geometry, { position: P, skinIndex: I, skinWeight: W } = g.attributes, os = peau.skeleton.bones, cache = [];
   for (let i = 0; i < P.count; i++) {
     let k = 0; for (let e = 1; e < 4; e++) if (W.getComponent(i, e) > W.getComponent(i, k)) k = e;
-    cache.push(origine(famille, os[I.getComponent(i, k)].name, P.getY(i), H)?.some(s => slots.has(s)) ?? false);
+    cache.push(origine(c, os[I.getComponent(i, k)].name, P.getY(i), H)?.some(s => slots.has(s)) ?? false);
   }
-  const garde = [], ix = g.index;
-  for (let t = 0; t < ix.count; t += 3) if (!cache[ix.getX(t)]) garde.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2));
+  // Un accessoire part en entier : dès qu'un quart de ses points est concerné, toute la pièce (les points qui se touchent) disparaît.
+  // Sans cela, le bas de la fleur de l'alpaga noir restait sur son front sous un chapeau.
+  const ix = g.index, chef = new Map(), de = new Uint32Array(P.count), parent = [];
+  for (let i = 0; i < P.count; i++) {
+    const k = `${Math.round(P.getX(i) * 1e4)},${Math.round(P.getY(i) * 1e4)},${Math.round(P.getZ(i) * 1e4)}`;
+    if (!chef.has(k)) { chef.set(k, parent.length); parent.push(parent.length); }
+    de[i] = chef.get(k);
+  }
+  const racine = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+  for (let t = 0; t < ix.count; t += 3) { const a = racine(de[ix.getX(t)]); parent[racine(de[ix.getX(t + 1)])] = a; parent[racine(de[ix.getX(t + 2)])] = a; }
+  const total = new Map(), touches = new Map();
+  for (let i = 0; i < P.count; i++) { const r = racine(de[i]); total.set(r, (total.get(r) ?? 0) + 1); if (cache[i]) touches.set(r, (touches.get(r) ?? 0) + 1); }
+  const garde = [];
+  for (let t = 0; t < ix.count; t += 3) { const r = racine(de[ix.getX(t)]); if ((touches.get(r) ?? 0) < .25 * total.get(r)) garde.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)); }
   const n = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) n.setAttribute(k, a);
   n.setIndex(garde);
@@ -140,6 +153,7 @@ function peigne(poil, libre, peau) {
   }
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = g.index; geo.instanceCount = g.instanceCount;
+  geo.userData.total = g.userData.total;      // js/pelage.js dose le pelage d'après ce total : sans lui, plus un poil dès qu'il s'habille
   for (const [k, a] of Object.entries(g.attributes)) if (k !== nom) geo.setAttribute(k, a);
   if (!instances) geo.setAttribute("position", peau); // les couches de poils suivent la peau amincie
   geo.setAttribute(nom, instances ? new THREE.InstancedBufferAttribute(out, 3) : new THREE.BufferAttribute(out, 3));
@@ -198,7 +212,7 @@ export function penderie(group, rig, look) {
       }
     });
     for (const p of peaux) {
-      if (p.material.name === "Accessoires") { p.geometry = retire(p, c.famille, slots, H); aMoi.push(p.geometry); }
+      if (p.material.name === "Accessoires") { p.geometry = retire(p, c, slots, H); aMoi.push(p.geometry); }
       // Pelage : le corps debout du chat ; yeux, museau et paupières ne bougent pas
       const poils = p.userData.poils ?? [], silhouette = p.material.name === "Pelage" ? "Debout" : p.material.name;
       if (!tissu.length || !/^(Corps|Assis|Debout)$/.test(silhouette)) continue;

@@ -167,7 +167,7 @@ export function illnessView(pet) {
   return { illness: null, convalescent: false };
 }
 
-export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "roam"];
+export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "roam", "hunt", "zoom", "explore", "offer"];
 
 // Poids de chaque activité selon l'humeur : triste → se couche ; heureux → joue et se balade.
 // canRoam : il peut s'éloigner (seulement son propre animal, qu'on peut rappeler)
@@ -175,21 +175,30 @@ export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "
 // night : la nuit (heure de l'appareil, isNight), il dort beaucoup plus.
 // sick : malade (migration 024), il ne fait que se coucher, s'asseoir, rester là et regarder autour :
 // ni jeu, ni balade, ni promenade au loin, quelles que soient son humeur, son énergie et l'heure.
-export function actionWeights({ hunger, love, sick = false }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false } = {}) {
-  if (sick) return { walk: 0, lie: 8, sit: 2, sniff: 0, look: 1, play: 0, idle: 2, roam: 0 };
+// envies : ses envies à lui (js/envies.js) sont permises ici : chasser ce qui vole (hunt, s'il y a une
+// proie : prey), courir pour le plaisir (zoom), flâner (explore), nous apporter un jouet à lancer
+// (offer : seulement son propre animal, mine, avec un jouet qui se lance, fetchToy).
+// pep : on vient de s'occuper de lui, il a de l'entrain : plus de chasse, de course et de jeu.
+export function actionWeights({ hunger, love, sick = false }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false,
+  envies = false, prey = false, mine = false, fetchToy = false, pep = false } = {}) {
+  if (sick) return { walk: 0, lie: 8, sit: 2, sniff: 0, look: 1, play: 0, idle: 2, roam: 0, hunt: 0, zoom: 0, explore: 0, offer: 0 };
   const sad = hunger < 35 || love < 35;
   const happy = hunger > 75 && love > 75;
   const w = sad
-    ? { walk: 1, lie: 6, sit: 1, sniff: 1, look: 1, play: 0, idle: 2, roam: 0.3 }
+    ? { walk: 1, lie: 6, sit: 1, sniff: 1, look: 1, play: 0, idle: 2, roam: 0.3, hunt: 0, zoom: 0, explore: 0, offer: 0 }
     : happy
-      ? { walk: 4, lie: 1, sit: 1.5, sniff: 1, look: 1, play: 4, idle: 1, roam: 2.5 }
-      : { walk: 4, lie: 2, sit: 2, sniff: 2, look: 2, play: 2, idle: 2, roam: 2 };
-  if (energy < 0.3) { w.lie *= 4; w.play *= 0.15; w.walk *= 0.4; w.roam *= 0.3; }        // fatigué
-  else if (energy > 0.75) { w.lie *= 0.35; w.play *= 1.8; w.walk *= 1.4; w.roam *= 1.3; } // plein d'énergie
-  if (night) { w.lie *= 3; w.play *= 0.4; w.walk *= 0.5; w.roam *= 0.4; }
+      ? { walk: 4, lie: 1, sit: 1.5, sniff: 1, look: 1, play: 4, idle: 1, roam: 2.5, hunt: 4, zoom: 1.4, explore: 2.5, offer: 1.5 }
+      : { walk: 4, lie: 2, sit: 2, sniff: 2, look: 2, play: 2, idle: 2, roam: 2, hunt: 2, zoom: 0.6, explore: 2, offer: 0.6 };
+  if (energy < 0.3) { w.lie *= 4; w.play *= 0.15; w.walk *= 0.4; w.roam *= 0.3; w.hunt = 0; w.zoom = 0; w.offer *= 0.2; } // fatigué
+  else if (energy > 0.75) { w.lie *= 0.35; w.play *= 1.8; w.walk *= 1.4; w.roam *= 1.3; w.hunt *= 1.5; w.zoom *= 2; }   // plein d'énergie
+  if (night) { w.lie *= 3; w.play *= 0.4; w.walk *= 0.5; w.roam *= 0.4; w.hunt = 0; w.zoom *= 0.2; w.offer *= 0.3; w.explore *= 0.5; }
+  if (pep) { w.hunt *= 1.6; w.zoom *= 1.6; w.play *= 1.6; }
   if (!hasToys) w.play = 0;
   if (!canRoam) w.roam = 0;
+  if (!prey) w.hunt = 0;
+  if (!(mine && fetchToy)) w.offer = 0;
   if (calm) { w.walk = 0; w.play = 0; w.roam = 0; } // mouvements réduits demandés par le système
+  if (calm || !envies) w.hunt = w.zoom = w.explore = w.offer = 0;
   return w;
 }
 
@@ -203,7 +212,8 @@ export function chooseAction(mood, opts, rnd = Math.random) {
 
 // Vitesse de marche (unités/s). En promenade, le trajet est long : il trotte ; malade, il revient au pas,
 // sans se traîner comme dans la pièce (il mettrait près d'une demi-minute à rentrer du sentier).
-export function walkSpeed({ flee, trip, hurry }, { sad = false, ill = false } = {}) {
+export function walkSpeed({ flee, trip, hurry, zoom }, { sad = false, ill = false } = {}) {
+  if (zoom) return 3; // la course folle
   if (flee) return 2.6;
   if (trip) return ill ? (hurry ? 1.3 : 0.8) : hurry ? 2.2 : 1.05;
   return hurry ? 1.2 : sad || ill ? 0.32 : 0.6;
@@ -221,7 +231,8 @@ export const isNight = (date = new Date()) => date.getHours() >= 22 || date.getH
 // Énergie gagnée (+) ou dépensée (−) par seconde selon ce qu'il fait (0 à 1 au total)
 export function energyRate(kind, asleep = false) {
   if (kind === "lie") return asleep ? 0.012 : 0.004;
-  if (kind === "play" || kind === "chase" || kind === "fetch") return -0.009;
+  if (kind === "zoom") return -0.03; // la course folle l'épuise : jamais deux de suite
+  if (kind === "play" || kind === "chase" || kind === "fetch" || kind === "hunt") return -0.009;
   if (kind === "walk") return -0.003;
   return 0.0005; // assis, renifler, regarder : il souffle un peu
 }

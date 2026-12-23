@@ -124,6 +124,7 @@ def bracelet(M, f, g="G", t=.62, jeu=.008, cotes=None):
         B = A[np.abs((A - np.array(o)) @ np.array(T_)) < .03 * H] - np.array(o); u, v = B @ np.array(X), B @ np.array(Y_); rx, ry = np.ptp(u) / 2 + jeu * H, np.ptp(v) / 2 + jeu * H; o = o + X * float((u.max() + u.min()) / 2) + Y_ * float((v.max() + v.min()) / 2); r = float(rx + ry) / 2
         with pose(o, [degs(x) for x in q.to_euler()], (float(rx) / r, float(ry) / r, 1)): f(r)
         M.lot("Corps", "patte_av_G"); return
+    if M.fam == "renard": t = max(t, .88)      # pattes courtes : plus haut, la patte se fond dans le ventre et le bracelet y disparaît
     for nom in M.noms():
         for gg in (cotes or (g,)):
             p, T_, r, _ = patte(M, nom, gg, True, t); q = (-T_).to_track_quat("Z", "Y"); 
