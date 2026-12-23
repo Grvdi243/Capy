@@ -32,7 +32,7 @@ function mecheAffichee(p, duree, reste) {
   const s = String(Math.ceil(reste)); if ($(".sec").textContent !== s) $(".sec").textContent = s; $(".meche").classList.toggle("chaud", reste > 0 && reste <= 5);
 }
 function montre(q, moi) {
-  $(".consigne").textContent = moi ? "Vite, ça veut dire quoi ?" : "Le robot cherche…";
+  $(".consigne").textContent = moi ? "À toi ! Ça veut dire quoi ?" : "Au tour du robot…";
   $(".question").textContent = q.question;
   $(".choix").classList.toggle("autre", !moi);
   $(".choix").replaceChildren(...q.choix.map(c => { const b = document.createElement("button"); b.textContent = c; b.disabled = !moi; b.style.color = "inherit"; return b; }));

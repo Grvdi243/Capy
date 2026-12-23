@@ -6,7 +6,7 @@ import { creeCirque } from "./cirque.js";
 import { createEmotes } from "../../js/emotes.js";
 import { tailleDe } from "../../js/compagnons.js";
 
-const ECART = 1.32, R = .36, { sin, cos, abs, min, max, PI } = Math;
+const ECART = 1.45, R = .36, { sin, cos, abs, min, max, PI } = Math;
 const mix = (a, b, k) => a + (b - a) * k, borne = x => min(1, max(0, x)), doux = k => k * k * (3 - 2 * k);
 const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -70,7 +70,7 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
     const pivot = new THREE.Group(); pivot.add(corps); scene.add(pivot);
     const mats = new Map();
     const j = { i, cote: i ? 1 : -1, pivot, corps, rig: null, mats, haut: corps.userData.box.max.y, avant: corps.userData.box.max.z,
-      suie: 0, suieFond: 0, saute: -9, souffle: -9, fin: null, emotes: createEmotes(scene), ombre: rondOmbre(.7) };
+      suie: 0, suieFond: 0, clair: 1, saute: -9, souffle: -9, fin: null, emotes: createEmotes(scene), ombre: rondOmbre(.7) };
     j.rig = rigAnimal(corps, null, look);
     corps.traverse(o => { const m = o.material; if (o.isSkinnedMesh && !o.userData.pelage) o.castShadow = true; if (m?.color && !/^Yeux/.test(m.name)) mats.set(m, [m.color.clone(), m.emissive?.clone()]); });
     return j;
@@ -87,6 +87,7 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
   bombe.add(boule, col, fil); boule.castShadow = true; scene.add(bombe);
   // Ondes de choc : des anneaux de lumière au ras de la piste, et un face à nous
   const ondes = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; scene.add(m); return { m, t: 0, vie: 1, max: 1 }; });
+  const rondTour = new THREE.Mesh(new THREE.RingGeometry(.92, 1.12, 64), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); rondTour.rotation.x = -PI / 2; rondTour.position.y = .02; scene.add(rondTour);
   let quelle = 0;
   function onde(x, y, z, { max: grand = 2, vie = .5, c = 0xffd27a, debout = false } = {}) {
     const o = ondes[quelle = (quelle + 1) % ondes.length]; o.m.position.set(x, y, z); o.m.rotation.x = debout ? 0 : -PI / 2; o.m.material.color.setHex(c); Object.assign(o, { t: T, vie, max: grand }); o.m.visible = true;
@@ -111,7 +112,8 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
   // ---------- État ----------
   let T = 0, avantT = performance.now(), porteur = 0, danger = 0, meche = 1, allumee = false, visible = false, vol = null, secousse = 0, regard = false, finie = false, etinc = 0, gros = 1, grosVu = 1, ralenti = 0, peur = 0, penche = 0;
   let camX = 0, camZoom = 1, images = 0, duree = 0, allege = 0, cadence = 0, aRetailler = false;
-  const angleDe = j => -j.cote * .95, place = j => { const a = angleDe(j), d = j.avant * .8 + R * gros + .12; return V(j.cote * ECART + sin(a) * d, R * gros, cos(a) * d); };
+  const angleDe = j => -j.cote * .95, // La bombe tient en équilibre sur la tête de celui qui l'a : au milieu, on ne savait pas à qui était le tour (Glady, 23/12/2026)
+  place = j => { j.pivot.updateMatrixWorld(true); const b = j.rig.headBox; return j.rig.head.localToWorld(V((b.min.x + b.max.x) / 2, b.max.y, (b.min.z + b.max.z) / 2)).add(V(0, R * grosVu * .86, 0)); };
   const taille = () => {
     const w = boite.clientWidth, hh = boite.clientHeight; if (!w || !hh) return;
     rendu.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix();
@@ -126,9 +128,9 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
     if (j.fin === "gagne") { y = abs(sin(T * 6)) * .42; p.joie = 1; p.tail = sin(T * 16) * .5; rx = sin(T * 8) * .08; ry *= .5; }
     else if (j.fin === "perd") { p.sit = 1; p.triste = 1; p.headPitch = .4; ry *= .5; }
     else if (tient) {                       // il n'ose plus bouger : il recule la tête, tremble, sautille d'une patte sur l'autre
-      x += j.cote * .12 * k + (calme ? 0 : h(.018 + .03 * k)); rz = calme ? 0 : h(.012 * k);
-      p.headPitch = -.18 - .25 * k; p.headYaw = .12 * sin(T * (3 + 9 * k)); p.walk = .15 + .6 * k; p.phase = T * (7 + 14 * k); p.tail = sin(T * 20) * .3 * k;
-      if (regard) { p.walk = 0; p.headPitch = 0; p.headYaw = -ry * .9; x = j.cote * ECART; rz = 0; } // l'instant de silence : il nous regarde
+      x += (calme ? 0 : h(.018 + .03 * k)); rz = calme ? 0 : h(.012 * k);
+      p.headPitch = -.06; p.headYaw = .05 * sin(T * (3 + 9 * k)); p.headRoll = calme ? 0 : (.05 + .07 * k) * sin(T * (2.6 + 5 * k)); // il jongle p.walk = .15 + .6 * k; p.phase = T * (7 + 14 * k); p.tail = sin(T * 20) * .3 * k;
+      if (regard) { p.walk = 0; p.headPitch = 0; p.headRoll = 0; p.headYaw = -ry * .9; x = j.cote * ECART; rz = 0; } // l'instant de silence : il nous regarde
     } else if (visible && !vol) {           // l'autre : soulagé, assis, il savoure, puis se penche pour voir
       p.sit = 1 - danger; p.joie = danger < .25 ? .5 : 0; p.tail = sin(T * 9) * .4; p.headPitch = -.1 * danger; x -= j.cote * .16 * danger; p.headRoll = .12 * sin(T * 1.7);
     }
@@ -141,8 +143,10 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
     j.ombre.position.set(x, .012, 0); j.ombre.scale.setScalar((1.2 - min(.6, y * .5)));
     // La suie : noir d'un coup, puis il s'éclaircit, sans redevenir tout propre
     if (b >= 0) j.suie = b < .25 ? 1 : max(j.suieFond, 1 - max(0, b - 2.6) * .25);
-    for (const [m, [c, e]] of j.mats) { const f = (1 - .96 * j.suie) ** 2; m.color.copy(c).multiplyScalar(f); if (e) m.emissive.copy(e).multiplyScalar(f); }
-    j.emotes.tick(performance.now() / 1000, x - .4 * (j.cote > 0 ? 1.6 : 0), j.haut + y + .05, .2);
+    j.clair = mix(j.clair, visible && !finie && (vol ? vol.vers : porteur) !== j.i ? .34 : 1, .1); // l'autre attend dans l'ombre
+    for (const [m, [c, e]] of j.mats) { const f = (1 - .96 * j.suie) ** 2 * j.clair; m.color.copy(c).multiplyScalar(f); if (e) m.emissive.copy(e).multiplyScalar(f); }
+    const cote = visible && porteur === j.i; // la bulle laisse la place à la bombe
+    j.emotes.tick(performance.now() / 1000, x - .4 + (cote ? j.cote * .85 : 0), j.haut + y + (cote ? -.35 : .05), .2);
   }
 
   function image() {
@@ -153,21 +157,21 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
     if (visible) {
       const enflee = 1 + .14 * danger + (allumee && !regard ? .05 * sin(T * (6 + 26 * danger)) * (.4 + danger) : 0);
       if (vol) {
-        const k = min(1, (T - vol.t) / vol.duree), a = vol.de, b = vol.a;
+        const k = min(1, (T - vol.t) / vol.duree), a = vol.de, b = place(joueurs[vol.vers]);
         bombe.position.set(mix(a.x, b.x, k), mix(a.y, b.y, k) + sin(k * PI) * vol.haut, mix(a.z, b.z, k));
         bombe.rotation.z = -vol.sens * k * 2 * PI * vol.tours;
         if (k >= 1) { const f = vol.fini; vol = null; bombe.rotation.z = 0; f(); }
       } else {
         const j = joueurs[porteur]; bombe.position.copy(place(j));
-        if (!calme && !regard) { bombe.position.x += h(.022 * danger); bombe.position.y += abs(sin(T * 9)) * .05 * danger; }
-        bombe.rotation.y = -j.cote * (regard ? 0 : -.35);
+        if (!calme && !regard) { bombe.position.x += h(.022 * danger); bombe.position.y += abs(sin(T * 9)) * .06 * danger; }
+        bombe.rotation.y = 0; if (!calme && !regard) bombe.rotation.z = (.06 + .12 * danger) * sin(T * (2.6 + 5 * danger) + .7);
       }
       bombe.scale.setScalar(enflee * grosVu);
       if (vol && !calme) for (let k = 0; k < 2; k++) grain(bombe.position, V(h(.5), h(.5), h(.3)), { vie: .45, t0: .55 * grosVu, t1: .1, feu: true, teinte: k ? 0xff5a1f : 0xffc247 }); // elle file comme une comète
       if (allumee && danger > .45 && Math.random() < danger * .25) grain(bombe.position, V(h(.3), .9, h(.2)), { vie: 1, t0: .2, t1: .6, teinte: 0x55505f, alpha: .5 });
       const v = regard ? 0 : danger > .72 ? 2 : danger > .25 ? 1 : 0; if (peau.map !== visages[v]) peau.map = visages[v];
       peau.emissiveIntensity = regard ? 0 : danger > .3 ? .35 * danger * (.5 + .5 * sin(T * (8 + 24 * danger))) : 0;
-      ombreB.position.set(bombe.position.x, .014, bombe.position.z); ombreB.scale.setScalar(max(.3, 1.1 - bombe.position.y * .35));
+      ombreB.visible = Boolean(vol); ombreB.position.set(bombe.position.x, .014, bombe.position.z); ombreB.scale.setScalar(max(.3, 1.1 - bombe.position.y * .35));
       const long = .12 + .88 * meche; fil.geometry.setDrawRange(0, Math.ceil(TR * long) * cote * 6);
       bombe.updateMatrixWorld(); flamme.position.copy(bombe.localToWorld(courbe.getPoint(long, petit)));
       flamme.scale.setScalar((.42 + .3 * danger + Math.random() * .2) * grosVu);
@@ -181,12 +185,15 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
       if (q.g && q.s.position.y < .04) { q.s.position.y = .04; q.v.y *= -.4; }
       q.s.scale.setScalar(mix(q.t0, q.t1, k)); q.s.material.opacity = q.alpha * (1 - k * k);
     }
+    // Le rond de lumière de celui qui a la bombe, à sa couleur
+    const chez = visible && !finie ? joueurs[vol ? vol.vers : porteur] : null; rondTour.material.opacity = mix(rondTour.material.opacity, chez ? .95 : 0, .12);
+    if (chez) { rondTour.position.x = mix(rondTour.position.x, chez.cote * ECART, .2); rondTour.material.color.setHex(chez.i ? 0x4aa8ff : 0xffc22e); rondTour.scale.setScalar(1 + .05 * sin(T * 5)); }
     for (const o of ondes) if (o.m.visible) { const k = (T - o.t) / o.vie; if (k >= 1) o.m.visible = false; else { o.m.scale.setScalar(.2 + o.max * (1 - (1 - k) ** 3)); o.m.material.opacity = (1 - k) ** 1.5; } }
     cirque.tick(dt, { danger: visible && allumee ? danger : 0, x: visible ? bombe.position.x : 0, peur: T < peur, fete: finie });
     // ----- Caméra : elle se rapproche de celui qui tient la bombe à mesure que ça chauffe -----
-    const vise = visible && !vol && !finie ? joueurs[porteur].cote * (.28 + .75 * danger) : 0;
-    camX = mix(camX, vise, .06); camZoom = mix(camZoom, finie || vol ? 1 : 1 + .42 * danger, .06); secousse = max(0, secousse - dt * 1.6);
-    const tanX = Math.tan(cam.fov * PI / 360) * cam.aspect, Z = max(5, 2.5 / tanX) / camZoom, vue = min(1.45, .95 + .5 * max(0, 1.25 - cam.aspect)), q = calme ? 0 : secousse * secousse * .5;
+    const vise = visible && !vol && !finie ? joueurs[porteur].cote * (.6 + .5 * danger) : 0;
+    camX = mix(camX, vise, .06); camZoom = mix(camZoom, finie || vol ? 1 : 1.04 + .26 * danger, .06); secousse = max(0, secousse - dt * 1.6);
+    const tanX = Math.tan(cam.fov * PI / 360) * cam.aspect, Z = max(5, 2.5 / tanX) / camZoom, vue = .28 + min(1.45, .95 + .5 * max(0, 1.25 - cam.aspect)), q = calme ? 0 : secousse * secousse * .5;
     cam.position.set(camX + h(q), .95 + Z * .13 + h(q), Z); cam.lookAt(camX + h(q) * .4, vue, 0);
     penche = mix(penche, calme || !visible || vol ? 0 : joueurs[porteur].cote * .09 * danger, .06); cam.rotation.z += penche + h(q) * .25; // le cadre se penche avec la peur
     ciel.intensity = mix(1.05, .5, danger); soleil.intensity = mix(1.9, 1, danger); bleu.intensity = rose.intensity = 2.2 + danger;
@@ -219,9 +226,9 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
       if (visible) joueurs[1 - vers].saute = T;
       visible = true; danger = 0; regard = false;
       return new Promise(fini => {
-        vol = { de, a: place(joueurs[vers]), t: T, duree, haut, tours, sens: joueurs[vers].cote, fini: () => {
+        vol = { de, vers, t: T, duree, haut, tours, sens: joueurs[vers].cote, fini: () => {
           porteur = vers; joueurs[vers].saute = T; secousse = max(secousse, .35); const p = bombe.position; onde(p.x, .03, p.z, { max: 1.7, vie: .4 });
-          for (let k = 0; k < 10; k++) grain(V(p.x, .1, p.z), V(h(2.4), .5, h(1.4)), { vie: .5, t0: .15, t1: .45, teinte: 0xd9c8b8, alpha: .55 }); fini();
+          for (let k = 0; k < 10; k++) grain(V(p.x, p.y - R, p.z), V(h(2.4), .5, h(1.4)), { vie: .5, t0: .15, t1: .45, teinte: 0xd9c8b8, alpha: .55 }); fini();
         } };
       });
     },
