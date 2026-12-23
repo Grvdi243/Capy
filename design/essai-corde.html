@@ -1,15 +1,15 @@
 <!doctype html>
-<!-- ESSAI JETABLE : trois décors pour le tir à la corde, à choisir par Glady. Pas l'app.
-     npx vite --host --config tools/vite-apercu.config.mjs, puis /Capy/design/essai-corde.html (?decor=a, b ou c ; ?nu=1 sans les boutons) -->
+<!-- ESSAI : le tir à la corde à la kermesse (décor de js/kermesse.js, calculé dans Blender), à valider par Glady avant de le brancher au jeu.
+     npx vite --host --config tools/vite-apercu.config.mjs, puis /Capy/design/essai-corde.html (?moi=caneton&autre=lemur-roux ; ?seul=1 sans les coups automatiques) -->
 <html lang="fr">
 <head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<base href="/Capy/" /><title>Tir à la corde : trois décors</title>
+<base href="/Capy/" /><title>Tir à la corde : la kermesse</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; background: #0d1020; }
   body { font: 700 16px/1.25 "Atkinson Hyperlegible Next Variable", system-ui, sans-serif; color: #17261f; }
-  #ecran { --fond: #1d1f4a; position: relative; max-width: 480px; height: 100dvh; margin: auto; display: flex; flex-direction: column; background: var(--fond); overflow: hidden; }
+  #ecran { --fond: #1f5a34; position: relative; max-width: 480px; height: 100dvh; margin: auto; display: flex; flex-direction: column; background: var(--fond); overflow: hidden; }
   #scene { position: relative; flex: 1; min-height: 0; } #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #scene::after { content: ""; position: absolute; inset: auto 0 0; height: 16%; background: linear-gradient(transparent, var(--fond)); }
   .haut { position: absolute; z-index: 2; inset: 12px 12px auto; display: flex; gap: 8px; align-items: center; }
@@ -29,7 +29,7 @@
   <div id="scene"></div>
   <div class="bas"><p>Comment vas-tu ?</p><div class="ligne"></div><div class="mots"><i>estás</i><i>Cómo</i><i>juntos</i><i>en</i></div></div>
 </div>
-<nav><button data-d="a">A. Soir de fête</button><button data-d="b">B. Kermesse</button><button data-d="c">C. Cirque</button></nav>
+<nav><button id="tire">Je tire</button><button id="cede">Christina tire</button></nav>
 <script type="module" src="design/essai-corde.js"></script>
 </body>
 </html>
