@@ -52,7 +52,7 @@ before(async () => {
     await db.exec(m);
     await db.exec(m); // relançable
   }
-  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_farce_notifiee.sql", "033_garde_robe.sql", "034_garde_robe_objets.sql", "036_heures_notifications.sql"]) {
+  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_farce_notifiee.sql", "033_garde_robe.sql", "034_garde_robe_objets.sql", "036_heures_notifications.sql", "041_lettres.sql"]) {
     await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
   }
   // pas d'urgence tirée au hasard pendant les tests (on les insère à la main)
@@ -124,15 +124,16 @@ test("le soir : les notifications partent jusqu'à minuit", async () => {
   assert.deepEqual(await kinds(`${DAY} 23:45:00+00`), ["A:hungry"]);
 });
 
-test("priorités : malade > lettre > faim > délaissé ; 2 h entre deux, 3 par jour", async () => {
+test("priorités : malade > faim > délaissé ; jamais pour une lettre (041) ; 2 h entre deux, 3 par jour", async () => {
   await setPet(A, 30, 30, 9);
   await db.query(`insert into public.notes (pair_id, from_id, to_id, body, meaning)
                   select pair_id, '${B}', '${A}', 'Mbote', 'Bonjour' from public.profiles where user_id = '${B}'`);
-  assert.deepEqual(await kinds(10), ["A:note"]);
+  assert.deepEqual(await kinds(10), ["A:hungry"]); // une lettre attend : elle ne prévient pas
   assert.deepEqual(await kinds(11), []);          // moins de 2 h
-  assert.deepEqual(await kinds(12), ["A:hungry"]);
-  assert.deepEqual(await kinds(14), ["A:lonely"]);
-  await setPet(A, 30, 30, 15);                     // nouvel épisode, mais déjà 3 aujourd'hui
+  assert.deepEqual(await kinds(12), ["A:lonely"]);
+  await setPet(A, 30, 90, 13);                     // nouvel épisode
+  assert.deepEqual(await kinds(14), ["A:hungry"]);
+  await setPet(A, 30, 30, 15);                     // encore un, mais déjà 3 aujourd'hui
   assert.deepEqual(await kinds(18), []);
   // malade (santé sous 30 : la fièvre, créée par claim_pushes) passe devant tout, une fois par maladie
   await db.exec("delete from public.push_log");
@@ -164,7 +165,8 @@ test("malade : ni faim ni câlin (refusés) ; le reste part toujours ; soigné, 
     const fromB = (table, cols, vals) => db.exec(`insert into public.${table} (pair_id, from_id, to_id, ${cols})
       select pair_id, '${B}', '${A}', ${vals} from public.profiles where user_id = '${B}'`);
     await fromB("notes", "body, meaning", "'Mbote', 'Bonjour'");
-    await only(12, "note");
+    await db.exec("delete from public.push_log where kind <> 'sick'");
+    assert.deepEqual(await kinds(12), []);         // une lettre : pas de notification
     await db.exec("delete from public.notes");
     await fromB("pranks", "kind", "'mess'");
     await only(12, "prank");

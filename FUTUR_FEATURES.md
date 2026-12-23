@@ -63,7 +63,7 @@ Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le 
 - ✅ Étape 3. Neuf scènes du Bazar en 3D, accessoires Blender, panique des animaux, arrêt par mini-quiz de trois phrases ou au prix du lancement, automatique après 48 h.
 - ✅ Une vraie fin pour chaque farce (22/12/2026) : 5 à 6 s, vue des deux côtés, puis « La farce est finie ! ».
 - ✅ Étape 4 : le mot doux, qui arrive comme une **lettre manuscrite dans une enveloppe** (on touche pour ouvrir, rabat qui se soulève, papier crème, écriture à la main, signée).
-- Lettres en avion (24/12/2026, remplacent le mot doux ; construites et testées, **pas encore en ligne** : migration 041, puis l'app, puis `notify`) : la feuille se plie, vole de chez soi jusque chez l'autre, attend par terre ; boîte à lettres pour les relire.
+- Lettres en avion (24/12/2026, remplacent le mot doux ; construites et testées, **pas encore en ligne** : migration 041, puis l'app ; aucune notification pour l'instant, demande de Glady) : la feuille se plie, vole de chez soi jusque chez l'autre, attend par terre ; boîte à lettres pour les relire.
 - Étape 5 : bruitages (farce, cadeau, enveloppe), documentation.
 - ✅ L'animal de l'autre vient **narguer** pendant une leçon quand on se trompe (17/12/2026) : il surgit dans un coin, rit ou remue le derrière, puis repart. Il éclate de rire (4 rires découpés dans « Bruitage Rire funny #08 ») ou lâche un « fahhh ». Plus tard peut-être : le voir aussi pendant le duel.
 - Plus tard (reporté le 16/12/2026) : **Cacher un jouet** (un jouet disparaît jusqu'à un mini-quiz) et **Réparer à sa place** (réparer le bazar de l'autre).
