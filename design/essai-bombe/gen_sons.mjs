@@ -20,6 +20,13 @@ export const SONS = {
   boum: { d: 3.5, text: "Huge exaggerated cartoon bomb explosion, starts immediately with a massive deep boom, followed by small debris raining down and one metal lid spinning on the ground" },
   scratch: { d: 0.7, text: "Vinyl record scratch, abrupt music stop, comedic, starts immediately" },
   toux: { d: 1.6, text: "A tiny cute cartoon animal coughing twice and puffing out soot after an explosion, comedic, close up, no background" },
+  // Le cirque (2e version : décor et effets)
+  projo: { d: 0.8, text: "A big theatre spotlight switching on, heavy electric clunk with a short hum, starts immediately" },
+  lampes: { d: 2, text: "Many light bulbs shattering and flickering out in quick succession, electric crackle and buzz, starts immediately" },
+  rallume: { d: 1.6, text: "Old circus bulbs buzzing and flickering back on one after another, electric hum rising, playful" },
+  passage: { d: 0.7, text: "Fast heavy fireball whoosh passing by from left to right, starts immediately" },
+  serie: { d: 1, text: "Bright magical power-up chime with a quick rising sparkle, arcade combo, starts immediately" },
+  fete: { d: 3, text: "Confetti cannons popping one after another with festive party blowers, joyful, starts immediately" },
   // Le public
   ooh: { d: 1.8, text: "A small crowd gasping together in shock, loud collective ooooh, starts immediately, outdoors" },
   ouf: { d: 1.6, text: "A small crowd letting out a big relieved sigh together, phew, with a little chuckle, outdoors" },

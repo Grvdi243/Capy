@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { animalPath, placeModel } from "../../js/models3d.js";
 import { rigAnimal } from "../../js/rig.js";
-import { createField } from "../../js/rooms.js";
+import { creeCirque } from "./cirque.js";
 import { createEmotes } from "../../js/emotes.js";
 import { tailleDe } from "../../js/compagnons.js";
 
@@ -47,17 +47,23 @@ function rond(dedans, dehors) { // petites taches rondes : étincelle, fumée
 
 export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'autre (à droite)]
   const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  rendu.setPixelRatio(min(devicePixelRatio, 2));
-  boite.prepend(rendu.domElement);
+  rendu.setPixelRatio(min(devicePixelRatio, 2)); rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Safari (et tout navigateur d'iPhone) : la scène était dessinée mais pas affichée (45 à 60 images noires sur 60, mesuré
+  // sous WebKit pour Windows, cause exacte inconnue). Recopiée sur un canvas simple, elle s'affiche toujours (0 sur 110).
+  const miroir = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) ? document.createElement("canvas").getContext("2d") : null;
+  boite.prepend(miroir ? miroir.canvas : rendu.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 100);
-  const ciel = new THREE.HemisphereLight(0xffffff, 0x85898c, 1.4), soleil = new THREE.DirectionalLight(0xffffff, 1.8);
-  soleil.position.set(3, 6, 5);
-  const pre = createField(), br = pre.userData.fog;
-  scene.add(ciel, soleil, pre); scene.fog = new THREE.Fog(br.color, br.near, br.far);
-  const lueur = new THREE.PointLight(0xff8a2a, 0, 5); scene.add(lueur); // la mèche éclaire celui qui tient la bombe
+  // Nuit de cirque : une poursuite blanche de face, deux contre-jours colorés qui détachent la fourrure du noir
+  const ciel = new THREE.HemisphereLight(0xdfe6ff, 0x5a3f58, 1.05), soleil = new THREE.DirectionalLight(0xffffff, 1.9);
+  soleil.position.set(1.5, 7, 5); soleil.castShadow = true; soleil.shadow.mapSize.set(1024, 1024); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .03; soleil.shadow.radius = 5;
+  Object.assign(soleil.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 });
+  const bleu = new THREE.DirectionalLight(0x5fa8ff, 2.2), rose = new THREE.DirectionalLight(0xff5a86, 2.2); bleu.position.set(-6, 3.5, -5); rose.position.set(6, 3.5, -5);
+  const cirque = creeCirque(); scene.background = new THREE.Color(0x0b0920);
+  scene.add(ciel, soleil, bleu, rose, cirque.groupe);
+  const lueur = new THREE.PointLight(0xff8a2a, 0, 7); scene.add(lueur); // la mèche éclaire celui qui tient la bombe
 
   // ---------- Les deux animaux ----------
-  const ombre = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .22, depthWrite: false });
+  const ombre = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .3, depthWrite: false });
   const rondOmbre = r => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), ombre); m.rotation.x = -PI / 2; m.position.y = .012; scene.add(m); return m; };
   const joueurs = await Promise.all(looks.map(async (look, i) => {
     const corps = await placeModel(animalPath(null, look), { height: 1.5 * tailleDe(look) / 1.7 });
@@ -66,7 +72,7 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
     const j = { i, cote: i ? 1 : -1, pivot, corps, rig: null, mats, haut: corps.userData.box.max.y, avant: corps.userData.box.max.z,
       suie: 0, suieFond: 0, saute: -9, souffle: -9, fin: null, emotes: createEmotes(scene), ombre: rondOmbre(.7) };
     j.rig = rigAnimal(corps, null, look);
-    corps.traverse(o => { const m = o.material; if (m?.color && !/^Yeux/.test(m.name)) mats.set(m, [m.color.clone(), m.emissive?.clone()]); });
+    corps.traverse(o => { const m = o.material; if (o.isSkinnedMesh && !o.userData.pelage) o.castShadow = true; if (m?.color && !/^Yeux/.test(m.name)) mats.set(m, [m.color.clone(), m.emissive?.clone()]); });
     return j;
   }));
 
@@ -78,13 +84,19 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
   col.position.y = R + .02;
   const courbe = new THREE.CatmullRomCurve3([[0, R + .05, 0], [.03, R + .2, 0], [.14, R + .3, .02], [.27, R + .27, .04], [.36, R + .38, .04]].map(p => new THREE.Vector3(...p)));
   const TR = 48, cote = 8, fil = new THREE.Mesh(new THREE.TubeGeometry(courbe, TR, .026, cote), new THREE.MeshLambertMaterial({ color: 0xe0c48e }));
-  bombe.add(boule, col, fil); scene.add(bombe);
+  bombe.add(boule, col, fil); boule.castShadow = true; scene.add(bombe);
+  // Ondes de choc : des anneaux de lumière au ras de la piste, et un face à nous
+  const ondes = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; scene.add(m); return { m, t: 0, vie: 1, max: 1 }; });
+  let quelle = 0;
+  function onde(x, y, z, { max: grand = 2, vie = .5, c = 0xffd27a, debout = false } = {}) {
+    const o = ondes[quelle = (quelle + 1) % ondes.length]; o.m.position.set(x, y, z); o.m.rotation.x = debout ? 0 : -PI / 2; o.m.material.color.setHex(c); Object.assign(o, { t: T, vie, max: grand }); o.m.visible = true;
+  }
   const ombreB = rondOmbre(.36);
   const texFeu = rond([[0, "#fff"], [.25, "#ffe37a"], [.55, "#ff8a1fcc"]], "#ff5a0000"), texFumee = rond([[0, "#fffd"], [.7, "#fff9"]], "#fff0");
   const flamme = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFeu, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(flamme);
 
   // ---------- Particules : étincelles, fumée, suie (une réserve réutilisée) ----------
-  const grains = Array.from({ length: 90 }, () => {
+  const grains = Array.from({ length: 170 }, () => {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFeu, transparent: true, depthWrite: false })); s.visible = false; scene.add(s);
     return { s, v: new THREE.Vector3(), ne: 0, vie: 0, t0: 0, t1: 0, g: 0 };
   });
@@ -97,15 +109,15 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
   const h = (a = 1) => (Math.random() - .5) * 2 * a, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
   // ---------- État ----------
-  let T = 0, avantT = performance.now(), porteur = 0, danger = 0, meche = 1, allumee = false, visible = false, vol = null, secousse = 0, regard = false, finie = false, etinc = 0;
-  let camX = 0, camZoom = 1;
-  const angleDe = j => -j.cote * .95, place = j => { const a = angleDe(j), d = j.avant * .8 + R + .12; return V(j.cote * ECART + sin(a) * d, R, cos(a) * d); };
+  let T = 0, avantT = performance.now(), porteur = 0, danger = 0, meche = 1, allumee = false, visible = false, vol = null, secousse = 0, regard = false, finie = false, etinc = 0, gros = 1, grosVu = 1, ralenti = 0, peur = 0, penche = 0;
+  let camX = 0, camZoom = 1, images = 0, duree = 0, allege = 0, cadence = 0, aRetailler = false;
+  const angleDe = j => -j.cote * .95, place = j => { const a = angleDe(j), d = j.avant * .8 + R * gros + .12; return V(j.cote * ECART + sin(a) * d, R * gros, cos(a) * d); };
   const taille = () => {
     const w = boite.clientWidth, hh = boite.clientHeight; if (!w || !hh) return;
     rendu.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix();
   };
-  new ResizeObserver(taille).observe(boite); taille();
-  const petit = new THREE.Vector3();
+  new ResizeObserver(() => { taille(); rendu.render(scene, cam); }).observe(boite); taille();
+  const petit = new THREE.Vector3(), nuit = boite.querySelector(".nuit").style;
 
   function anime(j) {
     const tient = visible && !vol && porteur === j.i && allumee, k = tient ? danger : 0;
@@ -134,7 +146,7 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
   }
 
   function image() {
-    const n = performance.now(), dt = min(.05, (n - avantT) / 1000); avantT = n; T += dt;
+    const n = performance.now(), vrai = min(.05, (n - avantT) / 1000), dt = vrai * (n < ralenti ? .22 : 1); avantT = n; T += dt; grosVu = mix(grosVu, gros, .12);
     joueurs.forEach(anime);
     // ----- La bombe -----
     bombe.visible = ombreB.visible = visible; flamme.visible = visible && allumee && !regard;
@@ -150,14 +162,16 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
         if (!calme && !regard) { bombe.position.x += h(.022 * danger); bombe.position.y += abs(sin(T * 9)) * .05 * danger; }
         bombe.rotation.y = -j.cote * (regard ? 0 : -.35);
       }
-      bombe.scale.set(enflee, 2 - enflee < .9 ? .95 : enflee, enflee);
+      bombe.scale.setScalar(enflee * grosVu);
+      if (vol && !calme) for (let k = 0; k < 2; k++) grain(bombe.position, V(h(.5), h(.5), h(.3)), { vie: .45, t0: .55 * grosVu, t1: .1, feu: true, teinte: k ? 0xff5a1f : 0xffc247 }); // elle file comme une comète
+      if (allumee && danger > .45 && Math.random() < danger * .25) grain(bombe.position, V(h(.3), .9, h(.2)), { vie: 1, t0: .2, t1: .6, teinte: 0x55505f, alpha: .5 });
       const v = regard ? 0 : danger > .72 ? 2 : danger > .25 ? 1 : 0; if (peau.map !== visages[v]) peau.map = visages[v];
       peau.emissiveIntensity = regard ? 0 : danger > .3 ? .35 * danger * (.5 + .5 * sin(T * (8 + 24 * danger))) : 0;
       ombreB.position.set(bombe.position.x, .014, bombe.position.z); ombreB.scale.setScalar(max(.3, 1.1 - bombe.position.y * .35));
       const long = .12 + .88 * meche; fil.geometry.setDrawRange(0, Math.ceil(TR * long) * cote * 6);
       bombe.updateMatrixWorld(); flamme.position.copy(bombe.localToWorld(courbe.getPoint(long, petit)));
-      flamme.scale.setScalar(.3 + .16 * danger + Math.random() * .14);
-      if (flamme.visible && (etinc += dt * (22 + 40 * danger)) > 1) { etinc = 0; grain(flamme.position, V(h(1), .6 + Math.random() * 1.4, h(.6)), { vie: .35, t0: .09, t1: .02, g: 5, feu: true }); }
+      flamme.scale.setScalar((.42 + .3 * danger + Math.random() * .2) * grosVu);
+      if (flamme.visible && (etinc += dt * (34 + 60 * danger)) > 1) { etinc = 0; grain(flamme.position, V(h(1), .6 + Math.random() * 1.4, h(.6)), { vie: .35, t0: .09, t1: .02, g: 5, feu: true }); }
       lueur.position.copy(flamme.position); 
     }
     lueur.intensity = mix(lueur.intensity, flamme.visible ? 1.5 + 9 * danger * (.7 + .3 * Math.random()) : 0, .3);
@@ -167,16 +181,24 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
       if (q.g && q.s.position.y < .04) { q.s.position.y = .04; q.v.y *= -.4; }
       q.s.scale.setScalar(mix(q.t0, q.t1, k)); q.s.material.opacity = q.alpha * (1 - k * k);
     }
+    for (const o of ondes) if (o.m.visible) { const k = (T - o.t) / o.vie; if (k >= 1) o.m.visible = false; else { o.m.scale.setScalar(.2 + o.max * (1 - (1 - k) ** 3)); o.m.material.opacity = (1 - k) ** 1.5; } }
+    cirque.tick(dt, { danger: visible && allumee ? danger : 0, x: visible ? bombe.position.x : 0, peur: T < peur, fete: finie });
     // ----- Caméra : elle se rapproche de celui qui tient la bombe à mesure que ça chauffe -----
     const vise = visible && !vol && !finie ? joueurs[porteur].cote * (.28 + .75 * danger) : 0;
     camX = mix(camX, vise, .06); camZoom = mix(camZoom, finie || vol ? 1 : 1 + .42 * danger, .06); secousse = max(0, secousse - dt * 1.6);
     const tanX = Math.tan(cam.fov * PI / 360) * cam.aspect, Z = max(5, 2.5 / tanX) / camZoom, vue = min(1.45, .95 + .5 * max(0, 1.25 - cam.aspect)), q = calme ? 0 : secousse * secousse * .5;
     cam.position.set(camX + h(q), .95 + Z * .13 + h(q), Z); cam.lookAt(camX + h(q) * .4, vue, 0);
-    ciel.intensity = mix(1.4, .8, danger); soleil.intensity = mix(1.8, 1, danger);
+    penche = mix(penche, calme || !visible || vol ? 0 : joueurs[porteur].cote * .09 * danger, .06); cam.rotation.z += penche + h(q) * .25; // le cadre se penche avec la peur
+    ciel.intensity = mix(1.05, .5, danger); soleil.intensity = mix(1.9, 1, danger); bleu.intensity = rose.intensity = 2.2 + danger;
+    if (aRetailler) { aRetailler = false; rendu.setPixelRatio(min(devicePixelRatio, 1.5)); taille(); } // avant de dessiner : redimensionner efface l'image
     rendu.render(scene, cam);
+    if (miroir) { const s = rendu.domElement, m = miroir.canvas; if (m.width !== s.width || m.height !== s.height) { m.width = s.width; m.height = s.height; } miroir.drawImage(s, 0, 0); }
+    // Le téléphone peine (moins de 45 images par seconde pendant 1,5 s) : on allège, sans jamais tomber dans le flou
+    if (vrai < .05) { duree += vrai; if (++images === 0) duree = 0; if (duree > 1.5) { if (images / duree < 45 && !allege) { allege = 1; aRetailler = true; } // ne pas couper les ombres en cours de partie : écran noir sous WebKit
+      cadence = Math.round(images / duree); images = 0; duree = 0; } }
     // Où est la bombe à l'écran : le halo de lumière la suit
     petit.copy(visible ? bombe.position : V(0, .9, 0)).setY(.8).project(cam);
-    boite.style.setProperty("--hx", `${(petit.x + 1) * 50}%`); boite.style.setProperty("--hy", `${(1 - petit.y) * 50}%`);
+    nuit.setProperty("--hx", `${(petit.x + 1) * 50}%`); nuit.setProperty("--hy", `${(1 - petit.y) * 50}%`);
   }
   await rendu.compileAsync(scene, cam);
   rendu.setAnimationLoop(image);
@@ -184,22 +206,34 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
   return {
     tient(i) { porteur = i; visible = true; danger = 0; meche = 1; regard = false; const p = place(joueurs[i]); bombe.position.copy(p); },
     brule(d, m) { danger = d; meche = m; allumee = true; },
+    scene, rendu, cam,
+    etat: () => ({ cadence, allege, cam: [...cam.position.toArray(), cam.rotation.z].map(x => +x.toFixed(2)), camX, camZoom, appels: rendu.info.render.calls, perdu: rendu.getContext().isContextLost(), prog: rendu.info.programs.length }),
+    force(n) { allege = n; aRetailler = n > 0; },
     regard(o) { regard = o; },
+    grossit(n) { gros = 1 + min(.65, n * .085); },          // elle enfle à chaque passage : le prochain boum sera plus gros
+    bravo(i, c = 0x6af0b0) { const j = joueurs[i]; cirque.flash(c, .45); onde(j.cote * ECART, .05, 0, { max: 1.8, vie: .5, c }); for (let k = 0; k < 16; k++) grain(V(j.cote * ECART, .7, .3), V(h(2.4), 1 + Math.random() * 2.6, h(1)), { vie: .7, t0: .22, t1: .04, g: 5, feu: true, teinte: k % 2 ? c : 0xffffff }); },
+    ecran() { const p = (visible ? bombe.position.clone() : V(0, .8, 0)).project(cam), b = boite.getBoundingClientRect(); return [b.x + (p.x + 1) * b.width / 2, b.y + (1 - p.y) * b.height / 2]; },
     bulle(i, sorte, s = 1.5) { joueurs[i].emotes.show(sorte, s); },
-    passe(vers, { duree = .62, haut = 1.5, tours = 1 } = {}) {
+    passe(vers, { duree = .5, haut = 1.5, tours = 1 } = {}) {
       const de = visible ? bombe.position.clone() : V(0, 4.5, 0);
       if (visible) joueurs[1 - vers].saute = T;
       visible = true; danger = 0; regard = false;
       return new Promise(fini => {
-        vol = { de, a: place(joueurs[vers]), t: T, duree, haut, tours, sens: joueurs[vers].cote, fini: () => { porteur = vers; joueurs[vers].saute = T; fini(); } };
+        vol = { de, a: place(joueurs[vers]), t: T, duree, haut, tours, sens: joueurs[vers].cote, fini: () => {
+          porteur = vers; joueurs[vers].saute = T; secousse = max(secousse, .35); const p = bombe.position; onde(p.x, .03, p.z, { max: 1.7, vie: .4 });
+          for (let k = 0; k < 10; k++) grain(V(p.x, .1, p.z), V(h(2.4), .5, h(1.4)), { vie: .5, t0: .15, t1: .45, teinte: 0xd9c8b8, alpha: .55 }); fini();
+        } };
       });
     },
     explose(i, fond) {
-      const j = joueurs[i], o = bombe.position.clone(); visible = allumee = regard = false; danger = 0; secousse = 1;
+      const j = joueurs[i], o = bombe.position.clone(); visible = allumee = regard = false; danger = 0; secousse = 1.25; if (!calme) ralenti = performance.now() + 420;
+      const f = gros; peur = T + 1.5; cirque.eteins(); setTimeout(() => cirque.rallume(), 1500); cirque.marque(o.x, o.z); gros = 1;
+      onde(o.x, .04, o.z, { max: 6.5 * f, vie: .8, c: 0xff8a2a }); onde(o.x, .05, o.z, { max: 4 * f, vie: .55, c: 0xffffff }); onde(o.x, .9, o.z, { max: 4.4 * f, vie: .5, c: 0xffe2a0, debout: true });
+      lueur.position.set(o.x, .9, o.z + .8); lueur.intensity = 90;
       j.souffle = T; j.suieFond = fond; joueurs[1 - i].saute = T;
-      for (let k = 0; k < 14; k++) grain(o, V(h(4), h(3) + 1.5, h(2)), { vie: .45, t0: .9, t1: 1.7, feu: true });
-      for (let k = 0; k < 26; k++) grain(o, V(h(3.2), Math.random() * 3.2, h(2)), { vie: 1.2 + Math.random(), t0: .5, t1: 1.6, teinte: [0x3a3d42, 0x6a6d70, 0xb8b2a8][k % 3], alpha: .85 });
-      for (let k = 0; k < 24; k++) grain(o, V(h(4.5), 2 + Math.random() * 4, h(2)), { vie: 1.4, t0: .12, t1: .06, g: 9, teinte: k % 2 ? 0x1d232c : 0xe0c48e });
+      for (let k = 0; k < 34; k++) grain(o, V(h(5) * f, h(3) + 2, h(2.5)), { vie: .35 + .035 * k / 2, t0: 1.1 * f, t1: 2.3 * f * Math.random() + .3, feu: true, teinte: [0xffffff, 0xffd257, 0xff7a1f, 0xff3a14][k % 4] });
+      for (let k = 0; k < 34; k++) grain(o, V(h(3.6), Math.random() * 4.2, h(2)), { vie: 1.1 + Math.random(), t0: .5, t1: 1.9 * f, teinte: [0x3a3d42, 0x6a6d70, 0xb8b2a8][k % 3], alpha: .85 });
+      for (let k = 0; k < 44; k++) grain(o, V(h(5.5), 2 + Math.random() * 5.5, h(2.5)), { vie: 1.5, t0: .16, t1: .05, g: 9, feu: k % 3 > 0, teinte: k % 3 ? 0xffb03a : 0x1d232c });
       setTimeout(() => j.emotes.show("dizzy", 2.4), 1150);
       for (let k = 0; k < 8; k++) setTimeout(() => grain(V(j.pivot.position.x, j.haut, 0), V(h(.3), .8, .2), { vie: 1.3, t0: .15, t1: .55, teinte: 0x777777, alpha: .6 }), 1200 + 230 * k);
     },
@@ -207,7 +241,7 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
     ferme() {
       rendu.setAnimationLoop(null);
       for (const j of joueurs) for (const [m, [c, e]] of j.mats) { m.color.copy(c); if (e) m.emissive.copy(e); } // matières partagées : rendues propres
-      rendu.dispose(); rendu.forceContextLoss(); rendu.domElement.remove();
+      rendu.dispose(); rendu.forceContextLoss(); (miroir?.canvas ?? rendu.domElement).remove();
     },
   };
 }

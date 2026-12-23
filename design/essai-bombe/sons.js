@@ -3,7 +3,7 @@
 import { playThroughSilentSwitch } from "../../js/sfx.js";
 
 const BOUCLES = ["foule", "suspense", "panique", "meche"];
-const COURTS = ["tic", "coeur", "lance", "attrape", "pschit", "grillon", "boum", "scratch", "toux", "ooh", "ouf", "rires", "joie", "tambour"];
+const COURTS = ["tic", "coeur", "lance", "attrape", "pschit", "grillon", "boum", "scratch", "toux", "ooh", "ouf", "rires", "joie", "tambour", "projo", "lampes", "rallume", "passage", "serie", "fete"];
 const APP = ["good", "count", "duel_win", "duel_lose", "fahh", "laugh_1", "laugh_2", "laugh_3", "laugh_4",
   ...["chat", "renard", "alpaga", "lemur", "canard"].flatMap(a => [`hello_${a}`, `stranger_${a}`, `whimper_${a}`])];
 
