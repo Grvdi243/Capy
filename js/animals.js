@@ -2,7 +2,7 @@
 //  Un animal 3D dans son lieu de vie (construit en code, js/rooms.js : il remplit tout le cadre),
 //  avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
-//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, setUrgency, setIllness, setEditing, rotateSelected, setPaused, dispose }
+//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, guetter, setUrgency, setIllness, setEditing, rotateSelected, setPaused, dispose }
 //  Déco possédée (option decor, ids de js/catalog.js) : posée à sa place (choisie, sinon spot du catalogue), l'animal
 //  en fait le tour ; il va dormir dans son panier (use: "bed") et manger à sa gamelle (use: "bowl").
 //  Repas (eat) : à la gamelle s'il en a une, sinon une portion tombe par terre devant lui
@@ -1296,6 +1296,26 @@ function construire(container, { species = "capybara", look = null, salon = null
   }
   const envieOf = a => a.kind === "hunt" ? "hunt" : a.zoom ? "zoom" : a.kind === "explore" ? "explore" : a.greet ? "greet" : a.offer || a.kind === "offer" ? "offer" : null;
 
+  // ---------- Il guette : quelque chose arrive chez lui (une lettre en avion), il le suit des yeux ----------
+  // Libre de ses mouvements, il s'arrête, se tourne et s'assoit face à la chose (activité « guet »). Dans son couchage,
+  // sur son arbre ou en promenade, il reste où il est : seule la tête suit.
+  const PAS_LIBRE = ["folie", "eat", "leap", "cling", "drop", "swat", "shiver", "shake", "heal", "moan", "dodge", "playdead"];
+  let guet = null; // { ou : une position qui bouge, fin : quand il s'en désintéresse }
+  function commenceGuet(ou, t) {
+    if (!pet || calm || !montree || !ready || urgency || mess || ending || editing || held || stroking || pile || healDue || act.bowl || act.stranger || PAS_LIBRE.includes(act.kind)) return false;
+    const deja = Boolean(guet);
+    guet = { ou, fin: Infinity };
+    if (inside || away || act.trip || groundY > floorY + 0.3) { if (act.kind === "lie") Object.assign(act, { sleep: false, until: Math.max(act.until, t + 8) }); }
+    else if (act.kind !== "guet") act = { kind: "guet", start: t, until: Infinity, emoted: true };
+    else act.until = Infinity;
+    if (!deja) {
+      emotes.show("bang", 1.3, t);
+      moodEmoteAt = t + 9;
+      if (!stranger) playSfx(`hello_${voix()}`, { every: 6, volume: 0.55 });
+    }
+    return true;
+  }
+
   // Une activité est finie : la suite
   function afterActivity(t) {
     if (act.after === "snub") { // il a regardé le jouet voler… et n'ira pas le chercher
@@ -2399,7 +2419,25 @@ function construire(container, { species = "capybara", look = null, salon = null
       }
       // Un détail dans son champ de vision attire son regard, sans détourner ses pas.
       const interest = habitat.userData.interest;
-      if (interest && !calm && !sad && !ill && !petting && !urgency && !act.glance && (act.kind === "idle" || act.kind === "sit")) {
+      if (guet && t > guet.fin) guet = null;
+      if (guet && !petting && ["guet", "lie", "away", "walk"].includes(act.kind)) {
+        const dx = guet.ou.x - pet.position.x, dz = guet.ou.z - pet.position.z, vers = Math.atan2(dx, dz);
+        if (act.kind === "guet") { // derrière lui, il se tourne de profil et la tête fait le reste : on voit toujours son visage
+          const face = camHeading();
+          let tour = shortestAngle(face, vers);
+          if (act.cote && Math.abs(tour) > 2.3) tour = act.cote * Math.abs(tour); // pile dans son dos : il garde le même côté
+          act.cote = Math.sign(tour);
+          want = face + clamp(tour, -1.9, 1.9);
+          const ecart = Math.abs(shortestAngle(heading, want));
+          act.assis = ecart < (act.assis ? 1.1 : 0.45);
+          if (ill) lieTarget = 1; else sitTarget = act.assis ? 1 : 0;
+        }
+        if (act.kind !== "walk" || Math.abs(shortestAngle(heading, vers)) < 1.9) {
+          yaw = clamp(shortestAngle(heading, vers), -0.95, 0.95);
+          pitch = clamp(Math.atan2(pet.position.y + tall * shownGrowth * .77 - guet.ou.y, Math.hypot(dx, dz)), -0.5, 0.42);
+        }
+        sleepTarget = 0;
+      } else if (interest && !calm && !sad && !ill && !petting && !urgency && !act.glance && (act.kind === "idle" || act.kind === "sit")) {
         const dx = interest.x - pet.position.x, dz = interest.z - pet.position.z;
         const angle = shortestAngle(heading, Math.atan2(dx, dz));
         if (Math.abs(angle) < 1.75) {
@@ -2936,6 +2974,17 @@ function construire(container, { species = "capybara", look = null, salon = null
       playSfx("call");
       lastPanAt = -Infinity;
       if (away || act.trip) comeBack(clock.getElapsedTime(), true);
+    },
+    /** Quelque chose arrive chez lui (une lettre) : il la suit des yeux. ou : sa position, qui bouge ; null : elle est posée,
+     *  il la regarde encore un peu. false : pas le moment (il mange, on le caresse, une urgence…). */
+    guetter(ou) {
+      const t = clock.elapsedTime;
+      if (ou) return commenceGuet(ou, t);
+      if (!guet) return false;
+      guet.fin = t + 2.6;
+      if (act.kind === "guet") act.until = guet.fin;
+      emotes.show("question", 1.6, t);
+      return true;
     },
     // Pause : une seule scène 3D animée à la fois sur téléphone
     setPaused(p) {

@@ -18,6 +18,47 @@ export function ligneDeBase(px) {
   return (PAPIER.ligne - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent
 }
 
+// Les lignes du texte, coupées par le navigateur lui-même (tirets, mots trop longs…) : écrit, plié et lu, il ne bouge pas.
+let miroirTexte = null, derniere = {}
+function lignesDe(texte) {
+  if (derniere.texte === texte) return derniere.lignes
+  if (!miroirTexte) {
+    miroirTexte = document.createElement('div'); miroirTexte.setAttribute('aria-hidden', 'true')
+    Object.assign(miroirTexte.style, { position: 'fixed', left: 0, top: 0, width: `${PAPIER.w - PAPIER.gauche - PAPIER.droite}px`, visibility: 'hidden', pointerEvents: 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' })
+    document.body.append(miroirTexte)
+  }
+  miroirTexte.style.font = fonte(taille(texte)); miroirTexte.textContent = texte
+  const lignes = [], noeud = miroirTexte.firstChild, portee = document.createRange(), haut0 = miroirTexte.getBoundingClientRect().top
+  for (let i = 0; noeud && i < texte.length; i++) {
+    portee.setStart(noeud, i); portee.setEnd(noeud, i + 1)
+    const c = [...portee.getClientRects()].at(-1), rang = c && texte[i] !== '\n' ? Math.floor(((c.top + c.bottom) / 2 - haut0) / PAPIER.ligne) : -1 // son milieu : une lettre est plus haute que sa ligne
+    if (rang >= 0) lignes[rang] = (lignes[rang] ?? '') + texte[i]
+  }
+  derniere = { texte, lignes: Array.from(lignes, l => l ?? '') }
+  return derniere.lignes
+}
+
+// Les plis, en pixels du papier : [de, à]
+const MARQUES = (() => {
+  const { w, h } = PAPIER, m = w / 2, tan = Math.tan(Math.PI / 8)
+  return [[[m, 0], [m, h]], ...[-1, 1].flatMap(s => [[[m, 0], [m + s * m, m]], [[m, 0], [m + s * m, m / tan]], [[m + s * 2, 0], [m + s * w * .137, h]]])]
+})()
+function marquePlis(x) { // le papier a gardé le pli, et l'encre s'est écaillée dessus
+  let n = 4321; const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647
+  x.lineCap = 'round'
+  for (const [a, b] of MARQUES) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l
+    const trait = (d, coul, e) => { x.strokeStyle = coul; x.lineWidth = e; x.beginPath(); x.moveTo(a[0] - uy * d, a[1] + ux * d); x.lineTo(b[0] - uy * d, b[1] + ux * d); x.stroke() }
+    trait(-.7, '#6d5c3c26', 1.3); trait(.5, '#fffffb70', 1)
+    for (let s = 0; s < l; s += 1.7) {
+      if (rnd() < .3) continue
+      const d = (rnd() - .5) * 1.7, c = 1 + 2.6 * rnd(), px = a[0] + ux * s - uy * d, py = a[1] + uy * s + ux * d
+      x.strokeStyle = `rgba(252,248,238,${.45 + .5 * rnd()})`; x.lineWidth = .5 + 1.1 * rnd()
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px + ux * c, py + uy * c); x.stroke()
+    }
+  }
+}
+
 /** La feuille dessinée. plis : elle a déjà voyagé, ses marques de pli restent. */
 export function dessine({ texte = '', de = '' } = {}, k = 2, plis = false) {
   const { w, h, gauche, droite, base, ligne } = PAPIER, c = document.createElement('canvas')
@@ -30,31 +71,13 @@ export function dessine({ texte = '', de = '' } = {}, k = 2, plis = false) {
   x.fillStyle = '#d9cbb0'
   for (let y = base + 4; y < h - 8; y += ligne) x.fillRect(0, y, w, .8)
   x.fillStyle = '#eda795'; x.fillRect(28, 0, 1.2, h)
-  if (plis) {
-    const trait = (x1, y1, x2, y2) => { for (const [d, coul] of [[0, '#7a6a4a30'], [1.1, '#ffffffc0']]) { x.strokeStyle = coul; x.lineWidth = 1.1; x.beginPath(); x.moveTo(x1 + d, y1); x.lineTo(x2 + d, y2); x.stroke() } }
-    const m = w / 2, tan = Math.tan(Math.PI / 8)
-    trait(m, 0, m, h)
-    for (const s of [-1, 1]) { trait(m, 0, m + s * m, m); trait(m, 0, m + s * m, m / tan); trait(m + s * 2, 0, m + s * w * .137, h) }
-  }
   if (texte) {
-    const t = taille(texte), large = w - gauche - droite
-    x.fillStyle = '#1b2f4b'; x.font = fonte(t); x.textBaseline = 'alphabetic'
-    let y = base
-    const ecris = l => { x.fillText(l, gauche, y); y += ligne }
-    for (const bloc of texte.split('\n')) {
-      let l = ''
-      for (let mot of bloc.split(' ')) {
-        const essai = l ? `${l} ${mot}` : mot
-        if (x.measureText(essai).width <= large) { l = essai; continue }
-        if (l) ecris(l)
-        while (x.measureText(mot).width > large) { let n = mot.length; while (x.measureText(mot.slice(0, n)).width > large) n--; ecris(mot.slice(0, n)); mot = mot.slice(n) }
-        l = mot
-      }
-      ecris(l)
-    }
+    x.fillStyle = '#1b2f4b'; x.font = fonte(taille(texte)); x.textBaseline = 'alphabetic'
+    lignesDe(texte).forEach((l, i) => x.fillText(l, gauche, base + i * ligne))
     x.font = fonte(POLICE.signe); x.textAlign = 'right'
     x.fillText(de, w - droite, h - 24)
   }
+  if (plis) marquePlis(x)
   return c
 }
 
@@ -103,12 +126,16 @@ function enroule(l, theta, R) {
   const long = R * sin + reste * cos - z * sin, haut = R * (1 - cos) + reste * sin + z * cos
   v.x += nx * (long - s); v.y += ny * (long - s); v.z = haut
 }
-function pose3(tourne, m) { // un point de la moitié droite, pour l'état m : { a, b, corps, aile } de 0 à 1
-  if (tourne[0]) enroule(PLIS[0], Math.PI * m.a, .0022 + .2 * (1 - m.a) ** 1.5)
-  if (tourne[1]) enroule(PLIS[1], Math.PI * m.b, .0052 + .17 * (1 - m.b) ** 1.5)
+function pose3(tourne, m) { // un point de la moitié droite, pour l'état m : { a, b, corps, aile } de 0 à 1 ; vieux : le relief laissé par les plis
+  if (tourne[0]) enroule(PLIS[0], Math.PI * m.a, .0022 + (m.vieux === undefined ? .2 : .06) * (1 - m.a) ** 1.5)
+  if (tourne[1]) enroule(PLIS[1], Math.PI * m.b, .0052 + (m.vieux === undefined ? .17 : .06) * (1 - m.b) ** 1.5)
   if (tourne[2] && m.aile) { const l = PLIS[2]; axe.set(l.d[0], l.d[1], 0); pivot.set(l.a[0], l.a[1], 0); v.sub(pivot).applyAxisAngle(axe, -1.3 * m.aile).add(pivot) }
   if (m.corps) v.applyAxisAngle(axe.set(0, 1, 0), -1.42 * m.corps)
 }
+// Le relief d'une feuille qui a été pliée : une seule surface, cassée le long de chaque pli (vers nous : +, vers l'arrière : −).
+// L'écriture est posée dessus : elle se casse avec le papier. [pli, pente ajoutée au-delà]
+const RELIEF = [[PLIS[2], -.26], [PLIS[1], .27], [PLIS[0], .13], [pli(NEZ, bas(3 * Math.PI / 8)), -.28]]
+const relief = (x, y) => RELIEF.reduce((z, [l, pente]) => z + pente * Math.max(0, cote(l, x, y)), .15 * x) // nul au milieu : les deux moitiés restent jointes
 const PLIE = { a: 1, b: 1, corps: 1, aile: 1 }
 
 /** Le maillage : nez vers +y, dessus vers +z. n : finesse du découpage (il faut des points pour courber le papier). */
@@ -129,7 +156,7 @@ function maillage(n) {
   geo.setAttribute('pli', new THREE.Float32BufferAttribute(points.flatMap(p => [p.tourne[0] ? 9 : -cote(PLIS[0], ...p.u), p.tourne[0] || p.tourne[1] ? 9 : -cote(PLIS[1], ...p.u), p.s]), 3))
   geo.setIndex(index)
   return { geo, plie(droite, gauche = droite) {
-    points.forEach((p, i) => { v.set(p.u[0], p.u[1], 0); pose3(p.tourne, p.s > 0 ? droite : gauche); place.setXYZ(i, p.s * v.x, v.y, v.z) })
+    points.forEach((p, i) => { const m = p.s > 0 ? droite : gauche; v.set(p.u[0], p.u[1], m.vieux ? m.vieux * relief(p.u[0], p.u[1]) : 0); pose3(p.tourne, m); place.setXYZ(i, p.s * v.x, v.y, v.z) })
     place.needsUpdate = true; geo.computeVertexNormals()
   } }
 }
@@ -162,13 +189,13 @@ export function creerCalque(hote) {
   const feuille = maillage(12), dos = image(dessine({}, 1.5), true)
   // Mêmes couleurs que l'écran quand la feuille est à plat ; en se courbant, elle prend l'ombre.
   const matiere = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { face: { value: null }, dos: { value: dos }, ombre: { value: new THREE.Vector4() } },
+    side: THREE.DoubleSide, uniforms: { face: { value: null }, dos: { value: dos }, ombre: { value: new THREE.Vector4() }, relief: { value: 0 } },
     vertexShader: 'attribute vec3 pli; varying vec2 p; varying vec3 n, d; void main() { p = uv; d = pli; n = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform sampler2D face, dos; uniform vec4 ombre; varying vec2 p; varying vec3 n, d;
+    fragmentShader: `uniform sampler2D face, dos; uniform vec4 ombre; uniform float relief; varying vec2 p; varying vec3 n, d;
       void main() {
         vec3 N = normalize(n) * (gl_FrontFacing ? 1. : -1.), encre = texture2D(face, p).rgb;
-        vec3 papier = gl_FrontFacing ? encre : texture2D(dos, vec2(1. - p.x, p.y)).rgb * mix(vec3(1.), encre, .09); // l'encre se devine au dos
-        float jour = dot(N, normalize(vec3(-.42, .5, .76))), nuit = .62 * max(0., .757 - jour);
+        vec3 papier = gl_FrontFacing ? encre : texture2D(dos, vec2(1. - p.x, p.y)).rgb * mix(vec3(1.), encre, .22); // l'encre se devine au dos
+        float jour = dot(N, normalize(vec3(-.42, .5, .76))), nuit = mix(.62 * max(0., .757 - jour), 1.02 * max(0., .87 - jour), relief);
         if (gl_FrontFacing) { // sous le coin qui se rabat
           vec2 o = d.z > 0. ? ombre.xy : ombre.zw;
           nuit += .26 * o.x * exp(-d.x / .13) + .26 * o.y * exp(-d.y / .13);
@@ -179,11 +206,13 @@ export function creerCalque(hote) {
   const obj = new THREE.Mesh(feuille.geo, matiere)
   obj.frustumCulled = false
   scene.add(obj)
-  let camera = null, actif = false
+  renderer.compileAsync(scene, new THREE.PerspectiveCamera()).catch(() => {}) // prête avant le premier pli
+  let camera = null, actif = false, sortie = 0
   // Le ciel du voyage, préparé au premier envoi
   let ciel = null
   function prepareCiel() {
-    nuages ??= [7, 77, 777, 7777].map(peinsNuage)
+    nuages ??= []
+    for (const [i, graine] of [7, 77, 777, 7777].entries()) nuages[i] ??= peinsNuage(graine)
     const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .1, 200), avion = new THREE.Group()
     const fond = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
       uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() } },
@@ -215,7 +244,19 @@ export function creerCalque(hote) {
   return {
     obj, ratio,
     regarde(c) { camera = c },
+    /** Pendant qu'on écrit : les nuages se peignent un par un, puis tout part à la carte graphique (sinon l'image se fige au décollage). */
+    async prepare() {
+      if (ciel) return
+      const souffle = () => new Promise(r => setTimeout(r, 90))
+      nuages ??= []
+      for (const [i, graine] of [7, 77, 777, 7777].entries()) { nuages[i] ??= peinsNuage(graine); renderer.initTexture(nuages[i]); await souffle() }
+      ciel ??= prepareCiel()
+      await renderer.compileAsync(ciel.s, ciel.cam).catch(() => {})
+      if (!actif) { renderer.setSize(hote.clientWidth, hote.clientHeight); renderer.render(ciel.s, ciel.cam) } // une première image, cachée
+    },
     montre(lettre, plis) {
+      clearTimeout(sortie); Object.assign(renderer.domElement.style, { transition: '', transform: '', opacity: 1 })
+      matiere.uniforms.relief.value = 0
       matiere.uniforms.face.value?.dispose()
       matiere.uniforms.face.value = image(dessine(lettre, ratio, plis), true)
       renderer.setSize(hote.clientWidth, hote.clientHeight)
@@ -226,6 +267,13 @@ export function creerCalque(hote) {
       feuille.plie(droite, gauche)
       const o = k => Math.sin(Math.PI * k) * .9 + .1 * k
       matiere.uniforms.ombre.value.set(o(droite.a), o(droite.b), o(gauche.a), o(gauche.b))
+    },
+    relief(x) { matiere.uniforms.relief.value = x },
+    /** La lettre lue s'en va vers le bas. */
+    range() {
+      actif = false
+      Object.assign(renderer.domElement.style, { transition: 'transform .4s ease-in, opacity .35s', transform: 'translateY(60%) rotate(4deg)', opacity: 0 })
+      sortie = setTimeout(() => this.cache(), 420)
     },
     rend() { if (actif && camera) renderer.render(scene, camera) },
     cache() { actif = false; renderer.domElement.style.display = 'none' },
@@ -272,11 +320,15 @@ export function creerCalque(hote) {
 // Les mains : la droite plie un peu avant la gauche. t en secondes, de 0 (à plat) à MAINS (un avion).
 const MAINS = 2.15
 const main = (t, retard) => ({ a: entre(t, .12 + retard, .68 + retard), b: entre(t, .8 + retard, 1.3 + retard), corps: entre(t, 1.42, 1.86), aile: entre(t, 1.74, MAINS) })
+// Dépliée, la feuille ne redevient jamais plate : à mesure qu'elle s'ouvre, le relief de ses plis apparaît.
+const rouvre = (t, retard) => { const m = main(t, retard); return { ...m, vieux: 1 - Math.max(m.a, m.b) } }
 const euler = new THREE.Euler(), tour = new THREE.Quaternion()
 // La feuille se penche pour qu'on voie le papier se courber ; à la fin l'avion est tenu en main, le nez vers le décor.
-function tenue(obj, t, p0, q0, d) {
+// lu : dépliée, on la tient un peu de biais pour lire (0 à 1), sinon ses plis ne se verraient pas.
+function tenue(obj, t, p0, q0, d, lu = 0) {
   const penche = entre(t, 0, .6), pret = entre(t, 1.5, MAINS + .1)
   euler.set(-.34 * penche - .78 * pret, .3 * Math.sin(Math.PI * borne(t / 1.5)) * (1 - pret) - .16 * pret, .1 * Math.sin(2 * Math.PI * borne(t / 1.6)) - .1 * pret)
+  euler.x -= .3 * lu; euler.y += .2 * lu; euler.z -= .012 * lu
   obj.position.copy(p0); obj.quaternion.copy(q0).multiply(tour.setFromEuler(euler))
   obj.position.addScaledVector(v.set(0, 1, 0).applyQuaternion(q0), -.045 * d * pret)
 }
@@ -300,18 +352,23 @@ const vent = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: fal
   vertexShader: 'attribute float a; varying float k; void main() { k = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: 'uniform float force; varying float k; void main() { gl_FragColor = vec4(1., 1., 1., force * k * k); }' })
 
-export function creerCiel({ scene, camera, renderer, animal, species, calque, onPose, son }) {
+export function creerCiel({ scene, camera, renderer, animal, guetter = () => false, species, calque, onPose, son }) {
   const entree = ENTREES[species] ?? ENTREES.dehors, sortie = SORTIES[species] ?? SORTIES.dehors, avions = [], proj = new THREE.Vector3(), forme = maillage(1), dosLoin = image(dessine({}, 1))
   forme.plie(PLIE)
   calque.regarde(camera)
   let salle = null
   scene.traverse(o => { if (o.userData.room) salle ??= o })
   const tick0 = salle?.userData.tick
-  if (salle) salle.userData.tick = t => { // l'animal suit l'avion des yeux, la fenêtre s'ouvre devant lui
+  if (salle) salle.userData.tick = t => { // la fenêtre s'ouvre devant l'avion
     tick0(t)
-    const a = avions.find(o => o.etat === 'vole')
-    if (a) salle.userData.interest = a.obj.position
     for (const s of [-1, 1]) salle.userData.fenetres?.ouvre(s, avions.some(o => o.etat === 'vole' && o.fenetre === s && (o.atterrit ? o.obj.position.z < -4.4 : o.obj.position.z > -9)))
+  }
+  let suivi = null // l'avion que l'animal regarde ; posé, il le regarde encore un peu, puis passe au suivant
+  function regards() {
+    if (suivi?.etat === 'vole') return
+    const a = avions.findLast(o => o.etat === 'vole')
+    if (a && guetter(a.obj.position)) suivi = a
+    else if (!a && suivi) { suivi = null; guetter(null) }
   }
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -326,18 +383,31 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
   }
   const ecran = p => { const r = renderer.domElement.getBoundingClientRect(); proj.copy(p).project(camera); return { x: r.left + (proj.x + 1) / 2 * r.width, y: r.top + (1 - proj.y) / 2 * r.height } }
 
-  function placeLibre() { // au sol : visible, loin de l'animal et des autres avions
-    const pet = animal()?.position ?? P(0, 0, 0)
-    let mieux = null
+  // Rien entre nous et cette place du sol : ni meuble dessus, ni plante devant
+  const rayon = new THREE.Raycaster()
+  function degage(x, z) {
+    const pet = animal(), solides = []
+    // Le décor ne répond pas au toucher (scenery) : on l'interroge directement. Ni l'animal, ni la lumière, ni les ombres.
+    for (const o of scene.children) if (o !== pet && o.visible) o.traverseVisible(m => { if (m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && m.material && !m.material.transparent) solides.push(m) })
+    for (const [dx, dz] of [[0, 0], [-.5, 0], [.5, 0], [0, .5]]) {
+      v.set(x + dx, .12, z + dz).sub(camera.position); const loin = v.length(), touches = []
+      rayon.set(camera.position, v.clone().normalize()); rayon.far = loin - .1
+      for (const m of solides) { THREE.Mesh.prototype.raycast.call(m, rayon, touches); if (touches.length) return false }
+    }
+    return true
+  }
+  function placeLibre() { // au sol : visible, dégagée, loin de l'animal et des autres avions
+    const pet = animal()?.position ?? P(0, 0, 0), places = []
     for (let i = 0; i < 160; i++) {
       const x = camera.position.x - 2.2 + 4.4 * Math.random(), z = -.4 + 5.6 * Math.random()
       proj.set(x, 0, z).project(camera)
       if (Math.abs(proj.x) > .72 || proj.y < -.62 || (proj.x > .3 && proj.y < -.3)) continue // ni sous les boutons
       const seul = Math.hypot(x - pet.x, z - pet.z) - .7 - (z < pet.z + .3 && Math.abs(x - pet.x) < 1.2 ? 1 : 0)
       const note = Math.min(seul, 1.6, ...avions.filter(a => a.but).map(a => Math.hypot(x - a.but.x, (z - a.but.z) * .8)))
-      if (!mieux || note > mieux.note) mieux = { note, x, z }
+      places.push({ note, x, z })
     }
-    return mieux ?? { x: .6, z: 1.8 }
+    places.sort((a, b) => b.note - a.note)
+    return places.slice(0, 14).find(p => degage(p.x, p.z)) ?? places[0] ?? { x: .6, z: 1.8 }
   }
   const fenetreEnVue = () => camera.position.x > .05 ? 1 : camera.position.x < -.05 ? -1 : Math.random() < .5 ? 1 : -1
 
@@ -352,6 +422,11 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
     avions.push(a)
     return a
   }
+  // Un premier avion jamais montré : ses matières sont prêtes quand arrive la première lettre (sinon l'image se fige)
+  const modele = nouvel({ id: -1 }, 'modele'); avions.pop()
+  modele.obj.add(...[trainee()].flatMap(t => t.mailles)); modele.obj.position.y = -40
+  renderer.compile(modele.obj, camera, scene)
+  requestAnimationFrame(() => requestAnimationFrame(() => { modele.obj.visible = false }))
   const retire = a => { a.libere(); avions.splice(avions.indexOf(a), 1) }
   function trainee() { // un filet de vent derrière chaque aile
     const N = 22, bouts = [-1, 1].map(s => {
@@ -363,6 +438,7 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
       return { s, m, place, suite: [] }
     })
     return {
+      mailles: bouts.map(b => b.m),
       suis(obj, force) {
         for (const b of bouts) {
           b.suite.unshift(v.set(b.s * W * .3, -H / 2, W * .13).applyQuaternion(obj.quaternion).add(obj.position).clone())
@@ -395,27 +471,44 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
   }
 
   // ---------- Chaque image ----------
-  let boucle = 0, avant = performance.now(), geste = null // geste : la feuille du calque { sens, lettre, rect, t0, … }
+  let boucle = 0, avant = performance.now(), geste = null // geste : la feuille du calque { sens, rect, t0, vient, lue… }
   function tick(ms) {
     boucle = requestAnimationFrame(tick)
     const dt = Math.min(.05, (ms - avant) / 1000), t = ms / 1000, pet = animal()
     avant = ms
     let bouge = false
-    if (geste) {
-      const g = geste
+    regards()
+    if (geste?.vient) { // touché : il décolle, fait un tonneau et vient dans notre main
+      const { d0, qa, sens, duree } = geste.vient, o = calque.obj
+      geste.t0 ??= t
+      const k = Math.min(1, (t - geste.t0) / duree), e = lisse(k)
+      devantNous(geste.rect())
+      tenue(o, MAINS + .1, p0, q0, distance)
+      const pf = o.position.clone(), qf = o.quaternion.clone()
+      o.position.lerpVectors(d0, pf, e); o.position.y += .55 * Math.sin(Math.PI * e)
+      o.quaternion.slerpQuaternions(qa, qf, e).multiply(tour.setFromAxisAngle(HAUT, sens * 2 * Math.PI * (1 - e)))
+      calque.rend()
+      if (k === 1) { geste.vient = null; geste.t0 = null; son?.('envelope') }
+    } else if (geste) {
+      const g = geste, deplie = g.sens < 0
       g.t0 ??= t
       devantNous(g.rect())
       let u = (t - g.t0) * (calme ? 20 : 1)
-      if (g.sens < 0) u = MAINS + .1 - u * 1.12 // on déplie : le même geste, à l'envers
-      tenue(calque.obj, u, p0, q0, distance)
-      if (g.sens < 0 && u < 0) { // à plat : la feuille retombe doucement
+      if (deplie) u = MAINS + .1 - u * 1.12 // on déplie : le même geste, à l'envers
+      const lu = deplie ? 1 - entre(u, -.35, .75) : 0
+      tenue(calque.obj, u, p0, q0, distance, lu)
+      if (deplie) calque.relief(lu)
+      if (g.lue && !calme) calque.obj.quaternion.multiply(tour.setFromEuler(euler.set(.012 * Math.sin(t * 1.1), .016 * Math.sin(t * .8), 0))) // tenue en main
+      if (deplie && u < 0) { // à plat : la feuille retombe doucement
         const w = -u
         calque.obj.quaternion.multiply(tour.setFromEuler(euler.set(.13 * Math.sin(w * 9) * Math.exp(-w * 5), 0, .03 * Math.sin(w * 7) * Math.exp(-w * 5))))
       }
-      calque.plie(main(u, 0), main(u, .13))
+      if (!deplie) calque.plie(main(u, 0), main(u, .13))
+      else if (!g.lue) calque.plie(rouvre(u, 0), rouvre(u, .13))
       for (const [i, quand] of [.6, 1.25, 1.8].entries()) if (!g.sons[i] && (g.sens > 0 ? u > quand : u < quand)) { g.sons[i] = true; son?.('tile', { volume: .45, rate: .7 + .12 * i }) }
       calque.rend()
-      if (g.sens > 0 ? u > MAINS + .22 : u < (calme ? 0 : -.55)) { geste = null; g.fin() }
+      if (deplie && !g.lue && u < (calme ? 0 : -.55)) { g.lue = true; g.fin() } // elle reste là, dépliée, le temps de la lire
+      else if (!deplie && u > MAINS + .22) { geste = null; g.fin() }
     }
     for (const a of [...avions]) {
       const o = a.obj
@@ -449,15 +542,6 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
           if (d < .95) { const f = (.95 - d) * Math.min(1, dt * 9) / d; a.but.x += dx * f; a.but.z += dz * f; a.repos.premultiply(new THREE.Quaternion().setFromAxisAngle(HAUT, dt * .9)); bouge = true }
         }
         o.position.x = a.but.x; o.position.z = a.but.z; o.quaternion.copy(a.repos)
-      } else if (a.etat === 'vient') { // touché : il décolle, fait un tonneau et vient dans notre main
-        bouge = true
-        devantNous(a.rect())
-        const e = lisse(k), d0 = a.d0, qa = a.q0
-        tenue(o, MAINS + .1, p0, q0, distance)
-        const pf = o.position.clone(), qf = o.quaternion.clone()
-        o.position.lerpVectors(d0, pf, e); o.position.y += .55 * Math.sin(Math.PI * e)
-        o.quaternion.slerpQuaternions(qa, qf, e).multiply(tour.setFromAxisAngle(HAUT, a.sens * 2 * Math.PI * (1 - e)))
-        if (k === 1) { const fin = a.fin; a.fin = null; fin?.() }
       } else if (a.etat === 'fond') { // lue : elle s'efface chez celui qui espionne
         o.scale.setScalar(1 - lisse(k)); o.position.y += dt * .5; bouge = true
         if (k === 1) retire(a)
@@ -487,7 +571,7 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
     /** Une lettre arrive : par la fenêtre ou du ciel, jusqu'au sol. */
     arriver(lettre) {
       if (calme) return this.poser(lettre)
-      const a = prepare(lettre), b = a.but, g = a.sens, dir = a.dir, large = 1.3 + .3 * Math.random(), f = fenetreEnVue()
+      const a = prepare(lettre), b = a.but, g = a.sens, dir = a.dir, large = 1.3 + .3 * ((lettre.id * .61) % 1), f = lettre.cote ??= fenetreEnVue() // la même fenêtre et le même vol sur les deux téléphones
       voler(a, [...entree(f), P(-g * large * .3, 2.3, -.9), P(g * large, 1.95, .5), P(g * large * .55, 1.45, 2), P(b.x - dir.x * 1.5, .85, b.z - dir.z * 1.5 + .2), P(b.x - dir.x * .55, b.y + .07, b.z - dir.z * .55), b.clone()], 5.6, () => pose(a), { atterrit: true, fenetre: species === 'chat' ? f : 0 })
       return a
     },
@@ -498,17 +582,15 @@ export function creerCiel({ scene, camera, renderer, animal, species, calque, on
       for (const a of avions) if (a.etat === 'sol') { const p = ecran(a.obj.position), d = Math.hypot(p.x - x, p.y - y); if (d < 44 && (!mieux || d < mieux.d)) mieux = { a, d } }
       return mieux?.a ?? null
     },
-    ouvrir(a, rect, fini) {
+    ouvrir(a, rect, fini) { // dès qu'on le touche, l'avion passe sur le calque, au-dessus du voile
       son?.('throw', { volume: .6 })
-      Object.assign(a, { etat: 'vient', t0: null, duree: calme ? .1 : .85, rect, d0: a.obj.position.clone(), q0: a.obj.quaternion.clone(), but: null, fin() {
-        calque.montre(a.lettre, true)
-        son?.('envelope')
-        geste = { sens: -1, rect, sons: [], fin: () => { fini(); requestAnimationFrame(() => requestAnimationFrame(() => calque.cache())) } }
-        requestAnimationFrame(() => retire(a))
-      } })
+      calque.montre(a.lettre, true); calque.plie(PLIE, PLIE)
+      geste = { sens: -1, rect, sons: [], fin: fini, vient: { d0: a.obj.position.clone(), qa: a.obj.quaternion.clone(), sens: a.sens, duree: calme ? .1 : .85 } }
+      requestAnimationFrame(() => requestAnimationFrame(() => retire(a)))
     },
+    refermer() { geste = null; calque.range() },
     disparait(id) { const a = avions.find(o => o.lettre.id === id); if (a) { a.vent?.libere(); a.vent = null; Object.assign(a, { etat: 'fond', t0: null, duree: .6, but: null }) } },
     ecran: a => ecran(a.obj.position),
-    arrete() { cancelAnimationFrame(boucle); if (salle) salle.userData.tick = tick0; for (const a of [...avions]) retire(a); forme.geo.dispose(); dosLoin.dispose() },
+    arrete() { cancelAnimationFrame(boucle); if (salle) salle.userData.tick = tick0; if (suivi) guetter(null); modele.libere(); for (const a of [...avions]) retire(a); forme.geo.dispose(); dosLoin.dispose() },
   }
 }

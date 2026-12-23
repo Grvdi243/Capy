@@ -31,8 +31,8 @@
     .haut .b { pointer-events: auto; box-shadow: var(--shadow-scene, 0 3px 10px #17261f48); }
     .chez .espionner { position: absolute; left: 16px; right: 16px; bottom: 18px; min-height: 52px; background: var(--contrast); color: var(--on-accent); }
     .retour { position: absolute; left: 12px; bottom: 16px; min-height: 44px; }
-    .avis { position: absolute; z-index: 6; top: 66px; left: 50%; translate: -50% 0; width: max-content; max-width: 90%; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 18px; background: var(--sun); color: var(--on-sun); font-weight: 700; text-align: center; transition: opacity .3s; pointer-events: none; }
-    .avis:empty { opacity: 0; }
+    .avis { position: absolute; z-index: 6; top: 66px; left: 50%; translate: -50% 0; width: max-content; max-width: 90%; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 18px; background: var(--sun); color: var(--on-sun); font-weight: 700; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; }
+    .avis.la { opacity: 1; }
     .voile { position: absolute; inset: 0; z-index: 1; background: #10201a; opacity: 0; transition: opacity .5s; pointer-events: none; }
     .voile.la { opacity: .42; }
     .calque { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
@@ -42,6 +42,7 @@
     .feuille.monte { animation: monte .5s cubic-bezier(.2, .9, .3, 1); }
     @keyframes monte { from { transform: translateY(80%) rotate(5deg); opacity: 0; } }
     .feuille.part { visibility: hidden; transform: translateY(60%) rotate(4deg); opacity: 0; transition: transform .4s ease-in, opacity .35s, visibility 0s .4s; }
+    .lue { color: transparent; user-select: none; } /* la feuille dépliée est dessinée en 3D sur le calque ; ce texte-ci sert aux lecteurs d'écran */
     .main { position: absolute; left: 40px; width: 256px; height: 300px; padding: 0 12px 0 0; margin: 0; border: 0; background: none; outline: 0; resize: none; overflow: hidden; color: inherit; line-height: 30px; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--tomato); outline: 0 !important; box-shadow: none !important; }
     .main::placeholder { color: #8b94a0; }
     .signe { position: absolute; right: 16px; margin: 0; line-height: 30px; }
@@ -116,19 +117,20 @@
     const maisons = { toi: { nom: 'Glady', species: 'chat', look: 'chat-blanc', sol: [] }, elle: { nom: 'Christina', species: 'chat', look: 'chat-gris', sol: [] } }
     const chez = LIEUX[q.get('chez')] ? q.get('chez') : 'chat'
     Object.assign(maisons.elle, { species: chez, look: LIEUX[chez][1] })
-    const fonds = [false, true].map(plis => `url(${dessine({}, 3, plis).toDataURL()})`)
+    const fond = `url(${dessine({}, 3).toDataURL()})`
     const tels = {}
     const visible = id => !etroit.matches || vu === id
 
     function installer(id, titre) {
       const autre = id === 'toi' ? 'elle' : 'toi', fig = $('#modele').content.firstElementChild.cloneNode(true), g = c => $(c, fig)
-      const t = tels[id] = { id, autre, fig, mode: null, ciel: null }
+      const t = tels[id] = { id, autre, fig, mode: null, ciel: null, occupe: false }
       $('#telephones').append(fig)
       g('figcaption').textContent = titre
       g('.oui').innerHTML = `${AVION}Envoyer`
       const calque = creerCalque(g('.calque')), haut = createRoot(g('.haut'))
-      const occupe = (oui, voile = oui) => { g('.tel').classList.toggle('occupe', oui); g('.voile').classList.toggle('la', voile) }
-      t.avis = (texte, ms = 3500) => { const a = g('.avis'); a.textContent = texte; clearTimeout(a.fin); a.fin = setTimeout(() => { a.textContent = '' }, ms) }
+      const occupe = (oui, voile = oui) => { t.occupe = oui; g('.tel').classList.toggle('occupe', oui); g('.voile').classList.toggle('la', voile) }
+      t.avis = (texte, ms = 3500) => { const a = g('.avis'); if (texte) a.textContent = texte; a.classList.toggle('la', Boolean(texte)); clearTimeout(a.fin); if (texte && ms) a.fin = setTimeout(() => a.classList.remove('la'), ms) } // ms = 0 : elle reste
+      t.signale = () => { if (t.mode === 'espion' && !t.occupe && maisons[id].sol.some(l => !l.vue)) t.avis('Une lettre t’attend chez toi', 6000) }
 
       function mets(feuille, lettre) { // le texte posé sur les lignes du papier
         const px = taille(lettre.texte), corps = $('.main', feuille), signe = $('.signe', feuille)
@@ -139,7 +141,7 @@
 
       // ---------- Écrire ----------
       const mot = g('.ecrit .main'), feuille = g('.ecrit'), lue = g('.lue'), brouillon = () => ({ texte: mot.value, de: maisons[id].nom })
-      feuille.style.backgroundImage = fonds[0]; lue.style.backgroundImage = fonds[1]
+      feuille.style.backgroundImage = fond
       mot.placeholder = `Écris à ${maisons[autre].nom}…`
       mot.oninput = () => {
         mets(feuille, brouillon())
@@ -148,31 +150,41 @@
       }
       // La lettre part de chez soi : sa propre maison se prépare derrière la feuille pendant qu'on écrit.
       let depart = null // { vue, prete } : ma maison, par-dessus celle de l'autre
-      const quitte = () => { depart?.vue.ferme(); depart = null }
+      const quitte = () => { depart?.vue?.ferme(); depart = null }
+      async function preparer(d) {
+        await attendre(650) // la feuille monte d'abord, sans à-coup
+        if (depart !== d) return
+        const vue = d.vue = t.batir('chez', true)
+        await vue.prete
+        if (vue.fermee) return
+        vue.boite.classList.add('la'); t.vue.animal.setPaused(true); t.avis('Chez toi', 0)
+        calque.prepare()
+      }
       t.ecrire = () => {
-        const vue = t.batir('chez', true)
-        depart = { vue, prete: vue.prete.then(() => { vue.boite.classList.add('la'); t.vue.animal.setPaused(true) }) }
-        t.avis('Chez toi', 1e6)
+        depart = {}; depart.prete = preparer(depart)
+        t.avis('')
         mot.value = ''; mot.oninput()
         occupe(true); feuille.className = 'feuille ecrit la monte'; g('.pour-ecrire').classList.add('la')
         mot.focus({ preventScroll: true })
       }
-      g('.non').onclick = () => { feuille.className = 'feuille ecrit part'; g('.pour-ecrire').classList.remove('la'); mot.blur(); occupe(false); t.avis(''); quitte(); t.vue.animal.setPaused(false) }
+      g('.non').onclick = () => { feuille.className = 'feuille ecrit part'; g('.pour-ecrire').classList.remove('la'); mot.blur(); occupe(false); t.avis(''); quitte(); t.vue.animal.setPaused(false); t.signale() }
       t.envoyer = async () => {
         const lettre = { ...brouillon(), id: numero++ }, dest = autre
         if (!lettre.texte.trim()) return
         const rect = feuille.getBoundingClientRect() // le clavier va se fermer : la feuille se plie là où elle était
         g('.pour-ecrire').classList.remove('la'); mot.blur()
-        const { vue, prete } = depart
-        await prete
+        const d = depart
+        await d.prete
+        const { vue } = d
         calque.regarde(vue.moteur.camera)
         setTimeout(() => g('.voile').classList.remove('la'), 1700)
         vue.ciel.partir({ lettre, rect: () => rect, pret: () => { feuille.className = 'feuille ecrit' }, loin() {
-          t.avis(`En route vers ${maisons[dest].nom}`, 1e6)
-          setTimeout(() => { quitte(); t.vue.animal.setPaused(!visible(id)) }, 700) // caché par les nuages : on change de maison
-          calque.voyage({ lettre, nuit, proche() {
+          t.avis(`En route vers ${maisons[dest].nom}`, 0)
+          setTimeout(() => vue.animal.setPaused(true), 400) // caché par le ciel
+          calque.voyage({ lettre, nuit, proche() { // tout est blanc : on change de maison
+            quitte(); t.vue.animal.setPaused(!visible(id))
             calque.regarde(t.vue.moteur.camera)
-            t.avis(`Chez ${maisons[dest].nom}`, 1e6); occupe(false)
+            t.avis(`Chez ${maisons[dest].nom}`, 0); occupe(false)
             distribuer(dest, lettre)
           } })
         } })
@@ -190,7 +202,7 @@
         m.sol = m.sol.filter(l => l !== ouverte)
         if (tels[autre].mode === 'espion') tels[autre].ciel?.disparait(ouverte.id) // celui qui espionne voit qu'elle est lue
       }
-      g('.ferme').onclick = () => { lue.className = 'feuille lue part'; g('.pour-lire').classList.remove('la'); ouverte = null; occupe(false) }
+      g('.ferme').onclick = () => { t.ciel.refermer(); lue.className = 'feuille lue'; g('.pour-lire').classList.remove('la'); ouverte = null; occupe(false); livrer(t) }
       // Avant l'animal : un avion sous le doigt passe d'abord
       g('.scene').addEventListener('pointerdown', e => {
         const a = t.mode === 'chez' && t.ciel?.sous(e.clientX, e.clientY)
@@ -209,8 +221,8 @@
           while (!vue.moteur.animal()) { await attendre(60); if (vue.fermee) return }
           if (dessus) await attendre(500) // le décor finit de se peindre
           if (vue.fermee) return
-          vue.ciel = creerCiel({ ...vue.moteur, species: maison.species, calque, son: (n, o) => { if (visible(id)) playSfx(n, o) },
-            onPose: () => { const n = vue.ciel.avions.filter(a => a.etat === 'sol').length; t.avis(mode === 'espion' ? `Ta lettre est arrivée chez ${maison.nom}` : n > 1 ? `${n} lettres par terre : touche un avion` : 'Touche l’avion pour lire sa lettre', 5000) } })
+          vue.ciel = creerCiel({ ...vue.moteur, guetter: animal.guetter, species: maison.species, calque, son: (n, o) => { if (visible(id)) playSfx(n, o) },
+            onPose: () => { if (t.occupe) return; if (mode === 'espion') setTimeout(t.signale, 5300); const n = vue.ciel.avions.filter(a => a.etat === 'sol').length; t.avis(mode === 'espion' ? `Ta lettre est arrivée chez ${maison.nom}` : n > 1 ? `${n} lettres par terre : touche un avion` : 'Touche l’avion pour lire sa lettre', 5000) } })
           if (dessus) calque.regarde(t.vue.moteur.camera)
           for (const l of maison.sol) if (l.vue || mode === 'espion') vue.ciel.poser(l)
         })()
@@ -243,7 +255,7 @@
     function distribuer(chezQui, lettre) {
       const t = tels[chezQui]
       maisons[chezQui].sol.push(lettre)
-      if (t.mode === 'espion') t.avis(`Une lettre de ${lettre.de} t’attend chez toi`, 6000)
+      t.signale()
       livrer(t)
       const de = tels[t.autre]
       if (de.mode === 'espion' && de.ciel) de.ciel.arriver(lettre)
@@ -252,7 +264,7 @@
     async function livrer(t) {
       if (t.livre) return
       t.livre = true
-      const suivante = () => t.mode === 'chez' && t.ciel && visible(t.id) && maisons[t.id].sol.find(l => !l.vue)
+      const suivante = () => t.mode === 'chez' && !t.occupe && t.ciel && visible(t.id) && maisons[t.id].sol.find(l => !l.vue)
       for (let l; (l = suivante());) {
         l.vue = true
         t.avis(`Une lettre de ${l.de} !`); playSfx('letter', { volume: .6, every: 3 })
