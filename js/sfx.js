@@ -87,10 +87,20 @@ const common = {
   whimper_lemur: { gain: 0.7, vary: 0.05 },
   whimper_canard: { gain: 0.7, vary: 0.05 },
   heal: { gain: 0.8 },
-  // Coups de folie (js/folies.js) : l'éternuement, le coup d'orchestre, la caméra qui lâche
+  // Coups de folie (js/folies.js) : l'éternuement, les pas de loup
   sneeze: { gain: 0.8, vary: 0.06 },
-  stab: { gain: 0.75 },
-  static: { gain: 0.35 },
+  sneak: { gain: 0.6 },
+  // Les visiteurs (js/visiteurs.js) : ovni, pince, canards, boule disco
+  ufo: { gain: 0.4 },
+  ufo_beam: { gain: 0.55 },
+  claw: { gain: 0.35 },
+  claw_grab: { gain: 0.6 },
+  hug: { gain: 0.7 },
+  claw_shake: { gain: 0.6, vary: 0.08 },
+  ducks: { gain: 0.55 },
+  fake_quack: { gain: 0.8 },
+  disco: { gain: 0.6 },
+  disco_stop: { gain: 0.6 },
 };
 
 export const SOUNDS = { ...common, ...SYNTH };

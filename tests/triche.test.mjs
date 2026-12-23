@@ -1,0 +1,61 @@
+// La partie de test de `npm run triche` (tools/triche/base.mjs) : chaque bouton, contre les vraies règles du serveur.
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { creerPartie } from "../tools/triche/base.mjs";
+import { COMPAGNONS } from "../js/compagnons.js";
+
+let p, cher; // cher : l'objet qui demande le plus de leçons
+before(async () => {
+  p = await creerPartie();
+  cher = (await p.rpc("get_state")).shop.toSorted((a, b) => b.need_lessons - a.need_lessons)[0];
+});
+
+test("départ : deux joueurs liés, un animal chacun", async () => {
+  const s = await p.rpc("get_state");
+  assert.equal(s.me.coins, 100); assert.ok(s.partner_pet); assert.equal(s.my_pet.look, "chat-gris");
+});
+test("pièces : ajouter, puis zéro sans passer dessous", async () => {
+  assert.equal((await p.agir("pieces", 1000)).pieces, 1100);
+  assert.equal((await p.agir("pieces", -1000000)).pieces, 0);
+});
+test("leçons : n réussies, bornées, dans la langue choisie", async () => {
+  assert.equal((await p.agir("lecons", 3)).lecons, 3);
+  const tout = await p.agir("lecons", 999); assert.equal(tout.lecons, tout.total);
+  assert.equal((await p.agir("lecons", -1)).lecons, 0);
+  assert.equal((await p.agir("langue", "lingala")).lecons, 0);
+  assert.equal((await p.agir("lecons", 1)).lecons, 1);
+  await p.agir("langue", "espagnol"); await p.agir("lecons", 0);
+});
+test("cadenas : on achète sans leçon, puis ils se referment", async () => {
+  await p.agir("pieces", 1000);
+  await assert.rejects(p.rpc("buy_item", { p_item: cher.id }), /débloqué/);
+  assert.equal((await p.agir("cadenas", true)).cadenas, true);
+  const s = await p.rpc("buy_item", { p_item: cher.id });
+  assert.ok(s.inventory.some(i => i.id === cher.id));
+  assert.equal((await p.agir("cadenas", false)).cadenas, false);
+});
+test("tout avoir : toute la boutique de son animal ; vider", async () => {
+  await p.agir("toutAvoir");
+  const s = await p.rpc("get_state");
+  assert.equal(s.inventory.length, s.shop.length);
+  await p.agir("viderSac"); assert.equal((await p.rpc("get_state")).inventory.length, 0);
+});
+test("jauges, fièvre, guérison", async () => {
+  for (const nom of ["ventre", "amour", "sante"]) for (const valeur of [50, 100]) assert.equal((await p.agir("jauge", { nom, valeur }))[nom], valeur);
+  let e = await p.agir("fievre"); assert.equal(e.malade, true); assert.equal(e.sante, 20);
+  e = await p.agir("guerir"); assert.equal(e.malade, false); assert.equal(e.sante, 100);
+});
+test("urgence et farce, relançables, puis arrêtées", async () => {
+  await p.agir("urgence"); assert.equal((await p.agir("urgence")).urgence, "curtain");
+  await p.agir("farce", 1); assert.equal((await p.agir("farce", 3)).farce, 3);
+  const e = await p.agir("calme"); assert.equal(e.urgence, null); assert.equal(e.farce, null);
+});
+test("chaque animal, puis recommencer", async () => {
+  for (const look of Object.keys(COMPAGNONS)) assert.equal((await p.agir("animal", look)).animal, look);
+  const e = await p.agir("recommencer"); assert.equal(e.pieces, 100); assert.equal(e.animal, "chat-gris");
+});
+test("droits : les fonctions internes et les noms bricolés sont refusés", async () => {
+  await assert.rejects(p.rpc("_spawn_event", { p_owner: "00000001-1111-1111-1111-111111111111" }), /permission denied/);
+  await assert.rejects(p.rpc("get_state();drop"), /invalide/);
+  await assert.rejects(p.agir("constructor"), /inconnue/);
+});

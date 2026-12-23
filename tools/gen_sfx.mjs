@@ -81,8 +81,18 @@ export const PROMPTS = {
   heal: { d: 1.8, p: 0.7, text: "Gentle warm healing chime, a soft kalimba arpeggio rising with a light sparkle, comforting recovery sound, solo instrument" },
   // Coups de folie (js/folies.js)
   sneeze: { d: 0.8, p: 0.75, text: "One sudden loud comedic cartoon sneeze from a small cute animal, starts immediately with the burst, short, close up, no build up, no background" },
-  stab: { d: 1.4, p: 0.75, text: "A single dramatic orchestral hit, soap opera shock reveal sting, brass and timpani, starts immediately, short decay" },
-  static: { d: 3, p: 0.75, text: "Old television white noise static, no signal, constant hiss, seamless, no voices, no music" },
+  sneak: { d: 0.9, p: 0.75, text: "Three quick cartoon tiptoe steps, soft pizzicato string plucks going up, sneaky, starts immediately, short, no reverb" },
+  // Les visiteurs (js/visiteurs.js)
+  ufo: { d: 4, p: 0.7, text: "Small retro cartoon flying saucer hovering, soft wobbling theremin-like hum, continuous, seamless, no music" },
+  ufo_beam: { d: 2, p: 0.7, text: "Cartoon tractor beam lifting something, soft shimmering rising tone, playful sci-fi, starts immediately" },
+  claw: { d: 3, p: 0.75, text: "Arcade claw machine electric motor moving, small steady servo whir, continuous, seamless, no music" },
+  hug: { d: 1.6, p: 0.7, text: "A small adorable plush monster squeezing someone in a big hug, delighted tiny squeal then soft plush squish, cartoon, starts immediately, no words" },
+  claw_shake: { d: 1.2, p: 0.75, text: "A small metal funfair claw machine shaken hard, loose chain and metal rattling fast, comedic, starts immediately, short" },
+  claw_grab: { d: 0.6, p: 0.75, text: "Small metal claw snapping shut, one short mechanical clack, clean, no reverb" },
+  ducks: { d: 7, p: 0.7, text: "A mother duck quacking softly now and then while a line of ducklings follows her peeping cheerfully, tiny webbed footsteps, close up, no background" },
+  fake_quack: { d: 0.8, p: 0.75, text: "A terrible unconvincing fake duck quack made with a cheap kazoo, one single awkward quack, starts immediately, comedic" },
+  disco: { d: 6, p: 0.65, text: "Funky 1970s disco groove at 120 bpm, four on the floor drums, slap bass, wah guitar, starts immediately on the beat, instrumental" },
+  disco_stop: { d: 0.7, p: 0.8, text: "Vinyl record scratch stop, music abruptly interrupted, one short scratch, starts immediately" },
 };
 
 const SRC = "design/sons", OUT = "public/audio/sfx";

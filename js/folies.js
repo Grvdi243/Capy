@@ -3,26 +3,30 @@
 //  Conception et règles : docs/superpowers/specs/2026-12-22-coups-de-folie-design.md
 //  En haut, sans 3D (testé par tests/folies.test.mjs) : lequel, quand, et où passe la carotte.
 //  En bas, la mise en scène : js/animals.js la branche comme une activité (« folie »). L'animal garde sa vraie
-//  place dans la pièce ; la tête collée à la vitre ou les zooms sont posés après la caméra (avant) et retirés
+//  place dans la pièce ; la tête au bord du cadre, par exemple, est posée après la caméra (avant) et retirée
 //  après l'image (apres). S'arrêter, même en plein milieu, le montre donc aussitôt là où il est vraiment.
 //  Ajouter un coup de folie : son poids dans FOLIES, sa durée dans DUREE, son jeu dans JEUX (et AVANT).
+//  Ceux où quelque chose débarque (ovni, famille de canards…) sont dans js/visiteurs.js.
 // ============================================================
 import * as THREE from "three";
 import { distanceTo } from "./collisions.js";
 import { headingTo, shortestAngle } from "./behavior.js";
+import { hein, temoin } from "./acteur.js";
+import { eclaire, invite, marche } from "./invites.js";
+import { creerVisiteurs } from "./visiteurs.js";
 
 // Poids de tirage : chez soi, et chez l'autre (Espionner : il sait qu'on est là)
 export const FOLIES = {
-  chez: { vitre: 3, eternue: 3, coin: 2, carotte: 2.5, lune: 2.5, drame: 1.2 },
-  espion: { vitre: 4, cache: 4, coupe: 3, coin: 1, carotte: 1.2, lune: 1 },
+  chez: { ovni: 4, canards: 4, pince: 4, disco: 3.5, carotte: 3.5, lune: 2.5, eternue: 2.5 },
+  espion: { ovni: 4, canards: 4, cache: 4, carotte: 2.5, lune: 1 },
 };
-// Durée (s) ; la carotte s'arrête une fois sortie du cadre
-export const DUREE = { vitre: 12.4, eternue: 4.6, coin: 4.4, carotte: 11, lune: 5, drame: 4.6, cache: 11.4, coupe: 8.4 };
-const SUR_PLACE = ["coin"]; // mouvements réduits
+// Durée (s) ; la carotte et les canards s'arrêtent une fois sortis du cadre
+export const DUREE = { eternue: 4.6, carotte: 14, lune: 5, cache: 13.6, ovni: 19.6, pince: 17.4, canards: 14, disco: 10.4 };
 
-/** Le coup de folie suivant : jamais le même deux fois de suite, jamais un de `sauf` (impossible ici). */
+/** Le coup de folie suivant : jamais le même deux fois de suite, jamais un de `sauf` (impossible ici) ; mouvements réduits (calm) : aucun. */
 export function tireFolie({ ou, last = null, calm = false, sauf = [] }, rnd = Math.random) {
-  const poids = FOLIES[ou], permis = Object.keys(poids).filter(k => !sauf.includes(k) && (calm ? SUR_PLACE.includes(k) : k !== last));
+  if (calm) return null;
+  const poids = FOLIES[ou], permis = Object.keys(poids).filter(k => !sauf.includes(k) && k !== last);
   let r = rnd() * permis.reduce((s, k) => s + poids[k], 0);
   for (const k of permis) { r -= poids[k]; if (r < 0) return k; }
   return permis.at(-1) ?? null;
@@ -48,6 +52,9 @@ export function couloir(solides, { zMin, zMax, demi, r }) {
   return null;
 }
 
+// Monsieur Racine traverse le fond d'un pas pressé, sans s'arrêter ni courir (demande de Glady, 23/12/2026)
+export const allureRacine = demi => Math.max(1.5, demi / 2.8);
+
 // Le rendez-vous survit au changement d'écran (accueil, boutique, leçon…) ; le dernier, d'une visite à l'autre
 const rendezVous = { chez: null, espion: null };
 const maintenant = () => performance.now() / 1000;
@@ -66,27 +73,55 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const entre = (e, a, b) => clamp((e - a) / (b - a), 0, 1);       // où l'on en est entre deux instants, de 0 à 1
 const doux = k => k * k * (3 - 2 * k);
 
-// Vers la vitre : il court, le cadre reste vide, puis sa tête remonte
-const COURT = 1.1, DEHORS = 2, MONTE = 3.3, YEUX = 4.2, POUSSE = 5.4, COLLE = 5.9, DESCEND = 9.7, RENTRE = 10.9, RENTRE_FIN = 11.8;
-const COUPS = [.95, 1.5, 2.05], PRES = [1, .62, .4, .24];       // drame : les trois zooms
-const NOIR = 1.75, IMAGE = 3.9;                                 // coupe : la caméra lâche, puis revient
-const FILE = 1.2, PARTI = 3, TETE = 4.6, TETE_FIN = 7.4, REVIENT = 8.4, REVENU = 10.4; // cache
+// cache : il s'éclipse sur la pointe des pieds, en trois fois ; entre deux, il se fige et vérifie qu'on ne regarde pas
+const PARTI = 5.3, TETE = 6.7, TETE_FIN = 9.8, REVIENT = 10.8, REVENU = 12.6;
+const DISCRET = [[1.3, 2.05, 0, .22], [2.95, 3.7, .22, .44], [4.5, 5.25, .44, 1]];
+/** De 0 (à sa place) à 1 (hors du cadre), à l'instant e. */
+export const sortie = e => DISCRET.reduce((s, [a, b, de, vers]) => (e > a ? de + (vers - de) * doux(entre(e, a, b)) : s), 0);
 
 /**
  * @param {THREE.Scene} scene
  * @param {{ emotes: { show: Function, clear: Function }, son: Function, prevenir: (kind: string, phase: string) => void }} o
  */
 export function creerFolies(scene, { emotes, son, prevenir }) {
-  const buee = creerBuee(), carotte = creerCarotte();
-  scene.add(buee, carotte);
+  const carotte = invite("racine"); // Monsieur Racine, en route pour le bureau
+  scene.add(carotte);
+  // Le cadre : pendant certains événements, la vue se relève (le sol vide du bas laisse la place à ce qui vient d'en haut),
+  // puis recule juste assez pour que tout tienne dans l'image, sous les boutons
+  let arriere = 1, monte = 0, vers = { k: 1, m: 0 }, cadreA = 0;
+  function recule({ camera, cible }, k, m) {
+    if (k > 1.001) camera.position.sub(cible).multiplyScalar(k).add(cible);
+    camera.position.y += m;
+    camera.updateMatrixWorld();
+  }
+  // De combien, pour que `besoin` (hauteur, demi-largeur, en fois sa taille) tienne autour de l'animal
+  function cadre(o, besoin) {
+    const { camera, pet, floorY, haut } = o, p = camera.position.clone(), haute = visiteurs.haute(camera), basse = visiteurs.basse(camera);
+    const ny = y => v.set(pet.position.x, floorY + y, pet.position.z).project(camera).y;
+    let k = 1, m = 0;
+    for (; k < 1.8; k += .02) {
+      camera.position.copy(p); recule(o, k, 0);
+      const a = ny(0), b = (ny(haut) - a) / haut;       // où sont ses pattes, et ce que vaut une unité dans l'image
+      m = Math.max(0, Math.min((a - basse) / b, (ny(besoin[0] * haut) - haute) / b * 1.04)); // pas plus que nécessaire
+      camera.position.y += m; camera.updateMatrixWorld();
+      const x = Math.max(...[-1, 1].map(s => Math.abs(v.set(pet.position.x + s * besoin[1] * haut, floorY, pet.position.z).project(camera).x)));
+      if (ny(besoin[0] * haut) <= haute + .01 && x <= .98) break;
+    }
+    camera.position.copy(p); camera.updateMatrixWorld();
+    return { k, m };
+  }
   let act = null, passage = null, retenu = null; // passage : la carotte en chemin ; retenu : ce que « avant » a changé
   const v = new THREE.Vector3(), c = new THREE.Vector3(), avantDe = new THREE.Vector3(), droite = new THREE.Vector3(), haut = new THREE.Vector3();
   const tourne = new THREE.Quaternion(), AXE = new THREE.Vector3(0, 0, 1);
   const une = (cle, faire) => { if (!act.fait[cle]) { act.fait[cle] = true; faire(); } }; // une seule fois par coup de folie
   const demiVue = (camera, d) => { const h = d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return { h, w: h * camera.aspect }; };
 
+  const visiteurs = creerVisiteurs({ emotes, son, prevenir, une });
+  scene.add(...visiteurs.objets);
+
   // Ce qu'il faut pour qu'il soit possible ici : ses réglages, ou null
   const PREPARE = {
+    ...visiteurs.PREPARE,
     lune({ pet, camera, corps, libre }) { // il part du côté où il y a le plus de place, sans sortir du cadre
       const bord = demiVue(camera, camera.position.distanceTo(pet.position)).w - corps.back - .15;
       let mieux = null;
@@ -104,11 +139,12 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       }
       return null;
     },
-    coin: ({ capCamera }) => ({ cap: capCamera() + (Math.random() < .5 ? 1 : -1) * 1.25 }),
     carotte({ camera, solides, fond, pet, floorY }) {
+      if (!carotte.userData.pret) return null;
       const dist = camera.position.distanceTo(v.set(0, floorY, fond)), demi = Math.min(8, demiVue(camera, dist).w + 1);
       const z = couloir(solides, { zMin: fond, zMax: Math.min(-1.6, pet.position.z - 1.8), demi, r: .55 });
-      return z === null ? null : { z, demi, s: Math.random() < .5 ? 1 : -1, sortie: 1 + Math.min(6.5, demi * 2 / 1.25) };
+      if (z === null) return null;
+      return { z, demi, s: Math.random() < .5 ? 1 : -1, sortie: .6 + demi * 2 / allureRacine(demi) };
     },
     cache({ pet, camera, solides, corps }) {
       const { w } = demiVue(camera, camera.position.distanceTo(pet.position));
@@ -124,13 +160,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
 
   // Ce qu'il joue, à sa place : cap (want), tête (yaw, pitch, penche), assis, pas…
   const JEUX = {
-    vitre(e, { capCamera }) {
-      const rentre = e > DESCEND + .3, court = (e > COURT && e < DEHORS) || (e > RENTRE && e < RENTRE_FIN);
-      if (e > COLLE) une("tap", () => { son("tap"); prevenir(act.nom, "image"); });
-      if (e > COURT) une("zip", () => son("zip", { volume: .5 }));
-      return { want: capCamera() + (rentre ? Math.PI : 0), vif: 12, marche: court, allure: court ? 3 : 0,
-        penche: .3 * doux(entre(e, 7.1, 7.5)) * (1 - doux(entre(e, 8.9, 9.3))) };
-    },
+    ...visiteurs.JEUX,
     eternue(e, { pet, capCamera, sauter }) {
       const inspire = .35 * doux(entre(e, .5, 1)) - .2 * doux(entre(e, 1.1, 1.3)) + .5 * doux(entre(e, 1.4, 2));
       const parti = e > 2.15;
@@ -143,14 +173,15 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       if (e > 3.1) une("sonne", () => emotes.show("dizzy", 1.3));
       return { want: capCamera(), pitch: parti ? .6 * (1 - doux(entre(e, 2.5, 3))) : -inspire, vif: parti ? 22 : 9, assis: e > 2.7 ? 1 : 0, gonfle: parti ? 0 : inspire * .16 };
     },
-    coin(e) { // figé, le poil qui monte… puis plus rien
-      return { want: act.cap, pitch: -.1, gonfle: .15 * doux(entre(e, 1.5, 1.9)) * (1 - doux(entre(e, 3.7, 4.1))) };
-    },
-    carotte(e, { pet, capCamera }) {
+    carotte(e, { pet, capCamera, voix }) {
       if (e > .6) une("part", () => { passage = { ...act, t0: act.start + .6 }; });
-      const passe = e < act.sortie + .5;
-      const cap = passe ? headingTo(pet.position.x, pet.position.z, passage ? carotte.position.x : -act.s * act.demi, act.z) : capCamera();
-      return { want: cap, tete: cap, vif: passe ? 6 : 2.2 };
+      const vu = .6 + (act.sortie - .6) * .34, fin = act.sortie + .3, nous = capCamera(); // l'instant où il comprend
+      if (e > vu) une("quoi", () => { emotes.show("quoi", 1.8); son(`hello_${voix}`, { rate: 1.25 }); });
+      const la = headingTo(pet.position.x, pet.position.z, passage ? carotte.position.x : -act.s * act.demi, act.z);
+      const aNous = Math.max(temoin(e, vu + 1.2, vu + 2.1), e > fin ? 1 : 0); // « tu vois ce que je vois ? »
+      const cap = la + shortestAngle(la, nous) * aNous;
+      return { ...hein(e, vu, act.sortie - vu + 1.6), want: e > fin ? nous : nous + clamp(shortestAngle(nous, la) * .5, -.8, .8), tete: nous + clamp(shortestAngle(nous, cap), -1.5, 1.5),
+        vif: e > vu ? 13 : 5, penche: e > fin + .5 ? .42 * act.s : 0 };
     },
     lune(e, { pet }) { // il marche… dans l'autre sens
       const k = entre(e, .8, 4.2);
@@ -159,40 +190,31 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       if (glisse) une("glisse", () => son("boing", { volume: .35 }));
       return { want: -act.s * Math.PI / 2, marche: glisse, allure: act.d / 3.4 };
     },
-    drame(e, { capCamera }) {
-      COUPS.forEach((t, i) => { if (e > t) une("coup" + i, () => son("stab", { rate: 1 - i * .08 })); });
-      return { want: capCamera() + .55, tete: e > .6 ? capCamera() : undefined, yaw: -.5, vif: 16, fige: e > .6 };
-    },
     cache(e, { capCamera }) {
+      const s = act.s, nous = capCamera(), pas = DISCRET.findIndex(([a, b]) => e > a - .1 && e < b), fige = e < PARTI && pas < 0; // fige : « je n'ai rien fait »
+      DISCRET.forEach(([a], i) => { if (e > a - .05) une("pas" + i, () => son("sneak", { rate: 1 + i * .06 })); });
       if (e > PARTI) une("parti", () => prevenir(act.nom, "image"));
+      if (e > TETE + .5) une("coucou", () => son("zip", { volume: .25, rate: .7 }));
       if (e > TETE_FIN) une("zip", () => son("zip", { volume: .5 }));
-      return { want: capCamera(), fige: true };
-    },
-    coupe(e, { capCamera }) {
-      if (e > .8) une("zip", () => son("zip", { volume: .5 }));
-      if (e > NOIR) une("noir", () => { prevenir(act.nom, "noir"); act.neige = son("static", { volume: .8, loop: true }); });
-      if (e > IMAGE) une("image", () => { act.neige?.stop(); prevenir(act.nom, "image"); });
-      if (e > IMAGE + .5) une("air", () => emotes.show("note", 1.8)); // il sifflote, innocent
-      if (e < NOIR) return { want: capCamera(), vif: 12, marche: e > .8, allure: 3 };
-      const vu = doux(entre(e, IMAGE + 2.3, IMAGE + 2.7)) * (1 - doux(entre(e, IMAGE + 3.5, IMAGE + 3.8))); // un coup d'œil : ça a marché ?
-      return { want: capCamera() + .7, yaw: .5 - 1.2 * vu, assis: 1, vif: e < IMAGE ? 30 : 5 };
+      if (e > REVIENT) { // il revient, l'air de rien
+        const marche = e < REVENU - .15;
+        return { want: marche ? -s * 1.45 : nous, vif: 6, marche, allure: marche ? 1.4 : 0, penche: e > REVENU + .2 ? .3 : 0 };
+      }
+      if (e > PARTI) return { want: nous, choc: e > TETE ? .8 : 0, cligne: Math.max(...[1.5, 1.8].map(d => Math.sin(Math.PI * entre(e, TETE + d, TETE + d + .2)))), yaw: .3 * Math.sin((e - TETE) * 2.2) * entre(e, TETE + .8, TETE + 1) };
+      // D'abord un coup d'œil à droite, à gauche ; puis à chaque arrêt, la tête vers nous, les yeux ronds
+      if (e < DISCRET[0][0] - .1) return { want: nous, vif: 9, yaw: .7 * (temoin(e, .15, .6) - temoin(e, .6, 1.1)), choc: .6 };
+      const vitesse = act.d * s * (sortie(e + .02) - sortie(e)) / .02;
+      return { want: s * 1.4, tete: fige ? nous : s * 1.4, vif: fige ? 15 : 9, pitch: fige ? 0 : .16, choc: fige ? 1 : .35, marche: pas >= 0, allure: Math.min(3, vitesse),
+        cligne: fige ? Math.max(...DISCRET.map(([, b]) => Math.sin(Math.PI * entre(e, b + .4, b + .58)))) : 0 };
     },
   };
 
-  // Le point du sol, sous la caméra, où il sort du cadre par le bas
-  function versNous(camera, floorY, k, pet) {
-    camera.getWorldDirection(v).setY(0).normalize().add(camera.position);
-    pet.position.x += (v.x - pet.position.x) * k;
-    pet.position.z += (v.z - pet.position.z) * k;
-  }
-  // La tête à un endroit de l'image : x, y de -1 à 1 (bords du cadre), ras (0 à 1) : descendue jusqu'à ce que
-  // seuls ses yeux dépassent du bord du bas, taille = sa part du cadre, incline (radians)
-  function teteDevant({ pet, rig, camera }, { x = 0, y = 0, ras = 0, taille = 1, incline = 0 }) {
+  // La tête à un endroit de l'image : x, y de -1 à 1 (bords du cadre), taille = sa part du cadre, incline (radians)
+  function teteDevant({ pet, rig, camera }, { x = 0, y = 0, taille = 1, incline = 0 }) {
     if (!act.tete) { // mesurée une fois : largeur et hauteur de la tête
       pet.updateMatrixWorld(true);
       const t = rig.headBox.getSize(new THREE.Vector3()).multiply(rig.head.getWorldScale(new THREE.Vector3()));
-      const joue = rig.head.localToWorld(v.copy(rig.cheek)).y - rig.head.localToWorld(rig.headBox.getCenter(c)).y;
-      act.tete = { w: t.x, h: t.y, joue };
+      act.tete = { w: t.x, h: t.y };
     }
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const d = Math.max(act.tete.w / (2 * tan * camera.aspect * taille), act.tete.h / (2 * tan * taille)), vue = demiVue(camera, d);
@@ -202,107 +224,96 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     pet.quaternion.copy(camera.quaternion).multiply(tourne.setFromAxisAngle(AXE, incline));
     pet.updateMatrixWorld(true);
     rig.head.localToWorld(rig.headBox.getCenter(c));
-    v.copy(camera.position).addScaledVector(avantDe, -d).addScaledVector(droite, x * vue.w).addScaledVector(haut, (y + milieu) * vue.h + ras * (-.72 * vue.h - act.tete.joue));
+    v.copy(camera.position).addScaledVector(avantDe, -d).addScaledVector(droite, x * vue.w).addScaledVector(haut, (y + milieu) * vue.h);
     pet.position.add(v.sub(c));
-    return { d, vue };
   }
 
   const AVANT = {
-    vitre(e, o) {
-      const { pet, camera, floorY } = o;
-      if (e < COURT || e > RENTRE_FIN) return;
-      if (e < DEHORS) { versNous(camera, floorY, entre(e, COURT, DEHORS) ** 1.5, pet); return; }
-      if (e > RENTRE) { versNous(camera, floorY, 1 - doux(entre(e, RENTRE, RENTRE_FIN)), pet); return; }
-      const bas = -2.6; // sous le cadre
-      const ras = e < COLLE ? 1 - doux(entre(e, POUSSE, COLLE)) : 0; // d'abord seulement les yeux qui dépassent
-      const y = e < POUSSE ? 0 : bas * entre(e, DESCEND, DESCEND + .35) ** 2;
-      const cachee = 1.4 * (1 - doux(entre(e, MONTE, YEUX)));
-      pet.visible = e > MONTE && e < DESCEND + .35;
-      if (!pet.visible) return;
-      const { d, vue } = teteDevant(o, { y: y - cachee, ras, taille: 1.02 });
-      // Son souffle sur la vitre, sous le museau
-      const souffle = entre(e, COLLE, COLLE + .5) * (1 - entre(e, DESCEND + .1, DESCEND + 1)) * (.45 + .55 * Math.sin((e - COLLE) * 2.6) ** 2);
-      buee.visible = souffle > .01;
-      buee.material.opacity = .8 * souffle;
-      o.rig.head.localToWorld(buee.position.copy(o.rig.snout));
-      buee.position.sub(camera.position).multiplyScalar(.32 / d).add(camera.position); // tout contre l'objectif
-      buee.quaternion.copy(camera.quaternion);
-      buee.scale.setScalar(vue.w * .32 / d * (.5 + .3 * souffle));
-    },
+    ...visiteurs.AVANT,
     eternue(e, { camera }) { // l'image tremble
       const k = .13 * (1 - entre(e, 2.15, 2.75)) * (e > 2.15 ? 1 : 0);
       camera.position.x += k * Math.sin(e * 71);
       camera.position.y += k * Math.sin(e * 57);
     },
-    coupe(e, { pet, camera, floorY }) {
-      if (e > .8 && e < NOIR) versNous(camera, floorY, entre(e, .8, NOIR) ** 1.5, pet);
-    },
     cache(e, o) {
       const { pet, camera } = o;
-      if (e < PARTI || e > REVIENT) { // il glisse, sans bouger une patte
-        pet.position.x += act.d * (e < PARTI ? doux(entre(e, FILE, PARTI)) : 1 - doux(entre(e, REVIENT, REVENU)));
+      if (e < PARTI) { // tassé, sur la pointe des pieds
+        const bas = doux(entre(e, 1, 1.3)), avance = DISCRET.some(([a, b]) => e > a && e < b);
+        pet.position.x += act.d * sortie(e);
+        pet.scale.y *= 1 - .16 * bas;
+        if (avance) pet.position.y += .07 * o.haut * Math.abs(Math.sin(e * 13));
         return;
       }
+      if (e > REVIENT) { pet.position.x += act.d * (1 - doux(entre(e, REVIENT, REVENU))); return; }
       pet.visible = e > TETE && e < TETE_FIN + .25;
       if (!pet.visible) return;
       const dehors = 1 - doux(entre(e, TETE, TETE + .8)) + entre(e, TETE_FIN, TETE_FIN + .2);
       camera.updateMatrixWorld();
-      teteDevant(o, { x: act.s * (.86 + .7 * dehors), y: .12, taille: .72, incline: act.s * .95 });
-    },
-    drame(e, { camera, cible, rig }) {
-      let k = PRES[0];
-      COUPS.forEach((t, i) => { k += (PRES[i + 1] - PRES[i]) * entre(e, t, t + .07); });
-      k -= .025 * entre(e, COUPS[2] + .1, 3.7);                                     // il continue d'avancer, tout doucement
-      k += (1 - k) * doux(entre(e, 3.8, 4.5));
-      if (k > .999) return;
-      rig.head.updateWorldMatrix(true, false);
-      rig.head.localToWorld(rig.headBox.getCenter(c));
-      camera.position.sub(c).multiplyScalar(k).add(c);
-      camera.lookAt(v.copy(c).lerp(cible, k));
+      teteDevant(o, { x: act.s * (.66 + .9 * dehors), y: .12, taille: .7, incline: act.s * .95 });
     },
   };
 
   function marcheCarotte(t) {
     if (!passage) return;
-    const k = (t - passage.t0) / (passage.sortie - .6), f = t * 11;
-    if (k >= 1) { passage = null; carotte.visible = false; return; }
-    carotte.visible = k >= 0;
-    carotte.position.set(passage.s * passage.demi * (2 * k - 1), passage.sol + .05 * Math.abs(Math.sin(f)), passage.z);
+    const e = t - passage.t0, x = -passage.demi + allureRacine(passage.demi) * e, f = e * 12.5;
+    if (x >= passage.demi) { passage = null; carotte.visible = false; return; }
+    carotte.visible = e >= 0;
+    carotte.position.set(passage.s * x, passage.sol + .04 * Math.abs(Math.sin(f)), passage.z);
     carotte.rotation.set(0, passage.s * Math.PI / 2, 0);
-    const { corps, jambes, bras } = carotte.userData;
-    corps.rotation.set(.09, 0, .05 * Math.sin(f));
-    jambes.forEach((j, i) => { j.rotation.x = .75 * Math.sin(f + i * Math.PI); });
-    bras.rotation.x = .3 * Math.sin(f + Math.PI);
+    marche(carotte, f, 1, t, { tete: [0, -.55 * passage.s, 0], corps: [0, -.25 * passage.s, 0] }); // un peu tourné vers nous : on voit sa tête fatiguée
   }
 
   return {
-    objets: [buee, carotte],
+    objets: [carotte, ...visiteurs.objets],
     get act() { return act; },
-    get actif() { return Boolean(act || passage); },
+    get actif() { return Boolean(act || passage || visiteurs.actif || arriere > 1.001 || monte > .002); },
+    /** Prépare ce coup de folie : télécharge ses invités et les envoie à la carte graphique (prepare), sans rien montrer. */
+    charge: (nom, prepare) => (nom === "carotte" ? carotte.userData.charge(prepare) : visiteurs.charge(nom, prepare)),
+    /** Vrai pendant qu'il est loin (l'ovni) : le toucher est ignoré, il ne surgirait que du néant. */
+    sourd: t => Boolean(act) && visiteurs.sourd(act, t - act.start),
     /** Lance ce coup de folie : l'activité à jouer, ou null s'il est impossible ici. */
     commence(nom, t, o) {
+      const besoin = visiteurs.besoin(nom), p = o.camera.position.clone(), ici = besoin ? cadre(o, besoin) : { k: 1, m: 0 };
+      recule(o, ici.k, ici.m); // les réglages se prennent dans le cadre définitif
       const reglages = PREPARE[nom] ? PREPARE[nom](o) : {};
+      o.camera.position.copy(p); o.camera.updateMatrixWorld();
       if (!reglages) return null;
-      act = { kind: "folie", nom, start: t, until: t + (nom === "carotte" ? reglages.sortie + 3 : DUREE[nom]), emoted: true, fait: {}, sol: o.floorY, ...reglages };
+      vers = ici;
+      visiteurs.commence(nom, o.nuit);
+      eclaire(carotte, o.nuit);
+      act = { kind: "folie", nom, start: t, until: t + (nom === "carotte" ? reglages.sortie + 3 : reglages.duree ?? DUREE[nom]), emoted: true, fait: {}, sol: o.floorY, ...reglages };
       emotes.clear();
       prevenir(nom, "debut");
       return act;
     },
     /** Ce qu'il joue à cet instant (dans la boucle de js/animals.js). */
     jeu(t, o) {
-      const j = JEUX[act.nom](t - act.start, o);
+      const j = JEUX[act.nom](t - act.start, o, act);
       if (j.tete !== undefined) j.yaw = clamp(shortestAngle(o.heading, j.tete), -.95, .95);
+      act.geste = j;
       return j;
     },
     /** Caméra placée, juste avant l'image. */
     avant(t, o) {
       marcheCarotte(t);
-      buee.visible = false;
-      if (!act || !AVANT[act.nom]) return;
+      visiteurs.passe(t, o.camera);
+      const dt = Math.min(.05, Math.max(0, t - cadreA)); cadreA = t;
+      const but = act && t < act.until - .9 ? vers : { k: 1, m: 0 }, suit = 1 - Math.exp(-dt * (act ? 4.5 : 6));
+      arriere += (but.k - arriere) * suit; monte += (but.m - monte) * suit;
+      const bouge = arriere > 1.001 || monte > .002;
+      if (!bouge) { arriere = 1; monte = 0; }
+      if (!bouge && (!act || !(AVANT[act.nom] || act.geste))) return;
       const { pet, camera, ombre } = o;
       retenu = { pet, camera, ombre, p: pet.position.clone(), q: pet.quaternion.clone(), cp: camera.position.clone(), cq: camera.quaternion.clone(), near: camera.near, o: ombre.visible };
-      if (camera.near !== .25) { camera.near = .25; camera.updateProjectionMatrix(); }
-      AVANT[act.nom](t - act.start, o);
+      if (act && camera.near !== .25) { camera.near = .25; camera.updateProjectionMatrix(); }
+      recule(o, arriere, monte);
+      if (!act) return;
+      const { saut = 0, recul = 0, tremble = 0, vacille = 0 } = act.geste ?? {}, e = t - act.start; // son corps (js/acteur.js)
+      if (recul || vacille) pet.rotateX(-recul + .1 * vacille * Math.cos(e * 4.6));
+      if (vacille) pet.quaternion.premultiply(tourne.setFromAxisAngle(AXE, -.18 * vacille * Math.sin(e * 4.6)));
+      pet.position.y += saut * o.haut;
+      pet.position.x += o.haut * (.012 * tremble * Math.sin(e * 75) + .14 * vacille * Math.sin(e * 4.6));
+      AVANT[act.nom]?.(e, o, act);
       if (!pet.visible || pet.position.y > act.sol + 1) ombre.visible = false;
       else ombre.position.set(pet.position.x, ombre.position.y, pet.position.z);
     },
@@ -315,65 +326,14 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       camera.position.copy(cp); camera.quaternion.copy(cq); camera.near = near;
       ombre.visible = o;
     },
-    /** Fini ou interrompu. La carotte, elle, termine son chemin. */
+    /** Fini ou interrompu. La carotte et les canards, eux, terminent leur chemin. */
     fin(camera) {
       if (!act) return;
-      act.neige?.stop();
+      visiteurs.fin(act);
       const { nom } = act;
       act = null;
-      buee.visible = false;
       camera.updateProjectionMatrix();
       prevenir(nom, "fin");
     },
   };
-}
-
-function creerBuee() {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 128;
-  const x = canvas.getContext("2d"), g = x.createRadialGradient(64, 64, 6, 64, 64, 62);
-  g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.55, "rgba(255,255,255,.7)"); g.addColorStop(1, "rgba(255,255,255,0)");
-  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false, depthWrite: false, fog: false }));
-  m.renderOrder = 20;
-  m.visible = false;
-  return m;
-}
-
-// Une carotte plus grande que lui, en route pour le travail, mallette à la main
-function creerCarotte() {
-  const mat = (color, roughness = .75) => new THREE.MeshStandardMaterial({ color, roughness });
-  const encre = mat(0x2b2622, .6), orange = mat(0xec7f27, .62), vert = mat(0x5c9a45, .8), cuir = mat(0x8a5430, .55);
-  const g = new THREE.Group(), corps = new THREE.Group(), jambes = [];
-  const profil = [];
-  for (let i = 0; i <= 48; i++) { // pointe en bas, épaules en haut, anneaux irréguliers
-    const k = i / 48, r = .4 * Math.pow(Math.sin(Math.min(1, k * 1.02) * Math.PI / 2), .8) * (k > .93 ? Math.sqrt(Math.max(0, 1 - ((k - .93) / .07) ** 2)) : 1);
-    profil.push(new THREE.Vector2(Math.max(.002, r * (1 - .035 * Math.max(0, Math.sin(k * 41 + 2 * Math.sin(k * 13))) ** 6)), .3 + k * 1.5));
-  }
-  corps.add(new THREE.Mesh(new THREE.LatheGeometry(profil, 40), orange));
-  for (let i = 0; i < 7; i++) { // fanes
-    const a = i * 2.4, f = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .42 + .1 * (i % 3), 4, 10), vert);
-    f.position.set(Math.cos(a) * .1, 2, Math.sin(a) * .1);
-    f.rotation.set(Math.sin(a) * .45, 0, -Math.cos(a) * .45);
-    corps.add(f);
-  }
-  const bras = new THREE.Group(); // la mallette
-  bras.position.set(.33, 1.2, 0);
-  const manche = new THREE.Mesh(new THREE.CapsuleGeometry(.03, .5, 4, 8), encre);
-  manche.position.y = -.25;
-  const valise = new THREE.Mesh(new THREE.BoxGeometry(.13, .3, .44), cuir), poignee = new THREE.Mesh(new THREE.TorusGeometry(.07, .018, 8, 16, Math.PI), encre);
-  valise.position.y = -.74; poignee.position.y = -.59; poignee.rotation.y = Math.PI / 2;
-  bras.add(manche, valise, poignee);
-  corps.add(bras);
-  g.add(corps);
-  for (const s of [-1, 1]) {
-    const j = new THREE.Group(), tige = new THREE.Mesh(new THREE.CapsuleGeometry(.035, .46, 4, 8), encre), pied = new THREE.Mesh(new THREE.SphereGeometry(.1, 16, 12), encre);
-    j.position.set(s * .13, .62, 0);
-    tige.position.y = -.28; pied.position.set(0, -.55, .06); pied.scale.set(.8, .65, 1.4);
-    j.add(tige, pied); g.add(j); jambes.push(j);
-  }
-  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-  g.visible = false;
-  g.userData = { corps, jambes, bras };
-  return g;
 }

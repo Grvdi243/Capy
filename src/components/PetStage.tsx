@@ -49,7 +49,7 @@ interface Props {
   convalescent?: boolean // soigné il y a moins de 20 min : les signes restent, il se comporte normalement
   onCure?: () => void // son animal : l'outil du soin est proposé ; posé sur lui → onCure (sinon, pas d'outil)
   folies?: 'chez' | 'espion' | null // coups de folie (js/folies.js) : chez soi, ou dans Espionner
-  onFolie?: (nom: string, phase: string) => void // phase : debut, noir (caméra coupée), image (le moment fort), fin
+  onFolie?: (nom: string, phase: string) => void // phase : debut, image (le moment fort), fin
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
