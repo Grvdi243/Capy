@@ -81,15 +81,15 @@ export function creeCirque() {
   const grains = ajoute(new THREE.Points(poussiere, new THREE.PointsMaterial({ size: .05, map: halo("#ffffffaa"), color: 0xffe6b0, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
   const brule = toile(128, 128, g => { const d = g.createRadialGradient(64, 64, 6, 64, 64, 62); d.addColorStop(0, "#0a0604f2"); d.addColorStop(.5, "#0a0604b0"); d.addColorStop(1, "#0a060400"); g.fillStyle = d; g.beginPath(); for (let i = 0; i < 26; i++) { const a = 2 * PI * i / 26, r = i % 2 ? 62 : 40 + random() * 12; g.lineTo(64 + cos(a) * r, 64 + sin(a) * r); } g.fill(); });
 
-  let T = 0, course = 0, courant = 1, vise = 1, teinte = null, teinteFin = 0, dx = 0;
+  let T = 0, course = 0, courant = 1, vise = 1, teinte = null, teinteFin = 0, dx = 0, sombre = 1;
   const pose = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), face = new THREE.Vector3(0, 1.4, 9);
   return {
     groupe,
     eteins() { courant = 0; vise = 0; }, rallume() { vise = 1; },
     flash(c, duree = .5) { teinte = new THREE.Color(c); teinteFin = T + duree; },
     marque(x, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5), new THREE.MeshBasicMaterial({ map: brule, transparent: true, depthWrite: false })); m.rotation.set(-PI / 2, 0, random() * 6); m.position.set(x, .006 + random() * .002, z); groupe.add(m); },
-    tick(dt, { danger, x, peur, fete }) {
-      T += dt; dx += (x - dx) * min(1, 5 * dt);
+    tick(dt, { danger, x, peur, fete, final }) {
+      T += dt; sombre += ((final ? .3 : 1) - sombre) * min(1, 4 * dt); dx += (x - dx) * min(1, 5 * dt);
       courant += (vise - courant) * min(1, 2.2 * dt); const vacille = courant < .97 && vise ? (random() < .35 ? .25 : 1) : 1;
       // Les ampoules courent autour de la piste ; plus ça chauffe, plus elles vont vite et rougissent
       course += dt * (3 + 22 * danger + (fete ? 14 : 0));
@@ -97,7 +97,7 @@ export function creeCirque() {
       places.forEach((p, i) => {
         const allume = p[5] ? .55 + .45 * sin(T * 2.4 + p[4] * 1.7) : ((p[4] - floor(course)) % 3 + 3) % 3 === 0 ? 1 : .16;
         coul.copy(p[5] || fete ? couleurs[(p[4] + (fete ? floor(T * 8) : 0)) % 4] : blanc).lerp(rouge, fete ? 0 : danger * (p[5] ? .85 : 1)); if (flash) coul.copy(teinte);
-        coul.multiplyScalar((flash ? 1 : allume) * courant * vacille); col.setXYZ(i, coul.r, coul.g, coul.b); verre.setColorAt(i, coul.multiplyScalar(1.4).addScalar(.04));
+        coul.multiplyScalar((flash ? 1 : allume) * courant * vacille * (final && !fete ? .1 : 1)); col.setXYZ(i, coul.r, coul.g, coul.b); verre.setColorAt(i, coul.multiplyScalar(1.4).addScalar(.04));
       });
       col.needsUpdate = true; verre.instanceColor.needsUpdate = true;
       // Le public suit la bombe des yeux, les écarquille, puis se cache au boum
@@ -114,11 +114,11 @@ export function creeCirque() {
       for (const m of [oeil, pupille, tetes]) m.instanceMatrix.needsUpdate = true;
       // Projecteurs : ils se promènent, puis se fixent sur la bombe
       rayons.forEach(({ m, s }, i) => {
-        const libre = sin(T * (.7 + .13 * i) + i * 2) * 2.6, but = libre * (1 - min(1, danger * 1.6)) + dx * min(1, danger * 1.6);
-        m.rotation.z = Math.atan2(but - m.position.x, 7.6); m.material.opacity = (.5 + .3 * danger) * courant * vacille;
+        const vers = final ? 1 : min(1, danger * 1.6), but = sin(T * (.7 + .13 * i) + i * 2) * 2.6 * (1 - vers) + dx * vers;
+        m.rotation.z = Math.atan2(but - m.position.x, 7.6); m.material.opacity = (final ? (fete ? .22 : 0) : .5 + .3 * danger) * courant * vacille;
       });
       const p = poussiere.attributes.position; for (let i = 0; i < p.count; i++) { p.setY(i, (p.getY(i) + dt * (.12 + .5 * danger)) % 5); p.setX(i, p.getX(i) + sin(T + i) * dt * .06); } p.needsUpdate = true;
-      grains.material.opacity = .7 * courant; mur.material.color.setScalar(.5 + 1 * courant * vacille); plafond.material.color.setScalar(.3 + .4 * courant);
+      grains.material.opacity = .7 * courant; mur.material.color.setScalar(sombre * (.5 + 1 * courant * vacille)); plafond.material.color.setScalar(.3 + .4 * courant);
       void face;
     },
   };

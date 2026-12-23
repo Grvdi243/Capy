@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- ESSAI JETABLE : le jeu « La Bombe » contre un adversaire simulé (idée de Glady, 22/12/2026). Rien n'est relié à l'app.
      npm run dev → /Capy/design/essai-bombe.html
-     Réglages pour les contrôles : ?auto=1 (joue tout seul), ?rate=1 (se trompe exprès), ?muet=1 -->
+     Réglages pour les contrôles : ?auto=1 (joue tout seul), ?rate=1 (se trompe exprès), ?gagne=1 (le robot se trompe), ?muet=1 -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -61,6 +61,10 @@
     .choix button.juste { background: var(--mint); } .choix button.faux { background: var(--tomato-soft); }
     /* Début et fin */
     .voile { position: absolute; inset: 0; z-index: 5; display: grid; align-content: center; gap: 16px; padding: 24px 20px; background: radial-gradient(circle at 50% 18%, #3a2468, #120d2b 70%); overflow: auto; }
+    /* La fin laisse voir la scène : le gagnant sous la lumière */
+    #fin { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; gap: 10px; padding: 26px 14px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(#120d2b00, #120d2b 26px); }
+    #fin h1 { margin: 0; text-align: center; font-family: var(--font-display); font-size: 2rem; line-height: 1.1; } #fin p { margin: 0; text-align: center; color: #c9c0e6; } #fin .grand { min-height: 50px; }
+    #nargue { background: var(--sun); color: var(--ink); } #regler { min-height: 36px !important; background: none; border: 0; box-shadow: none; color: #c9c0e6; font-size: 1rem; }
     .voile h1 { margin: 0; font-family: var(--font-display); font-size: 2.6rem; line-height: 1; text-align: center; } .voile p { margin: 0; text-align: center; }
     .groupe { display: grid; gap: 8px; } .groupe > div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } .groupe > b { text-align: center; }
     .groupe button { color: var(--ink); min-height: 44px; padding: 8px 14px; border: var(--border); border-radius: 99px; background: var(--card); font-weight: 700; } .groupe button[aria-pressed=true] { background: var(--sun); box-shadow: var(--shadow); }
@@ -92,7 +96,7 @@
       <button class="grand" id="go">C'est parti !</button>
       <p><small>Monte le son. C'est un essai : l'adversaire est simulé et aucune pièce n'est en jeu.</small></p>
     </div>
-    <div class="voile" id="fin" hidden><h1></h1><p class="bilan"></p><button class="grand" id="encore">Rejouer</button><button class="grand" id="regler" style="background: var(--card); color: var(--ink)">Changer les réglages</button></div>
+    <div id="fin" hidden><h1></h1><p class="bilan"></p><button class="grand" id="nargue">Nargue-le !</button><button class="grand" id="encore">Rejouer</button><button class="grand" id="regler">Changer les réglages</button></div>
   </div>
   <script type="module" src="./essai-bombe/jeu.js"></script>
 </body>
