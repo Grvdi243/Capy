@@ -109,3 +109,10 @@
   .grid { grid-template-columns: repeat(3, 1fr); }
   .grid3 { grid-template-columns: repeat(4, 1fr); }
 }
+/* Téléphone couché : la cabine à gauche, les habits à droite */
+@media (orientation: landscape) and (max-height: 500px) {
+  main.essayage { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(200px, 1fr) 2fr; }
+  .essayage > * { grid-column: 1 / -1; }
+  .essayage > :nth-last-child(2) { grid-column: 1; height: 100%; }
+  .essayage > .liste { grid-column: 2; min-height: 0; margin-left: 0; padding-left: 0; }
+}

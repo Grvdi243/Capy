@@ -1,5 +1,5 @@
 // Composants de base, partagés par tous les écrans
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, useId, useRef, useState } from 'react'
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, useId, useState } from 'react'
 import { CapyLogo } from './Logo'
 import { LeaveSheet } from './LeaveSheet'
 import { SideMenu } from './SideMenu'
@@ -7,7 +7,7 @@ import { motion } from 'motion/react'
 import { Eye, EyeOff, Menu, Store } from 'lucide-react'
 import { playSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
-import { useAjuste } from '../lib/ajuste'
+import { ajuste } from '../lib/ajuste'
 import s from './ui.module.css'
 
 export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
@@ -21,10 +21,8 @@ const slide = {
 // palmes : motif signature dans un coin, sur les pages calmes seulement (jamais derrière un exercice)
 export function Screen({ children, className, palmes }: { children: ReactNode; className?: string; palmes?: 'haut' | 'bas' }) {
   const { navDir } = useApp()
-  const ecran = useRef<HTMLElement>(null)
-  useAjuste(ecran)
   return (
-    <motion.main ref={ecran} className={cx(s.screen, className)} data-palmes={palmes} custom={navDir} variants={slide} initial="enter" animate="center" exit="exit">
+    <motion.main ref={ajuste} className={cx(s.screen, className)} data-palmes={palmes} custom={navDir} variants={slide} initial="enter" animate="center" exit="exit">
       {children}
     </motion.main>
   )

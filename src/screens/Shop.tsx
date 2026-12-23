@@ -103,7 +103,7 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
   const actions: Actions = { buy: id => act.buy(id).then(() => suit(id, true)), use: (id, on) => act.use(id, on).then(() => suit(id, on)) }
 
   return (
-    <Screen>
+    <Screen className={cx(wearing && look && s.essayage)}>
       <TopBar coins={st.me!.coins} />
       <PageHead title={t.shop} onBack={onBack} />
       <div className={cx(s.tabs, tabs.length > 4 && s.tabs6)} role="tablist">

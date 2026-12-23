@@ -10,6 +10,7 @@ import { animalOf, statusKey } from '../lib/game'
 import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
 import { installer, useLigneInstaller } from '../lib/installer'
 import { useRetour } from '../lib/retour'
+import { ajuste } from '../lib/ajuste'
 import { getTheme, setTheme, THEMES } from '../lib/theme'
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
 import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
@@ -49,7 +50,7 @@ export function SideMenu({ open, onClose, onLeave }: { open: boolean; onClose: (
         {open && (
           <motion.div key="menu" className={s.layer} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <div className={s.backdrop} onClick={onClose} />
-            <motion.nav className={s.drawer} role="dialog" aria-modal="true" aria-label={t.menu} variants={feuille} initial="ferme" animate="ouvert" exit="ferme">
+            <motion.nav ref={ajuste} className={s.drawer} role="dialog" aria-modal="true" aria-label={t.menu} variants={feuille} initial="ferme" animate="ouvert" exit="ferme">
               <header className={s.head}>
                 <div className={s.headBar}>
                   <CapyLogo className={s.logo} />

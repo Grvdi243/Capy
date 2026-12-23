@@ -134,6 +134,8 @@
 [data-serre='3'] .step { gap: 7px; }
 [data-serre='3'] .step .compact { padding-block: 8px; }
 [data-serre='3'] .step .compact p { font-size: 1.2rem; }
+[data-serre='3'] .choices { gap: 7px; }
+[data-serre='3'] .choices .choice { min-height: 46px; padding-block: 7px; }
 [data-serre] .restart { margin-block: -10px; }
 :is([data-serre='2'], [data-serre='3']) .lecture { gap: 15px; }
 :is([data-serre='2'], [data-serre='3']) .words { padding-block: 13px; gap: 9px 8px; }
