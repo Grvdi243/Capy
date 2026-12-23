@@ -76,3 +76,11 @@ export function isNewer(next, shown) {
   if (shown.status === "done") return false;
   return next.status === "done" || next.bomb.turn > shown.bomb.turn;
 }
+
+/** L'état envoyé par l'autre, vu de mon côté (un message en direct ; la relecture du serveur confirme ensuite). */
+export const mirror = d => ({
+  ...d, challenger: !d.challenger, my_score: d.their_score, their_score: d.my_score,
+  result: d.result === "win" ? "lose" : d.result === "lose" ? "win" : d.result,
+  reward: d.reward ? { ...d.reward, mine: !d.reward.mine } : d.reward,
+  bomb: { ...d.bomb, mine: !d.bomb.mine },
+});

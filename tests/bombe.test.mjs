@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createBombDeck, createClock, fuse, isNewer, LIVES, tickEvery } from "../js/bombe.js";
+import { createBombDeck, createClock, fuse, isNewer, LIVES, mirror, tickEvery } from "../js/bombe.js";
 import { COURSES } from "../js/lessons.js";
 import { normalize, tileWords, visibleLessons } from "../js/course.js";
 
@@ -69,4 +69,11 @@ test("un état plus ancien ne remplace jamais l'état affiché", () => {
 
 test("le tic accélère", () => {
   assert.deepEqual([9, 7, 4, 2].map(tickEvery), [1, .5, .25, .125]);
+});
+
+test("vu de l'autre côté : tout est inversé, deux fois = pareil", () => {
+  const d = { id: "x", status: "done", challenger: true, my_score: 0, their_score: 2, result: "lose", reward: { item: "coins", qty: 10, mine: false }, bomb: { mine: true, turn: 7, last: "wrong" } };
+  const m = mirror(d);
+  assert.deepEqual([m.my_score, m.their_score, m.result, m.reward.mine, m.bomb.mine, m.challenger], [2, 0, "win", true, false, false]);
+  assert.deepEqual(mirror(m), d);
 });

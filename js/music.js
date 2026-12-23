@@ -23,7 +23,7 @@ export function musicVolume() {
   try { const v = parseFloat(localStorage.getItem('music_volume') ?? ''); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.9; } catch { return 0.9; }
 }
 let volume = musicVolume();
-const level = () => (ducked ? volume * DUCK : volume);
+const level = () => (held ? 0 : ducked ? volume * DUCK : volume);
 
 /** Règle le volume (0 à 1, mémorisé) ; s'applique tout de suite si la musique joue. */
 export function setMusicVolume(v) {
@@ -33,7 +33,7 @@ export function setMusicVolume(v) {
 }
 
 let ctx = null, master = null, out = null;
-let timer = 0, nextTime = 0, ducked = false, broken = false;
+let timer = 0, nextTime = 0, ducked = false, held = false, broken = false;
 let track = null; // null : pas encore chargé (ou échec, on réessaiera) · 'loading' · AudioBuffer
 
 export function musicEnabled() {
@@ -135,6 +135,12 @@ export function setMusicEnabled(on) {
 export function duckMusic(on) {
   ducked = on;
   if (ctx && timer) fadeTo(level(), on ? .15 : .8);
+}
+
+/** Fait taire la musique pendant un jeu qui a la sienne (La Bombe), sans toucher au réglage du menu. */
+export function holdMusic(on) {
+  held = on;
+  if (ctx && timer) fadeTo(level(), on ? .4 : 1.2);
 }
 
 /** À appeler une fois au démarrage : la musique démarre au premier toucher, s'arrête en arrière-plan. */

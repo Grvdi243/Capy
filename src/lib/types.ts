@@ -32,6 +32,9 @@ export interface GameEvent {
 
 export interface Duel {
   id: string
+  game?: 'tug' | 'bomb' // absent avant la migration 038 : tir à la corde
+  // La Bombe : my_score / their_score sont des vies. mine : elle est chez moi ; last : comment le tour d'avant a fini
+  bomb?: { mine: boolean; turn: number; starts: string; ends: string; passes: number; last: 'ok' | 'wrong' | 'time' | 'quit' | null } | null
   status: 'pending' | 'live' | 'done' | 'declined' | 'cancelled' | string
   stake: number
   challenger: boolean
