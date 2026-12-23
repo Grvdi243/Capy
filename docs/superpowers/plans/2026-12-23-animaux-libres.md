@@ -55,8 +55,8 @@ Valeurs (avant modificateurs) :
 | | hunt | zoom | explore | offer |
 |---|---|---|---|---|
 | malade ou triste | 0 | 0 | 0 | 0 |
-| heureux | 2.5 | 1.2 | 1.5 | 1.2 |
-| entre les deux | 1.2 | 0.3 | 1.2 | 0.4 |
+| heureux | 4 | 1.4 | 2.5 | 1.5 |
+| entre les deux | 2 | 0.6 | 2 | 0.6 |
 
 Modificateurs, dans cet ordre : énergie < 0.3 → hunt 0, zoom 0, offer × 0.2 ; énergie > 0.75 → hunt × 1.5, zoom × 2 ; nuit → hunt 0, zoom × 0.2, offer × 0.3, explore × 0.5 ; `pep` → hunt, zoom et play × 1.6 ; `!prey` → hunt 0 ; `!(mine && fetchToy)` → offer 0 ; `calm` ou `!envies` → les quatre à 0.
 

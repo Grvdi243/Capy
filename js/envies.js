@@ -16,20 +16,22 @@ export const PREY_SPEED = 4;    // vitesse la plus grande de la proie (unités/s
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
- * La course folle : 3 à 5 longues traversées, chacune à 2,2 unités ou plus de la précédente et joignable
+ * La course folle : 3 à 5 longues traversées, chacune à 2,2 à 5,5 unités de la précédente et joignable
  * (au besoin en contournant les meubles : il suit findRoute). Moins de 2 trouvées : [] (il renonce).
+ * ok(p) : où il a le droit de courir (devant nous, pas au fond du décor).
  * @returns {{ x: number, z: number }[]}
  */
-export function planZoom(map, from, rnd = Math.random) {
+export function planZoom(map, from, rnd = Math.random, ok = () => true) {
   const want = 3 + Math.floor(rnd() * 3);
-  const spots = map.points.filter(p => map.roomy?.(p.x, p.z) ?? true);
+  const spots = map.points.filter(p => (map.roomy?.(p.x, p.z) ?? true) && ok(p));
   const route = [];
   let at = from;
   for (let k = 0; k < want; k++) {
     let next = null;
     for (let i = 0; i < 16 && spots.length && !next; i++) {
       const p = spots[Math.floor(rnd() * spots.length)];
-      if (Math.hypot(p.x - at.x, p.z - at.z) >= 2.2 && findRoute(map, at, p).at(-1) === p) next = p;
+      const d = Math.hypot(p.x - at.x, p.z - at.z);
+      if (d >= 2.2 && d <= 5.5 && findRoute(map, at, p).at(-1) === p) next = p;
     }
     if (!next) break;
     route.push(next);

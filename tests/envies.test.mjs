@@ -24,6 +24,10 @@ test("planZoom : 3 à 5 longues traversées praticables", () => {
   assert.ok(found >= 18, "dans un lieu dégagé, il trouve presque toujours");
 });
 
+test("planZoom : il reste là où on lui permet de courir", () => {
+  for (let i = 0; i < 10; i++) for (const p of planZoom(map, { x: -1, z: 0 }, Math.random, q => q.z >= -1)) assert.ok(p.z >= -1);
+});
+
 test("planZoom : lieu trop petit → il renonce", () => {
   const petit = buildWalkMap(() => 0.3, { floor: 0.3, radius: 0.8 });
   assert.deepEqual(planZoom(petit, { x: 0, z: 0 }), []);

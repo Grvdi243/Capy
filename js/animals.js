@@ -1251,7 +1251,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       return { kind: "hunt", phase: "stalk", bouts: huntBouts(), start: t, ready: t + 0.9 + Math.random() * 0.5, until: t + 40, emoted: true };
     }
     if (kind === "zoom") { // la course folle : de longues traversées à fond
-      const route = planZoom(walkMap, here());
+      const route = planZoom(walkMap, here(), Math.random, p => p.z >= -4.5 && Math.abs(p.x) <= 3.6); // devant nous : on le voit courir
       if (!route.length) return null;
       emotes.show("star", 1.4, t);
       playSfx("zip", { volume: stranger ? 0.3 : 0.5 });
@@ -2661,7 +2661,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   };
   renderer.setAnimationLoop(loop);
   if (folies) ouvre(folies);
-  if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, sun, animal: () => pet, eclaire: () => { nextLightCheck = 0; }, folie: folieMaintenant, envie: envieMaintenant, voir: () => ({ act: act.kind, envie: envieOf(act) }) }; // mesures, essais
+  if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, sun, animal: () => pet, eclaire: () => { nextLightCheck = 0; }, folie: folieMaintenant, envie: envieMaintenant, voir: () => ({ act: act.kind, envie: envieOf(act), mood, energy, night }) }; // mesures, essais
 
   // ---------- Mémoire : reprendre là où il en était (voir MEMORY) ----------
   // Temps enregistrés en durées restantes (l'horloge du cadre suivant repart de 0) ;

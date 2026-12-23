@@ -284,7 +284,7 @@ test("envies : rien sans l'option, rien si malade, triste ou mouvements réduits
 });
 test("envies : heureux, il chasse, court, flâne et invite", () => {
   const w = actionWeights(joyeux, tout);
-  assert.deepEqual([w.hunt, w.zoom, w.explore, w.offer], [2.5, 1.2, 1.5, 1.2]);
+  assert.deepEqual([w.hunt, w.zoom, w.explore, w.offer], [4, 1.4, 2.5, 1.5]);
 });
 test("envies : pas de chasse sans proie, pas d'invitation chez l'autre ou sans jouet à lancer", () => {
   assert.equal(actionWeights(joyeux, { ...tout, prey: false }).hunt, 0);
