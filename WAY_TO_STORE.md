@@ -40,7 +40,7 @@ Le chemin de Capy vers le Play Store et l'App Store. Écrit le 23/12/2026. Sorti
 - [ ] (C) [BLOQUANT] **Mots doux et prénoms** : ce sont des contenus écrits par les utilisateurs. Il faut pouvoir signaler, bloquer quelqu'un, filtrer les contenus choquants, et afficher un contact.
 - [ ] (G) Répondre aux signalements rapidement : décider qui les lit, et où ils arrivent.
 - [ ] (G+C) [BLOQUANT] **Politique de confidentialité et conditions d'utilisation** : une page web et un lien dans l'app. Conditions acceptées avant d'écrire un premier mot doux (Google). À faire relire par quelqu'un de compétent.
-- [ ] (C) [BLOQUANT] **Voix et ElevenLabs** : la fiche d'accord existe (`speech_ok`). Vérifier qu'elle nomme ElevenLabs, dit ce qui est envoyé et conservé, et qu'on peut revenir sur son accord.
+- [ ] (C) [BLOQUANT] **Voix et ElevenLabs** : la fiche d'accord nomme bien ElevenLabs, mais dit seulement que Capy ne garde pas la voix. Ajouter qu'ElevenLabs la conserve, et permettre de revenir sur son accord.
 - [ ] (G+C) **Âge minimum**. En Belgique, 13 ans pour consentir seul au traitement de ses données (15 en France). Avec ses animaux mignons, Capy attirera des enfants : fixer l'âge, le demander à l'inscription, et ne pas viser la catégorie Enfants, bien plus stricte.
 - [ ] (C) **Vérifier l'adresse email** à l'inscription : aujourd'hui, on peut s'inscrire avec celle d'un autre.
 - [ ] (C) Audit de sécurité complet des fonctions de la base avant d'ouvrir.
