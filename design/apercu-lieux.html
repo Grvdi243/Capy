@@ -194,7 +194,11 @@
     const big = !cinema && q.get('grand')
     if (big) {
       const stranger = q.has('inconnu')
-      const a = createAnimal(box(`${big} agrandi`, 'big'), { species: big, nightAt, shiftUp: -0.07, zoom: 1.35, stranger, toys: stranger ? FETCH[big] : [], onStroke: urgence ? () => {} : undefined })
+      // &chez=1 : c'est le nôtre (on peut le caresser, il nous dit bonjour, il se promène) ; &jouets=1 : avec ses jouets à lancer
+      // console : scenes.big.envie('hunt' | 'zoom' | 'explore' | 'greet' | 'offer') (ses envies, js/envies.js)
+      const chez = q.has('chez') && !stranger
+      const a = createAnimal(box(`${big} agrandi`, 'big'), { species: big, nightAt, shiftUp: -0.07, zoom: 1.35, stranger, roam: chez,
+        toys: stranger || q.has('jouets') ? FETCH[big] : [], onStroke: urgence || chez ? () => {} : undefined })
       a.setMood({ hunger: 90, love: 90 })
       // &maison=chien-niche-rouge : une déco posée à sa place (console : scenes.big.nap() pour qu'il aille y dormir)
       if (q.get('maison')) a.setDecor(q.get('maison').split(',').map(id => ({ id })))

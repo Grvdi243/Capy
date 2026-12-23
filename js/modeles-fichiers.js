@@ -4,7 +4,7 @@ export const FICHIERS = {
   "chat-gris": "chat-gris.973ecbd6783a.bin",
   "renard-vanille": "renard-vanille.241d3718755e.bin",
   "renard-roux": "renard-roux.d7597df25e31.bin",
-  "alpaga-beige": "alpaga-beige.0ee898a3109e.bin",
+  "alpaga-beige": "alpaga-beige.3c900c57b790.bin",
   "alpaga-noir": "alpaga-noir.52c6a55fe6ee.bin",
   "lemur-cendre": "lemur-cendre.3951478ef45c.bin",
   "lemur-roux": "lemur-roux.6a36a730526b.bin",
