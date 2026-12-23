@@ -60,7 +60,14 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
   const bleu = new THREE.DirectionalLight(0x5fa8ff, 2.2), rose = new THREE.DirectionalLight(0xff5a86, 2.2); bleu.position.set(-6, 3.5, -5); rose.position.set(6, 3.5, -5);
   const cirque = creeCirque(); scene.background = new THREE.Color(0x0b0920);
   scene.add(ciel, soleil, bleu, rose, cirque.groupe);
-  const lueur = new THREE.PointLight(0xff8a2a, 0, 7); scene.add(lueur); // la mèche éclaire celui qui tient la bombe
+  const lueur = new THREE.PointLight(0xff8a2a, 0, 7); scene.add(lueur);
+  // Le final : une seule poursuite, sur le gagnant (faisceau, rond au sol, vraie lumière). Présente dès le début, éteinte.
+  const poursuite = new THREE.SpotLight(0xfff1cf, 0, 14, .24, .45, 0); poursuite.position.set(0, 8.5, 3); scene.add(poursuite, poursuite.target);
+  const degrade = document.createElement("canvas"); degrade.width = 4; degrade.height = 128;
+  { const g = degrade.getContext("2d"), d = g.createLinearGradient(0, 0, 0, 128); d.addColorStop(0, "#fff"); d.addColorStop(.65, "#fff8"); d.addColorStop(1, "#fff2"); g.fillStyle = d; g.fillRect(0, 0, 4, 128); }
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(.35, 1.35, 7.4, 48, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(degrade), color: 0xffe9b8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const flaque = new THREE.Mesh(new THREE.CircleGeometry(1.35, 64), new THREE.MeshBasicMaterial({ color: 0xffdf9a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  cone.position.y = 3.7; flaque.rotation.x = -PI / 2; flaque.position.y = .025; scene.add(cone, flaque); // la mèche éclaire celui qui tient la bombe
 
   // ---------- Les deux animaux ----------
   const ombre = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .3, depthWrite: false });
@@ -110,8 +117,8 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
   const h = (a = 1) => (Math.random() - .5) * 2 * a, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
   // ---------- État ----------
-  let T = 0, avantT = performance.now(), porteur = 0, danger = 0, meche = 1, allumee = false, visible = false, vol = null, secousse = 0, regard = false, finie = false, etinc = 0, gros = 1, grosVu = 1, ralenti = 0, peur = 0, penche = 0;
-  let camX = 0, camZoom = 1, images = 0, duree = 0, allege = 0, cadence = 0, aRetailler = false;
+  let T = 0, avantT = performance.now(), porteur = 0, danger = 0, meche = 1, allumee = false, visible = false, vol = null, secousse = 0, regard = false, finie = false, etinc = 0, gros = 1, grosVu = 1, ralenti = 0, peur = 0, penche = 0, final = 0;
+  let roi = null, camX = 0, camZoom = 1, images = 0, duree = 0, allege = 0, cadence = 0, aRetailler = false;
   const angleDe = j => -j.cote * .95, // La bombe tient en équilibre sur la tête de celui qui l'a : au milieu, on ne savait pas à qui était le tour (Glady, 23/12/2026)
   place = j => { j.pivot.updateMatrixWorld(true); const b = j.rig.headBox; return j.rig.head.localToWorld(V((b.min.x + b.max.x) / 2, b.max.y, (b.min.z + b.max.z) / 2)).add(V(0, R * grosVu * .86, 0)); };
   const taille = () => {
@@ -125,8 +132,15 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
     const tient = visible && !vol && porteur === j.i && allumee, k = tient ? danger : 0;
     const p = { sit: 0, walk: 0, phase: T * 6, headYaw: 0, headPitch: 0, headRoll: 0, breath: .02 * sin(T * 3), tail: .25 * sin(T * 3), joie: 0, triste: 0 };
     let x = j.cote * ECART, y = 0, z = 0, rz = 0, rx = 0, ry = angleDe(j), ec = 1;
-    if (j.fin === "gagne") { y = abs(sin(T * 6)) * .42; p.joie = 1; p.tail = sin(T * 16) * .5; rx = sin(T * 8) * .08; ry *= .5; }
-    else if (j.fin === "perd") { p.sit = 1; p.triste = 1; p.headPitch = .4; ry *= .5; }
+    const n = j.nargue && T - j.nargue.t < 2.7 ? j.nargue : null, s0 = calme ? 0 : 1;
+    if (j.fin === "gagne" && T - final < .95) ry *= .4;                          // le noir : il attend la lumière
+    else if (n) {                                                                 // il se moque, tourné vers le perdant
+      const m = T - n.t, va = doux(borne(m / .3)) * doux(borne((2.7 - m) / .3)); p.joie = .5;
+      if (n.sorte === "rire") { p.sit = va; ry = mix(ry * .4, -j.cote * 1.15, va); y = s0 * abs(sin(m * 17)) * .08; rz = s0 * sin(m * 8.5) * .09; p.headPitch = (-.32 + s0 * sin(m * 17) * .15) * va; p.tail = sin(m * 20) * .6; }
+      else if (n.sorte === "derriere") { p.joie = 0; ry = mix(ry * .4, j.cote * 2.15, va); rz = s0 * sin(m * 15) * .2 * va; p.tail = s0 * sin(m * 22); p.headYaw = j.cote * 1.15 * va; x -= j.cote * .25 * va; }   // le derrière sous son nez
+      else { ry = -j.cote * .4 + s0 * doux(borne(m / 1.5)) * 4 * PI; y = s0 * abs(sin(m * 5.2)) * .5; p.joie = 1; p.tail = sin(m * 16) * .5; }
+    } else if (j.fin === "gagne") { y = s0 * abs(sin(T * 6)) * .34; p.joie = 1; p.tail = sin(T * 16) * .5; ry *= .4; }
+    else if (j.fin === "perd") { p.sit = 1; p.triste = 1; p.headPitch = .38 + .05 * sin(T * 1.4); p.headYaw = -ry * .3; p.headRoll = .06 * sin(T * .9); }
     else if (tient) {                       // il n'ose plus bouger : il recule la tête, tremble, sautille d'une patte sur l'autre
       x += (calme ? 0 : h(.018 + .03 * k)); rz = calme ? 0 : h(.012 * k);
       p.headPitch = -.06; p.headYaw = .05 * sin(T * (3 + 9 * k)); p.headRoll = calme ? 0 : (.05 + .07 * k) * sin(T * (2.6 + 5 * k)); // il jongle p.walk = .15 + .6 * k; p.phase = T * (7 + 14 * k); p.tail = sin(T * 20) * .3 * k;
@@ -143,7 +157,7 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
     j.ombre.position.set(x, .012, 0); j.ombre.scale.setScalar((1.2 - min(.6, y * .5)));
     // La suie : noir d'un coup, puis il s'éclaircit, sans redevenir tout propre
     if (b >= 0) j.suie = b < .25 ? 1 : max(j.suieFond, 1 - max(0, b - 2.6) * .25);
-    j.clair = mix(j.clair, visible && !finie && (vol ? vol.vers : porteur) !== j.i ? .34 : 1, .1); // l'autre attend dans l'ombre
+    j.clair = mix(j.clair, finie ? (j.fin === "gagne" ? (T - final < .95 ? .12 : 1.05) : .5) : visible && (vol ? vol.vers : porteur) !== j.i ? .34 : 1, finie && T - final > .95 ? .35 : .1); // l'autre attend dans l'ombre
     for (const [m, [c, e]] of j.mats) { const f = (1 - .96 * j.suie) ** 2 * j.clair; m.color.copy(c).multiplyScalar(f); if (e) m.emissive.copy(e).multiplyScalar(f); }
     const cote = visible && porteur === j.i; // la bulle laisse la place à la bombe
     j.emotes.tick(performance.now() / 1000, x - .4 + (cote ? j.cote * .85 : 0), j.haut + y + (cote ? -.35 : .05), .2);
@@ -189,14 +203,16 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
     const chez = visible && !finie ? joueurs[vol ? vol.vers : porteur] : null; rondTour.material.opacity = mix(rondTour.material.opacity, chez ? .95 : 0, .12);
     if (chez) { rondTour.position.x = mix(rondTour.position.x, chez.cote * ECART, .2); rondTour.material.color.setHex(chez.i ? 0x4aa8ff : 0xffc22e); rondTour.scale.setScalar(1 + .05 * sin(T * 5)); }
     for (const o of ondes) if (o.m.visible) { const k = (T - o.t) / o.vie; if (k >= 1) o.m.visible = false; else { o.m.scale.setScalar(.2 + o.max * (1 - (1 - k) ** 3)); o.m.material.opacity = (1 - k) ** 1.5; } }
-    cirque.tick(dt, { danger: visible && allumee ? danger : 0, x: visible ? bombe.position.x : 0, peur: T < peur, fete: finie });
+    cirque.tick(dt, { danger: visible && allumee ? danger : 0, x: finie ? roi.cote * ECART : visible ? bombe.position.x : 0, peur: T < peur, fete: finie && T - final > .95, final: finie });
     // ----- Caméra : elle se rapproche de celui qui tient la bombe à mesure que ça chauffe -----
-    const vise = visible && !vol && !finie ? joueurs[porteur].cote * (.6 + .5 * danger) : 0;
-    camX = mix(camX, vise, .06); camZoom = mix(camZoom, finie || vol ? 1 : 1.04 + .26 * danger, .06); secousse = max(0, secousse - dt * 1.6);
+    const vise = finie ? roi.cote * .5 : visible && !vol ? joueurs[porteur].cote * (.6 + .5 * danger) : 0; // au final, le perdant reste au bord de l'image
+    const plein = finie && T - final > .95 ? 1 : 0; cone.material.opacity = mix(cone.material.opacity, plein * (.34 + .03 * sin(T * 9)), .3); flaque.material.opacity = mix(flaque.material.opacity, plein * .5, .3); poursuite.intensity = mix(poursuite.intensity, plein * 5.5, .3);
+    if (plein && !calme && Math.random() < dt * 26) grain(V(roi.cote * ECART + h(1.1), 4.2, .4 + h(.7)), V(h(.3), -.6, 0), { vie: 2.2, t0: .16, t1: .1, g: .7, feu: true, teinte: [0xffc22e, 0xffe9a0, 0xff8a2a][Math.floor(Math.random() * 3)] }); // pluie d'or
+    camX = mix(camX, vise, .06); camZoom = mix(camZoom, finie ? 1.04 : vol ? 1 : 1.04 + .26 * danger, .06); secousse = max(0, secousse - dt * 1.6);
     const tanX = Math.tan(cam.fov * PI / 360) * cam.aspect, Z = max(5, 2.5 / tanX) / camZoom, vue = .28 + min(1.45, .95 + .5 * max(0, 1.25 - cam.aspect)), q = calme ? 0 : secousse * secousse * .5;
     cam.position.set(camX + h(q), .95 + Z * .13 + h(q), Z); cam.lookAt(camX + h(q) * .4, vue, 0);
     penche = mix(penche, calme || !visible || vol ? 0 : joueurs[porteur].cote * .09 * danger, .06); cam.rotation.z += penche + h(q) * .25; // le cadre se penche avec la peur
-    ciel.intensity = mix(1.05, .5, danger); soleil.intensity = mix(1.9, 1, danger); bleu.intensity = rose.intensity = 2.2 + danger;
+    ciel.intensity = mix(1.05, .5, danger); soleil.intensity = mix(1.9, 1, danger); bleu.intensity = rose.intensity = 2.2 + danger; if (finie) { ciel.intensity = .34; soleil.intensity = .12; bleu.intensity = rose.intensity = .9; }
     if (aRetailler) { aRetailler = false; rendu.setPixelRatio(min(devicePixelRatio, 1.5)); taille(); } // avant de dessiner : redimensionner efface l'image
     rendu.render(scene, cam);
     if (miroir) { const s = rendu.domElement, m = miroir.canvas; if (m.width !== s.width || m.height !== s.height) { m.width = s.width; m.height = s.height; } miroir.drawImage(s, 0, 0); }
@@ -244,7 +260,12 @@ export async function creeScene(boite, looks) { // looks : [moi (à gauche), l'a
       setTimeout(() => j.emotes.show("dizzy", 2.4), 1150);
       for (let k = 0; k < 8; k++) setTimeout(() => grain(V(j.pivot.position.x, j.haut, 0), V(h(.3), .8, .2), { vie: 1.3, t0: .15, t1: .55, teinte: 0x777777, alpha: .6 }), 1200 + 230 * k);
     },
-    fin(gagnant) { finie = true; visible = allumee = false; joueurs.forEach(j => { j.fin = j.i === gagnant ? "gagne" : "perd"; }); },
+    fin(gagnant) {
+      finie = true; visible = allumee = false; final = T; roi = joueurs[gagnant]; joueurs.forEach(j => { j.fin = j.i === gagnant ? "gagne" : "perd"; j.suie = j.i === gagnant ? 0 : j.suie; if (j.i === gagnant) j.souffle = -9; });
+      for (const m of [cone, flaque]) m.position.x = roi.cote * ECART; poursuite.position.x = roi.cote * ECART; poursuite.target.position.set(roi.cote * ECART, .6, 0);
+    },
+    /** Le gagnant se moque : "rire", "derriere" ou "toupie". */
+    nargue(sorte) { roi.nargue = { sorte, t: T }; roi.emotes.show(sorte === "rire" ? "haha" : sorte === "derriere" ? "note" : "star", 2.2); const l = joueurs[1 - roi.i]; setTimeout(() => l.emotes.show(sorte === "derriere" ? "angry" : "sad", 1.8), 500); },
     ferme() {
       rendu.setAnimationLoop(null);
       for (const j of joueurs) for (const [m, [c, e]] of j.mats) { m.color.copy(c); if (e) m.emissive.copy(e); } // matières partagées : rendues propres

@@ -60,7 +60,7 @@ function tour(p, scene, q, duree) {
       setTimeout(hesite, 500);
       setTimeout(() => { if (!clos) { boutons.forEach(b => b.classList.remove("hesite")); repond(choisi); } }, quand * 1000);
     };
-    if (!moi) joueSeul(Math.max(.6, .84 - p.tours * .008 - (duree < 8 ? .08 : 0)), Math.random() < .22);
+    if (!moi) joueSeul(url.has("gagne") ? 0 : Math.max(.6, .84 - p.tours * .008 - (duree < 8 ? .08 : 0)), Math.random() < .22);
     else {
       boutons.forEach(b => b.addEventListener("pointerdown", () => repond(b)));
       if (auto) joueSeul(rate ? 0 : .7, Math.random() < .3);
@@ -113,15 +113,16 @@ async function explose(p, scene, resultat, q) {
 }
 
 // ---------- La partie ----------
-let scene = null;
+let scene = null, moqueries = 0;
 async function partie() {
+  clearInterval(moqueries);
   const go = [$("#go"), $("#encore")]; go.forEach(b => { b.disabled = true; }); $("#go").textContent = "On allume la mèche…";
   const looks = [reglages.look, hasard(Object.keys(COMPAGNONS).filter(l => COMPAGNONS[l].famille !== COMPAGNONS[reglages.look].famille))];
   // Un son qui ne se charge pas ne bloque jamais la partie
   const pretSon = url.has("muet") ? null : Promise.race([son.demarre().catch(e => console.warn("son", e)), attends(8)]);
   scene?.ferme(); scene = await creeScene(boite, looks); await pretSon;
   go.forEach(b => { b.disabled = false; }); $("#go").textContent = "C'est parti !";
-  $("#debut").hidden = $("#fin").hidden = true;
+  $("#debut").hidden = $("#fin").hidden = true; $(".meche").style.visibility = "";
 
   const debut = performance.now(), base = +reglages.base;
   const p = { base, looks, vies: [3, 3], porteur: -1, tours: 0, passes: 0, use: 0, serie: [0, 0], enfle: 0,
@@ -163,17 +164,31 @@ async function partie() {
     recoit(1 - i);
   }
 
-  const gagne = p.vies[0] > 0; p.porteur = -1;
-  if (gagne) { son.joue("fete", { dans: .2 }); for (let k = 0; k < 6; k++) setTimeout(() => { son.joue("count", { vol: .1 }); jaillit(k % 2 ? innerWidth : 0, innerHeight * .55, { n: 45, forme: "confetti", couleurs: FETE, v: [380, 980], vie: [1.6, 3], t: [4, 8], poids: 620, angle: k % 2 ? -2.1 : -1.05, ouvre: .45 }); }, 250 + k * 330); } vies(p); annonce("");
-  scene.fin(gagne ? 0 : 1); son.doses({ danger: 0, cote: 0, allumee: false });
-  son.joue(gagne ? "duel_win" : "duel_lose"); son.joue(gagne ? "joie" : "rires", { dans: .3, vol: .8 });
-  $(".consigne").textContent = $(".question").textContent = ""; $(".choix").replaceChildren();
-  annonce(gagne ? "Victoire !" : "Perdu… la revanche ?");
-  p.duree_s = Math.round((performance.now() - debut) / 1000); p.finie = true;
-  await attends(3.2);
-  $("#fin h1").textContent = gagne ? "Victoire !" : "Tout grillé…";
-  $("#fin .bilan").textContent = `La bombe a changé ${p.passes} fois de pattes en ${Math.floor(p.duree_s / 60)} min ${String(p.duree_s % 60).padStart(2, "0")} s.`;
-  $("#fin").hidden = false;
+  // Le final : le noir, puis une seule lumière sur le gagnant, qui nargue le perdant
+  const gagne = p.vies[0] > 0, roi = gagne ? 0 : 1, voix = COMPAGNONS[looks[roi]].famille, triste = COMPAGNONS[looks[1 - roi]].famille;
+  p.porteur = -1; annonce(""); $(".consigne").textContent = $(".question").textContent = ""; $(".choix").replaceChildren();
+  p.duree_s = Math.round((performance.now() - debut) / 1000);
+  $(".meche").style.visibility = "hidden"; scene.fin(roi); son.doses({ danger: 0, cote: 0, allumee: false }); $$(".joueur").forEach((j, k) => j.classList.toggle("actif", k === roi));
+  $("#fin h1").textContent = gagne ? "Victoire !" : "Le robot te nargue !";
+  $("#fin .bilan").textContent = `${p.passes} passage${p.passes > 1 ? "s" : ""} en ${Math.floor(p.duree_s / 60)} min ${String(p.duree_s % 60).padStart(2, "0")} s`;
+  $("#encore").textContent = gagne ? "Rejouer" : "Prendre ma revanche"; $("#nargue").hidden = !gagne;
+  son.joue("tambour", { vol: .7, rate: 1.5 });
+  await attends(.95);
+  son.joue("projo", { vol: 1.2, pan: pan(roi) }); son.joue("fete", { dans: .15 }); son.joue(gagne ? "duel_win" : "duel_lose", { dans: .1 }); son.joue("joie", { dans: .4, vol: .7 });
+  for (let k = 0; k < (gagne ? 6 : 2); k++) setTimeout(() => jaillit(k % 2 ? innerWidth : 0, innerHeight * .55, { n: 45, forme: "confetti", couleurs: FETE, v: [380, 980], vie: [1.6, 3], t: [4, 8], poids: 620, angle: k % 2 ? -2.1 : -1.05, ouvre: .45 }), k * 330);
+  await attends(1.7);
+  p.finie = true; $("#fin").hidden = false;
+  let fois = 0;
+  const nargue = bruit => {
+    const sorte = ["rire", "derriere", "toupie"][fois++ % 3]; scene.nargue(sorte); if (!bruit) return;
+    son.joue(sorte === "rire" ? hasard(["laugh_1", "laugh_2", "laugh_3", "laugh_4"]) : sorte === "derriere" ? `hello_${voix}` : "serie", { pan: pan(roi), rate: sorte === "derriere" ? 1.2 : 1 });
+    if (sorte === "derriere") for (const d of [.45, .9, 1.35]) son.joue("attrape", { dans: d, vol: .6, pan: pan(roi), rate: 1.1 });
+    son.joue("rires", { dans: .6, vol: .45 }); son.joue(`whimper_${triste}`, { dans: 1.5, vol: .7, pan: pan(1 - roi) });
+  };
+  nargue(true);
+  // Trois moqueries avec le son, puis en silence : drôle, pas lassant. Le gagnant peut en remettre une couche.
+  clearInterval(moqueries); moqueries = setInterval(() => nargue(fois < 3), 3600);
+  $("#nargue").onclick = () => { clearInterval(moqueries); nargue(true); moqueries = setInterval(() => nargue(false), 3600); };
 }
 const lance = () => partie().catch(e => { console.error(e); $("#go").disabled = false; $("#go").textContent = "Ça a coincé, réessaie"; $("#debut").hidden = false; });
 $("#go").addEventListener("click", lance); $("#encore").addEventListener("click", lance);
