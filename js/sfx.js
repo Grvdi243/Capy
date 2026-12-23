@@ -161,6 +161,9 @@ export function sfxReady() {
   return ctx?.state === "running" && !document.hidden && sfxEnabled();
 }
 
+/** Le contexte et la sortie des bruitages (réglage et volume du menu compris), pour js/bombe-son.js ; null avant le premier toucher ou s'ils sont coupés. */
+export const sfxOutput = () => (ctx && master && sfxEnabled() ? { ctx, master } : null);
+
 // Crée le contexte audio (ou le recrée : iOS peut le laisser « interrupted » ou muet après un
 // passage en arrière-plan ou un appel). Les sons déjà décodés (AudioBuffer) resservent tels quels.
 function createContext() {

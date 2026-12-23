@@ -1,0 +1,114 @@
+/* La Bombe : le cirque la nuit. Couleurs propres à cette scène (nuit, moi en moutarde, l'autre en bleu), hors thèmes. */
+.screen { max-width: none; padding: 0; gap: 0; overflow: hidden; }
+.root {
+  --night: #120d2b; --violet: #c9c0e6; --me: #f6b93b; --them: #7cc4ff; --dark: #17261f; --light: #fbf3e6;
+  position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--night); color: var(--light); overflow: hidden;
+}
+.shake { animation: shake .7s linear; }
+@keyframes shake {
+  0%, 100% { transform: none; } 8% { transform: translate(-13px, 9px) rotate(-1.4deg); } 18% { transform: translate(12px, -11px) rotate(1.2deg); }
+  30% { transform: translate(-9px, -6px) rotate(-.8deg); } 44% { transform: translate(8px, 6px) rotate(.6deg); } 60% { transform: translate(-5px, 3px); } 78% { transform: translate(3px, -2px); }
+}
+
+/* ---------- Les deux joueurs ---------- */
+.players {
+  position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 7px; max-width: 640px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 10px) 14px 0; color: var(--dark);
+}
+.player {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 11px; font-size: .92rem; border: 2px solid var(--dark); border-radius: 99px;
+  background: var(--light); font-weight: 800; opacity: .62; transition: background .2s, scale .2s, opacity .2s;
+}
+.player > span:not(.lives) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theirs > span:not(.lives) { text-align: right; }
+.active { opacity: 1; scale: 1.03; background: var(--me); box-shadow: 0 0 0 3px #fff8, 0 0 22px #ffc22e; }
+.theirs.active { background: var(--them); box-shadow: 0 0 0 3px #fff8, 0 0 22px #4aa8ff; }
+.lives { display: flex; gap: 4px; flex: none; }
+.lives i { position: relative; width: 13px; height: 13px; border-radius: 50%; background: var(--dark); }
+.lives i::after { content: ''; position: absolute; right: -2px; top: -3px; width: 5px; height: 5px; border-radius: 50%; background: #d8452b; }
+.lives .lost { background: none; box-shadow: inset 0 0 0 2px #17261f66; } .lives .lost::after { display: none; }
+.quit { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 2px solid var(--dark); border-radius: 50%; background: var(--light); color: var(--dark); cursor: pointer; }
+
+/* ---------- La scène, d'un bord à l'autre ---------- */
+.stage { position: relative; flex: 1; min-height: 180px; overflow: hidden; background: #0b0920; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage > :not(canvas) { pointer-events: none; }
+.stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(#120d2b00, var(--night) 92%); }
+.veil { position: absolute; inset: 0; --hx: 50%; --hy: 60%; opacity: 0; background: radial-gradient(circle at var(--hx) var(--hy), transparent 22%, #1a0b14a8 52%, #12060ef0 88%); }
+.soot {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(circle at 8% 12%, #14100ef2 0 16%, transparent 34%), radial-gradient(circle at 94% 20%, #14100ef2 0 12%, transparent 32%),
+    radial-gradient(circle at 12% 92%, #14100ef2 0 13%, transparent 33%), radial-gradient(circle at 90% 88%, #14100ef2 0 18%, transparent 38%), radial-gradient(circle at 50% 50%, transparent 40%, #14100ecc 100%);
+}
+.soot.go { animation: soot 2.6s ease-in both; }
+@keyframes soot { 0%, 14% { opacity: 0; } 20%, 32% { opacity: 1; } 100% { opacity: 0; } }
+.flash { position: absolute; inset: 0; background: #fff6d8; opacity: 0; }
+.flash.go { animation: flash .45s ease-out; } /* un seul éclair par explosion */
+@keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+.boom, .streak { position: absolute; left: 0; right: 0; text-align: center; font-family: var(--font-display); paint-order: stroke fill; opacity: 0; }
+.boom { inset: 0; display: grid; place-items: center; font-size: clamp(3rem, 19vw, 6rem); color: var(--me); -webkit-text-stroke: 3px var(--dark); text-shadow: 5px 5px 0 #d8452b, 7px 7px 0 var(--dark); }
+.boom.go { animation: shout 1.25s var(--spring) both; }
+.streak { top: 30%; font-size: 2.3rem; color: #6af0b0; -webkit-text-stroke: 2px var(--dark); text-shadow: 3px 3px 0 var(--dark); }
+.streak.go { animation: shout 1s var(--spring) both; }
+@keyframes shout { 0% { opacity: 0; scale: .2; rotate: -14deg; } 22%, 72% { opacity: 1; scale: 1; rotate: -6deg; } 100% { opacity: 0; scale: 1.25; rotate: -4deg; } }
+.note { position: absolute; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 62px); text-align: center; color: var(--dark); }
+.note b { display: inline-block; padding: 6px 16px; border: 2px solid var(--dark); border-radius: 18px; background: var(--light); box-shadow: 0 3px 8px #0006; font-weight: 800; line-height: 1.25; }
+.red { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; will-change: opacity; }
+.red i { position: absolute; inset: 0; box-shadow: inset 0 0 90px 24px #ff241390; animation: pulse .5s infinite alternate; }
+@keyframes pulse { from { opacity: .45; } }
+
+/* ---------- La mèche : une corde qui glisse (jamais sa largeur : recalculer la mise en page à chaque image est lourd) ---------- */
+.panel { flex: none; width: 100%; max-width: 640px; margin: 0 auto; display: grid; gap: 8px; padding: 8px 14px calc(env(safe-area-inset-bottom) + 12px); }
+.fuse { display: flex; align-items: center; gap: 12px; }
+.track { position: relative; flex: 1; height: 16px; background: repeating-linear-gradient(90deg, #fbf3e655 0 5px, transparent 5px 11px) center / 100% 2px no-repeat; }
+.slot { position: absolute; inset: 0; clip-path: inset(-24px -24px -24px 0); }
+.rope { position: absolute; inset: 0; will-change: transform; border: 2px solid var(--dark); border-radius: 99px; background: repeating-linear-gradient(115deg, #e2bf86 0 8px, #b98c4e 8px 12px); }
+.spark { position: absolute; right: -13px; top: -8px; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, #fff 0 18%, #ffd84d 34%, #ff7a1f 58%, transparent 72%); animation: spark .12s infinite alternate; }
+@keyframes spark { to { scale: 1.3; rotate: 40deg; } }
+.sec { min-width: 2ch; text-align: right; font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.hot .sec { color: #ff7a5c; animation: beat .5s infinite alternate; }
+@keyframes beat { to { scale: 1.22; } }
+
+/* ---------- La question ---------- */
+.card { display: grid; gap: 8px; }
+.card p { margin: 0; }
+.label { justify-self: center; min-height: 1.95em; padding: 3px 16px; border-radius: 18px; background: var(--me); color: var(--dark); font-weight: 800; font-size: .95rem; text-align: center; }
+.label:empty { visibility: hidden; }
+.watching .label { background: var(--them); }
+.question { min-height: 2.4em; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-size: 1.55rem; line-height: 1.2; overflow-wrap: anywhere; }
+.choices { min-height: 134px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choices button {
+  min-width: 0; min-height: 62px; padding: 8px 10px; border: 2px solid var(--dark); border-radius: var(--radius-m); background: var(--light); color: var(--dark); box-shadow: 3px 3px 0 #05030f;
+  font: inherit; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; transition: translate .08s, box-shadow .08s;
+}
+.choices button:active:enabled { translate: 2px 2px; box-shadow: 1px 1px 0 #05030f; }
+.choices button:focus-visible, .quit:focus-visible { outline: 4px solid var(--me); outline-offset: 2px; }
+.watching .choices button { background: #bdb6c4; box-shadow: none; cursor: default; }
+.choices button.right, .watching .choices button.right { background: #cdebdd; }
+.choices button.wrong, .watching .choices button.wrong { background: #fdd0c3; }
+
+/* ---------- La fin : la scène reste visible, le gagnant sous la lumière ---------- */
+.end { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.end h1 { margin: 0; font-family: var(--font-display); font-size: 2rem; line-height: 1.1; color: inherit; }
+.end p { margin: 0; color: var(--violet); font-weight: 600; } .end p:empty { display: none; }
+.gain { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border: 2px solid var(--dark); border-radius: 99px; background: var(--me); color: var(--dark); font-weight: 800; }
+.end .gift { padding: 6px 14px; border: 2px solid var(--dark); border-radius: var(--radius-m); background: #cdebdd; color: var(--dark); font-weight: 800; }
+.actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.actions > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+.over .fuse { display: none; }
+
+@media (max-height: 700px) {
+  .question { font-size: 1.3rem; min-height: 2.3em; } .choices { min-height: 114px; } .choices button { min-height: 52px; } .panel { gap: 6px; } .end h1 { font-size: 1.6rem; }
+}
+/* Téléphone couché, fenêtre basse : la scène à gauche, la question à droite */
+@media (orientation: landscape) and (max-height: 560px) {
+  .root { flex-direction: row; }
+  .players { right: 46%; padding-left: calc(env(safe-area-inset-left) + 12px); margin: 0; }
+  .panel { width: 46%; align-content: center; padding-top: 10px; padding-right: calc(env(safe-area-inset-right) + 14px); }
+  .stage::after { inset: 0 0 0 auto; width: 16%; height: auto; background: linear-gradient(90deg, #120d2b00, var(--night)); }
+  .player { min-height: 34px; padding: 2px 10px; } .quit { width: 34px; height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shake, .flash.go, .hot .sec, .spark, .red i { animation: none; }
+  .boom.go, .streak.go { animation-name: fade; } @keyframes fade { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
+}

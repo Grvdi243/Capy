@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- La Bombe sans compte : le vrai écran, contre un faux serveur (mêmes règles que la migration 038) et un adversaire simulé.
+     npx vite --host --config tools/vite-apercu.config.mjs, puis /Capy/design/apercu-bombe.html
+     ?auto=1 il joue pour moi ; ?rate=1 je me trompe toujours ; ?gagne=1 l'autre se trompe toujours ; ?vies=1 parties courtes ;
+     ?lingala=1 ; ?moi=chat-gris&autre=cygne ; ?reseau=300 (ms de trajet) ; ?perte=.3 (messages perdus) ; ?absent=1 l'autre ne répond plus -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <base href="/Capy/" />
+  <title>Aperçu : La Bombe</title>
+</head>
+<body><div id="root"></div><script type="module" src="design/apercu-bombe.tsx"></script></body>
+</html>
