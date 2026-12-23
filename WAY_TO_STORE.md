@@ -21,6 +21,16 @@ Le chemin de Capy vers le Play Store et l'App Store. Écrit le 23/12/2026. Sorti
 | Android | jamais vérifié |
 | Suppression de compte, signalement, blocage, textes légaux | rien |
 
+## Les 5 points à ne pas oublier
+
+Découverts le 23/12/2026. Le détail est dans les étapes.
+
+1. **Le « fahhh » et les 4 rires** n'ont pas de licence connue : à remplacer (étape 3).
+2. **GitHub Pages** interdit d'héberger un service commercial : Capy devra déménager (étape 4).
+3. **L'app iPhone se fabrique sur un Mac**, ou avec un service à distance (étape 5).
+4. **Google exige 12 testeurs pendant 14 jours d'affilée** avant la mise en ligne (étape 6).
+5. **La suppression de compte** est obligatoire sur les deux stores, et Capy ne l'a pas encore (étape 2).
+
 ## Étape 1 : prouver que les gens reviennent
 
 - [ ] (C) **Android dans Chrome** : installation, fluidité de la 3D, son, micro, notifications, clavier, bouton retour. À essayer sur au moins 2 vrais téléphones, dont un modeste.
@@ -50,7 +60,8 @@ Le chemin de Capy vers le Play Store et l'App Store. Écrit le 23/12/2026. Sorti
 Apple et Google refusent les contenus dont on n'a pas les droits. Tout noter dans un seul fichier : source, licence, preuve d'achat.
 
 - [ ] (C) [BLOQUANT] **Remplacer le « fahhh » et les 4 rires** : ils viennent de vidéos ou de sons trouvés en ligne, sans licence connue. En générer d'autres.
-- [ ] (G) [BLOQUANT] **Musique « Calm Exploration »** (Suno) : était-elle faite avec un abonnement payant ? En version gratuite, elle appartient à Suno et reste non commerciale, et s'abonner après ne change rien. Sinon : la refaire.
+- [x] (G) **Musique « Calm Exploration »** (Suno) : créée avec un abonnement Pro (confirmé par Glady le 23/12/2026), donc utilisable commercialement, même après la fin de l'abonnement.
+- [ ] (G) Garder la preuve : la facture Suno qui couvre la date de création du morceau.
 - [ ] (G) **Animaux** (BlenderKit) : retrouver et garder la preuve de licence de chaque modèle. Vérifier que la protection des fichiers suffit une fois les modèles dans une app.
 - [ ] (C) **Voix, images, objets 3D** (ElevenLabs, Higgsfield, Recraft) : confirmer l'usage commercial avec les formules utilisées.
 - [ ] (G+C) **Le nom « Capy »** : chercher les apps et les marques déjà déposées (BOIP pour le Benelux, EUIPO pour l'Europe). À faire **avant** d'acheter un domaine. Prévoir un nom de store plus précis, 30 caractères au plus chez Apple.
@@ -126,11 +137,10 @@ Jusqu'à la fin de l'étape 1 : nouveaux animaux, objets, plats, maladies, jeux 
 
 ## Décisions attendues de Glady
 
-1. La musique : abonnement payant chez Suno au moment de la créer ?
-2. L'âge minimum : 13 ans, 16 ans ou 18 ans ?
-3. Un Mac : en acheter un, en emprunter un, ou payer un service à distance ?
-4. Le nom : garder « Capy » s'il est déjà pris par une autre app ?
-5. Le budget mensuel maximum.
+1. L'âge minimum : 13 ans, 16 ans ou 18 ans ?
+2. Un Mac : en acheter un, en emprunter un, ou payer un service à distance ?
+3. Le nom : garder « Capy » s'il est déjà pris par une autre app ?
+4. Le budget mensuel maximum.
 
 ## Sources (vérifiées le 23/12/2026)
 
