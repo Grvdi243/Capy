@@ -1,12 +1,11 @@
 <!doctype html>
-<!-- Aperçu des lieux de vie (js/rooms.js) et du terrain du duel (js/arena.js), au format téléphone.
+<!-- Aperçu des lieux de vie (js/rooms.js), au format téléphone.
      Outil de dev : npm run dev → /Capy/design/apercu-lieux.html
      ?visite=1&bazar=1&achats=1 : choix des trois niveaux puis arrêt local, avec la scène de fin.
      ?visite=1&cinema=capybara&bazar=3&achats=1 : une seule farce en grand.
      ?visite=1 : visite interactive des trois lieux de vie.
      ?visite=1&balade=1 : promener, rappeler et lancer la balle sans compte.
      ?achats=1 : exemple après les achats. Ajouter &amenager=1 pour tester le placement.
-     ?duel=chat,capybara : les deux animaux du duel (moi, l'autre)
      ?urgence=rain : l'averse sur la berge (cadres du capybara ; toucher le palmier l'abrite)
      ?urgence=curtain&grand=chat : le chat coincé en haut du rideau (glisser le coussin sous lui)
      ?urgence=wasps&grand=chien : les guêpes autour du chien (les taper)
@@ -26,7 +25,6 @@
              background: linear-gradient(#a3dcf4, #e6f5fa); }
     .room { height: 330px; }
     .big { height: 560px; }
-    .arena { height: 200px; }
     .frame canvas { display: block; width: 100% !important; height: 100% !important; }
     .visit { max-width: 1280px; margin: auto; padding: 4vw; gap: 24px; color: #1c2a22; font: 16px/1.4 "Segoe UI",sans-serif; }
     .visit header { width: 100%; }
@@ -85,7 +83,6 @@
     import { createAnimal } from '../js/animals.js'
     import { initSfx } from '../js/sfx.js'
     import { FETCH } from '../js/models3d.js'
-    import { createArena } from '../js/arena.js'
 
     const box = (label, cls) => {
       const f = document.createElement('figure')
@@ -272,13 +269,6 @@
         controls.append(button)
       }
       change(initial)
-    }
-    if (!visit) {
-      const [mine, theirs] = (new URLSearchParams(location.search).get('duel') ?? 'chat,capybara').split(',')
-      const arena = createArena(box(`duel : ${mine} contre ${theirs}`, 'arena'), {
-        mine: { species: mine, growth: 1 }, theirs: { species: theirs, growth: 1 },
-      })
-      window.arena = arena // pour essayer : arena.setTug(0.5), arena.pull('me'), arena.finish('win')
     }
   </script>
 </body>

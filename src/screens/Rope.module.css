@@ -1,0 +1,77 @@
+/* Le tir à la corde : la kermesse. Couleurs propres à cette scène (l'herbe, moi en moutarde, l'autre en bleu, comme La Bombe), hors thèmes. */
+.screen { max-width: none; padding: 0; gap: 0; overflow: hidden; }
+.root {
+  --grass: #1f5a34; --me: #f6b93b; --them: #7cc4ff; --dark: #17261f; --light: #fbf3e6; --mud: #6f4427; --tile-line: #fbf3e64d;
+  position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--grass); color: var(--light); overflow: hidden;
+}
+.bump { animation: bump .22s ease-out; } @keyframes bump { 40% { transform: translateX(-5px); } }
+.shake { animation: shake .6s linear; }
+@keyframes shake { 0%, 100% { transform: none; } 10% { transform: translate(0, 13px); } 26% { transform: translate(-7px, -8px) rotate(-.7deg); } 44% { transform: translate(6px, 5px) rotate(.5deg); } 66% { transform: translate(-3px, -2px); } }
+
+/* ---------- Les deux joueurs et le temps ---------- */
+.players { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 7px; max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; color: var(--dark); }
+.player { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 3px 13px; border: 2px solid var(--dark); border-radius: 99px; background: var(--me); font-weight: 800; box-shadow: var(--shadow-scene); }
+.player span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .player b { font: 400 1.6rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.theirs { background: var(--them); } .theirs span { text-align: right; }
+.time { flex: none; min-width: 66px; padding: 8px 10px; text-align: center; border: 2px solid var(--dark); border-radius: 99px; background: var(--light); font-weight: 800; font-variant-numeric: tabular-nums; }
+.hot { background: #d8452b; color: #fff; } .beat { animation: beat .35s ease-out; } @keyframes beat { 30% { scale: 1.18; } }
+.quit { position: absolute; z-index: 3; left: max(12px, calc(50% - 308px)); top: calc(env(safe-area-inset-top) + 60px); width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 2px solid var(--dark); border-radius: 50%; background: var(--light); color: var(--dark); cursor: pointer; }
+.quit::after { content: ''; position: absolute; inset: -6px; } /* zone à toucher : 48 px */
+.quit:focus-visible { outline: 4px solid var(--me); outline-offset: 2px; }
+
+/* ---------- La scène, d'un bord à l'autre ---------- */
+.stage { position: relative; flex: 1; min-height: 130px; overflow: hidden; background: linear-gradient(#5dbdec, #cdeaf2 60%, #5fae45 75%); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage > :not(canvas) { pointer-events: none; }
+.stage::after { content: ''; position: absolute; inset: auto 0 0; height: 14%; background: linear-gradient(#1f5a3400, var(--grass) 94%); }
+.boom, .streak, .count { position: absolute; left: 0; right: 0; text-align: center; font-family: var(--font-display); paint-order: stroke fill; }
+.boom, .streak { opacity: 0; }
+.boom, .count { inset: 0; display: grid; place-items: center; font-size: clamp(3rem, 17vw, 5.6rem); color: var(--me); -webkit-text-stroke: 3px var(--dark); text-shadow: 4px 4px 0 #d8452b, 6px 6px 0 var(--dark); }
+.boom.go { animation: shout 1.15s var(--spring) both; }
+.count { font-size: 7rem; color: var(--light); animation: count .9s var(--spring) both; }
+@keyframes count { 0% { opacity: 0; scale: 2; } 30%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: .7; } }
+.streak { top: 27%; font-size: 2.2rem; color: #fff; -webkit-text-stroke: 2px var(--dark); text-shadow: 3px 3px 0 var(--dark); }
+.streak.go { animation: shout 1s var(--spring) both; }
+@keyframes shout { 0% { opacity: 0; scale: .2; rotate: -14deg; } 22%, 72% { opacity: 1; scale: 1; rotate: -5deg; } 100% { opacity: 0; scale: 1.2; rotate: -3deg; } }
+.note { position: absolute; left: 60px; right: 60px; top: calc(env(safe-area-inset-top) + 62px); text-align: center; color: var(--dark); }
+.note b { display: inline-block; padding: 6px 16px; border: 2px solid var(--dark); border-radius: 18px; background: var(--light); box-shadow: var(--shadow-scene); line-height: 1.25; }
+.edge { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; will-change: opacity; box-shadow: inset 0 0 70px 14px #d8452bb0; }
+
+/* ---------- La phrase : hauteur fixe, sinon la scène changerait de taille à chaque question ---------- */
+.panel { flex: none; width: 100%; max-width: 640px; height: max(372px, 46%); margin: 0 auto; display: grid; align-content: center; overflow-y: auto; padding: 4px 14px calc(env(safe-area-inset-bottom) + 12px); }
+/* Le verdict : la scène prend presque tout l'écran, puis laisse la place au résultat */
+.wide { height: 16%; } .done { height: auto; min-height: 36%; }
+.card { display: grid; gap: 9px; animation: enter .25s ease-out; } @keyframes enter { from { opacity: 0; translate: 0 12px; } }
+.card p { margin: 0; text-align: center; }
+.label { font-weight: 800; font-size: .9rem; opacity: .82; }
+.prompt { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.card button:not([class*='_used_']) { color: var(--dark); }
+.card [class*='_btn_']:disabled { color: var(--light); opacity: .6; } /* « Vérifier » en attente : lisible sur l'herbe */
+
+/* ---------- La fin : la scène reste visible, le perdant dans la boue ---------- */
+.end { display: grid; justify-items: center; gap: 10px; text-align: center; animation: enter .3s ease-out; }
+.end h1 { margin: 0; font-family: var(--font-display); font-size: 2.1rem; line-height: 1.1; color: inherit; } .end p { margin: 0; font-weight: 700; }
+.gain { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border: 2px solid var(--dark); border-radius: 99px; background: var(--me); color: var(--dark); font-weight: 800; }
+.end .gift { padding: 6px 14px; border: 2px solid var(--dark); border-radius: var(--radius-m); background: #cdebdd; color: var(--dark); }
+.actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; } .actions > :first-child:nth-last-child(3), .actions > :only-child { grid-column: 1 / -1; }
+
+/* ---------- La boue sur l'écran ---------- */
+.splats { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; visibility: hidden; }
+.splats i { position: absolute; aspect-ratio: 360 / 460; background-size: 400% 100%; opacity: 0; }
+.many, .few { visibility: visible; } .many i, .few i:nth-child(4n + 1) { animation: splat 3.6s both; }
+@keyframes splat { 0% { opacity: 0; transform: scale(.1); } 5% { opacity: 1; transform: scale(1.18); } 9%, 45% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(80px) scale(.97, 1.12); } }
+
+@media (max-height: 700px) { .prompt { font-size: 1.25rem; } .card { gap: 6px; } .end h1 { font-size: 1.6rem; } .end { gap: 7px; } }
+@media (max-height: 600px) { .label { display: none; } }
+/* Téléphone couché, fenêtre basse : la scène à gauche, la phrase à droite */
+@media (orientation: landscape) and (max-height: 560px) {
+  .root { flex-direction: row; }
+  .players { right: 50%; padding-left: calc(env(safe-area-inset-left) + 10px); margin: 0; }
+  .panel { width: 50%; height: auto; padding-right: calc(env(safe-area-inset-right) + 14px); }
+  .stage::after { inset: 0 0 0 auto; width: 10%; height: auto; background: linear-gradient(90deg, #1f5a3400, var(--grass)); }
+  .quit { left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 54px); }
+  .player { min-height: 34px; padding: 2px 10px; } .time { min-width: 54px; padding: 5px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shake, .bump, .beat { animation: none; } .many i, .few i:nth-child(4n + 1), .boom.go, .streak.go, .count { animation-name: fade; } @keyframes fade { 0%, 100% { opacity: 0; } 15%, 70% { opacity: 1; } }
+}

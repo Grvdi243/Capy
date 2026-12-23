@@ -7,7 +7,7 @@
 .line {
   min-height: 112px; padding: 8px 2px 10px;
   display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px;
-  background: repeating-linear-gradient(180deg, transparent 0 51px, #1c2a2238 51px 53px);
+  background: repeating-linear-gradient(180deg, transparent 0 51px, var(--tile-line, #1c2a2238) 51px 53px);
   transition: background-color .2s;
 }
 .line.good .tile { background: var(--forest); color: var(--on-accent); }

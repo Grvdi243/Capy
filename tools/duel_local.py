@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--jeu", default="bombe", choices=["bombe", "corde"]); ap.add_argument("--out", default="."); ap.add_argument("--duree", type=int, default=75); ap.add_argument("--vies", type=int, default=2); ap.add_argument("--taille", default="390x844")
-ap.add_argument("--court", action="store_true", help="Glady abandonne au premier tour : on va droit à la fin"); ap.add_argument("--en-ligne", action="store_true", help="comptes de test A et B sur la VRAIE base (mises de test comprises)"); a = ap.parse_args(); out = pathlib.Path(a.out)
+ap.add_argument("--duree-corde", type=int, default=16); ap.add_argument("--court", action="store_true", help="Glady abandonne au premier tour : on va droit à la fin"); ap.add_argument("--en-ligne", action="store_true", help="comptes de test A et B sur la VRAIE base (mises de test comprises)"); a = ap.parse_args(); out = pathlib.Path(a.out)
 BASE = "http://127.0.0.1:5299"
 A, B = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
 
@@ -71,6 +71,10 @@ with sync_playwright() as p:
             for _ in range(4):  # les fiches qui s'ouvrent d'elles-mêmes
                 if not g.locator('[class*="_backdrop_"]').count(): break
                 g.locator('[class*="_backdrop_"]').first.click(position={"x": 20, "y": 20}); g.wait_for_timeout(600)
+    def defie(g, jeu, photo=None):  # l'affiche, puis la fiche : mise de 10, défier
+        g.get_by_role("button", name=re.compile(jeu)).click(); g.get_by_role("radio", name="10").click(); g.wait_for_timeout(500)
+        if photo: g.screenshot(path=photo)
+        g.get_by_role("button", name=re.compile("^Défier")).click()
     PIECES = lambda: [int(re.sub(r"\D", "", g.locator('[class*="_coins_"]').first.inner_text()) or 0) for g in pages.values()]
     ga, gb = pages[A], pages[B]
     try:
@@ -79,11 +83,37 @@ with sync_playwright() as p:
         ga.screenshot(path=out / "bloque-a.png"); gb.screenshot(path=out / "bloque-b.png"); print("erreurs", err); raise
     ga.wait_for_timeout(1200); ga.screenshot(path=out / "duels.png")
     ga.wait_for_timeout(1500); avant = PIECES()
-    ga.get_by_role("button", name=re.compile("La Bombe, .*10" if a.jeu == "bombe" else "Tir à la corde, .*10")).click()
+    # Tir à la corde : 60 s en vrai, ramenées à --duree-corde dans la base locale
+    if a.jeu == "corde" and not a.en_ligne:
+        sql(f"""create or replace function public._essai_court() returns trigger language plpgsql as $$ begin if new.status = 'live' and old.status = 'pending' then new.ends_at := new.starts_at + interval '{a.duree_corde} seconds'; end if; return new; end $$""")
+        sql("drop trigger if exists essai_court on public.duels"); sql("create trigger essai_court before update on public.duels for each row execute function public._essai_court()")
+    defie(ga, "La Bombe" if a.jeu == "bombe" else "Tir à la corde", out / "fiche.png")
     gb.get_by_role("button", name="Accepter").wait_for(timeout=9000); gb.screenshot(path=out / "invitation.png"); gb.get_by_role("button", name="Accepter").click()
-    if a.jeu == "corde":
-        for g in (ga, gb): g.locator("[class*=_scoreboard_]").wait_for(timeout=9000)
-        ga.wait_for_timeout(5000); ga.screenshot(path=out / "corde.png"); print("corde :", sql("select game, status, challenger_score, opponent_score from public.duels")); print("erreurs", err); nav.close(); raise SystemExit
+    if a.jeu == "corde":  # Glady joue juste, Christina plus lentement ; puis verdict, moquerie, revanche
+        ETAT = "() => window.__rope?.stats()"; deb, vus, coups = time.time(), set(), {A: 0, B: 0}
+        while time.time() - deb < 45:
+            e = {u: g.evaluate(ETAT) for u, g in pages.items()}
+            if all(e.values()):
+                if all(x["result"] and (x["scene"] or {}).get("final") and x["scene"]["final"] > 4 for x in e.values()): break
+                if "jeu" not in vus and e[A]["score"]["me"] >= 2: vus.add("jeu"); ga.screenshot(path=out / "corde-glady.png"); gb.screenshot(path=out / "corde-christina.png")
+                for u, g in pages.items():
+                    if e[u]["solution"] and time.time() > coups[u]:
+                        coups[u] = time.time() + (.15 if u == A else .6)
+                        g.evaluate("""mots => { const pose = [...document.querySelectorAll('[class*=_line_] button')].length, reste = mots.split(' ')[pose];
+                            const b = reste ? [...document.querySelectorAll('[class*=_pool_] button:enabled')].find(b => b.textContent === reste && !b.className.includes('_used_')) : [...document.querySelectorAll('[class*=_wrap_] > button')].find(b => !b.disabled); b?.click() }""", e[u]["solution"])
+            ga.wait_for_timeout(60)
+        e = {u: g.evaluate(ETAT) for u, g in pages.items()}; ga.screenshot(path=out / "corde-fin-glady.png"); gb.screenshot(path=out / "corde-fin-christina.png")
+        print("scores", [(x["score"], x["result"], x["scene"]) for x in e.values()]); print("base", sql("select status, stake, challenger_score, opponent_score, winner_id, reward_item from public.duels order by created_at desc")[:1])
+        if [x["result"] for x in e.values()] not in (["win", "lose"], ["lose", "win"], ["draw", "draw"]): err.append("les deux écrans ne sont pas d'accord")
+        if e[A]["score"] != {"me": e[B]["score"]["them"], "them": e[B]["score"]["me"]}: err.append("scores différents")
+        if e[A]["result"] == "win":
+            ga.wait_for_timeout(2800); n = gb.evaluate(ETAT)["taunts"]; ga.get_by_role("button", name="Nargue").click(); ga.wait_for_timeout(700); print("moquerie vue par le perdant :", n, "→", gb.evaluate(ETAT)["taunts"])
+        gb.get_by_role("button", name="Revanche").click(); ga.get_by_role("button", name="Accepter").wait_for(timeout=9000); ga.wait_for_timeout(500); ga.screenshot(path=out / "revanche.png"); ga.get_by_role("button", name="Accepter").click()
+        for g in pages.values(): g.locator("[class*=_players_]").wait_for(timeout=9000)
+        ga.wait_for_timeout(1500)
+        for g in pages.values(): g.locator("[class*=_quit_]").click(); g.get_by_role("button", name="Oui, quitter").click(); g.get_by_role("button", name=re.compile("La Bombe")).wait_for(timeout=9000)
+        ga.wait_for_timeout(800)
+        print("revanche lancée, puis quittée ; pièces (Glady, Christina)", avant, "→", PIECES()); print("messages", canal.messages.count("point"), "points"); print("erreurs", list(dict.fromkeys(err))[:8]); nav.close(); raise SystemExit
     if a.vies < 3: ga.wait_for_timeout(500); sql(f"update public.duels set challenger_score = {a.vies}, opponent_score = {a.vies} where status = 'live'")
     fin, vus, ecarts, suivi, decale = time.time() + a.duree, {}, 0, [], None
     while time.time() < fin:

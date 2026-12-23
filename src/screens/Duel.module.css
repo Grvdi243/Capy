@@ -1,105 +1,56 @@
-/* ---------- Carte du duel (accueil) ---------- */
-.card {
-  position: relative; display: grid; gap: 10px; padding: 14px 16px;
-  background: var(--forest); color: var(--on-accent);
-  border: var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow-lg);
-  overflow: hidden;
+/* ---------- Page Duels : une affiche par jeu ---------- */
+.games { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(150px, 330px); align-content: start; gap: 18px; }
+.poster {
+  position: relative; display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; text-align: left; color: var(--ink);
+  background: var(--card); border: var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow-lg);
 }
-/* Motif de pagne : cercles concentriques en filigrane */
-.card::before {
-  content: ''; position: absolute; right: -40px; top: -40px; width: 170px; height: 170px; border-radius: 50%;
-  background: repeating-radial-gradient(circle, transparent 0 10px, #ffffff14 10px 16px);
-  pointer-events: none;
-}
-.cardHead { display: flex; align-items: center; gap: 10px; }
-.cardTitle { font-family: var(--font-display); font-size: 1.35rem; }
-.online { position: absolute; right: 10px; top: 10px; padding: 3px 10px; border: var(--border); border-radius: 99px; background: var(--card); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 800; }
-.versus { position: relative; }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: #7a8a80; border: 2px solid var(--ink); }
-.dotOn { background: #7ef0a6; }
-.text { font-weight: 600; line-height: 1.45; color: color-mix(in srgb, var(--on-accent) 92%, transparent); }
-.stakes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
-.stake { min-width: 0; min-height: 48px; padding-inline: 6px; gap: 6px; }
-.stakeRow { display: grid; grid-template-columns: auto; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; gap: 8px; }
-.stakeLabel { font-weight: 800; font-size: .9rem; white-space: nowrap; }
-.bombCard { background: var(--contrast); }
-.games { display: grid; gap: 18px; }
-.hint { text-align: center; font-weight: 700; color: var(--ink-soft); }
+button.poster { cursor: pointer; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out); }
+button.poster:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--shadow-ink); }
+button.poster:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
 
-/* Les deux adversaires : ils tirent chacun leur tour, le foulard rouge glisse de l'un à l'autre */
-.faceOff { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: clamp(104px, 21dvh, 200px); border: var(--border); border-radius: var(--radius-m); overflow: hidden; }
-.corner { position: relative; overflow: hidden; }
-.corner:first-child { border-right: var(--border); }
-.cornerPagne { width: 330px; }
-.corner img { position: absolute; left: 50%; bottom: 6px; height: 82%; translate: -50% 0; transform-origin: 50% 100%; animation: tire 2.4s ease-in-out infinite; }
-.corner:first-child img { scale: -1 1; }
-.corner:nth-child(2) img { animation-delay: -1.2s; }
-@keyframes tire { 0%, 45%, 100% { transform: none; } 20% { transform: rotate(-7deg) translateX(-4px); } }
-.rope {
-  position: absolute; left: 32%; right: 32%; bottom: 30%; height: 9px; border: 2px solid var(--ink); border-radius: 99px;
-  background: repeating-linear-gradient(115deg, #e2bf86 0 7px, #b98c4e 7px 10px);
-}
-.rope::after {
-  content: ''; position: absolute; left: 50%; top: -7px; width: 14px; height: 24px; margin-left: -7px;
-  background: var(--tomato); border: 2px solid var(--ink); border-radius: 4px 4px 7px 7px; animation: glisse 2.4s ease-in-out infinite;
-}
-@keyframes glisse { 0%, 45%, 50%, 95%, 100% { transform: none; } 20% { transform: translateX(-10px); } 70% { transform: translateX(10px); } }
-@media (prefers-reduced-motion: reduce) { .corner img, .rope::after { animation: none; } }
+.art { position: relative; flex: 1; min-height: 0; display: block; overflow: hidden; border-bottom: var(--border); container-type: size; }
+.scenery { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+/* Tailles prises sur la hauteur de l'image (cqh) : la bombe reste sur la tête et la corde au museau, quel que soit l'écran */
+.actor { position: absolute; bottom: 3cqh; width: var(--w); height: var(--w); margin-left: calc(var(--w) / -2); --w: min(66cqh, 50cqw); filter: drop-shadow(0 3px 3px #0006); }
+.actor > img:first-child { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.actor:nth-of-type(1) { left: calc(50% - min(29%, 62cqh)); } .actor:nth-of-type(1) > img:first-child { scale: -1 1; }
+.actor:nth-of-type(2) { left: calc(50% + min(29%, 62cqh)); }
+.bombOn { position: absolute; left: 50%; bottom: 88%; width: 52%; translate: -50% 0; transform-origin: 50% 85%; animation: balance 1.9s ease-in-out infinite; }
+@keyframes balance { 0%, 100% { rotate: -7deg; } 50% { rotate: 7deg; } }
+.bomb .actor { bottom: -4cqh; --w: min(60cqh, 48cqw); }
+.tug .actor:nth-of-type(1) { animation: tire 2.6s ease-in-out infinite; } .tug .actor:nth-of-type(2) { animation: tire2 2.6s ease-in-out -1.3s infinite; }
+@keyframes tire { 0%, 45%, 100% { transform: none; } 20% { transform: translateX(-5px) rotate(-6deg); } }
+@keyframes tire2 { 0%, 45%, 100% { transform: none; } 20% { transform: translateX(5px) rotate(6deg); } }
+/* Elle passe devant eux, à hauteur de pattes, et sort de l'affiche des deux côtés */
+.ropeOn { position: absolute; left: 50%; bottom: 2cqh; width: 106%; max-width: none; translate: -50% 0; animation: glisse 2.6s ease-in-out infinite; }
+@keyframes glisse { 0%, 45%, 50%, 95%, 100% { transform: none; } 20% { transform: translateX(-9px); } 70% { transform: translateX(9px); } }
 
-/* ---------- Écran du duel ---------- */
-.scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
-.side { display: grid; gap: 2px; font-weight: 800; }
-.side:last-child { text-align: right; }
-.sideName { font-size: .9rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sideScore { font-family: var(--font-display); font-size: 2.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
-.me { color: var(--forest); }
-.them { color: var(--tomato); }
-.timer {
-  min-width: 74px; height: 44px; padding: 0 12px; border-radius: 99px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border: var(--border); background: var(--ink); color: var(--paper); font-weight: 800; font-variant-numeric: tabular-nums;
-}
-.timerLow { background: var(--tomato); }
-.arena { height: 30dvh; min-height: 190px; }
-.count {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: var(--font-display); font-size: 6rem; color: var(--paper);
-  -webkit-text-stroke: 3px var(--ink); text-shadow: 5px 5px 0 var(--ink);
-}
-.prompt { text-align: center; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; }
-.label { text-align: center; font-weight: 800; color: var(--ink-soft); }
-.end { display: grid; gap: 12px; text-align: center; }
-.result { font-family: var(--font-display); font-size: 2.3rem; line-height: 1.1; }
-.final { font-family: var(--font-display); font-size: 1.6rem; color: var(--ink-soft); }
-.gain {
-  justify-self: center; display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 16px; border-radius: 99px; border: var(--border); box-shadow: var(--shadow);
-  background: var(--sun); color: var(--on-sun); font-weight: 800; font-size: 1.1rem;
-}
-/* Cadeau tiré au hasard : étiquette d'autocollant, menthe pour le distinguer du pot */
-.gift {
-  justify-self: center; display: inline-flex; align-items: center; gap: 8px; text-align: center;
-  padding: 8px 16px; border-radius: var(--radius-m); border: var(--border); box-shadow: var(--shadow);
-  background: var(--mint); font-weight: 800;
-}
+.band { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px 11px; }
+.band > span:first-child { min-width: 0; display: grid; gap: 1px; }
+.posterTitle { font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; line-height: 1.15; color: var(--forest); }
+.hook { font-size: .92rem; font-weight: 700; color: var(--ink-soft); line-height: 1.25; }
+.length { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border: var(--border); border-radius: 99px; background: var(--sun); color: var(--on-sun); font-weight: 800; font-size: .9rem; white-space: nowrap; }
 
-/* Téléphone à l'horizontale : le terrain garde de la place pour les questions */
-@media (orientation: landscape) and (max-height: 500px) {
-  .arena { height: 38dvh; min-height: 130px; }
-  .sideScore { font-size: 1.8rem; }
-}
+/* ---------- Une invitation : l'affiche en grand, et le temps qui reste pour répondre ---------- */
+.invite { height: min(520px, 100%); flex: 0 1 auto; min-height: 330px; }
+.fuse { flex: none; height: 7px; background: var(--tomato); transform-origin: 0 50%; animation: fuse linear both; }
+@keyframes fuse { to { transform: scaleX(0); } }
+.inviteText { flex: none; display: grid; gap: 8px; padding: 14px 16px 18px; text-align: center; }
+.text { font-weight: 700; line-height: 1.35; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
 
-/* Page Duels sur un écran bas (iPhone SE, Safari avec ses barres) : les deux jeux tiennent sans défiler */
-@media (max-height: 720px) {
-  .versus .faceOff { height: 88px; }
-  .versus .online { top: auto; bottom: 6px; } /* en haut, elle cachait la tête de l'animal */
-  .games { gap: 10px; }
-  .card { gap: 7px; padding: 10px 14px; }
-  .card .cardTitle { font-size: 1.2rem; }
-  .card .text { font-size: .92rem; line-height: 1.3; }
-  .card .stake { min-height: 44px; }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .versus { display: none; }
-  .games { grid-template-columns: 1fr 1fr; }
-}
+/* ---------- La fiche du jeu : règle, mise, défi ---------- */
+.rules { font-weight: 600; line-height: 1.4; }
+.blocked { padding: 12px 14px; border: var(--border); border-radius: var(--radius-m); background: var(--sun-soft); font-weight: 700; line-height: 1.35; }
+.stakes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: auto; align-items: center; gap: 9px; margin-top: 4px; }
+.stakeLabel { font-weight: 800; white-space: nowrap; padding-right: 4px; }
+.stake { min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: var(--border); border-radius: var(--radius-m); background: var(--card); font-weight: 800; font-size: 1.1rem; cursor: pointer; box-shadow: var(--shadow); }
+.stake[aria-checked='true'] { background: var(--sun); color: var(--on-sun); transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow-ink); }
+.stake:focus-visible { outline: 4px solid var(--sun); outline-offset: 2px; }
+.pot { text-align: center; font-weight: 700; color: var(--ink-soft); }
+
+/* Écran bas (iPhone SE, Safari avec ses barres) : les deux affiches tiennent sans défiler */
+@media (max-height: 720px) { .games { gap: 13px; } .band { padding: 6px 12px 8px; } .posterTitle { font-size: 1.22rem; } .hook { font-size: .85rem; } }
+/* Couché ou grand écran : les affiches côte à côte */
+@media (orientation: landscape) and (max-height: 500px) { .games { grid-template-columns: 1fr 1fr; } .invite { flex-direction: row; min-height: 0; } .invite .art { border: 0; border-right: var(--border); } .inviteText { flex: 1; align-content: center; } .fuse { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bombOn, .ropeOn, .tug .actor { animation: none !important; } }

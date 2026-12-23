@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Les images des affiches de la page Duels, prises dans les vraies scènes : python tools/affiches.py (serveur vite-apercu lancé).
+     ?quoi=affiche-bomb | affiche-tug (décors sans animaux, 1200 x 660) | bombe | corde (fond transparent) -->
+<html lang="fr"><head><meta charset="UTF-8" /><title>Affiches des duels</title><base href="/Capy/" /><style>body { margin: 0; } canvas { display: block; }</style></head><body>
+<script type="module">
+  import * as THREE from 'three'
+  import { createCircus } from '../js/cirque.js'
+  import { fabriqueBombe } from '../js/bombe-scene.js'
+  import { createKermesse } from '../js/kermesse.js'
+  import { fabriqueCorde, soleilKermesse } from '../js/corde-scene.js'
+  const quoi = new URLSearchParams(location.search).get('quoi'), [W, H] = { bombe: [420, 520], corde: [1200, 440] }[quoi] ?? [1200, 660]
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(2); r.setSize(W, H); document.body.append(r.domElement)
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, .1, 100), V = (...a) => new THREE.Vector3(...a)
+  if (quoi === 'affiche-bomb') {
+    const c = createCircus(); scene.background = new THREE.Color(0x0b0920)
+    const bleu = new THREE.DirectionalLight(0x5fa8ff, 2.2), rose = new THREE.DirectionalLight(0xff5a86, 2.2), blanc = new THREE.DirectionalLight(0xffffff, 1.9); bleu.position.set(-6, 3.5, -5); rose.position.set(6, 3.5, -5); blanc.position.set(1.5, 7, 5)
+    scene.add(c.groupe, new THREE.HemisphereLight(0xdfe6ff, 0x5a3f58, 1.05), bleu, rose, blanc)
+    for (let i = 0; i < 90; i++) c.tick(1 / 30, { danger: .15, x: .4, peur: false, fete: false, final: false })
+    cam.position.set(0, 1.9, 9.2); cam.lookAt(0, 1.42, 0)
+  } else if (quoi === 'affiche-tug') {
+    const k = createKermesse(); scene.add(k.groupe); await k.prete; k.tick(1.2, { x: 0, joie: .55 }); k.cadre(cam, { large: 3.6, bas: .16 })
+  } else if (quoi === 'bombe') {
+    const { bombe, visages, peau, courbe } = fabriqueBombe(); peau.map = visages[1]; bombe.rotation.y = 0
+    const feu = document.createElement('canvas'); feu.width = feu.height = 64; { const g = feu.getContext('2d'), d = g.createRadialGradient(32, 32, 1, 32, 32, 31); [[0, '#fff'], [.25, '#ffe37a'], [.55, '#ff8a1fcc'], [1, '#ff5a0000']].forEach(([a, b]) => d.addColorStop(a, b)); g.fillStyle = d; g.fillRect(0, 0, 64, 64) }
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(feu), depthWrite: false })); f.position.copy(courbe.getPoint(1)); f.scale.setScalar(.42)
+    const l = new THREE.DirectionalLight(0xffffff, 2.6); l.position.set(-2, 4, 5); scene.add(bombe, f, l, new THREE.HemisphereLight(0xdfe6ff, 0x8a6f88, 1.7)); cam.position.set(0, .2, 3.1); cam.lookAt(.08, .2, 0)
+  } else {
+    soleilKermesse(scene); scene.children.filter(o => o.isMesh).forEach(o => { o.visible = false })
+    const c = fabriqueCorde(); scene.add(c.groupe); c.trace([-2.4, -1.8, -1.2, -.6, 0, .6, 1.2, 1.8, 2.4].map(x => V(x, .84 + .13 * (x / 2.4) ** 2 + .015 * Math.sin(x * 4), 0)), V(0, .84, .04), 0)
+    cam.position.set(0, .62, 2.9); cam.lookAt(0, .6, 0)
+  }
+  r.render(scene, cam); document.title = 'Prêt'
+</script></body></html>

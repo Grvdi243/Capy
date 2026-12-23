@@ -1,22 +1,20 @@
 // ============================================================
 //  La scène de La Bombe (Three.js) : deux compagnons au cirque, une bombe qui a mauvais esprit.
-//  createBombScene(container, { mine, theirs, veil }) ; mine / theirs = { species, look, growth, tenue } (comme js/arena.js) ;
+//  createBombScene(container, { mine, theirs, veil }) ; mine / theirs = { species, look, growth, tenue } (comme js/corde-scene.js) ;
 //  veil : le voile de nuit posé par-dessus, dont on tient à jour le centre (--hx, --hy). « me » à gauche, « them » à droite.
 //  Le spectacle seulement : c'est le serveur qui dit à qui est la bombe (038). Appelée avant d'être prête, elle retient
 //  l'essentiel (qui a la bombe, qui a gagné) et ignore le reste.
 //  La bombe est sur la tête de celui qui joue : posée entre les deux, on ne savait pas à qui était le tour (Glady, 23/12/2026).
 // ============================================================
 import * as THREE from "three";
-import { animalPath, disposeScene, placeModel } from "./models3d.js";
-import { rigAnimal } from "./rig.js";
+import { monteActeur, moque } from "./duelliste.js";
+import { disposeScene } from "./models3d.js";
 import { createCircus } from "./cirque.js";
 import { createEmotes } from "./emotes.js";
-import { lookDe, tailleDe } from "./compagnons.js";
 import { libererScene } from "./animals.js";
-import { penderie } from "./garderobe.js";
 
 const ECART = 1.45, R = .36, { sin, abs, min, max, PI } = Math;
-const mix = (a, b, k) => a + (b - a) * k, borne = x => min(1, max(0, x)), doux = k => k * k * (3 - 2 * k);
+const mix = (a, b, k) => a + (b - a) * k, doux = k => k * k * (3 - 2 * k);
 const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Le visage de la bombe : 0 sourire en coin, 1 grand sourire de folle, 2 elle hurle de joie
@@ -54,6 +52,19 @@ function rond(dedans, dehors) { // petites taches rondes : étincelle, fumée
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+/** La bombe seule : { bombe, visages, peau, courbe, fil, TR, cote } (aussi pour l'affiche de la page Duels, design/affiches.html). */
+export function fabriqueBombe() {
+  const bombe = new THREE.Group(), visages = [0, 1, 2].map(visage);
+  const peau = new THREE.MeshPhongMaterial({ map: visages[0], shininess: 90, specular: 0x8899aa, emissive: 0xff2a10, emissiveIntensity: 0 });
+  const boule = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), peau);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(.11, .13, .11, 20), new THREE.MeshPhongMaterial({ color: 0x39434f, shininess: 60 }));
+  col.position.y = R + .02;
+  const courbe = new THREE.CatmullRomCurve3([[0, R + .05, 0], [.03, R + .2, 0], [.14, R + .3, .02], [.27, R + .27, .04], [.36, R + .38, .04]].map(p => new THREE.Vector3(...p)));
+  const TR = 48, cote = 8, fil = new THREE.Mesh(new THREE.TubeGeometry(courbe, TR, .026, cote), new THREE.MeshLambertMaterial({ color: 0xe0c48e }));
+  bombe.add(boule, col, fil); boule.castShadow = true;
+  return { bombe, visages, peau, courbe, fil, TR, cote };
+}
+
 async function monte(boite, qui, nuit, vivant) { // qui : [moi (à gauche), l'autre (à droite)]
   libererScene(); // deux grandes scènes à la fois : trop pour un téléphone
   const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -82,40 +93,14 @@ async function monte(boite, qui, nuit, vivant) { // qui : [moi (à gauche), l'au
   // ---------- Les deux animaux ----------
   const ombre = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .3, depthWrite: false });
   const rondOmbre = r => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), ombre); m.rotation.x = -PI / 2; m.position.y = .012; scene.add(m); return m; };
-  const joueurs = await Promise.all(qui.map(async ({ species, look: choisi, growth = 1, tenue = [] }, i) => {
-    const look = lookDe(species, choisi), taille = .9 + (growth - .8) / .45 * .2; // la croissance se voit, sans que la bombe sorte du cadre
-    const corps = await placeModel(animalPath(species, look), { height: 1.5 * taille * tailleDe(look) / 1.7 });
-    const pivot = new THREE.Group(); pivot.add(corps); scene.add(pivot);
-    const mats = new Map();
-    const j = { i, cote: i ? 1 : -1, pivot, corps, rig: null, mats, haut: corps.userData.box.max.y, avant: corps.userData.box.max.z,
-      suie: 0, suieFond: 0, clair: 1, saute: -9, souffle: -9, fin: null, emotes: createEmotes(scene), ombre: rondOmbre(.7) };
-    j.rig = rigAnimal(corps, species, look);
-    // Chacun ses matières : on les noircit (suie, pénombre), et deux animaux de même apparence partagent les mêmes
-    const copies = new Map();
-    const prends = () => corps.traverse(o => {
-      const m = o.material;
-      if (o.isSkinnedMesh && !o.userData.pelage) o.castShadow = true;
-      if (!m?.color || /^Yeux/.test(m.name) || mats.has(m)) return;
-      if (!copies.has(m)) {
-        const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; // clone() les oublie (fourrure)
-        copies.set(m, c); mats.set(c, [m.color.clone(), m.emissive?.clone()]);
-      }
-      o.material = copies.get(m);
-    });
-    prends();
-    penderie(corps, j.rig, look).porte(tenue).then(() => { if (vivant()) prends(); }).catch(() => {});
-    return j;
+  const joueurs = await Promise.all(qui.map(async (joueur, i) => {
+    const taille = .9 + ((joueur.growth ?? 1) - .8) / .45 * .2; // la croissance se voit, sans que la bombe sorte du cadre
+    const a = await monteActeur(joueur, espece => 1.5 * taille * espece / 1.7, vivant); scene.add(a.pivot);
+    return { ...a, i, cote: i ? 1 : -1, suie: 0, suieFond: 0, clair: 1, saute: -9, souffle: -9, fin: null, emotes: createEmotes(scene), ombre: rondOmbre(.7) };
   }));
 
   // ---------- La bombe ----------
-  const bombe = new THREE.Group(), visages = [0, 1, 2].map(visage);
-  const peau = new THREE.MeshPhongMaterial({ map: visages[0], shininess: 90, specular: 0x8899aa, emissive: 0xff2a10, emissiveIntensity: 0 });
-  const boule = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), peau);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(.11, .13, .11, 20), new THREE.MeshPhongMaterial({ color: 0x39434f, shininess: 60 }));
-  col.position.y = R + .02;
-  const courbe = new THREE.CatmullRomCurve3([[0, R + .05, 0], [.03, R + .2, 0], [.14, R + .3, .02], [.27, R + .27, .04], [.36, R + .38, .04]].map(p => new THREE.Vector3(...p)));
-  const TR = 48, cote = 8, fil = new THREE.Mesh(new THREE.TubeGeometry(courbe, TR, .026, cote), new THREE.MeshLambertMaterial({ color: 0xe0c48e }));
-  bombe.add(boule, col, fil); boule.castShadow = true; scene.add(bombe);
+  const { bombe, visages, peau, courbe, fil, TR, cote } = fabriqueBombe(); scene.add(bombe);
   // Ondes de choc : des anneaux de lumière au ras de la piste, et un face à nous
   const ondes = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; scene.add(m); return { m, t: 0, vie: 1, max: 1 }; });
   const rondTour = new THREE.Mesh(new THREE.RingGeometry(.92, 1.12, 64), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); rondTour.rotation.x = -PI / 2; rondTour.position.y = .02; scene.add(rondTour);
@@ -160,10 +145,7 @@ async function monte(boite, qui, nuit, vivant) { // qui : [moi (à gauche), l'au
     const n = j.nargue && T - j.nargue.t < 2.7 ? j.nargue : null, s0 = calme ? 0 : 1;
     if (j.fin === "gagne" && T - final < .95) ry *= .4;                          // le noir : il attend la lumière
     else if (n) {                                                                 // il se moque, tourné vers le perdant
-      const m = T - n.t, va = doux(borne(m / .3)) * doux(borne((2.7 - m) / .3)); p.joie = .5;
-      if (n.sorte === "rire") { p.sit = va; ry = mix(ry * .4, -j.cote * 1.15, va); y = s0 * abs(sin(m * 17)) * .08; rz = s0 * sin(m * 8.5) * .09; p.headPitch = (-.32 + s0 * sin(m * 17) * .15) * va; p.tail = sin(m * 20) * .6; }
-      else if (n.sorte === "derriere") { p.joie = 0; ry = mix(ry * .4, j.cote * 2.15, va); rz = s0 * sin(m * 15) * .2 * va; p.tail = s0 * sin(m * 22); p.headYaw = j.cote * 1.15 * va; x -= j.cote * .25 * va; }   // le derrière sous son nez
-      else { ry = -j.cote * .4 + s0 * doux(borne(m / 1.5)) * 4 * PI; y = s0 * abs(sin(m * 5.2)) * .5; p.joie = 1; p.tail = sin(m * 16) * .5; }
+      const g = moque(n.sorte, T - n.t, p, { cote: j.cote, ry, calme }); x += g.dx; y = g.y; ry = g.ry; rz = g.rz;
     } else if (j.fin === "gagne") { y = s0 * abs(sin(T * 6)) * .34; p.joie = 1; p.tail = sin(T * 16) * .5; ry *= .4; }
     else if (j.fin === "perd") { p.sit = 1; p.triste = 1; p.headPitch = .38 + .05 * sin(T * 1.4); p.headYaw = -ry * .3; p.headRoll = .06 * sin(T * .9); }
     else if (tient) {                       // il n'ose plus bouger : il recule la tête, tremble, sautille d'une patte sur l'autre

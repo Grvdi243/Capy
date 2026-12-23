@@ -9,6 +9,8 @@ import * as THREE from "three";
 
 const CAM = new THREE.Vector3(0, 3.4, 13), VISE = new THREE.Vector3(0, 2, 0), DEMI = .43, FORMAT = 2600 / 2130;
 const BASE = `${import.meta.env?.BASE_URL ?? "/Capy/"}duel/kermesse-`;
+/** Les images du décor, à demander d'avance (page Duels) : la partie s'ouvre sans attendre. */
+export const IMAGES = ["fond", "barriere", "guirlandes", "public"].map(n => `${BASE}${n}.webp`);
 const { sin, abs, max, min, PI } = Math;
 const calme = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -39,13 +41,13 @@ const PUBLIC = [[0, 7, -3.25, .3], [1, 8, -3.97, .6], [2, 8, -4.69, .9]].flatMap
 
 export function createKermesse() {
   const groupe = new THREE.Group(), chargeur = new THREE.TextureLoader(), textures = [], animes = [];
-  const image = async nom => { const t = await chargeur.loadAsync(`${BASE}${nom}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; textures.push(t); return t; };
+  const image = async url => { const t = await chargeur.loadAsync(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; textures.push(t); return t; };
   const plan = (z, mat, ordre) => { // un grand écran face à la caméra de Blender, à cette profondeur
     const m = new THREE.Mesh(new THREE.PlaneGeometry(60, 50), mat); m.position.set(0, 8, z); m.renderOrder = ordre; groupe.add(m); return m;
   };
   let foule = null;
 
-  const prete = Promise.all(["fond", "barriere", "guirlandes", "public"].map(image)).then(([fond, barriere, guirlandes, bete]) => {
+  const prete = Promise.all(IMAGES.map(image)).then(([fond, barriere, guirlandes, bete]) => {
     // Le fond : un écran au loin, et la pelouse à plat devant (les animaux y posent les pattes)
     const mFond = couche(fond, false), sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 20), mFond); sol.rotation.x = -PI / 2; sol.position.z = 2.5; sol.renderOrder = -10; groupe.add(sol);
     plan(-7.5, mFond, -10);
