@@ -37,7 +37,8 @@
 //  Chez l'autre (stranger) : on regarde seulement, mais on peut lui lancer son jouet ; il le
 //  rapporte… ou pas (strangerFetch de js/behavior.js : rapporter, garder, narguer, bouder).
 //  Coups de folie (options folies : "chez" | "espion", onFolie(nom, phase) ; js/folies.js) : rares moments absurdes,
-//  seulement quand rien d'autre ne se passe ; un toucher les arrête. folie(nom) en lance un (aperçus).
+//  quelle que soit son humeur (endormi, il est réveillé) ; une fois lancé, rien ne l'arrête, pas même le toucher :
+//  ce qu'on demande à la scène entre-temps attend la fin (plusTard). folie(nom) en lance un (aperçus).
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
@@ -932,7 +933,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   const falling = [];     // signes qui tombent à la fin de la convalescence : { look, t0, y0, s0 }
   const sick = () => Boolean(illness && !illness.convalescent);
   // Ce qu'un malade ne fait pas (hors urgence) : jouer, rapporter (ni rester en promenade : voir loop)
-  const unfitWhenSick = a => ["play", "chase", "fetch", "folie"].includes(a.kind) || (a.kind === "walk" && Boolean(a.then));
+  const unfitWhenSick = a => ["play", "chase", "fetch"].includes(a.kind) || (a.kind === "walk" && Boolean(a.then));
   const SICK_FAR = -3;    // malade plus loin que ça, au fond du décor : il revient près de nous (nextAction)
   // Installé dans son couchage, ou dans sa maison (même en train d'en sortir) : changer d'activité le ferait
   // se retourner sur place, à travers les murs
@@ -1342,14 +1343,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   const el = renderer.domElement;
   el.style.touchAction = "none";
   el.addEventListener("pointerdown", e => {
-    if (act.kind === "folie") { // pris sur le fait : il redevient normal
-      const t = clock.getElapsedTime();
-      if (folie?.sourd(t)) return; // l'ovni l'a emporté : il reviendra tout seul
-      act = { kind: "attention", until: t + 1.6, emoted: true, ...(stranger && { stranger: true }) };
-      emotes.show("bang", 1, t);
-      playSfx(`hello_${voix()}`, { every: 3 });
-      return;
-    }
+    if (act.kind === "folie") return; // rien ne l'arrête (demande de Glady, 23/12/2026) : il va jusqu'au bout
     if (fingers.size && startPan(e)) return; // deuxième doigt pendant qu'on se déplace : pincer
     if (ending && bazar && !calm) { bazar.hurry(); return; } // la fin d'une farce passe en accéléré
     if (editing) { peekUntil = 0; grabDecor(e); return; } // un geste ramène le plan
@@ -1422,15 +1416,31 @@ function construire(container, { species = "capybara", look = null, salon = null
   };
   const pourFolie = () => ({ pet, rig, camera, floorY, heading, cible: target, ombre: shadow, solides: solids, corps: bodyAt(shownGrowth), fond: backLimit(shownSpecies) + .6,
     haut: tall * shownGrowth, voix: voix(), nuit: night, capCamera: camHeading, sauter: () => { bounceStart = clock.elapsedTime; }, libre: (a, b) => Boolean(walkMap) && clearPath(walkMap, a, b) });
-  // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni jeu, ni sieste ; triste ou affamé, il le montre plutôt
+  // Une fois lancé, rien ne l'arrête (demande de Glady, 23/12/2026) : ni le toucher, ni un repas, une urgence, une farce
+  // ou une maladie qui arrivent entre-temps. Ce qu'on demande à la scène pendant ce temps attend sa fin (plusTard).
+  // Seul l'écran qui s'en va y met fin : il n'y a plus d'image où le jouer.
+  const attente = [];
+  const plusTard = faire => act.kind === "folie" && Boolean(attente.push(faire)); // vrai : mis en attente
+  const rattrape = () => { for (const faire of attente.splice(0)) faire(); };
   function arreteFolie() {
     if (act.kind === "folie") act = { kind: "idle", until: clock.elapsedTime + 1, start: clock.elapsedTime };
     folie?.fin(camera);
+    rattrape();
   }
-  const libreDeRire = t => montree && ready && Boolean(rig) && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !inside && !pile &&
-    !act.trip && !act.stranger && !act.bed && !act.then && !act.bowl && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) &&
-    t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && groundY < floorY + .3 && petInFrame(petModel, camera) &&
-    mood.hunger >= 35 && mood.love >= 35 && !toys.some(o => o.flying || o.carried);
+  // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni repas, ni geste de notre part. Son humeur ne compte pas :
+  // affamé ou triste, les invités viennent quand même ; endormi, il est réveillé pour l'occasion (reveille)
+  const tranquille = t => montree && ready && Boolean(rig) && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !pile &&
+    !act.trip && !act.stranger && !act.then && !act.bowl &&
+    t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && petInFrame(petModel, camera) &&
+    !toys.some(o => o.flying || o.carried);
+  const libreDeRire = t => tranquille(t) && !inside && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) && groundY < floorY + .3; // en route vers son couchage aussi : il n'y entre pas pour en ressortir
+  // C'est l'heure et il est couché : il se lève (il sort de son couchage, de sa maison ou de son arbre), le spectacle suit
+  function reveille(t) {
+    if (calm || act.kind !== "lie" || !tranquille(t)) return;
+    const suite = { kind: "look", until: t + 1.6, from: heading, start: t };
+    if (act.bed) { inside = act.bed; act = getOut(t, { ...suite, until: t + 2.4, start: t + .8 }); }
+    else act = suite;
+  }
   // Le prochain est tiré d'avance : ses invités (js/invites.js) se téléchargent pendant que rien ne se passe
   let aVenir = null, prevoirA = 0;
   const presente = async g => { // à la carte graphique avant de se montrer, sinon l'image se fige à son arrivée
@@ -1445,7 +1455,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   }
   function folieMaintenant(nom) { // aperçus et fenêtre de triche
     spectacle().charge(nom, presente);
-    if (act.kind === "lie" && !act.bed && !inside) act = { kind: "idle", until: clock.elapsedTime + 1 }; // réveillé pour l'occasion
+    if (act.kind === "lie" && !act.bed && !inside) act = { kind: "idle", until: clock.elapsedTime + 1 }; // réveillé tout de suite
     return Boolean(pet) && libreDeRire(clock.getElapsedTime()) && lanceFolie(clock.elapsedTime, nom);
   }
   function lanceFolie(t, voulue = null) {
@@ -1829,7 +1839,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     // Un Bazar interrompt les activités spontanées, jamais les soins ou les jeux.
     if ((mess || ending) && ready && !urgency && !editing && !held && !stroking) {
       if (away || act.trip === "out") comeBack(t, true);
-      else if (["lie", "look", "sniff", "sit", "folie"].includes(act.kind) ||
+      else if (["lie", "look", "sniff", "sit"].includes(act.kind) ||
           (act.kind === "walk" && !act.then && !act.bowl && !act.trip && !act.stranger && !act.flee)) {
         if (act.kind === "lie" && act.exit) leaveBed(act.exit);
         act = { kind: "idle", until: t + 2 };
@@ -1855,8 +1865,9 @@ function construire(container, { species = "capybara", look = null, salon = null
     }
     if (pet && healDue && !pending) tickHeal(t);
     if (folies && montree && !aVenir && t > prevoirA) { if (prevoirA) prevois(t); else prevoirA = t + 2.5; } // la pièce d'abord
-    if (folies && cEstLHeure(folies) && pet && libreDeRire(t)) lanceFolie(t);
-    if (folie?.act && folie.act !== act) folie.fin(camera); // interrompu, ou fini à l'image d'avant
+    if (folies && cEstLHeure(folies) && pet) { if (libreDeRire(t)) lanceFolie(t); else reveille(t); }
+    if (folie?.act && folie.act !== act) folie.fin(camera); // fini à l'image d'avant
+    if (attente.length && act.kind !== "folie") rattrape();
     // Rond qui pulse là où agir : au pied du palmier (averse), là où poser le coussin (rideau)
     const hintAt = stranger || act.kind === "away" ? null
       : rainy() && shelter && !saved && !act.shelter ? shelter
@@ -2599,6 +2610,7 @@ function construire(container, { species = "capybara", look = null, salon = null
      * @param {{ item: string | null, level?: number } | null} m @param {{ onEnd?: () => void }} [cb]
      */
     setMess(m, { onEnd } = {}) {
+      if (plusTard(() => this.setMess(m, { onEnd }))) return;
       if (!m) {
         if (!mess) return;
         mess = null;
@@ -2619,6 +2631,7 @@ function construire(container, { species = "capybara", look = null, salon = null
      * @param {string | null} kind @param {{ onDone?: () => void }} [cb]
      */
     setUrgency(kind, cb = {}) {
+      if (plusTard(() => this.setUrgency(kind, cb))) return;
       if ((urgency?.kind ?? null) === (kind ?? null)) { if (urgency) urgency.onDone = cb.onDone; return; }
       const t = clock.getElapsedTime();
       urgency = kind ? { kind, onDone: cb.onDone } : null;
@@ -2654,6 +2667,7 @@ function construire(container, { species = "capybara", look = null, salon = null
      * @param {string | null} kind @param {{ onCure?: () => void, convalescent?: boolean }} [opts]
      */
     setIllness(kind, { onCure, convalescent = false } = {}) {
+      if (plusTard(() => this.setIllness(kind, { onCure, convalescent }))) return;
       const t = clock.getElapsedTime();
       const was = illness, wasSick = sick();
       illness = kind ? { kind, onCure, convalescent: Boolean(convalescent) } : null;
@@ -2695,6 +2709,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     },
     /** @param {boolean} on @param {{ onSelect?: (id: string | null) => void, onMove?: (id: string, x: number, z: number, rot: number) => void } | null} [callbacks] */
     setEditing(on, callbacks = null) {
+      if (plusTard(() => this.setEditing(on, callbacks))) return;
       if (on !== editing) { panHome = true; lastPanAt = -Infinity; } // on repart de la vue de départ
       if (on) footprints?.clear();
       editing = on; editCb = callbacks; peekUntil = 0;
@@ -2706,14 +2721,14 @@ function construire(container, { species = "capybara", look = null, salon = null
     async eat(plat) {
       served = null;
       if (PLATS[plat]) served = await placeModel(platPath(plat), { width: PLATS[plat].width }).catch(() => null);
-      if (!pet) return;
+      if (!pet || plusTard(() => this.eat(plat))) return;
       const t = clock.getElapsedTime();
       if (away || act.trip) { hungryOnReturn = true; comeBack(t, true); return; } // il revient manger
       serveMeal(t);
     },
     /** Malade, on lui propose à manger : il détourne la tête, sans bouger de sa place (en promenade, il revient d'abord). */
     refuse() {
-      if (!pet) return;
+      if (!pet || plusTard(() => this.refuse())) return;
       const t = clock.getElapsedTime();
       if (away || act.trip) { refuseOnReturn = true; comeBack(t, true); return; }
       if (t - refuseAt >= REFUSE) turnAway(t); // sinon il le fait déjà

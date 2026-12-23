@@ -338,8 +338,6 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
     get actif() { return Boolean(defile || departs.length); },
     /** Un nouveau spectacle commence : plus rien ne traîne du précédent. */
     commence(nom, nuit) { for (const d of departs) d.obj.visible = false; departs = []; for (const g of QUI[nom] ?? []) eclaire(g, nuit); },
-    /** Il n'est pas là : le toucher ne peut pas le ramener d'un coup. */
-    sourd: (act, e) => act.nom === "ovni" && e > OVNI.avale - .4 && e < OVNI.rend,
     fin(act) {
       for (const b of Object.values(act.boucles ?? {})) b?.stop();
       soucoupe.userData.rayon.visible = soucoupe.userData.sol.visible = false;

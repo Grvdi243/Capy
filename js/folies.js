@@ -4,7 +4,8 @@
 //  En haut, sans 3D (testé par tests/folies.test.mjs) : lequel, quand, et où passe la carotte.
 //  En bas, la mise en scène : js/animals.js la branche comme une activité (« folie »). L'animal garde sa vraie
 //  place dans la pièce ; la tête au bord du cadre, par exemple, est posée après la caméra (avant) et retirée
-//  après l'image (apres). S'arrêter, même en plein milieu, le montre donc aussitôt là où il est vraiment.
+//  après l'image (apres). L'écran s'en va en plein milieu : il est donc aussitôt là où il est vraiment.
+//  Sinon rien ne l'arrête (demande de Glady, 23/12/2026) : ni le toucher, ni ce qui arrive entre-temps.
 //  Ajouter un coup de folie : son poids dans FOLIES, sa durée dans DUREE, son jeu dans JEUX (et AVANT).
 //  Ceux où quelque chose débarque (ovni, famille de canards…) sont dans js/visiteurs.js.
 // ============================================================
@@ -269,8 +270,6 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
     get actif() { return Boolean(act || passage || visiteurs.actif || arriere > 1.001 || monte > .002); },
     /** Prépare ce coup de folie : télécharge ses invités et les envoie à la carte graphique (prepare), sans rien montrer. */
     charge: (nom, prepare) => (nom === "carotte" ? carotte.userData.charge(prepare) : visiteurs.charge(nom, prepare)),
-    /** Vrai pendant qu'il est loin (l'ovni) : le toucher est ignoré, il ne surgirait que du néant. */
-    sourd: t => Boolean(act) && visiteurs.sourd(act, t - act.start),
     /** Lance ce coup de folie : l'activité à jouer, ou null s'il est impossible ici. */
     commence(nom, t, o) {
       const besoin = visiteurs.besoin(nom), p = o.camera.position.clone(), ici = besoin ? cadre(o, besoin) : { k: 1, m: 0 };
@@ -326,7 +325,7 @@ export function creerFolies(scene, { emotes, son, prevenir }) {
       camera.position.copy(cp); camera.quaternion.copy(cq); camera.near = near;
       ombre.visible = o;
     },
-    /** Fini ou interrompu. La carotte et les canards, eux, terminent leur chemin. */
+    /** Fini, ou l'écran s'en va. La carotte et les canards, eux, terminent leur chemin. */
     fin(camera) {
       if (!act) return;
       visiteurs.fin(act);
