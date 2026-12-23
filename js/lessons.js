@@ -848,7 +848,7 @@ export const COURSES = {
   // Glady apprend l'espagnol : explications en français
   espagnol: {
     cast: { esau: "Andrés", matilda: "Gabriela" }, // personnages des scènes (voix → prénom)
-    flag: "🇪🇨", // Christina est équatorienne
+    flag: "🇪🇸", // le drapeau de l'Espagne (demande de Glady) ; les leçons gardent les mots d'Équateur
     lessons: [
       {
         id: "es-saludos", verified: true,

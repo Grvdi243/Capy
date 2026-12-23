@@ -4,17 +4,17 @@ import type { Learning } from '../lib/types'
 export function Flag({ of, size = 22 }: { of: Learning; size?: number }) {
   const h = Math.round(size * 0.72)
   const common = { width: size, height: h, viewBox: '0 0 30 22', 'aria-hidden': true, style: { borderRadius: 3, border: '1.5px solid var(--ink)', flex: 'none' } } as const
-  // L'espagnol de Christina : drapeau de l'Équateur. Jaune (moitié haute), bleu, rouge,
-  // et l'écusson au centre (simplifié : ovale, condor stylisé), qui le distingue de la Colombie
+  // Espagne (demande de Glady, 23/12/2026 ; avant : l'Équateur) : rouge, jaune deux fois plus haut, rouge,
+  // et les armoiries simplifiées (couronne, écu, deux colonnes) au tiers gauche
   if (of === 'espagnol') {
     return (
       <svg {...common}>
-        <rect width="30" height="22" fill="#ffdd00" />
-        <rect y="11" width="30" height="5.5" fill="#034ea2" />
-        <rect y="16.5" width="30" height="5.5" fill="#ed1c24" />
-        <ellipse cx="15" cy="11.5" rx="3.3" ry="4.1" fill="#7cc2e8" stroke="#8a5a2b" strokeWidth="1" />
-        <path d="M11.4 7.6 15 9.2l3.6-1.6-1.6 2.1h-4z" fill="#5a3b1c" />
-        <path d="M13.3 13.6h3.4l-1.7-2.6z" fill="#3f8f3f" />
+        <rect width="30" height="22" fill="#c60b1e" />
+        <rect y="5.5" width="30" height="11" fill="#ffc400" />
+        <path d="M6 9.6h1.1v5H6zM12.9 9.6H14v5h-1.1z" fill="#f4efe2" stroke="#8a5a2b" strokeWidth=".4" />
+        <path d="M7.9 9.4h4.2v3.4a2.1 2.1 0 0 1-4.2 0z" fill="#c60b1e" stroke="#8a5a2b" strokeWidth=".5" />
+        <path d="M10 9.4h2.1v2.4H10z" fill="#f4efe2" />
+        <path d="M8.1 9 7.7 7.2l1.2.7L10 6.7l1.1 1.2 1.2-.7L11.9 9z" fill="#c60b1e" stroke="#8a5a2b" strokeWidth=".4" />
       </svg>
     )
   }
