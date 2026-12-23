@@ -1,16 +1,16 @@
 // ============================================================
 //  Les visiteurs : les coups de folie où quelque chose débarque dans la pièce (branchés par js/folies.js).
-//  ovni, pince, gravite, ascenseur, canards, disco. Conception : docs/superpowers/specs/2026-12-22-coups-de-folie-design.md
+//  ovni, pince, canards, disco. Conception : docs/superpowers/specs/2026-12-22-coups-de-folie-design.md
 //  En haut, sans 3D (testé par tests/folies.test.mjs) : les temps forts et les trajets.
 //  Puis la mise en scène : PREPARE (possible ici ?), JEUX (ce que fait l'animal), AVANT (posé après la caméra,
 //  retiré après l'image). En bas, les modèles, construits en code comme la carotte.
 //  Interrompu : le visiteur file en une demi-seconde ; les canards, eux, terminent leur chemin.
 // ============================================================
 import * as THREE from "three";
-import { distanceTo } from "./collisions.js";
 import { headingTo, shortestAngle } from "./behavior.js";
+import { hein, temoin, tournis } from "./acteur.js";
 
-export const VISITEURS = ["ovni", "pince", "gravite", "ascenseur", "canards", "disco"];
+export const VISITEURS = ["ovni", "pince", "canards", "disco"];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const entre = (e, a, b) => clamp((e - a) / (b - a), 0, 1);
@@ -19,10 +19,13 @@ const melange = (a, b, k) => a + (b - a) * k;
 
 // L'ovni : il l'avale, part, la pièce reste vide 5 s, il revient le rendre (à l'envers), le retourne, s'en va
 export const OVNI = { arrive: 1.9, rayon: 2.2, avale: 4.3, file: 4.9, parti: 5.6, revient: 10.6, dessus: 11.8, rend: 13.7, hesite: 14.3, reprend: 14.9, retourne: 15.8, pose: 16.3, adieu: 16.7, loin: 17.3 };
-const PINCE = { vise: 2.8, descend: 3.9, ferme: 4.25, monte: 4.6, haut: 5.9, lache: 7, tombe: 7.38, part: 8 };
-const VOL = { leve: .9, flotte: 2.6, chute: 6.6, sol: 6.98 };
-const LIFT = { monte: .5, la: 2.3, ouvre: 2.7, ouvert: 3.4, lui: 4.3, nous: 5.5, ferme: 6.3, clos: 7, part: 7.4, parti: 9 };
+const PINCE = { vise: 2.8, descend: 3.9, ferme: 4.25, monte: 4.6, haut: 5.7, secoue: 6, encore: 6.9, lache: 8.3, tombe: 8.68, part: 9.3 };
+const secousse = e => .55 * Math.sin(Math.PI * entre(e, PINCE.secoue, PINCE.secoue + .6)) + Math.sin(Math.PI * entre(e, PINCE.encore, PINCE.encore + 1.15)) ** .5; // un petit coup… puis un grand
 const DISCO = { noir: .9, bas: 1.6, danse: 1.9, tour: 5.4, stop: 6.9, jour: 7.7 };
+
+// Elle le vise par à-coups : trop loin, trop court, voilà
+const ETAPES = [[.9, 1.35], [1.35, .55], [1.8, .55], [2.05, -.35], [2.35, -.35], [2.6, 0]];
+const viseur = e => ETAPES.slice(1).reduce((x, [t, a], i) => melange(x, a, doux(entre(e, ETAPES[i][0], t))), 1.35);
 
 // ---------- Les canards : la mère, cinq canetons, et l'intrus en dernier ----------
 const ECART = [0, .74, .54, .54, .54, .54, .62];
@@ -41,26 +44,14 @@ export function file(e, demi) {
 }
 export const dureeFile = demi => milieuDe(demi) + PAUSE + demi / (pasDe(demi) * 2.6);
 
-/** Où l'ascenseur sort du sol : à côté de l'animal, un peu derrière, à l'écart des meubles, bien visible. */
-export function placeAscenseur(pet, solides, bon) {
-  let mieux = null, note = Infinity;
-  for (let z = pet.z - 1.7; z >= pet.z - 3.6; z -= .2) for (let x = -2.6; x <= 2.6; x += .2) {
-    const dx = Math.abs(x);
-    if (dx < .9 || solides.some(s => distanceTo(s, pet.x + x, z) < 1) || !bon(pet.x + x, z)) continue;
-    const n = Math.abs(dx - 1.6) + .7 * (pet.z - z - 1.7);
-    if (n < note) { note = n; mieux = { x: pet.x + x, z }; }
-  }
-  return mieux;
-}
-
 // ---------- Mise en scène ----------
-/** @param {{ emotes, son, prevenir, une: (cle: string, faire: () => void) => void, creerCarotte: () => THREE.Group }} o */
-export function creerVisiteurs({ emotes, son, prevenir, une, creerCarotte }) {
-  const caneton = creerCanard(), soucoupe = creerSoucoupe(caneton), pince = creerPince(), ascenseur = creerAscenseur(creerCarotte());
+/** @param {{ emotes, son, prevenir, une: (cle: string, faire: () => void) => void }} o */
+export function creerVisiteurs({ emotes, son, prevenir, une }) {
+  const caneton = creerCanard(), soucoupe = creerSoucoupe(caneton), pince = creerPince();
   const boule = creerBoule(), nuit = creerNuit(), famille = creerFamille(caneton);
-  const objets = [soucoupe, pince, ascenseur, boule, nuit, famille];
+  const objets = [soucoupe, pince, boule, nuit, famille];
   const v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion(), HAUT = new THREE.Vector3(0, 1, 0), FACE = new THREE.Vector3(0, 0, 1);
-  let defile = null, departs = [], poses = []; // les canards en chemin ; ceux qui filent ; ce que la gravité a déplacé
+  let defile = null, departs = []; // les canards en chemin ; ceux qui filent
 
   // Le point de l'image (de -1 à 1) ramené dans la pièce, à la profondeur z
   const vise = (camera, nx, ny, z) => {
@@ -91,21 +82,15 @@ export function creerVisiteurs({ emotes, son, prevenir, une, creerCarotte }) {
       return { r, y: clamp(vise(camera, 0, .66, pet.position.z).y, floorY + haut * 1.35, floorY + haut + 2.4), cote: Math.random() < .5 ? 1 : -1, large: l };
     },
     pince: ({ pet, camera, haut }) => ({ top: vise(camera, 0, 1, pet.position.z).y, k: haut * .8, cote: Math.random() < .5 ? 1 : -1 }),
-    gravite: ({ objets: o }) => ({ vols: o.map((obj, i) => ({ obj, h: .45 + .75 * Math.random(), a: (Math.random() - .5) * .7, b: (Math.random() - .5) * .6, c: (Math.random() - .5) * 1.4, d: (i % 5) * .05 })) }),
-    ascenseur({ pet, camera, solides, floorY, praticable }) {
-      const dedans = (x, y, z, bx) => { v.set(x, y, z).project(camera); return Math.abs(v.x) < bx && Math.abs(v.y) < .97; };
-      camera.updateMatrixWorld();
-      return placeAscenseur(pet.position, solides, (x, z) => praticable(x, z) && dedans(x - .75, floorY, z, .98) && dedans(x + .75, floorY, z, .98) && dedans(x, floorY + 1.9, z, 1));
-    },
     canards({ camera, floorY }) { // tout contre l'écran, devant tous les meubles
       const demi = largeur(camera, pres(camera, floorY)) / 2 + .75;
       return { demi, s: Math.random() < .5 ? 1 : -1, stop: milieuDe(demi), duree: dureeFile(demi) + 3 };
     },
-    disco: ({ pet, camera }) => ({ y: vise(camera, 0, .7, pet.position.z).y, top: vise(camera, 0, 1.3, pet.position.z).y }),
+    disco: ({ pet, camera }) => ({ cote: Math.random() < .5 ? 1 : -1, y: vise(camera, 0, .7, pet.position.z).y, top: vise(camera, 0, 1.3, pet.position.z).y }),
   };
 
   const JEUX = {
-    ovni(e, { capCamera }, act) {
+    ovni(e, { capCamera, voix }, act) {
       const T = OVNI, guette = (e > .7 && e < T.avale) ? doux(entre(e, .7, 1.4)) : 0;
       if (e > .3) boucle(act, "aller", "ufo", { volume: .7 });
       if (e > T.rayon) une("rayon1", () => son("ufo_beam"));
@@ -116,52 +101,53 @@ export function creerVisiteurs({ emotes, son, prevenir, une, creerCarotte }) {
       if (e > T.reprend) une("rayon3", () => son("ufo_beam", { rate: 1.2, volume: .6 }));
       if (e > T.adieu) une("file2", () => { tais(act, "retour"); son("zip"); });
       if (e > T.loin) une("sonne", () => emotes.show("dizzy", 1.5));
-      return { want: capCamera(), pitch: -.35 * guette, vif: 6 };
+      if (e > 1.1) une("quoi", () => { emotes.show("quoi", 1.2); son(`hello_${voix}`, { rate: 1.25 }); });
+      const h = hein(e, 1.1, 1), dedans = e > T.rayon && e < T.adieu, ciel = temoin(e, T.loin + .75, T.loin + 1.6); // il regarde où elle est passée… puis nous
+      if (e > T.loin) return { ...tournis(e, T.adieu, 2), want: capCamera(), pitch: -.4 * ciel, yaw: .5 * act.cote * ciel, choc: 1, vif: 8, penche: .4 * doux(entre(e, T.loin + 1.7, T.loin + 1.9)) };
+      return { ...h, choc: dedans ? 1 : h.choc, tremble: e < T.rayon ? doux(entre(e, 1.5, 2)) : 0, cligne: Math.max(h.cligne, Math.sin(Math.PI * entre(e, T.rend + .25, T.rend + .45)), Math.sin(Math.PI * entre(e, T.rend + .6, T.rend + .8))),
+        want: capCamera(), pitch: -.35 * guette, vif: 8 };
     },
-    pince(e, { capCamera }, act) {
+    pince(e, { capCamera, voix }, act) {
       if (e > .4 && e < PINCE.descend) boucle(act, "moteur", "claw", { volume: .7 });
       if (e > PINCE.descend) une("serre", () => { tais(act, "moteur"); son("claw_grab"); });
       if (e > PINCE.monte && e < PINCE.haut) boucle(act, "treuil", "claw", { volume: .5 });
       if (e > PINCE.haut) une("arret", () => tais(act, "treuil"));
+      if (e > PINCE.secoue) une("secoue", () => son("claw_shake", { volume: .6 }));
+      if (e > PINCE.encore) une("encore", () => { son("claw_shake"); son(`hello_${voix}`, { rate: 1.3 }); });
       if (e > PINCE.lache) une("lache", () => son("claw_grab", { rate: 1.3 }));
       if (e > PINCE.tombe) une("pouf", () => { son("boing", { volume: .8 }); });
-      if (e > PINCE.tombe + .7) une("pfff", () => emotes.show("huff", 1.4));
+      if (e > PINCE.tombe + .2) une("sonne", () => emotes.show("dizzy", 2.9));
+      if (e > PINCE.tombe + 3.3) une("pfff", () => emotes.show("huff", 1.2));
       const choc = entre(e, PINCE.tombe, PINCE.tombe + .1) * (1 - doux(entre(e, PINCE.tombe + .15, PINCE.tombe + .5)));
-      return { want: capCamera(), pitch: e < PINCE.descend ? -.3 * doux(entre(e, .8, 1.6)) : 0, gonfle: .16 * choc, assis: e > PINCE.tombe ? 1 : 0 };
+      const T = PINCE, s = secousse(e), h = hein(e, 1, 1.2);
+      if (e > T.tombe) return { ...tournis(e, T.tombe + .1, 3.2), want: capCamera(), gonfle: .16 * choc, vif: 14, assis: e > T.tombe + 3 ? 1 : 0, choc: 1 - doux(entre(e, T.tombe + .1, T.tombe + .4)) };
+      // Il la suit des yeux, se fait tout petit quand elle descend, puis pend, secoué comme un tapis
+      return { ...h, choc: Math.max(h.choc, .5, e > T.vise ? 1 : 0), want: capCamera(), vif: s > .05 ? 30 : 9,
+        pitch: e < T.descend ? -.32 * doux(entre(e, .8, 1.4)) : .3 * s * Math.sin(e * 31), yaw: e < T.descend ? .55 * act.cote * viseur(e) : .5 * s * Math.sin(e * 23), penche: .6 * s * Math.sin(e * 27),
+        gonfle: -.1 * doux(entre(e, T.vise, T.descend)) * (1 - doux(entre(e, T.monte, T.haut))), tremble: e > T.vise && e < T.monte ? 1 : h.tremble };
     },
-    gravite(e, { capCamera }) {
-      if (e > VOL.leve) une("vol", () => son("float"));
-      if (e > VOL.sol) une("choc", () => { son("crash"); emotes.show("dizzy", 1.3); });
-      return { want: capCamera() + .35, yaw: -.3, vif: 5 };
-    },
-    ascenseur(e, { pet, capCamera }, act) {
-      const T = LIFT;
-      if (e > T.monte) une("monte", () => son("elevator"));
-      if (e > T.la) une("ding", () => son("ding"));
-      if (e > T.ouvre) boucle(act, "musique", "muzak");
-      if (e > T.clos) une("clos", () => { tais(act, "musique"); son("ding", { rate: .85, volume: .7 }); });
-      if (e > T.part) une("part", () => son("elevator", { rate: .9 }));
-      const nous = capCamera(), a = shortestAngle(nous, headingTo(pet.position.x, pet.position.z, act.x, act.z)); // de trois quarts : on voit sa tête
-      return e < T.parti ? { want: nous + clamp(a * .5, -.75, .75), tete: nous + clamp(a, -1.5, 1.5), vif: 5 } : { want: nous, vif: 3 };
-    },
-    canards(e, { pet, camera, floorY, capCamera, sauter }, act) {
+    canards(e, { pet, camera, floorY, capCamera, voix }, act) {
       une("part", () => { defile = { ...act, t0: act.start, son: son("ducks") }; });
       const vu = act.stop - .35, l = file(e, act.demi), nous = capCamera(); // l'instant où il comprend
-      if (e > vu) une("quoi", () => { sauter(); emotes.show("question", 1.5); son("boing", { volume: .4 }); });
+      if (e > vu) une("quoi", () => { emotes.show("quoi", 1.8); son(`hello_${voix}`, { rate: 1.25 }); });
       if (e > act.stop + PAUSE - .75) une("coin", () => son("fake_quack"));
       const fuit = act.stop + PAUSE + 1.3;                               // l'intrus est loin : il nous prend à témoin
       const suivi = l[e < vu ? Math.min(5, Math.floor(6 * entre(e, PART, vu))) : 6];
       const x = camera.position.x + act.s * clamp(suivi.x, -act.demi, act.demi);
-      const cap = e < fuit ? headingTo(pet.position.x, pet.position.z, x, pres(camera, floorY)) : nous;
-      const choc = entre(e, vu, vu + .1) * (1 - doux(entre(e, vu + .2, vu + .6)));
-      return { want: nous + shortestAngle(nous, cap) * (e < fuit ? .35 : 0), tete: cap, vif: e > vu && e < vu + .5 ? 20 : 6,
-        pitch: e > vu && e < fuit ? .22 : .12, penche: e > vu + .7 && e < fuit ? .5 * act.s : e > fuit + .8 ? -.3 * act.s : 0, gonfle: .13 * choc };
+      const la = headingTo(pet.position.x, pet.position.z, x, pres(camera, floorY)), aNous = Math.max(temoin(e, vu + 1.15, vu + 1.95), e > fuit ? 1 : 0); // « tu vois ce que je vois ? »
+      const cap = la + shortestAngle(la, nous) * aNous;
+      return { want: nous + shortestAngle(nous, cap) * (e < fuit ? .35 : 0), tete: cap, ...hein(e, vu, fuit - vu + 1.4), vif: e > vu ? 14 : 6,
+        pitch: (e > vu && e < fuit ? .22 : .12) * (1 - aNous), penche: (e > vu + .7 && e < fuit ? .5 * (1 - aNous) : e > fuit + .6 ? -.4 : 0) * act.s };
     },
     disco(e, { capCamera }, act) {
       const T = DISCO, danse = e > T.danse && e < T.stop, temps = (e - T.danse) * 2; // 120 à la minute
       if (e > T.bas) une("disco", () => { act.boucles = { disco: son("disco") }; });
       if (e > T.stop) une("stop", () => { tais(act, "disco"); son("scratch"); });
-      if (!danse) return { want: capCamera(), pitch: e < T.bas ? -.3 * doux(entre(e, .8, 1.3)) : 0, vif: 9 };
+      if (e > T.stop) { // la lumière revient : pris sur le fait. À gauche, à droite… personne n'a rien vu ?
+        const f = e - T.stop;
+        return { ...hein(e, T.stop, 2.2), saut: 0, recul: 0, want: capCamera(), yaw: .7 * act.cote * (temoin(f, .7, 1.35) - temoin(f, 1.35, 2.05)), vif: 13, assis: f > 2.2 ? 1 : 0 };
+      }
+      if (!danse) return { ...hein(e, .5, .9), want: capCamera(), pitch: -.3 * doux(entre(e, .8, 1.3)), vif: 9 };
       const cote = Math.floor(temps) % 2 ? 1 : -1;
       return { want: capCamera() + .45 * cote, yaw: -.4 * cote, pitch: .16 * Math.cos(temps * Math.PI * 2), penche: .28 * cote, vif: 11, marche: true, allure: .5 };
     },
@@ -202,10 +188,7 @@ export function creerVisiteurs({ emotes, son, prevenir, une, creerCarotte }) {
     },
     pince(e, { pet, floorY, haut }, act) {
       const T = PINCE, { x, z } = pet.position, { k, top, cote } = act, repos = top - k * .4, prise = floorY + haut + k * .2;
-      // Elle le vise par à-coups : trop loin, trop court, voilà
-      const etapes = [[.9, 1.35], [1.35, .55], [1.8, .55], [2.05, -.35], [2.35, -.35], [2.6, 0]];
-      let ecart = 1.35;
-      for (let i = 1; i < etapes.length; i++) ecart = melange(ecart, etapes[i][1], doux(entre(e, etapes[i - 1][0], etapes[i][0])));
+      const ecart = viseur(e), s = secousse(e), va = s * Math.sin(e * 25); // va : la secousse, de gauche à droite
       const leve = Math.min(top - prise - k * .1, haut * .95);
       const monte = Math.max(.25 * haut, leve) * doux(entre(e, T.monte, T.haut));
       let y = melange(top + k * 1.4, repos, doux(entre(e, .3, .9)));
@@ -214,48 +197,19 @@ export function creerVisiteurs({ emotes, son, prevenir, une, creerCarotte }) {
       if (e > T.part) y += (top + k * 1.6 - prise - monte) * doux(entre(e, T.part, T.part + 1));
       const balance = e > T.monte && e < T.part ? .13 * Math.sin((e - T.monte) * 4.2) * entre(e, T.monte, T.monte + .4) : 0;
       pince.visible = e > .3 && e < T.part + 1;
-      pince.position.set(x + cote * ecart * k * 1.1, y, z);
-      pince.rotation.set(0, .5, 0);
+      pince.position.set(x + cote * ecart * k * 1.1 + va * .2 * haut, y + s * .06 * haut * Math.sin(e * 37), z);
+      pince.rotation.set(0, .5, .22 * va);
       pince.scale.setScalar(k);
       const ouvre = .16 + .5 * Math.max(doux(entre(e, 2.5, 2.8)) * (1 - doux(entre(e, T.descend, T.ferme))), entre(e, T.lache - .08, T.lache + .04) * (1 - doux(entre(e, T.part, T.part + .6))));
       for (const d of pince.userData.doigts) d.rotation.x = -ouvre;
       if (e > T.monte && e < T.lache) { // il pend, sans un mot
         pet.position.y += monte;
-        pet.quaternion.premultiply(q.setFromAxisAngle(FACE, balance));
-        pet.position.x += Math.sin(balance) * haut;
+        const roule = balance + .75 * s * Math.sin(e * 25 - .9); // le corps suit avec un temps de retard
+        pet.quaternion.premultiply(q.setFromAxisAngle(FACE, roule));
+        pet.position.x += Math.sin(roule) * haut + va * .2 * haut;
+        pet.position.y += (1 - Math.cos(roule)) * haut + s * .06 * haut * Math.sin(e * 37);
         pince.position.x += Math.sin(balance) * haut * .15;
       } else if (e >= T.lache && e < T.tombe) pet.position.y += monte * (1 - entre(e, T.lache, T.tombe) ** 2);
-    },
-    gravite(e, { pet, camera, haut }, act) {
-      const vol = d => e < VOL.chute ? doux(entre(e, VOL.leve + d * 3, VOL.flotte + d * 3)) : 1 - entre(e, VOL.chute, VOL.sol + d) ** 2;
-      const rebond = d => .09 * Math.abs(Math.sin(Math.PI * entre(e, VOL.sol + d, VOL.sol + d + .24)));
-      for (const { obj, h, a, b, c, d } of act.vols) {
-        const k = vol(d);
-        if (k <= 0 && e > VOL.sol + d + .25) continue;
-        poses.push({ obj, p: obj.position.clone(), q: obj.quaternion.clone() });
-        obj.position.y += h * k + .06 * k * Math.sin(e * 1.5 + h * 9) + rebond(d);
-        obj.quaternion.premultiply(q.setFromEuler(new THREE.Euler(a * k, c * k * .6, b * k)));
-      }
-      const k = vol(0), t = (e - VOL.leve) / (VOL.chute - VOL.leve);
-      if (k > 0) tiens(pet, haut, pet.position.x, pet.position.y + haut / 2 + haut * .75 * k + .07 * k * Math.sin(e * 1.7), pet.position.z, { roule: k * 2.5 * Math.sin(clamp(t, 0, 1) * Math.PI), tour: .5 * k * Math.sin(e * .8) });
-      pet.position.y += rebond(0);
-      const choc = .1 * (1 - entre(e, VOL.sol, VOL.sol + .5)) * (e > VOL.sol ? 1 : 0);
-      camera.position.y += choc * Math.sin(e * 63);
-      camera.position.x += choc * .5 * Math.sin(e * 49);
-    },
-    ascenseur(e, { pet, camera, floorY }, act) {
-      const T = LIFT, { porteG, porteD, passager, etage } = ascenseur.userData;
-      const sous = 1 - doux(entre(e, T.monte, T.la)) + doux(entre(e, T.part, T.parti)), tremble = sous > 0 && sous < 1 ? .012 : 0;
-      ascenseur.visible = e > T.monte && e < T.parti;
-      ascenseur.position.set(act.x + tremble * Math.sin(e * 70), floorY - 2.6 * sous, act.z);
-      const nous = headingTo(act.x, act.z, camera.position.x, camera.position.z);
-      ascenseur.rotation.set(0, nous * .8, 0);
-      const ouvert = doux(entre(e, T.ouvre, T.ouvert)) * (1 - doux(entre(e, T.ferme, T.clos)));
-      porteG.scale.x = porteD.scale.x = 1 - .94 * ouvert;
-      passager.visible = ouvert > .001;
-      const lui = shortestAngle(nous, headingTo(act.x, act.z, pet.position.x, pet.position.z));
-      passager.rotation.y = nous * .2 + clamp(lui, -.9, .9) * doux(entre(e, T.lui, T.lui + .35)) * (1 - doux(entre(e, T.nous, T.nous + .35)));
-      etage(e < T.la ? -Math.ceil(9 * (1 - entre(e, T.monte, T.la))) : e < T.part ? 0 : -Math.floor(9 * entre(e, T.part, T.parti)));
     },
     disco(e, { pet, camera, haut }, act) {
       const T = DISCO, k = doux(entre(e, .2, T.noir)) * (1 - doux(entre(e, T.stop + .2, T.jour)));
@@ -315,11 +269,10 @@ export function creerVisiteurs({ emotes, son, prevenir, une, creerCarotte }) {
     commence() { for (const d of departs) d.obj.visible = false; departs = []; },
     /** Il n'est pas là : le toucher ne peut pas le ramener d'un coup. */
     sourd: (act, e) => act.nom === "ovni" && e > OVNI.avale - .4 && e < OVNI.rend,
-    apres() { for (const { obj, p, q: r } of poses) { obj.position.copy(p); obj.quaternion.copy(r); } poses = []; },
     fin(act) {
       for (const b of Object.values(act.boucles ?? {})) b?.stop();
       soucoupe.userData.rayon.visible = soucoupe.userData.sol.visible = false;
-      for (const [obj, sens] of [[soucoupe, 1], [pince, 1], [boule, 1], [ascenseur, -1], [nuit, 0]]) if (obj.visible) departs.push({ obj, sens, force: nuit.material.uniforms.force.value });
+      for (const [obj, sens] of [[soucoupe, 1], [pince, 1], [boule, 1], [nuit, 0]]) if (obj.visible) departs.push({ obj, sens, force: nuit.material.uniforms.force.value });
     },
   };
 }
@@ -333,7 +286,6 @@ const pose = (geo, m, [x, y, z] = [0, 0, 0], [sx, sy, sz] = [1, 1, 1], [rx, ry, 
   return o;
 };
 const ombres = g => { g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); return g; };
-const boite = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const rond = new THREE.SphereGeometry(1, 28, 20);
 function toile(w, h, dessine) {
   const c = document.createElement("canvas");
@@ -471,45 +423,6 @@ function creerPince() {
   ombres(g);
   g.visible = false;
   g.userData = { doigts };
-  return g;
-}
-
-// L'ascenseur (1,5 × 2,25) : cabine éclairée, portes en laiton, compteur d'étages
-function creerAscenseur(passager) {
-  const cadre = mat(0x23594a, .55), laiton = mat(0xd3a94e, .34, { metalness: .5 }), fond = mat(0xf0dcb0, .85, { emissive: 0xf0cf90, emissiveIntensity: .45 }), tapis = mat(0xb83a2a, .95, { emissive: 0x7a2015, emissiveIntensity: .3 }), encre = mat(ENCRE, .5);
-  const g = new THREE.Group(), W = 1.5, H = 2.25, P = 1, o = 1.1, oh = 1.86; // o, oh : l'ouverture
-  g.add(pose(boite(W, H, .08), cadre, [0, H / 2, -P / 2]), pose(boite(.2, H, P), cadre, [-(W - .2) / 2, H / 2, 0]), pose(boite(.2, H, P), cadre, [(W - .2) / 2, H / 2, 0]), pose(boite(W, H - oh, P), cadre, [0, (H + oh) / 2, 0]),
-    pose(boite(W + .1, .08, P + .1), laiton, [0, H + .03, 0]), pose(boite(o, oh, .02), fond, [0, oh / 2, -P / 2 + .06]), pose(boite(o, .03, P - .06), tapis, [0, .02, 0]),
-    pose(boite(.045, oh, .03), laiton, [-o / 2 - .02, oh / 2, P / 2 + .01]), pose(boite(.045, oh, .03), laiton, [o / 2 + .02, oh / 2, P / 2 + .01]), pose(boite(o + .085, .045, .03), laiton, [0, oh + .02, P / 2 + .01]),
-    pose(boite(.07, .16, .02), laiton, [W / 2 - .085, 1.05, P / 2 + .01]), pose(rond, mat(0xd9472f, .4), [W / 2 - .085, 1.08, P / 2 + .02], [.022, .022, .012]));
-  // Le compteur : -9 … 0
-  let etageVu = null;
-  const ecran = toile(128, 64, () => {}), ctx = ecran.image.getContext("2d");
-  const etage = nb => {
-    if (nb === etageVu) return;
-    etageVu = nb;
-    ctx.fillStyle = "#1c2a22"; ctx.fillRect(0, 0, 128, 64);
-    ctx.fillStyle = "#ffc94a"; ctx.font = "bold 50px Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(nb === 0 ? "0" : `−${Math.abs(nb)}`, 64, 35);
-    ecran.needsUpdate = true;
-  };
-  etage(-9);
-  g.add(pose(boite(.46, .25, .03), laiton, [0, (H + oh) / 2 + .01, P / 2]), pose(new THREE.PlaneGeometry(.4, .19), new THREE.MeshBasicMaterial({ map: ecran, toneMapped: false }), [0, (H + oh) / 2 + .01, P / 2 + .018]));
-  // Les portes rentrent dans les montants : chacune se replie vers son bord
-  const [porteG, porteD] = [-1, 1].map(s => {
-    const p = new THREE.Group(), l = o / 2;
-    p.position.set(s * l, 0, P / 2 - .07);
-    p.add(pose(boite(l, oh, .04), laiton, [-s * l / 2, oh / 2, 0]), pose(boite(l * .6, oh * .36, .012), cadre, [-s * l / 2, oh * .72, .024]), pose(boite(l * .6, oh * .36, .012), cadre, [-s * l / 2, oh * .28, .024]), pose(boite(.012, oh, .045), encre, [-s * (l - .006), oh / 2, 0]));
-    g.add(p);
-    return p;
-  });
-  passager.visible = false;
-  passager.scale.setScalar(.76);
-  passager.position.set(-.03, .06, .02);
-  g.add(passager);
-  ombres(g);
-  g.visible = false;
-  g.userData = { porteG, porteD, passager, etage };
   return g;
 }
 

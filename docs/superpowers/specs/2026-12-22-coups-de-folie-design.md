@@ -51,3 +51,12 @@ Demande de Glady : « d'autres événements un peu WTF, la carotte ne suffit pas
 Chez soi : les six. Espionner : `ovni` (bulle « Biscuit est sorti »), `ascenseur`, `canards`. Interrompu, le visiteur file en une demi-seconde (les canards, eux, terminent leur chemin, comme la carotte). Mouvements réduits : aucun des six.
 
 Approches : la même que l'étape 1 (retenue) ; des vidéos toutes faites perdraient sa pièce et ses habits ; des modèles Blender seraient plus lourds à charger pour des objets vus dix secondes, donc formes construites en code, comme la carotte.
+
+## Étape 5 : les invités légendaires (23/12/2026)
+Retour de Glady sur les visiteurs en formes simples : « trop géométrique, ça ressemble à rien ». Il veut des **invités mémorables**, reconnaissables comme des personnages de jeu, dont on pourrait faire des autocollants et des porte-clés, **modelés dans Blender**.
+- Retirés à sa demande : plus de gravité, le coin vide, le drame, signal perdu, l'ascenseur. Gardés tels quels : à reculons, la boule disco.
+- `pince` : elle secoue l'animal (un petit coup, puis un grand) avant de le lâcher ; il a le tournis environ 3 s.
+- `vitre` : deux grands souffles couvrent l'écran de buée, puis il y écrit du bout du museau le **prénom de la personne qui regarde** et un cœur, ou un grand cœur seul (une fois sur quatre) ; il contemple son œuvre, la buée s'évapore.
+- **L'animal est aussi perdu que nous** (`js/acteur.js`) : sursaut, yeux écarquillés, bulle « ?! », il nous prend à témoin, regarde de nouveau, cligne deux fois. Après la disco, il est pris sur le fait.
+- Personnages : deux propositions par invité dans `design/invites/index.html` (croquis Higgsfield, règle : choisir sur image avant la 3D). **À choisir par Glady**, puis Blender : modèle, matières cuites en une texture, os pour marcher et cligner, GLB léger. Les formes en code restent en attendant.
+- Contrainte : personnages originaux, aucun qui rappelle une licence connue (un alien vert à un œil fait penser à un film d'animation célèbre : à éviter pour des produits dérivés).

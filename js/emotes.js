@@ -37,6 +37,7 @@ const DRAW = {
     c.beginPath(); c.moveTo(63, 80); c.lineTo(63, 30); c.quadraticCurveTo(80, 36, 90, 52); c.stroke();
   },
   question(c) { glyph(c, "?", COLORS.tomato); },
+  quoi(c) { glyph(c, "?!", COLORS.tomato); }, // « hein ?! » (js/acteur.js)
   angry(c) { // veine de colère de dessin animé : quatre crochets autour d'un centre vide
     c.lineWidth = 13; c.strokeStyle = INK; c.lineCap = "round"; c.lineJoin = "round";
     const hooks = () => { for (let k = 0; k < 4; k++) { c.save(); c.translate(64, 60); c.rotate(k * Math.PI / 2 + Math.PI / 4); c.beginPath(); c.moveTo(-24, -10); c.quadraticCurveTo(-10, -10, -10, -24); c.stroke(); c.restore(); } };

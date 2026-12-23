@@ -2,8 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DUREE, FOLIES, couloir, prochaine, tireFolie } from "../js/folies.js";
+import { hein, temoin, tournis } from "../js/acteur.js";
 import { SOUNDS } from "../js/sfx.js";
-import { OVNI, VISITEURS, dureeFile, file, placeAscenseur } from "../js/visiteurs.js";
+import { OVNI, VISITEURS, dureeFile, file } from "../js/visiteurs.js";
 
 const tirages = (opts, n = 400) => { let last = null; return Array.from({ length: n }, () => (last = tireFolie({ ...opts, last }))); };
 
@@ -15,15 +16,18 @@ test("jamais deux fois le même coup de folie de suite", () => {
   }
 });
 
-test("chacun son lieu : l'éternuement et le drame chez soi, la cachette et la caméra coupée chez l'autre", () => {
-  for (const k of ["eternue", "drame"]) assert.ok(FOLIES.chez[k] && !FOLIES.espion[k], k);
-  for (const k of ["cache", "coupe"]) assert.ok(FOLIES.espion[k] && !FOLIES.chez[k], k);
+test("chacun son lieu : l'éternuement chez soi, la cachette chez l'autre", () => {
+  for (const k of ["eternue"]) assert.ok(FOLIES.chez[k] && !FOLIES.espion[k], k);
+  for (const k of ["cache"]) assert.ok(FOLIES.espion[k] && !FOLIES.chez[k], k);
   assert.ok(FOLIES.chez.vitre && FOLIES.espion.vitre);
 });
 
-test("mouvements réduits : seulement celui qui ne le déplace pas, même deux fois de suite", () => {
-  assert.equal(tireFolie({ ou: "chez", calm: true }), "coin");
-  assert.equal(tireFolie({ ou: "espion", calm: true, last: "coin" }), "coin");
+test("mouvements réduits : aucun, ils le déplacent tous", () => {
+  for (const ou of ["chez", "espion"]) assert.equal(tireFolie({ ou, calm: true }), null);
+});
+
+test("retirés à la demande de Glady (23/12/2026) : gravité, coin vide, drame, signal perdu, ascenseur", () => {
+  for (const k of ["gravite", "coin", "drame", "coupe", "ascenseur"]) assert.ok(!(k in FOLIES.chez) && !(k in FOLIES.espion) && !(k in DUREE), k);
 });
 
 test("un coup de folie impossible ici est écarté ; plus aucun : rien", () => {
@@ -58,17 +62,15 @@ test("la carotte ne traverse aucun meuble : la rangée la plus au fond qui est l
 });
 
 test("chaque coup de folie a sa durée, courte", () => {
-  for (const k of new Set([...Object.keys(FOLIES.chez), ...Object.keys(FOLIES.espion)])) assert.ok(DUREE[k] > 2 && DUREE[k] <= (k === "ovni" ? 19 : 14), k); // l'ovni : 5 s d'absence comprises
-  for (const s of ["sneeze", "stab", "static", "ufo", "ufo_beam", "claw", "claw_grab", "float", "crash", "ding", "elevator", "muzak", "ducks", "fake_quack", "disco", "scratch"]) assert.ok(SOUNDS[s], s);
+  for (const k of new Set([...Object.keys(FOLIES.chez), ...Object.keys(FOLIES.espion)])) assert.ok(DUREE[k] > 2 && DUREE[k] <= (["ovni", "vitre"].includes(k) ? 20 : 14), k); // l'ovni : 5 s d'absence ; la vitre : le temps d'écrire
+  for (const s of ["sneeze", "breath", "glass", "claw_shake", "ufo", "ufo_beam", "claw", "claw_grab", "ducks", "fake_quack", "disco", "scratch"]) assert.ok(SOUNDS[s], s);
 });
 
-test("les visiteurs : les six chez soi, plus souvent que les anciens ; trois dans Espionner", () => {
-  assert.deepEqual([...VISITEURS].sort(), ["ascenseur", "canards", "disco", "gravite", "ovni", "pince"]);
-  const l = tirages({ ou: "chez" }, 4000), n = l.filter(k => VISITEURS.includes(k)).length;
-  assert.ok(n > 2000, `${n} sur 4000`);
+test("les visiteurs : tous chez soi ; l'ovni et les canards aussi dans Espionner", () => {
+  assert.deepEqual([...VISITEURS].sort(), ["canards", "disco", "ovni", "pince"]);
   for (const k of VISITEURS) {
     assert.ok(FOLIES.chez[k], k);
-    assert.equal(Boolean(FOLIES.espion[k]), ["ovni", "ascenseur", "canards"].includes(k), k);
+    assert.equal(Boolean(FOLIES.espion[k]), ["ovni", "canards"].includes(k), k);
   }
 });
 
@@ -94,12 +96,12 @@ test("la famille de canards : en file, l'intrus (le dernier) s'arrête au milieu
   }
 });
 
-test("l'ascenseur ne sort jamais dans un meuble ; sans place, il ne vient pas", () => {
-  const pet = { x: 0, z: 0 }, vu = () => true;
-  const meubles = [{ x: 1.5, z: -2, hx: .6, hz: .6, rot: 0 }];
-  const p = placeAscenseur(pet, meubles, vu);
-  assert.ok(p && Math.hypot(p.x - 1.5, p.z + 2) > 1.4);
-  assert.ok(Math.abs(p.x) > .8, "pas caché derrière lui");
-  assert.equal(placeAscenseur(pet, [{ x: 0, z: -2.5, hx: 9, hz: 3, rot: 0 }], vu), null);
-  assert.equal(placeAscenseur(pet, [], () => false), null, "hors du cadre");
+test("son jeu : « hein ?! » le fige les yeux grands ouverts, le tournis se calme ; rien ne reste après", () => {
+  assert.equal(hein(0, 1).choc, 0);
+  assert.equal(hein(1.5, 1).choc, 1);
+  assert.ok(hein(1.15, 1).saut > .2 && hein(1.4, 1).saut < 1e-9);
+  assert.ok(hein(1 + 1.55, 1).cligne > .9, "il cligne pour être sûr");
+  assert.ok(tournis(2, 1).vacille > .9);
+  for (const j of [hein(9, 1), tournis(9, 1)]) for (const [k, x] of Object.entries(j)) assert.ok(Math.abs(x) < 1e-9, k);
+  assert.ok(temoin(2, 1, 3) === 1 && temoin(3, 1, 3) === 0);
 });
