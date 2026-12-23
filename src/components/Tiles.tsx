@@ -1,8 +1,8 @@
 // Étiquettes : toucher = placer, retoucher (dans la phrase) = retirer.
 // Partagé par le quiz et le duel. Le parent remonte le composant à chaque phrase (key).
 // La voix (quiz seulement) est jouée directement dans le geste : obligatoire sur iPhone.
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { motion, MotionConfig } from 'motion/react'
 import { isCorrectTiles } from '../../js/course.js'
 import { sayPhrase, sayWord, warm, wordUrls } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
@@ -22,13 +22,18 @@ interface Props {
   showSolution?: boolean // false quand l'écran affiche déjà la correction ailleurs
   tries?: number // essais avant la réponse définitive (quiz : 2 ; duel : 1). Raté avant : les mots restent, à corriger
   fill?: boolean // remplit l'écran : les mots au milieu, « Vérifier » en bas (leçon)
+  cadre?: (ligne: ReactNode) => ReactNode // la ligne d'écriture posée dans une carte (leçon : Carte.tsx)
 }
 
-export function Tiles({ item, words, locked, onAnswer, voice, showSolution = true, tries = 1, fill = false }: Props) {
+// Dans une leçon, la réserve arrive après la carte (variantes de Carte.tsx) ; ailleurs, sans effet
+const reserve = { entre: { opacity: 0, y: 18 }, la: { opacity: 1, y: 0, transition: { delay: .2 } }, sort: { opacity: 0, transition: { duration: .14 } } }
+
+export function Tiles({ item, words, locked, onAnswer, voice, showSolution = true, tries = 1, fill = false, cadre }: Props) {
   const { t } = useApp()
   const [placed, setPlaced] = useState<number[]>([]) // indices dans words, dans l'ordre de la phrase
   const [result, setResult] = useState<'good' | 'bad' | 'retry' | null>(null) // retry : raté, encore un essai
   const [attempt, setAttempt] = useState(0)
+  const id = useId() // une étiquette = un seul objet : elle vole de la réserve à la ligne, et retour
   const unlock = useRef<number | undefined>(undefined)
   useEffect(() => () => clearTimeout(unlock.current), [])
 
@@ -49,31 +54,34 @@ export function Tiles({ item, words, locked, onAnswer, voice, showSolution = tru
     onAnswer(ok, built, final)
   }
 
-  return (
-    <div className={cx(s.wrap, fill && s.fill)}>
-      <div className={cx(s.line, result && s[result])} aria-live="polite">
-        <AnimatePresence initial={false}>
-          {placed.map(i => (
-            <motion.button
-              layout key={i} className={cx(s.tile, s.placed)} onClick={() => remove(i)}
-              initial={{ scale: .6, opacity: 0, y: 30 }} animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: .6, opacity: 0, transition: { duration: .12 } }}
-              transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-            >
-              {words[i]}
-            </motion.button>
-          ))}
-        </AnimatePresence>
-      </div>
-      {result === 'bad' && showSolution && <p className={s.solution}>{item.t}</p>}
-      <div className={s.pool}>
-        {words.map((w, i) => (
-          <button key={i} className={cx(s.tile, placed.includes(i) && s.used)} onClick={() => place(i)} disabled={busy && !placed.includes(i)}>
-            {w}
-          </button>
-        ))}
-      </div>
-      <Button onClick={check} disabled={busy || placed.length === 0}>{t.check}</Button>
+  const tile = (i: number, onClick: () => void, extra?: string, rang = 0) => (
+    <motion.button
+      key={i} layoutId={`${id}${i}`} className={cx(s.tile, extra)} onClick={onClick} disabled={busy && !placed.includes(i)}
+      transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+    >
+      {/* L'effet (vague, tremblement) est dans un élément à part : le bouton, lui, est déjà déplacé par le vol */}
+      <span className={s.face} style={{ animationDelay: `${rang * 60}ms` }}>{words[i]}</span>
+    </motion.button>
+  )
+  const line = (
+    <div className={cx(s.line, cadre && s.cahier, result && s[result])} aria-live="polite">
+      {placed.map((i, rang) => tile(i, () => remove(i), s.placed, rang))}
     </div>
+  )
+  return (
+    <MotionConfig reducedMotion="user"><div className={cx(s.wrap, fill && s.fill)}>
+      {cadre ? cadre(line) : line}
+      {result === 'bad' && showSolution && <p className={s.solution}>{item.t}</p>}
+      <motion.div className={s.pool} variants={reserve}>
+        {words.map((w, i) => (
+          // La place d'une étiquette partie reste en pointillés (on voit d'où elle vient)
+          <span key={i} className={s.slot}>
+            <span className={s.trace} aria-hidden>{w}</span>
+            {!placed.includes(i) && tile(i, () => place(i))}
+          </span>
+        ))}
+      </motion.div>
+      <motion.div className={s.check} variants={reserve}><Button onClick={check} disabled={busy || placed.length === 0}>{t.check}</Button></motion.div>
+    </div></MotionConfig>
   )
 }

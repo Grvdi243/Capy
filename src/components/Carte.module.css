@@ -1,0 +1,96 @@
+/* La carte d'exercice (Carte.tsx) : onglet derrière, paquet dessous, recto de couleur, verso de papier */
+.carte { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; margin-top: 34px; }
+.pivot { position: relative; flex: 1; display: flex; min-height: 0; border-radius: var(--radius-l); }
+.face {
+  flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; /* pas d'overflow : les étiquettes volent jusqu'ici depuis l'extérieur */
+  border: var(--border); border-radius: var(--radius-l); background: var(--card);
+}
+.recto:first-child { border-radius: 22px 22px 0 0; }
+.verso:last-child { border-radius: 0 0 22px 22px; }
+.recto:only-child, .verso:only-child { border-radius: 22px; border-top: 0; }
+/* Le temps de se retourner seulement : ensuite plus de 3D, le texte reste net */
+.pivote { transform-style: preserve-3d; }
+.pivote .face, .dos { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.dos {
+  position: absolute; inset: 0; overflow: hidden; transform: rotateY(180deg);
+  border: var(--border); border-radius: var(--radius-l); background: var(--tomato-deep);
+}
+
+.dos svg { top: 50%; width: 122%; }
+
+/* Les cartes suivantes du paquet */
+.dessous { position: absolute; z-index: -1; inset: 14px 4px -5px; border: var(--border); border-radius: var(--radius-l); background: var(--paper-deep); }
+.fond { inset: 14px 7px -8px; background: var(--paper-rule); }
+
+/* Onglets : ils dépassent de derrière la carte */
+.onglets { position: absolute; z-index: -1; left: 18px; right: 18px; top: -33px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+.onglet, .coin {
+  display: inline-flex; align-items: center; gap: 7px; height: 48px; padding: 0 14px 14px;
+  border: var(--border); border-radius: 14px 14px 0 0; font-weight: 800; white-space: nowrap;
+}
+.onglet { background: var(--sun); color: var(--on-sun); font-size: 1rem; }
+.onglet svg { flex: none; }
+.coin { height: 43px; padding: 0 11px 13px; font-size: .88rem; transform-origin: 50% 100%; }
+.serie { background: var(--tomato-soft); color: var(--tomato-deep); }
+.encore { background: var(--card); color: var(--ink); }
+
+/* Recto : couleur = langue. Une couture claire court le long du bord. */
+.recto {
+  position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 26px 22px; color: var(--on-accent); text-align: center;
+}
+.recto::before { content: ''; position: absolute; inset: 8px; border: 2px dashed var(--voile-clair); border-radius: 16px; pointer-events: none; }
+.appris { background: var(--forest); }
+.connu { background: var(--contrast); }
+.phrase { font-family: var(--font-display); font-size: 2.3rem; line-height: 1.12; overflow-wrap: anywhere; text-wrap: balance; }
+.courte { font-size: 2.8rem; }
+.moyenne { font-size: 1.9rem; }
+.longue { font-size: 1.55rem; line-height: 1.2; }
+.verso { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 18px 18px; border-top: var(--border); background: var(--card); }
+
+/* « Encore un essai » : posé sur le bord, rien ne bouge autour */
+.note { position: absolute; z-index: 2; left: 0; right: 0; bottom: -17px; display: grid; justify-items: center; pointer-events: none; }
+/* Le tampon d'une bonne réponse */
+.tampon {
+  position: absolute; z-index: 3; right: 14px; bottom: -14px; display: inline-flex; align-items: center; gap: 7px; padding: 7px 15px;
+  border: 3px solid currentColor; border-radius: 12px; outline: 3px solid var(--card); background: var(--card); color: var(--forest);
+  font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15;
+}
+
+.ecouter { position: relative; display: grid; place-items: center; flex: none; }
+.ecouter button { width: 54px; height: 54px; background: var(--sun); color: var(--on-sun); }
+.ondes, .ondes i { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+.ondes i { border: 3px solid var(--sun); opacity: 0; animation: onde .9s var(--ease-out); }
+.ondes i + i { animation-delay: .18s; }
+@keyframes onde { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(2.1); } }
+
+.eclats { position: absolute; z-index: 4; left: 50%; top: 50%; pointer-events: none; }
+.eclats i { position: absolute; width: 11px; height: 11px; margin: -5px; opacity: 0; animation: eclat .75s cubic-bezier(.15, .75, .35, 1) both; }
+.eclat0 { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.eclat1 { border-radius: 100% 0; }
+.eclat2 { border-radius: 50%; scale: .75; }
+@keyframes eclat {
+  0% { opacity: 1; transform: translate(0, 0) scale(.3); }
+  65% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 26px)) rotate(var(--r)) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .eclats, .ondes { display: none; } }
+
+/* Écran bas (iPhone SE) : tout tient sans défiler */
+@media (max-height: 720px) {
+  .recto { padding: 18px 18px; gap: 10px; }
+  .phrase { font-size: 1.9rem; }
+  .courte { font-size: 2.2rem; }
+  .moyenne { font-size: 1.6rem; }
+  .longue { font-size: 1.35rem; }
+  .verso { padding: 12px 14px 14px; gap: 7px; }
+  .ecouter button { width: 48px; height: 48px; }
+}
+/* Téléphone couché : recto et verso côte à côte, et le paquet penche à peine (carte très large) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .dessous { transform: rotate(.35deg) !important; }
+  .fond { transform: rotate(-.35deg) !important; }
+  .face:has(> .recto + .verso) { flex-direction: row; }
+  .recto:has(+ .verso) { border-radius: 22px 0 0 22px; }
+  .recto + .verso { flex: 1; justify-content: center; border-top: 0; border-left: var(--border); border-radius: 0 22px 22px 0; }
+}

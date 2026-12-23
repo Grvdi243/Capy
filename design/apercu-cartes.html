@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Toutes les cartes d'une leçon (explication, exercices, correction, fin), sans compte, avec les vrais écrans de l'app.
+     Outil de dev : npm run dev → /Capy/design/apercu-cartes.html
+     ?carte=new|qcm|reverse|pairs|scene|say|native|drill|tiles|lesson|end   &langue=lingala   &long=1 (phrases les plus longues)
+     &theme=rose|argile   &nu=1 (sans le sélecteur)   &lecon=12 (avec carte=lesson) -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <base href="/Capy/" /> <!-- les chemins audio de l'app sont relatifs à /Capy/ -->
+  <title>Aperçu : les cartes d'une leçon</title>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="design/apercu-cartes.tsx"></script>
+</body>
+</html>

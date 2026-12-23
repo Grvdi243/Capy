@@ -1,11 +1,11 @@
 // Espionner : agir sur l'animal de l'autre.
-// Colonne de boutons à droite du cadre, comme le mode « s'occuper » :
+// Boutons en bas à droite du cadre, comme le mode « s'occuper » (Outils.tsx) :
 //  - Farces : choisir la farce selon l'animal visé, puis confirmer le prix même en cas de bouclier.
 //  - Offrir : 10 pièces → une portion de nourriture chez l'autre.
 //  - Lettre : un mot doux à traduire (WriteNoteSheet, src/components/Letters.tsx).
 // Après chaque action, l'autre est prévenu par le canal temps réel (son état se rafraîchit).
 import { useState } from 'react'
-import { FaceGrinning, Gift, Mail, Shield } from 'lucide-react'
+import { Shield } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api, GIFT_FOOD_COINS, MESS_COINS } from '../lib/supabase'
 import type { MessLevel } from '../lib/types'
@@ -13,6 +13,8 @@ import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, cx } from './ui'
 import { Sheet, sheetStyles as sh } from './Sheet'
 import { WriteNoteSheet } from './Letters'
+import { Cadeau, Deguisement, Lettre } from './Dessins'
+import { Outil, Outils } from './Outils'
 import s from './SpyActions.module.css'
 
 // sick : son animal est malade, pas de bazar (le serveur refuse aussi, sans prendre le jeton)
@@ -55,22 +57,11 @@ export function SpyActions({ sick, petName }: { sick: boolean; petName: string }
 
   return (
     <>
-      <div className={s.actions}>
-        <button className={cx(s.action, s.prank, (messy || sick) && s.done)} onClick={onPrank} disabled={busy} aria-disabled={sick || undefined}>
-          <span className={s.icon}><FaceGrinning size={24} strokeWidth={2.5} aria-hidden /></span>
-          <span className={s.label}>{t.prankMess}</span>
-        </button>
-        <button className={cx(s.action, s.gift)} onClick={onGift} disabled={busy}
-          aria-label={`${t.giftFood} : ${GIFT_FOOD_COINS} ${t.coins}`}>
-          <span className={s.icon}><Gift size={24} strokeWidth={2.5} aria-hidden /></span>
-          <span className={s.label}>{t.giftFood}</span>
-          <span className={s.badge} aria-hidden><CoinIcon size={11} />{GIFT_FOOD_COINS}</span>
-        </button>
-        <button className={cx(s.action, s.letter)} onClick={() => setWriting(true)}>
-          <span className={s.icon}><Mail size={24} strokeWidth={2.5} aria-hidden /></span>
-          <span className={s.label}>{t.letter}</span>
-        </button>
-      </div>
+      <Outils nombre={3}>
+        <Outil nom={t.prankMess} ton="rose" dessin={<Deguisement />} onClick={onPrank} disabled={busy} aria-disabled={messy || sick || undefined} />
+        <Outil rang={1} nom={t.giftFood} ton="soleil" dessin={<Cadeau />} badge={<><CoinIcon size={11} />{GIFT_FOOD_COINS}</>} onClick={onGift} disabled={busy} aria-label={`${t.giftFood} : ${GIFT_FOOD_COINS} ${t.coins}`} />
+        <Outil rang={2} nom={t.letter} ton="bleu" dessin={<Lettre />} onClick={() => setWriting(true)} />
+      </Outils>
 
       <WriteNoteSheet open={writing} onClose={() => setWriting(false)} />
       <Sheet open={confirm} onClose={() => setConfirm(false)} label={t.prankTitle(partner)}>

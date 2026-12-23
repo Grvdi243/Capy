@@ -1,0 +1,90 @@
+.layer { position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); z-index: 60; }
+.backdrop { position: absolute; inset: 0; background: #1c2a2273; }
+.drawer {
+  position: absolute; top: 0; bottom: 0; left: 0; width: min(86vw, 350px);
+  display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; /* fenêtre basse : le menu défile */
+  background: var(--paper); border-right: var(--border); border-radius: 0 28px 28px 0;
+}
+.drawer > * { flex-shrink: 0; }
+
+/* ---------- Qui on est : le recto de la carte, à la couleur du thème ---------- */
+.head {
+  display: grid; gap: 14px; padding: calc(env(safe-area-inset-top) + 14px) 18px 44px;
+  background: var(--forest); color: var(--on-accent); border-bottom: var(--border);
+}
+.headBar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.logo { height: 1.9rem; width: auto; }
+.headBar button { color: var(--ink); }
+.who { display: flex; align-items: center; gap: 14px; }
+.medal { position: relative; flex: none; width: 88px; height: 88px; border: var(--border); border-radius: 50%; overflow: hidden; }
+.medalPagne { top: 50%; width: 175%; }
+.medal img { position: absolute; left: 6%; top: 10%; width: 88%; }
+.whoText { min-width: 0; }
+.hello { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.1; overflow-wrap: anywhere; }
+.petName { margin-top: 4px; font-weight: 700; line-height: 1.3; }
+
+/* ---------- Les réglages : une seule feuille, posée à cheval sur le recto ---------- */
+.settings { position: relative; margin: -26px 14px 0; padding: 2px 16px; background: var(--card); border: var(--border); border-radius: var(--radius-l); }
+.settings [role='group'] { box-shadow: none; }
+.row { padding: 13px 0; }
+.row + .row { border-top: 2px dashed var(--paper-rule); }
+.rowHead { display: flex; align-items: center; gap: 11px; min-height: 40px; }
+.rowIcon { flex: none; color: var(--forest); }
+.rowLabel { flex: 1; font-weight: 800; font-size: 1.05rem; }
+.hint { font-weight: 600; font-size: .88rem; line-height: 1.4; color: var(--ink-soft); }
+
+.switch {
+  position: relative; flex: none; width: 62px; height: 36px; padding: 0; border: var(--border); border-radius: 99px;
+  background: var(--paper-deep); transition: background-color .22s;
+}
+.switch::after { content: ''; position: absolute; inset: -6px; } /* 48 px à toucher */
+.knob {
+  position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; display: grid; place-items: center;
+  border: var(--border); border-radius: 50%; background: var(--card); color: var(--on-sun);
+  transition: transform .28s var(--spring), background-color .2s;
+}
+.switchOn { background: var(--forest); }
+.switchOn .knob { transform: translateX(26px); background: var(--sun); }
+.switch:active .knob { scale: 1.12 .92; }
+.switch:disabled { opacity: .5; }
+
+.volume { overflow: hidden; }
+.slider {
+  appearance: none; -webkit-appearance: none; display: block; width: calc(100% - 4px); height: 12px; margin: 13px 2px 11px;
+  border: var(--border); border-radius: 999px; cursor: pointer; touch-action: pan-x;
+  background: linear-gradient(to right, var(--forest) var(--fill), var(--paper-deep) var(--fill));
+}
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; border: var(--border); background: var(--sun); }
+.slider::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: var(--border); background: var(--sun); }
+.slider:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+
+/* Thème : trois petites cartes aux couleurs du thème qu'elles représentent (variables via data-swatch) */
+.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+.theme { display: grid; gap: 5px; padding: 0; border: 0; background: none; font-weight: 700; font-size: .9rem; color: var(--ink-soft); }
+.themeCard {
+  position: relative; height: 46px; border: var(--border); border-radius: 11px;
+  background: linear-gradient(var(--forest) 0 54%, var(--paper) 54%);
+  transition: transform .25s var(--spring), box-shadow .2s;
+}
+.theme:active .themeCard { transform: scale(.95); }
+.theme[aria-pressed='true'] { color: var(--ink); font-weight: 800; }
+.theme[aria-pressed='true'] .themeCard { transform: translateY(-3px) rotate(-3deg); box-shadow: 0 0 0 3px var(--sun); }
+.themeCheck { position: absolute; right: -8px; top: -8px; width: 23px; height: 23px; display: grid; place-items: center; border: var(--border); border-radius: 50%; background: var(--sun); color: var(--on-sun); }
+
+/* ---------- Partir : discret, tout en bas ---------- */
+.leave { display: grid; margin-top: auto; padding: 14px 18px calc(env(safe-area-inset-bottom) + 14px); }
+.link { display: flex; align-items: center; gap: 11px; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-s); background: none; font-weight: 800; color: var(--ink); text-align: left; }
+.link:active { background: var(--paper-deep); }
+.linkDanger { color: var(--tomato-deep); }
+@media (hover: hover) and (pointer: fine) { .link:hover { background: var(--paper-deep); } }
+
+@media (max-height: 720px) {
+  .head { gap: 6px; padding-top: calc(env(safe-area-inset-top) + 10px); padding-bottom: 38px; }
+  .medal { width: 68px; height: 68px; }
+  .hello { font-size: 1.4rem; }
+  .row { padding: 7px 0; }
+  .slider { margin: 9px 2px 9px; }
+  .themeCard { height: 36px; }
+  .leave { padding-block: 6px calc(env(safe-area-inset-bottom) + 6px); }
+  .link { min-height: 44px; }
+}
