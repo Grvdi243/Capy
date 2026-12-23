@@ -33,7 +33,7 @@ Des moments « c'est quoi ça ?! ». Conception : `docs/superpowers/specs/2026-1
 - Plus tard peut-être : revanche en un clic, historique des duels.
 
 ## 💣 Duels : d'autres jeux (depuis le 23/12/2026)
-- **La Bombe** (idée de Glady) : construite et testée en local, **pas encore en ligne** (`038_bombe.sql` avant l'app). Conception : `docs/superpowers/specs/2026-12-23-la-bombe-design.md`.
+- ✅ **La Bombe** (idée de Glady) : **en ligne depuis le 23/12/2026** (`038_bombe.sql`). Reste : essai sur vos deux iPhones. Conception : `docs/superpowers/specs/2026-12-23-la-bombe-design.md`.
 - Règle pour tous les jeux (« stimulants ») : on agit sur l'autre, on prend des risques, ça monte, rien n'est joué d'avance. Pas un quiz avec une animation autour.
 - Idées suivantes : La Course (écouter un mot, toucher son sens), Pluie de mots, Les Paires.
 - **En différé** : jouer quand l'autre n'est pas là, il a 24 h pour battre le score (pas pour La Bombe, qui se joue chacun son tour).
