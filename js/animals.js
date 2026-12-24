@@ -393,6 +393,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     onCamera?.({ type: "prete" });
   }
 
+  const massifs = () => PREMIER_PLAN[shownSpecies] ?? []; // le lieu n'est pas encore choisi : rien
   // Distance au meuble (ou au palmier) le plus proche
   const gapAt = (x, z, except = null) => solids.reduce((low, s) => s.d && s.d === except ? low : Math.min(low, distanceTo(s, x, z)), 99);
   // Carte des endroits où passer (sa largeur) et, parmi eux, de ceux où s'arrêter (roomy : il peut s'y
@@ -402,7 +403,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     mapStale = 0;
     solids = decor.filter(d => d.use !== "floor").map(d => ({ ...d.solid, top: d.box.max.y, d }));
     if (shelter) solids.push({ x: shelter.x, z: shelter.z, hx: shelter.r * 0.8, hz: shelter.r * 0.8, rot: 0, top: 9 });
-    solids.push(...PREMIER_PLAN[shownSpecies].map(m => ({ ...m, top: floorY + m.top })));
+    solids.push(...massifs().map(m => ({ ...m, top: floorY + m.top })));
     const body = bodyAt(growth), half = Math.max(body.front, body.back), room = shownSpecies === "chat";
     const lying = toys.filter(o => !o.flying && !o.carried && held?.toy !== o).map(o => ({ x: o.obj.position.x, z: o.obj.position.z, r: o.r }));
     // Les trois sols de jeu sont plans. Éviter un lancer de rayon pour chaque case.
@@ -504,7 +505,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   const crossing = (a, b, slack) => overlap(a.low, b.low, slack) || Boolean(a.high && b.high && overlap(a.high, b.high, slack));
   const spotRect = (p, r) => ({ x: p.x, z: p.z, hx: r, hz: r, rot: 0 });
   // Ce qui est déjà là, dans le lieu : le palmier, les massifs du premier plan
-  const trunk = () => [...(shelter ? [spotRect(shelter, shelter.r * 0.8)] : []), ...PREMIER_PLAN[shownSpecies]].map(low => ({ low, high: null }));
+  const trunk = () => [...(shelter ? [spotRect(shelter, shelter.r * 0.8)] : []), ...massifs()].map(low => ({ low, high: null }));
   // Devant une maison : la place d'entrer
   const doorway = ({ low }) => {
     const k = low.hz + 1.3;
@@ -518,7 +519,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const chosen = ({ item }) => item.x != null;
     for (const { item, obj } of list) shapeOf(item.id, obj);
     // Posé dans un massif avant qu'il compte : il passera après les autres, pour ne pas prendre leur place
-    const aCote = ({ item, obj }) => PREMIER_PLAN[shownSpecies].some(m => overlap(rectsAt(item.id, obj, obj.position.x, obj.position.z).low, m, 0.1));
+    const aCote = ({ item, obj }) => massifs().some(m => overlap(rectsAt(item.id, obj, obj.position.x, obj.position.z).low, m, 0.1));
     const order = list.filter(({ item }) => CATALOG[item.id].use !== "floor")
       .sort((a, b) => chosen(b) - chosen(a) || aCote(a) - aCote(b) || bulk(b.item.id) - bulk(a.item.id) || a.item.id.localeCompare(b.item.id));
     for (const entry of order) {
