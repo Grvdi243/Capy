@@ -140,7 +140,8 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 - Point d'attention pour le couple : rester taquin, pas culpabilisant.
 
 ## 6. 🌱 Évolution de l'animal
-- L'animal grandit et évolue avec l'apprentissage, au-delà de la taille actuelle : nouvelles apparences, nouveaux niveaux.
+- **Prêt, pas encore en ligne (24/12/2026)** : bébé, petit, ado, adulte, sur les dix compagnons, avec une fête à chaque étape (spec `docs/superpowers/specs/2026-12-24-animaux-grandissent-design.md`).
+- Suite possible : prévenir l'autre quand l'animal change d'âge ; un vrai cygne adulte à long cou (nouveau modèle).
 
 ## 7. 🎮 Mini-jeux avec son animal
 - De temps en temps, à côté du quiz, pour l'affection.

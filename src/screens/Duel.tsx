@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Mail, Timer } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'
-import { animalOf, giftText, growthOf, myTenue, partnerTenue } from '../lib/game'
+import { ageOf, animalOf, giftText, myTenue, partnerTenue } from '../lib/game'
 import type { Duel, DuelGame, Pet } from '../lib/types'
 import { preloadBombSound } from '../../js/bombe-son.js'
 import { preloadRopeSound } from '../../js/corde-son.js'
@@ -148,7 +148,7 @@ export function DuelCards() {
 }
 
 /** Un joueur pour l'écran de jeu (les deux jeux). */
-const player = (name: string, p: Pet, tenue: string[]) => ({ name, species: p.species, look: p.look, animal: animalOf(p) as string, growth: growthOf(p.xp), tenue })
+const player = (name: string, p: Pet, tenue: string[]) => ({ name, species: p.species, look: p.look, animal: animalOf(p) as string, age: ageOf(p), tenue })
 
 /** Partie finie : on guette la revanche de l'autre (son message peut se perdre), et on va la lui accepter sur la page Duels. */
 function useRematch(duel: Duel, game: DuelGame) {

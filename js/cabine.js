@@ -1,6 +1,6 @@
 // ============================================================
 //  La cabine d'essayage de la boutique : son compagnon seul, en gros plan, qui essaie vêtements et bijoux.
-//  createCabine(container, look) → { porte(ids, slot), dispose }
+//  createCabine(container, look, âge) → { porte(ids, slot), dispose }
 //   - porte : la tenue à montrer ; slot : ce qu'on vient d'essayer, la vue s'en approche et il se tourne du bon côté ;
 //   - glisser : le faire tourner. Un seul contexte WebGL (l'accueil est démonté pendant la boutique).
 // ============================================================
@@ -17,7 +17,7 @@ const VUES = {
 };
 const approche = (a, b, k) => a + (b - a) * k;
 
-export function createCabine(container, look) {
+export function createCabine(container, look, age = 2 / 3) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // bloque ~1 s en ligne
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
@@ -36,6 +36,7 @@ export function createCabine(container, look) {
     if (fini) return;
     rig = rigAnimal(corps, species, look);
     armoire = penderie(corps, rig, look);
+    rig?.grandir(age);
     await armoire.porte(tenue).catch(() => {});
     if (!fini) pet.add(corps);
   });
@@ -61,7 +62,7 @@ export function createCabine(container, look) {
     content = Math.max(0, content - dt);
     pet.rotation.y = etat.cap + etat.main;
     // Le cadre est large : c'est la hauteur qui décide du recul
-    const d = etat.part * H / 2 / Math.tan(camera.fov * Math.PI / 360) * Math.max(1, 1.05 / camera.aspect);
+    const d = etat.part * (vue === VUES.tout ? 1 : Math.max(1, rig?.emprise.tete ?? 1)) * H / 2 / Math.tan(camera.fov * Math.PI / 360) * Math.max(1, 1.05 / camera.aspect);
     camera.position.set(0, etat.h * H + d * .12, d + .3 * H); camera.lookAt(0, etat.h * H, 0);
     rig?.pose({ breath: calme ? 0 : .012 * Math.sin(t * 2), headYaw: calme ? 0 : .12 * Math.sin(t * .7), tail: calme ? 0 : .4 * Math.sin(t * 2.2), joie: content > 0 && !calme ? .55 : 0, headPitch: 0 });
     renderer.render(scene, camera);

@@ -45,12 +45,12 @@ function fauxServeur() {
   return { duel: { ...lu(), received_at: Date.now() } as Duel, link, stop: () => clearInterval(timer), nargue: () => tell('taunt', { kind: 'spin' }) }
 }
 
-const joueur = (name: string, look: string, growth: number): BombPlayer => ({ name, look, species: COMPAGNONS[look].species, animal: COMPAGNONS[look].famille, growth, tenue: q.get('tenue')?.split(',') ?? [] })
+const joueur = (name: string, look: string, age: number): BombPlayer => ({ name, look, species: COMPAGNONS[look].species, animal: COMPAGNONS[look].famille, age, tenue: q.get('tenue')?.split(',') ?? [] })
 function Page() {
   const [game, setGame] = useState<ReturnType<typeof fauxServeur> | null>(null)
   const go = () => { game?.stop(); preloadRopeSound(); const g = fauxServeur(); Object.assign(window, { __faux: g }); setGame(g) }
   if (!game) return <Screen><Spacer /><h1 style={{ textAlign: 'center', color: 'var(--forest)' }}>Tir à la corde</h1><p style={{ textAlign: 'center' }}>Aperçu contre un adversaire simulé. Monte le son.</p><Button onClick={go}>Accepter le défi</Button><Spacer /></Screen>
-  return <RopeGame key={game.duel.created_at} duel={game.duel} link={game.link} me={joueur('Glady', q.get('moi') ?? 'renard-roux', num('taille', 1))} them={joueur('Christina', q.get('autre') ?? 'chat-blanc', 1.1)}
+  return <RopeGame key={game.duel.created_at} duel={game.duel} link={game.link} me={joueur('Glady', q.get('moi') ?? 'renard-roux', num('age', 2 / 3))} them={joueur('Christina', q.get('autre') ?? 'chat-blanc', num('ageautre', 2 / 3))}
     course={COURSES[langue]} passed={new Set<string>(visibleLessons(COURSES[langue]).map((l: { id: string }) => l.id))} onBack={() => { game.stop(); setGame(null) }} onQuit={() => { game.stop(); setGame(null) }} onRematch={go} />
 }
 createRoot(document.getElementById('root')!).render(<AppProvider><Page /></AppProvider>)
