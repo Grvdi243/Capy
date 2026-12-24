@@ -13,13 +13,41 @@ const melange = (liste, a) => {
 // Hauteur, en parts de sa hauteur de référence (tall) ; 1.25 : le plus grand aujourd'hui dans l'app
 export const tailleA = a => melange([.62, .82, 1.02, 1.25], a);
 
-// tronc : [largeur, hauteur, longueur] ; patte : [épaisseur, longueur] ; cou : la tête plus haut, plus en avant ; oreille : par rapport à la tête
+// tronc : [largeur, hauteur, longueur] ; patte : [épaisseur, longueur] ; cou : la tête plus haut, plus en avant ; oreille : par rapport à la tête.
+// assis, couAssis : le corps assis du chat et du lémur ; aile, pied : le canard.
+// Harmonie (demande de Glady) : l'adulte grandit de partout un peu. Pattes : 20 % de plus au maximum, à peine plus fines, sinon il a l'air monté sur des échasses.
 const FORMES = {
   renard: {
-    tete: [1.22, 1.1, 1, 1], oreille: [.76, .9, 1, 1.2], queue: [.6, .82, 1, 1.24],
-    tronc: [[.92, .82, .8], [.96, .92, .92], [1, 1, 1], [.92, .9, 1.06]],
-    patte: [[1.04, .86], [1, .93], [1, 1], [.84, 1.42]],
-    cou: [[.98, .9], [1, .96], [1, 1], [1.45, 1.1]],
+    tete: [1.22, 1.1, 1, .95], oreille: [.76, .9, 1, 1.14], queue: [.6, .82, 1, 1.16],
+    tronc: [[.92, .82, .8], [.96, .92, .92], [1, 1, 1], [.96, .98, 1.07]],
+    patte: [[1.04, .86], [1, .93], [1, 1], [.95, 1.18]],
+    cou: [[.98, .9], [1, .96], [1, 1], [1.2, 1.08]],
+  },
+  chat: {
+    tete: [1.14, 1.07, 1, .92], oreille: [.8, .91, 1, 1.08], queue: [.72, .87, 1, 1.12],
+    tronc: [[.92, .86, .8], [.96, .94, .9], [1, 1, 1], [.97, 1, 1.08]],
+    patte: [[1.04, .86], [1.02, .93], [1, 1], [.96, 1.16]],
+    cou: [[1, .92], [1, .96], [1, 1], [1.05, 1.05]],
+    assis: [[.98, .78, .96], [.99, .89, .98], [1, 1, 1], [.98, 1.14, 1.02]], couAssis: [[1, 1], [1, 1], [1, 1], [1, 1]],
+  },
+  lemur: {
+    tete: [1.14, 1.07, 1, .92], oreille: [.84, .93, 1, 1.05], queue: [.74, .88, 1, 1.12],
+    tronc: [[.92, .86, .82], [.96, .94, .91], [1, 1, 1], [.97, 1, 1.08]],
+    patte: [[1.04, .86], [1.02, .93], [1, 1], [.96, 1.16]],
+    cou: [[1, .92], [1, .96], [1, 1], [1.05, 1.05]],
+    assis: [[.98, .78, .96], [.99, .89, .98], [1, 1, 1], [.98, 1.14, 1.02]], couAssis: [[1, 1], [1, 1], [1, 1], [1, 1]],
+  },
+  alpaga: {
+    tete: [1.18, 1.09, 1, .92], oreille: [.78, .9, 1, 1.1], queue: [.8, .9, 1, 1.1],
+    tronc: [[.92, .84, .82], [.96, .93, .92], [1, 1, 1], [.97, 1, 1.05]],
+    patte: [[1.04, .84], [1.02, .92], [1, 1], [.96, 1.18]],
+    cou: [[.96, .92], [.98, .96], [1, 1], [1.3, 1.04]],
+  },
+  canard: {
+    tete: [1.13, 1.06, 1, .9], oreille: [1, 1, 1, 1], queue: [.7, .85, 1, 1.25],
+    tronc: [[.9, .78, .88], [.95, .9, .95], [1, 1, 1], [1.02, 1.1, 1.14]],
+    patte: [[1, 1], [1, 1], [1, 1], [1, 1]], aile: [.74, .88, 1, 1.14], pied: [.92, .96, 1, 1.02],
+    cou: [[1, 1], [1, 1], [1, 1], [1.12, 1.05]],
   },
 };
 /** La forme d'une famille à cet âge, ou null si elle n'est pas encore réglée. */
