@@ -4,7 +4,7 @@
 .confidentialite h2 { margin: 30px 0 8px; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; color: var(--forest); text-wrap: balance; }
 .confidentialite p { margin: 0 0 10px; }
 .confidentialite .chapo { margin-top: 10px; font-size: 1.12rem; font-weight: 600; }
-.confidentialite a { color: var(--forest); font-weight: 700; text-underline-offset: 3px; }
+.confidentialite a { color: var(--forest); font-weight: 700; text-decoration: none; }
 .confidentialite :is(ul, ol) { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 7px; }
 .confidentialite li::marker { color: var(--tomato); font-weight: 800; }
 .confidentialite dl { margin: 0; }

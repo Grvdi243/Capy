@@ -93,7 +93,7 @@
 .linkDanger { color: var(--tomato-deep); }
 /* Tout en bas, en petit : ce qu'on cherche une fois dans sa vie */
 .pied { display: flex; justify-content: space-between; gap: 10px; padding: 0 12px; white-space: nowrap; }
-.pied button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: min(.88rem, 3.65vw); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } /* 3.65vw : texte agrandi, les deux tiennent sur la ligne */
+.pied button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: min(.88rem, 3.65vw); font-weight: 600; } /* 3.65vw : texte agrandi, les deux tiennent sur la ligne */
 .pied button:active { color: var(--ink); }
 @media (hover: hover) and (pointer: fine) { .link:hover { background: var(--paper-deep); } }
 
