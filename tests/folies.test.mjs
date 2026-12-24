@@ -6,7 +6,7 @@ import { DUREE, FOLIES, allureRacine, couloir, prochaine, sortie, tireFolie } fr
 import { FAMILLE, visage } from "../js/invites.js";
 import { hein, temoin, tournis } from "../js/acteur.js";
 import { SOUNDS } from "../js/sfx.js";
-import { OVNI, VISITEURS, dureeFile, file } from "../js/visiteurs.js";
+import { OVNI, VISITEURS, dureeFile, file, rangee } from "../js/visiteurs.js";
 
 const tirages = (opts, n = 400) => { let last = null; return Array.from({ length: n }, () => (last = tireFolie({ ...opts, last }))); };
 
@@ -60,6 +60,16 @@ test("la carotte ne traverse aucun meuble : la rangée la plus au fond qui est l
   assert.ok(z >= -4.8 + .6 + .5 && z <= -1.5);
   assert.equal(couloir([meuble(0, -4.4), meuble(2, -3), meuble(-2, -1.8)], options), null);
   assert.ok(Math.abs(couloir([meuble(9, -5)], options) + 5) < 1e-9, "un meuble hors du passage ne gêne pas");
+});
+
+test("les canards : la rangée libre la plus près de nous, jamais dans un meuble ni sur l'animal", () => {
+  const meuble = (x, z) => ({ x, z, hx: .6, hz: .6, rot: 0 }), o = { ideal: 4.5, min: 2, demi: 3, r: .5 };
+  assert.equal(rangee([], o), 4.5);
+  assert.equal(rangee([meuble(0, 1)], o), 4.5);
+  const z = rangee([meuble(1, 4.4)], o);
+  assert.ok(z <= 4.4 - .6 - .5 + 1e-9 && z >= 3, `${z}`);
+  assert.equal(rangee([meuble(-2, 4.4), meuble(0, 3), meuble(2, 1.9)], o), null);
+  assert.equal(rangee([meuble(9, 4.4)], { ...o, x: 9 }), rangee([meuble(0, 4.4)], o), "autour de la vue, où qu'elle soit");
 });
 
 test("chaque coup de folie a sa durée, courte", () => {

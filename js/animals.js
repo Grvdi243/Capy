@@ -60,6 +60,7 @@ import { creerCameras, placeDe } from "./cameras.js";
 import { cadre, creerFinesse, finesseRetenue, retenirFinesse } from "./finesse.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, findRoute, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction, walkSpeed } from "./behavior.js";
 import { bodyCircles, bounceOff, distanceTo, freeSpot, overlap, pushBody, pushCircle } from "./collisions.js";
+import { PREMIER_PLAN, autour, coteDe } from "./objets.js";
 import { createFootprints } from "./empreintes.js";
 import { createBazar } from "./bazar.js";
 import { createEmotes } from "./emotes.js";
@@ -323,12 +324,13 @@ function construire(container, { marges = null, species = "capybara", look = nul
     inside = null;
     habitat = hab;
     shownSpecies = sp;
+    connus = decouverte = null; // une autre pièce : rien n'y est « nouveau »
     away = false;
     hungryOnReturn = false;
     world.add(habitat);
     lightRoom(nightAt());
     floorY = groundAt(habitat, 0, PET_Z);
-    prey = hab.userData.proie && !calm ? createPrey({ bounds: { minX: -3, maxX: 3, minZ: backLimit(sp) + 0.6, maxZ: 1 }, floor: floorY }) : null;
+    prey = hab.userData.proie && !calm ? createPrey({ bounds: { minX: -3, maxX: 3, minZ: backLimit(sp) + 0.6, maxZ: 1 }, floor: floorY, obstacles: () => solids }) : null;
     if (prey) hab.userData.proie.pilote = true;
     pet = new THREE.Group();
     pet.add(animal);
@@ -391,6 +393,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     onCamera?.({ type: "prete" });
   }
 
+  const massifs = () => PREMIER_PLAN[shownSpecies] ?? []; // le lieu n'est pas encore choisi : rien
   // Distance au meuble (ou au palmier) le plus proche
   const gapAt = (x, z, except = null) => solids.reduce((low, s) => s.d && s.d === except ? low : Math.min(low, distanceTo(s, x, z)), 99);
   // Carte des endroits où passer (sa largeur) et, parmi eux, de ceux où s'arrêter (roomy : il peut s'y
@@ -400,6 +403,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     mapStale = 0;
     solids = decor.filter(d => d.use !== "floor").map(d => ({ ...d.solid, top: d.box.max.y, d }));
     if (shelter) solids.push({ x: shelter.x, z: shelter.z, hx: shelter.r * 0.8, hz: shelter.r * 0.8, rot: 0, top: 9 });
+    solids.push(...massifs().map(m => ({ ...m, top: floorY + m.top })));
     const body = bodyAt(growth), half = Math.max(body.front, body.back), room = shownSpecies === "chat";
     const lying = toys.filter(o => !o.flying && !o.carried && held?.toy !== o).map(o => ({ x: o.obj.position.x, z: o.obj.position.z, r: o.r }));
     // Les trois sols de jeu sont plans. Éviter un lancer de rayon pour chaque case.
@@ -500,7 +504,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
   };
   const crossing = (a, b, slack) => overlap(a.low, b.low, slack) || Boolean(a.high && b.high && overlap(a.high, b.high, slack));
   const spotRect = (p, r) => ({ x: p.x, z: p.z, hx: r, hz: r, rot: 0 });
-  const trunk = () => shelter ? [{ low: spotRect(shelter, shelter.r * 0.8), high: null }] : [];
+  // Ce qui est déjà là, dans le lieu : le palmier, les massifs du premier plan
+  const trunk = () => [...(shelter ? [spotRect(shelter, shelter.r * 0.8)] : []), ...massifs()].map(low => ({ low, high: null }));
   // Devant une maison : la place d'entrer
   const doorway = ({ low }) => {
     const k = low.hz + 1.3;
@@ -513,8 +518,10 @@ function construire(container, { marges = null, species = "capybara", look = nul
     if (perch) quiet.push(spotRect(perch.spot, 0.6), spotRect(perch.cushion, 0.5));
     const chosen = ({ item }) => item.x != null;
     for (const { item, obj } of list) shapeOf(item.id, obj);
+    // Posé dans un massif avant qu'il compte : il passera après les autres, pour ne pas prendre leur place
+    const aCote = ({ item, obj }) => massifs().some(m => overlap(rectsAt(item.id, obj, obj.position.x, obj.position.z).low, m, 0.1));
     const order = list.filter(({ item }) => CATALOG[item.id].use !== "floor")
-      .sort((a, b) => chosen(b) - chosen(a) || bulk(b.item.id) - bulk(a.item.id) || a.item.id.localeCompare(b.item.id));
+      .sort((a, b) => chosen(b) - chosen(a) || aCote(a) - aCote(b) || bulk(b.item.id) - bulk(a.item.id) || a.item.id.localeCompare(b.item.id));
     for (const entry of order) {
       const { obj, item } = entry, house = CATALOG[item.id].use === "house", mine = chosen(entry);
       const free = p => {
@@ -576,8 +583,11 @@ function construire(container, { marges = null, species = "capybara", look = nul
       return d;
     });
     inside = decor.find(d => d.id === lair) ?? null;
+    if (connus) decouverte = decor.findLast(d => !connus.has(d.id))?.id ?? decouverte; // un nouvel objet : il ira le voir
+    connus = new Set(decor.map(d => d.id));
     applyMess();
     buildMap();
+    if (pile?.bowl) pile.bowl = decor.find(d => d.id === pile.bowl.id) ?? null; // la même gamelle, reposée
     if (act.bed || act.bowl || (act.kind === "walk" && !act.trip)) act = { kind: "idle", until: clock.getElapsedTime() + 1 };
   }
   // Le serveur désigne l'objet inutilisable. Les autres dégâts sont visuels.
@@ -720,6 +730,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
     d.top = { key, spot };
     return spot;
   }
+  // Combien de temps il y reste : une sieste, ou un repos les yeux ouverts
+  const auLit = ({ sleep }) => sleep === false ? 18 + Math.random() * 18 : durationOf("nap");
   // Où il se couche dans son couchage : au milieu du panier, au fond de la maison, sur le plateau
   function restSpot(d) {
     if (isTree(d)) return treeTop(d);
@@ -730,11 +742,14 @@ function construire(container, { marges = null, species = "capybara", look = nul
   const leap = (t, to, then) => ({ kind: "leap", start: t, until: t + 30, from: { x: pet.position.x, y: pet.position.y, z: pet.position.z }, to, then });
 
   // Où il va dormir : son panier, son coussin, sa maison ou son arbre (au hasard s'il en a plusieurs)
-  function sleepPlace() {
-    const all = sleepSpots();
-    const d = all[Math.floor(Math.random() * all.length)];
-    const exit = d && (isHouse(d) ? doorOf(d) : frontOf(d));
-    return exit ? { bed: d, exit } : null;
+  // (celui-là est inaccessible : le suivant)
+  function sleepPlace(all = sleepSpots()) {
+    const first = Math.floor(Math.random() * all.length);
+    for (let i = 0; i < all.length; i++) {
+      const d = all[(first + i) % all.length], exit = isHouse(d) ? doorOf(d) : frontOf(d);
+      if (exit) return { bed: d, exit };
+    }
+    return null;
   }
 
   // Sortir de son couchage : à pied par la porte d'une maison, sinon d'un bond ; then : la suite
@@ -761,16 +776,82 @@ function construire(container, { marges = null, species = "capybara", look = nul
     playSfx(fruit ? "eat_fruit" : "eat_kibble", { delay: delay + 0.6 });
   }
   function removePile() { if (pile) { disposeFood(pile.obj); pile = null; } }
+
+  // ---------- La gamelle (use "bowl") : il y mange ; il y boit si elle a de l'eau (eau, js/objets.js) ----------
+  // Où se placer pour avoir le museau au-dessus de ce point : derrière elle si possible, on voit sa tête
+  function devantBol(d, face) {
+    if (!walkMap) return null;
+    const reach = bodyAt(growth).front + 0.08;
+    const { eau } = CATALOG[d.id], haute = d.box.max.y - d.box.min.y > 0.45 * tall * growth && !eau;
+    for (const a of autour(Math.atan2(camera.position.x - face.x, camera.position.z - face.z), haute)) {
+      let k = 0;
+      while (distanceTo(d.solid, face.x + Math.sin(a) * k, face.z + Math.cos(a) * k) < reach) k += 0.05;
+      const p = { x: face.x + Math.sin(a) * k, z: face.z + Math.cos(a) * k };
+      if (k < reach + (eau ? 0.7 : 1.3) && reachable(p)) return p; // plus loin : l'autre bol serait entre lui et celui-là
+    }
+    return null;
+  }
+  /** Aller à une gamelle, pour "manger" ou "boire" (renversée ou inaccessible : la suivante ; aucune : null). */
+  function versBol(pour, bols = decor) {
+    for (const d of bols) {
+      if (d.use !== "bowl" || d.tipped) continue;
+      let face = coteDe(CATALOG[d.id], d.solid, pour);
+      const to = face && devantBol(d, face);
+      if (to && !CATALOG[d.id].eau) { // une mangeoire : juste de son côté, pas au milieu
+        const dx = face.x - to.x, dz = face.z - to.z, l = Math.hypot(dx, dz);
+        let k = 0;
+        while (k < l && distanceTo(d.solid, to.x + dx / l * k, to.z + dz / l * k) > 0) k += 0.05;
+        k = Math.min(l, k + 0.4);
+        face = { x: to.x + dx / l * k, z: to.z + dz / l * k };
+      }
+      if (to) return { kind: "walk", to, then: null, bowl: d, face, drink: pour === "boire", hurry: pour === "manger" };
+    }
+    return null;
+  }
+  // La hauteur de ce qu'il y a dans la gamelle, à cet endroit
+  function fondDe(d, p) {
+    downRay.set(new THREE.Vector3(p.x, d.box.max.y + 1, p.z), new THREE.Vector3(0, -1, 0));
+    return downRay.intersectObject(d.obj, true)[0]?.point.y ?? d.box.max.y;
+  }
+  // Dérangé en plein repas, il y retourne (plus moyen d'aller à sa gamelle : le plat est posé devant lui)
+  function reprendsRepas(t) {
+    const o = pile.obj.position;
+    pile.essais = (pile.essais ?? 0) + 1;
+    if (pile.bowl && pile.essais < 3) {
+      const y = versBol("manger", [pile.bowl]);
+      if (y) return { ...y, emoted: true };
+    }
+    if (pile.bowl || (pile.essais < 3 && Math.hypot(o.x - pet.position.x, o.z - pet.position.z) > 2)) { // devant lui, par terre
+      const k = 1.05 * shownGrowth + 0.25;
+      Object.assign(pile, { bowl: null, scale: 1, t0: t, y0: floorY + 0.8, sol: floorY });
+      o.x = pet.position.x + Math.sin(heading) * k; o.z = pet.position.z + Math.cos(heading) * k;
+    }
+    if (pile.essais > 6) { removePile(); return null; }
+    return { kind: "eat", face: { x: o.x, z: o.z }, pile: true, start: t + 0.4, until: t + 3.4, emoted: true };
+  }
+
   // À la gamelle s'il en a une ; sinon la portion tombe par terre juste devant lui
-  // Un plat choisi (js/plats.js) est toujours posé devant lui, même s'il a une gamelle
   function serveMeal(t) {
     const plat = served; served = null;
     if (!stranger) pepUntil = t + PEP_SECONDS; // nourri : il a de l'entrain
     if (inside) { act = getOut(t, { kind: "idle", until: t, serve: true }); if (inside) return; }
-    const bowl = decor.find(d => d.use === "bowl" && !d.tipped); // renversée : par terre
-    const to = !plat && bowl && frontOf(bowl);
-    if (to) { act = { kind: "walk", to, then: null, bowl, hurry: true }; emotes.show("bang", 1, t); return; }
     removePile();
+    const repas = !calm && versBol("manger"); // aucune, renversée, inaccessible : par terre
+    if (repas) {
+      const { bowl, face } = repas;
+      if (plat) { // le plat tombe dans la gamelle, à la taille du bol
+        const { size, eau } = CATALOG[bowl.id], obj = accorde(plat, shownSpecies), fond = fondDe(bowl, face);
+        const scale = Math.min(1, (eau ? size.width * 0.4 : bowl.solid.hz * 1.7) / (obj.userData.box.max.x * 2));
+        obj.scale.setScalar(scale);
+        obj.rotation.y = Math.atan2(camera.position.x - face.x, camera.position.z - face.z);
+        obj.position.set(face.x, fond + 1.2, face.z);
+        world.add(casts(obj));
+        pile = { obj, scale, t0: t, y0: fond + 1.2, sol: fond, bowl };
+      }
+      act = repas;
+      emotes.show("bang", 1, t);
+      return;
+    }
     const dx = camera.position.x - pet.position.x, dz = camera.position.z - pet.position.z;
     const d = Math.hypot(dx, dz) || 1, reach = 1.05 * shownGrowth + (plat ? 0.25 : 0);
     // Vers nous, ou un peu de côté si un meuble est là
@@ -785,7 +866,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     if (plat) obj.rotation.y = Math.atan2(dx, dz); // sa face vers nous
     obj.position.set(p.x, floorY + 1.4, p.z);
     world.add(casts(obj));
-    pile = { obj, scale, t0: t, y0: floorY + 1.4 };
+    pile = { obj, scale, t0: t, y0: floorY + 1.4, sol: floorY };
     act = { kind: "eat", face: p, pile: true, start: t + 0.7, until: t + 4.5, emoted: true };
     mealSound(0.25);
     emotes.show("bang", 0.8, t);
@@ -870,7 +951,9 @@ function construire(container, { marges = null, species = "capybara", look = nul
   const clock = new THREE.Clock();
   let moodEmoteAt = 4;    // prochaine bulle d'humeur (faim, tristesse, joie)
   let heartAt = 0;        // prochain cœur pendant une caresse
-  let pile = null;        // portion posée par terre : { obj, t0, y0 }
+  let pile = null;        // portion posée par terre ou dans sa gamelle : { obj, scale, t0, y0, sol, bowl? }
+  let soif = false;       // il vient de manger : il ira boire
+  let connus = null, decouverte = null; // ses objets, et le nouveau (ou déplacé) qu'il n'a pas encore vu
   let away = false;       // en promenade, même si on le voit encore
   let reported = { away: false, canCall: false };
   let served = null;          // le plat choisi, chargé, prêt à être posé
@@ -914,7 +997,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   }
   // Ce qu'il peut faire pendant une urgence sans y être ramené : revenir, manger, se faire caresser
   // (rien de tout ça tant qu'il est accroché au rideau)
-  const urgentOk = a => a.urgent || (!pinned() && (a.trip === "back" || a.bowl || a.kind === "eat" || a.kind === "attention"));
+  const urgentOk = a => a.urgent || (!pinned() && (a.trip === "back" || (a.bowl && !a.drink) || a.kind === "eat" || a.kind === "attention"));
   // Toucher le palmier : il court s'abriter (sur place si les mouvements sont réduits)
   function goShelter(t) {
     if (!shelter || saved) return;
@@ -1235,13 +1318,23 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const from = { x: pet.position.x, z: pet.position.z };
     const night = nightAt();
     // Malade au fond du décor (arrêté sur le chemin du retour, ou tombé malade là-bas) : il revient près de nous
-    if (sick() && walkMap && !calm && pet.position.z < SICK_FAR) {
+    if (sick() && !inside && walkMap && !calm && pet.position.z < SICK_FAR) {
       const path = planExcursion(walkMap, from, shownSpecies, { returning: true });
       if (path.at(-1)?.z > SICK_FAR) return { ...stroll(path), trip: "back" }; // sinon (bloqué par un meuble) : il reste là
     }
-    const kind = walkMap ? chooseAction({ ...mood, sick: sick() }, { hasToys: toys.length > 0, calm, canRoam: roam, energy, night,
+    if (pile) { const repas = reprendsRepas(t); if (repas) return repas; }
+    if (soif) { soif = false; const boire = !calm && versBol("boire"); if (boire) return boire; }
+    if (decouverte && !sick() && !editing) {
+      const d = decor.find(o => o.id === decouverte && !o.tipped);
+      decouverte = null;
+      const essai = d && !calm && walkMap && essaie(d);
+      if (essai) return essai;
+    }
+    const eau = walkMap && versBol("boire");
+    const kind = walkMap ? chooseAction({ ...mood, sick: sick() }, { water: Boolean(eau), hasToys: toys.length > 0, calm, canRoam: roam, energy, night,
       envies: enviesOk(), prey: Boolean(prey && habitat.userData.proie.la), mine: roam === true && !stranger && Boolean(onStroke),
       fetchToy: toys.some(o => o.fetch && !o.flying && !o.carried), pep: t < pepUntil }) : "idle";
+    if (kind === "drink") return eau;
     if (kind === "roam") return excursion() ?? { kind: "idle", until: t + 2 };
     if (ENVIES.includes(kind)) { // une envie à lui ; pas possible ici (lieu encombré, proie partie) : il se balade
       const envie = startEnvie(kind, t);
@@ -1265,12 +1358,31 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const still = ["lie", "sit", "sniff", "look"].includes(kind) ? kind : "idle";
     // Couché, il s'endort souvent s'il va bien (presque toujours s'il est fatigué ou la nuit)
     const sleep = still === "lie" && Math.random() < sleepChance(mood, energy, night);
-    // Pour dormir, il va souvent dans son panier (ou son coussin, son hamac…)
-    const place = sleep && Math.random() < 0.8 && sleepPlace();
-    if (place) return { kind: "walk", to: place.exit, then: null, bed: place.bed, exit: place.exit };
+    // Pour se coucher, endormi ou non, il va dans son panier (son coussin, sa maison…) : par terre seulement s'il n'en a pas
+    const dedans = inside && sleepSpots().includes(inside) && (isHouse(inside) || Math.hypot(restSpot(inside).x - from.x, restSpot(inside).z - from.z) < 0.6);
+    if (dedans && (still === "lie" || sick())) return { kind: "lie", sleep, bed: inside, exit: (isHouse(inside) ? doorOf(inside, true) : frontOf(inside)) ?? from, until: t + auLit({ sleep }), start: t }; // il y est déjà
+    const place = still === "lie" && !calm && sleepPlace();
+    if (place) return { kind: "walk", to: place.exit, then: null, bed: place.bed, exit: place.exit, sleep };
     // Sur place, il regarde autour de lui ; de temps en temps seulement, il nous jette un coup d'œil
     if (still === "idle") return { kind: "idle", until: t + durationOf("idle"), start: t, glance: Math.random() < 0.25 };
     return { kind: still, until: t + durationOf(sleep ? "nap" : still), from: heading, start: t, sleep };
+  }
+
+  // Un objet qu'on vient de poser : il s'en sert tout de suite ; sans usage pour lui, il va le renifler
+  function essaie(d) {
+    emotes.show("bang", 1.3, clock.getElapsedTime());
+    if (sleepSpots().includes(d)) {
+      const place = sleepPlace([d]);
+      if (place) return { kind: "walk", to: place.exit, then: null, bed: d, exit: place.exit, sleep: false, hurry: true, emoted: true };
+    }
+    const boire = versBol("boire", [d]);
+    if (boire) return { ...boire, hurry: true, emoted: true };
+    if (d.use === "floor") { // un tapis : il s'assoit dessus
+      const c = { x: d.obj.position.x, z: d.obj.position.z };
+      return reachable(c) ? { kind: "walk", to: c, then: null, hurry: true, emoted: true, next: { kind: "sit", duree: 6 } } : null;
+    }
+    const to = frontOf(d);
+    return to && { kind: "walk", to, then: null, hurry: true, emoted: true, next: { kind: "sniff", duree: 3 } };
   }
 
   // Balade : l'étape suivante de son itinéraire
@@ -1363,6 +1475,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       playSfx("huff");
       return { kind: "snub", stranger: true, start: t, until: t + 3, emoted: true };
     }
+    if (act.kind === "lie" && act.bed && !healDue && (sick() || Math.random() < (mood.hunger < 35 || mood.love < 35 ? 0.65 : 0.15))) return { ...act, until: t + 20 }; // malade, il garde le lit jusqu'au soin ; triste, il y reste souvent
     if (act.kind === "lie" && act.bed) { // réveillé dans son couchage : il en sort, puis regarde autour
       inside = act.bed;
       return getOut(t, { kind: "look", until: t + 3.8, from: heading, start: t + 0.8 });
@@ -1586,7 +1699,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni repas, ni geste de notre part. Son humeur ne compte pas :
   // affamé ou triste, les invités viennent quand même ; endormi, il est réveillé pour l'occasion (reveille)
   const tranquille = t => montree && ready && Boolean(rig) && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !pile &&
-    !act.trip && !act.stranger && !act.then && !act.bowl && !act.zoom && !act.greet &&
+    !act.trip && !act.stranger && !act.then && !act.bowl && !act.zoom && !act.greet && !(act.kind === "walk" && (act.bed || act.next)) &&
     t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && enVue() &&
     !toys.some(o => o.flying || o.carried);
   const libreDeRire = t => tranquille(t) && !inside && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) && groundY < floorY + .3; // en route vers son couchage aussi : il n'y entre pas pour en ressortir
@@ -1801,6 +1914,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     settle(d);
     sel.start = { x: d.obj.position.x, z: d.obj.position.z, rot: d.obj.rotation.y };
     buildMap();
+    decouverte = d.id;
     editCb?.onMove?.(d.id, d.obj.position.x, d.obj.position.z, d.obj.rotation.y);
   }
   function dropDecor() {
@@ -2079,11 +2193,14 @@ function construire(container, { marges = null, species = "capybara", look = nul
       if ((act.kind === "away" || act.trip === "out") && !pinned()) comeBack(t, true);
       else { act = urgentAct(t); stroking = false; }
     }
+    // Un nouvel objet dans sa pièce : dès qu'il ne fait rien d'important, il va le voir
+    if (decouverte && pet && ready && !pending && !greeting && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !inside && !pile &&
+        (["idle", "look", "sit", "sniff", "explore"].includes(act.kind) || (act.kind === "walk" && act.route !== undefined && !act.trip && !act.zoom))) act = nextAction(t);
     // Un Bazar interrompt les activités spontanées, jamais les soins ou les jeux.
     if ((mess || ending) && ready && !urgency && !editing && !held && !stroking) {
       if (away || act.trip === "out") comeBack(t, true);
-      else if (["lie", "look", "sniff", "sit", "hunt", "explore", "offer"].includes(act.kind) ||
-          (act.kind === "walk" && !act.then && !act.bowl && !act.trip && !act.stranger && !act.flee)) {
+      else if (["lie", "look", "sniff", "sit", "hunt", "explore", "offer", "drink"].includes(act.kind) ||
+          (act.kind === "walk" && !act.then && (!act.bowl || act.drink) && !act.trip && !act.stranger && !act.flee)) {
         if (act.kind === "lie" && act.exit) leaveBed(act.exit);
         act = { kind: "idle", until: t + 2 };
       }
@@ -2124,7 +2241,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       }
     }
     if (greeting && montree) {
-      if (enviesOk() || (greeting === "walk" && !urgency && !mess && !ending && !sick() && !stroking && !held && !inside && !away && !pile)) act = greet(greeting, t);
+      if (!hungryOnReturn && (enviesOk() || (greeting === "walk" && !urgency && !mess && !ending && !sick() && !stroking && !held && !inside && !away && !pile))) act = greet(greeting, t);
       greeting = null;
     }
     if (folies && montree && !aVenir && t > prevoirA && dansCombien(folies) < 25) { if (prevoirA) prevois(t); else prevoirA = t + 2.5; } // la pièce d'abord
@@ -2174,6 +2291,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
           playSfx(`hello_${voix()}`);
           bounceStart = t;
           moodEmoteAt = t + 6;
+          soif = Math.random() < 0.7;
           act = { kind: "idle", until: t + 1.5 };
         } else {
           if (act.kind === "playdead") { bounceStart = t; emotes.show("bang", 0.9, t); }
@@ -2220,7 +2338,9 @@ function construire(container, { marges = null, species = "capybara", look = nul
       // Caressé longtemps : il se couche, tout content, la tête vers nous
       const cuddled = petting && stroking && t - strokeStart > 0.9;
       if (act.kind === "walk") {
-        const via = inside ? act.to : headFor(act.to, t); // de sa maison : tout droit par la porte
+        const detour = headFor(act.to, t);
+        if (inside && stuck(t)) inside = null; // sa porte est bouchée par un meuble : il en est écarté en douceur
+        const via = inside ? act.to : detour; // de sa maison : tout droit par la porte
         const dx = via.x - pet.position.x, dz = via.z - pet.position.z;
         const leg = Math.hypot(dx, dz);
         let dist = Math.hypot(act.to.x - pet.position.x, act.to.z - pet.position.z);
@@ -2241,7 +2361,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
           else act = { kind: "idle", until: t + 1, start: t };
         }
         if (act.kind !== "walk") { /* il a renoncé */ }
-        else if (dist < 0.04 && act.next) act = { ...act.next, ...(act.next.kind === "look" && { from: heading, start: t }), ...(act.next.greet && { until: t + 2.5 }) };
+        else if (dist < 0.04 && act.next) act = { ...act.next, ...(act.next.kind === "look" && { from: heading, start: t }), ...(act.next.greet && { until: t + 2.5 }), ...(act.next.duree && { start: t, until: t + act.next.duree }) };
         else if (dist < 0.04 && act.trip && act.route.length) {
           act = { ...stroll(act.route), trip: act.trip, hurry: act.hurry };
         } else if (dist < 0.04 && act.trip === "out") {
@@ -2252,20 +2372,20 @@ function construire(container, { marges = null, species = "capybara", look = nul
           arriveBack(t);
         } else if (dist < 0.04 && act.bed && isTree(act.bed)) { // au pied de son arbre : il saute sur le plateau
           const top = treeTop(act.bed);
-          const nap = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + 0.9 + durationOf("nap"), start: t + 0.9 };
+          const nap = { kind: "lie", sleep: act.sleep !== false, bed: act.bed, exit: act.exit, until: t + 0.9 + auLit(act), start: t + 0.9 };
           act = top && !calm ? leap(t, top, nap) : nap;
           playSfx("boing", { volume: 0.5 });
         } else if (dist < 0.04 && act.bed) {     // devant son panier : il s'y installe pour dormir
-          const nap = { kind: "lie", sleep: true, bed: act.bed, exit: act.exit, until: t + 0.9 + durationOf("nap"), start: t };
+          const nap = { kind: "lie", sleep: act.sleep !== false, bed: act.bed, exit: act.exit, until: t + 0.9 + auLit(act), start: t };
           if (isHouse(act.bed) || calm) act = nap;
           else { // il saute par-dessus le bord
             const c = restSpot(act.bed);
             act = leap(t, { x: c.x, y: bedTop(act.bed), z: c.z }, nap);
           }
-        } else if (dist < 0.04 && act.bowl) {    // devant sa gamelle : il mange
-          const c = act.bowl.box.getCenter(new THREE.Vector3());
-          act = { kind: "eat", face: c, bowl: act.bowl, start: t + 0.3, until: t + 4, emoted: true };
-          mealSound(0);
+        } else if (dist < 0.04 && act.bowl) {    // devant sa gamelle : il mange, ou il boit
+          const { bowl, face, drink } = act;
+          act = { kind: drink ? "drink" : "eat", face, bowl, drink, pile: !drink && Boolean(pile), start: t + 0.3, until: t + (drink ? 3.5 + Math.random() * 2 : 4.3), emoted: true };
+          if (!drink) mealSound(0);
         } else if (dist < 0.04) {
           const { then, route, bouts, zoom: zooming } = act;
           if (then) { // au jouet : une partie de 2 à 4 manches (une seule s'il est venu parce qu'on l'a touché)
@@ -2451,12 +2571,15 @@ function construire(container, { marges = null, species = "capybara", look = nul
       } else if (act.kind === "look") {
         yaw = Math.sin((t - act.start) * 1.4) * 0.6;
         want = act.from + Math.sin((t - act.start) * 1.4) * 0.3;
-      } else if (act.kind === "eat") {   // tête dans la gamelle (ou au sol), il mâche
+      } else if (act.kind === "eat" || act.kind === "drink") {   // tête dans la gamelle (ou au sol), il mâche, ou lape à petits coups
         want = headingTo(pet.position.x, pet.position.z, act.face.x, act.face.z);
-        pitch = t > act.start ? 0.6 + Math.sin(t * 12) * 0.09 : 0.25;
+        const bord = act.bowl ? (act.bowl.box.max.y - act.bowl.box.min.y) / (tall * shownGrowth) : 0.35; // sa gamelle lui arrive à quelle hauteur ?
+        const baisse = clamp(1.05 - 1.15 * bord, 0.08, 0.75);
+        pitch = t > act.start ? baisse + (act.drink ? Math.sin(t * 17) * 0.04 : Math.sin(t * 12) * 0.09) : 0.25;
+        if (act.bowl && bord < 0.4) lieTarget = 0.4; // gamelle basse : il se tasse
         if (act.bowl && !calm) { // le museau au-dessus de la gamelle
-          const { solid, box } = act.bowl, tall = box.max.y - box.min.y > 0.7; // haute : au bord seulement
-          const rest = distanceTo(solid, pet.position.x, pet.position.z) - bodyAt(shownGrowth).front + (tall ? 0.1 : 0.35);
+          const { solid } = act.bowl;
+          const rest = distanceTo(solid, pet.position.x, pet.position.z) - bodyAt(shownGrowth).front + (bord > 0.5 ? 0.18 : bord < 0.3 ? 0.5 : 0.38); // haute : au bord seulement
           if (rest > 0) {
             const dx = act.face.x - pet.position.x, dz = act.face.z - pet.position.z, d = Math.hypot(dx, dz) || 1;
             pet.position.x += dx / d * rest * Math.min(1, dt * 4);
@@ -2465,7 +2588,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
         }
         if (pile && act.pile) {
           const k = Math.min(1, Math.max(0, (t - act.start) / (act.until - act.start)));
-          pile.obj.scale.setScalar(pile.scale * Math.max(0.05, 1 - k * 0.95)); // la portion diminue bouchée après bouchée
+          pile.reste = Math.min(pile.reste ?? 1, Math.max(0.05, 1 - k * 0.95));
+          pile.obj.scale.setScalar(pile.scale * pile.reste); // la portion diminue bouchée après bouchée
         }
       } else if (act.kind === "shiver") { // sous la pluie : tassé, tête basse, il grelotte
         sitTarget = 0.7;
@@ -2580,7 +2704,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       heading += shortestAngle(heading, want) * Math.min(1, dt * (jeu?.vif ?? 5));
       // Jamais dans un meuble : ce qui dépasse (il pivote, on pose un meuble sur lui) le fait s'écarter
       if (lift === null && !["leap", "cling", "drop"].includes(act.kind)) {
-        const body = bodyAt(shownGrowth), except = act.kind === "eat" ? act.bowl : null;
+        const body = bodyAt(shownGrowth), except = act.kind === "eat" || act.kind === "drink" ? act.bowl : null;
         if (inside && act.kind !== "lie" && !bodyCircles(body, pet.position.x, pet.position.z, heading).some(c => distanceTo(inside.solid, c.x, c.z) < body.r)) inside = null;
         const near = solids.filter(s => !s.d || (s.d !== inside && s.d !== except));
         const p = pushBody(near, body, pet.position.x, pet.position.z, heading);
@@ -2678,7 +2802,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     if (pile) {
       const e = t - pile.t0;
       const y = pile.y0 - 4.9 * e * e;
-      pile.obj.position.y = y > floorY ? y : floorY + Math.max(0, Math.sin(Math.min(1, (e - Math.sqrt((pile.y0 - floorY) / 4.9)) * 6) * Math.PI) * 0.08);
+      pile.obj.position.y = y > pile.sol ? y : pile.sol + Math.max(0, Math.sin(Math.min(1, (e - Math.sqrt((pile.y0 - pile.sol) / 4.9)) * 6) * Math.PI) * 0.08);
     }
     // Jouets : un saut en tournant quand on les touche ou quand l'animal joue
     for (const toy of toys) {
@@ -2852,7 +2976,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const left = a.until !== undefined ? a.until - t : 0;
     let s = null;
     if (a.kind === "away") s = { kind: "away", left };
-    else if (a.kind === "walk" && !a.bowl && !a.stranger && !a.flee) s = { kind: "walk", to: a.to, route: a.route, trip: a.trip, hurry: a.hurry, hungryOnReturn, toy: a.then?.name ?? null, bouts: a.bouts, bed: a.bed?.id ?? null, exit: a.exit };
+    else if (a.kind === "walk" && !a.bowl && !a.stranger && !a.flee) s = { kind: "walk", to: a.to, route: a.route, trip: a.trip, hurry: a.hurry, hungryOnReturn, toy: a.then?.name ?? null, bouts: a.bouts, bed: a.bed?.id ?? null, exit: a.exit, sleep: a.sleep };
     else if (a.kind === "lie" && !a.stranger) s = { kind: "lie", left, sleep: a.sleep, bed: a.bed?.id ?? null, exit: a.exit };
     else if (["sit", "sniff", "look", "idle"].includes(a.kind)) s = { kind: a.kind, left, route: a.route, glance: a.glance };
     else if (a.kind === "play") s = { kind: "play", left, toy: a.toy?.name, bouts: a.bouts };
@@ -2907,7 +3031,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       } else if (a.trip === "back") {
         hungryOnReturn = a.hungryOnReturn;
         comeBack(t, a.hurry);
-      } else if (a.bed) act = bed ? { kind: "walk", to: a.exit, then: null, bed, exit: a.exit } : nextAction(t);
+      } else if (a.bed) act = bed ? { kind: "walk", to: a.exit, then: null, bed, exit: a.exit, sleep: a.sleep } : nextAction(t);
       else if (a.toy) act = toy ? { kind: "walk", to: a.to, then: toy, bouts: a.bouts } : nextAction(t);
       else act = { kind: "walk", to: a.to, then: null, route: a.route };
     } else if (a.kind === "lie") {
@@ -2927,7 +3051,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     inspect() {
       const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3();
       return {
-        act: act.kind, toy: act.toy?.name ?? null, phase: act.phase ?? null, after: act.after ?? null,
+        bed: act.bed?.id ?? null, bowl: act.bowl?.id ?? null, act: act.kind, toy: act.toy?.name ?? null, phase: act.phase ?? null, after: act.after ?? null,
         // son envie du moment (js/envies.js), sa façon de flâner, et où vole sa proie
         envie: envieOf(act), how: act.how ?? null, proie: prey?.pos ? { ...prey.pos, mode: prey.mode, la: habitat.userData.proie.la } : null,
         solides: solids.map(s => ({ ...s, d: undefined })),
@@ -3065,8 +3189,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
       // Mêmes objets : on ne fait que les replacer (pas de rechargement), sauf celui qu'on tient
       if (items.length === decor.length && items.every((d, i) => d.id === decor[i].id)) {
         items.forEach((item, i) => {
-          // En aménageant, un meuble sans place choisie ne bouge pas sous les yeux du joueur
-          if (sel?.d === decor[i] || (editing && item.x == null)) return;
+          // En aménageant, rien ne bouge sous les yeux du joueur : un meuble montré à côté de sa place (arrange) y reste
+          if (editing) return;
           setPlace(decor[i].obj, item);
         });
         if (!editing) arrange(items.map((item, i) => ({ item, obj: decor[i].obj })));
