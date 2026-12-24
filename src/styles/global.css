@@ -34,6 +34,8 @@
   --etat-revoir: var(--tomato);
   --etat-fragile: var(--sun);
   --etat-solide: var(--forest);
+  /* Le dos des cartes d'exercice (Carte.tsx) : un par thème (Glady, 25/12/2026). Fond, rosace, logo, filet */
+  --dos-fond: var(--forest-deep); --dos-clair: var(--sun); --dos-sombre: var(--forest); --dos-logo: var(--forest-deep); --dos-filet: var(--sun);
 
   /* Sans contour ni ombre décalée (Glady, 24/12/2026) : une surface se détache par sa couleur et une ombre douce */
   --border: 0 solid transparent;
@@ -78,6 +80,7 @@
   --mint: #fcd6e1;
   /* Les accents d'avant Falaise : ce thème ne change pas de couleurs */
   --tomato: #d8452b; --tomato-deep: #a5301c; --tomato-soft: #fddfd5; --sun: #f6b93b; --sun-soft: #ffefc8;
+  --dos-fond: var(--card); --dos-clair: var(--mint); --dos-logo: var(--forest); --dos-filet: var(--forest);
   --rose: #e0608b; --contrast: #225f7d; --health: #3f9b7c; --health-light: #74c2a4; --health-deep: #2f7a5e;
 }
 
@@ -92,6 +95,7 @@
   --forest-deep: #7f2e1d;
   --mint: #fbe0d5;
   --contrast: #244c78;
+  --dos-fond: var(--sun); --dos-clair: var(--card); --dos-logo: var(--forest); --dos-filet: var(--card);
   --etat-solide: var(--contrast); /* sinon trop proche de « à revoir » */
 }
 

@@ -2,12 +2,13 @@
 // qui dit quoi faire. Ce qu'on LIT est une carte ; ce qu'on TOUCHE est un autocollant posé à côté.
 // Couleur = langue : <Recto ton="appris"> (encre du thème) pour la langue apprise, ton="connu" (bleu) pour le
 // français ; <Verso> : le papier, dessous (sens, lignes d'écriture, micro).
-// Mouvements : la carte se pose, « Nouveau » se retourne (dos en pagne) ; juste, elle s'envole ; ratée, elle
+// Mouvements : la carte se pose, « Nouveau » se retourne (le dos change avec le thème) ; juste, elle s'envole ; ratée, elle
 // repart sous le paquet (elle reviendra à la fin). Ils suivent les variantes ENTRE / LA / SORT de l'écran.
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { Check, Volume2, type LucideIcon } from 'lucide-react'
 import { fr } from '../lib/typo'
+import { CapyLogo } from './Logo'
 import { Pagne } from './Pagne'
 import { IconButton, cx } from './ui'
 import s from './Carte.module.css'
@@ -80,10 +81,16 @@ export function Carte({ icone: Icone, titre, onglets, coin, note, tampon, secoue
         initial={deDos ? { rotateY: 180 } : false}
         animate={{ rotateY: 0, x: secoue ? [0, -9, 8, -5, 3, 0] : 0 }}
         transition={{ rotateY: { delay: .16, duration: .55, ease: [.3, .1, .2, 1] }, x: { duration: .4 } }}
-        onAnimationComplete={() => setDeDos(false)}
+        // Le dos s'en va quand la carte est de profil : compter sur backface-visibility le laissait voir à l'envers sous WebKit
+        onUpdate={v => { if (deDos && Number(v.rotateY) < 90) setDeDos(false) }}
       >
         <div className={s.face}>{children}</div>
-        {deDos && <div className={s.dos} aria-hidden><Pagne clair="var(--sun)" sombre="var(--tomato)" /></div>}
+        {deDos && (
+          <div className={s.dos} aria-hidden>
+            <div className={s.filet}><Pagne clair="var(--dos-clair)" sombre="var(--dos-sombre)" /></div>
+            <CapyLogo className={s.logo} />
+          </div>
+        )}
       </motion.div>
       {note && <div className={s.note}>{note}</div>}
       <AnimatePresence>
