@@ -1,7 +1,7 @@
 // Les notes des leçons sur un appareil (la règle : notes.js) : ce qu'on sait, et ce que le serveur n'a pas encore
 // reçu (`ici`). Sans serveur (migration 046 pas appliquée, pas de réseau), l'app vit sur l'appareil et réessaie.
 // Par leçon, la note la plus récente gagne. Tout est fourni (src/lib/notes.ts) : les échanges se testent.
-import { duServeur } from "./notes.js";
+import { duServeur, reprise } from "./notes.js";
 
 const LOT = 60; // limite de note_lessons
 
@@ -49,5 +49,13 @@ export function createNotes({ storage, sessionUserId, noteLessons }) {
     return rows;
   }
 
-  return { lis, garde, recois, envoie };
+  // Les phrases ratées d'avant (notes.js reprise) : une seule fois par compte et par langue, une fois ses leçons reçues
+  function reprend(user, learning, course, passed, memory, at) {
+    const notes = lis(user), fait = `notes_reprise_${user}_${learning}`;
+    if (!passed.length || passed.some(id => !notes[id])) return null;
+    try { if (storage.getItem(fait)) return null; storage.setItem(fait, "1"); } catch { return null; }
+    return garde(user, reprise(notes, course, learning, memory, at));
+  }
+
+  return { lis, garde, recois, envoie, reprend };
 }

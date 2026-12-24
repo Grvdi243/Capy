@@ -167,7 +167,7 @@ function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; l
                   <p className={s.legende}><span><Niveau note={note} /></span>{note.n < SUR && !note.e.length && <span>{t.redoToTop}</span>}</p>
                   <ul className={s.lignes}>
                     {lesson.items.map(it => {
-                      const { etat, sortes } = etatPhrase(note, it) as { etat: Etat; sortes: Famille[] }
+                      const { etat, sortes } = etatPhrase(note, it) as { etat: Etat; sortes: (Famille | 'phrase')[] }
                       return <LignePhrase key={it.t} learning={learning} item={it} etat={etat} manque={sortes.map(f => t.toWork[f]).join(', ')} />
                     })}
                   </ul>

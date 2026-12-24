@@ -30,7 +30,9 @@ La note n'est jamais définitive : on refait ses erreurs, ou la leçon, et on re
   nouvelle erreur en enlève un à la leçon de la phrase. Un exercice au moins aussi dur sur la même phrase rattrape.
 - 12 = réussie (8/10 au serveur) : solide ouvre la leçon suivante, même en refaisant ses erreurs. Une leçon
   ouverte ne se referme jamais, même redevenue fragile.
-- Anciennes leçons : note tirée de la meilleure note connue (8/10 → 12, 9 → 14, 10 → 15), sans détail des erreurs.
+- Anciennes leçons : note tirée de la meilleure note connue (8/10 → 12, 9 → 14, 10 → 15). La base n'a pas gardé leurs erreurs ;
+  à la première ouverture, chaque appareil reprend (une fois) les phrases ratées et pas rattrapées de sa mémoire des
+  phrases : elles expliquent les points manquants, celles en plus en retirent un chacune.
 - **Forces et faiblesses** : comprendre, retrouver, construire, transformer ; comparés en taux de réussite, jamais
   en nombre d'erreurs, et rien n'est dit sous 8 exercices d'une sorte.
 - Le lendemain : une phrase ratée reste « à revoir tout de suite » dans la mémoire des phrases, même rattrapée

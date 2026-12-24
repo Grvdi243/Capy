@@ -11,13 +11,14 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--port", default="5188"); ap.add_argument("--ecran", choices=list(ECRANS), default="iphone15")
 ap.add_argument("--captures"); ap.add_argument("--moteur", choices=["webkit", "chromium"], default="webkit")
 ap.add_argument("--vues", action="store_true", help="seulement les écrans, sans jouer")
+ap.add_argument("--anciens", action="store_true", help="un joueur d'avant cette règle")
 ap.add_argument("--sans-preparer", action="store_true", help="partie déjà prête : plusieurs --vues en même temps"); a = ap.parse_args()
 APP = f"http://127.0.0.1:{a.port}"
 W, H = ECRANS[a.ecran]
 D = json.loads(subprocess.run(["node", "--input-type=module", "-e", """
 import * as C from './js/course.js'; import { COURSES } from './js/lessons.js';
 const ls = C.visibleLessons(COURSES.espagnol);
-console.log(JSON.stringify({ noms: ls.map(l => l.title), tout: Object.fromEntries(ls.flatMap(x => x.items).map(i => [i.t, i.tr])) }));
+console.log(JSON.stringify({ noms: ls.map(l => l.title), items: ls.map(l => l.items.map(i => i.t)), tout: Object.fromEntries(ls.flatMap(x => x.items).map(i => [i.t, i.tr])) }));
 """], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 fautes = 0
 def verifie(nom, ok, detail=""):
@@ -59,6 +60,19 @@ with sync_playwright() as p:
         pg.locator("[class*=_scoreRing_]").wait_for(); pg.wait_for_timeout(1500)
     ligne = lambda i: nu(pg.locator("button[class*=_ligne_]").nth(i).inner_text())
 
+    if a.anciens:
+        # Un joueur d'avant : 10, 8 et 9 sur 10, et des phrases ratées dans l'ancienne mémoire de son téléphone
+        triche("recommencer"); triche("lecons", 3)
+        rates = [D["items"][0][0], *D["items"][1][:2]]
+        pg.goto(f"{APP}/Capy/favicon.ico"); pg.evaluate("r => localStorage.setItem('practice_espagnol', JSON.stringify(Object.fromEntries(r.map(t => [t, { s: 1, m: 1 }]))))", rates)
+        accueil(); pg.wait_for_timeout(1200); carnet()
+        for i, (nom, attendu) in enumerate([("10/10, une phrase ratée depuis", "14/15"), ("8/10, deux points sur trois expliqués", "12/15"), ("9/10, rien de retenu", "14/15")]):
+            verifie(f"{nom} : {attendu}", f"solide · {attendu}" in ligne(i), ligne(i))
+        verifie("ses trois erreurs à refaire", bouton("^Refaire mes 3 erreurs").is_visible()); photo("ancien-carnet")
+        lecon(1); verifie("les phrases ratées sont marquées", texte().count("à revoir") == 2, texte()[:300]); photo("ancien-lecon")
+        accueil(); pg.wait_for_timeout(800); carnet(); verifie("à la réouverture, rien ne redescend", "14/15" in ligne(0) and "12/15" in ligne(1), ligne(0) + ligne(1))
+        verifie("aucune erreur dans la page", not erreurs, erreurs); b.close()
+        print("TOUT EST BON" if not fautes else f"{fautes} défaut(s)"); sys.exit(bool(fautes))
     accueil(); carnet(); t = texte()
     verifie("le bilan du carnet", all(x in t for x in ["7 leçons", "4 solides", "2 fragiles", "1 à revoir"]), t[:300])
     verifie("sa force et sa faiblesse", a.ecran == "couche" or "À travailler : construire les phrases." in t and "Ton point fort" in t, t[:300])

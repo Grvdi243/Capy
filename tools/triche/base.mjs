@@ -59,12 +59,12 @@ export async function creerPartie() {
   const actions = {
     recommencer,
     pieces: n => db.query("update public.profiles set coins = greatest(0, coins + $1::int) where user_id = $2", [n, MOI]),
-    // Les n premières leçons de sa langue sont réussies, les autres non
+    // Les n premières leçons de sa langue sont réussies (10, 8, 9 sur 10…), les autres non
     async lecons(n) {
       const ids = lecons((await moi()).learning);
       await db.query("delete from public.lesson_progress where user_id = $1", [MOI]);
       await db.query(`insert into public.lesson_progress (user_id, lesson_id, best, passed_at)
-        select $1, id, 10, now() from unnest($2::text[]) as id`, [MOI, ids.slice(0, Math.max(0, n))]);
+        select $1, id, (array[10, 8, 9])[1 + (rang - 1) % 3], now() from unnest($2::text[]) with ordinality as x(id, rang)`, [MOI, ids.slice(0, Math.max(0, n))]);
     },
     // Un carnet varié : sans faute, solide, fragile, à revoir, avec leurs erreurs ; la leçon en cours est à 10/15
     async notes() {

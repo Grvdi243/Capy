@@ -8,10 +8,11 @@
 // ============================================================
 import { PASS_SCORE, REVIEW_PHRASES, exerciseOf, isGraded, scoreOn10, stepItems, visibleLessons } from "./course.js";
 import { phraseKey } from "./voice.js";
+import { rowOf } from "./memoire.js";
 
 export const SUR = 15;
 export const SOLIDE = 12, FRAGILE = 10;
-export const FORME = /^(sens|dire|construire|traduire|paires|grammaire):p[0-9a-f]{8}(,p[0-9a-f]{8}){0,4}$/; // vérifiée aussi en SQL (046)
+export const FORME = /^(sens|dire|construire|traduire|paires|grammaire|phrase):p[0-9a-f]{8}(,p[0-9a-f]{8}){0,4}$/; // vérifiée aussi en SQL (046)
 
 export const etatDe = n => (n >= SOLIDE ? "solid" : n >= FRAGILE ? "fragile" : "todo");
 
@@ -63,7 +64,7 @@ export function apresSeance(run, at) {
   return { n: noteDe({ good, total: notes.length }), e: [...new Set(notes.filter(s => !run.first[s.id]).map(exoDe))], t, at };
 }
 
-const FORCE = { sens: 1, traduire: 1, dire: 2, construire: 3 };
+const FORCE = { phrase: 1, sens: 1, traduire: 1, dire: 2, construire: 3 };
 // Une réponse hors d'une leçon entière (révision, erreurs refaites) : premier essai seulement
 export function apresReponse(notes, course, step, ok, at) {
   if (step.retry || !isGraded(step)) return notes;
@@ -91,8 +92,21 @@ export const duServeur = rows => Object.fromEntries(rows.map(r => [r.lesson_id, 
   ? { n: r.note, e: r.misses ?? [], t: r.exos ?? {}, at: Date.parse(r.noted_at) }
   : { n: noteDe({ good: r.best ?? 0, total: 10 }), e: [], t: {}, at: 0 }]));
 
+// Une fois, à l'arrivée de cette règle : les phrases dont la dernière réponse était fausse (mémoire des phrases) sont
+// les erreurs connues des anciennes leçons (« phrase » : on ne sait pas quel exercice). Elles expliquent les points
+// qui manquent ; seules celles en plus (ratées depuis, en révision) en retirent
+export function reprise(notes, course, courseKey, memory, at) {
+  let suite = notes;
+  for (const l of visibleLessons(course)) {
+    if (notes[l.id]?.at !== 0) continue;
+    const e = l.items.filter(i => { const r = rowOf(memory, courseKey, i)?.row; return r && r.m > 0 && r.due <= r.seen; }).map(i => `phrase:${phraseKey(i.t)}`);
+    if (e.length) suite = { ...suite, [l.id]: { n: Math.min(notes[l.id].n, SUR - e.length), e, t: {}, at } };
+  }
+  return suite;
+}
+
 // ---------- Ce qu'on en dit ----------
-const FAMILLE = { sens: "comprendre", traduire: "comprendre", paires: "comprendre", dire: "retrouver", construire: "construire", grammaire: "transformer" };
+const FAMILLE = { phrase: "phrase", sens: "comprendre", traduire: "comprendre", paires: "comprendre", dire: "retrouver", construire: "construire", grammaire: "transformer" };
 
 export function etatPhrase(note, item) {
   const siennes = note.e.map(lire).filter(({ cles }) => cles.some(c => estPhrase(item, c)));

@@ -4851,7 +4851,7 @@ create or replace function public.note_lessons(p_notes json) returns json
 language plpgsql volatile security definer set search_path = public as $$
 declare
   uid    uuid := auth.uid();
-  forme  constant text := '^(sens|dire|construire|traduire|paires|grammaire):p[0-9a-f]{8}(,p[0-9a-f]{8}){0,4}$'; -- FORME de js/notes.js
+  forme  constant text := '^(sens|dire|construire|traduire|paires|grammaire|phrase):p[0-9a-f]{8}(,p[0-9a-f]{8}){0,4}$'; -- FORME de js/notes.js
   x      jsonb;
   vu     timestamptz;
   pts    int;

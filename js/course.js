@@ -157,7 +157,7 @@ export function exerciseOf(sorte, { items = [], lessonItems = [], drill }, pool,
   if (sorte === "construire") return tilesTarget(items[0], lessonItems, rnd);
   if (sorte === "traduire") return tilesNative(items[0], lessonItems, rnd);
   if (sorte === "paires") return pairsOf(items, rnd);
-  return qcmOf(items[0], pool, sorte === "dire", rnd);
+  return qcmOf(items[0], pool, sorte === "dire" || sorte === "phrase", rnd);
 }
 
 // Toutes les phrases qui peuvent servir de leurres : la leçon et celles déjà réussies

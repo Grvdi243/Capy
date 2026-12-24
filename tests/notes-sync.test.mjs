@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createNotes } from "../js/notes-sync.js";
+import { memKey } from "../js/memoire.js";
+import { COURSES } from "../js/lessons.js";
+import { visibleLessons } from "../js/course.js";
 
 const n = (n, at, o = {}) => ({ n, e: [], t: {}, at, ...o });
 const ligne = (id, note, at) => ({ lesson_id: id, best: 10, passed: note >= 12, note, misses: [], exos: {}, noted_at: new Date(at).toISOString() });
@@ -73,4 +76,16 @@ test("stockage refusé : gardé jusqu'à la fermeture", () => {
   const notes = createNotes({ storage: { getItem() { throw new Error("non"); }, setItem() { throw new Error("plein"); } }, sessionUserId: async () => "u1", noteLessons: async () => [] });
   notes.garde("u1", { b: n(11, 2000) });
   assert.equal(notes.lis("u1").b.n, 11);
+});
+
+test("la reprise se fait une seule fois, quand les notes du serveur sont là", () => {
+  const course = COURSES.espagnol, [L] = visibleLessons(course), { notes } = outils();
+  const mem = i => ({ [memKey("espagnol", L.items[i].t)]: { l: 1, due: 5, seen: 5, m: 1 } });
+  assert.equal(notes.reprend("u1", "espagnol", course, [L.id], mem(0), 7), null); // rien reçu : on réessaiera
+  notes.recois("u1", [{ lesson_id: L.id, best: 9, passed: true }]);
+  const r = notes.reprend("u1", "espagnol", course, [L.id], mem(0), 7)[L.id];
+  assert.deepEqual([r.n, r.e.length, r.ici], [14, 1, true]); // et elle partira au serveur
+  const b = outils(); b.notes.recois("u1", [{ lesson_id: L.id, best: 9, passed: true }]);
+  assert.deepEqual(b.notes.reprend("u1", "espagnol", course, [L.id], {}, 7)[L.id].e, []);
+  assert.equal(b.neuf().reprend("u1", "espagnol", course, [L.id], mem(1), 8), null); // déjà faite, même app rouverte
 });

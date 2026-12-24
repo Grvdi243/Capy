@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, onUser, RECOVERY_LINK, RESET_TOKEN, sessionUserId, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
 import { LANG_KEY, TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress, Memory, MemoryNote, Notes, ShopItem } from '../lib/types'
-import { envoieNotes, gardeNotes, lisNotes, recoisNotes } from '../lib/notes'
+import { envoieNotes, gardeNotes, lisNotes, recoisNotes, reprendNotes } from '../lib/notes'
 import { loadMemory, noteReview as markReview, queueNotes, reviewedToday as reviewed, syncMemory as syncPhrases } from '../lib/memoire'
 import { COURSES } from '../../js/lessons.js'
 import { visibleLessons } from '../../js/course.js'
@@ -175,7 +175,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!owner || !learning) return
     const lessons = COURSES[learning].lessons.filter((l: { id: string }) => passed.has(l.id))
     // Relue au retour : une réponse donnée pendant l'attente est déjà sur l'appareil
-    void syncPhrases(owner, learning, lessons).then(() => setNoted({ owner, learning, memory: loadMemory(owner, learning) }))
+    void syncPhrases(owner, learning, lessons).then(() => {
+      const memory = loadMemory(owner, learning)
+      setNoted({ owner, learning, memory })
+      // Anciennes leçons : les phrases ratées que cet appareil a retenues (une seule fois)
+      const reprises = reprendNotes(owner, learning, COURSES[learning], lessons.map((l: { id: string }) => l.id), memory, Date.now())
+      if (reprises) setGardees({ owner, notes: reprises })
+    })
   }, [owner, learning, passed])
   // Le niveau des leçons : celles de la langue apprise, sans les erreurs que les leçons ne contiennent plus
   const notes = useMemo<Notes>(() => {

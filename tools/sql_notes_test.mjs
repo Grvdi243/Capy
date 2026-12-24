@@ -14,6 +14,7 @@ const appel = (uid, sql, args = [], role = "authenticated") => db.transaction(as
   return (await tx.query(`select ${sql} as r`, args)).rows[0].r;
 });
 const T = Date.now() - 60_000, E = "construire:p12ab34cd";
+const P = "phrase:p12ab34cd";
 const noter = (uid, notes) => appel(uid, "public.note_lessons($1::json)", [JSON.stringify(notes)]);
 const note = (o = {}) => ({ lesson: "es-l1", n: 13, e: [E], t: { construire: 4 }, at: T, ...o });
 const une = (rows, id = "es-l1") => rows.find(r => r.lesson_id === id);
@@ -58,7 +59,7 @@ test("la note revient telle quelle, chez soi seulement", async () => {
 
 test("la plus récente gagne, même plus basse ; une ancienne qui arrive en retard est ignorée", async () => {
   await noter(A, [note()]);
-  assert.equal(une(await noter(A, [note({ n: 9, at: T + 5 })])).note, 9);
+  assert.equal(une(await noter(A, [note({ n: 9, e: [P], at: T + 5 })])).note, 9);
   assert.equal(une(await noter(A, [note({ n: 15, at: T + 2 })])).note, 9);
 });
 

@@ -4,6 +4,7 @@ import * as N from "../js/notes.js";
 import { COURSES } from "../js/lessons.js";
 import { advance, buildReview, buildSession, createRun, currentStep, isGraded, runDone, scoreOn10, stepItems, visibleLessons } from "../js/course.js";
 import { phraseKey } from "../js/voice.js";
+import { memKey } from "../js/memoire.js";
 
 const course = COURSES.espagnol, [L1, L2] = visibleLessons(course);
 const id = (sorte, ...items) => `${sorte}:${items.map(i => phraseKey(i.t)).join(",")}`;
@@ -134,4 +135,26 @@ test("ancienne note sans détail : l'erreur rattrapée ne rend que son point ; l
   assert.equal(N.apresReponse(vieille, course, etape(a), true, 3)[L1.id].n, 12);
   const courte = { [L1.id]: note(11, [id("sens", a)], { sens: 11 }) };
   assert.equal(N.apresReponse(courte, course, etape(a), true, 3)[L1.id].n, 15);
+});
+
+test("reprise : les phrases ratées gardées sur le téléphone expliquent les points manquants, sans en retirer", () => {
+  const [a, b, c] = L1.items, k = i => memKey("espagnol", i.t);
+  const rate = { l: 1, due: 5, seen: 5, m: 1 }, rattrapee = { l: 1, due: 9, seen: 6, m: 2 };
+  const mem = { [k(a)]: rate, [k(b)]: rate, [k(c)]: rattrapee };
+  const vieille = n => ({ [L1.id]: { n, e: [], t: {}, at: 0 } });
+  const r = N.reprise(vieille(12), course, "espagnol", mem, 7)[L1.id];
+  assert.deepEqual(r, { n: 12, e: [id("phrase", a), id("phrase", b)], t: {}, at: 7 });
+  assert.equal(N.reprise(vieille(15), course, "espagnol", mem, 7)[L1.id].n, 13); // ratées depuis : un point chacune
+  const deja = { [L1.id]: note(15) };
+  assert.equal(N.reprise(deja, course, "espagnol", mem, 7), deja); // déjà notée par la nouvelle app : on n'y touche pas
+  assert.deepEqual(N.reprise(vieille(12), course, "espagnol", {}, 7), vieille(12));
+});
+
+test("une phrase reprise se refait, et n'importe quel exercice juste dessus la rattrape", () => {
+  const a = L1.items[0], exo = id("phrase", a);
+  assert.match(exo, N.FORME);
+  const [step] = N.exercicesDe(course, [exo]);
+  assert.equal(step.item.t, a.t);
+  for (const s of [step, etape(a)]) assert.deepEqual(N.apresReponse({ [L1.id]: note(12, [exo]) }, course, s, true, 2)[L1.id], { n: 13, e: [], t: {}, at: 2 });
+  assert.deepEqual(N.etatPhrase(note(12, [exo]), a), { etat: "fragile", sortes: ["phrase"] });
 });
