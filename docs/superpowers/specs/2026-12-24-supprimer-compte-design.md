@@ -14,7 +14,7 @@ Pouvoir publier Capy : le RGPD, Apple et Google demandent qu'on puisse effacer s
 ## Page de confidentialité
 - Vraie page web, lisible sans compte ni JavaScript : `/Capy/confidentialite.html`, en français. Elle explique aussi comment supprimer son compte (Google veut une page web pour ça).
 - Dans l'app, le même texte s'ouvre dans une fiche (une seule source) : menu, inscription (étape email), fiche d'accord du micro.
-- Responsable : Glady, contact : l'adresse Gmail de Capy. 13 ans minimum (âge belge), annoncé, pas contrôlé.
+- Responsable : « Capy », sans le nom de Glady (sa demande, 25/12/2026) ; contact : l'adresse Gmail de Capy. 13 ans minimum (âge belge), annoncé, pas contrôlé.
 - La fiche du micro dit maintenant qu'ElevenLabs conserve la voix.
 - À relire par quelqu'un de compétent avant la sortie publique.
 
