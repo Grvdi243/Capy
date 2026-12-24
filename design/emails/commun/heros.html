@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- Le haut de tous les emails : la prairie de l'écran de connexion, le logo, la bulle, et la rive en vague (tracé de
+     src/styles/rive.svg), transparente dessous. Rempli et photographié par tools/emails.py. -->
+<html lang="fr"><head><meta charset="utf-8"><base href="../../../">
+<style>
+*{box-sizing:border-box;margin:0}
+@font-face{font-family:"Young Serif";src:url(node_modules/@fontsource/young-serif/files/young-serif-latin-400-normal.woff2)}
+body{background:transparent}
+figure{position:relative;width:560px;height:590px;overflow:hidden}
+#scene{position:absolute;inset:0;background:50% 0/100% auto no-repeat;clip-path:path("M0 0V557.8C47.6 541 86.8 542.4 137.2 557.8S221.2 580.2 274.4 571.8S352.8 542.4 414.4 546.6S506.8 576.56 560 557.8V0Z")}
+#logo{position:absolute;left:28px;top:26px;width:150px;color:#244c78}
+#logo svg{display:block;width:100%;height:auto}
+#bulle{position:absolute;left:28px;top:112px;width:max-content;max-width:330px;background:#fff;color:#1a2c44;border-radius:22px;padding:15px 20px 17px;font:400 25px/1.3 'Young Serif';text-wrap:balance;box-shadow:0 8px 24px #0a2a3a40}
+#bulle svg{position:absolute;left:150px;bottom:-21px;fill:#fff}
+</style></head><body>
+<figure><div id="scene"></div><div id="logo"></div><div id="bulle"><span></span><svg width="30" height="22" viewBox="0 0 30 22"><path d="M0 0h30C24 6 20 14 22 22 12 18 4 10 0 0Z"/></svg></div></figure>
+</body></html>

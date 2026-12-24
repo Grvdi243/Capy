@@ -64,11 +64,12 @@ Derniers résultats, après la fusion : 468 tests bons, construction bonne ; acc
 ## Mettre en ligne (seulement après son oui)
 1. `git fetch`. Si `origin/main` a encore avancé (`git log HEAD..origin/main`) : fusionner et refaire les contrôles, plus `tools/notes_check.py` et `tools/habitudes_check.py`.
 2. Pousser sur `main` met l'app en ligne (GitHub Actions). La palette part avec l'accueil.
+3. **Ensuite seulement** : faire coller à Glady les emails refaits (`supabase/emails/`, le nom du modèle et le sujet sont en tête de chaque fichier) ; leurs images arrivent avec l'app. L'email « nouvelle version » (`tools/envoyer_email.py`) annonce ce nouvel accueil : test chez Glady d'abord, envoi à tous seulement avec son accord.
 
 La fusion des notes sur 15 est faite. Une leçon réussie en refaisant ses erreurs calme maintenant la carte du jour (`passentLaBarre` de `js/notes.js`).
 
 ## Reste, moins pressé
-- L'email de mot de passe oublié et le carnet de marque ont encore les anciennes couleurs (et le thème Argile).
+- Le carnet de marque a encore les anciennes couleurs (et le thème Argile).
 - La maquette publiée (https://claude.ai/artifact/XLnmuXWhMLiyTB2J2cgwrK) montre encore la boîte aux lettres, le bouclier et Aménager. Celle du dossier est à jour.
 
 ## Attention

@@ -1,5 +1,5 @@
 # Envoyer un email de Capy (dossier de design/emails/) depuis le Gmail de l'app (SMTP_USER / SMTP_PASS de .env).
-#   python tools/envoyer_email.py --images               refait les écrans dessinés (ecrans.html → images/)
+#   python tools/envoyer_email.py --images               refait les écrans dessinés (ecrans.html → images/ ; le haut : tools/emails.py)
 #   python tools/envoyer_email.py --apercu apercu.png    capture de l'email, sans rien envoyer
 #   python tools/envoyer_email.py --test moi@exemple.fr  un seul envoi, à cette adresse
 #   python tools/envoyer_email.py --tous                 montre la liste (adresses masquées), n'envoie rien
@@ -81,10 +81,7 @@ if a.images:
         page.wait_for_timeout(500)
         for f in page.query_selector_all("figure"):
             nom = f.get_attribute("id")
-            if nom == "heros":  # transparent sous la vague : reste juste même si la messagerie passe en sombre
-                f.screenshot(path=str(dossier / "images" / "heros.png"), omit_background=True)
-            else:
-                f.screenshot(path=str(dossier / "images" / f"{nom}.jpg"), type="jpeg", quality=88)
+            f.screenshot(path=str(dossier / "images" / f"{nom}.jpg"), type="jpeg", quality=88)
     capturer(ecrans)
 if a.apercu:
     def voir(nav):

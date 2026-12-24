@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- Tous les emails de Capy, tels qu'ils arrivent (serveur lancé : /Capy/design/emails/apercu.html). Rien n'est envoyé. -->
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Les emails de Capy</title>
+<style>
+body { margin: 0; background: #e4e6ea; color: #1a2c44; font: 16px/1.4 Arial, sans-serif; }
+nav { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px; background: #fff; box-shadow: 0 2px 9px #1a2c4426; }
+button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #dfe8f4; color: inherit; font: bold 15px Arial, sans-serif; }
+button[aria-pressed=true] { background: #244c78; color: #fff; }
+p { margin: 0; padding: 12px 16px; } iframe { display: block; width: 100%; max-width: 640px; margin: 0 auto; border: 0; background: #fff; }
+</style></head><body><nav></nav><p></p><iframe title="L'email"></iframe>
+<script type="module">
+import oubli from '../../supabase/emails/reset-password.html?raw'
+import bienvenue from '../../supabase/emails/confirm-signup.html?raw'
+import change from '../../supabase/emails/password-changed.html?raw'
+import nouvelle from './nouvelle-version/email.html?raw'
+const ici = t => t.replaceAll('https://grvdi243.github.io/Capy/email/', '/Capy/email/').replaceAll('src="images/', 'src="/Capy/design/emails/nouvelle-version/images/').replace(/href="[^"]*"/g, '')
+const EMAILS = [['Mot de passe oublié', oubli], ['Mot de passe changé', change], ['Bienvenue', bienvenue], ['Nouvelle version', nouvelle]]
+const nav = document.querySelector('nav'), cadre = document.querySelector('iframe'), taille = () => { cadre.style.height = cadre.contentDocument.documentElement.scrollHeight + 'px' }
+const montre = i => { cadre.style.height = '0'; cadre.onload = taille; cadre.srcdoc = ici(EMAILS[i][1]); document.querySelector('p').innerHTML = `Sujet : <b>${EMAILS[i][1].match(/<title>(.*?)<\/title>/)[1]}</b>`; [...nav.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)) }
+EMAILS.forEach(([nom], i) => { const b = document.createElement('button'); b.textContent = nom; b.onclick = () => montre(i); nav.append(b) })
+addEventListener('resize', taille); montre(0)
+</script></body></html>
