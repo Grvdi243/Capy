@@ -29,7 +29,7 @@
   border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
-.ligne:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+.ligne:active { transform: scale(.97); }
 .ligne > svg { flex: none; }
 @media (hover: hover) and (pointer: fine) { .ligne:hover:not(:active) { transform: translate(-1px, -2px); box-shadow: var(--lift); } }
 .no {

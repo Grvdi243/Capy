@@ -1,4 +1,4 @@
-/* Cadre d'une scène 3D : ciel de jour clair, bord d'encre */
+/* Cadre d'une scène 3D : ciel de jour clair */
 .stage {
   position: relative;
   overflow: hidden;
@@ -9,9 +9,7 @@
   background:
     radial-gradient(circle at 78% 30%, #ffffff 0 34px, #f1f9fc 35px 58px, transparent 59px),
     linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
-  /* Recouvre la jointure bord / ombre / scène : sinon un liseré clair apparaît dans les coins arrondis */
-  outline: 3px solid var(--ink); outline-offset: -2.5px;
-  /* Posés sur la scène en volume, bulles et boutons ont une ombre douce (partout ailleurs : ombre d'encre décalée) */
+  /* Posés sur la scène en volume, bulles et boutons ont une ombre douce */
   --shadow: var(--shadow-scene);
   --lift: var(--shadow-scene);
 }

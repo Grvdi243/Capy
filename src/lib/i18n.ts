@@ -199,7 +199,7 @@ const fr = {
   notifyDone: 'Notifications allumées !', notifyMenu: 'Tu peux les allumer quand tu veux dans le menu.',
   install: 'Installer Capy', installGo: 'Installer',
   installHow: "Dans Chrome, touche ⋮ en haut, puis « Ajouter à l'écran d'accueil ».",
-  theme: 'Thème', themeNames: { carnet: 'Carnet', rose: 'Rose', argile: 'Argile' },
+  theme: 'Thème', themeNames: { carnet: 'Falaise', rose: 'Rose', argile: 'Argile' },
   // Farces et gentillesses (Espionner)
   prankMess: 'Farces', giftFood: 'Offrir',
   prankTitle: (p: string) => `Farces chez ${p}`,
@@ -497,7 +497,7 @@ const es: Texts = {
   notifyDone: '¡Notificaciones activadas!', notifyMenu: 'Puedes activarlas cuando quieras en el menú.',
   install: 'Instalar Capy', installGo: 'Instalar',
   installHow: 'En Chrome, toca ⋮ arriba, luego « Agregar a la pantalla principal ».',
-  theme: 'Tema', themeNames: { carnet: 'Cuaderno', rose: 'Rosa', argile: 'Arcilla' },
+  theme: 'Tema', themeNames: { carnet: 'Acantilado', rose: 'Rosa', argile: 'Arcilla' },
   prankMess: 'Bromas', giftFood: 'Regalar',
   prankTitle: p => `Bromas para ${p}`,
   prankText: `Para detenerla, basta con superar una prueba, pagar lo mismo o esperar ${MESS_HOURS} h.`,

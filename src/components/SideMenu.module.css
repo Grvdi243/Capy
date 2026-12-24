@@ -47,7 +47,7 @@
 }
 .switch::after { content: ''; position: absolute; inset: -6px; } /* 48 px à toucher */
 .knob {
-  position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; display: grid; place-items: center;
+  position: absolute; left: 5px; top: 5px; width: 26px; height: 26px; display: grid; place-items: center;
   border: var(--border); border-radius: 50%; background: var(--card); color: var(--on-sun);
   transition: transform .28s var(--spring), background-color .2s;
 }

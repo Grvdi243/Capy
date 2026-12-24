@@ -58,7 +58,7 @@
 .right .caption { text-align: right; }
 
 /* La réplique qui parle */
-.speaking { background: var(--card) !important; border-color: var(--forest); box-shadow: 3px 3px 0 var(--forest); }
+.speaking { background: var(--card) !important; border-color: var(--forest); box-shadow: 0 0 0 2px var(--forest); }
 
 .target { font-family: var(--font-display); font-size: 1.12rem; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
 .meaning { font-size: .82rem; font-weight: 700; color: var(--ink-soft); }

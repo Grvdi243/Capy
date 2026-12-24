@@ -22,7 +22,7 @@
   background: var(--card); color: var(--ink); font-weight: 800; font-size: .92rem; box-shadow: var(--shadow);
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
-.tab:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.tab:active { transform: scale(.97); }
 /* Avec Habits et Bijoux : six étiquettes, deux rangées de trois */
 .tabs6 { grid-template-columns: repeat(3, 1fr); gap: 7px 6px; }
 .tabs6 .tab { font-size: .86rem; min-height: 40px; }
@@ -70,7 +70,7 @@
   border: var(--border); border-radius: var(--radius-s); box-shadow: var(--shadow); background: var(--card); color: var(--ink);
   font-weight: 800; font-size: .82rem; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
-.use:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.use:active:not(:disabled) { transform: scale(.97); }
 .used { background: var(--mint); color: var(--forest); }
 
 .rare {
@@ -92,9 +92,9 @@
   background: var(--sun); color: var(--on-sun); font-weight: 800; font-size: .9rem;
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), opacity .2s;
 }
-.buy:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.buy:active:not(:disabled) { transform: scale(.97); }
 .buy:disabled { opacity: .45; cursor: default; }
-.price { display: inline-flex; align-items: center; gap: 3px; padding-left: 8px; border-left: 2px solid var(--ink); }
+.price { display: inline-flex; align-items: center; gap: 3px; padding-left: 8px; border-left: 1.5px solid color-mix(in srgb, currentColor 35%, transparent); }
 .priceOnly { padding-left: 0; border-left: 0; }
 
 .tag {
