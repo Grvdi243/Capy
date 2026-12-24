@@ -16,15 +16,18 @@ import { refreshPush } from '../lib/push'
 import { prechauffer } from '../lib/modeles'
 import { setOccupe } from '../lib/version'
 import { envoieArrets, noterVue } from '../lib/carnet'
+import { envoi, oublieQui, type Resultat } from '../lib/resultats'
 import { directionOf } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
 export type ShopTab = ShopItem['kind']
 export type View =
   | { kind: 'lesson' }
-  | { kind: 'quiz'; review?: boolean; reviewOf?: string }   // review : révision des leçons réussies (reviewOf : une seule)
+  // review : révision des leçons réussies (reviewOf : une seule ; courte : 3 phrases ; erreurs : les exercices ratés d'une séance)
+  | { kind: 'quiz'; review?: boolean; reviewOf?: string; courte?: boolean; erreurs?: object[] }
   // coins : pièces vraiment reçues (réponse du serveur), absent tant qu'on ne la connaît pas
-  | { kind: 'end'; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean } // settled : le serveur a répondu, le verdict est connu
+  // rid : ce résultat, dans la file d'envoi ; settled : le serveur a répondu, le verdict est connu ; hors : pas de réseau, il est gardé
+  | { kind: 'end'; rid: string; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[] }
   | { kind: 'duel'; duel: Duel }
   | { kind: 'games' }
   | { kind: 'spy'; write?: boolean }   // write : une feuille est déjà sortie, pour lui écrire
@@ -52,6 +55,8 @@ export interface AppValue {
   noteReview: () => void // la révision mélangée du jour est finie
   reviewedToday: () => boolean
   route: (s: GameState) => void
+  finir: (r: Resultat) => Promise<void> // fin d'une séance : gardée sur l'appareil, puis envoyée
+  renvoyer: () => Promise<void>
   refresh: () => Promise<void>
   afterLogin: () => Promise<void>
   logout: () => Promise<void>
@@ -106,6 +111,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [partnerBomb, setPartnerBomb] = useState(false)
   const toastTimer = useRef<number | undefined>(undefined)
   const viewRef = useRef<View | null>(null)
+  const stateRef = useRef(state)
   const duelLeft = useRef<string | null>(null) // duel quitté exprès : ne pas y renvoyer
   const inviteHeard = useRef<string | null>(null) // invitation déjà annoncée par un son
   const t = TEXTS[lang]
@@ -217,12 +223,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try { setProgress(await api.progress()) } catch (e) { fail(e) }
   }, [setProgress, fail])
 
+  // Résultats des séances (js/resultats.js) : l'écran de fin se complète à mesure que le serveur répond
+  const surFin = useCallback((rid: string | null, plus: Partial<Extract<View, { kind: 'end' }>>) => {
+    setView(v => (v?.kind === 'end' && (rid === null ? v.coins === undefined : v.rid === rid) ? { ...v, ...plus } : v))
+  }, [setView])
+  const renvoyer = useCallback(async () => {
+    surFin(null, { hors: false })
+    try {
+      await envoi.envoyer({
+        progres: (r, liste) => { setProgress(liste as LessonProgress[]); surFin(r.id, { settled: true }) },
+        paye: (r, s: GameState) => {
+          const coins = Math.max(0, (s.me?.coins ?? 0) - (stateRef.current?.me?.coins ?? 0))
+          route(s)
+          const v = viewRef.current
+          if (v?.kind === 'end' && v.rid === r.id) surFin(r.id, { coins })
+          else if (Date.now() - (r as Resultat & { at: number }).at > 30_000) toast(tRef.current.lateResult(coins)) // parti en retard : on le dit
+        },
+        refuse: (_, e) => fail(e),
+      })
+    } catch (e) { console.error(e); surFin(null, { hors: true }) }
+  }, [surFin, setProgress, route, toast, fail])
+  const finir = useCallback(async (r: Resultat) => { await envoi.garder(r); await renvoyer() }, [renvoyer])
+  useEffect(() => {
+    if (!loggedIn) return
+    const reprendre = () => { if (!document.hidden && stateRef.current) void renvoyer() }
+    window.addEventListener('online', reprendre)
+    document.addEventListener('visibilitychange', reprendre)
+    return () => { window.removeEventListener('online', reprendre); document.removeEventListener('visibilitychange', reprendre) }
+  }, [loggedIn, renvoyer])
+
   const afterLogin = useCallback(async () => {
     setNavDir(1)
     setLoggedIn(true)
     await loadProgress() // sinon la leçon en cours repartirait de la 1re après connexion
     await refresh()
-  }, [loadProgress, refresh])
+    void renvoyer() // un résultat resté sur l'appareil (réseau coupé, app fermée)
+  }, [loadProgress, refresh, renvoyer])
 
   // ---------- Canal temps réel du couple (présence + messages du duel) ----------
   const channel = useRef<PairChannel | null>(null)
@@ -265,6 +301,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loggedInRef = useRef(loggedIn)
   useEffect(() => { loggedInRef.current = loggedIn }, [loggedIn])
   const endSession = useCallback(() => {
+    oublieQui()
     setView(null)
     setNavDir(-1)
     setLoggedIn(false)
@@ -316,7 +353,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Rafraîchir au retour dans l'app, et régulièrement (sauf pendant leçon / quiz / duel) :
   // toutes les 5 s sur la vue Inviter et avec une invitation en attente, toutes les 60 s sur l'accueil
   const screenRef = useRef(screen)
-  const stateRef = useRef(state)
   useEffect(() => { screenRef.current = screen; stateRef.current = state }, [screen, state])
   useEffect(() => {
     const onVisible = () => { if (!document.hidden && stateRef.current) refresh() }
@@ -360,9 +396,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, route, refresh, afterLogin, logout, endRecovery,
+    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, setCuring, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, route, refresh, afterLogin, logout, endRecovery,
+  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

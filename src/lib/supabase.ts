@@ -129,6 +129,7 @@ export const api = {
   chooseLook: (look: string) => rpc('choose_look', { p_look: look }),
   leavePair: () => rpc('leave_pair'),
   feed: (correct: number) => rpc('feed', { correct }),
+  feedErrors: (correct: number) => rpc('feed_errors', { correct }), // revoir ses erreurs : 5 pièces en tout (045)
   pet: () => rpc('pet'),
   // La portion ordinaire sans paramètre : marche aussi avant la migration 035
   eat: (item: string) => (item === FOOD ? rpc('eat') : rpc('eat', { p_item: item })),

@@ -265,6 +265,61 @@ test("révision : « comment dit-on » au niveau 2 ne chasse pas les 2 étiquett
   assert.ok(last.slice(3).every(s => !s.native));
 });
 
+// ---------- Petites séances, erreurs, reprise (étape « habitudes ») ----------
+import { buildShort, errorSteps, runPlace, payOf, cheerDue, SHORT_PHRASES } from "../js/course.js";
+
+test("buildShort : trois phrases des leçons réussies, les ratées d'abord, sans carte à parler", () => {
+  const passed = new Set(["a", "b"]);
+  const lens = { level: () => 0, urgency: it => (it.t === "b mot2 fin" ? 9 : 1) };
+  const steps = buildShort(course, passed, lens, rng(4));
+  assert.equal(steps.length, SHORT_PHRASES);
+  assert.ok(steps.every(isGraded));
+  const seen = steps.flatMap(stepItems).map(i => i.t);
+  assert.equal(new Set(seen).size, 3);
+  assert.ok(seen.includes("b mot2 fin"));
+  assert.deepEqual(steps.map(s => s.id), [0, 1, 2]);
+  assert.deepEqual(buildShort(course, new Set(), lens, rng()), []);
+});
+
+test("errorSteps : chaque exercice raté au premier essai, une seule fois ; rien si tout est juste", () => {
+  const pool = sessionPool(course, course.lessons[0], new Set());
+  const tout = (rate) => {
+    let run = createRun(buildSession(course, course.lessons[0], new Set(), rng(5)));
+    while (!runDone(run)) { const st = currentStep(run); run = advance(run, st.retry || !rate(st), pool, rng(6)); }
+    return run;
+  };
+  assert.deepEqual(errorSteps(tout(() => false), pool, rng(2)), []);
+  const run = tout(st => isGraded(st) && st.kind !== "pairs");
+  const errs = errorSteps(run, pool, rng(2));
+  assert.ok(errs.length > 0 && errs.every(e => isGraded(e) && !e.retry && e.root === undefined));
+  assert.deepEqual(errs.map(e => e.id), errs.map((_, i) => i));
+  const cle = e => stepItems(e).map(i => i.t).join() || e.prompt;
+  assert.equal(new Set(errs.map(cle)).size, errs.length, "pas deux fois la même phrase");
+  assert.ok(runFits(createRun(JSON.parse(JSON.stringify(errs))), course));
+});
+
+test("runPlace : la question où l'on en est, sans compter les cartes à regarder ni les rattrapages", () => {
+  const pool = sessionPool(course, course.lessons[0], new Set());
+  let run = createRun(buildSession(course, course.lessons[0], new Set(), rng(5)));
+  assert.deepEqual(runPlace(run), { n: 1, total: GRADED });
+  while (!isGraded(currentStep(run))) run = advance(run, true, pool);
+  run = advance(run, false, pool); // ratée : un rattrapage s'ajoute, le total ne bouge pas
+  assert.deepEqual(runPlace(run), { n: 2, total: GRADED });
+  while (!currentStep(run).retry) run = advance(run, true, pool);
+  assert.deepEqual(runPlace(run), { n: GRADED, total: GRADED });
+});
+
+test("payOf : une séance courte paie ses bonnes réponses, pas une note sur 10", () => {
+  assert.equal(payOf({ good: 15, total: 15 }), 10);
+  assert.equal(payOf({ good: 3, total: 3 }, true), 3);
+  assert.equal(payOf({ good: 15, total: 15 }, true), 10);
+  assert.equal(payOf({ good: 0, total: 3 }, true), 0);
+});
+
+test("cheerDue : mon animal félicite toutes les 3 bonnes réponses d'affilée", () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(cheerDue), [3, 6, 9]);
+});
+
 // ---------- Deux essais, correction, reprise ----------
 test("noteFirst : le 1er essai raté compte, même si le 2e est juste", () => {
   const steps = buildSession(course, course.lessons[0], new Set(), rng(7));

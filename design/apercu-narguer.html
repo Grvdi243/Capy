@@ -25,8 +25,8 @@
     import { createTaunt } from '../js/taunt.js'
     const q = new URLSearchParams(location.search)
     const box = document.getElementById('box')
-    const t = createTaunt(box, q.get('espece') || 'chat')
-    window.play = corner => { box.dataset.corner = corner; return t.play(corner.endsWith('l') ? -1 : 1) }
+    const t = createTaunt(box, { autre: { species: q.get('espece') || 'chat' }, moi: { species: q.get('moi') || 'chien' } })
+    window.play = (corner, fete = false) => { box.dataset.corner = corner; return t.play(corner.endsWith('l') ? -1 : 1, fete) } // play('tr', true) : la fête
   </script>
 </body>
 </html>

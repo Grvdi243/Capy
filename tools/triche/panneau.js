@@ -95,7 +95,7 @@ async function agir(nom, valeur) {
   dire(""); hote.setAttribute("aria-busy", "true");
   try {
     await envoyer(`agir/${nom}`, valeur);
-    if (nom === "recommencer") for (const k of Object.keys(localStorage)) if (/^(quiz_|practice_|memoire_|duel_seen_|folie_)/.test(k)) localStorage.removeItem(k);
+    if (nom === "recommencer") for (const k of Object.keys(localStorage)) if (/^(quiz_|practice_|memoire_|duel_seen_|folie_|resultats)/.test(k)) localStorage.removeItem(k);
     if (RECHARGER.has(nom)) location.reload();
     else document.dispatchEvent(new Event("visibilitychange")); // « retour dans l'app » : elle relit son état
   } catch (e) { dire(e.message); } finally { hote.removeAttribute("aria-busy"); }

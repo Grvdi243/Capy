@@ -13,6 +13,8 @@
 .revoir svg { flex: none; }
 .frais { display: grid; justify-items: center; font-family: var(--font-display); font-size: 1.15rem; line-height: 1.2; text-align: center; }
 .frais button { font-family: var(--font-body); }
+.frais > .revoir { width: 100%; }
+.choix { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
 
 /* Ce qui défile, d'un bord à l'autre de l'écran : mêmes marges que .screen (ui.module.css) */
 .liste {

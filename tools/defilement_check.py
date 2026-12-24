@@ -88,7 +88,8 @@ with sync_playwright() as p:
     texte = lambda t: re.compile(r"^\s*" + r"\s".join(map(re.escape, t.split())) + r"\s*$")
 
     if a.quoi == "lecon":
-        ouvre(); etape("explication"); pg.locator("button[class*=_lesson_]").click(); pg.wait_for_timeout(1100); controle("explication")
+        ouvre(); etape("explication"); pg.locator("button[class*=_lesson_]").click()  # leçon commencée : l'accueil ouvre l'exercice
+        bouton("^Revoir l.explication").click(); pg.wait_for_timeout(1100); controle("explication")
         bouton("Reprendre").click()
         for i, s in enumerate(D["run"]["queue"]):
             k = s["kind"]; nom = f"{i} {k}"; etape(nom)

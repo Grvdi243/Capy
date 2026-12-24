@@ -1,7 +1,7 @@
 // Le carnet : tout ce qu'on sait déjà, leçon par leçon, à relire, réécouter et réviser (vue « savoir » :
 // « carnet » désigne déjà le carnet de bord, src/lib/carnet.ts). Une leçon touchée s'ouvre sur sa propre page.
 import { useId, useState, type KeyboardEvent } from 'react'
-import { ArrowRight, ChevronRight, Lightbulb, Shuffle } from 'lucide-react'
+import { ArrowRight, ChevronRight, Lightbulb, Shuffle, Zap } from 'lucide-react'
 import { motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { useApp } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
@@ -49,6 +49,8 @@ function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Le
   const { total, solid, due } = bilan(learning, known, memory)
   const chapters = [...new Set(known.map(chapterOf))].sort((a, b) => a - b)
   const review = () => setView({ kind: 'quiz', review: true })
+  // Les jours sans élan : une minute suffit
+  const court = <Button variant="ghost" onClick={() => setView({ kind: 'quiz', review: true, courte: true })}><Zap size={16} strokeWidth={2.75} aria-hidden /> {t.reviewShort}</Button>
   const etatOf = (it: TileItem) => stateOf(rowOf(memory, learning, it)?.row) as Etat
   return (
     <Screen palmes="bas" className={s.carnet}>
@@ -62,14 +64,17 @@ function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Le
       {reviewedToday() ? (
         <div className={s.frais}>
           <p>{fr(t.doneToday)}</p>
-          <Button variant="ghost" onClick={review}>{t.reviewAgain}</Button>
+          <div className={s.choix}><Button variant="ghost" onClick={review}>{t.reviewAgain}</Button>{court}</div>
         </div>
       ) : due > 0 ? (
-        <Button className={s.revoir} onClick={review}>{t.reviewToday(due)} <ArrowRight size={20} strokeWidth={2.75} aria-hidden /></Button>
+        <div className={s.frais}>
+          <Button className={s.revoir} onClick={review}>{t.reviewToday(due)} <ArrowRight size={20} strokeWidth={2.75} aria-hidden /></Button>
+          {court}
+        </div>
       ) : (
         <div className={s.frais}>
           <p>{fr(t.allFresh)}</p>
-          <Button variant="ghost" onClick={review}>{t.reviewAnyway}</Button>
+          <div className={s.choix}><Button variant="ghost" onClick={review}>{t.reviewAnyway}</Button>{court}</div>
         </div>
       )}
       {/* Seule la liste défile */}

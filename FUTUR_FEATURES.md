@@ -172,6 +172,11 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 - ✅ Étape 4 (avec l'étape 3) : rappel de leçon entre 18 h et 21 h s'il n'y en a pas eu (dit par l'animal).
 
 ## 11. 🧠 Apprentissage plus riche
+**Habitudes : donner envie de revenir** (24/12/2026, d'après les six fiches de `psycology of Application/`, spec `docs/superpowers/specs/2026-12-24-habitudes-lecon-design.md`) :
+- ✅ Étape 1, la leçon (prête, pas encore en ligne ; `045_erreurs.sql` à appliquer avant l'app) : reprise en un toucher, « Juste 3 phrases », erreurs à revoir, résultat jamais perdu, mon animal qui félicite toutes les 3 bonnes réponses.
+- Étape 2, les phrases maîtrisées ou à revoir : faite par le carnet ci-dessous. Reste la trace du jour (« Aujourd'hui : 3 phrases revues »).
+- Étape 3, les rappels (avec l'étape 2 d'« Apprendre pour de bon ») : une heure choisie, une vraie question, et le toucher ouvre l'exercice. À corriger aussi : le rappel du soir ignore les révisions du jour (`claim_pushes` ne regarde que `lesson_progress`).
+
 **Apprendre pour de bon, en trois étapes** (conçu le 24/12/2026, spec `docs/superpowers/specs/2026-12-24-apprendre-design.md`) :
 - ✅ Étape 1, **le carnet et la mémoire** (24/12/2026, **livrée en local, pas encore en ligne** : migration `042_memoire.sql`, numéro provisoire, à appliquer avant l'app) : page « Carnet » de tout ce qu'on sait, mémoire par phrase sur le compte qui pilote la révision, 4 constructions par leçon, « Tu sais maintenant dire » en fin de leçon.
 - Étape 2, à venir : **les phrases du jour, écrire avec aide** (le rappel du soir parle des phrases à revoir, sans chiffre ; compléter le mot qui manque ; « Écris ce que tu entends »). **À régler d'abord** : avec 278 phrases, une révision de 13 phrases par jour ne suffit pas à tout faire mûrir ; allonger la révision ou étaler davantage avant d'ajouter le rappel du soir.

@@ -9,7 +9,7 @@ import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { ageOf, animalOf, eatsAs, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
 import type { EventKind, GameState, IllnessKind, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
-import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
+import { currentLesson, isUpToDate, lessonPlace, runPlace, visibleLessons } from '../../js/course.js'
 import { illnessView } from '../../js/behavior.js'
 import { playSfx } from '../../js/sfx.js'
 import { freeBombSound } from '../../js/bombe-son.js'
@@ -417,12 +417,15 @@ export function HomeScreen() {
   const course = COURSES[me.learning]
   const lesson = currentLesson(course, passed)
   const vis = visibleLessons(course)
-  const upToDate = isUpToDate(course, passed) // tout réussi : la carte ouvre le carnet
+  const upToDate = isUpToDate(course, passed) // tout réussi : la carte lance la révision du jour, ou ouvre le carnet si elle est faite
   const place = lesson ? lessonPlace(course, lesson) : null
-  const started = lesson ? loadRun(me.learning, lesson.id, course) !== null : false // quittée en cours : elle reprend
   const known = vis.filter((l: { id: string }) => passed.has(l.id))
   const canReview = known.length > 0 // le carnet : au moins une leçon réussie
   const due = reviewedToday() ? 0 : bilan(me.learning, known, memory).due // phrases à revoir ; révision du jour faite : plus de pastille
+  const daily = upToDate && due > 0
+  // Quittée en cours, la leçon (ou la révision du jour) reprend d'un toucher, sans repasser par l'explication
+  const run = lesson && (!upToDate || daily) ? loadRun<{ queue: object[]; pos: number }>(me.learning, daily ? 'review' : lesson.id, course) : null
+  const at = run && runPlace(run)
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
 
   return (
@@ -433,15 +436,15 @@ export function HomeScreen() {
 
       {/* La leçon en cours : le dessus du paquet de cartes (Carte.tsx), le même que pendant la leçon */}
       <motion.div className={s.paquet} {...ETAPE}>
-        <Carte icone={BookOpen} titre={t.lessonLabel} coin={canReview && (
+        <Carte icone={BookOpen} titre={upToDate ? t.today : t.lessonLabel} coin={canReview && (
           <button className={s.reviewTab} aria-label={due > 0 ? `${t.notebook} : ${t.reviewToday(due)}` : undefined} onClick={() => { playSfx('tap'); setView({ kind: 'savoir' }) }}>
             {due > 0 ? <>{t.notebook} <span className={s.due}>{due}</span></> : <><NotebookText size={16} strokeWidth={2.75} aria-hidden /> {t.notebook}</>}
           </button>
         )}>
-          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); setView({ kind: upToDate ? 'savoir' : 'lesson' }) }}>
+          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); setView(daily ? { kind: 'quiz', review: true } : { kind: upToDate ? 'savoir' : run ? 'quiz' : 'lesson' }) }}>
             <span className={s.lessonText}>
-              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {upToDate ? fr(t.upToDateSub) : place ? t.lessonOf(place.chapter, place.index, place.total) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
-              <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
+              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {at ? t.resumeAt(at.n, at.total) : upToDate ? fr(t.upToDateSub) : place ? t.lessonOf(place.chapter, place.index, place.total) : ''}</span>
+              <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(daily ? t.dailyReview : upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
               {/* Le chapitre, leçon par leçon : faites, en cours, à venir */}
               {place && (
                 <span className={s.steps} aria-hidden>
@@ -449,7 +452,7 @@ export function HomeScreen() {
                 </span>
               )}
             </span>
-            {lesson && <span className={s.go}>{upToDate ? <NotebookText size={24} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={26} strokeWidth={2.75} aria-hidden />}</span>}
+            {lesson && <span className={s.go}>{upToDate && !daily ? <NotebookText size={24} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={26} strokeWidth={2.75} aria-hidden />}</span>}
           </button>
         </Carte>
       </motion.div>

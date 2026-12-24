@@ -219,18 +219,35 @@ const REVIEW_TILES = 2;
 export const reviewLessons = (course, passed) => visibleLessons(course).filter(l => passed.has(l.id));
 export const reviewPool = (course, passed) => reviewLessons(course, passed).flatMap(l => l.items);
 
+// Les n phrases à revoir en premier, chacune une seule fois
+function mostUrgent(pool, n, lens, rnd) {
+  const seenT = new Set();
+  return shuffle(pool, rnd)
+    .map(it => ({ it, u: lens.urgency(it) })) // une fois par phrase : la lentille ajoute du hasard
+    .sort((a, b) => b.u - a.u)
+    .map(x => x.it)
+    .filter(it => !seenT.has(it.t) && seenT.add(it.t))
+    .slice(0, n);
+}
+
+// « Juste 3 phrases » : une petite séance pour les jours sans élan. Reconnaître, comment dit-on, construire
+export const SHORT_PHRASES = 3;
+export function buildShort(course, passed, lens, rnd = Math.random) {
+  const lessons = reviewLessons(course, passed);
+  const pool = lessons.flatMap(l => l.items);
+  const chosen = mostUrgent(pool, SHORT_PHRASES, lens, rnd);
+  const built = chosen.findLast(canTile); // la phrase à construire vient en dernier
+  const qcms = chosen.filter(it => it !== built).map((it, i) => qcmOf(it, pool, i % 2 === 1, rnd));
+  const tiles = built ? [tilesTarget(built, lessons.find(l => l.items.includes(built)).items, rnd)] : [];
+  return [...qcms, ...tiles].map((s, id) => ({ ...s, id }));
+}
+
 // `now` : la lentille porte déjà l'heure ; gardé dans la signature pour les appelants
 export function buildReview(course, passed, lens, now = Date.now(), rnd = Math.random) {
   const lessons = reviewLessons(course, passed);
   const pool = lessons.flatMap(l => l.items);
   const lessonOf = new Map(lessons.flatMap(l => l.items.map(it => [it, l])));
-  const seenT = new Set();
-  const chosen = shuffle(pool, rnd)
-    .map(it => ({ it, u: lens.urgency(it) })) // une fois par phrase : la lentille ajoute du hasard
-    .sort((a, b) => b.u - a.u)
-    .map(x => x.it)
-    .filter(it => !seenT.has(it.t) && seenT.add(it.t))
-    .slice(0, REVIEW_PHRASES);
+  const chosen = mostUrgent(pool, REVIEW_PHRASES, lens, rnd);
   const take = (pred, n) => {
     const out = [];
     for (let i = 0; i < chosen.length && out.length < n; i++) if (pred(chosen[i])) out.push(...chosen.splice(i--, 1));
@@ -310,6 +327,23 @@ export function noteFirst(run, ok) {
 }
 
 // ---------- Reprendre une leçon quittée en cours ----------
+// « Question 6 sur 15 » : les cartes à regarder et les rattrapages ne comptent pas
+export function runPlace(run) {
+  const counted = s => isGraded(s) && !s.retry;
+  const total = run.queue.filter(counted).length;
+  return { n: Math.min(total, run.queue.slice(0, run.pos).filter(counted).length + 1), total };
+}
+
+// « Revoir mes erreurs » : les exercices ratés au premier essai, remélangés, une phrase une seule fois
+export function errorSteps(run, pool, rnd = Math.random) {
+  const seen = new Set();
+  return run.queue
+    .filter(s => isGraded(s) && !s.retry && run.first[s.id] === false)
+    .filter(s => { const k = stepItems(s).map(it => it.t).join("|") || s.prompt; return !seen.has(k) && seen.add(k); })
+    .map(s => (s.kind === "tiles" ? { ...s, tiles: shuffle(s.tiles, rnd) } : retryOf(s, pool, rnd)))
+    .map((s, id) => ({ ...s, id }));
+}
+
 export const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString(); // jour de l'appareil
 const RUN_DAYS = 7;
 // Un déroulé gardé sert-il encore ? Une révision : le jour même seulement, le lendemain d'autres phrases sont à revoir
@@ -380,6 +414,13 @@ export function runScore(run) {
 }
 // Sur 10, comme le serveur (complete_lesson, feed) : l'économie ne dépend pas du nombre d'exercices
 export const scoreOn10 = ({ good, total }) => (total ? Math.round((10 * good) / total) : 0);
+
+// Ce que paie une séance (feed, 2 pièces l'unité) : la note sur 10, ou, pour une séance courte (3 phrases, erreurs),
+// une unité par bonne réponse : sinon 3 phrases rapporteraient autant qu'une leçon entière
+export const payOf = (score, short = false) => (short ? Math.min(10, score.good) : scoreOn10(score));
+
+// Mon animal vient féliciter toutes les 3 bonnes réponses d'affilée (demande de Glady, 24/12/2026), avec le carillon riche
+export const cheerDue = streak => streak > 0 && streak % 3 === 0;
 
 // L'animal de l'autre vient narguer (pur spectacle, src/components/Taunt.tsx) :
 // wrong = erreurs de la leçon jusqu'ici, last = nombre d'erreurs à son dernier passage (0 = jamais).
