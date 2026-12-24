@@ -198,24 +198,42 @@ const DAY = 864e5;
 export const reviewLessons = (course, passed) => visibleLessons(course).filter(l => passed.has(l.id));
 export const reviewPool = (course, passed) => reviewLessons(course, passed).flatMap(l => l.items);
 
-// Plus c'est grand, plus il faut la revoir : jamais notée > ratée > vue il y a longtemps (un peu de hasard)
+// Plus c'est grand, plus il faut la revoir : ratée > jamais notée > vue il y a longtemps (un peu de hasard)
 export function urgency(it, memory, now, rnd = Math.random) {
   const m = memory[it.t];
   if (!m) return 1e6 + rnd();
-  return (now - m.s) / DAY + 3 * (m.m || 0) + rnd() * 0.5;
+  if (m.m > 0) return 2e6 + (now - m.s) / DAY + 3 * m.m + rnd() * 0.5;
+  return (now - m.s) / DAY + rnd() * 0.5;
+}
+
+// Les n phrases à revoir en premier, chacune une seule fois
+function mostUrgent(pool, n, memory, now, rnd) {
+  const seenT = new Set();
+  return shuffle(pool, rnd)
+    .map(it => ({ it, u: urgency(it, memory, now, rnd) }))
+    .sort((a, b) => b.u - a.u)
+    .map(x => x.it)
+    .filter(it => !seenT.has(it.t) && seenT.add(it.t))
+    .slice(0, n);
+}
+
+// « Juste 3 phrases » : une petite séance pour les jours sans élan. Reconnaître, comment dit-on, construire
+export const SHORT_PHRASES = 3;
+export function buildShort(course, passed, memory = {}, now = Date.now(), rnd = Math.random) {
+  const lessons = reviewLessons(course, passed);
+  const pool = lessons.flatMap(l => l.items);
+  const chosen = mostUrgent(pool, SHORT_PHRASES, memory, now, rnd);
+  const built = chosen.findLast(canTile); // la phrase à construire vient en dernier
+  const qcms = chosen.filter(it => it !== built).map((it, i) => qcmOf(it, pool, i % 2 === 1, rnd));
+  const tiles = built ? [tilesTarget(built, lessons.find(l => l.items.includes(built)).items, rnd)] : [];
+  return [...qcms, ...tiles].map((s, id) => ({ ...s, id }));
 }
 
 export function buildReview(course, passed, memory = {}, now = Date.now(), rnd = Math.random) {
   const lessons = reviewLessons(course, passed);
   const pool = lessons.flatMap(l => l.items);
   const lessonOf = new Map(lessons.flatMap(l => l.items.map(it => [it, l])));
-  const seenT = new Set();
-  const chosen = shuffle(pool, rnd)
-    .map(it => ({ it, u: urgency(it, memory, now, rnd) }))
-    .sort((a, b) => b.u - a.u)
-    .map(x => x.it)
-    .filter(it => !seenT.has(it.t) && seenT.add(it.t))
-    .slice(0, REVIEW_PHRASES);
+  const chosen = mostUrgent(pool, REVIEW_PHRASES, memory, now, rnd);
   const take = (pred, n) => {
     const out = [];
     for (let i = 0; i < chosen.length && out.length < n; i++) if (pred(chosen[i])) out.push(...chosen.splice(i--, 1));
@@ -243,12 +261,15 @@ export function stepItems(step) {
   return [];
 }
 
-// Une réponse notée → la mémoire mise à jour (copie) : vue maintenant, une erreur de plus ou de moins
+// Une réponse notée → la mémoire mise à jour (copie) : vue maintenant, une erreur de plus, ou de moins si la
+// phrase n'a pas été vue depuis un moment : la réussir juste après la correction ne prouve pas qu'on la sait
+const AUTRE_SEANCE = 30 * 6e4;
 export function notePractice(memory, items, ok, now = Date.now()) {
   const next = { ...memory };
   for (const it of items) {
     const m = next[it.t]?.m || 0;
-    next[it.t] = { s: now, m: ok ? Math.max(0, m - 1) : m + 1 };
+    const later = now - (next[it.t]?.s ?? 0) >= AUTRE_SEANCE;
+    next[it.t] = { s: now, m: !ok ? m + 1 : later ? Math.max(0, m - 1) : m };
   }
   return next;
 }
@@ -295,6 +316,23 @@ export function noteFirst(run, ok) {
   const root = step.root ?? step.id;
   if (root in run.first) return run;
   return { ...run, first: { ...run.first, [root]: Boolean(ok) } };
+}
+
+// « Question 6 sur 15 » : les cartes à regarder et les rattrapages ne comptent pas
+export function runPlace(run) {
+  const counted = s => isGraded(s) && !s.retry;
+  const total = run.queue.filter(counted).length;
+  return { n: Math.min(total, run.queue.slice(0, run.pos).filter(counted).length + 1), total };
+}
+
+// « Revoir mes erreurs » : les exercices ratés au premier essai, remélangés, une phrase une seule fois
+export function errorSteps(run, pool, rnd = Math.random) {
+  const seen = new Set();
+  return run.queue
+    .filter(s => isGraded(s) && !s.retry && run.first[s.id] === false)
+    .filter(s => { const k = stepItems(s).map(it => it.t).join("|") || s.prompt; return !seen.has(k) && seen.add(k); })
+    .map(s => (s.kind === "tiles" ? { ...s, tiles: shuffle(s.tiles, rnd) } : retryOf(s, pool, rnd)))
+    .map((s, id) => ({ ...s, id }));
 }
 
 // ---------- Reprendre une leçon quittée en cours ----------
@@ -363,6 +401,13 @@ export function runScore(run) {
 }
 // Sur 10, comme le serveur (complete_lesson, feed) : l'économie ne dépend pas du nombre d'exercices
 export const scoreOn10 = ({ good, total }) => (total ? Math.round((10 * good) / total) : 0);
+
+// Ce que paie une séance (feed, 2 pièces l'unité) : la note sur 10, ou, pour une séance courte (3 phrases, erreurs),
+// une unité par bonne réponse : sinon 3 phrases rapporteraient autant qu'une leçon entière
+export const payOf = (score, short = false) => (short ? Math.min(10, score.good) : scoreOn10(score));
+
+// Mon animal vient fêter une phrase ratée enfin réussie : parfois, et deux fois au plus par séance (n = déjà venu)
+export const cheerDue = (n, rnd = Math.random) => n < 2 && rnd() < (n ? 0.4 : 0.75);
 
 // L'animal de l'autre vient narguer (pur spectacle, src/components/Taunt.tsx) :
 // wrong = erreurs de la leçon jusqu'ici, last = nombre d'erreurs à son dernier passage (0 = jamais).

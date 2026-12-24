@@ -169,6 +169,12 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 - Suite possible : toucher la notification ouvre la bonne vue (lettre, Espionner, l'urgence) ; réglage « moins de notifications » dans le menu ; textes relus par Christina en espagnol.
 - ✅ Étape 4 (avec l'étape 3) : rappel de leçon entre 18 h et 21 h s'il n'y en a pas eu (dit par l'animal).
 
+## 🧲 Habitudes : donner envie de revenir (24/12/2026)
+D'après les six fiches de `psycology of Application/`. Ordre validé par Glady.
+- ✅ Étape 1, la leçon (prête, pas encore en ligne) : reprise en un toucher, « Juste 3 phrases », erreurs retenues et à revoir, résultat jamais perdu, mon animal qui vient fêter.
+- Étape 2 : « Mes phrases » (maîtrisées, à revoir) et la trace du jour, gardées sur le compte. Demande une migration.
+- Étape 3 : les rappels proposés après la première leçon, à une heure choisie, avec une vraie question qui ouvre l'exercice. À corriger aussi : le rappel du soir ignore les révisions du jour (`claim_pushes` ne regarde que `lesson_progress`).
+
 ## 11. 🧠 Apprentissage plus riche
 - ✅ Leçon en escalier façon Duolingo (17/12/2026) : cartes « Nouveau », reconnaître, comment dit-on, associer les paires, construire dans sa langue puis dans la langue apprise, erreurs qui reviennent à la fin.
 - ✅ Cartes d'exercices refaites (23/12/2026) : un vrai paquet de cartes, une couleur par langue, retournement, tampon, éclats, étiquettes qui volent. Aperçu : `design/apercu-cartes.html`.

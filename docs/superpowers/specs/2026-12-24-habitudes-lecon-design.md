@@ -24,9 +24,9 @@ Commencer doit coûter un toucher, un petit effort doit compter, et une séance 
 - Un identifiant de séance côté serveur : exact, mais demande une migration. À reprendre avec l'étape 2.
 
 ## Plan
-- [ ] `js/course.js` : `buildShort`, `errorSteps`, `runPlace`, `notePractice` et `urgency`, `payOf`, `cheerDue` ; tests dans `tests/course.test.mjs`
-- [ ] `js/resultats.js` : `createEnvoi` ; tests dans `tests/resultats.test.mjs`
-- [ ] `js/taunt.js`, `Taunt.tsx` : la fête
-- [ ] Contexte, `Lesson.tsx`, `Home.tsx`, `ReviewSheet.tsx`, textes fr / es
-- [ ] Contrôle dans la vraie app (partie de test) : reprise, 3 phrases, coupure de réseau, fête, défilement
-- [ ] `CLAUDE.md`, `FUTUR_FEATURES.md`
+- [x] `js/course.js` : `buildShort`, `errorSteps`, `runPlace`, `notePractice` et `urgency`, `payOf`, `cheerDue` ; tests dans `tests/course.test.mjs`
+- [x] `js/resultats.js` : `createEnvoi` ; tests dans `tests/resultats.test.mjs`
+- [x] `js/taunt.js`, `Taunt.tsx` : la fête
+- [x] Contexte, `Lesson.tsx`, `Home.tsx`, `ReviewSheet.tsx`, textes fr / es
+- [x] Contrôle dans la vraie app (partie de test) : reprise, 3 phrases, coupure de réseau, fête, défilement
+- [x] `CLAUDE.md`, `FUTUR_FEATURES.md`

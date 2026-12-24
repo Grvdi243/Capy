@@ -1,8 +1,9 @@
 // ============================================================
-//  L'animal de l'autre vient narguer pendant une leçon ratée (pur spectacle, rien côté serveur).
+//  L'animal de l'autre vient narguer pendant une leçon ratée, ou le mien fêter une phrase enfin réussie
+//  (pur spectacle, rien côté serveur).
 //  Un petit cadre 3D transparent posé dans un coin de l'écran (src/components/Taunt.tsx) :
 //  il arrive en courant depuis le bord, se moque, puis repart.
-//  API : createTaunt(container, species, look) → { play(side), dispose }
+//  API : createTaunt(container, species, look) → { play(side, fete), dispose }
 //  - side : -1 il arrive par la gauche, +1 par la droite (le bord de l'écran collé au cadre)
 //  Deux moqueries tirées au hasard : « laugh » (assis, il se tord de rire, bulle HA HA) et
 //  « wiggle » (il tourne le dos et remue le derrière en regardant par-dessus l'épaule).
@@ -18,6 +19,7 @@ import { createEmotes } from "./emotes.js";
 const HEIGHT = 1.3;    // taille de l'animal dans le cadre
 const IN = 0.5;        // arrivée (s)
 const STAY = 1.9;      // moquerie (s)
+const FETE = 1.35;     // la fête de mon animal, plus courte : l'exercice suivant attend (s)
 const OUT = 0.45;      // départ (s)
 const FROM = 2.1;      // départ, hors du cadre (|x|)
 const SPOT = 0.3;      // où il s'arrête, près du bord (|x|)
@@ -74,25 +76,31 @@ export function createTaunt(container, species, look = null, tenue = [], age = 2
   resize();
 
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  let avant = 0, start = 0, side = 1, kind = "laugh", running = false;
+  let avant = 0, start = 0, side = 1, kind = "laugh", stay = STAY, running = false;
 
   function frame() {
     const t = performance.now() / 1000, e = t - start;
-    if (e > IN + STAY + OUT) { stop(); return; }
+    if (e > IN + stay + OUT) { stop(); return; }
     const spot = side * SPOT, from = side * FROM;
     const facingIn = -side * Math.PI / 2;   // tourné vers le milieu du cadre (il court)
     const facingUs = -side * 0.35;          // face à nous, un peu vers le milieu de l'écran
     let x = spot, rotY = facingUs, rotZ = 0, y = 0;
-    const p = { sit: 0, walk: 0, phase: e * 14, headYaw: 0, headPitch: 0, tail: 0 };
+    const p = { sit: 0, walk: 0, phase: e * 14, headYaw: 0, headPitch: 0, tail: 0, joie: 0 };
 
     if (e < IN) {                       // il arrive en courant
       const k = e / IN;
       x = calm ? spot : from + (spot - from) * ease(k);
       rotY = k < 0.7 ? facingIn : facingIn + (facingUs - facingIn) * smooth((k - 0.7) / 0.3);
       p.walk = calm ? 0 : 1 - k;
-    } else if (e < IN + STAY) {         // il se moque
+    } else if (e < IN + stay) {         // il se moque, ou fait la fête
       const m = e - IN, s = calm ? 0 : 1;
-      if (kind === "laugh") {
+      if (kind === "fete") {
+        y = s * Math.abs(Math.sin(m * 9.3)) * 0.2;               // trois bonds de joie, les yeux fermés
+        rotZ = s * Math.sin(m * 9.3) * 0.09;
+        p.joie = 1;
+        p.headPitch = -0.16;
+        p.tail = s * Math.sin(m * 20) * 0.8;
+      } else if (kind === "laugh") {
         p.sit = Math.min(1, m / 0.25);
         y = s * Math.abs(Math.sin(m * 17)) * 0.07;               // secoué de rire
         rotZ = s * Math.sin(m * 8.5) * 0.08;
@@ -106,7 +114,7 @@ export function createTaunt(container, species, look = null, tenue = [], age = 2
         p.headYaw = side * 0.95 * turn;                           // un œil par-dessus l'épaule
       }
     } else {                            // il repart par où il est venu
-      const k = (e - IN - STAY) / OUT;
+      const k = (e - IN - stay) / OUT;
       x = calm ? spot : spot + (from - spot) * k * k;
       rotY = -facingIn;
       p.walk = calm ? 0 : 1;
@@ -131,13 +139,15 @@ export function createTaunt(container, species, look = null, tenue = [], age = 2
   }
 
   return {
-    play(from = 1) {
+    /** @param {number} [from]  le bord d'où il vient  @param {boolean} [fete]  il vient fêter, pas se moquer */
+    play(from = 1, fete = false) {
       if (disposed || !pet.children.length) return false; // modèle pas encore chargé : on laisse passer
       side = from < 0 ? -1 : 1;
-      kind = Math.random() < 0.55 ? "laugh" : "wiggle";
+      kind = fete ? "fete" : Math.random() < 0.55 ? "laugh" : "wiggle";
+      stay = fete ? FETE : STAY;
       start = performance.now() / 1000;
       pet.visible = true;
-      emotes.show(kind === "laugh" ? "haha" : "note", STAY + IN * 0.4, start + IN * 0.8);
+      emotes.show(fete ? "star" : kind === "laugh" ? "haha" : "note", stay + IN * 0.4, start + IN * 0.8);
       if (!running) { running = true; renderer.setAnimationLoop(frame); }
       return true;
     },

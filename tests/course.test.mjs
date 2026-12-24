@@ -235,16 +235,78 @@ test("buildReview : les phrases ratées passent avant les phrases revues récemm
   memory["d mot3 fin"] = { s: now, m: 2 };
   const seen = buildReview(course, passed, memory, now, rng(3)).flatMap(stepItems).map(i => i.t);
   assert.ok(seen.includes("d mot3 fin"));
-  assert.ok(urgency({ t: "inconnue" }, memory, now, () => 0) > urgency({ t: "d mot3 fin" }, memory, now, () => 0));
+  // Une phrase ratée passe avant tout, même une phrase jamais notée ; puis les jamais notées, puis les plus anciennes
+  assert.ok(urgency({ t: "d mot3 fin" }, memory, now, () => 0) > urgency({ t: "inconnue" }, memory, now, () => 0));
+  assert.ok(urgency({ t: "inconnue" }, memory, now, () => 0) > urgency({ t: "d mot4 fin" }, memory, now, () => 0));
 });
 
-test("notePractice : vue maintenant, erreurs comptées puis effacées peu à peu", () => {
-  const it = { t: "x" };
+test("notePractice : une erreur compte, une réussite ne l'efface qu'à une autre séance", () => {
+  const it = { t: "x" }, h = 36e5;
   let m = notePractice({}, [it], false, 5);
   assert.deepEqual(m.x, { s: 5, m: 1 });
-  m = notePractice(m, [it], true, 9);
-  assert.deepEqual(m.x, { s: 9, m: 0 });
+  m = notePractice(m, [it], true, 5 + 6e4); // le rattrapage, une minute plus tard : encore à revoir
+  assert.equal(m.x.m, 1);
+  m = notePractice(m, [it], true, 5 + 24 * h);
+  assert.deepEqual(m.x, { s: 5 + 24 * h, m: 0 });
   assert.deepEqual(notePractice({}, [it], true, 1).x, { s: 1, m: 0 });
+});
+
+// ---------- Petites séances, erreurs, reprise (étape « habitudes ») ----------
+import { buildShort, errorSteps, runPlace, payOf, cheerDue, SHORT_PHRASES } from "../js/course.js";
+
+test("buildShort : trois phrases des leçons réussies, les ratées d'abord, sans carte à parler", () => {
+  const passed = new Set(["a", "b"]);
+  const memory = { "b mot2 fin": { s: 0, m: 1 } };
+  const steps = buildShort(course, passed, memory, 5, rng(4));
+  assert.equal(steps.length, SHORT_PHRASES);
+  assert.ok(steps.every(isGraded));
+  const seen = steps.flatMap(stepItems).map(i => i.t);
+  assert.equal(new Set(seen).size, 3);
+  assert.ok(seen.includes("b mot2 fin"));
+  assert.deepEqual(steps.map(s => s.id), [0, 1, 2]);
+  assert.deepEqual(buildShort(course, new Set(), {}, 0, rng()), []);
+});
+
+test("errorSteps : chaque exercice raté au premier essai, une seule fois ; rien si tout est juste", () => {
+  const pool = sessionPool(course, course.lessons[0], new Set());
+  const tout = (rate) => {
+    let run = createRun(buildSession(course, course.lessons[0], new Set(), rng(5)));
+    while (!runDone(run)) { const st = currentStep(run); run = advance(run, st.retry || !rate(st), pool, rng(6)); }
+    return run;
+  };
+  assert.deepEqual(errorSteps(tout(() => false), pool, rng(2)), []);
+  const run = tout(st => isGraded(st) && st.kind !== "pairs");
+  const errs = errorSteps(run, pool, rng(2));
+  assert.ok(errs.length > 0 && errs.every(e => isGraded(e) && !e.retry && e.root === undefined));
+  assert.deepEqual(errs.map(e => e.id), errs.map((_, i) => i));
+  const cle = e => stepItems(e).map(i => i.t).join() || e.prompt;
+  assert.equal(new Set(errs.map(cle)).size, errs.length, "pas deux fois la même phrase");
+  assert.ok(runFits(createRun(JSON.parse(JSON.stringify(errs))), course));
+});
+
+test("runPlace : la question où l'on en est, sans compter les cartes à regarder ni les rattrapages", () => {
+  const pool = sessionPool(course, course.lessons[0], new Set());
+  let run = createRun(buildSession(course, course.lessons[0], new Set(), rng(5)));
+  assert.deepEqual(runPlace(run), { n: 1, total: GRADED });
+  while (!isGraded(currentStep(run))) run = advance(run, true, pool);
+  run = advance(run, false, pool); // ratée : un rattrapage s'ajoute, le total ne bouge pas
+  assert.deepEqual(runPlace(run), { n: 2, total: GRADED });
+  while (!currentStep(run).retry) run = advance(run, true, pool);
+  assert.deepEqual(runPlace(run), { n: GRADED, total: GRADED });
+});
+
+test("payOf : une séance courte paie ses bonnes réponses, pas une note sur 10", () => {
+  assert.equal(payOf({ good: 15, total: 15 }), 10);
+  assert.equal(payOf({ good: 3, total: 3 }, true), 3);
+  assert.equal(payOf({ good: 15, total: 15 }, true), 10);
+  assert.equal(payOf({ good: 0, total: 3 }, true), 0);
+});
+
+test("cheerDue : mon animal vient parfois, jamais plus de deux fois par séance", () => {
+  assert.equal(cheerDue(0, () => 0), true);
+  assert.equal(cheerDue(0, () => 0.99), false);
+  assert.equal(cheerDue(1, () => 0), true);
+  assert.equal(cheerDue(2, () => 0), false);
 });
 
 // ---------- Deux essais, correction, reprise ----------

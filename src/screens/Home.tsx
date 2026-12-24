@@ -9,7 +9,7 @@ import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { ageOf, animalOf, eatsAs, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
 import type { EventKind, GameState, IllnessKind, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
-import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
+import { currentLesson, isUpToDate, lessonPlace, runPlace, visibleLessons } from '../../js/course.js'
 import { illnessView } from '../../js/behavior.js'
 import { playSfx } from '../../js/sfx.js'
 import { freeBombSound } from '../../js/bombe-son.js'
@@ -413,7 +413,9 @@ export function HomeScreen() {
   const vis = visibleLessons(course)
   const upToDate = isUpToDate(course, passed) // tout réussi : la carte propose de réviser
   const place = lesson ? lessonPlace(course, lesson) : null
-  const started = lesson ? loadRun(me.learning, lesson.id, course) !== null : false // quittée en cours : elle reprend
+  // Quittée en cours, la leçon (ou la révision, si tout est réussi) reprend d'un toucher, sans repasser par l'explication
+  const run = lesson ? loadRun<{ queue: object[]; pos: number }>(me.learning, upToDate ? 'review' : lesson.id, course) : null
+  const at = run && runPlace(run)
   const canReview = vis.some((l: { id: string }) => passed.has(l.id)) // révision mélangée : au moins une leçon réussie
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
   const [pickReview, setPickReview] = useState(false) // fiche « Que veux-tu réviser ? »
@@ -426,14 +428,14 @@ export function HomeScreen() {
 
       {/* La leçon en cours : le dessus du paquet de cartes (Carte.tsx), le même que pendant la leçon */}
       <motion.div {...ETAPE}>
-        <Carte icone={BookOpen} titre={t.lessonLabel} coin={canReview && (
+        <Carte icone={BookOpen} titre={upToDate ? t.today : t.lessonLabel} coin={canReview && (
           <button className={s.reviewTab} onClick={() => { playSfx('tap'); setPickReview(true) }}>
             <Shuffle size={16} strokeWidth={2.75} aria-hidden /> {t.review}
           </button>
         )}>
-          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); if (upToDate) setPickReview(true); else setView({ kind: 'lesson' }) }}>
+          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); setView(upToDate ? { kind: 'quiz', review: true } : { kind: run ? 'quiz' : 'lesson' }) }}>
             <span className={s.lessonText}>
-              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {upToDate ? t.upToDateSub : place ? t.lessonOf(place.chapter, place.index, place.total) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
+              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {at ? t.resumeAt(at.n, at.total) : upToDate ? t.upToDateSub : place ? t.lessonOf(place.chapter, place.index, place.total) : ''}</span>
               <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
               {/* Le chapitre, leçon par leçon : faites, en cours, à venir */}
               {place && (

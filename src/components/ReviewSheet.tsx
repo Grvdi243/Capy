@@ -1,6 +1,6 @@
 // Réviser : on choisit quoi revoir (tout mélanger, ou une leçon réussie précise).
 // La révision rapporte des pièces (2 par bonne réponse sur 10, 20 au plus) sans avancer le parcours.
-import { Shuffle } from 'lucide-react'
+import { Shuffle, Zap } from 'lucide-react'
 import { useApp } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
 import { visibleLessons } from '../../js/course.js'
@@ -20,6 +20,10 @@ export function ReviewSheet({ open, onClose }: { open: boolean; onClose: () => v
       <p className={sh.text}>{t.reviewIntro}</p>
       <Button onClick={() => go()}>
         <Shuffle size={18} strokeWidth={2.75} aria-hidden /> {t.reviewAll}
+      </Button>
+      {/* Les jours sans élan : une minute suffit */}
+      <Button variant="secondary" onClick={() => { onClose(); setView({ kind: 'quiz', review: true, courte: true }) }}>
+        <Zap size={18} strokeWidth={2.75} aria-hidden /> {t.reviewShort}
       </Button>
       <div className={s.list}>
         {done.map(l => (
