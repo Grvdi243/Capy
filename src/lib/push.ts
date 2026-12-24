@@ -6,8 +6,10 @@ import { VAPID_PUBLIC_KEY } from '../../config.js'
 import { api } from './supabase'
 import { isIos, standalone } from './appareil'
 import type { Lang } from './i18n'
+import { proposeNotifs } from '../../js/notifs.js'
 
 const KEY = 'notify' // '1' : l'utilisateur les a activées sur cet appareil
+const LATER = 'notify_later' // « Plus tard » sur l'accueil : quand (ms)
 const SW_URL = import.meta.env.BASE_URL + 'sw.js'
 
 export const pushSupported = () =>
@@ -17,6 +19,16 @@ export const needsInstall = () => isIos() && !standalone()
 export const pushDenied = () => 'Notification' in window && Notification.permission === 'denied'
 export const pushEnabled = () =>
   pushSupported() && localStorage.getItem(KEY) === '1' && Notification.permission === 'granted'
+
+// L'accueil les propose-t-il ? (fiche NotifySheet)
+export const askPush = () => proposeNotifs({
+  possible: pushSupported() && !needsInstall(),
+  permission: 'Notification' in window ? Notification.permission : 'denied',
+  choix: localStorage.getItem(KEY),
+  plusTard: Number(localStorage.getItem(LATER)) || 0,
+  maintenant: Date.now(),
+})
+export const laterPush = () => localStorage.setItem(LATER, String(Date.now()))
 
 function keyBytes(b64url: string) {
   const b64 = (b64url + '='.repeat((4 - (b64url.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')
@@ -40,6 +52,7 @@ export async function enablePush(lang: Lang) {
   if (permission !== 'granted') return false
   await subscribe(lang)
   localStorage.setItem(KEY, '1')
+  api.testPush().catch(() => {}) // une vraie notification tout de suite : la preuve qu'elles arrivent sur ce téléphone
   return true
 }
 

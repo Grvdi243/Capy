@@ -169,6 +169,7 @@ export const api = {
   savePush: (endpoint: string, p256dh: string, auth: string, lang: string, tz: string) =>
     rpc('save_push', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_lang: lang, p_tz: tz }),
   deletePush: (endpoint: string) => rpc('delete_push', { p_endpoint: endpoint }),
+  testPush: () => supabase.functions.invoke('notify', { body: { kind: 'test' } }), // « C'est prêt ! » sur mes appareils
 }
 
 export interface PairChannel {

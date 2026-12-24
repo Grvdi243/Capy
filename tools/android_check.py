@@ -28,6 +28,7 @@ with sync_playwright() as p:
     nav = p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
     ctx = nav.new_context(**{**tel, "device_scale_factor": 1}, locale="fr-FR")
     ctx.add_init_script(COMPTE)
+    ctx.add_init_script("localStorage.setItem('notify', '0')") # pas de fiche « Je peux t'appeler ? » par-dessus l'accueil
     if a.partie == "connexion": ctx.add_init_script("localStorage.setItem('triche_deconnecte', '1')")
     page = ctx.new_page()
     page.set_default_timeout(20000)

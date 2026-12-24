@@ -67,7 +67,7 @@ with sync_playwright() as p:
     triche("langue", a.langue)
     etat = c.request.post(f"{APP}/__triche/etat", data={}).json()  # après : les leçons réussies sont comptées par langue
     if a.quoi != "explications" and etat["lecons"] != D["total"] - 1: triche("lecons", D["total"] - 1)
-    c.add_init_script("""if (!sessionStorage.pret) { sessionStorage.pret = 1; sessionStorage.name_later = 1; localStorage.voice_muted = 1; localStorage.music = 'on'; localStorage.sfx = 'on';
+    c.add_init_script("""if (!sessionStorage.pret) { sessionStorage.pret = 1; sessionStorage.name_later = 1; localStorage.notify = '0'; localStorage.voice_muted = 1; localStorage.music = 'on'; localStorage.sfx = 'on';
       const quiz = %s; if (quiz) localStorage['quiz_' + quiz.langue + '_lesson'] = JSON.stringify({ id: quiz.id, at: Date.now(), run: quiz.run }) }
       document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important } html { font-size: %s%% }'; document.head.append(s) })"""
       % (json.dumps({"langue": a.langue, "id": D["id"], "run": D["run"]}) if a.quoi == "lecon" else "null", a.texte))

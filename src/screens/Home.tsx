@@ -19,6 +19,7 @@ import { loadRun } from '../lib/quizSave'
 import { bilan } from '../lib/memoire'
 import { fr } from '../lib/typo'
 import { useRetour } from '../lib/retour'
+import { askPush } from '../lib/push'
 import { ECRAN } from '../../js/retour.js'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
@@ -31,6 +32,7 @@ import { Camera, type CameraHandle } from '../components/Camera'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
+import { NotifySheet } from '../components/NotifySheet'
 import { FeedSheet } from '../components/FeedSheet'
 import { FoodIcon } from '../components/FoodIcon'
 import { Carton, Etal, Fauteuil, Flacon, Rideaux, Sifflet } from '../components/Dessins'
@@ -121,6 +123,9 @@ function MyPetStage({ big }: { big?: boolean }) {
   // Son nom : la fiche s'ouvre d'elle-même sur l'accueil tant qu'il n'en a pas (« Plus tard » : pas avant
   // la prochaine ouverture de l'app) ; le crayon du cadre agrandi permet de le changer
   const [naming, setNaming] = useState(() => !p.name && !big && !sessionStorage.getItem('name_later'))
+  // Notifications pas allumées sur cet appareil : l'animal les propose, une fois les autres fiches fermées
+  const [asking, setAsking] = useState(() => !big && askPush())
+  const hasNews = (state!.social?.news?.length ?? 0) + (state!.event_news?.length ?? 0) > 0
   const mess = state!.social?.mess ?? null
   // Ne jamais réutiliser une fiche de paiement ou un quiz pour une nouvelle farce.
   const [repairId, setRepairId] = useState<string | null>(null)
@@ -380,6 +385,7 @@ function MyPetStage({ big }: { big?: boolean }) {
       <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} onStopped={setStoppedBy} />
       <ThingsSheet open={editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
       <NewsSheet open={!naming && !repairing && !editing && !ev && !courrier.lit} />
+      <NotifySheet open={asking && !naming && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} petName={petName} onClose={() => setAsking(false)} />
       {courrier.fiches}
       <AnimatePresence>
         {hearts.map(h => (
