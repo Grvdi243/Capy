@@ -14,6 +14,7 @@ du jour » et « Surtout : construire » n'étaient pas compris : l'accueil dit 
 ## Ce qu'on voit
 - Retour et titre, puis **un seul bouton : « Réviser »**, « 13 phrases choisies pour toi » (la séance du coach). Déjà fait
   aujourd'hui, ou rien d'urgent : le même bouton, plus discret, le dit. Même mot sur l'accueil quand tout est réussi.
+- **Une ligne pour les points** : solide, fragile, à revoir (ajoutée après essai par Glady).
 - **Les chapitres**, fermés en arrivant (ouvert s'il n'y en a qu'un), un seul ouvert à la fois. Son nom (« Les bases »,
   « Tous les jours »), et la pastille de sa leçon la plus faible.
 - **Une leçon = une ligne** : nom, pastille, note. L'état en toutes lettres reste pour les lecteurs d'écran.

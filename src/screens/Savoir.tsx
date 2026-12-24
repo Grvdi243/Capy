@@ -24,6 +24,7 @@ import { MotAMot } from './Lesson'
 import s from './Savoir.module.css'
 
 type Lecon = { id: string; title: string; explain: string; breakdown: [string, string][]; items: TileItem[] }
+const ETATS: Etat[] = ['solid', 'fragile', 'todo']
 type Famille = 'comprendre' | 'retrouver' | 'construire' | 'transformer'
 // Sa note du moment : le temps en efface un peu quand on ne revoit plus ses phrases (js/coach.js erosion)
 const duMoment = (l: Lecon, note: Note, learning: string, memory: Memory) => erosion(note, l, learning, memory, Date.now()) as { n: number; perdu: number }
@@ -89,6 +90,8 @@ function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Le
           <ArrowRight size={24} strokeWidth={2.75} aria-hidden />
         </Button>
       )}
+      {/* Ce que veulent dire les points : sans cette ligne, on ne peut pas le deviner (Glady, 24/12/2026) */}
+      <p className={cx(s.legende, s.cle)}>{ETATS.map(e => <span key={e}><Pastille etat={e} /> {t.stateNames[e]}</span>)}</p>
       {/* Seule la liste défile */}
       <div className={s.liste} ref={liste}>
         {chapitres.map(c => {

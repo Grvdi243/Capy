@@ -75,6 +75,7 @@ with sync_playwright() as p:
     accueil(); carnet(); t = texte()
     chapitre = lambda i: pg.locator("button[class*=_titre_]").nth(i)
     verifie("un seul bouton, qui dit quoi", t.startswith("Carnet Réviser 13 phrases choisies pour toi") and "Refaire" not in t, t[:300])
+    verifie("les points sont expliqués", "solide fragile à revoir" in t.split("Les bases")[0], t[:200])
     verifie("un seul chapitre : ouvert, avec sa leçon la plus faible", chapitre(0).get_attribute("aria-expanded") == "true" and "Les bases" in chapitre(0).inner_text() and chapitre(0).get_by_label("à revoir").count() == 1)
     verifie("solide à 15", "solide, 15/15" in ligne(0), ligne(0))
     verifie("fragile à 11, à revoir à 8", "fragile, 11/15" in ligne(3) and "à revoir, 8/15" in ligne(4), ligne(3) + ligne(4))
