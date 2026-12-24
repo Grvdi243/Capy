@@ -9,7 +9,7 @@ Le détail, étape par étape : `WAY_TO_STORE.md`.
 Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ordre :
 1. ✅ **Mode solo** (livré le 18/12/2026, migration 020) : on s'inscrit et on choisit son propre animal, tout marche seul ; on se lie quand on veut (tuile « Inviter quelqu'un ») et on peut se délier (menu).
 2. **Groupes jusqu'à 4** : couple, amis, famille (aujourd'hui un lien = 2 personnes).
-3. **Obligations App Store / RGPD** : supprimer son compte (chacun le sien), se délier, signaler / bloquer (lettres), politique de confidentialité et CGU.
+3. **Obligations App Store / RGPD** : ✅ se délier ; ✅ supprimer son compte et page de confidentialité (24/12/2026, branche `supprimer-compte`, pas encore en ligne) ; restent signaler / bloquer (lettres) et les CGU.
 4. **Relecture du contenu** : outil pour relecteurs (valider / refuser phrases et mots) + correction plus souple des réponses de l'élève.
 5. Plus tard : anti-triche côté serveur (duel, réparations), vrai service d'envoi d'emails (domaine), autres langues, modèle économique (freemium ou achat unique, à trancher).
 

@@ -92,8 +92,8 @@
 .link:active { background: var(--paper-deep); }
 .linkDanger { color: var(--tomato-deep); }
 /* Tout en bas, en petit : ce qu'on cherche une fois dans sa vie */
-.pied { display: flex; flex-wrap: wrap; column-gap: 18px; padding: 0 12px; }
-.pied button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: .88rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.pied { display: flex; justify-content: space-between; gap: 10px; padding: 0 12px; white-space: nowrap; }
+.pied button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: min(.88rem, 3.65vw); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } /* 3.65vw : texte agrandi, les deux tiennent sur la ligne */
 .pied button:active { color: var(--ink); }
 @media (hover: hover) and (pointer: fine) { .link:hover { background: var(--paper-deep); } }
 
@@ -109,13 +109,16 @@
 .drawer:is([data-serre='2'], [data-serre='3']) .themeCard { height: 36px; }
 /* Petit Android : le logo s'efface, la croix vient à côté du « Salut » */
 .drawer[data-serre='3'] .row { padding-block: 2px; }
-.drawer[data-serre='3'] .head { padding-bottom: 36px; }
+.drawer[data-serre='3'] .head { padding-bottom: 36px; grid-template-columns: minmax(0, 1fr); }
 .drawer[data-serre='3'] .logo { display: none; }
 .drawer[data-serre='3'] .headBar { position: absolute; right: 18px; }
 .drawer[data-serre='3'] .whoText { padding-right: 48px; }
 .drawer[data-serre='3'] .medal { width: 60px; height: 60px; }
 .drawer[data-serre='3'] .hello { font-size: 1.2rem; }
 .drawer[data-serre='3'] .link { min-height: 40px; }
+.drawer[data-serre] .pied { padding: 0 4px 0 12px; }
+.drawer[data-serre='3'] .pied button { min-height: 36px; font-size: min(.82rem, 3.65vw); }
+.drawer[data-serre='3'] .rename { padding-inline: 10px; font-size: .82rem; white-space: nowrap; }
 @media (max-width: 380px) { /* « Installer Capy » sur une seule ligne */
   [data-install] .rowHead { gap: 8px; }
   [data-install] .go { padding: 0 11px; font-size: .9rem; }

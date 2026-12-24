@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { useApp, useAction } from '../app/context'
 import { MauvaisMotDePasse, supprimeCompte } from '../lib/compte'
+import { fr } from '../lib/typo'
 import { Button, Field } from './ui'
 import { Sheet, sheetStyles as s } from './Sheet'
 
@@ -41,7 +42,7 @@ function DeleteForm({ onClose }: { onClose: () => void }) {
         label={t.passwordShort} hideLabel placeholder={t.passwordShort} type="password" value={password}
         onChange={e => { setPassword(e.target.value); setFaux(false) }} autoComplete="current-password" required
       />
-      <p className={s.erreur} role="alert">{faux && t.deleteWrong}</p>
+      <p className={s.erreur} role="alert">{faux && fr(t.deleteWrong)}</p>
       <Button type="submit" variant="danger" loading={busy} disabled={!password}>{t.deleteConfirm}</Button>
       <Button type="button" variant="ghost" onClick={onClose}>{t.cancel}</Button>
     </form>
