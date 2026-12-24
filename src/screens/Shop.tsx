@@ -108,7 +108,7 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
       <PageHead title={t.shop} onBack={onBack} />
       <div className={cx(s.tabs, tabs.length > 4 && s.tabs6)} role="tablist">
         {tabs.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={cx(s.tab, tab === k && s.tabOn)} onClick={() => setTab(k)}>
+          <button key={k} role="tab" aria-selected={tab === k} className={cx(s.tab, tab === k && s.tabOn)} onClick={() => { if (k === tab) return; playSfx('tap'); setTab(k) }}>
             {label}
           </button>
         ))}

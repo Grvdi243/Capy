@@ -6,19 +6,32 @@
      qui chevauche les cartes de l'écran */
   position: relative; width: calc(100% - 20px); max-width: 480px;
   margin: 0 auto calc(env(safe-area-inset-bottom) + 10px);
-  display: grid; gap: 10px;
-  padding: 22px 18px 16px;
+  display: flex; flex-direction: column;
   background: var(--paper); border: var(--border);
   border-radius: var(--radius-l); box-shadow: var(--shadow-lg);
   max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);
+}
+.sheet:focus { outline: none; } /* elle reçoit le focus à l'ouverture, elle ne se touche pas */
+.contenu {
+  min-height: 0; display: grid; gap: 10px; padding: 22px 18px 16px; border-radius: inherit;
   overflow-y: auto; overscroll-behavior: contain; /* fenêtre basse : la fiche défile */
 }
+/* La poignée : on la tire vers le bas pour fermer. 44 px à toucher, dans la marge du haut et juste au-dessus du bord :
+   elle ne prend aucune place et reste hors de ce qui défile */
+.poignee { position: absolute; z-index: 1; top: -16px; left: 0; right: 0; height: 44px; touch-action: none; cursor: grab; }
+.poignee:active { cursor: grabbing; }
+.poignee::before {
+  content: ''; position: absolute; left: 50%; top: 23px; width: 40px; height: 5px; margin-left: -20px; border-radius: 99px;
+  background: var(--paper-rule); transition: background-color .15s, transform .15s var(--ease-out);
+}
+.poignee:active::before { background: var(--ink-soft); transform: scaleX(1.15); }
 /* Grand écran ou téléphone couché : une fenêtre de dialogue au milieu */
 @media (min-width: 700px), (orientation: landscape) and (max-height: 500px) {
   .layer { justify-content: center; }
   .sheet { margin: 10px auto; }
+  .poignee { display: none; } /* au milieu de l'écran, elle ne vient plus du bas */
 }
-.title { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.15; color: var(--forest); }
+.title { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.15; color: var(--forest); text-wrap: balance; }
 .text { font-weight: 700; color: var(--ink-soft); margin-top: -4px; }
 .form { display: grid; gap: 10px; }
 /* Liste courte de conséquences (se délier) : puces d'encre, une phrase par ligne */

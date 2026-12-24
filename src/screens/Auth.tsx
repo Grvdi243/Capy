@@ -2,6 +2,7 @@
 // connexion = email + mot de passe ; inscription = prénom → langue → email + mot de passe.
 import { useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { EASE_OUT } from '../lib/mouvement'
 import { ChevronLeft } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { sendPasswordReset, signIn, signUp, updatePassword } from '../lib/supabase'
@@ -47,8 +48,8 @@ const PANEL_H: Record<Step, number> = { login: 284, name: 180, learn: 112, accou
 // Les étapes glissent : vers la gauche quand on avance, vers la droite quand on revient
 const slide = {
   enter: (dir: number) => ({ x: 40 * dir, opacity: 0 }),
-  center: { x: 0, opacity: 1, transition: { duration: .25, ease: [.2, .8, .2, 1] as const } },
-  exit: (dir: number) => ({ x: -40 * dir, opacity: 0, transition: { duration: .15 } }),
+  center: { x: 0, opacity: 1, transition: { duration: .24, ease: EASE_OUT } },
+  exit: (dir: number) => ({ x: -40 * dir, opacity: 0, transition: { duration: .12, ease: EASE_OUT } }),
 }
 
 // recovery : arrivé par le lien « mot de passe oublié » (session de récupération ouverte)

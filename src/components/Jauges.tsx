@@ -2,6 +2,7 @@
 // de gros objets dessinés (gamelle, cœur, croix) ont été essayés puis refusés par Glady (« trop osé », 23/12/2026).
 import { motion, useReducedMotion } from 'motion/react'
 import { useApp } from '../app/context'
+import { EASE_OUT } from '../lib/mouvement'
 import type { Pet } from '../lib/types'
 import { cx } from './ui'
 import s from './Jauges.module.css'
@@ -14,7 +15,8 @@ function Jauge({ nom, valeur, sorte }: { nom: string; valeur: number; sorte: 've
     <div className={cx(s.jauge, s[sorte], valeur < BAS && s.bas)} role="meter" aria-label={nom} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(valeur)}>
       <span className={s.nom} aria-hidden>{nom}</span>
       <span className={s.barre}>
-        <motion.span className={s.plein} initial={{ width: 0 }} animate={{ width: `${Math.max(6, valeur)}%` }} transition={calme ? { duration: 0 } : { duration: .7, ease: [.2, .8, .2, 1] }} />
+        {/* Elle glisse dans la barre au lieu de changer de largeur : rien à recalculer pendant que la 3D tourne */}
+        <motion.span className={s.plein} initial={{ x: '-100%' }} animate={{ x: `${Math.max(6, valeur) - 100}%` }} transition={calme ? { duration: 0 } : { duration: .7, ease: EASE_OUT }} />
       </span>
     </div>
   )

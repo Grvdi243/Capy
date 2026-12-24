@@ -48,11 +48,15 @@
 }
 
 /* Langue : deux segments FR | ES, le choix courant est rempli */
-.segment { display: inline-flex; height: 40px; border: var(--border); border-radius: 99px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); }
+.segment { display: inline-flex; height: 40px; border: var(--border); border-radius: 99px; background: var(--card); box-shadow: var(--shadow); }
 .segment button {
-  border: none; background: none; padding: 0 12px; min-width: 44px;
+  position: relative; border: none; background: none; padding: 0 12px; min-width: 44px;
   font-weight: 800; font-size: .85rem; letter-spacing: .02em; color: var(--ink-soft);
 }
+.segment button:first-child { border-radius: 99px 0 0 99px; }
+.segment button:last-child { border-radius: 0 99px 99px 0; }
+.segment button::after { content: ''; position: absolute; inset: -4px 0; } /* 44 px à toucher */
+.segment button:active { background: var(--paper-deep); color: var(--ink); }
 .segment button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 
 /* ---------- Boutons ---------- */
@@ -71,7 +75,7 @@
 .accent { background: var(--sun); color: var(--on-sun); }
 .danger { background: var(--tomato); color: var(--on-accent); } /* action qu'on ne défait pas (se délier) */
 .ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-soft); font-weight: 700; min-height: 48px; text-decoration: underline; text-underline-offset: 4px; }
-.ghost:active:not(:disabled) { transform: none; }
+.ghost:active:not(:disabled) { transform: scale(.97); color: var(--ink); }
 .selected { background: var(--mint); }
 .selected::after {
   content: ''; position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%;
@@ -109,9 +113,10 @@
 .segment button { transition: background-color .18s, color .18s; }
 .segment button:focus-visible { outline-offset: -4px; }
 @media (hover: hover) and (pointer: fine) {
-  :is(.btn, .iconBtn):enabled:hover:not(:active) {
+  :is(.btn:not(.ghost), .iconBtn):enabled:hover:not(:active) {
     transform: translate(-1px,-2px); box-shadow: var(--lift);
   }
+  .ghost:enabled:hover { color: var(--ink); }
   .eye:hover { background: var(--paper-deep); }
 }
 /* Mot de passe : l'œil dans le champ, à droite */
@@ -133,7 +138,7 @@
   position: fixed; left: 50%; bottom: calc(100% - var(--app-h, 100%) + env(safe-area-inset-bottom) + 22px); z-index: 60;
   max-width: min(92vw, 440px); padding: 14px 18px; border-radius: var(--radius-m);
   background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--tomato);
-  font-weight: 700;
+  font-weight: 700; text-wrap: balance;
 }
 
 /* ============================================================
