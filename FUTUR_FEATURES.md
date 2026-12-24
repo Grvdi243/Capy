@@ -172,7 +172,7 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 ## 11. 🧠 Apprentissage plus riche
 **Apprendre pour de bon, en trois étapes** (conçu le 24/12/2026, spec `docs/superpowers/specs/2026-12-24-apprendre-design.md`) :
 - ✅ Étape 1, **le carnet et la mémoire** (24/12/2026, **livrée en local, pas encore en ligne** : migration `042_memoire.sql`, numéro provisoire, à appliquer avant l'app) : page « Carnet » de tout ce qu'on sait, mémoire par phrase sur le compte qui pilote la révision, 4 constructions par leçon, « Tu sais maintenant dire » en fin de leçon.
-- Étape 2, à venir : **les phrases du jour, écrire avec aide** (le rappel du soir parle des phrases à revoir, sans chiffre ; compléter le mot qui manque ; « Écris ce que tu entends »).
+- Étape 2, à venir : **les phrases du jour, écrire avec aide** (le rappel du soir parle des phrases à revoir, sans chiffre ; compléter le mot qui manque ; « Écris ce que tu entends »). **À régler d'abord** : avec 278 phrases, une révision de 13 phrases par jour ne suffit pas à tout faire mûrir ; allonger la révision ou étaler davantage avant d'ajouter le rappel du soir.
 - Étape 3, à venir : **sans aide** (écrire la phrase de tête, marque « sans aide » dans le carnet, essai du clavier sur un vrai iPhone ; la récompense pour l'animal se décide avec Glady).
 - À part, demandés par Glady le 24/12/2026 et laissés à une autre session : **l'interface en anglais** et **un vrai choix de langue** (une icône qu'on touche, puis on choisit dans une liste, au lieu des seuls boutons FR / ES).
 
