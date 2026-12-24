@@ -24,9 +24,11 @@ USER = {"id": MOI, "aud": "authenticated", "email": "moi@example.com", "app_meta
 SESSION = {"access_token": f'{b({"alg": "HS256", "typ": "JWT"})}.{b({"sub": MOI, "exp": fin, "role": "authenticated"})}.x', "refresh_token": "x", "token_type": "bearer", "expires_in": 36000, "expires_at": fin, "user": USER}
 CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*"}
 
-def http(route, q): # ce que répond Supabase Auth ; le reste va à la base locale
+en_route = [] # la suppression, retenue le temps d'essayer d'annuler
+def http(route, q, retiens=True): # ce que répond Supabase Auth ; le reste va à la base locale
     if q.method == "OPTIONS": return route.fulfill(status=204, headers=CORS)
     dit = lambda code, corps: route.fulfill(status=code, headers={**CORS, "content-type": "application/json"}, body=corps if isinstance(corps, bytes) else json.dumps(corps))
+    if retiens and q.url.endswith("/delete_account"): return en_route.append(route)
     if m := re.search(r"/rest/v1/rpc/(\w+)", q.url): return dit(*appelle("/rpc/" + m[1], (q.post_data or "").encode(), MOI))
     if "/token" in q.url:
         return dit(200, SESSION) if q.post_data_json.get("password") == "le-bon" else dit(400, {"code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"})
@@ -58,7 +60,11 @@ with sync_playwright() as p:
         un.locator("input[type=password]").fill("pas-le-bon"); un.get_by_role("button", name="Supprimer pour toujours").click()
         un.get_by_text("pas le bon mot de passe").wait_for(); un.wait_for_timeout(300); photo(un, "3-mauvais")
         assert sql(f"select 1 as oui from auth.users where id = '{MOI}'"), "effacé avec un mauvais mot de passe"
-        un.locator("input[type=password]").fill("le-bon"); un.get_by_role("button", name="Supprimer pour toujours").click()
+        un.locator("input[type=password]").fill("le-bon"); un.locator("[role=dialog] button[type=submit]").click()
+        while not en_route: un.wait_for_timeout(50)
+        un.keyboard.press("Escape"); un.mouse.click(195, 20); un.wait_for_timeout(700) # trop tard pour annuler : la fiche reste
+        assert un.get_by_role("dialog").count() == 1 and un.get_by_role("button", name="Annuler").is_disabled(), "la fiche se ferme pendant l'effacement"
+        http(en_route[0], en_route[0].request, retiens=False)
         un.get_by_text("Ton compte est supprimé").wait_for(); un.wait_for_timeout(700); photo(un, "4-adieu")
         assert not sql(f"select 1 as oui from auth.users where id = '{MOI}'"), "compte encore là"
         garde = un.evaluate("Object.keys(localStorage)"); print("gardé sur l'appareil :", garde)
