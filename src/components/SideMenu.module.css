@@ -77,6 +77,7 @@
 .theme:active .themeCard { transform: scale(.95); }
 .theme[aria-pressed='true'] { color: var(--ink); font-weight: 800; }
 .theme[aria-pressed='true'] .themeCard { transform: translateY(-3px) rotate(-3deg); box-shadow: 0 0 0 3px var(--sun); }
+.theme[aria-pressed='true']:active .themeCard { transform: translateY(-1px) rotate(-3deg) scale(.96); }
 .themeCheck { position: absolute; right: -8px; top: -8px; width: 23px; height: 23px; display: grid; place-items: center; border: var(--border); border-radius: 50%; background: var(--sun); color: var(--on-sun); }
 
 /* ---------- Partir : discret, tout en bas ---------- */

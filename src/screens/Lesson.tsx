@@ -59,7 +59,7 @@ export function MotAMot({ learning, course, lesson, nue }: { learning: string; c
           <motion.div
             key={word + i} className={s.wordBox}
             initial={{ opacity: 0, y: 14, scale: .8 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ delay: .09 * i + .3, type: 'spring', stiffness: 380, damping: 20 }}
+            transition={{ delay: .045 * i + .15, type: 'spring', stiffness: 380, damping: 20 }}
           >
             {wordVoice(word) ? (
               <button type="button" className={cx(s.word, s.wordVoice)} aria-label={`${t.listen} : ${word}`} onClick={() => sayWord(learning, word)}><b>{word}</b></button>
@@ -272,7 +272,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
       <div className={s.head}>
         <IconButton label={t.quit} onClick={() => setView(null)}><X size={22} strokeWidth={2.75} /></IconButton>
         <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-          <motion.span className={s.barFill} animate={{ width: `${Math.max(4, progress * 100)}%` }} transition={{ type: 'spring', stiffness: 160, damping: 22 }} />
+          <motion.span className={s.barFill} initial={false} animate={{ x: `${Math.max(4, progress * 100) - 100}%` }} transition={{ type: 'spring', stiffness: 160, damping: 22 }} />
         </div>
         <IconButton label={muted ? t.unmute : t.mute} onClick={toggleMute}>
           {muted ? <VolumeX size={20} strokeWidth={2.5} /> : <Volume2 size={20} strokeWidth={2.5} />}

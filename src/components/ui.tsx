@@ -3,11 +3,12 @@ import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, ty
 import { CapyLogo } from './Logo'
 import { LeaveSheet } from './LeaveSheet'
 import { SideMenu } from './SideMenu'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { Eye, EyeOff, Menu, Store } from 'lucide-react'
 import { playSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
 import { ajuste } from '../lib/ajuste'
+import { EASE_OUT } from '../lib/mouvement'
 import s from './ui.module.css'
 
 export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
@@ -15,14 +16,15 @@ export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Bool
 // Un écran : en avançant, il entre par la droite et sort par la gauche ; en revenant, l'inverse (navDir)
 const slide = {
   enter: (dir: number) => ({ opacity: 0, x: 28 * dir }),
-  center: { opacity: 1, x: 0, transition: { duration: .3, ease: [.2, .8, .2, 1] as const } },
-  exit: (dir: number) => ({ opacity: 0, x: -28 * dir, transition: { duration: .18, ease: 'easeIn' as const } }),
+  center: { opacity: 1, x: 0, transition: { duration: .24, ease: EASE_OUT } },
+  exit: (dir: number) => ({ opacity: 0, x: -28 * dir, transition: { duration: .12, ease: EASE_OUT } }), // il laisse vite la place
 }
 // palmes : motif signature dans un coin, sur les pages calmes seulement (jamais derrière un exercice)
 export function Screen({ children, className, palmes }: { children: ReactNode; className?: string; palmes?: 'haut' | 'bas' }) {
   const { navDir } = useApp()
+  const calme = useReducedMotion() // mouvements réduits : un fondu, sans glisser (App.tsx fait pareil pour la sortie)
   return (
-    <motion.main ref={ajuste} className={cx(s.screen, className)} data-palmes={palmes} custom={navDir} variants={slide} initial="enter" animate="center" exit="exit">
+    <motion.main ref={ajuste} className={cx(s.screen, className)} data-palmes={palmes} custom={calme ? 0 : navDir} variants={slide} initial="enter" animate="center" exit="exit">
       {children}
     </motion.main>
   )
@@ -155,14 +157,15 @@ export function Card({ children, className }: { children: ReactNode; className?:
 }
 
 export function Toast({ message }: { message: string }) {
+  const bas = useReducedMotion() ? 0 : 30
   return (
     <motion.div
       className={s.toast}
       role="status"
       aria-live="polite"
-      initial={{ opacity: 0, y: 30, x: '-50%' }}
+      initial={{ opacity: 0, y: bas, x: '-50%' }}
       animate={{ opacity: 1, y: 0, x: '-50%' }}
-      exit={{ opacity: 0, y: 30, x: '-50%', transition: { duration: .18 } }}
+      exit={{ opacity: 0, y: bas, x: '-50%', transition: { duration: .18, ease: EASE_OUT } }}
     >
       {message}
     </motion.div>

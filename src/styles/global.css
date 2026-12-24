@@ -93,7 +93,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { background: var(--paper); }
+html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* téléphone couché : Safari ne grossit pas le texte de lui-même */
 /* Format téléphone : la page elle-même ne défile jamais (ni rebond iOS) ;
    seul un écran trop long pour le téléphone défile, à l'intérieur de lui-même */
 html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -150,11 +150,14 @@ body::after {
 
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
+button svg { pointer-events: none; } /* Safari : appuyer pile sur l'icône relâchait le bouton au bout de 0,2 s */
+img { -webkit-touch-callout: none; -webkit-user-drag: none; } /* appui long : pas de menu « Enregistrer l'image » */
 input { user-select: text; -webkit-user-select: text; }
 :focus-visible { outline: 3px solid var(--tomato); outline-offset: 3px; }
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: -.01em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: -.01em; text-wrap: balance; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0s !important; /* pas .01ms : tout changement de style deviendrait une transition, qui remontrait l'ancien état une image (les fiches clignotaient) */ }
 }

@@ -6,8 +6,14 @@ import { defineConfig } from 'vite'
 // Le numéro de cette construction : dans l'app et en ligne (version.json), comparés par js/version.js
 const version = process.env.GITHUB_SHA ?? String(Date.now())
 
+// Les autres copies du projet rangées dans ce dossier : sans ça, une session qui y travaille rechargeait la page ouverte ici.
+// Chemin complet, et pas « **/.worktrees/** » : une copie, elle-même dans .worktrees/, ne verrait plus ses propres fichiers.
+const ici = import.meta.dirname.replaceAll('\\', '/')
+
 export default defineConfig({
   base: '/Capy/',
+  server: { watch: { ignored: ['.worktrees', 'HF-Skills', 'dist'].map(d => `${ici}/${d}/**`) } },
+  optimizeDeps: { entries: ['index.html'] }, // sinon Vite fouille toutes les pages du dossier, .worktrees compris
   define: { __VERSION__: JSON.stringify(version) },
   plugins: [react(), {
     // Les modèles d'origine (licence : pas de fichier ouvrable) ne partent jamais avec l'app : src/lib/modeles.ts

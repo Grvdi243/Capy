@@ -73,6 +73,9 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 8px 8px 8px 0;
   border: 0; background: none; color: var(--ink-soft); font-weight: 800;
 }
+:is(.authSwitch, .authBack) { transition: transform .1s var(--ease-out), color .1s; }
+:is(.authSwitch, .authBack):active { transform: scale(.97); color: var(--ink); }
+.authBack { transform-origin: 0 50%; }
 .authDots { display: inline-flex; gap: 6px; padding-right: 2px; }
 .authDots span {
   width: 11px; height: 11px; border: var(--border); background: var(--card);

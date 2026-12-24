@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "triche": "vite --config tools/triche/vite.config.mjs --open",
+    "triche": "vite --config tools/triche/vite.config.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.mjs",

@@ -1,12 +1,11 @@
 // Aiguillage : l'écran se déduit de l'état serveur, une « vue » peut passer par-dessus l'accueil
 import { useCallback, useState } from 'react'
-import { AnimatePresence } from 'motion/react'
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { AppProvider, useApp, type View } from './app/context'
 import { useRetour } from './lib/retour'
 import { VUE } from '../js/retour.js'
 import { precedente } from '../js/nav.js'
 import { Brand, Toast } from './components/ui'
-import { motion } from 'motion/react'
 import { Splash } from './components/Splash'
 import { AuthScreen } from './screens/Auth'
 import { InviteScreen, ProfileScreen } from './screens/Setup'
@@ -22,13 +21,14 @@ function Screens() {
   const { screen, view, setView, navDir, toastMsg, state } = useApp()
   const [entered, setEntered] = useState(false) // l'ouverture est finie : les écrans peuvent se monter
   const enter = useCallback(() => setEntered(true), [])
+  const sens = useReducedMotion() ? 0 : navDir
   const home = entered && screen === 'home'
   const linked = Boolean(state?.partner_pet)
   // Retour (Android) : l'écran d'avant. En duel, c'est l'écran de jeu qui répond (il demande d'abord)
   useRetour(home && view !== null && view.kind !== 'duel', () => setView(precedente(view) as View | null), VUE)
   return (
     <>
-      <AnimatePresence mode="wait" custom={navDir}>
+      <AnimatePresence mode="wait" custom={sens}>
         {entered && screen === 'loading' && (
           <motion.div key="loading" className="loading" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: .3 } }} exit={{ opacity: 0 }}>
             <Brand />
@@ -61,7 +61,8 @@ function Screens() {
 export default function App() {
   return (
     <AppProvider>
-      <Screens />
+      {/* « Réduire les animations » du téléphone : plus rien ne se déplace, les fondus restent */}
+      <MotionConfig reducedMotion="user"><Screens /></MotionConfig>
     </AppProvider>
   )
 }

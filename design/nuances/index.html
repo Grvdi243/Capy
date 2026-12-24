@@ -1,0 +1,173 @@
+﻿<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capy · Trois palettes</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; color:#272935; background:#fff; font:15px/1.4 "Segoe UI",system-ui,sans-serif }
+button,select,input,label { font:inherit; color:inherit; cursor:pointer; accent-color:#244c78 }
+button,select { border:0; background:none; padding:0 }
+header,nav,summary,label,.options,footer { display:flex; align-items:center; gap:12px }
+header { display:grid; grid-template-columns:1fr auto 1fr; max-width:1512px; margin:auto; padding:14px 4vw }
+h1 { margin:0; font-size:16px; font-weight:550; display:flex; align-items:center; gap:16px }
+h1 img { width:73px }
+header label { justify-self:end; gap:6px; font-size:14px }
+input { width:17px; height:17px }
+nav { background:#f3f4f6; border-radius:12px; gap:4px; padding:3px }
+nav button,dialog button { width:40px;height:40px;display:grid;place-items:center;border-radius:10px;font-size:23px }
+nav button:hover { background:white }
+select { width:clamp(230px,21vw,290px); text-align:center; font-size:16px; font-weight:600; height:40px }
+main { margin:auto; display:grid; justify-content:center; gap:clamp(14px,3vw,56px); grid-template-columns:repeat(var(--count),minmax(0, min(390px,max(256px,calc((100svh - 202px) * .462))))); padding:14px 3vw 0 }
+article { min-width:0 }
+article h2 { font:normal clamp(18px,1.66vw,26px)/1.17 Georgia,serif; color:var(--tone); margin:0; letter-spacing:-.03em }
+article h2 i { font:600 13px "Segoe UI",system-ui; vertical-align:middle; margin-right:9px }
+summary { justify-content:space-between; cursor:pointer; padding:10px 0 15px; font-size:13px; font-weight:550; color:#595e6c }
+summary::-webkit-details-marker { display:none }
+summary:after { content:'+'; margin-left:auto }
+details[open] summary:after { content:'−' }
+.strip { display:flex; overflow:hidden; border-radius:5px; flex:1; height:12px }
+.strip span { flex:1 }
+dl { margin:0 0 14px; font-size:13px; line-height:1.75 }
+dt { float:left; clear:left }
+dd { text-align:right; font-family:monospace }
+.shot,.shot img { display:block; width:100%; border-radius:16px }
+.shot { cursor:zoom-in; box-shadow:0 4px 24px #1a284410 }
+p { font-size:14px; line-height:1.5; margin:14px 0; color:#525762 }
+footer { justify-content:center; flex-wrap:wrap; margin:14px auto 28px; color:#656874; font-size:13px; gap:6px 16px }
+#number { font-variant-numeric:tabular-nums }
+dialog { background:none; border:none; padding:0; max-width:100vw; max-height:100dvh }
+dialog::backdrop { background:#101523df }
+dialog img { display:block; max-width:100vw; max-height:96dvh; border-radius:16px; cursor:zoom-out }
+dialog button { position:fixed; right:12px; top:12px; color:#18263c; background:white; border-radius:50% }
+.options { display:none }
+@media(max-width:980px) {
+ header { grid-template-columns:1fr auto }
+ nav { grid-row:2; grid-column:1/-1; justify-self:center }
+ select { width:min(calc(100vw - 130px),300px); font-size:14px }
+ main { grid-template-columns:repeat(var(--count),minmax(0,1fr)); gap:14px }
+ h1 span { display:none }
+ article h2 i {display:none}
+}
+@media(max-width:750px) {
+ header { padding:10px 4vw; gap:8px }
+ h1 img {width:62px}
+ main {display:block; max-width:410px; padding:6px 16px}
+ article:not(.selected) {display:none}
+ .options { display:flex; justify-content:center; gap:0 }
+ .options button { padding:8px 11px; font-weight:600; font-size:14px; color:#636874 }
+ .options button[aria-pressed=true] { color:var(--tone); box-shadow:inset 0 -2px var(--tone) }
+ article h2 {font-size:20px; margin-top:8px}
+ summary {font-size:0;gap:0}
+ summary:after {font-size:16px; margin-left:12px}
+ summary {padding:8px 0 12px}
+ footer {padding:0 16px}
+}
+</style>
+<header>
+  <h1><img src="../logo/capy-logo.svg" alt="Capy"><span>Trois palettes</span></h1>
+  <nav aria-label="Parcours">
+    <button id="prev" aria-label="Écran précédent">←</button>
+    <select id="screen" aria-label="Écran"></select>
+    <button id="next" aria-label="Écran suivant">→</button>
+  </nav>
+  <label><input id="before" type="checkbox"> Voir l’actuel</label>
+</header>
+<div class="options" aria-label="Palette"></div>
+<main></main>
+<footer><span id="number" aria-live="polite"></span><span id="size"></span><span>Touche une capture pour l’agrandir.</span></footer>
+<dialog aria-label="Agrandissement"><button aria-label="Fermer">×</button><img alt=""></dialog>
+<script>
+const groups = {
+  'Découvrir Capy': { accueil:'Accueil', connexion:'Connexion', choix:'Choix du compagnon', menu:'Menu' },
+  'Apprendre': { lecon:'Leçon', quiz:'Nouvelle phrase', qcm:'Question', bilan:'Résultat', revision:'Révisions' },
+  'Vivre avec son compagnon': { animal:'Compagnon', amenager:'Aménager', espionner:'Espionner', farces:'Farces', lettre:'Lettre' },
+  'Boutique': { repas:'À manger', jouets:'Jouets', deco:'Déco', tenues:'Habits', bijoux:'Bijoux', soins:'Soins' },
+  'Jouer à deux': { invitation:'Invitation', jeux:'Duels', tug:'Tir à la corde', bomb:'La Bombe' },
+  'Compte': { prenom:'Prénom', langue:'Choix de la langue', compte:'Création du compte', profil:'Profil', oubli:'Mot de passe oublié', reset:'Nouveau mot de passe' },
+  'Petit écran': { petitfr:'Connexion · FR', petit:'Connexion · ES' }
+}
+const palettes = [
+  ['actuel','Actuel','Carnet','Les cadres encrés, les ombres décalées et la moutarde de la version actuelle.','FBF3E6 17261F 17694F F6B93B 225F7D'],
+  ['encre','Falaise','Encre et terre cuite','Le bleu encre attire l’œil sur la leçon. Les teintes plus claires distinguent les jeux et les visites.','F7F6F3 1A2C44 244C78 F6C1A8 A74C32'],
+  ['prune','Nectar','Prune et pêche','Le fond rosé adoucit la lecture. Les deux tuiles prune attirent l’œil sur les jeux et les visites.','FCF3F4 3F2134 7F3050 FFC6AB 5B344E'],
+  ['ardoise','Sillage','Ardoise et pervenche','La pervenche distingue la leçon des cartes blanches. Les fonds froids font ressortir les couleurs du décor.','EFF2FB 212B42 4654AB BCC9FF 34415F']
+]
+const $ = selector => document.querySelector(selector)
+const screenList = $('#screen'), main = $('main'), zoom = $('dialog'), before = $('#before')
+for (const [label, screens] of Object.entries(groups)) {
+  const group = document.createElement('optgroup')
+  group.label = label
+  for (const [id, name] of Object.entries(screens)) group.append(new Option(name, id))
+  screenList.append(group)
+}
+screenList.value = location.hash.slice(1)
+if (!screenList.value) screenList.selectedIndex = 0
+let current = 1
+function render() {
+  const id = screenList.value, title = screenList.selectedOptions[0].text
+  main.replaceChildren()
+  $('.options').replaceChildren()
+  main.style.setProperty('--count', before.checked ? 4 : 3)
+  $('#number').textContent = title + ' · ' + (screenList.selectedIndex+1) + ' / ' + screenList.length
+  $('#size').textContent = id.startsWith('petit') ? '320 × 664' : '390 × 844'
+  palettes.forEach(([key,name,pair,description,hex], index) => {
+    if (!before.checked && !index) return
+    const colors = hex.split(' ').map(value => '#'+value)
+    const roles = ['Fond','Texte','Action','Accent','Contraste']
+    const option = document.createElement('button')
+    option.textContent = name
+    option.style.setProperty('--tone',colors[2])
+    option.setAttribute('aria-pressed',current === index)
+    option.onclick = () => { current = index; render(); $('.options [aria-pressed=true]').focus() }
+    $('.options').append(option)
+    const card = document.createElement('article')
+    card.style.setProperty('--tone',colors[2])
+    card.classList.toggle('selected',current === index)
+    card.innerHTML = `
+      <h2><i>${index ? '0'+index : '—'}</i>${pair}</h2>
+      <details>
+        <summary title="Voir les codes couleur">${name}<span class="strip">${colors.map(c=>'<span style="background:'+c+'"></span>').join('')}</span></summary>
+        <dl>${colors.map((c,i)=>'<dt>'+roles[i]+'</dt><dd>'+c+'</dd>').join('')}</dl>
+      </details>
+      <button class="shot" aria-label="Agrandir · ${title}, ${pair}">
+        <img src="ecrans/${id}-${key}.webp" alt="${title} · ${pair}">
+      </button>
+      <p>${description}</p>`
+    card.querySelector('.shot').onclick = () => {
+      const img = card.querySelector('img')
+      $('dialog img').src = img.src
+      $('dialog img').alt = img.alt
+      zoom.showModal()
+    }
+    main.append(card)
+  })
+}
+function switchScreen(delta) {
+  screenList.selectedIndex = (screenList.selectedIndex + delta + screenList.length) % screenList.length
+  render()
+  location.hash = screenList.value
+}
+$('#prev').onclick = () => switchScreen(-1)
+$('#next').onclick = () => switchScreen(1)
+screenList.onchange = () => switchScreen(0)
+before.onchange = () => {
+  if (!current) current = 1
+  else if (before.checked && matchMedia('(max-width:750px)').matches) current = 0
+  render()
+}
+zoom.onclick = () => zoom.close()
+window.onhashchange = () => {
+  if (location.hash.slice(1) === screenList.value) return
+  screenList.value = location.hash.slice(1)
+  if (!screenList.value) screenList.selectedIndex = 0
+  render()
+}
+document.onkeydown = e => {
+  if (zoom.open || e.target === screenList || e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.key === 'ArrowLeft') switchScreen(-1)
+  if (e.key === 'ArrowRight') switchScreen(1)
+}
+render()
+</script>
+</html>
