@@ -1,16 +1,16 @@
 // ============================================================
-//  L'animal de l'autre vient narguer pendant une leçon ratée, ou le mien fêter une phrase enfin réussie
-//  (pur spectacle, rien côté serveur).
+//  L'animal de l'autre vient narguer pendant une leçon ratée, le mien féliciter toutes les 3 bonnes réponses
+//  (pur spectacle, rien côté serveur). Un seul cadre 3D pour les deux.
 //  Un petit cadre 3D transparent posé dans un coin de l'écran (src/components/Taunt.tsx) :
 //  il arrive en courant depuis le bord, se moque, puis repart.
-//  API : createTaunt(container, species, look) → { play(side, fete), dispose }
+//  API : createTaunt(container, { autre, moi }) → { play(side, fete), dispose }
 //  - side : -1 il arrive par la gauche, +1 par la droite (le bord de l'écran collé au cadre)
 //  Deux moqueries tirées au hasard : « laugh » (assis, il se tord de rire, bulle HA HA) et
 //  « wiggle » (il tourne le dos et remue le derrière en regardant par-dessus l'épaule).
 //  La boucle de rendu ne tourne que pendant le passage (~3 s).
 // ============================================================
 import * as THREE from "three";
-import { animalPath, placeModel, disposeScene } from "./models3d.js";
+import { animalPath, placeModel, disposeScene, prepareProgrammes } from "./models3d.js";
 import { lookDe } from "./compagnons.js";
 import { penderie } from "./garderobe.js";
 import { rigAnimal } from "./rig.js";
@@ -28,12 +28,10 @@ const smooth = k => k * k * (3 - 2 * k);
 
 /**
  * @param {HTMLElement} container
- * @param {string} species
- * @param {string | null} [look]
- * @param {string[]} [tenue]  ce qu'il porte (js/garde-robe.js)
- * @param {number} [age]  de 0 à 1 (js/croissance.js)
+ * @typedef {{ species: string, look?: string | null, tenue?: string[], age?: number }} Animal  tenue : ce qu'il porte (js/garde-robe.js) ; age : de 0 à 1 (js/croissance.js)
+ * @param {{ autre?: Animal | null, moi?: Animal | null }} animaux  l'un ou l'autre peut manquer (seul, malade)
  */
-export function createTaunt(container, species, look = null, tenue = [], age = 2 / 3) {
+export function createTaunt(container, { autre = null, moi = null }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -50,19 +48,26 @@ export function createTaunt(container, species, look = null, tenue = [], age = 2
   scene.add(sun);
   const emotes = createEmotes(scene);
 
-  const pet = new THREE.Group();
-  pet.visible = false;
-  scene.add(pet);
-  let rig = null, headY = HEIGHT, disposed = false;
-  placeModel(animalPath(species, look), { height: HEIGHT }).then(body => {
-    if (disposed) return;
-    rig = rigAnimal(body, species, look);
-    if (rig) penderie(body, rig, lookDe(species, look)).porte(tenue).catch(() => {});
-    rig?.grandir(age);
-    headY = body.userData.box.max.y;
-    pet.add(body);
-    renderer.compileAsync(scene, camera); // prêt avant la première moquerie
-  });
+  let disposed = false;
+  const acteur = a => {
+    if (!a) return null;
+    const { species, look = null, tenue = [], age = 2 / 3 } = a;
+    const ici = { pet: new THREE.Group(), rig: null, headY: HEIGHT };
+    ici.pet.visible = false;
+    scene.add(ici.pet);
+    placeModel(animalPath(species, look), { height: HEIGHT }).then(body => {
+      if (disposed) return;
+      ici.rig = rigAnimal(body, species, look);
+      if (ici.rig) penderie(body, ici.rig, lookDe(species, look)).porte(tenue).catch(() => {});
+      ici.rig?.grandir(age);
+      ici.headY = body.userData.box.max.y;
+      ici.pet.add(body);
+      void prepareProgrammes(renderer, ici.pet, camera, scene); // prêt avant son premier passage
+    });
+    return ici;
+  };
+  const acteurs = { autre: acteur(autre), moi: acteur(moi) };
+  let enScene = null; // celui qui passe
 
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
@@ -79,6 +84,7 @@ export function createTaunt(container, species, look = null, tenue = [], age = 2
   let avant = 0, start = 0, side = 1, kind = "laugh", stay = STAY, running = false;
 
   function frame() {
+    const { pet, rig, headY } = enScene;
     const t = performance.now() / 1000, e = t - start;
     if (e > IN + stay + OUT) { stop(); return; }
     const spot = side * SPOT, from = side * FROM;
@@ -132,21 +138,24 @@ export function createTaunt(container, species, look = null, tenue = [], age = 2
   function stop() {
     running = false;
     renderer.setAnimationLoop(null);
-    pet.visible = false;
+    enScene.pet.visible = false;
     emotes.clear();
     emotes.tick(performance.now() / 1000, 0, 0, 0); // oublie la bulle : la prochaine refait son « pop »
     renderer.clear();
   }
 
   return {
-    /** @param {number} [from]  le bord d'où il vient  @param {boolean} [fete]  il vient fêter, pas se moquer */
+    /** @param {number} [from]  le bord d'où il vient  @param {boolean} [fete]  le mien vient féliciter ; sinon l'autre se moque */
     play(from = 1, fete = false) {
-      if (disposed || !pet.children.length) return false; // modèle pas encore chargé : on laisse passer
+      const qui = fete ? acteurs.moi : acteurs.autre;
+      if (disposed || !qui?.pet.children.length) return false; // absent, ou modèle pas encore chargé : on laisse passer
+      if (enScene) enScene.pet.visible = false;
+      enScene = qui;
       side = from < 0 ? -1 : 1;
       kind = fete ? "fete" : Math.random() < 0.55 ? "laugh" : "wiggle";
       stay = fete ? FETE : STAY;
       start = performance.now() / 1000;
-      pet.visible = true;
+      qui.pet.visible = true;
       emotes.show(fete ? "star" : kind === "laugh" ? "haha" : "note", stay + IN * 0.4, start + IN * 0.8);
       if (!running) { running = true; renderer.setAnimationLoop(frame); }
       return true;

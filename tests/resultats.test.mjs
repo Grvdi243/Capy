@@ -10,7 +10,7 @@ function monde({ memoire = {}, user = "moi" } = {}) {
   m.neuf = () => createEnvoi({
     memoire: { getItem: k => memoire[k] ?? null, setItem: (k, v) => { memoire[k] = v; } },
     completeLesson: async (...a) => { appels.push(["lecon", ...a]); return m.leçon(); },
-    feed: async n => { appels.push(["feed", n]); return m.paie(); },
+    feed: async (n, r) => { appels.push(r.erreurs ? ["erreurs", n] : ["feed", n]); return m.paie(); },
     qui: async () => m.user, attendre: async ms => { dodos.push(ms); }, maintenant: () => m.heure,
   });
   return m;
@@ -84,6 +84,16 @@ test("app rouverte juste après un paiement : on attend aussi ; horloge reculée
   m.heure -= 3_600_000;
   const e3 = m.neuf(); await e3.garder({ ...revue, id: "r3" }); await e3.envoyer();
   assert.equal(m.dodos[1], 21_000);
+});
+
+test("revoir ses erreurs : le paiement sait de quelle séance il s'agit, même après une coupure", async () => {
+  const m = monde(); m.paie = coupe;
+  const e = m.neuf();
+  await e.garder({ ...revue, erreurs: true });
+  await assert.rejects(e.envoyer());
+  m.paie = async () => ({ me: { coins: 5 } }); m.appels.length = 0;
+  await m.neuf().envoyer();
+  assert.deepEqual(m.appels, [["erreurs", 3]]);
 });
 
 test("zéro bonne réponse : rien à payer", async () => {

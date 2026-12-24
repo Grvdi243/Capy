@@ -11,10 +11,10 @@ const AGE_MAX = 14 * 864e5;
 const ENTRE_DEUX = 21_000; // le serveur ne paie qu'une séance toutes les 20 s, et refuse les autres en silence
 
 /**
- * @typedef {{ id: string, lesson: string, good: number, total: number, paie: number }} Resultat  lesson '' : une révision
+ * @typedef {{ id: string, lesson: string, good: number, total: number, paie: number, erreurs?: boolean }} Resultat  lesson '' : une révision ; erreurs : on a revu ses erreurs
  * @typedef {{ progres?: (r: Resultat, liste: any) => void, paye?: (r: Resultat, etat: any) => void, refuse?: (r: Resultat, e: unknown) => void }} Suites
  * @param {{ memoire: { getItem: (k: string) => string | null, setItem: (k: string, v: string) => void },
- *   completeLesson: (id: string, good: number, total: number) => Promise<any>, feed: (n: number) => Promise<any>,
+ *   completeLesson: (id: string, good: number, total: number) => Promise<any>, feed: (n: number, r: Resultat) => Promise<any>,
  *   qui: () => Promise<string | null>, attendre: (ms: number) => Promise<unknown>, maintenant: () => number }} o
  */
 export function createEnvoi({ memoire, completeLesson, feed, qui, attendre, maintenant }) {
@@ -44,7 +44,7 @@ export function createEnvoi({ memoire, completeLesson, feed, qui, attendre, main
         if (r.paie > 0) {
           const reste = Math.min(ENTRE_DEUX, paye + ENTRE_DEUX - maintenant());
           if (reste > 0) await attendre(reste);
-          const etat = await feed(r.paie);
+          const etat = await feed(r.paie, r);
           paye = maintenant();
           try { memoire.setItem(PAYE, String(paye)); } catch { /* rien */ }
           oter(r);

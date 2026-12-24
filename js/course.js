@@ -419,8 +419,8 @@ export const scoreOn10 = ({ good, total }) => (total ? Math.round((10 * good) / 
 // une unité par bonne réponse : sinon 3 phrases rapporteraient autant qu'une leçon entière
 export const payOf = (score, short = false) => (short ? Math.min(10, score.good) : scoreOn10(score));
 
-// Mon animal vient fêter une phrase ratée enfin réussie : parfois, et deux fois au plus par séance (n = déjà venu)
-export const cheerDue = (n, rnd = Math.random) => n < 2 && rnd() < (n ? 0.4 : 0.75);
+// Mon animal vient féliciter toutes les 3 bonnes réponses d'affilée (demande de Glady, 24/12/2026), avec le carillon riche
+export const cheerDue = streak => streak > 0 && streak % 3 === 0;
 
 // L'animal de l'autre vient narguer (pur spectacle, src/components/Taunt.tsx) :
 // wrong = erreurs de la leçon jusqu'ici, last = nombre d'erreurs à son dernier passage (0 = jamais).

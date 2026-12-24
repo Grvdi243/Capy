@@ -37,7 +37,6 @@ with sync_playwright() as p:
     triche("recommencer"); triche("lecons", D["total"] - 1); triche("jauge", {"nom": "ventre", "valeur": 50})
     c.add_init_script("""if (!localStorage.pret) { localStorage.pret = 1; localStorage.voice_muted = 1; localStorage.speech_off_until = Date.now() + 9e6;
         localStorage.quiz_espagnol_lesson = JSON.stringify({ id: %s, at: Date.now(), run: %s }) }
-      Math.random = (r => () => window.__hasard ?? r())(Math.random);
       document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important }'; document.head.append(s) })""" % (json.dumps(D["id"]), json.dumps(D["run"])))
     pg = c.new_page(); erreurs = []; appels = []
     pg.on("pageerror", lambda e: erreurs.append(str(e)))
@@ -74,12 +73,11 @@ with sync_playwright() as p:
         verifie("le rattrapage arrive", pg.get_by_text("On réessaie").count() == 1)
         pg.wait_for_timeout(3000)  # le temps que mon animal soit prêt
         pg.route("**/rpc/complete_lesson", lambda r: r.abort()); pg.route("**/rpc/feed", lambda r: r.abort())
-        avant = pieces(); pg.evaluate("window.__hasard = 0.1"); choix(); pg.wait_for_timeout(1000)
+        avant = pieces(); choix(); pg.wait_for_timeout(1000)  # la 3e bonne réponse d'affilée
         venu = pg.evaluate("""() => { const v = document.querySelector('[class*=_taunt_] canvas'); if (!v) return -1; const k = document.createElement('canvas'); k.width = k.height = 60;
           return new Promise(ok => requestAnimationFrame(() => { const x = k.getContext('2d'); x.drawImage(v, 0, 0, 60, 60); ok(x.getImageData(0, 0, 60, 60).data.filter((n, i) => i % 4 === 3 && n > 40).length) })) }""")
-        verifie("mon animal vient faire la fête", venu > 80, venu)
+        verifie("mon animal félicite à la 3e bonne réponse d'affilée", venu > 80, venu)
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-fete.png"))
-        pg.evaluate("window.__hasard = undefined")
         pg.get_by_text("Ton résultat est gardé").wait_for(timeout=8000); pg.wait_for_timeout(900); photo("fin-sans-reseau")
         verifie("rien n'est payé sans réseau", pieces() == avant)
         pg.unroute("**/rpc/complete_lesson"); pg.unroute("**/rpc/feed"); bouton("^Réessayer maintenant").click()
@@ -91,8 +89,9 @@ with sync_playwright() as p:
             choix(); pg.wait_for_timeout(2700)
             if i == 0: pret()
         bouton("^Terminer").wait_for(); pg.wait_for_timeout(900); photo("fin-erreurs")
-        pg.get_by_text("+4", exact=True).wait_for(timeout=22000); verifie("payée dès que le serveur le permet", pieces() == avant + 14, pieces() - avant)
-        verifie("séance courte : la bonne somme est envoyée", appels[-1][1] and json.loads(next(x[1] for x in reversed(appels) if x[0] == "feed"))["correct"] == 2, appels[-3:])
+        verifie("ses erreurs se revoient une seule fois", not bouton("^Revoir m").is_visible())
+        pg.get_by_text("+5", exact=True).wait_for(timeout=22000); verifie("revoir ses erreurs : 5 pièces en tout", pieces() == avant + 15, pieces() - avant)
+        verifie("séance courte : la bonne somme est envoyée", appels[-1][1] and json.loads(next(x[1] for x in reversed(appels) if x[0] == "feed_errors"))["correct"] == 2, appels[-3:])
         m = pg.evaluate("JSON.parse(localStorage[Object.keys(localStorage).find(k => /^memoire_[0-9a-f-]+_espagnol$/.test(k))])")
         verifie("la phrase ratée reste à revoir (la revoir aussitôt ne la fait pas monter)", [x["l"] for x in m.values() if x["m"] > 0] == [1], m)
         bouton("^Terminer").click(); carte.wait_for(); pg.wait_for_timeout(900)

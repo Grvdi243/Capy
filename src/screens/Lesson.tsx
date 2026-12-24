@@ -6,8 +6,8 @@ import { BookOpen, Check, Flame, Heart, Languages, Lightbulb, Link2, MessageCirc
 import { useApp } from '../app/context'
 import { FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, breakdownItem, buildReview, buildSession, buildShort, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, stepItems, tauntDue, tileWords } from '../../js/course.js'
-import { notesOf, reviewLens, rowOf } from '../../js/memoire.js'
+import { advance, breakdownItem, buildReview, buildSession, buildShort, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
+import { notesOf, reviewLens } from '../../js/memoire.js'
 import type { MemoryNote } from '../lib/types'
 import { ageOf, myTenue, partnerTenue } from '../lib/game'
 import { fr } from '../lib/typo'
@@ -127,6 +127,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
   const { t, state, passed, setView, finir, memory, noteMemory, syncMemory, noteReview } = useApp()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet // son animal vient narguer quand on se trompe (pas s'il est malade)
+  const mine = state?.my_pet?.illness ? undefined : state?.my_pet // le mien vient féliciter toutes les 3 bonnes réponses d'affilée
   // Révision : les leçons réussies (ou celle choisie), les phrases à revoir d'abord (mémoire des phrases)
   const scope = useMemo(() => (reviewOf && passed.has(reviewOf) ? new Set([reviewOf]) : passed), []) // eslint-disable-line react-hooks/exhaustive-deps
   const pool = useMemo(() => (review && !erreurs ? reviewPool(course, scope) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,14 +154,6 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
   const taunt = useRef<TauntHandle>(null)
   const wrong = useRef({ count: 0, lastTaunt: 0, timer: undefined as number | undefined })
   useEffect(() => () => { clearTimeout(timer.current); clearTimeout(wrong.current.timer) }, [])
-  // Mon animal vient parfois fêter une phrase ratée enfin réussie : un rattrapage, ou une phrase ratée un autre jour
-  // (hard). Il prend la place de l'animal de l'autre : un seul cadre 3D à la fois.
-  const cheer = useRef<TauntHandle>(null)
-  const cheers = useRef(0)
-  const [hard] = useState(() => new Set(review ? run.queue.flatMap(st => stepItems(st) as TileItem[]).filter(it => {
-    const row = rowOf(memory, learning, it)?.row
-    return row && row.l === 1 && row.m > 0
-  }).map(it => it.t) : []))
 
   const ex = currentStep(run) as Step | null
   useEffect(() => {
@@ -175,9 +168,6 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
     if (ex.kind === 'say' && !canSpeak(learning, SPEECH_COURSES)) setRun(r => (runDone(advance(r, true, pool)) ? r : advance(r, true, pool) as Run))
   }, [ex, learning]) // eslint-disable-line react-hooks/exhaustive-deps
   if ((!lesson && !review) || !ex) return null
-  const wasHard = Boolean(erreurs || ex.retry || (stepItems(ex) as TileItem[]).some(it => hard.has(it.t)))
-  const mine = state?.my_pet?.illness ? undefined : state?.my_pet
-  const mineComes = Boolean(mine && (erreurs || ex.retry || hard.size))
 
   const finish = (done: Run) => {
     if (saveId) clearRun(learning, saveId)
@@ -191,8 +181,8 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
     if (review && !reviewOf && !short) noteReview() // la révision du jour est faite ; une leçon relue ou une séance courte ne compte pas
     syncMemory() // les réponses partent au serveur ; la fin, la leçon et les pièces ne l'attendent pas
     const rid = nouvelId(), lessonId = review ? '' : lesson!.id
-    setView({ kind: 'end', rid, good, total, lessonId, review, speech, erreurs: errorSteps(done, pool) })
-    void finir({ id: rid, lesson: lessonId, good, total, paie: payOf({ good, total }, short) })
+    setView({ kind: 'end', rid, good, total, lessonId, review, speech, erreurs: erreurs ? [] : errorSteps(done, pool) }) // ses erreurs se revoient une seule fois par séance
+    void finir({ id: rid, lesson: lessonId, good, total, paie: payOf({ good, total }, short), erreurs: Boolean(erreurs) })
   }
   const next = (ok: boolean) => {
     const after = advance(run, ok, pool) as Run
@@ -212,20 +202,19 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
     if (!missed && run.first[ex.id] === undefined && ex.kind !== 'pairs') note(ok)
     if (ok) setStreak(n => n + 1); else setStreak(0)
     // L'animal de l'autre vient narguer (à la 2e erreur, puis de temps en temps : js/course.js tauntDue)
-    if (!ok && !mineComes) {
+    if (!ok) {
       const w = wrong.current
       w.count += 1
       if (tauntDue(w.count, w.lastTaunt)) {
         w.lastTaunt = w.count
-        w.timer = window.setTimeout(() => taunt.current?.play(), 350)
+        w.timer = window.setTimeout(() => taunt.current?.nargue(), 350)
       }
     }
     // Bruitage : carillon (un plus riche toutes les 3 bonnes réponses d'affilée), ou deux notes graves
-    playSfx(ok ? ((streak + 1) % 3 === 0 ? 'streak' : 'good') : 'bad')
+    playSfx(ok ? (cheerDue(streak + 1) ? 'streak' : 'good') : 'bad')
     if (ok) { // étiquettes : le temps d'entendre la phrase relue ; la fête : le temps de la voir
       setFeedback({ ok: true })
-      const party = !missed && mineComes && wasHard && cheerDue(cheers.current) && Boolean(cheer.current?.play())
-      if (party) cheers.current += 1
+      const party = cheerDue(streak + 1) && Boolean(taunt.current?.felicite())
       timer.current = window.setTimeout(() => next(true), party ? 2350 : slow ? 1800 : 950)
     } else if (!final && !missed) { // encore un essai ; le 1er raté compte déjà dans la note
       setMissed(true)
@@ -250,7 +239,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
     : ex.kind === 'drill' ? t.transform : ex.kind === 'qcm' ? (ex.reverse ? t.howSay : t.whatMeans) : ''
   const icon = { new: Sparkles, qcm: ex.kind === 'qcm' && ex.reverse ? Languages : MessageCircleQuestion, drill: Shuffle, tiles: SquarePen, pairs: Link2, scene: Sparkles, say: Mic }[ex.kind]
-  const third = streak > 0 && streak % 3 === 0 // le carillon plus riche va avec plus d'éclats
+  const third = cheerDue(streak) // le carillon plus riche va avec plus d'éclats
   // Ce que toutes les cartes notées ont en commun : consigne, série, essais, tampon
   const card = {
     icone: icon, titre: title.replace(/\s*:$/, ''), pile: run.queue.length - run.pos - 1,
@@ -382,8 +371,8 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
       <AnimatePresence>
         {correction && <Correction miss={correction} learning={learning} spoken={correctionVoice} onNext={() => next(false)} />}
       </AnimatePresence>
-      {mineComes ? <Taunt key="moi" fete ref={cheer} species={mine!.species} look={mine!.look} age={ageOf(mine!)} tenue={myTenue(state!)} />
-        : rival && <Taunt key="rival" ref={taunt} species={rival.species} look={rival.look} age={ageOf(rival)} tenue={partnerTenue(state!)} />}
+      {(rival || mine) && <Taunt ref={taunt} autre={rival ? { species: rival.species, look: rival.look, age: ageOf(rival), tenue: partnerTenue(state!) } : null}
+        moi={mine ? { species: mine.species, look: mine.look, age: ageOf(mine), tenue: myTenue(state!) } : null} />}
     </MotionConfig></Screen>
   )
 }
@@ -460,7 +449,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
   const acquis: TileItem[] = done ? showcase(done) : []
   const verdict = hors ? <p key="hors" className={s.verdict} role="status">{t.offlineResult}</p> : settled && (
     <motion.p key="verdict" className={s.verdict} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-      {review ? (revoir ? t.reviewDone : t.reviewClean) : ok ? t.passed(next && next.id !== lessonId ? next.title : undefined) : t.retry}
+      {review ? (good < total ? t.reviewDone : t.reviewClean) : ok ? t.passed(next && next.id !== lessonId ? next.title : undefined) : t.retry}
     </motion.p>
   )
   return (

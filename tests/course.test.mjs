@@ -316,11 +316,8 @@ test("payOf : une séance courte paie ses bonnes réponses, pas une note sur 10"
   assert.equal(payOf({ good: 0, total: 3 }, true), 0);
 });
 
-test("cheerDue : mon animal vient parfois, jamais plus de deux fois par séance", () => {
-  assert.equal(cheerDue(0, () => 0), true);
-  assert.equal(cheerDue(0, () => 0.99), false);
-  assert.equal(cheerDue(1, () => 0), true);
-  assert.equal(cheerDue(2, () => 0), false);
+test("cheerDue : mon animal félicite toutes les 3 bonnes réponses d'affilée", () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(cheerDue), [3, 6, 9]);
 });
 
 // ---------- Deux essais, correction, reprise ----------

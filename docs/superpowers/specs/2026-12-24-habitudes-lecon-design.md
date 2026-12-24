@@ -12,12 +12,13 @@ Commencer doit coûter un toucher, un petit effort doit compter, et une séance 
 4. **Les erreurs d'une leçon comptent pour la révision** : réglé par la mémoire des phrases (`js/memoire.js`), mise en ligne le même jour par une autre session et gardée telle quelle. Revoir ses erreurs juste après la leçon n'y note rien.
 5. **Fin de leçon** : « Revoir mes 3 erreurs » (les exercices ratés au premier essai, remélangés) et « Terminer ».
 6. **Résultat jamais perdu** : gardé sur l'appareil avant l'envoi, renvoyé par « Réessayer », au retour du réseau et à l'ouverture suivante.
-7. **Mon animal vient parfois faire la fête** quand une phrase ratée est enfin réussie. Au plus deux fois par séance, jamais s'il est malade.
+7. **Mon animal félicite toutes les 3 bonnes réponses d'affilée** (choix de Glady après essai ; avant : parfois, quand une phrase ratée était enfin réussie). Jamais s'il est malade.
 
 ## Règles
-- Séances courtes (3 phrases, erreurs) : 2 pièces par bonne réponse, pas la note ramenée sur 10 (sinon 3 phrases vaudraient 20 pièces). Elles ne se reprennent pas et n'écrasent pas une révision en cours.
-- Un seul animal 3D en plus pendant une leçon : celui de l'autre (moquerie), puis le mien dès le premier rattrapage.
-- Rien ne change dans la base en ligne. Aucun écran ne doit défiler.
+- Revoir ses erreurs : une seule fois par séance, 5 pièces en tout (choix de Glady après essai ; migration 045, avant l'app).
+- « Juste 3 phrases » : 2 pièces par bonne réponse, pas la note ramenée sur 10 (sinon 3 phrases vaudraient 20 pièces). Les séances courtes ne se reprennent pas et n'écrasent pas une révision en cours.
+- Un seul cadre 3D pendant une leçon, partagé par l'animal de l'autre (moquerie) et le mien (félicitations).
+- Aucun écran ne doit défiler.
 
 ## Approches
 - **Résultat gardé sur l'appareil puis renvoyé** (retenu) : rien à changer côté serveur. Limite : si la réponse se perd après le paiement, un renvoi plus de 20 s après peut payer deux fois (20 pièces au plus).
