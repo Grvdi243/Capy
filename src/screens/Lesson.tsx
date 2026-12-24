@@ -7,8 +7,7 @@ import { useApp } from '../app/context'
 import { api, FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, tauntDue, tileWords } from '../../js/course.js'
-import { loadPractice } from '../lib/practice'
-import { notesOf } from '../../js/memoire.js'
+import { notesOf, reviewLens } from '../../js/memoire.js'
 import type { MemoryNote } from '../lib/types'
 import { partnerTenue } from '../lib/game'
 import { fr } from '../lib/typo'
@@ -123,13 +122,13 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
   const { t, state, passed, setView, setProgress, route, fail, memory, noteMemory, syncMemory } = useApp()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet // son animal vient narguer quand on se trompe (pas s'il est malade)
-  // Révision : les leçons réussies (ou celle choisie), les phrases ratées ou pas vues depuis longtemps d'abord
+  // Révision : les leçons réussies (ou celle choisie), les phrases à revoir d'abord (mémoire des phrases)
   const scope = useMemo(() => (reviewOf && passed.has(reviewOf) ? new Set([reviewOf]) : passed), []) // eslint-disable-line react-hooks/exhaustive-deps
   const pool = useMemo(() => (review ? reviewPool(course, scope) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
   // Fixé à l'ouverture : à la fin, la leçon « en cours » devient la suivante, et ce déroulé s'enregistrerait sous son nom
   const [saveId] = useState(() => (review ? (reviewOf ? `review:${reviewOf}` : 'review') : lesson?.id ?? ''))
   const [run, setRun] = useState<Run>(() => loadRun<Run>(learning, saveId, course) ?? createRun(
-    review ? buildReview(course, scope, loadPractice(learning)) : lesson ? buildSession(course, lesson, passed) : [],
+    review ? buildReview(course, scope, reviewLens(learning, memory, Date.now(), Math.random)) : lesson ? buildSession(course, lesson, passed) : [],
   ) as Run)
   const [streak, setStreak] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)

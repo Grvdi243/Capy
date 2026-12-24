@@ -74,10 +74,12 @@ export const sceneFor = (course, id) => sceneOf(visibleLessons(course).find(l =>
 
 // ---------- Une leçon en escalier, du plus facile au plus dur (façon Duolingo) ----------
 // Les phrases de la leçon sont présentées en 2 paquets (toutes : ceil(n/2) puis le reste) :
-//   pour chaque paquet : cartes « Nouveau » (non notées, sautées en révision) → Reconnaître ×2
+//   pour chaque paquet : cartes « Nouveau » (non notées, sautées en révision) → Reconnaître ×1
 //   (langue apprise → sens) → Comment dit-on ×1 (sens → langue apprise) → Associer les paires ;
-// puis le mélange : QCM sur les phrases les moins vues et révisions des leçons réussies,
-// Construire dans SA langue ×2, une transformation, et enfin Construire dans la langue apprise ×2.
+// puis le mélange : révisions des leçons réussies (et QCM sur les phrases les moins vues s'il reste
+// de la place), Construire dans SA langue ×2, une transformation, et enfin BUILD_COUNT constructions
+// dans la langue apprise : savoir dire, pas seulement reconnaître. Une phrase qui ne se met pas en
+// étiquettes (mot seul, « a / b ») les complète en « comment dit-on ».
 // Les erreurs reviennent à la fin (au plus MAX_RETRIES fois, une construction revient en QCM) ;
 // la note ne compte que la première tentative de chaque exercice.
 export const GRADED = 15;        // exercices notés par session (les cartes « Nouveau » en plus)
@@ -87,6 +89,7 @@ export const PAIRS_MAX = 5;
 // encore une fois à la fin de la leçon.
 export const MAX_RETRIES = 1;
 export const SESSION_SIZE = GRADED; // ancien nom
+export const BUILD_COUNT = 4;    // constructions dans la langue apprise par leçon
 
 // Étiquettes dans SA langue : pas de « ( » (précision), ni de « / » (deux façons), 2 à 6 mots
 export const canTileTr = it => {
@@ -162,7 +165,7 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
     // Nouvelle leçon : on répète sur les cartes « Nouveau » elles-mêmes (micro facultatif) ;
     // leçon déjà réussie (pas de cartes « Nouveau ») : une carte « À toi de dire » en tête de paquet
     if (review) sayAt.push({ at: steps.length, pack });
-    for (const it of pick(pack, 2)) steps.push(qcmOf(it, pool, false, rnd));
+    for (const it of pick(pack, 1)) steps.push(qcmOf(it, pool, false, rnd));
     for (const it of pick(pack, 1)) steps.push(qcmOf(it, pool, true, rnd));
     const p = pairsOf(shuffle(pack, rnd).sort((a, b) => seen.get(a) - seen.get(b)), rnd);
     if (p) { for (const it of p.items) seen.set(it, seen.get(it) + 1); steps.push(p); }
@@ -173,13 +176,15 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
   const graded = () => steps.filter(isGraded).length;
   const native = pick(items.filter(canTileTr), 2).map(it => tilesNative(it, items, rnd));
   const drills = shuffle(lesson.drills || [], rnd).slice(0, 1).map(d => drillOf(d, rnd));
-  const target = pick(items.filter(canTile), 2).map(it => tilesTarget(it, items, rnd));
+  const tiled = pick(items.filter(canTile), BUILD_COUNT).map(it => tilesTarget(it, items, rnd));
+  const said = pick(items.filter(it => !canTile(it)), BUILD_COUNT - tiled.length).map(it => qcmOf(it, pool, true, rnd));
+  const build = [...said, ...tiled]; // choisir avant de composer : du plus facile au plus dur
   const reviews = shuffle(done.flatMap(l => l.items.map(it => ({ it, l }))), rnd).slice(0, REVIEW_COUNT)
     .map(({ it, l }) => (canTile(it) && rnd() < 0.5 ? tilesTarget(it, l.items, rnd) : qcmOf(it, pool, rnd() < 0.5, rnd)));
   const fill = [];
-  const room = GRADED - graded() - native.length - drills.length - target.length - reviews.length;
+  const room = GRADED - graded() - native.length - drills.length - build.length - reviews.length;
   for (const it of pick(items, Math.max(0, room))) fill.push(qcmOf(it, pool, rnd() < 0.6, rnd));
-  steps.push(...shuffle([...fill, ...reviews], rnd), ...native, ...drills, ...target);
+  steps.push(...shuffle([...fill, ...reviews], rnd), ...native, ...drills, ...build);
   // Les cartes « À toi de dire » (de la fin, pour garder les places)
   for (const { at, pack } of sayAt.reverse()) {
     const it = sayItemOf(pack, rnd);
@@ -190,28 +195,23 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
 
 // ---------- Révision mélangée : toutes les leçons réussies à la fois ----------
 // Pour varier quand on a déjà vu les phrases de la leçon en cours : une phrase = un seul exercice,
-// prises dans TOUTES les leçons réussies, les plus « urgentes » d'abord (ratées, puis pas vues
-// depuis longtemps). memory = { [phrase]: { s: dernière fois vue (ms), m: erreurs en cours } }.
+// prises dans TOUTES les leçons réussies, les plus « urgentes » d'abord. lens = { urgency(item),
+// level(item) } : ce que la mémoire des phrases sait d'elles (reviewLens de js/memoire.js).
 export const REVIEW_PHRASES = 13;
-const DAY = 864e5;
+const BUILD_LEVEL = 2;           // à partir de ce niveau, on construit la phrase au lieu de la reconnaître
+const REVIEW_BUILDS = 5;
 
 export const reviewLessons = (course, passed) => visibleLessons(course).filter(l => passed.has(l.id));
 export const reviewPool = (course, passed) => reviewLessons(course, passed).flatMap(l => l.items);
 
-// Plus c'est grand, plus il faut la revoir : jamais notée > ratée > vue il y a longtemps (un peu de hasard)
-export function urgency(it, memory, now, rnd = Math.random) {
-  const m = memory[it.t];
-  if (!m) return 1e6 + rnd();
-  return (now - m.s) / DAY + 3 * (m.m || 0) + rnd() * 0.5;
-}
-
-export function buildReview(course, passed, memory = {}, now = Date.now(), rnd = Math.random) {
+// `now` : la lentille porte déjà l'heure ; gardé dans la signature pour les appelants
+export function buildReview(course, passed, lens, now = Date.now(), rnd = Math.random) {
   const lessons = reviewLessons(course, passed);
   const pool = lessons.flatMap(l => l.items);
   const lessonOf = new Map(lessons.flatMap(l => l.items.map(it => [it, l])));
   const seenT = new Set();
   const chosen = shuffle(pool, rnd)
-    .map(it => ({ it, u: urgency(it, memory, now, rnd) }))
+    .map(it => ({ it, u: lens.urgency(it) })) // une fois par phrase : la lentille ajoute du hasard
     .sort((a, b) => b.u - a.u)
     .map(x => x.it)
     .filter(it => !seenT.has(it.t) && seenT.add(it.t))
@@ -221,36 +221,28 @@ export function buildReview(course, passed, memory = {}, now = Date.now(), rnd =
     for (let i = 0; i < chosen.length && out.length < n; i++) if (pred(chosen[i])) out.push(...chosen.splice(i--, 1));
     return out;
   };
-  const target = take(canTile, 2).map(it => tilesTarget(it, lessonOf.get(it).items, rnd));
+  const known = take(it => lens.level(it) >= BUILD_LEVEL, REVIEW_BUILDS)
+    .map(it => (canTile(it) ? tilesTarget(it, lessonOf.get(it).items, rnd) : qcmOf(it, pool, true, rnd)));
+  const build = [...known.filter(s => s.kind === "qcm"), ...known.filter(s => s.kind === "tiles")];
   const native = take(canTileTr, 2).map(it => tilesNative(it, lessonOf.get(it).items, rnd));
   const pairs = chosen.length >= 6 ? pairsOf(take(() => true, 4), rnd) : null;
   const half = Math.ceil(chosen.length / 2);
   const recognize = chosen.slice(0, half).map(it => qcmOf(it, pool, false, rnd));
   const howSay = chosen.slice(half).map(it => qcmOf(it, pool, true, rnd));
   const drills = shuffle(lessons.flatMap(l => l.drills || []), rnd).slice(0, 1).map(d => drillOf(d, rnd));
-  const steps = [...recognize, ...howSay, ...(pairs ? [pairs] : []), ...native, ...drills, ...target];
+  const steps = [...recognize, ...howSay, ...(pairs ? [pairs] : []), ...native, ...drills, ...build];
   // Une carte « À toi de dire » pour commencer, sur une des phrases de la révision
   const say = sayItemOf(steps.flatMap(stepItems), rnd);
   if (say) steps.unshift({ kind: "say", item: say });
   return steps.map((s, id) => ({ ...s, id }));
 }
 
-// Les phrases d'un exercice (pour la mémoire de révision) ; une transformation n'en a pas
+// Les phrases d'un exercice (pour la mémoire des phrases) ; une transformation n'en a pas
 export function stepItems(step) {
   if (step.kind === "pairs") return step.items;
   if (step.kind === "tiles") return [step.native ? step.source : step.item];
   if (step.kind === "qcm" || step.kind === "new") return [step.item];
   return [];
-}
-
-// Une réponse notée → la mémoire mise à jour (copie) : vue maintenant, une erreur de plus ou de moins
-export function notePractice(memory, items, ok, now = Date.now()) {
-  const next = { ...memory };
-  for (const it of items) {
-    const m = next[it.t]?.m || 0;
-    next[it.t] = { s: now, m: ok ? Math.max(0, m - 1) : m + 1 };
-  }
-  return next;
 }
 
 // ---------- Déroulé d'une session : la file, les rattrapages, la note ----------
