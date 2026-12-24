@@ -2,13 +2,13 @@
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { BookOpen, Check, Flame, Heart, Languages, Lightbulb, Link2, MessageCircleQuestion, Mic, RotateCcw, Shuffle, Sparkles, SquarePen, Utensils, Volume2, VolumeX, X } from 'lucide-react'
-import { useApp } from '../app/context'
-import { FULL_BELLY } from '../lib/supabase'
+import { BadgePlus, BookOpen, Check, Flame, Languages, Lightbulb, Link2, MessageCircleQuestion, MessagesSquare, Mic, RotateCcw, Shuffle, SquarePen, Volume2, VolumeX, X } from 'lucide-react'
+import { useApp, useProvenance } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
-import { advance, breakdownItem, buildReview, buildSession, buildShort, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
-import { notesOf, reviewLens } from '../../js/memoire.js'
-import { apresSeance, etatDe, exercicesDe, SUR } from '../../js/notes.js'
+import { advance, breakdownItem, buildReview, buildSession, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
+import { fixOf, notesOf, reviewLens } from '../../js/memoire.js'
+import { seance } from '../../js/coach.js'
+import { apresSeance, etatDe, exercicesDe, SOLIDE, SUR } from '../../js/notes.js'
 import type { MemoryNote } from '../lib/types'
 import { ageOf, myTenue, partnerTenue } from '../lib/game'
 import { fr } from '../lib/typo'
@@ -77,6 +77,7 @@ export function MotAMot({ learning, course, lesson, nue }: { learning: string; c
 
 export function LessonScreen() {
   const { t, setView } = useApp()
+  const { from, retour } = useProvenance()
   const { learning, course, lesson, place } = useLesson()
   // Leçon quittée en cours : on la reprend là où on s'était arrêté (src/lib/quizSave.ts)
   const [saved] = useState(() => (lesson ? loadRun(learning, lesson.id, course) !== null : false))
@@ -86,7 +87,7 @@ export function LessonScreen() {
       <div className={s.head}>
         <span className={s.kicker}><Flag of={learning} /> {t.lessonOf(place.chapter, place.index, place.total)}</span>
         <Spacer />
-        <IconButton label={t.quit} onClick={() => setView(null)}><X size={22} strokeWidth={2.75} /></IconButton>
+        <IconButton label={t.quit} onClick={retour}><X size={22} strokeWidth={2.75} /></IconButton>
       </div>
       <h1 className={s.title}>{lesson.title}</h1>
       <motion.div className={s.lecture} {...ETAPE}>
@@ -96,11 +97,11 @@ export function LessonScreen() {
       <Spacer />
       {saved ? (
         <>
-          <Button onClick={() => setView({ kind: 'quiz' })}>{t.resume}</Button>
-          <Button variant="ghost" className={s.restart} onClick={() => { clearRun(learning, lesson.id); setView({ kind: 'quiz' }) }}>{t.restart}</Button>
+          <Button onClick={() => setView({ kind: 'quiz', from })}>{t.resume}</Button>
+          <Button variant="ghost" className={s.restart} onClick={() => { clearRun(learning, lesson.id); setView({ kind: 'quiz', from }) }}>{t.restart}</Button>
         </>
       ) : (
-        <Button onClick={() => setView({ kind: 'quiz' })}>{t.start}</Button>
+        <Button onClick={() => setView({ kind: 'quiz', from })}>{t.start}</Button>
       )}
     </MotionConfig></Screen>
   )
@@ -124,8 +125,9 @@ type Step =
 // speech : meilleure note de prononciation par carte « À toi de dire » (id de l'étape → sur 10)
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
 
-export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, notee }: { review?: boolean; reviewOf?: string; courte?: boolean; erreurs?: object[]; notee?: string }) {
-  const { t, state, passed, setView, finir, memory, noteMemory, syncMemory, noteSeance, noteReponse, noteReview } = useApp()
+export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string }) {
+  const { t, state, passed, setView, finir, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview } = useApp()
+  const { from, retour } = useProvenance()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet // son animal vient narguer quand on se trompe (pas s'il est malade)
   const mine = state?.my_pet?.illness ? undefined : state?.my_pet // le mien vient féliciter toutes les 3 bonnes réponses d'affilée
@@ -133,12 +135,13 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
   const scope = useMemo(() => (reviewOf && passed.has(reviewOf) ? new Set([reviewOf]) : passed), []) // eslint-disable-line react-hooks/exhaustive-deps
   const pool = useMemo(() => (review && !erreurs ? reviewPool(course, scope) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
   // Fixé à l'ouverture : à la fin, la leçon « en cours » devient la suivante, et ce déroulé s'enregistrerait sous son nom
-  // Séance courte (3 phrases, erreurs) : rien à reprendre, et elle n'écrase pas une révision en cours
-  const short = courte || Boolean(erreurs)
+  // Refaire ses erreurs, une séance courte : rien à reprendre, et elle n'écrase pas une révision en cours
+  const short = Boolean(erreurs)
   const [saveId] = useState(() => (short ? '' : review ? (reviewOf ? `review:${reviewOf}` : 'review') : lesson?.id ?? ''))
   const [run, setRun] = useState<Run>(() => (saveId ? loadRun<Run>(learning, saveId, course) : null) ?? createRun(
-    erreurs ? erreurs : courte ? buildShort(course, passed, reviewLens(learning, memory, Date.now(), Math.random))
-      : review ? buildReview(course, scope, reviewLens(learning, memory, Date.now(), Math.random)) : lesson ? buildSession(course, lesson, passed) : [],
+    erreurs ? erreurs
+      : reviewOf ? buildReview(course, scope, reviewLens(learning, memory, Date.now(), Math.random))
+      : review ? seance(course, learning, passed, notes, memory, Date.now()).steps /* la séance du jour, préparée par le coach */ : lesson ? buildSession(course, lesson, passed) : [],
   ) as Run)
   // Faite en entier (la leçon, ou « Refaire la leçon ») : sa note remplace la précédente ; sinon chaque réponse compte à part
   const entiere = !review ? lesson?.id ?? '' : reviewOf && !short ? reviewOf : ''
@@ -156,6 +159,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
   const timer = useRef<number | undefined>(undefined)
   const taunt = useRef<TauntHandle>(null)
   const wrong = useRef({ count: 0, lastTaunt: 0 })
+  const notee1 = useRef<MemoryNote[]>([]) // les notes du premier essai en cours
   useEffect(() => () => { clearTimeout(timer.current) }, [])
 
   const ex = currentStep(run) as Step | null
@@ -181,13 +185,13 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
     // Le résultat est gardé sur l'appareil avant de partir (src/lib/resultats.ts) : une coupure ne le perd plus.
     // L'écran de fin affiche ce que le serveur a vraiment donné : l'anti-spam (20 s) peut faire 0.
     // Une révision rapporte des pièces et de l'xp sans avancer le parcours.
-    if (review && !reviewOf && !short) noteReview() // la révision du jour est faite ; une leçon relue ou une séance courte ne compte pas
+    if (review && !reviewOf && !short) noteReview() // la révision du jour est faite ; une leçon relue ou ses erreurs refaites ne comptent pas
     syncMemory() // les réponses partent au serveur ; la fin, la leçon et les pièces ne l'attendent pas
     const rid = nouvelId(), lessonId = review ? '' : lesson!.id
     if (entiere) noteSeance(entiere, done) // le niveau de la leçon (js/notes.js)
     // Ses erreurs se revoient une seule fois par séance. Leçon entière : exactement celles qui manquent pour arriver à 15
     const aRevoir = erreurs ? [] : entiere ? exercicesDe(course, apresSeance(done, 0).e) : errorSteps(done, pool)
-    setView({ kind: 'end', rid, good, total, lessonId, review, speech, erreurs: aRevoir, notee: entiere || notee, refait: Boolean(erreurs) })
+    setView({ kind: 'end', rid, good, total, lessonId, review, speech, erreurs: aRevoir, notee: entiere || notee, refait: Boolean(erreurs), from })
     void finir({ id: rid, lesson: lessonId, good, total, paie: payOf({ good, total }, short), erreurs: Boolean(erreurs) })
   }
   const next = (ok: boolean) => {
@@ -196,9 +200,8 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
     setWon(ok); setRun(after); setPicked(null); setFeedback(null); setMissed(false); setWrongPicks([]); setCorrection(null)
   }
 
-  // Ce qu'on vient de répondre, noté dans la mémoire des phrases (revoir ses erreurs juste après la leçon ne compte pas,
-  // comme un rattrapage : on vient de lire la correction)
-  const note = (ok: boolean) => !erreurs && noteMemory(notesOf(ex, ok, learning, memory, Date.now()) as MemoryNote[])
+  // Ce qu'on vient de répondre, noté dans la mémoire des phrases dès le premier essai ; réussi au deuxième, la trace le dit
+  const note = (ok: boolean) => { notee1.current = notesOf(ex, ok, learning, memory, Date.now()) as MemoryNote[]; noteMemory(notee1.current) }
   // Une réponse. final : plus d'essai après celui-ci (2e essai, ou associer les paires) ;
   // given : ce qu'on a répondu (pour la correction) ; slow : le temps d'entendre la phrase relue.
   const answer = (ok: boolean, given: string, final: boolean, slow = false) => {
@@ -208,6 +211,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
     const premier = !missed && run.first[ex.id] === undefined
     if (premier && ex.kind !== 'pairs') note(ok)
     if (premier && !entiere) noteReponse(ex, ok)
+    if (missed && ok) noteMemory(fixOf(notee1.current) as MemoryNote[])
     if (ok) setStreak(n => n + 1); else setStreak(0)
     // L'animal de l'autre vient narguer (à la 2e erreur, puis de temps en temps : js/course.js tauntDue)
     if (!ok) {
@@ -246,7 +250,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
     : ex.kind === 'pairs' ? t.pairsLabel
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
     : ex.kind === 'drill' ? t.transform : ex.kind === 'qcm' ? (ex.reverse ? t.howSay : t.whatMeans) : ''
-  const icon = { new: Sparkles, qcm: ex.kind === 'qcm' && ex.reverse ? Languages : MessageCircleQuestion, drill: Shuffle, tiles: SquarePen, pairs: Link2, scene: Sparkles, say: Mic }[ex.kind]
+  const icon = { new: BadgePlus, qcm: ex.kind === 'qcm' && ex.reverse ? Languages : MessageCircleQuestion, drill: Shuffle, tiles: SquarePen, pairs: Link2, scene: MessagesSquare, say: Mic }[ex.kind]
   const third = cheerDue(streak) // le carillon plus riche va avec plus d'éclats
   // Ce que toutes les cartes notées ont en commun : consigne, série, essais, tampon
   const card = {
@@ -271,11 +275,11 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
   return (
     <Screen><MotionConfig reducedMotion="user">
       <div className={s.head}>
-        <IconButton label={t.quit} onClick={() => setView(null)}><X size={22} strokeWidth={2.75} /></IconButton>
+        <IconButton label={t.quit} onClick={retour}><X size={22} strokeWidth={2.75} /></IconButton>
         <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
           <motion.span className={s.barFill} initial={false} animate={{ x: `${Math.max(4, progress * 100) - 100}%` }} transition={{ type: 'spring', stiffness: 160, damping: 22 }} />
         </div>
-        {!review && <IconButton label={t.explain} onClick={() => setView({ kind: 'lesson' })}><BookOpen size={20} strokeWidth={2.5} /></IconButton>}
+        {!review && <IconButton label={t.explain} onClick={() => setView({ kind: 'lesson', from })}><BookOpen size={20} strokeWidth={2.5} /></IconButton>}
         <IconButton label={muted ? t.unmute : t.mute} onClick={toggleMute}>
           {muted ? <VolumeX size={20} strokeWidth={2.5} /> : <Volume2 size={20} strokeWidth={2.5} />}
         </IconButton>
@@ -427,7 +431,8 @@ function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: 
 
 // ---------------- Fin du quiz ----------------
 export function EndScreen({ good, total, lessonId, review = false, coins, speech, settled: answered = false, hors = false, erreurs = [], notee, refait = false }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean }) {
-  const { t, state, passed, notes, setView, renvoyer } = useApp()
+  const { t, passed, notes, setView, renvoyer } = useApp()
+  const { from, retour } = useProvenance()
   const { learning, course } = useLesson()
   const on10 = scoreOn10({ good, total }) // comme le serveur : réussie à 8/10
   // Le verdict n'est connu qu'au retour du serveur (complete_lesson) ; révision : rien à attendre. C'est la vue qui le dit :
@@ -447,13 +452,18 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
   // La suite, une fois le verdict connu : leçon suivante, ou réessayer ; et nourrir son animal s'il a un creux
   const niveau = notee ? notes[notee] : undefined
   const suite = settled && (!review || (refait && notee)) // une révision s'arrête là ; ses erreurs refaites, la leçon continue
-  const passee = notee ? passed.has(notee) : ok
+  // Solide sur l'appareil, le serveur va le confirmer : on ne propose pas de refaire ce qui vient d'être réussi
+  const passee = notee ? passed.has(notee) || (niveau?.n ?? 0) >= SOLIDE : ok
+  // Les erreurs d'une ancienne leçon refaites depuis le carnet : la leçon en cours n'en est pas la suite
+  const visibles = visibleLessons(course) as { id: string }[]
+  const suivante = next && !passed.has(next.id) && (!refait || visibles[visibles.findIndex(l => l.id === notee) + 1]?.id === next.id)
   const onward = hors ? { label: t.resend, go: () => void renvoyer() } : !suite ? null
-    : !passee ? { label: t.tryLesson, go: () => setView({ kind: 'quiz' }) }
-    : next && !passed.has(next.id) ? { label: t.nextLesson, go: () => setView({ kind: 'lesson' }) } : null
-  const pet = state?.my_pet
-  const hungry = Boolean(settled && pet && pet.hunger < FULL_BELLY)
-  const revoir = erreurs.length > 0
+    : !passee ? { label: t.tryLesson, go: () => setView({ kind: 'quiz', from }) }
+    : suivante ? { label: t.nextLesson, go: () => setView({ kind: 'lesson' }) } : null
+  const corriger = erreurs.length > 0 ? { label: <><RotateCcw size={20} strokeWidth={2.5} aria-hidden /> {t.fixErrors(erreurs.length)}</>, go: () => setView({ kind: 'quiz', review: true, erreurs, notee, from }) } : null
+  // Pas réussie : « refais tes erreurs », c'est donc le premier bouton ; toute la leçon vient après
+  const erreursDabord = Boolean(corriger && onward && !hors && !passee)
+  const premier = erreursDabord ? corriger : onward, second = erreursDabord ? onward : corriger
   const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   // Leçon réussie : on montre ce qu'on sait dire, avant de parler de pièces
   const done = settled && ok && !review ? course.lessons.find((l: { id: string }) => l.id === lessonId) : undefined
@@ -487,7 +497,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
         <MotionConfig key="acquis" reducedMotion="user">
           {verdict}
           <motion.div {...ETAPE}>
-            <Carte icone={Sparkles} titre={t.nowYouSay} pile={0}>
+            <Carte icone={Check} titre={t.nowYouSay} pile={0}>
               <Verso className={s.acquis}>
                 <ul>
                   {acquis.map(it => <LignePhrase key={it.t} learning={learning} item={it} />)}
@@ -499,7 +509,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
       )}
       <div key="rewards" className={s.rewards}>
         {good === 0 ? (
-          <span className={s.reward}><Heart size={18} strokeWidth={2.5} aria-hidden /> {t.fed(0)}</span>
+          <span className={s.reward}><CoinIcon size={16} /> {t.fed(0)}</span>
         ) : coins === undefined ? (
           !hors && <span className={s.reward}><CoinIcon size={16} /> …</span>
         ) : coins > 0 ? (
@@ -515,23 +525,12 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
       {acquis.length === 0 && verdict}
       <Spacer />
       <div className={s.actions}>
-      {onward && <Button onClick={onward.go}>{onward.label}</Button>}
-      {(revoir || hungry) && (
-        <div className={cx(s.after, revoir && hungry && s.afterTwo)}>
-          {revoir && (
-            <Button variant="secondary" onClick={() => setView({ kind: 'quiz', review: true, erreurs, notee })}>
-              <RotateCcw size={20} strokeWidth={2.5} aria-hidden /> {t.fixErrors(erreurs.length)}
-            </Button>
-          )}
-          {hungry && (
-            <Button variant="secondary" onClick={() => setView({ kind: 'pet' })}>
-              <Utensils size={20} strokeWidth={2.5} aria-hidden /> {t.feedNamed(pet!.name)}
-            </Button>
-          )}
-        </div>
+      {premier && <Button onClick={premier.go}>{premier.label}</Button>}
+      {second && (
+        <Button variant="secondary" onClick={second.go}>{second.label}</Button>
       )}
       {/* Une vraie fin : on s'arrête quand on veut, sans qu'une suite se lance toute seule */}
-      <Button variant={onward ? 'ghost' : 'primary'} onClick={() => setView(null)}>{!onward && <Check size={20} strokeWidth={2.75} aria-hidden />} {t.finish}</Button>
+      <Button variant={premier ? 'ghost' : 'primary'} onClick={retour}>{!premier && <Check size={20} strokeWidth={2.75} aria-hidden />} {t.finish}</Button>
       </div>
     </Screen>
   )

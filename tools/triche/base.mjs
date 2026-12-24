@@ -6,6 +6,7 @@ import { COMPAGNONS } from "../../js/compagnons.js";
 import { canTile, visibleLessons } from "../../js/course.js";
 import { COURSES } from "../../js/lessons.js";
 import { exoDe } from "../../js/notes.js";
+import { DAY, notesOf } from "../../js/memoire.js";
 
 export const MOI = "00000001-1111-1111-1111-111111111111";
 const AMI = "00000002-1111-1111-1111-111111111111";
@@ -77,6 +78,11 @@ export async function creerPartie() {
       const varie = [[15], [13, "construire", 2], [14, "sens", 1], [11, "construire", 4], [8, "construire", 4]];
       const notes = toutes.filter(l => faites.has(l.id)).map((l, i) => [l, ...varie[i % varie.length]]);
       if (enCours) notes.push([enCours, 10, "sens", 2]);
+      // Et ses réponses d'avant-hier, pour le coach : tout compris, les constructions ratées comme ci-dessus
+      let at = Date.now() - 2 * DAY;
+      const traces = notes.flatMap(([l, , sorte, k = 0]) => l.items.filter(canTile).flatMap((item, i) => [{ kind: "qcm", item }, { kind: "tiles", item }].flatMap((s, j) =>
+        notesOf(s, j === 0 || sorte !== "construire" || i >= k, learning, {}, at += 1000))));
+      for (let i = 0; i < traces.length; i += 80) await rpc("note_phrases", { p_notes: JSON.stringify(traces.slice(i, i + 80)) });
       await rpc("note_lessons", { p_notes: JSON.stringify(notes.map(([l, n, sorte, k]) => ({ lesson: l.id, n, e: sorte ? rates(l, sorte, k) : [], t, at: Date.now() }))) });
     },
     cadenas: ouverts => db.query(`update public.shop_items s set need_lessons = case when $1::boolean then 0 else c.need_lessons end
@@ -128,6 +134,13 @@ export async function creerPartie() {
     lettre: () => db.query(`insert into public.notes (pair_id, from_id, to_id, body)
       select pair_id, $2, user_id, (array['Coucou toi, on mange quoi ce soir ?', E'J’ai pensé à toi toute la journée.\nJe t’embrasse très fort !', 'Biscuit a encore mangé ma chaussette. Je te raconte ce soir, prépare-toi à rire.'])[1 + floor(random() * 3)::int]
         from public.profiles where user_id = $1 and (select count(*) from public.notes where to_id = $1 and opened_at is null) < 10`, [MOI, AMI]),
+    // L'autre me défie (30 s pour répondre) ; seul : plus de partenaire, jusqu'à « Recommencer »
+    async defi() {
+      await db.query("delete from public.duels");
+      await db.query("update public.profiles set coins = greatest(coins, 100)");
+      await rpc("create_duel", { p_stake: 10, p_game: "bomb" }, AMI);
+    },
+    seul: () => rpc("leave_pair"),
     // Urgence et farce s'arrêtent, sans perte
     async calme() {
       await db.query("update public.pet_events set resolved_at = now(), outcome = 'saved' where owner_id = $1 and resolved_at is null", [MOI]);

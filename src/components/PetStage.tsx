@@ -24,6 +24,7 @@ export interface PetStageHandle {
 }
 // La caméra cachée : la scène est prête, l'image va passer à une autre caméra, elle y est
 export type CameraEvent = { type: 'prete' | 'coupe' | 'vue'; nom?: string }
+export interface Marges { haut: number; bas: number; cotes: number }
 export type Visee = { x: number; y: number; taille: number } | null
 export type DecorPlacement = { id: string; x: number | null; z: number | null; rot: number | null }
 const NO_DECOR: DecorPlacement[] = []
@@ -39,18 +40,19 @@ interface Props {
   feter?: boolean // même sans étape de plus : un animal d'avant la croissance, vu pour la première fois
   onEtape?: (etape: number) => void // il vient de changer d'étape (1 petit, 2 ado, 3 adulte) et a sauté de joie
   shiftUp?: number
+  marges?: Marges | null // la place que l'écran prend par-dessus (js/marges.js) ; l'animal se pose dans le reste
   paused?: boolean
   onStroke?: (x: number, y: number) => void
   toys?: string[] // jouets possédés, posés autour de l'animal (noms de modèles, js/catalog.js ownedToys)
   decor?: DecorPlacement[] // déco possédée et sa place (js/catalog.js decorLayout)
   tenue?: string[] // vêtements et bijoux portés (js/garde-robe.js tenueDe)
-  zoom?: number // > 1 : la caméra s'approche (vue agrandie)
+  zoom?: number // > 1 : la caméra s'approche (accueil)
   roam?: boolean // son animal peut s'éloigner, onAway indique quand le rappeler
   onAway?: (state: { away: boolean, canCall: boolean }) => void
   mess?: Mess | null
   onMessEnd?: () => void // la farce arrêtée, sa scène de fin est jouée
   stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
-  memory?: string // clé de sa mémoire : d'un cadre à l'autre (agrandi, réduit…), il reprend ce qu'il faisait
+  memory?: string // clé de sa mémoire : d'un écran à l'autre, il reprend ce qu'il faisait
   urgency?: string | null // urgence en cours (migration 013) : « rain » = averse ; null sinon
   onUrgencyDone?: () => void // le geste de l'urgence est fait (ex. abrité sous le palmier)
   nightAt?: () => boolean // jour ou nuit imposé (aperçus) ; sinon l'heure de l'appareil
@@ -67,7 +69,7 @@ interface Props {
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, age, ageVu = age, feter = false, onEtape, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, age, ageVu = age, feter = false, onEtape, shiftUp = 0, marges = null, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -89,6 +91,7 @@ export function PetStage({ species, look = null, salon = null, mood, age, ageVu 
       age: ageVu,
       salon,
       shiftUp,
+      marges,
       toys,
       decor,
       tenue,
@@ -123,6 +126,7 @@ export function PetStage({ species, look = null, salon = null, mood, age, ageVu 
 
   useEffect(() => { animal.current?.setSpecies(species, look) }, [species, look])
   useEffect(() => { animal.current?.setSalon(salon) }, [salon])
+  useEffect(() => { animal.current?.setMarges(marges) }, [marges])
   const toysKey = toys.join(',')
   useEffect(() => { animal.current?.setToys(toysKey ? toysKey.split(',') : []) }, [toysKey])
   const tenueKey = tenue.join(',')

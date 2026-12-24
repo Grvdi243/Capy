@@ -170,7 +170,7 @@ export function createWasps(scene, { calm = false } = {}) {
       this.clear();
       for (let i = 0; i < WASPS; i++) {
         const { g, wings } = wasp();
-        scene.add(g);
+        g.name = "guepe"; scene.add(g);
         list.push({ g, wings, a: (i / WASPS) * Math.PI * 2, r: 1.15 + (i % 3) * 0.3, h: 1.0 + (i % 2) * 0.6 + i * 0.07,
           speed: (1.5 + (i % 3) * 0.45) * (i % 2 ? 1 : -1) * (calm ? 0.35 : 1), phase: i * 1.7, flee: null });
       }

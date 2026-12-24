@@ -10,9 +10,14 @@ import { squelette } from "./squelette.js";
 
 // Après le rendu, les matrices incluent le panoramique, le zoom et la croissance.
 // Tester le volume local de placeModel évite de reparcourir le maillage animé.
-const clip = new THREE.Matrix4(), frustum = new THREE.Frustum();
-export function petInFrame(model, camera) {
+// Avec des marges (js/marges.js) et la hauteur h de l'image : seulement la partie que l'écran ne couvre pas.
+const clip = new THREE.Matrix4(), partie = new THREE.Matrix4(), frustum = new THREE.Frustum();
+export function petInFrame(model, camera, marges = null, h = 0) {
   clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(model.matrixWorld);
+  if (marges && h > marges.haut + marges.bas) { // la partie libre, étirée à tout le cadre
+    const k = h / (h - marges.haut - marges.bas), milieu = (marges.bas - marges.haut) / h;
+    clip.premultiply(partie.set(1, 0, 0, 0, 0, k, 0, -milieu * k, 0, 0, 1, 0, 0, 0, 0, 1));
+  }
   return frustum.setFromProjectionMatrix(clip).intersectsBox(model.userData.box);
 }
 

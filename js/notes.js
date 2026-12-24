@@ -6,7 +6,7 @@
 //    (ancienne leçon : on connaît sa note, pas ses erreurs) ; at : date (ms).
 //  La mémoire des phrases (memoire.js) dit QUAND revoir une phrase ; ici, si une leçon est sue. Pur, testé.
 // ============================================================
-import { PASS_SCORE, REVIEW_PHRASES, exerciseOf, isGraded, scoreOn10, stepItems, visibleLessons } from "./course.js";
+import { PASS_SCORE, exerciseOf, isGraded, scoreOn10, stepItems, visibleLessons } from "./course.js";
 import { phraseKey } from "./voice.js";
 import { rowOf } from "./memoire.js";
 
@@ -87,6 +87,9 @@ export function apresReponse(notes, course, step, ok, at) {
   return suite;
 }
 
+// Les leçons que ce changement fait passer à 12 : réussies aujourd'hui, même sans refaire la leçon entière
+export const passentLaBarre = (avant, apres) => Object.keys(apres).filter(id => apres[id].n >= SOLIDE && avant[id] && avant[id].n < SOLIDE);
+
 // Ce que le serveur sait. Sans note (leçon d'avant la 046) : la meilleure note sur 10, ramenée sur 15
 export const duServeur = rows => Object.fromEntries(rows.map(r => [r.lesson_id, r.noted_at
   ? { n: r.note, e: r.misses ?? [], t: r.exos ?? {}, at: Date.parse(r.noted_at) }
@@ -108,26 +111,9 @@ export function reprise(notes, course, courseKey, memory, at) {
 // ---------- Ce qu'on en dit ----------
 const FAMILLE = { phrase: "phrase", sens: "comprendre", traduire: "comprendre", paires: "comprendre", dire: "retrouver", construire: "construire", grammaire: "transformer" };
 
+// Les exercices ratés et pas rattrapés de cette phrase
+export const sortesDe = (note, item) => note.e.map(lire).filter(({ cles }) => cles.some(c => estPhrase(item, c))).map(x => x.sorte);
 export function etatPhrase(note, item) {
-  const siennes = note.e.map(lire).filter(({ cles }) => cles.some(c => estPhrase(item, c)));
-  return { etat: !siennes.length ? "solid" : siennes.length === 1 ? "fragile" : "todo", sortes: [...new Set(siennes.map(x => FAMILLE[x.sorte]))] };
-}
-
-// Les erreurs à refaire en une fois : les leçons les plus basses d'abord
-export const aRefaire = (notes, lessons) => [...new Set(lessons.filter(l => notes[l.id])
-  .sort((a, b) => notes[a.id].n - notes[b.id].n).flatMap(l => notes[l.id].e))].slice(0, REVIEW_PHRASES);
-
-// Point fort et point faible : des taux de réussite comparés, jamais des nombres d'erreurs (construire se pratique plus)
-const ASSEZ = 8, ECART = .1;
-export function analyse(notes) {
-  const fait = {}, rate = {};
-  for (const { e, t } of Object.values(notes)) {
-    if (!Object.keys(t).length) continue;
-    for (const [s, n] of Object.entries(t)) fait[FAMILLE[s]] = (fait[FAMILLE[s]] ?? 0) + n;
-    for (const x of e) rate[FAMILLE[lire(x).sorte]] = (rate[FAMILLE[lire(x).sorte]] ?? 0) + 1;
-  }
-  const taux = Object.keys(fait).filter(f => fait[f] >= ASSEZ).map(f => ({ f, r: 1 - (rate[f] ?? 0) / fait[f] })).sort((a, b) => b.r - a.r);
-  const haut = taux[0], bas = taux.at(-1);
-  if (taux.length < 2 || haut.r - bas.r < ECART) return { fort: null, faible: null };
-  return { fort: haut.r >= .9 ? haut.f : null, faible: bas.r <= .85 ? bas.f : null };
+  const siennes = sortesDe(note, item);
+  return { etat: !siennes.length ? "solid" : siennes.length === 1 ? "fragile" : "todo", sortes: [...new Set(siennes.map(s => FAMILLE[s]))] };
 }

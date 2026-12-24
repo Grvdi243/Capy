@@ -75,3 +75,9 @@ test("âge : les deux animaux changent d'étape, une leçon de plus les fait gra
   let s = await p.rpc("get_state"); assert.equal(s.my_pet.xp, 50); assert.equal(s.my_pet.xp_avant, null); assert.equal(s.partner_pet.xp, 50);
   assert.equal((await p.agir("session")).xp, 60);
 });
+test("l'autre me défie, puis je me retrouve seul", async () => {
+  await p.agir("recommencer"); await p.agir("defi"); await p.agir("defi"); // relançable
+  const s = await p.rpc("get_state"); assert.equal(s.duel.status, "pending"); assert.equal(s.duel.challenger, false); assert.equal(s.duel.game, "bomb");
+  await p.agir("seul"); const seul = await p.rpc("get_state"); assert.equal(seul.partner, null); assert.ok(seul.my_pet);
+  await p.agir("recommencer"); assert.ok((await p.rpc("get_state")).partner);
+});

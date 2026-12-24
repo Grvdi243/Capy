@@ -22,11 +22,11 @@
 .slot { position: relative; display: inline-grid; }
 .slot > * { grid-area: 1 / 1; }
 .trace, .face { min-height: 48px; padding: 8px 14px; display: grid; place-items: center; font-size: 1.12rem; font-weight: 700; border: var(--border); border-radius: var(--radius-s); }
-.trace { color: transparent; border-style: dashed; border-color: var(--paper-rule); }
+.trace { color: transparent; border: 2px dashed var(--paper-rule); }
 
 .tile { display: block; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink); }
 .face { background: var(--card); box-shadow: var(--shadow); transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), background-color .2s, color .2s; }
-.tile:active:not(:disabled) .face { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+.tile:active:not(:disabled) .face { transform: scale(.97); }
 .placed .face { background: var(--sun-soft); }
 
 /* Juste : une vague passe d'un mot à l'autre. Raté : les mots tremblent */

@@ -239,18 +239,6 @@ function mostUrgent(pool, n, lens, rnd) {
     .slice(0, n);
 }
 
-// « Juste 3 phrases » : une petite séance pour les jours sans élan. Reconnaître, comment dit-on, construire
-export const SHORT_PHRASES = 3;
-export function buildShort(course, passed, lens, rnd = Math.random) {
-  const lessons = reviewLessons(course, passed);
-  const pool = lessons.flatMap(l => l.items);
-  const chosen = mostUrgent(pool, SHORT_PHRASES, lens, rnd);
-  const built = chosen.findLast(canTile); // la phrase à construire vient en dernier
-  const qcms = chosen.filter(it => it !== built).map((it, i) => qcmOf(it, pool, i % 2 === 1, rnd));
-  const tiles = built ? [tilesTarget(built, lessons.find(l => l.items.includes(built)).items, rnd)] : [];
-  return [...qcms, ...tiles].map((s, id) => ({ ...s, id }));
-}
-
 // `now` : la lentille porte déjà l'heure ; gardé dans la signature pour les appelants
 export function buildReview(course, passed, lens, now = Date.now(), rnd = Math.random) {
   const lessons = reviewLessons(course, passed);
@@ -424,8 +412,11 @@ export function runScore(run) {
 // Sur 10, comme le serveur (complete_lesson, feed) : l'économie ne dépend pas du nombre d'exercices
 export const scoreOn10 = ({ good, total }) => (total ? Math.round((10 * good) / total) : 0);
 
-// Ce que paie une séance (feed, 2 pièces l'unité) : la note sur 10, ou, pour une séance courte (3 phrases, erreurs),
-// une unité par bonne réponse : sinon 3 phrases rapporteraient autant qu'une leçon entière
+// La leçon réussie aujourd'hui (jour de l'appareil), d'après ce que l'appareil a noté : { id, at }. L'accueil se calme
+export const leconDuJour = (note, now) => (typeof note?.id === "string" && sameDay(note.at, now) ? note.id : null);
+
+// Ce que paie une séance (feed, 2 pièces l'unité) : la note sur 10, ou, pour ses erreurs refaites,
+// une unité par bonne réponse : sinon 3 erreurs rapporteraient autant qu'une leçon entière
 export const payOf = (score, short = false) => (short ? Math.min(10, score.good) : scoreOn10(score));
 
 // Mon animal vient féliciter toutes les 3 bonnes réponses d'affilée (demande de Glady, 24/12/2026), avec le carillon riche

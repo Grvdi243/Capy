@@ -1,47 +1,47 @@
 /* ============================================================
-   Thème « carnet de voyage Kinshasa ↔ Madrid »
-   Papier crème, encre vert forêt, accents tomate et moutarde.
-   Les éléments sont des « autocollants » : bord d'encre net + ombre décalée.
+   Falaise (choisie par Glady le 24/12/2026, à la place du vert forêt sur crème) :
+   blanc cassé, bleu profond, pêche et brique. Surfaces sans contour, ombres douces.
    Toutes les couleurs, ombres et rayons passent par ces variables.
    ============================================================ */
 :root {
-  --paper: #fbf3e6;
-  --paper-deep: #efe2cb;
-  --paper-rule: #ddceb3;    /* lignes du papier à lettres */
-  --card: #fffdf8;
-  --ink: #17261f;
-  --ink-soft: #4a5a51;      /* texte secondaire : 6,6:1 sur --paper */
-  --forest: #17694f;
-  --forest-deep: #0e4434;
-  --mint: #cdebdd;
-  --tomato: #d8452b;
-  --tomato-deep: #a5301c;
-  --tomato-soft: #fddfd5;
-  --sun: #f6b93b;
-  --sun-soft: #ffefc8;
-  --rose: #e0608b;
-  --health: #3f9b7c;        /* jauge Santé : vert pansement, distinct de la forêt et de la menthe */
-  --health-light: #74c2a4;
-  --health-deep: #2f7a5e;
+  --paper: #f7f6f3;
+  --paper-deep: #e4e6ea;
+  --paper-rule: #ccd2da;    /* lignes du papier à lettres, contour des champs */
+  --card: #ffffff;
+  --ink: #1a2c44;
+  --ink-soft: #52617a;      /* texte secondaire : 5,8:1 sur --paper */
+  --forest: #244c78;        /* la couleur principale (le nom date du vert forêt) */
+  --forest-deep: #18365a;
+  --mint: #dfe8f4;
+  --tomato: #c8374f;
+  --tomato-deep: #9c2440;
+  --tomato-soft: #fbdfe4;
+  --sun: #f6c1a8;           /* l'accent pêche (avant : moutarde) */
+  --sun-soft: #fce8de;
+  --rose: #d9694a;            /* corail : cœurs des caresses, jauge Amour (le nom date du rose) */
+  --health: #5f86bd;        /* jauge Santé */
+  --health-light: #7ea5d8;
+  --health-deep: #3f679e;
   --sky-top: #a3dcf4;
   --sky-bottom: #e6f5fa;
   /* Dérivées : recalculées d'elles-mêmes quand un thème change l'encre ou le papier */
-  --on-accent: var(--paper);      /* texte posé sur un fond coloré (forest, tomato, rose) */
+  --on-accent: #ffffff;      /* texte posé sur un fond coloré (forest, tomato, rose) */
   --voile-clair: #ffffff1f;       /* rosace en filigrane sur une tuile, quelle que soit sa couleur */
   --voile-sombre: #0000002b;
-  --contrast: #225f7d;         /* fond foncé à texte clair (tuile Espionner) : le bleu du canard, plus profond, dans les trois thèmes */
+  --contrast: #a74c32;         /* fond foncé à texte clair (tuile Espionner, français des cartes) : brique */
   --on-sun: var(--ink);           /* texte posé sur la moutarde : toujours foncé */
-  --shadow-ink: var(--ink);       /* couleur des ombres décalées */
   /* L'état d'une phrase dans le carnet : la pastille se remplit aussi (vide, demie, pleine), jamais la couleur seule */
   --etat-revoir: var(--tomato);
   --etat-fragile: var(--sun);
   --etat-solide: var(--forest);
 
-  --border: 2px solid var(--ink);
-  --shadow: 3px 3px 0 var(--shadow-ink);
-  --shadow-lg: 5px 5px 0 var(--shadow-ink);
-  --lift: 4px 6px 0 var(--shadow-ink);
-  --shadow-scene: 0 3px 8px #1c2a2266;  /* ce qui est posé sur une scène 3D (PetStage) */
+  /* Sans contour ni ombre décalée (Glady, 24/12/2026) : une surface se détache par sa couleur et une ombre douce */
+  --border: 0 solid transparent;
+  --champ: 1.5px solid var(--paper-rule);   /* ce qu'on remplit garde un trait, sinon on ne le voit plus */
+  --shadow: 0 2px 9px color-mix(in srgb, var(--ink) 15%, transparent);
+  --shadow-lg: 0 5px 20px color-mix(in srgb, var(--ink) 17%, transparent);
+  --lift: 0 6px 16px color-mix(in srgb, var(--ink) 22%, transparent);
+  --shadow-scene: 0 2px 9px #1c2a2247;  /* ce qui est posé sur une scène 3D (PetStage) */
   --focus-ring: 0 0 0 4px var(--sun);
   --stripe: repeating-linear-gradient(115deg, var(--tomato) 0 12px, var(--card) 12px 19px, var(--forest) 19px 31px, var(--card) 31px 38px);
   --gleam: color-mix(in srgb, var(--card) 18%, transparent);
@@ -50,23 +50,21 @@
   --radius-l: 24px;
   --radius-onglet: 14px 14px 0 0; /* un onglet de carte ou de cahier */
 
-  --font-display: 'Young Serif', Georgia, serif;
+  --font-display: 'Gabarito', 'Trebuchet MS', sans-serif; /* une seule graisse chargée, 800 : elle sert quel que soit le font-weight demandé */
   --font-hand: 'Caveat Variable', 'Segoe Print', cursive; /* mots doux, écrits à la main */
-  --font-body: 'Atkinson Hyperlegible Next Variable', -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Reddit Sans Variable', -apple-system, 'Segoe UI', sans-serif;
   --ease-out: cubic-bezier(.2, .8, .2, 1);
   --spring: cubic-bezier(.34, 1.56, .64, 1);
 }
 
 /* ============================================================
    Thèmes (menu → Thème ; src/lib/theme.ts pose html[data-theme]).
-   Règle : un thème ne teinte QUE le papier et l'encre principale (--forest).
-   Bord d'encre, ombres décalées, grain, tomate et moutarde, polices et pagne
-   ne changent jamais : c'est la direction artistique du carnet.
-   Palette du 22/12/2026 : plus franche, accordée aux pagnes des animaux (COULEURS de js/compagnons.js). Lisibilité
+   « carnet » est le nom interne du thème par défaut, affiché « Falaise ».
+   Formes, ombres, grain, polices et pagne sont les mêmes partout. Lisibilité
    mesurée par tests/palette.test.mjs ; après un changement : node tools/icons.mjs, BAR de theme.ts, index.html.
    [data-swatch] : la pastille du menu prend les couleurs de son thème.
    ============================================================ */
-[data-swatch="carnet"] { --paper: #fbf3e6; --forest: #17694f; }
+[data-swatch="carnet"] { --paper: #f7f6f3; --forest: #244c78; }
 
 :root[data-theme="rose"], [data-swatch="rose"] {
   --paper: #fde8ea;
@@ -78,19 +76,23 @@
   --forest: #ab2b5c;        /* framboise */
   --forest-deep: #74193d;
   --mint: #fcd6e1;
+  /* Les accents d'avant Falaise : ce thème ne change pas de couleurs */
+  --tomato: #d8452b; --tomato-deep: #a5301c; --tomato-soft: #fddfd5; --sun: #f6b93b; --sun-soft: #ffefc8;
+  --rose: #e0608b; --contrast: #225f7d; --health: #3f9b7c; --health-light: #74c2a4; --health-deep: #2f7a5e;
 }
 
-/* Argile : encre brune, vert olive, papier chaud (piste « Argile & olive ») */
-:root[data-theme="argile"], [data-swatch="argile"] {
-  --paper: #f8ebdc;
-  --paper-deep: #eddac3;
-  --paper-rule: #dbc3a7;
-  --card: #fffaf3;
-  --ink: #33251c;
-  --ink-soft: #69564a;
-  --forest: #5b6d2c;        /* olive */
-  --forest-deep: #3f4d1c;
-  --mint: #e4eac6;
+/* Corail : Falaise retournée (Glady, 24/12/2026, à la place d'Argile, un vert olive « super moche »).
+   La brique devient la couleur principale, le bleu profond l'accent ; encre, pêche et framboise restent ceux de Falaise. */
+:root[data-theme="corail"], [data-swatch="corail"] {
+  --paper: #fdf1ea;
+  --paper-deep: #f5dacd;
+  --paper-rule: #e6c1b1;
+  --card: #fffcfa;
+  --forest: #b0432c;        /* corail foncé */
+  --forest-deep: #7f2e1d;
+  --mint: #fbe0d5;
+  --contrast: #244c78;
+  --etat-solide: var(--contrast); /* sinon trop proche de « à revoir » */
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

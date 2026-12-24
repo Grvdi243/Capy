@@ -3,10 +3,9 @@
 //    leçons réussies, comme le duel) ou en payant des pièces ;
 //  - NewsSheet : « Pendant ton absence » (farce subie ou bloquée, fin de mes farces, cadeau reçu,
 //    urgence ratée : migration 013, `event_news`) ;
-//  - ShieldChip : le bouclier (actif si une leçon a été réussie dans les 24 h).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { Bug, CloudRain, Footprints, Gift, ShieldCheck, Siren, Sparkles } from 'lucide-react'
+import { Bug, Check, CloudRain, Footprints, Gift, ShieldCheck, Siren, SquarePen } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api, MESS_COINS } from '../lib/supabase'
 import { animalOf } from '../lib/game'
@@ -16,7 +15,6 @@ import { makeTiles } from '../../js/course.js'
 import { createDeck, duelPool } from '../../js/duel.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, cx } from './ui'
-import { Bouclier } from './Dessins'
 import { Sheet, sheetStyles as sh } from './Sheet'
 import { Tiles, type TileItem } from './Tiles'
 import s from './Social.module.css'
@@ -82,7 +80,7 @@ function RepairBody({ mess, onClose, onStopped }: { mess: NonNullable<Social['me
         <p className={sh.title}>{t.repairTitle}</p>
         <p className={s.repairLabel}>{t.level(level)} · {t.pranks[st.my_pet!.species][level].title}</p>
         <p className={sh.text}>{t.repairText(st.partner?.name ?? '', hours)}</p>
-        <Button disabled={busy} onClick={next}><Sparkles size={20} strokeWidth={2.5} aria-hidden /> {t.repairQuiz(REPAIR_GOOD)}</Button>
+        <Button disabled={busy} onClick={next}><SquarePen size={20} strokeWidth={2.5} aria-hidden /> {t.repairQuiz(REPAIR_GOOD)}</Button>
         <Button variant="secondary" loading={busy} disabled={st.me!.coins < price} onClick={() => repair('coins')}>
           {t.repairPay} {price} {t.coins}
         </Button>
@@ -107,7 +105,7 @@ function RepairBody({ mess, onClose, onStopped }: { mess: NonNullable<Social['me
 }
 
 // ---------------- Pendant ton absence ----------------
-const NEWS_ICON = { mess: Footprints, blocked: ShieldCheck, mess_end: Sparkles, gift: Gift } as const
+const NEWS_ICON = { mess: Footprints, blocked: ShieldCheck, mess_end: Check, gift: Gift } as const
 const EVENT_ICON: Record<string, typeof Siren> = { rain: CloudRain, wasps: Bug }
 
 export function NewsSheet({ open }: { open: boolean }) {
@@ -159,18 +157,5 @@ export function NewsSheet({ open }: { open: boolean }) {
       </ul>
       <Button onClick={close}>{t.newsOk}</Button>
     </Sheet>
-  )
-}
-
-// ---------------- Bouclier ----------------
-export function ShieldChip() {
-  const { t, state, toast } = useApp()
-  const social = state!.social
-  if (!social) return null
-  const on = social.shield
-  return (
-    <button className={s.shield} aria-label={on ? t.shieldOn : t.shieldOff} title={on ? t.shieldOn : t.shieldOff} onClick={() => { playSfx('tap'); toast(on ? t.shieldOn : t.shieldOff) }}>
-      <Bouclier on={on} />
-    </button>
   )
 }

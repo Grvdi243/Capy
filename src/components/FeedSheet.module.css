@@ -6,7 +6,7 @@
   box-shadow: var(--shadow); font: inherit; cursor: pointer;
   transition: transform .12s var(--ease-out), box-shadow .12s var(--ease-out);
 }
-.food:active { transform: translate(3px, 3px); box-shadow: none; }
+.food:active { transform: scale(.97); box-shadow: none; }
 .food:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .img { display: grid; place-items: center; width: 64px; height: 64px; }
 .img img { object-fit: contain; }

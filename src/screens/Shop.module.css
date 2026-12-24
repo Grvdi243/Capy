@@ -1,7 +1,4 @@
 /* ---------- Boutique : des étiquettes de marché, en autocollants ---------- */
-/* Ce qui ouvre les objets : le nombre de leçons réussies */
-.lessons { margin: -2px 0 -4px 2px; font-size: .8rem; font-weight: 800; color: var(--ink-soft); }
-
 /* Ce qui défile, d'un bord à l'autre et jusqu'en bas de l'écran ; écran minuscule : tout l'écran défile (min-height) */
 .liste {
   flex: 1 1 0; min-height: 190px; overflow-y: auto; overscroll-behavior: contain;
@@ -13,21 +10,34 @@
 @media (max-height: 720px) {
   .liste { gap: 10px; margin-bottom: calc(-12px - env(safe-area-inset-bottom)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .liste .foodCard { padding-block: 5px; }
+  .foodIcon, .foodIcon img { width: 48px; height: 48px; }
+  .sorte { gap: 8px; }
+  .rayon { min-height: 60px; }
+  .rayonDessin, .rayonDessin svg { width: 30px; height: 30px; }
 }
 
-/* Onglets : À manger · Jouets · Déco · Soins (étiquettes collées côte à côte) */
-.tabs { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
-.tab {
-  min-height: 38px; padding: 4px 6px; white-space: nowrap; border: var(--border); border-radius: var(--radius-s);
-  background: var(--card); color: var(--ink); font-weight: 800; font-size: .92rem; box-shadow: var(--shadow);
-  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
+/* Trois rayons, un objet dessiné et son nom : on sait où chercher sans lire */
+.rayons { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; }
+.rayon {
+  display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 66px; padding: 6px 2px 7px; border: var(--border); border-radius: var(--radius-m);
+  background: var(--card); color: var(--ink); font-weight: 800; font-size: .86rem; line-height: 1.15; box-shadow: var(--shadow);
+  transition: transform .1s var(--ease-out), background-color .15s;
 }
-.tab:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
-/* Avec Habits et Bijoux : six étiquettes, deux rangées de trois */
-.tabs6 { grid-template-columns: repeat(3, 1fr); gap: 7px 6px; }
-.tabs6 .tab { font-size: .86rem; min-height: 40px; }
-@media (min-width: 560px) { .tabs6 { grid-template-columns: repeat(6, auto); } }
-.tabOn { background: var(--forest); color: var(--on-accent); }
+.rayon:active { transform: scale(.97); }
+.rayonDessin, .rayonDessin svg { display: block; width: 34px; height: 34px; }
+.rayonOn { background: var(--forest); color: var(--on-accent); }
+
+/* Aménager sa maison : en tête du rayon Maison */
+.amenager {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px 10px 12px; border: var(--border); border-radius: var(--radius-m); text-align: left;
+  background: var(--sun); color: var(--on-sun); box-shadow: var(--shadow); transition: transform .1s var(--ease-out);
+}
+.amenager:active { transform: scale(.98); }
+.amenagerDessin, .amenagerDessin svg { flex: none; display: block; width: 46px; height: 46px; }
+.amenagerSub { font-size: .88rem; font-weight: 600; line-height: 1.25; }
+.sorte { display: grid; gap: 10px; }
+.titre { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 2px 2px 0; font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; line-height: 1.2; }
+.titre small { font-family: var(--font-body); font-size: .82rem; font-weight: 700; color: var(--ink-soft); }
 
 .card {
   position: relative; background: var(--card); border: var(--border);
@@ -44,25 +54,20 @@
 .name { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.15; }
 .sub { font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
 
-/* Jouets : deux par ligne */
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.grid3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.grid3 .toyName { font-size: .84rem; }
-.grid3 .tag { font-size: .72rem; padding: 4px 6px; }
-.grid3 .toyImg { width: 48px; height: 48px; }
-.grid3 .toyCard { padding: 6px 7px; gap: 2px; }
-.grid3 .tag { min-height: 36px; }
-.toyCard { display: grid; justify-items: center; gap: 4px; padding: 8px; text-align: center; min-width: 0; }
+/* Objets : trois par ligne */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; }
+.toyCard { padding: 6px 7px; gap: 2px; }
+.toyCard .tag { min-height: 40px; padding: 4px 6px; font-size: .74rem; }
+.toyCard { display: grid; justify-items: center; gap: 3px; padding: 7px; text-align: center; min-width: 0; }
 /* Nom entier, sur deux lignes au besoin ; la même hauteur pour tous : les boutons restent alignés */
-.toyName { max-width: 100%; min-height: 2.3em; display: grid; place-items: center; font-size: .95rem; overflow-wrap: break-word; }
-.toyImg { width: 56px; height: 56px; border-radius: var(--radius-s); border: var(--border); object-fit: cover; }
+.toyName { max-width: 100%; min-height: 2.3em; display: grid; place-items: center; font-size: .86rem; overflow-wrap: break-word; }
+.toyImg { width: 60px; height: 60px; border-radius: var(--radius-s); border: var(--border); object-fit: cover; }
 .isLocked .toyImg { filter: grayscale(.85) opacity(.6); }
 
 /* Habits et bijoux : toucher l'image, c'est l'essayer dans la cabine */
 .tryBtn { padding: 0; border: 0; background: none; border-radius: var(--radius-s); transition: transform .1s var(--ease-out); }
 .tryBtn:active { transform: scale(.94); }
 .trying { background: var(--sun-soft); }
-.rail .toyImg { width: 64px; height: 64px; }
 
 /* À moi : mettre / enlever, sortir / ranger */
 .use {
@@ -70,32 +75,30 @@
   border: var(--border); border-radius: var(--radius-s); box-shadow: var(--shadow); background: var(--card); color: var(--ink);
   font-weight: 800; font-size: .82rem; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
-.use:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.use:active:not(:disabled) { transform: scale(.97); }
 .used { background: var(--mint); color: var(--forest); }
 
 .rare {
   position: absolute; top: -9px; right: -6px; display: inline-flex; align-items: center; gap: 3px;
   padding: 1px 8px; border-radius: 99px; border: var(--border);
-  background: var(--rose); color: var(--on-accent); font-size: .72rem; font-weight: 800;
+  background: var(--forest); color: var(--on-accent); font-size: .72rem; font-weight: 800;
   transform: rotate(4deg);
 }
 
-/* Du plus au moins courant : rare (bleu), épique (framboise), légendaire (moutarde) */
+/* Du plus au moins courant : rare (brique), épique (bleu), légendaire (pêche) */
 .rare2 { background: var(--contrast); }
 .rare4 { background: var(--sun); color: var(--on-sun); }
 
 /* Acheter : bouton autocollant moutarde ; état sans bouton : une étiquette */
 .buy {
-  flex: none; display: inline-flex; align-items: center; gap: 8px;
-  min-height: 40px; padding: 6px 12px;
+  flex: none; display: inline-flex; align-items: center; gap: 4px;
+  min-height: 40px; padding: 6px 14px;
   border: var(--border); border-radius: var(--radius-s); box-shadow: var(--shadow);
   background: var(--sun); color: var(--on-sun); font-weight: 800; font-size: .9rem;
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), opacity .2s;
 }
-.buy:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.buy:active:not(:disabled) { transform: scale(.97); }
 .buy:disabled { opacity: .45; cursor: default; }
-.price { display: inline-flex; align-items: center; gap: 3px; padding-left: 8px; border-left: 2px solid var(--ink); }
-.priceOnly { padding-left: 0; border-left: 0; }
 
 .tag {
   flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 4px 8px;
@@ -106,13 +109,14 @@
 
 /* Grand écran : plus d'objets par ligne */
 @media (min-width: 560px) {
-  .grid { grid-template-columns: repeat(3, 1fr); }
-  .grid3 { grid-template-columns: repeat(4, 1fr); }
+  .grid { grid-template-columns: repeat(4, 1fr); }
 }
 /* Téléphone couché : la cabine à gauche, les habits à droite */
 @media (orientation: landscape) and (max-height: 500px) {
-  main.essayage { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(200px, 1fr) 2fr; }
+  main.essayage { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(200px, 1fr) 2fr; }
   .essayage > * { grid-column: 1 / -1; }
   .essayage > :nth-last-child(2) { grid-column: 1; height: 100%; }
   .essayage > .liste { grid-column: 2; min-height: 0; margin-left: 0; padding-left: 0; }
+  .rayon { display: flex; align-items: center; justify-content: center; min-height: 44px; gap: 8px; }
+  .rayonDessin, .rayonDessin svg { width: 26px; height: 26px; }
 }

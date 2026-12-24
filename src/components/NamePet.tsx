@@ -1,5 +1,5 @@
 // Donner un nom à son animal : une fiche qui monte du bas, par-dessus l'écran.
-// À l'arrivée de l'animal (pas encore de nom) et depuis le crayon du cadre agrandi (renommer).
+// À l'arrivée de l'animal (pas encore de nom) et depuis le menu (renommer).
 import { useState, type FormEvent } from 'react'
 import { useApp, useAction } from '../app/context'
 import { api } from '../lib/supabase'

@@ -10,7 +10,7 @@ import { Splash } from './components/Splash'
 import { AuthScreen } from './screens/Auth'
 import { InviteScreen, ProfileScreen } from './screens/Setup'
 import { ChooseScreen } from './screens/Choose'
-import { HomeScreen, PetScreen, SpyScreen } from './screens/Home'
+import { HomeScreen, SpyScreen } from './screens/Home'
 import { GamesScreen } from './screens/Games'
 import { SavoirScreen } from './screens/Savoir'
 import { ShopScreen } from './screens/Shop'
@@ -38,14 +38,13 @@ function Screens() {
         {entered && screen === 'reset' && <AuthScreen key="reset" recovery />}
         {entered && screen === 'profile' && <ProfileScreen key="profile" />}
         {entered && screen === 'choose' && <ChooseScreen key="choose" />}
-        {home && !view && <HomeScreen key="home" />}
+        {home && (!view || view.kind === 'amenager') && <HomeScreen key="home" />}
         {home && view?.kind === 'lesson' && <LessonScreen key="lesson" />}
-        {home && view?.kind === 'quiz' && <QuizScreen key={view.review ? `review${view.reviewOf ?? ''}` : 'quiz'} review={view.review} reviewOf={view.reviewOf} courte={view.courte} erreurs={view.erreurs} notee={view.notee} />}
+        {home && view?.kind === 'quiz' && <QuizScreen key={view.review ? `review${view.reviewOf ?? ''}` : 'quiz'} review={view.review} reviewOf={view.reviewOf} erreurs={view.erreurs} notee={view.notee} />}
         {home && view?.kind === 'end' && <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} coins={view.coins} speech={view.speech} settled={view.settled} hors={view.hors} erreurs={view.erreurs} notee={view.notee} refait={view.refait} />}
         {home && linked && view?.kind === 'games' && <GamesScreen key="games" />}
         {home && linked && view?.kind === 'spy' && <SpyScreen key="spy" />}
-        {home && view?.kind === 'savoir' && <SavoirScreen key={`savoir${view.lesson ?? ''}`} lesson={view.lesson} />}
-        {home && view?.kind === 'pet' && <PetScreen key="pet" />}
+        {home && view?.kind === 'savoir' && <SavoirScreen key={`savoir${view.lesson ?? ''}`} lesson={view.lesson} chapitre={view.chapitre} top={view.top} />}
         {home && view?.kind === 'invite' && <InviteScreen key="invite" />}
         {home && view?.kind === 'shop' && <ShopScreen key="shop" start={view.tab} />}
         {home && linked && view?.kind === 'duel' && (view.duel.game === 'bomb'

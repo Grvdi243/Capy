@@ -40,7 +40,7 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   .auth .authStage { grid-area: 1 / 1 / -1 / 2; height: 100%; min-height: 0; }
   .auth .authSay { top: calc(env(safe-area-inset-top) + 18px); left: max(18px, env(safe-area-inset-left)); }
   .auth .authTop, .auth .authPanel { grid-column: 2; width: auto; margin-inline: clamp(14px, 4vw, 74px) max(18px, 5vw); }
-  .auth .authTop { grid-row: 2; position: static; --shadow: 3px 3px 0 var(--shadow-ink); }
+  .auth .authTop { grid-row: 2; position: static; --shadow: 0 2px 9px color-mix(in srgb, var(--ink) 15%, transparent); }
   .auth .authPanel { grid-row: 3; max-width: 440px; justify-content: flex-start; }
   .auth .authTop { max-width: 440px; }
   .authShore { inset: 0 -1px 0 auto; width: 56px; height: auto; }

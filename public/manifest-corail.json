@@ -1,0 +1,30 @@
+{
+  "name": "Capy",
+  "short_name": "Capy",
+  "description": "Apprendre le lingala, l'espagnol et l'anglais en prenant soin de son compagnon.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdf1ea",
+  "theme_color": "#fdf1ea",
+  "icons": [
+    {
+      "src": "icons/corail-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/corail-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/corail-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

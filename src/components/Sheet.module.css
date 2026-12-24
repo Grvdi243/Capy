@@ -37,4 +37,4 @@
 /* Liste courte de conséquences (se délier) : puces d'encre, une phrase par ligne */
 .points { margin: -2px 0 6px; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 600; line-height: 1.35; }
 .points li { position: relative; padding-left: 18px; }
-.points li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--tomato); border: 1.5px solid var(--ink); }
+.points li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--tomato); }

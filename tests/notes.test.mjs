@@ -46,6 +46,17 @@ test("chaque erreur refaite rend son point, jusqu'à 15", () => {
   assert.deepEqual(notes[L1.id].e, []);
 });
 
+test("une leçon devient réussie quand sa note passe la barre des 12, pas quand elle y était déjà", () => {
+  const avant = { a: note(11, ["sens:p00000001"]), b: note(13), c: note(9), d: note(11) };
+  assert.deepEqual(N.passentLaBarre(avant, { ...avant, a: note(12), b: note(14), c: note(10) }), ["a"]);
+  assert.deepEqual(N.passentLaBarre(avant, avant), []);
+  // Pour de vrai : une leçon ratée à 11, dont on refait une erreur
+  const steps = buildSession(course, L1, new Set()), ratee = { [L1.id]: N.apresSeance(joue(steps, (s, i) => i < 4), 1) };
+  assert.equal(ratee[L1.id].n, 11);
+  const [e] = N.exercicesDe(course, ratee[L1.id].e);
+  assert.deepEqual(N.passentLaBarre(ratee, N.apresReponse(ratee, course, e, true, 2)), [L1.id]);
+});
+
 test("jamais 15 tant qu'il reste une erreur ; ancienne note sans détail : elle ne bouge pas", () => {
   const [a, b] = L1.items;
   assert.equal(N.apresReponse({ [L1.id]: note(14, [id("sens", a), id("sens", b)]) }, course, etape(a), true, 2)[L1.id].n, 14);
@@ -91,13 +102,6 @@ test("une phrase corrigée garde son erreur ; une phrase disparue ne bloque pas 
   assert.deepEqual([n.n, n.e], [14, [id("sens", L1.items[1])]]);
 });
 
-test("les erreurs à refaire : les leçons les plus basses d'abord, 13 au plus", () => {
-  const notes = { [L1.id]: note(14, [id("sens", L1.items[0])]), [L2.id]: note(9, L2.items.slice(0, 6).map(i => id("sens", i))) };
-  assert.equal(N.aRefaire(notes, [L1, L2])[0], id("sens", L2.items[0]));
-  assert.equal(N.aRefaire(notes, [L1, L2]).length, 7);
-  assert.equal(N.aRefaire({ [L1.id]: note(0, Array.from({ length: 20 }, (_, i) => `sens:p${String(i).padStart(8, "0")}`)) }, [L1]).length, 13);
-});
-
 test("ancienne leçon : la note vient de la meilleure note sur 10", () => {
   const l = N.duServeur([{ lesson_id: "a", best: 8 }, { lesson_id: "b", best: 9 }, { lesson_id: "c", best: 10 }, { lesson_id: "d", best: 7 }]);
   assert.deepEqual(Object.values(l).map(x => x.n), [12, 14, 15, 11]);
@@ -109,16 +113,6 @@ test("l'état d'une phrase vient de ses erreurs", () => {
   const [a, b, c] = L1.items, n = note(12, [id("sens", a), id("construire", a), id("dire", b)]);
   assert.deepEqual([a, b, c].map(i => N.etatPhrase(n, i).etat), ["todo", "fragile", "solid"]);
   assert.deepEqual(N.etatPhrase(n, a).sortes, ["comprendre", "construire"]);
-});
-
-test("forces et faiblesses : en taux de réussite, rien sans assez de réponses", () => {
-  const [a, b, c] = L1.items;
-  assert.deepEqual(N.analyse({ [L1.id]: note(12, [id("construire", a), id("construire", b), id("construire", c)], { sens: 3, dire: 4, construire: 4 }) }), { fort: null, faible: null });
-  const e = [a, b, c].map(i => id("construire", i));
-  assert.deepEqual(N.analyse({ x: note(12, e, { sens: 6, traduire: 4, dire: 9, construire: 8 }) }), { fort: "comprendre", faible: "construire" });
-  // Plus d'erreurs, mais sur bien plus d'exercices : pas une faiblesse
-  assert.equal(N.analyse({ x: note(12, e, { sens: 10, construire: 40 }) }).faible, null);
-  assert.deepEqual(N.analyse({ x: note(15, [], { sens: 10, construire: 10 }) }), { fort: null, faible: null }); // partout pareil
 });
 
 test("toute étape notée d'une leçon et d'une révision a son nom, dans la forme que le serveur accepte", () => {

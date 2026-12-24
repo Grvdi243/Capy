@@ -56,7 +56,7 @@ export function SpyActions({ sick, petName, onWrite }: { sick: boolean; petName:
   return (
     <>
       <Outils nombre={3}>
-        <Outil nom={t.prankMess} ton="rose" dessin={<Deguisement />} onClick={onPrank} disabled={busy} aria-disabled={messy || sick || undefined} />
+        <Outil nom={t.prankMess} ton="foret" dessin={<Deguisement />} onClick={onPrank} disabled={busy} aria-disabled={messy || sick || undefined} />
         <Outil rang={1} nom={t.giftFood} ton="soleil" dessin={<Cadeau />} badge={<><CoinIcon size={11} />{GIFT_FOOD_COINS}</>} onClick={onGift} disabled={busy} aria-label={`${t.giftFood} : ${GIFT_FOOD_COINS} ${t.coins}`} />
         <Outil rang={2} nom={t.letter} ton="bleu" dessin={<Lettre />} onClick={onWrite} />
       </Outils>

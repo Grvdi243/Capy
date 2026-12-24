@@ -1,8 +1,8 @@
 // Page de relecture des leçons (design/apercu-lecons.html) : tout ce que l'app montrera d'une leçon,
 // numéroté pour pouvoir dire « leçon 3, phrase 5 », avec une écoute par voix.
 import { createRoot } from 'react-dom/client'
-import '@fontsource/young-serif/400.css'
-import '@fontsource-variable/atkinson-hyperlegible-next/wght.css'
+import '@fontsource/gabarito/800.css'
+import '@fontsource-variable/reddit-sans/wght.css'
 import '../src/styles/global.css'
 import { COURSES } from '../js/lessons.js'
 import { canTile } from '../js/course.js'

@@ -1,13 +1,13 @@
 // Thèmes de couleur (menu → Thème). Les couleurs vivent dans src/styles/global.css
 // (html[data-theme=…]) ; ici seulement le choix, mémorisé dans localStorage.theme.
-// Un thème ne teinte que le papier et l'encre principale : la D.A. du carnet reste.
+// Un thème ne teinte que le papier et l'encre principale : les formes restent. « carnet » = le thème par défaut, affiché « Falaise ».
 
-export const THEMES = ['carnet', 'rose', 'argile'] as const
+export const THEMES = ['carnet', 'rose', 'corail'] as const
 export type Theme = typeof THEMES[number]
 
 // Couleur de la barre du navigateur / de l'iPhone = le papier du thème (même valeur que --paper)
 const BAR: Record<Theme, string> = {
-  carnet: '#fbf3e6', rose: '#fde8ea', argile: '#f8ebdc',
+  carnet: '#f7f6f3', rose: '#fde8ea', corail: '#fdf1ea',
 }
 
 export function getTheme(): Theme {

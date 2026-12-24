@@ -15,11 +15,11 @@
   --tomato-soft: #FDDFD5;
   --sun-soft: #FFEFC8;
 
-  --display: 'Young Serif';
-  --text: 'Atkinson Hyperlegible Next';
+  --display: 'Gabarito';
+  --text: 'Reddit Sans';
   --hand: 'Caveat';
-  --mono: 'Atkinson Hyperlegible Next';
-  --display-weight: 400;
+  --mono: 'Reddit Sans';
+  --display-weight: 800;
   --display-track: -0.01em;
   --display-lead: 1.02;
   --display-case: none;
@@ -39,7 +39,7 @@
   text-transform: none; letter-spacing: 0; font-weight: 700;
 }
 .run { font-size: 18px; }
-.run b { font-family: var(--display); font-weight: 400; font-size: 22px; color: var(--primary); }
+.run b { font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--primary); }
 .page.dark .run b { color: var(--paper); }
 .spec dt { font-size: var(--t-s); color: var(--ink); }
 .page.dark .spec dt { color: var(--paper); }

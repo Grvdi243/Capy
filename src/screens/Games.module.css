@@ -6,4 +6,4 @@
 
 /* L'autre est là ou pas : point vert (page Duels) */
 .online { margin-left: auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; border: var(--border); border-radius: 99px; background: var(--card); font-weight: 800; font-size: .92rem; }
-.online i { flex: none; width: 11px; height: 11px; border-radius: 50%; background: #7a8a80; border: 2px solid var(--ink); } .online .on { background: #7ef0a6; }
+.online i { flex: none; width: 11px; height: 11px; border-radius: 50%; background: #7a8a80; } .online .on { background: #7ef0a6; }

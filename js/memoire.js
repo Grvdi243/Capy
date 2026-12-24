@@ -26,18 +26,35 @@ export function rowOf(memory, courseKey, item) {
 export function kindOf(step) {
   if (step.kind === "tiles") return step.native ? "see" : "build";
   if (step.kind === "qcm") return step.reverse && !canTile(step.item) ? "build" : "see";
-  return step.kind === "pairs" ? "see" : null;
+  return step.kind === "pairs" || step.kind === "drill" ? "see" : null;
 }
+
+// La trace d'une réponse (coach, migration 047) : « <sorte><résultat>:<seconde> », 2 du premier coup, 1 au deuxième, 0 ratée
+const traceDe = step => step.kind === "tiles" ? (step.native ? "t" : "c") : step.kind === "qcm" ? (step.reverse ? "d" : "s") : step.kind === "pairs" ? "p" : "g";
+export const HIST = 12;
+const HEURE = 36e5;
+// Fusionnées par sorte et seconde, le meilleur résultat gardé : un lot rejoué ou en retard ne change rien
+function trace(row, note, at) {
+  if (!note.x) return row;
+  const mots = new Map((row.h ?? []).map(m => [m[0] + m.slice(2), m])), cle = `${note.x}:${Math.floor(at / 1000)}`;
+  mots.set(cle, `${note.x}${Math.max(note.r, Number(mots.get(cle)?.[1] ?? 0))}${cle.slice(1)}`);
+  const sec = m => Number(m.slice(3));
+  return { ...row, h: [...mots.values()].sort((a, b) => sec(a) - sec(b) || (a < b ? -1 : 1)).slice(-HIST) };
+}
+// Réussi au deuxième essai : à la même heure que le premier, la trace passe de 0 à 1
+export const fixOf = notes => notes.map(n => ({ ...n, ok: true, r: 1, kind: "fix" }));
 
 // Les notes d'un exercice répondu : premier essai seulement
 export function notesOf(step, ok, courseKey, memory, at) {
   const kind = kindOf(step);
   // Paires : avec une erreur, on ne sait pas laquelle punir
   if (!kind || step.retry || (step.kind === "pairs" && !ok)) return [];
+  const x = traceDe(step), r = ok ? 2 : 0;
+  if (step.kind === "drill") return [{ k: memKey(courseKey, step.drill.q), ok: Boolean(ok), kind, at, x, r }];
   return stepItems(step).map(item => {
     const k = memKey(courseKey, item.t);
     const from = rowOf(memory, courseKey, item)?.key;
-    return { k, ok: Boolean(ok), kind, at, ...(from && from !== k && { from }) };
+    return { k, ok: Boolean(ok), kind, at, x, r, ...(from && from !== k && { from }) };
   });
 }
 
@@ -45,11 +62,19 @@ export const seedDay = key => parseInt(key.slice(-4), 16) % SEED_DAYS;
 
 export function applyNote(row, note, now) {
   const at = Math.min(now, Math.max(now - LATE_MS, note.at));
+  if (note.kind === "fix") return row && trace(row, note, at);
+  const suite = echeance(row, note, now, at);
+  return trace(suite === row || !row?.h ? suite : { ...suite, h: row.h }, note, at);
+}
+// Le niveau et l'échéance
+function echeance(row, note, now, at) {
   // Amorçage : ne crée que les lignes absentes
   if (note.kind === "seed") return row ?? { l: 1, due: now + seedDay(note.k) * DAY, seen: at, m: 0 };
   // Rejouée ou dépassée : on juge aussi sur l'heure de la réponse, qu'un envoi tardif ne rajeunit pas
   if (row && Math.min(note.at, at) <= row.seen) return row;
   if (!note.ok) return { l: Math.max(1, (row?.l ?? 0) - 2), due: at, seen: at, m: (row?.m ?? 0) + 1 };
+  // On vient de lire la correction : la phrase reste à revoir
+  if (row && row.due <= row.seen && at - row.seen < HEURE) return row;
   if (row && row.due > at) return { ...row, seen: at }; // réussie trop tôt : pas de bachotage
   const level = row?.l ?? 0;
   const l = Math.max(level, Math.min(level + 1, CAPS[note.kind]));
@@ -63,7 +88,8 @@ export function applyNotes(memory, notes, now) {
       next[note.k] = next[note.from];
       delete next[note.from];
     }
-    next[note.k] = applyNote(next[note.k], note, now);
+    const row = applyNote(next[note.k], note, now);
+    if (row) next[note.k] = row;
   }
   return next;
 }

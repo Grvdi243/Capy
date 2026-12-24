@@ -33,9 +33,9 @@
 .topbarTitle { flex: 1; min-width: 0; font-size: 1.45rem; line-height: 1.1; color: var(--forest); }
 
 /* Pièces : un jeton moutarde ; se touchent pour ouvrir la boutique */
-.coinsBtn { height: 44px; padding-right: 10px; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out); }
+.coins.coinsBtn { height: 44px; padding-right: 10px; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out); }
 .coinsBtn svg:last-child { margin-left: 3px; color: var(--ink-soft); }
-.coinsBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.coinsBtn:active { transform: scale(.97); }
 .coins {
   display: inline-flex; align-items: center; gap: 6px;
   height: 40px; padding: 0 12px 0 6px; border-radius: 99px;
@@ -44,7 +44,7 @@
 }
 .coinDot {
   width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--sun); border: 2px solid var(--ink); color: var(--on-sun);
+  background: var(--sun); color: var(--on-sun);
 }
 
 /* Langue : deux segments FR | ES, le choix courant est rempli */
@@ -68,7 +68,7 @@
   font-size: 1.06rem; font-weight: 800;
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), background-color .2s, opacity .2s;
 }
-.btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.btn:active:not(:disabled) { transform: scale(.97); }
 .btn:disabled { opacity: .45; cursor: default; }
 .primary { background: var(--forest); color: var(--on-accent); }
 .secondary { background: var(--card); color: var(--ink); }
@@ -79,8 +79,7 @@
 .selected { background: var(--mint); }
 .selected::after {
   content: ''; position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--forest) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf3e6' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 13px no-repeat;
-  border: 2px solid var(--ink);
+  background: var(--forest) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 13px no-repeat;
 }
 .spinner {
   width: 20px; height: 20px; border-radius: 50%;
@@ -95,7 +94,7 @@
   border: var(--border); border-radius: 50%; background: var(--card); box-shadow: var(--shadow); color: var(--ink);
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
-.iconBtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.iconBtn:active { transform: scale(.97); }
 
 /* ---------- Champs ---------- */
 .field { display: grid; gap: 6px; }
@@ -103,9 +102,8 @@
 .label { font-size: .9rem; font-weight: 800; padding-left: 2px; }
 .input {
   width: 100%; min-height: 54px; padding: 14px 16px;
-  border-radius: var(--radius-m); border: var(--border); background: var(--card);
+  border-radius: var(--radius-m); border: var(--champ); background: var(--card);
   font-size: 1.05rem; /* ≥ 16 px : pas de zoom automatique sur iPhone */
-  box-shadow: inset 2px 2px 0 var(--paper-deep);
 }
 .input { transition: box-shadow .18s, border-color .18s; }
 .input:focus { outline: none; border-color: var(--forest); box-shadow: var(--focus-ring); }
@@ -135,10 +133,10 @@
 
 /* ---------- Toast ---------- */
 .toast {
-  position: fixed; left: 50%; bottom: calc(100% - var(--app-h, 100%) + env(safe-area-inset-bottom) + 22px); z-index: 60;
+  position: fixed; left: 50%; bottom: calc(100% - var(--app-h, 100%) + var(--toast-bas, calc(env(safe-area-inset-bottom) + 22px))); z-index: 60; /* --toast-bas : l'accueil, au-dessus de la leçon */
   max-width: min(92vw, 440px); padding: 14px 18px; border-radius: var(--radius-m);
-  background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--tomato);
-  font-weight: 700; text-wrap: balance;
+  background: var(--ink); color: var(--paper); box-shadow: var(--shadow-lg);
+  font-weight: 700; text-wrap: balance; pointer-events: none; /* le doigt passe au travers : l'avion d'une lettre peut être dessous */
 }
 
 /* ============================================================

@@ -22,7 +22,7 @@
   background: var(--tomato); color: var(--on-accent); box-shadow: var(--shadow); cursor: pointer;
   transition: transform .08s, box-shadow .08s;
 }
-.mic:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: none; }
+.mic:active:not(:disabled) { transform: scale(.97); box-shadow: none; }
 .mic:disabled { opacity: .7; cursor: default; }
 .recording { background: var(--forest); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.07); } }

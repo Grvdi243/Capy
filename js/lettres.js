@@ -8,6 +8,7 @@
 import * as THREE from 'three'
 import { moodOf } from './ambiances.js'
 import { prepareProgrammes } from './models3d.js'
+import { auDessus, largeurLibre, margesDe } from './marges.js'
 
 // ---------- Le papier : l'écran et la 3D le dessinent avec les mêmes mesures, le passage de l'un à l'autre ne se voit pas ----------
 export const PAPIER = { w: 300, h: 400, gauche: 40, droite: 16, base: 47, ligne: 30, lignes: 10 }
@@ -490,11 +491,12 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
     return true
   }
   function placeLibre(id) { // au sol : visible, dégagée, loin de l'animal et des autres avions
-    const pet = animal()?.position ?? P(0, 0, 0), places = [], bas = Math.max(-.62, 224 / renderer.domElement.clientHeight - 1) // ni sous l'indice et les jauges
+    const pet = animal()?.position ?? P(0, 0, 0), places = [], h = renderer.domElement.clientHeight, m = margesDe(camera)
+    const bas = Math.max(m.cotes ? -1 : -.62, auDessus(m, 54, h)) // ni sous l'indice et les jauges, ni sous la leçon
     for (let i = 0; i < 160; i++) {
       const x = milieu() - 2.2 + 4.4 * hasard(id, 2 * i), z = -.4 + 5.6 * hasard(id, 2 * i + 1)
       proj.set(x, 0, z).project(camera)
-      if (Math.abs(proj.x) > .72 || proj.y < bas || (proj.x > .3 && proj.y < -.3)) continue // ni sous les boutons
+      if (Math.abs(proj.x) > largeurLibre(m, proj.y, h, .72) || proj.y < bas || (!m.cotes && proj.x > .3 && proj.y < -.3)) continue // ni sous les boutons
       const seul = Math.hypot(x - pet.x, z - pet.z) - .7 - (z < pet.z + .3 && Math.abs(x - pet.x) < 1.2 ? 1 : 0)
       const note = Math.min(seul, 1.6, ...avions.filter(a => a.but).map(a => Math.hypot(x - a.but.x, (z - a.but.z) * .8)))
       places.push({ note, x, z })
@@ -510,7 +512,7 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
     const map = image(dessine(lettre, .8)), mat = (m, side) => new THREE.MeshLambertMaterial({ map: m, side, shadowSide: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: m, emissiveIntensity: .34 })
     const obj = new THREE.Group(), face = new THREE.Mesh(forme.geo, mat(map, THREE.FrontSide)), dos = new THREE.Mesh(forme.geo, mat(dosLoin, THREE.BackSide))
     face.castShadow = true; face.frustumCulled = dos.frustumCulled = false
-    obj.add(face, dos); scene.add(obj)
+    obj.name = 'avion'; obj.add(face, dos); scene.add(obj)
     const a = { lettre, obj, etat, n: n++, t0: null, libere() { obj.removeFromParent(); map.dispose(); face.material.dispose(); dos.material.dispose(); a.vent?.libere() } }
     avions.push(a)
     return a
@@ -597,8 +599,10 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
         const saut = t - a.t0
         o.position.y = a.but.y + (saut < .5 && !a.deja ? .07 * Math.abs(Math.sin(saut * 12)) * (1 - saut * 2) : 0)
         bouge ||= saut < .6
-        proj.copy(o.position).project(camera) // la vue suit l'animal : un courant d'air ramène l'avion qui sortirait de l'écran (pas quand c'est nous qui bougeons la vue)
-        if (Math.abs(proj.x) > .8 && !panne()) { a.but.x -= Math.sign(proj.x) * Math.min(1, (Math.abs(proj.x) - .8) * 5) * 1.6 * dt; bouge = true }
+        proj.copy(o.position).project(camera) // la vue suit l'animal : un courant d'air ramène l'avion qui sortirait de l'écran ou passerait sous un bouton ou la leçon (pas quand c'est nous qui bougeons la vue)
+        const m = margesDe(camera), h = renderer.domElement.clientHeight, trop = Math.abs(proj.x) - largeurLibre(m, proj.y, h, .8), dessous = auDessus(m, 34, h) - proj.y
+        if (trop > .01 && !panne()) { a.but.x -= Math.sign(proj.x) * Math.min(1, trop * 5) * 1.6 * dt; bouge = true }
+        if (dessous > .01 && !panne()) { a.but.z -= Math.min(1, dessous * 5) * 1.6 * dt; bouge = true } // passé derrière la leçon : il remonte
         if (pet) { // l'animal le pousse en passant
           const dx = a.but.x - pet.position.x, dz = a.but.z - pet.position.z, d = Math.hypot(dx, dz) || 1
           if (d < .95) { const f = (.95 - d) * Math.min(1, dt * 9) / d; a.but.x += dx * f; a.but.z += dz * f; a.repos.premultiply(new THREE.Quaternion().setFromAxisAngle(HAUT, dt * .9)); bouge = true }

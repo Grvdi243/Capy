@@ -8,7 +8,7 @@
   box-shadow: var(--shadow); font: inherit; cursor: pointer;
   transition: transform .12s var(--ease-out), box-shadow .12s var(--ease-out), background .15s;
 }
-.thing:active { transform: translate(3px, 3px); box-shadow: none; }
+.thing:active { transform: scale(.97); box-shadow: none; }
 .thing:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .thing img { width: 56px; height: 56px; object-fit: cover; border: var(--border); border-radius: var(--radius-s); }
 .thing[aria-pressed='true'] { background: var(--mint); }
