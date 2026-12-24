@@ -9,11 +9,14 @@ import * as THREE from "three";
 const INK = "#1c2a22", PAPER = "#fffaf0";
 const COLORS = { rose: "#e0654a", tomato: "#d9472f", sun: "#f2b53c", forest: "#1f5a44", sky: "#5aa9e6", brown: "#9a6a3c" };
 
+// La police des titres (--font-display). Pas encore chargée au premier dessin : la bulle est redessinée dès qu'elle arrive.
+const police = px => `800 ${px}px Gabarito, "Trebuchet MS", sans-serif`;
+
 // ---------- Les symboles (dans un carré de 128 px, centre 64,58) ----------
 const DRAW = {
   heart(c) { heartPath(c, 64, 60, 30); fillStroke(c, COLORS.rose); },
   zzz(c) {
-    c.font = "bold 40px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.font = police(40); c.textAlign = "center"; c.textBaseline = "middle";
     c.lineWidth = 6; c.strokeStyle = INK; c.fillStyle = COLORS.forest;
     for (const [x, y, s] of [[44, 74, 1], [66, 56, 0.8], [86, 40, 0.6]]) {
       c.save(); c.translate(x, y); c.scale(s, s); c.strokeText("z", 0, 0); c.fillText("z", 0, 0); c.restore();
@@ -57,7 +60,7 @@ const DRAW = {
   },
   bang(c) { glyph(c, "!", COLORS.tomato); },
   haha(c) { // il se moque : « HA HA » de biais (l'animal de l'autre, js/taunt.js)
-    c.font = "bold 40px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.font = police(40); c.textAlign = "center"; c.textBaseline = "middle";
     c.lineWidth = 7; c.strokeStyle = INK; c.lineJoin = "round"; c.fillStyle = COLORS.tomato;
     for (const [x, y, r] of [[46, 46, -0.25], [80, 76, 0.18]]) {
       c.save(); c.translate(x, y); c.rotate(r); c.strokeText("HA", 0, 0); c.fillText("HA", 0, 0); c.restore();
@@ -96,7 +99,7 @@ function heartPath(c, x, y, s) {
 }
 function fillStroke(c, color) { c.fillStyle = color; c.fill(); c.lineWidth = 6; c.strokeStyle = INK; c.lineJoin = "round"; c.stroke(); }
 function glyph(c, ch, color) {
-  c.font = "bold 72px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  c.font = police(72); c.textAlign = "center"; c.textBaseline = "middle";
   c.lineWidth = 8; c.strokeStyle = INK; c.lineJoin = "round"; c.strokeText(ch, 64, 62);
   c.fillStyle = color; c.fillText(ch, 64, 62);
 }
@@ -109,16 +112,20 @@ function texture(kind, bubble) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const c = canvas.getContext("2d");
-  if (bubble) { // rond papier avec une petite queue vers l'animal
-    c.beginPath(); c.arc(64, 58, 50, 0.62 * Math.PI, 0.38 * Math.PI); c.lineTo(64, 124); c.closePath();
-    c.fillStyle = PAPER; c.fill(); c.lineWidth = 7; c.strokeStyle = INK; c.lineJoin = "round"; c.stroke();
-    c.save(); c.translate(64, 58); c.scale(0.72, 0.72); c.translate(-64, -58); DRAW[kind](c); c.restore();
-  } else {
-    DRAW[kind](c);
-  }
+  const dessine = () => {
+    if (bubble) { // rond papier avec une petite queue vers l'animal
+      c.beginPath(); c.arc(64, 58, 50, 0.62 * Math.PI, 0.38 * Math.PI); c.lineTo(64, 124); c.closePath();
+      c.fillStyle = PAPER; c.fill(); c.lineWidth = 7; c.strokeStyle = INK; c.lineJoin = "round"; c.stroke();
+      c.save(); c.translate(64, 58); c.scale(0.72, 0.72); c.translate(-64, -58); DRAW[kind](c); c.restore();
+    } else {
+      DRAW[kind](c);
+    }
+  };
+  dessine();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   cache.set(k, tex);
+  if (!document.fonts.check(police(40))) document.fonts.load(police(40)).then(() => { c.clearRect(0, 0, 128, 128); dessine(); tex.needsUpdate = true; }, () => {});
   return tex;
 }
 

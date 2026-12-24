@@ -51,7 +51,7 @@ def images(nav):
     pg = nav.new_page(viewport={"width": 560, "height": 590}, device_scale_factor=2); pg.goto((COMMUN / "heros.html").as_uri())
     for nom, e in TOUS.items():
         pg.evaluate("""async ([logo, scene, bulle]) => { document.querySelector('#logo').innerHTML = logo; document.querySelector('#bulle span').innerHTML = bulle;
-          const i = new Image(); i.src = scene; await i.decode(); document.querySelector('#scene').style.backgroundImage = `url("${i.src}")`; await document.fonts.load("25px 'Young Serif'"); await document.fonts.ready }""",
+          const i = new Image(); i.src = scene; await i.decode(); document.querySelector('#scene').style.backgroundImage = `url("${i.src}")`; await document.fonts.load("25px Gabarito"); await document.fonts.ready }""",
             [logo, (COMMUN / f"scenes/{nom}.jpg").as_uri(), propre(e["bulle"]).replace("! ", "!<br>")])
         pg.wait_for_timeout(200); f = SORTIES[nom]; brut = pg.locator("figure").screenshot(omit_background=True)
         # 256 couleurs : quatre fois plus léger, sans différence visible ; la transparence reste (messageries en mode sombre)
@@ -72,7 +72,7 @@ def apercus(nav, dossier):
     pages = {**{n: R / f"supabase/emails/{e['fichier']}.html" for n, e in EMAILS.items()}, "nouvelle-version": R / "design/emails/nouvelle-version/email.html"}
     for largeur in (390, 900):
         pg = nav.new_page(viewport={"width": largeur, "height": 844}, device_scale_factor=2 if largeur < 600 else 1)
-        pg.route(APP + "email/*", lambda r: r.fulfill(path=R / "public/email" / r.request.url.split("/")[-1]))
+        pg.route(APP + "email/*", lambda r: r.fulfill(path=R / "public/email" / r.request.url.split("/")[-1], headers={"access-control-allow-origin": "*"}))
         for nom, f in pages.items(): pg.goto(f.as_uri()); pg.wait_for_load_state("networkidle"); pg.screenshot(path=dossier / f"{nom}-{largeur}.png", full_page=True)
 
 if __name__ == "__main__":
