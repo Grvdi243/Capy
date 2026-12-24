@@ -6,7 +6,7 @@ import { dechiffrer, ouvrirCle } from '../../js/coffre.js'
 import { precharger, setModelesProteges } from '../../js/models3d.js'
 import { preparerMatieres } from '../../js/matieres.js'
 
-const ARMOIRE = 'capy-modeles'
+export const ARMOIRE = 'capy-modeles'
 let cle: Promise<CryptoKey> | null = null
 function laCle() {
   cle ??= (async () => {

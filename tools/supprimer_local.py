@@ -42,7 +42,7 @@ with sync_playwright() as p:
         g.route(re.compile(r"supabase\.co/(rest|auth|functions|storage)/"), lambda r: http(r, r.request)); g.route_web_socket(re.compile(r"supabase\.co/realtime"), lambda ws: None)
         g.on("pageerror", lambda e: err.append(f"{nom} : {str(e)[:300]}"))
         # window.name survit au rechargement et au nettoyage : la session n'est posée qu'une fois
-        g.add_init_script(f"if (!window.name) {{ window.name = 'deja'; localStorage.setItem('sb-mevnzobjecijiajkbjny-auth-token', {json.dumps(json.dumps(SESSION))}); localStorage.setItem('practice_espagnol', '{{}}'); }}")
+        g.add_init_script(f"if (!window.name) {{ window.name = 'deja'; localStorage.setItem('sb-mevnzobjecijiajkbjny-auth-token', {json.dumps(json.dumps(SESSION))}); localStorage.setItem('practice_espagnol', '{{}}'); localStorage.setItem('autre-app', '1'); localStorage.setItem('theme', 'rose'); }}")
         g.goto(APP, wait_until="commit", timeout=15000)
         try: g.get_by_role("button", name="Menu").first.wait_for(timeout=15000)
         except Exception: g.screenshot(path=str(out / "bloque.png")); print("bloqué :", g.inner_text("body")[:300], err); raise
@@ -63,6 +63,7 @@ with sync_playwright() as p:
         assert not sql(f"select 1 as oui from auth.users where id = '{MOI}'"), "compte encore là"
         garde = un.evaluate("Object.keys(localStorage)"); print("gardé sur l'appareil :", garde)
         assert not [k for k in garde if "auth-token" in k or k.startswith("practice")], "appareil pas nettoyé"
+        assert {"autre-app", "theme"} <= set(garde), "effacé de trop"
         etat = json.loads(appelle("/rpc/get_state", b"", AUTRE)[1])
         assert etat["my_pet"] and not etat["partner"], "l'autre joueur"
         deux.reload(wait_until="commit"); deux.locator("input[type=email]").wait_for(timeout=20000); print("second appareil : connexion")

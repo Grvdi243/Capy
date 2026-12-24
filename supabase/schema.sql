@@ -5020,6 +5020,7 @@ language plpgsql volatile security definer set search_path = public as $$
 declare uid uuid := auth.uid();
 begin
   if uid is null then raise exception 'not authenticated'; end if;
+  perform 1 from public.profiles where user_id = uid for update; -- l'autre part au même instant : relire le lien une fois son départ fini
   if exists (select 1 from public.profiles where user_id = uid and pair_id is not null) then
     perform public.leave_pair();
   end if;

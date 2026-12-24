@@ -1,6 +1,7 @@
 // Supprimer son compte (delete_account, migration 049), et oublier sur cet appareil tout ce qui venait de lui.
-import { api, compteDisparu, MauvaisMotDePasse, signOut, verifiePassword } from './supabase'
-import { disablePush } from './push'
+import { api, compteDisparu, MauvaisMotDePasse, sessionUserId, signOut, verifiePassword } from './supabase'
+import { ARMOIRE } from './modeles'
+import { oublie } from '../../js/oubli.js'
 
 export { compteDisparu, MauvaisMotDePasse }
 
@@ -12,15 +13,19 @@ export async function supprimeCompte(password: string) {
   await oublieAppareil()
 }
 
-/** Le compte n'existe plus : notifications, session, réglages et modèles gardés ici s'effacent, puis Capy repart de zéro. */
+/** Le compte n'existe plus : session, notifications et tout ce qui parlait de lui ici s'effacent, puis Capy repart de zéro. */
 export async function oublieAppareil() {
+  const user = await sessionUserId().catch(() => null)
   // Chacun son tour, et un échec n'arrête pas les suivants : le compte, lui, est déjà effacé
   for (const etape of [
-    disablePush,
     signOut,
-    async () => { for (const nom of await caches.keys()) await caches.delete(nom) },
-    async () => { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem(ADIEU, '1') },
-  ]) await etape().catch(console.warn)
+    async () => { oublie(localStorage, user); oublie(sessionStorage, user); sessionStorage.setItem(ADIEU, '1') },
+    () => caches.delete(ARMOIRE),
+    async () => { // le serveur a déjà oublié cet appareil : il reste à résilier ici
+      const reg = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL)
+      await (await reg?.pushManager.getSubscription())?.unsubscribe()
+    },
+  ]) try { await etape() } catch (e) { console.warn(e) }
   location.replace(import.meta.env.BASE_URL) // recharger : ce que l'app garde en mémoire part aussi
 }
 

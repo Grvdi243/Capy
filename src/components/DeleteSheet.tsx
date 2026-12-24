@@ -9,17 +9,19 @@ import { Sheet, sheetStyles as s } from './Sheet'
 
 export function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useApp()
+  const { busy, run } = useAction()
+  // Une fois partie, la suppression ne s'annule plus : la fiche reste ouverte, sinon on croirait l'avoir arrêtée
+  const close = () => { if (!busy) onClose() }
   return (
-    <Sheet open={open} onClose={onClose} label={t.deleteTitle}>
-      <DeleteForm onClose={onClose} />
+    <Sheet open={open} onClose={close} label={t.deleteTitle}>
+      <DeleteForm busy={busy} run={run} onClose={close} />
     </Sheet>
   )
 }
 
 // Monté à chaque ouverture : le mot de passe ne reste pas dans le champ
-function DeleteForm({ onClose }: { onClose: () => void }) {
+function DeleteForm({ busy, run, onClose }: ReturnType<typeof useAction> & { onClose: () => void }) {
   const { t, state } = useApp()
-  const { busy, run } = useAction()
   const [password, setPassword] = useState('')
   const [faux, setFaux] = useState(false)
   const submit = (e: FormEvent) => {
@@ -44,7 +46,7 @@ function DeleteForm({ onClose }: { onClose: () => void }) {
       />
       <p className={s.erreur} role="alert">{faux && fr(t.deleteWrong)}</p>
       <Button type="submit" variant="danger" loading={busy} disabled={!password}>{t.deleteConfirm}</Button>
-      <Button type="button" variant="ghost" onClick={onClose}>{t.cancel}</Button>
+      <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>{t.cancel}</Button>
     </form>
   )
 }

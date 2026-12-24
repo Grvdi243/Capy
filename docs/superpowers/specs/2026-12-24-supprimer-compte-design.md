@@ -7,9 +7,9 @@ Pouvoir publier Capy : le RGPD, Apple et Google demandent qu'on puisse effacer s
 
 ## Supprimer son compte
 - Lien discret tout en bas du menu → fiche : ce qui sera perdu, puis le **mot de passe à retaper**.
-- Effacement immédiat et définitif, sans délai ni corbeille. L'appareil est nettoyé (réglages, leçon en cours, modèles, notifications), retour à la connexion avec « Ton compte est supprimé ».
+- Effacement immédiat et définitif, sans délai ni corbeille. L'appareil oublie ce compte (session, leçon en cours, progression, modèles, notifications ; pas le thème ni le volume, ni un autre compte ou une autre app de la même adresse : `js/oubli.js`), retour à la connexion avec « Ton compte est supprimé ».
 - Lié : l'autre garde animal, pièces, leçons et objets ; un duel en cours rend sa mise ; lettres, farces, cadeaux et duels disparaissent pour les deux (comme « se délier »).
-- Un autre appareil encore ouvert sur ce compte : au prochain rafraîchissement, il se nettoie et revient à la connexion.
+- Un autre appareil encore ouvert sur ce compte : au prochain rafraîchissement, il se nettoie et revient à la connexion ; rouvert plus d'une heure après, il revient seulement à la connexion.
 
 ## Page de confidentialité
 - Vraie page web, lisible sans compte ni JavaScript : `/Capy/confidentialite.html`, en français. Elle explique aussi comment supprimer son compte (Google veut une page web pour ça).
