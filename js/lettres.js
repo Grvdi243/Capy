@@ -599,9 +599,10 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
         const saut = t - a.t0
         o.position.y = a.but.y + (saut < .5 && !a.deja ? .07 * Math.abs(Math.sin(saut * 12)) * (1 - saut * 2) : 0)
         bouge ||= saut < .6
-        proj.copy(o.position).project(camera) // la vue suit l'animal : un courant d'air ramène l'avion qui sortirait de l'écran ou passerait sous un bouton (pas quand c'est nous qui bougeons la vue)
-        const bord = largeurLibre(margesDe(camera), proj.y, renderer.domElement.clientHeight, .8), trop = Math.abs(proj.x) - bord
+        proj.copy(o.position).project(camera) // la vue suit l'animal : un courant d'air ramène l'avion qui sortirait de l'écran ou passerait sous un bouton ou la leçon (pas quand c'est nous qui bougeons la vue)
+        const m = margesDe(camera), h = renderer.domElement.clientHeight, trop = Math.abs(proj.x) - largeurLibre(m, proj.y, h, .8), dessous = auDessus(m, 34, h) - proj.y
         if (trop > .01 && !panne()) { a.but.x -= Math.sign(proj.x) * Math.min(1, trop * 5) * 1.6 * dt; bouge = true }
+        if (dessous > .01 && !panne()) { a.but.z -= Math.min(1, dessous * 5) * 1.6 * dt; bouge = true } // passé derrière la leçon : il remonte
         if (pet) { // l'animal le pousse en passant
           const dx = a.but.x - pet.position.x, dz = a.but.z - pet.position.z, d = Math.hypot(dx, dz) || 1
           if (d < .95) { const f = (.95 - d) * Math.min(1, dt * 9) / d; a.but.x += dx * f; a.but.z += dz * f; a.repos.premultiply(new THREE.Quaternion().setFromAxisAngle(HAUT, dt * .9)); bouge = true }
