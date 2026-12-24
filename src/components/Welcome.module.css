@@ -5,6 +5,9 @@
 /* Le film remplit l'image ; ce qui dépasse est coupé en haut (ciel) plutôt qu'en bas (le renard) */
 .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; pointer-events: none; }
 
+/* Écran court (Safari avec ses barres, iPhone SE) : le renard descend un peu, la bulle ne le touche pas */
+@media (max-height: 720px) and (max-width: 559px) { .film { object-position: 50% 64%; } }
+
 /* App installée sur iPhone (iOS 26) : le système voile le haut de l'écran avec la couleur de fond de la page (html).
    On lui donne celle du ciel, cachée sous une image couleur papier : rien d'autre ne change à l'écran. */
 @media (display-mode: standalone), (display-mode: fullscreen) {

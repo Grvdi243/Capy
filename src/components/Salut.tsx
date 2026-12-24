@@ -100,10 +100,13 @@ export function Salut({ film, className }: { film: RefObject<HTMLVideoElement | 
         <motion.div className={s.place} initial={false} animate={{ width: large }} transition={calm ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 24 }}>
           <AnimatePresence initial={false} custom={sens}>
             <motion.div key={n} ref={mesure} className={s.phrase} initial="avant" animate="la" exit="apres">
-              <span className={s.mot} data-connu={of === 'français' || undefined}>
-                {Array.from(salut, (c, i) => (
-                  <motion.span key={i} custom={{ i, sens }} variants={calm ? fondu : lettre}>{c}</motion.span>
-                ))}
+              <span className={s.tete}>
+                <span className={s.mot} data-connu={of === 'français' || undefined}>
+                  {Array.from(salut, (c, i) => (
+                    <motion.span key={i} custom={{ i, sens }} variants={calm ? fondu : lettre}>{c}</motion.span>
+                  ))}
+                </span>
+                <motion.span className={s.langue} variants={calm ? fondu : etiquette}><Flag of={of} size={18} /> {langue}</motion.span>
               </span>
               <span className={s.suite}>
                 {suite.split(' ').map((m, i) => <motion.span key={i} custom={i} variants={calm ? fondu : mot}>{m}</motion.span>)}
@@ -111,13 +114,6 @@ export function Salut({ film, className }: { film: RefObject<HTMLVideoElement | 
             </motion.div>
           </AnimatePresence>
         </motion.div>
-        <div className={s.langues}>
-          <AnimatePresence initial={false}>
-            <motion.span key={n} className={s.langue} variants={calm ? fondu : etiquette} initial="avant" animate="la" exit="apres">
-              <Flag of={of} size={20} /> {langue}
-            </motion.span>
-          </AnimatePresence>
-        </div>
       </div>
     </motion.div>
   )
