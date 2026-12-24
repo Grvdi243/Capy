@@ -1,7 +1,7 @@
 // L'accueil avant la connexion : une petite scène, le renard qui joue avec son ballon en attendant qu'on se connecte.
 // C'est un film en boucle de la vraie 3D de l'app (design/film-connexion.html, python tools/film_connexion.py) : les
 // modèles eux-mêmes ne sont donnés qu'une fois connecté (src/lib/modeles.ts).
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, type ReactNode, type RefObject } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { cx } from './ui'
 import s from './Welcome.module.css'
@@ -9,9 +9,9 @@ import s from './Welcome.module.css'
 export const portrait = (look: string) => `${import.meta.env.BASE_URL}compagnons/${look}.webp`
 const film = (ext: 'mp4' | 'webp') => `${import.meta.env.BASE_URL}film/connexion.${ext}?v=2` // film refait : changer v, sinon l'ancien reste en mémoire
 
-export function Welcome({ className, children }: { className?: string; children?: ReactNode }) {
+// video : le film, prêté à la bulle qui se cale dessus (Salut.tsx)
+export function Welcome({ className, video, children }: { className?: string; video: RefObject<HTMLVideoElement | null>; children?: ReactNode }) {
   const calm = useReducedMotion()
-  const video = useRef<HTMLVideoElement>(null)
 
   // Muet et dans la page : l'iPhone accepte de le lancer seul. En mode économie d'énergie il refuse : la première
   // image reste, et le film part au premier toucher.
@@ -19,6 +19,7 @@ export function Welcome({ className, children }: { className?: string; children?
     const v = video.current
     if (!v || calm) return
     v.muted = true // React n'écrit pas l'attribut
+    if (!v.getAttribute('src')) v.src = film('mp4') // retiré au démontage ; en développement, React monte l'écran deux fois
     const jouer = () => { if (v.paused && !document.hidden) v.play().catch(() => {}) }
     jouer()
     window.addEventListener('pointerdown', jouer)
@@ -28,7 +29,7 @@ export function Welcome({ className, children }: { className?: string; children?
       document.removeEventListener('visibilitychange', jouer)
       v.pause(); v.removeAttribute('src'); v.load() // connecté : le film est rendu (Safari le gardait en mémoire)
     }
-  }, [calm])
+  }, [calm, video])
 
   return (
     <div className={cx(s.stage, className)}>

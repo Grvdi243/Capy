@@ -1,0 +1,16 @@
+/* La bulle de bienvenue en cinq langues (Salut.tsx) : le salut en grand, la phrase dessous, la langue sur le bord */
+.salut { transform-origin: 18px 100%; }
+.bulle { max-width: none; padding: 9px 16px 21px; transform-origin: 24px 100%; }
+.place { position: relative; display: grid; }
+/* L'ancienne et la nouvelle phrase au même endroit, le temps du passage */
+.phrase { grid-area: 1 / 1; justify-self: start; width: max-content; display: grid; white-space: pre; }
+.mot { font-size: 1.85rem; line-height: 1.15; color: var(--forest); }
+.mot[data-connu] { color: var(--contrast); } /* la couleur suit la langue, comme sur les cartes : le français en brique */
+.mot > span { display: inline-block; }
+.suite { display: flex; gap: .26em; font-size: 1.08rem; }
+
+.langues { position: absolute; right: 14px; bottom: -13px; display: grid; justify-items: end; perspective: 240px; }
+.langue {
+  grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 8px; border-radius: 99px;
+  background: var(--forest); color: var(--on-accent); font: 700 .85rem/1.4 var(--font-body);
+}

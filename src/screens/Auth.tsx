@@ -1,6 +1,6 @@
 // Connexion / inscription. Le renard joue dans sa prairie (un film) et pose les questions dans sa bulle :
 // connexion = email + mot de passe ; inscription = prénom → langue → email + mot de passe.
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { EASE_OUT } from '../lib/mouvement'
 import { ChevronLeft } from 'lucide-react'
@@ -11,6 +11,7 @@ import { useRetour } from '../lib/retour'
 import { ECRAN } from '../../js/retour.js'
 import { Brand, Button, Field, LangSwitch, Screen, cx } from '../components/ui'
 import { Welcome } from '../components/Welcome'
+import { Salut } from '../components/Salut'
 import { Flag } from '../components/Flag'
 import s from './screens.module.css'
 import h from './Home.module.css'
@@ -62,6 +63,8 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [learning, setLearning] = useState<Learning | null>(null)
+
+  const film = useRef<HTMLVideoElement>(null)
 
   const go = (next: Step, d = 1) => { setDir(d); setStep(next) }
   const back = () => go(step === 'name' || step === 'forgot' ? 'login' : SIGNUP[SIGNUP.indexOf(step) - 1], -1)
@@ -119,11 +122,11 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
         <LangSwitch />
       </header>
 
-      <Welcome className={s.authStage}>
+      <Welcome className={s.authStage} video={film}>
         <span className={s.authShore} aria-hidden />
         <div className={cx(h.top, s.authSay)}>
           <AnimatePresence mode="wait" initial={false}>
-            <motion.p
+            {step === 'login' ? <Salut key="salut" film={film} /> : <motion.p
               key={bubble}
               className={cx(h.bubble, s.authBubble)}
               aria-live="polite"
@@ -132,7 +135,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
               exit={{ scale: .85, opacity: 0, transition: { duration: .1 } }}
             >
               {bubble}
-            </motion.p>
+            </motion.p>}
           </AnimatePresence>
         </div>
       </Welcome>

@@ -1,7 +1,7 @@
 // Drapeaux dessinés (les emoji-drapeaux s'affichent en lettres sur certains systèmes)
 import type { Learning } from '../lib/types'
 
-export function Flag({ of, size = 22 }: { of: Learning; size?: number }) {
+export function Flag({ of, size = 22 }: { of: Learning | 'français' | 'portugais'; size?: number }) {
   const h = Math.round(size * 0.72)
   const common = { width: size, height: h, viewBox: '0 0 30 22', 'aria-hidden': true, style: { borderRadius: 3, border: '1.5px solid var(--ink)', flex: 'none' } } as const
   // Espagne (demande de Glady, 23/12/2026 ; avant : l'Équateur) : rouge, jaune deux fois plus haut, rouge,
@@ -26,6 +26,26 @@ export function Flag({ of, size = 22 }: { of: Learning; size?: number }) {
         <path d="M0 .85h30M0 4.23h30M0 7.62h30M0 11h30M0 14.38h30M0 17.77h30M0 21.15h30" stroke="#c8102e" strokeWidth="1.7" />
         <rect width="14" height="11.85" fill="#0a3161" />
         <path d="M2.3 2.4h9.6M4.7 4.75h7M2.3 7.1h9.6M4.7 9.45h7" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="0 4.7" />
+      </svg>
+    )
+  }
+  if (of === 'français') {
+    return (
+      <svg {...common}>
+        <rect width="30" height="22" fill="#fff" />
+        <path d="M0 0h10v22H0z" fill="#002395" />
+        <path d="M20 0h10v22H20z" fill="#ed2939" />
+      </svg>
+    )
+  }
+  // Portugal : vert, rouge, la sphère et l'écu simplifiés sur la limite
+  if (of === 'portugais') {
+    return (
+      <svg {...common}>
+        <rect width="30" height="22" fill="#da291c" />
+        <path d="M0 0h12v22H0z" fill="#046a38" />
+        <circle cx="12" cy="11" r="5" fill="#ffe900" />
+        <path d="M9 8.2h6v3.6a3 3 0 0 1-6 0z" fill="#fff" stroke="#da291c" strokeWidth="1.4" />
       </svg>
     )
   }
