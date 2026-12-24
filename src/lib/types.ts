@@ -12,6 +12,7 @@ export interface Pet {
   hunger: number
   love: number
   xp: number
+  xp_avant?: number | null // son xp quand la croissance est arrivée ; null : né après ; absent : base d'avant la migration 043
   sick: boolean
   health?: number // 0 à 100 (absent avant la migration 024 : lire `?? 100`)
   illness?: Illness | null

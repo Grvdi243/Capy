@@ -82,6 +82,11 @@ export async function creerPartie() {
       const ecrire = tx => tx.query(`update public.pets set ${col} = $1, ${col}_at = now() where owner_id = $2`, [valeur, MOI]);
       await (nom === "sante" ? force(ecrire) : ecrire(db)); // ventre et amour : la santé se fige d'abord, comme en vrai
     },
+    // Son âge et celui de l'animal de l'autre : l'xp d'une étape (js/croissance.js) ; session : une leçon parfaite de plus
+    age: xp => db.query("update public.pets set xp = $1, xp_avant = null where owner_id in ($2, $3)", [xp, MOI, AMI]),
+    // Un animal d'avant la croissance (celui des vrais comptes) : il garde sa taille et est fêté une fois
+    avant: xp => db.query("update public.pets set xp = $1, xp_avant = $1 where owner_id in ($2, $3)", [xp, MOI, AMI]),
+    session: () => db.query("update public.pets set xp = xp + 10 where owner_id in ($1, $2)", [MOI, AMI]),
     fievre: () => force(async tx => {
       await tx.query("insert into public.pet_illnesses (owner_id, kind, cause) values ($1, 'fever', 'neglect') on conflict do nothing", [MOI]);
       await tx.query("update public.pets set ill_since = now(), health = 20, health_at = now() where owner_id = $1", [MOI]);
@@ -134,7 +139,7 @@ export async function creerPartie() {
   async function etat() {
     const s = await rpc("get_state"), ids = lecons(s.me.learning), faites = new Set((await rpc("get_progress")).filter(p => p.passed).map(p => p.lesson_id));
     return {
-      pieces: s.me.coins, langue: s.me.learning, animal: s.my_pet.look,
+      pieces: s.me.coins, langue: s.me.learning, animal: s.my_pet.look, xp: s.my_pet.xp,
       lecons: ids.filter(id => faites.has(id)).length, total: ids.length,
       cadenas: s.shop.every(o => o.need_lessons === 0),
       ventre: Math.round(s.my_pet.hunger), amour: Math.round(s.my_pet.love), sante: Math.round(s.my_pet.health),

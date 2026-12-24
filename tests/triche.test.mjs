@@ -70,3 +70,8 @@ test("droits : les fonctions internes et les noms bricolés sont refusés", asyn
   await assert.rejects(p.rpc("get_state();drop"), /invalide/);
   await assert.rejects(p.agir("constructor"), /inconnue/);
 });
+test("âge : les deux animaux changent d'étape, une leçon de plus les fait grandir", async () => {
+  await p.agir("age", 50);
+  let s = await p.rpc("get_state"); assert.equal(s.my_pet.xp, 50); assert.equal(s.my_pet.xp_avant, null); assert.equal(s.partner_pet.xp, 50);
+  assert.equal((await p.agir("session")).xp, 60);
+});

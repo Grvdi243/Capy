@@ -1,11 +1,12 @@
 // ============================================================
 //  La scène du tir à la corde (Three.js) : deux compagnons, une corde, une fosse de boue, la kermesse autour (js/kermesse.js).
-//  createRopeScene(container, { mine, theirs }) ; mine / theirs = { species, look, growth, tenue }. « me » à gauche, « them » à droite.
+//  createRopeScene(container, { mine, theirs }) ; mine / theirs = { species, look, age, tenue }. « me » à gauche, « them » à droite.
 //  Le spectacle seulement : les points sont comptés par le serveur. Appelée avant d'être prête, elle retient l'essentiel
 //  (qui mène, le résultat) et ignore le reste.
 //  La fin : un dernier coup, le perdant décolle, plonge dans la boue (SPLASH secondes après finish) et en ressort marron.
 // ============================================================
 import * as THREE from "three";
+import { tailleA } from "./croissance.js";
 import { monteActeur, moque } from "./duelliste.js";
 import { COMPAGNONS } from "./compagnons.js";
 import { createEmotes } from "./emotes.js";
@@ -93,7 +94,7 @@ async function monte(boite, qui, vivant) {
   const cache = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshBasicMaterial({ colorWrite: false })); cache.rotation.x = -PI / 2; cache.position.set(0, -.004, 3); cache.renderOrder = -5; cache.visible = false; scene.add(cache);
 
   const joueurs = await Promise.all(qui.map(async (joueur, i) => {
-    const taille = .92 + ((joueur.growth ?? 1) - .8) / .45 * .16; // la croissance se voit, sans que personne sorte du cadre
+    const taille = .92 + (tailleA(joueur.age ?? 2 / 3) - .8) / .45 * .16; // la croissance se voit, sans que personne sorte du cadre
     const a = await monteActeur(joueur, espece => 1.62 * taille * espece / 1.7, vivant); scene.add(a.pivot);
     return { ...a, i, cote: i ? 1 : -1, oiseau: COMPAGNONS[a.look].corps === "oiseau", tire: -9, glisse: -9, saute: -9, boue: 0, fin: null, nargue: null, emotes: createEmotes(scene) };
   }));

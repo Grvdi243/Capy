@@ -1,12 +1,13 @@
 // ============================================================
 //  La scène de La Bombe (Three.js) : deux compagnons au cirque, une bombe qui a mauvais esprit.
-//  createBombScene(container, { mine, theirs, veil }) ; mine / theirs = { species, look, growth, tenue } (comme js/corde-scene.js) ;
+//  createBombScene(container, { mine, theirs, veil }) ; mine / theirs = { species, look, age, tenue } (comme js/corde-scene.js) ;
 //  veil : le voile de nuit posé par-dessus, dont on tient à jour le centre (--hx, --hy). « me » à gauche, « them » à droite.
 //  Le spectacle seulement : c'est le serveur qui dit à qui est la bombe (038). Appelée avant d'être prête, elle retient
 //  l'essentiel (qui a la bombe, qui a gagné) et ignore le reste.
 //  La bombe est sur la tête de celui qui joue : posée entre les deux, on ne savait pas à qui était le tour (Glady, 23/12/2026).
 // ============================================================
 import * as THREE from "three";
+import { tailleA } from "./croissance.js";
 import { monteActeur, moque } from "./duelliste.js";
 import { disposeScene } from "./models3d.js";
 import { createCircus } from "./cirque.js";
@@ -94,7 +95,7 @@ async function monte(boite, qui, nuit, vivant) { // qui : [moi (à gauche), l'au
   const ombre = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .3, depthWrite: false });
   const rondOmbre = r => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), ombre); m.rotation.x = -PI / 2; m.position.y = .012; scene.add(m); return m; };
   const joueurs = await Promise.all(qui.map(async (joueur, i) => {
-    const taille = .9 + ((joueur.growth ?? 1) - .8) / .45 * .2; // la croissance se voit, sans que la bombe sorte du cadre
+    const taille = .9 + (tailleA(joueur.age ?? 2 / 3) - .8) / .45 * .2; // la croissance se voit, sans que la bombe sorte du cadre
     const a = await monteActeur(joueur, espece => 1.5 * taille * espece / 1.7, vivant); scene.add(a.pivot);
     return { ...a, i, cote: i ? 1 : -1, suie: 0, suieFond: 0, clair: 1, saute: -9, souffle: -9, fin: null, emotes: createEmotes(scene), ombre: rondOmbre(.7) };
   }));

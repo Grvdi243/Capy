@@ -59,9 +59,9 @@ function bandeau() {
 
 /**
  * @param {HTMLElement} container
- * @param {{ onTouch?: (famille: string) => void, onDouble?: (look: string) => void }} [options]
+ * @param {{ onTouch?: (famille: string) => void, onDouble?: (look: string) => void, age?: number }} [options]  age : on adopte un bébé (0) ; un animal déjà là garde le sien (js/croissance.js)
  */
-export function createVitrine(container, { onTouch, onDouble } = {}) {
+export function createVitrine(container, { onTouch, onDouble, age = 0 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   const finesse = creerFinesse(window.devicePixelRatio, finesseRetenue("podium"));
   renderer.setPixelRatio(finesse.valeur);
@@ -110,7 +110,7 @@ export function createVitrine(container, { onTouch, onDouble } = {}) {
       if (mort) return null;
       const groupe = new THREE.Group();
       corps.traverse(o => { if (o.isMesh && !o.userData.pelage && !o.material.transparent) o.castShadow = true; });
-      const rig = rigAnimal(corps, c.species, look);
+      const rig = rigAnimal(corps, c.species, look); rig?.grandir(age);
       const k = TAILLE / tailleDe(look);
       corps.scale.setScalar(k);
       groupe.add(corps);

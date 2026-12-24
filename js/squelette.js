@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { COMPAGNONS } from "./compagnons.js";
 import { ROLL } from "./rig.js";
 import { matieres, pelage } from "./pelage.js";
+import { formeA } from "./croissance.js";
 
 const { sin, cos, max, min, abs, PI } = Math;
 const smooth = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -73,7 +74,7 @@ export function squelette(group, look) {
   const globes = peaux.filter(p => /^Yeux/.test(p.material.name));
   globes.forEach(ecarquille);
   const model = group.children[0];
-  const echelle = model.scale.y;                   // unités du modèle -> pièce
+  let echelle = model.scale.y;                   // unités du modèle -> pièce
   const H = c.tall / echelle;                      // hauteur du modèle, dans ses unités
   matieres(peaux, c.teinte, R.reflet);
   for (const p of peaux) p.userData.poils = p.geometry.attributes._poil && /^(Corps|Assis|Debout)$/.test(p.material.name) ? pelage(p, H, c.meches, peaux.some(q => q.material.name === "Assis") ? 7500 : 15000) : [];
@@ -86,6 +87,7 @@ export function squelette(group, look) {
     if (vouluAssis !== pose_assise) { pose_assise = vouluAssis; change = p.t; }
     for (const m of assis) for (const x of [m, ...m.userData.poils]) x.visible = pose_assise;
     for (const m of debout) for (const x of [m, ...m.userData.poils]) x.visible = !pose_assise;
+    if (forme && enPlace !== (pose_assise ? "assis" : "debout")) place(pose_assise ? "assis" : "debout"); // chaque corps a ses proportions
     // Un petit tassement cache le passage de l'un à l'autre
     const k = (p.t - change) / .22;
     os.racine.scale.y = k >= 0 && k < 1 ? 1 - .1 * sin(PI * k) : 1;
@@ -97,6 +99,7 @@ export function squelette(group, look) {
     [assis, debout].forEach((liste, i) => liste.splice(0, Infinity, ...nus[i], ...meshes.filter(m => m.material.name.includes(i ? "Debout" : "Assis"))));
     for (const m of assis) for (const x of [m, ...m.userData.poils]) x.visible = pose_assise;
     for (const m of debout) for (const x of [m, ...m.userData.poils]) x.visible = !pose_assise;
+    if (forme) proportionne(); // les habits prennent la forme de son âge
   }
   const tourne = (nom, x = 0, y = 0, z = 0) => os[nom]?.rotation.set(x, y, z);
 
@@ -121,7 +124,67 @@ export function squelette(group, look) {
       // pas : arrière gauche, avant gauche, arrière droite, avant droite ; en course, les diagonales partent ensemble
       depart: (s > 0 ? 0 : .5) + (av ? .25 : 0) });
   }
-  const L = jambes.length ? jambes.reduce((m, j) => m + j.hy - j.fy, 0) / 4 : .1 * H;  // longueur d'une patte
+  let grandes = 1; // pattes plus longues qu'à l'origine : couché ou assis, elles rentrent sous lui
+  let L = jambes.length ? jambes.reduce((m, j) => m + j.hy - j.fy, 0) / 4 : .1 * H;  // longueur d'une patte
+
+  // ----- L'âge : chaque os a sa taille (js/croissance.js) ; les articulations se déplacent avec l'os qui les porte -----
+  // Les os eux-mêmes ne sont pas agrandis (leurs enfants hériteraient de l'échelle) : seule la peau l'est, dans boneInverses.
+  const origine = Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, v.clone()])), pieds = jambes.map(j => ({ ...j }));
+  // Ce qu'on accroche à la tête (joues de la fièvre, jouet dans la gueule) grandit avec elle
+  const tete = new THREE.Group(); os.tete.add(tete);
+  const inverses = new WeakMap(), echelle0 = echelle, place0 = model.position.clone(), L0 = L;
+  let forme = null, etats = null, enPlace = null;
+  const rien = new THREE.Vector3(1, 1, 1);
+  /** La taille de chaque os (D) et la place des articulations (R), pour le corps debout ou le corps assis. */
+  function etat(estAssis) {
+    const oiseau = c.corps === "oiseau", [px, py] = forme.patte, t = estAssis ? forme.assis : forme.tronc, D = {}, R = {};
+    for (const nom in os) {
+      const f = /^(tete|paupiere)/.test(nom) ? forme.tete : /^oreille/.test(nom) ? forme.tete * forme.oreille : /^queue/.test(nom) ? forme.queue
+        : oiseau && /^patte/.test(nom) ? (/_av_/.test(nom) ? forme.aile : forme.pied) : 0;
+      D[nom] = new THREE.Vector3(...(f ? [f, f, f] : /^(patte|genou)/.test(nom) ? [px, py, px] : t));
+    }
+    for (const nom in os) R[nom] = origine[nom].clone().multiply(D[os[nom].parent?.name] ?? rien);
+    R.tete.multiply(new THREE.Vector3(1, ...(estAssis ? forme.couAssis : forme.cou)));
+    let pose = null;
+    if (oiseau) {                       // il est posé sur ses pieds
+      const cheville = origine.racine.y + origine.patte_ar_G.y;
+      R.racine.y = cheville * forme.pied - R.patte_ar_G.y;
+    } else if (estAssis) R.racine.y = origine.racine.y * t[1]; // le dessous du corps assis reste au sol
+    else {                              // les quatre pieds au même niveau : chaque patte prend la longueur qu'il lui faut
+      const hanche = pieds.map(j => { const h = R[j.av ? "poitrine" : "bassin"], p = R["patte_" + j.nom]; return [h.y + p.y, h.z + p.z]; });
+      const sol = pieds.reduce((m, j, i) => m + hanche[i][0] + py * (j.fy - j.hy), 0) / 4;
+      pose = pieds.map((j, i) => {
+        const [hy, hz] = hanche[i], k = (sol - hy) / (j.fy - j.hy);
+        D["patte_" + j.nom].y = D["genou_" + j.nom].y = k;
+        R["genou_" + j.nom].y = origine["genou_" + j.nom].y * k;
+        return { hy, hz, fy: sol, fz: hz + px * (j.fz - j.hz) };
+      });
+      R.racine.y = origine.racine.y + pieds.reduce((m, j) => m + j.fy, 0) / 4 - sol;
+    }
+    return { D, R, pose };
+  }
+  /** Les articulations et la peau du corps qu'on voit (le chat et le lémur en ont deux). */
+  function place(quoi) {
+    const { R, pose } = etats[enPlace = quoi];
+    for (const nom in os) { repos[nom].copy(R[nom]); os[nom].position.copy(R[nom]); }
+    pose?.forEach((x, i) => Object.assign(jambes[i], x));
+    for (const [sk, mats] of etats.peaux) sk.boneInverses = mats[quoi];
+    tete.scale.setScalar(forme.tete);
+  }
+  function proportionne() {
+    etats = { debout: etat(false), peaux: new Map() };
+    if (assis.length) etats.assis = etat(true);
+    const S = new THREE.Matrix4();
+    group.traverse(o => {
+      const sk = o.isSkinnedMesh && o.skeleton;
+      if (!sk || etats.peaux.has(sk)) return;
+      if (!inverses.has(sk)) inverses.set(sk, sk.boneInverses);
+      const pour = D => inverses.get(sk).map((m, i) => { const d = D[sk.bones[i].name]; return d ? S.makeScale(d.x, d.y, d.z).clone().multiply(m) : m; });
+      etats.peaux.set(sk, { debout: pour(etats.debout.D), assis: etats.assis && pour(etats.assis.D) });
+    });
+    place(assis.length && pose_assise ? "assis" : "debout");
+    if (jambes.length) { L = etats.debout.pose.reduce((m, j) => m + j.hy - j.fy, 0) / 4; grandes = max(1, L / L0); }
+  }
 
   let allonge = 0; // pattes avant plus longues, assis (ajusteAssis)
 
@@ -154,7 +217,7 @@ export function squelette(group, look) {
         }
         patte.rotation.set(x1, 0, av ? 0 : s * .18 * p.sit * haut);
         tourne("genou_" + nom, x2);
-        patte.scale.y = long * (av ? 1 + allonge * p.sit * haut : 1) * (1 - (R.pain ?? 0) * couche);
+        patte.scale.y = long * (av ? 1 + allonge * p.sit * haut : 1) * (1 - (R.pain ?? 0) * couche) * (1 - (1 - 1 / grandes) * max(couche, av ? 0 : p.sit * haut));
       }
       return [-bascule * .85, lacet * .6, -roulis * .8];
     },
@@ -192,7 +255,7 @@ export function squelette(group, look) {
     os.racine.position.set(repos.racine.x + corps.cote, repos.racine.y * os.racine.scale.y + corps.saut + sol, repos.racine.z);
     if (os.poitrine) os.poitrine.scale.x = 1 + p.breath;
     const [baisse, tourneTete] = R.dort, eveil = 1 - p.sleep;
-    tourne("tete", cx + .02 * sin(2 * f - .9) * p.walk * haut + p.headPitch * R.tete * eveil + baisse * p.sleep + .1 * couche * eveil - .1 * p.joie * haut,
+    tourne("tete", cx + .02 * sin(2 * f - .9) * p.walk * haut + p.headPitch * R.tete * (p.headPitch > 0 && forme ? min(1, forme.tete ** -3) : 1) * eveil + baisse * p.sleep + .1 * couche * eveil - .1 * p.joie * haut,
       cy + p.headYaw * eveil + tourneTete * p.sleep, cz + p.headRoll * haut + .1 * p.joie * sin(5 * p.t) * haut);
     // Queue : chaque segment suit le précédent
     const [tombe, enroule] = R.queue;
@@ -248,8 +311,32 @@ export function squelette(group, look) {
     cache.boule = { w: boule.max.x - boule.min.x, h: boule.max.y - boule.min.y, back: -boule.min.z, front: boule.max.z };
     cache.flanc = max(0, -mesure({}, ROLL).min.y);
   }
-  const { sols, boule, flanc } = cache;
+  const { boule, flanc } = cache;
+  let solDe = cache.sols, ampleur = { front: 1, back: 1, r: 1, tete: 1 }; // emprise au sol, en parts du modèle d'origine
   applique(neutre, 0);
+
+  // Le sol et la hauteur, mesurés à quelques âges (seulement ceux qu'il faut) ; entre deux, on glisse de l'un à l'autre
+  const N = 6;
+  function mesureAge(i) {
+    forme = formeA(c.famille, i / N); proportionne();
+    model.scale.setScalar(echelle = echelle0); model.position.copy(place0);
+    if (c.corps === "quatre" && !assis.length) allonge = ajusteAssis();
+    const debout0 = group.userData.box.max.y, haut = mesure({}).max.y / debout0, bas = b => -b.min.y / echelle, dort = mesure({ lie: 1, sleep: 1 });
+    return { allonge, haut, sit: bas(mesure({ sit: 1 })), lie: bas(mesure({ lie: 1 })), sleep: bas(dort),
+      ...Object.fromEntries(Object.entries({ w: dort.max.x - dort.min.x, h: dort.max.y - dort.min.y, back: -dort.min.z, front: dort.max.z }).map(([k, v]) => [k, v / haut / debout0])) };
+  }
+  /** Lui donner un âge, de 0 à 1 : sa forme change, sa hauteur reste celle du modèle (la taille se règle sur le groupe). */
+  function grandir(a) {
+    cache.ages ??= [];
+    a = min(1, max(0, a));
+    const x = a * N, i = min(N - 1, Math.floor(x)), A = cache.ages[i] ??= mesureAge(i), B = cache.ages[i + 1] ??= mesureAge(i + 1), m = k => A[k] + (B[k] - A[k]) * (x - i);
+    forme = formeA(c.famille, a); proportionne();
+    allonge = m("allonge");
+    solDe = { sit: m("sit"), lie: m("lie"), sleep: m("sleep"), boule: Object.fromEntries(["w", "h", "back", "front"].map(k => [k, m(k) * group.userData.box.max.y])) };
+    const h = m("haut"), [large, , long] = forme.tronc;
+    ampleur = { front: max(long, forme.tete) / h, back: long / h, r: large / h, tete: forme.tete / h };
+    model.scale.setScalar(echelle = echelle0 / h); model.position.copy(place0).divideScalar(h);
+  }
 
   // ----- Le visage, dans le repère de l'os de la tête : pour y accrocher les signes de maladie (js/illness.js) -----
   // headBox : la tête ; snout : le bout du museau ; cheek : la joue droite, sur la peau, juste sous l'œil
@@ -299,11 +386,11 @@ export function squelette(group, look) {
       foulee = pasDe.appui * vitesse / pasDe.cadence / echelle;
     }
     const couche = max(lie, sleep);
-    const etendu = couche > 0 ? sols.lie + (sols.sleep - sols.lie) * min(1, sleep / couche) : 0;
+    const etendu = couche > 0 ? solDe.lie + (solDe.sleep - solDe.lie) * min(1, sleep / couche) : 0;
     applique({ lie, sit, sleep, walk, phase, foulee, appui: pasDe.appui, course: pasDe.course, headYaw, headPitch, headRoll, breath, tail, suite: retard, joie, triste, choc, t,
       clin: max(cligne, vif && t > clin && choc < .3 ? sin(PI * min(1, (t - clin) / .2)) : 0),
       tic: vif && t > tic ? sin(4 * PI * min(1, (t - tic) / .5)) * (1 - min(1, (t - tic) / .5)) : 0,
-    }, couche * etendu + (1 - couche) * sit * sols.sit);
+    }, couche * etendu + (1 - couche) * sit * solDe.sit);
   }
 
   return {
@@ -311,8 +398,9 @@ export function squelette(group, look) {
     foulees: () => cycle,        // où il en est de son pas, en radians (empreintes)
     // Le sol des attitudes est déjà dans pose() : il ne reste que le roulis (« faire le mort »)
     lift: (_p, roll = 0) => flanc * min(1, abs(sin(roll)) / sin(ROLL)),
-    curled: boule,
-    head: os.tete, headBox: visage.headBox, snout: visage.snout, cheek: visage.cheek,
-    vetir,
+    get curled() { return solDe.boule ?? boule; },
+    get emprise() { return ampleur; },
+    head: tete, headBox: visage.headBox, snout: visage.snout, cheek: visage.cheek,
+    vetir, grandir,
   };
 }

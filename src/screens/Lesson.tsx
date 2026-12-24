@@ -9,7 +9,7 @@ import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
 import { notesOf, reviewLens } from '../../js/memoire.js'
 import type { MemoryNote } from '../lib/types'
-import { partnerTenue } from '../lib/game'
+import { ageOf, partnerTenue } from '../lib/game'
 import { fr } from '../lib/typo'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { hasVoice, speak } from '../lib/voix'
@@ -377,7 +377,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
       <AnimatePresence>
         {correction && <Correction miss={correction} learning={learning} spoken={correctionVoice} onNext={() => next(false)} />}
       </AnimatePresence>
-      {rival && <Taunt ref={taunt} species={rival.species} look={rival.look} tenue={partnerTenue(state!)} />}
+      {rival && <Taunt ref={taunt} species={rival.species} look={rival.look} age={ageOf(rival)} tenue={partnerTenue(state!)} />}
     </MotionConfig></Screen>
   )
 }

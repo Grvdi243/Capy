@@ -58,6 +58,7 @@ racine.innerHTML = `
     </div><div data-page="animal">
     <div class="l"><span>Animal</span><select data-s="animal" aria-label="Animal">${options(Object.values(COMPAGNONS).map(c => [c.look, c.fr]))}</select></div>
     ${jauge("ventre", "Ventre")}${jauge("amour", "Amour")}${jauge("sante", "Santé")}
+    <div class="l"><span>Âge <b data-v="xp"></b></span><div>${[["Bébé", 0], ["Petit", 50], ["Ado", 170], ["Adulte", 400]].map(([n, xp]) => `<button data-a="age" data-n="${xp}">${n}</button>`).join("")}<button data-a="session">+1 leçon</button><button data-a="avant" data-n="177">D’avant</button></div></div>
     <div class="l"><span>Maladie</span><div><button data-a="fievre">Fièvre</button><button data-a="guerir">Guérir</button></div></div>
     </div><div data-page="moments">
     <div class="l"><span>À lancer</span><div><button data-a="urgence">Urgence</button>${[1, 2, 3].map(n => `<button data-a="farce" data-n="${n}">Farce ${n}</button>`).join("")}<button data-a="lettre">Lettre</button><button data-a="calme">Tout arrêter</button></div></div>

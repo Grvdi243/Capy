@@ -1,6 +1,6 @@
 // ============================================================
 //  Un compagnon sur la scène d'un duel (La Bombe, tir à la corde) : modèle, squelette, tenue et ses propres matières.
-//  monteActeur({ species, look, tenue }, hauteur, vivant) → { corps, pivot, rig, mats, haut } ; hauteur : fonction de la taille de l'espèce.
+//  monteActeur({ species, look, tenue, age }, hauteur, vivant) → { corps, pivot, rig, mats, haut } ; hauteur : fonction de la taille de l'espèce.
 //  mats : matière → [couleur, lueur] d'origine, pour noircir, assombrir ou couvrir de boue .
 //  moque(...) : les trois moqueries du gagnant, les mêmes dans les deux jeux.
 // ============================================================
@@ -12,7 +12,7 @@ import { rigAnimal } from "./rig.js";
 
 const { sin, abs, PI, min, max } = Math, mix = (a, b, k) => a + (b - a) * k, doux = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); };
 
-export async function monteActeur({ species, look: choisi, tenue = [] }, hauteur, vivant) {
+export async function monteActeur({ species, look: choisi, tenue = [], age = 2 / 3 }, hauteur, vivant) {
   const look = lookDe(species, choisi), corps = await placeModel(animalPath(species, look), { height: hauteur(tailleDe(look)) });
   const pivot = new THREE.Group(), mats = new Map(), rig = rigAnimal(corps, species, look); pivot.add(corps);
   // Chacun ses matières : deux animaux de même apparence partagent les mêmes, ils changeraient de couleur ensemble
@@ -29,6 +29,7 @@ export async function monteActeur({ species, look: choisi, tenue = [] }, hauteur
   });
   prends();
   penderie(corps, rig, look).porte(tenue).then(() => { if (vivant()) prends(); }).catch(() => {});
+  rig?.grandir(age); // après la penderie, qui mesure le modèle d'origine
   return { look, corps, pivot, rig, mats, haut: corps.userData.box.max.y };
 }
 

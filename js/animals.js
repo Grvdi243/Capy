@@ -2,7 +2,7 @@
 //  Un animal 3D dans son lieu de vie (construit en code, js/rooms.js : il remplit tout le cadre),
 //  avec ses jouets (modèles GLB, js/models3d.js).
 //  API : createAnimal(container, { species, onStroke, shiftUp, toys, zoom })
-//        → { setMood, setGrowth, setSpecies, setToys, setDecor, eat, call, guetter, moteur, setUrgency, setIllness, setEditing, rotateSelected, setPaused, dispose }
+//        → { setMood, setAge, grandis, setSpecies, setToys, setDecor, eat, call, guetter, moteur, setUrgency, setIllness, setEditing, rotateSelected, setPaused, dispose }
 //  Déco possédée (option decor, ids de js/catalog.js) : posée à sa place (choisie, sinon spot du catalogue), l'animal
 //  en fait le tour ; il va dormir dans son panier (use: "bed") et manger à sa gamelle (use: "bowl").
 //  Repas (eat) : à la gamelle s'il en a une, sinon une portion tombe par terre devant lui
@@ -52,6 +52,7 @@ import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
+import { etapeDe, tailleA } from "./croissance.js";
 import { COMPAGNONS, animalDe, lookDe, mangeFruits, tailleDe } from "./compagnons.js";
 import { moodOf } from "./ambiances.js";
 import { creerCameras, placeDe } from "./cameras.js";
@@ -176,10 +177,11 @@ export function libererScene() {
 /**
  * @param {HTMLElement} container
  * @param {{ species?: string, look?: string | null, salon?: string | null, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
- *           tenue?: string[], decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
+ *           age?: number, tenue?: string[], decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
  *           roam?: boolean | "manual", onAway?: (state: {away: boolean, canCall: boolean}) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean,
  *           folies?: 'chez' | 'espion' | null, onFolie?: (nom: string, phase: string) => void,
  *           cachee?: boolean, onCamera?: (e: { type: 'prete' | 'coupe' | 'vue', nom?: string }) => void, onVise?: (v: { x: number, y: number, taille: number } | null) => void }} [options]
+ * age : de 0 (bébé) à 1 (adulte), js/croissance.js ; par défaut le modèle d'origine. Ensuite : grandis (sous nos yeux) ou setAge.
  * cachee : vu par la caméra cachée (js/cameras.js) ; onVise : où il est dans le cadre, à chaque image.
  * tenue : ce qu'il porte (ids de js/garde-robe.js) ; changée en direct par setTenue.
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
@@ -203,7 +205,7 @@ export function createAnimal(container, options = {}) {
   };
   return animal;
 }
-function construire(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight, folies = null, onFolie, cachee = false, onCamera, onVise } = {}) {
+function construire(container, { species = "capybara", look = null, age = 2 / 3, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight, folies = null, onFolie, cachee = false, onCamera, onVise } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   let place = cadre(container.clientWidth, container.clientHeight), finesse = creerFinesse(window.devicePixelRatio, finesseRetenue(place));
@@ -288,7 +290,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   let adult = null;      // corps adulte (bodyOf)
   let inside = null;     // le couchage où il est : pas de collision avec lui tant qu'il n'en est pas sorti
   let mapStale = 0;      // un jouet poussé a changé de place : refaire la carte à ce moment-là
-  const bodyAt = g => ({ front: adult.front * g, back: adult.back * g, r: adult.r * g });
+  const bodyAt = (g, e = rig?.emprise ?? { front: 1, back: 1, r: 1 }) => ({ front: adult.front * g * e.front, back: adult.back * g * e.back, r: adult.r * g * e.r });
   let loadId = 0, toyLoadId = 0, decorLoadId = 0;
 
   const voix = () => animalDe({ species: shownSpecies, look });
@@ -339,6 +341,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     const tip = snoutOf(animal, tall);
     mouth.set(0, tip?.y ?? .5, tip?.z ?? .9);
     if (rig) rig.head.worldToLocal(animal.localToWorld(mouth));
+    rig?.grandir(age); // après les mesures : elles sont prises sur le modèle d'origine, la tête les met à l'échelle
     pet.position.set(0, floorY, PET_Z);
     pet.rotation.y = FACING;
     pet.rotation.order = "YXZ"; // cap, puis inclinaison propre (accroché au rideau), puis roulis
@@ -820,7 +823,30 @@ function construire(container, { species = "capybara", look = null, salon = null
 
   // ---------- État ----------
   let mood = { hunger: 70, love: 70 };
-  let growth = 1;
+  // ----- L'âge (js/croissance.js) : age, celui qu'on voit ; ageVoulu, celui qu'on nous a donné ; pousse, il est en train de grandir -----
+  let growth = tailleA(age), ageVoulu = age, pousse = null;
+  function vieillit(a) { age = a; rig?.grandir(a); growth = shownGrowth = tailleA(a); }
+  function tickPousse(t) {
+    const p = pousse;
+    if (p.t0 === null) {
+      p.fete = p.onEtape && (p.fete || etapeDe(p.vers) > etapeDe(p.de));
+      if (!montree || !ready || pending || act.kind === "folie") return;
+      if (p.fete && !(p.demande && act.kind === "heal")) { // il vient vers nous comme quand il est guéri (tickHeal), puis il grandit
+        if (urgency || sick() || mess || ending || editing || held || stroking || pile || greeting || act.bowl || act.greet || t < pettingUntil ||
+          ["eat", "leap", "fetch", "cling", "drop", "guet"].includes(act.kind)) return;
+        if (!healDue) { healDue = t; p.demande = true; }
+        return;
+      }
+      p.t0 = t;
+      if (p.fete) playSfx("lesson_win", { delay: 1.2 });
+    }
+    const k = Math.min(1, (t - p.t0) / 1.8);
+    vieillit(p.de + (p.vers - p.de) * k * k * (3 - 2 * k));
+    if (k < 1) return;
+    pousse = null;
+    buildMap();
+    if (p.fete) p.onEtape(etapeDe(p.vers));
+  }
   let pettingUntil = 0;
   let bounceStart = -10;
   let act = { kind: "idle", until: 1.5 }; // activité en cours
@@ -1683,7 +1709,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     return (walkMap && pickTarget(walkMap, from, Math.random, { min: 2.2, max: 4 })) || { x: from.x > 0 ? -1.5 : 1.5, z: from.z - 1 };
   };
   // À portée de museau d'un jouet ; et là où il nous le rend (devant nous, ou au plus près si c'est pris)
-  const grabReach = toy => adult.front * shownGrowth + toy.r + 0.06;
+  const grabReach = toy => bodyAt(shownGrowth).front + toy.r + 0.06;
   const giveSpot = () => {
     const front = { x: 0, z: PET_Z + 0.6 };
     return (walkMap && findRoute(walkMap, here(), front, p => walkMap.roomy?.(p.x, p.z) ?? true).at(-1)) ?? front;
@@ -1940,7 +1966,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     if (mess || ending || act.kind === "folie") return 1; // la mise en scène s'en charge
     if (nom === "face") oeil.copy(camera.position); else { const p = placeDe(shownSpecies, nom); oeil.set(p.x, p.y, p.z); }
     if (palmierDe !== habitat) { palmierDe = habitat; palmier = null; habitat.traverse(o => { if (o.userData.breeze) palmier = o; }); }
-    const haut = tall * shownGrowth, avant = adult.front * shownGrowth * .6;
+    const haut = tall * shownGrowth, avant = bodyAt(shownGrowth).front * .6;
     let vus = 0;
     for (const [h, d] of [[.25, 0], [.85, 0], [.55, avant]]) {
       vers.set(pet.position.x + Math.sin(heading) * d, pet.position.y + haut * h, pet.position.z + Math.cos(heading) * d).sub(oeil);
@@ -1962,7 +1988,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       suivi.set(lerp(pet.position.x, 0, milieu), pet.position.y + .6 + 1.2 * liftView, lerp(pet.position.z, PET_Z, milieu));
       if (track) { suivi.x = lerp(suivi.x, chaseX, chaseView); suivi.z = lerp(suivi.z, chaseZ, chaseView); }
     }
-    const vue = cachees.image(t, dt, { cible: ready && pet ? suivi : null, format: camera.aspect, ampleur: panic ? bazar.center : 0, face: t < faceJusqua, voit: voitDe,
+    const vue = cachees.image(t, dt, { cible: ready && pet ? suivi : null, format: camera.aspect, ampleur: panic ? bazar.center : Math.min(0, 1.6 * (shownGrowth - 1)), face: t < faceJusqua, voit: voitDe,
       occupe: Boolean(held) || stroking || fingers.size > 0 || (!cachees.auCoin && t - lastPanAt < PAN_RETURN) });
     const fov = vue ? vue.fov : FOV;
     if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -2050,6 +2076,7 @@ function construire(container, { species = "capybara", look = null, salon = null
       }
     }
     if (pet && healDue && !pending) tickHeal(t);
+    if (pet && pousse) tickPousse(t);
     // Le bonjour de l'ouverture : décidé une fois la mémoire reprise ; s'il est juste devant nous et qu'on ne le
     // voit pas encore, il part de plus loin (il accourt) ; il démarre quand la pièce apparaît.
     if (greetDue && pet && ready && !pending) {
@@ -2398,7 +2425,7 @@ function construire(container, { species = "capybara", look = null, salon = null
         pitch = t > act.start ? 0.6 + Math.sin(t * 12) * 0.09 : 0.25;
         if (act.bowl && !calm) { // le museau au-dessus de la gamelle
           const { solid, box } = act.bowl, tall = box.max.y - box.min.y > 0.7; // haute : au bord seulement
-          const rest = distanceTo(solid, pet.position.x, pet.position.z) - adult.front * shownGrowth + (tall ? 0.1 : 0.35);
+          const rest = distanceTo(solid, pet.position.x, pet.position.z) - bodyAt(shownGrowth).front + (tall ? 0.1 : 0.35);
           if (rest > 0) {
             const dx = act.face.x - pet.position.x, dz = act.face.z - pet.position.z, d = Math.hypot(dx, dz) || 1;
             pet.position.x += dx / d * rest * Math.min(1, dt * 4);
@@ -2905,7 +2932,19 @@ function construire(container, { species = "capybara", look = null, salon = null
       return Boolean(place);
     },
     setMood(next) { mood = { ...mood, ...next }; },
-    setGrowth(g) { if (g !== growth) { growth = g; buildMap(); } },
+    /** Son âge, de 0 à 1 (js/croissance.js), tout de suite. */
+    setAge(a) { pousse = null; ageVoulu = a; vieillit(a); if (pet) buildMap(); },
+    /**
+     * Il a pris de l'âge : il grandit sous nos yeux dès qu'on le voit. Une étape de plus (etapeDe) et onEtape donné : il attend
+     * d'être libre, s'ébroue, grandit et saute de joie, puis onEtape(étape).
+     * @param {number} a @param {{ onEtape?: (etape: number) => void, fete?: boolean }} [cb]  fete : même sans étape de plus (un animal d'avant la croissance)
+     */
+    grandis(a, { onEtape, fete = false } = {}) {
+      if (a === ageVoulu && (pousse || !fete)) { if (pousse) pousse.onEtape = onEtape; return; }
+      if (calm || a < age) { const avant = etapeDe(age); this.setAge(a); if (fete || etapeDe(a) > avant) onEtape?.(etapeDe(a)); return; }
+      ageVoulu = a;
+      pousse = { de: age, vers: a, t0: null, onEtape, fete };
+    },
     /**
      * null : la farce s'arrête, par une vraie scène de fin si elle est en cours ; puis onEnd().
      * @param {{ item: string | null, level?: number } | null} m @param {{ onEnd?: () => void }} [cb]
