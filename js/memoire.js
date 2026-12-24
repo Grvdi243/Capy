@@ -78,19 +78,9 @@ export const chunks = (notes, size) =>
 // il restait des phrases à revoir après chaque révision, tous les jours
 export const doneToday = (stamp, now) => stamp !== null && sameDay(stamp, now);
 
-export const stateOf = row => !row ? "new" : row.l >= 3 ? "solid" : "fragile";
-
-// Les compteurs du carnet, sur les phrases des leçons réussies (les clés inconnues ne comptent pas)
-export function summary(courseKey, lessons, memory, now) {
-  const out = { total: 0, solid: 0, fragile: 0, due: 0 };
-  for (const item of lessons.flatMap(l => l.items)) {
-    const row = rowOf(memory, courseKey, item)?.row;
-    out.total++;
-    if (!row) continue;
-    out[stateOf(row)]++;
-    if (row.due <= now) out.due++;
-  }
-  return out;
+// Les phrases des leçons réussies qui attendent (les clés inconnues ne comptent pas). Solide ou fragile : js/notes.js
+export function dueCount(courseKey, lessons, memory, now) {
+  return lessons.flatMap(l => l.items).filter(item => rowOf(memory, courseKey, item)?.row.due <= now).length;
 }
 
 // Première entrée des leçons déjà réussies ; `practice` (ancienne mémoire de l'appareil,

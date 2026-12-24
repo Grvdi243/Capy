@@ -3,8 +3,9 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { COMPAGNONS } from "../../js/compagnons.js";
-import { visibleLessons } from "../../js/course.js";
+import { canTile, visibleLessons } from "../../js/course.js";
 import { COURSES } from "../../js/lessons.js";
+import { exoDe } from "../../js/notes.js";
 
 export const MOI = "00000001-1111-1111-1111-111111111111";
 const AMI = "00000002-1111-1111-1111-111111111111";
@@ -58,12 +59,25 @@ export async function creerPartie() {
   const actions = {
     recommencer,
     pieces: n => db.query("update public.profiles set coins = greatest(0, coins + $1::int) where user_id = $2", [n, MOI]),
-    // Les n premières leçons de sa langue sont réussies, les autres non
+    // Les n premières leçons de sa langue sont réussies (10, 8, 9 sur 10…), les autres non
     async lecons(n) {
       const ids = lecons((await moi()).learning);
       await db.query("delete from public.lesson_progress where user_id = $1", [MOI]);
       await db.query(`insert into public.lesson_progress (user_id, lesson_id, best, passed_at)
-        select $1, id, 10, now() from unnest($2::text[]) as id`, [MOI, ids.slice(0, Math.max(0, n))]);
+        select $1, id, (array[10, 8, 9])[1 + (rang - 1) % 3], now() from unnest($2::text[]) with ordinality as x(id, rang)`, [MOI, ids.slice(0, Math.max(0, n))]);
+    },
+    // Un carnet varié : sans faute, solide, fragile, à revoir, avec leurs erreurs ; la leçon en cours est à 10/15
+    async notes() {
+      const { learning } = await moi(), toutes = visibleLessons(COURSES[learning]);
+      const faites = new Set((await rpc("get_progress")).filter(p => p.passed).map(p => p.lesson_id));
+      const enCours = toutes.find(l => !faites.has(l.id));
+      const t = { sens: 3, dire: 4, paires: 2, traduire: 2, construire: 4 };
+      const rates = (l, sorte, n) => l.items.filter(canTile).slice(0, n).map(item =>
+        exoDe(sorte === "construire" ? { kind: "tiles", item } : { kind: "qcm", reverse: sorte === "dire", item }));
+      const varie = [[15], [13, "construire", 2], [14, "sens", 1], [11, "construire", 4], [8, "construire", 4]];
+      const notes = toutes.filter(l => faites.has(l.id)).map((l, i) => [l, ...varie[i % varie.length]]);
+      if (enCours) notes.push([enCours, 10, "sens", 2]);
+      await rpc("note_lessons", { p_notes: JSON.stringify(notes.map(([l, n, sorte, k]) => ({ lesson: l.id, n, e: sorte ? rates(l, sorte, k) : [], t, at: Date.now() }))) });
     },
     cadenas: ouverts => db.query(`update public.shop_items s set need_lessons = case when $1::boolean then 0 else c.need_lessons end
       from public._cadenas c where c.id = s.id`, [ouverts]),

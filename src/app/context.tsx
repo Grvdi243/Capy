@@ -5,29 +5,33 @@
 //  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, boutique, carnet.
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, onUser, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
+import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, onUser, RECOVERY_LINK, RESET_TOKEN, sessionUserId, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
 import { LANG_KEY, TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
-import type { Duel, GameState, LessonProgress, Memory, MemoryNote, ShopItem } from '../lib/types'
+import type { Duel, GameState, LessonProgress, Memory, MemoryNote, Notes, ShopItem } from '../lib/types'
+import { envoieNotes, gardeNotes, lisNotes, recoisNotes, reprendNotes } from '../lib/notes'
 import { loadMemory, noteReview as markReview, queueNotes, reviewedToday as reviewed, syncMemory as syncPhrases } from '../lib/memoire'
 import { COURSES } from '../../js/lessons.js'
+import { visibleLessons } from '../../js/course.js'
+import { apresReponse, apresSeance, nettoie, passentLaBarre } from '../../js/notes.js'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
 import { prechauffer } from '../lib/modeles'
 import { setOccupe } from '../lib/version'
 import { envoieArrets, noterVue } from '../lib/carnet'
-import { envoi, leconFaite, noteLecon, oublieQui, type Resultat } from '../lib/resultats'
+import { envoi, leconFaite, noteJour, noteLecon, oublieQui, type Resultat } from '../lib/resultats'
 import { directionOf } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
 export type ShopTab = ShopItem['kind']
 export type View =
   | { kind: 'lesson' }
-  // review : révision des leçons réussies (reviewOf : une seule ; courte : 3 phrases ; erreurs : les exercices ratés d'une séance)
-  | { kind: 'quiz'; review?: boolean; reviewOf?: string; courte?: boolean; erreurs?: object[] }
+  // review : révision des leçons réussies (reviewOf : une seule ; courte : 3 phrases ; erreurs : des exercices ratés à refaire, notee : leur leçon)
+  | { kind: 'quiz'; review?: boolean; reviewOf?: string; courte?: boolean; erreurs?: object[]; notee?: string }
   // coins : pièces vraiment reçues (réponse du serveur), absent tant qu'on ne la connaît pas
   // rid : ce résultat, dans la file d'envoi ; settled : le serveur a répondu, le verdict est connu ; hors : pas de réseau, il est gardé
-  | { kind: 'end'; rid: string; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[] }
+  // notee : la leçon dont on montre le niveau ; refait : on vient de refaire ses erreurs
+  | { kind: 'end'; rid: string; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean }
   | { kind: 'duel'; duel: Duel }
   | { kind: 'games' }
   | { kind: 'spy'; write?: boolean }   // write : une feuille est déjà sortie, pour lui écrire
@@ -52,6 +56,9 @@ export interface AppValue {
   memory: Memory // la mémoire des phrases de la langue apprise (js/memoire.js)
   noteMemory: (notes: MemoryNote[]) => void
   syncMemory: () => void // envoie les réponses et relit le serveur, en silence
+  notes: Notes // le niveau de chaque leçon essayée, dans la langue apprise (js/notes.js)
+  noteSeance: (lesson: string, run: object) => void // une leçon faite en entier
+  noteReponse: (step: object, ok: boolean) => void // une réponse en révision, ou une erreur refaite
   noteReview: () => void // la révision mélangée du jour est finie
   reviewedToday: () => boolean
   lessonToday: () => string | null // l'id de la leçon réussie aujourd'hui, sur cet appareil
@@ -145,8 +152,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLangState(l)
   }, [])
 
+  const [gardees, setGardees] = useState<{ owner: string; notes: Notes } | null>(null)
   const setProgress = useCallback((list: LessonProgress[]) => {
     setPassed(new Set(list.filter(p => p.passed).map(p => p.lesson_id)))
+    void sessionUserId().then(u => { if (u) setGardees({ owner: u, notes: recoisNotes(u, list) }) }).catch(() => {})
   }, [])
 
   // La mémoire des phrases : celle de l'appareil dès qu'on sait le compte et la langue apprise, puis ce qu'on
@@ -167,8 +176,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!owner || !learning) return
     const lessons = COURSES[learning].lessons.filter((l: { id: string }) => passed.has(l.id))
     // Relue au retour : une réponse donnée pendant l'attente est déjà sur l'appareil
-    void syncPhrases(owner, learning, lessons).then(() => setNoted({ owner, learning, memory: loadMemory(owner, learning) }))
+    void syncPhrases(owner, learning, lessons).then(() => {
+      const memory = loadMemory(owner, learning)
+      setNoted({ owner, learning, memory })
+      // Anciennes leçons : les phrases ratées que cet appareil a retenues (une seule fois)
+      const reprises = reprendNotes(owner, learning, COURSES[learning], lessons.map((l: { id: string }) => l.id), memory, Date.now())
+      if (reprises) setGardees({ owner, notes: reprises })
+    })
   }, [owner, learning, passed])
+  // Le niveau des leçons : celles de la langue apprise, sans les erreurs que les leçons ne contiennent plus
+  const notes = useMemo<Notes>(() => {
+    if (!owner || !learning) return {}
+    const toutes = gardees?.owner === owner ? gardees.notes : lisNotes(owner), course = COURSES[learning]
+    return Object.fromEntries((visibleLessons(course) as { id: string }[]).filter(l => toutes[l.id]).map(l => [l.id, nettoie(toutes[l.id], course)]))
+  }, [gardees, owner, learning])
+  const noteSeance = useCallback((lesson: string, run: object) => {
+    if (owner) setGardees({ owner, notes: gardeNotes(owner, { ...lisNotes(owner), [lesson]: apresSeance(run, Date.now()) }) })
+  }, [owner])
+  const noteReponse = useCallback((step: object, ok: boolean) => {
+    if (!owner || !learning) return
+    const avant = lisNotes(owner), apres = apresReponse(avant, COURSES[learning], step, ok, Date.now()) as Notes
+    if (apres !== avant) setGardees({ owner, notes: gardeNotes(owner, apres) })
+    // Réussie en refaisant ses erreurs : la leçon du jour est faite (l'accueil attend que le serveur la dise réussie)
+    const reussie = passentLaBarre(avant, apres).find(id => !passed.has(id))
+    if (reussie) noteJour(owner, reussie, Date.now())
+  }, [owner, learning, passed])
+  // Ce qui n'est pas encore parti ; 12 sur 15 atteint en refaisant ses erreurs réussit la leçon : la réponse le dit
+  const partagerNotes = useCallback(async () => {
+    const u = await sessionUserId().catch(() => null)
+    const rows = u && await envoieNotes(u)
+    if (rows) setProgress(rows)
+  }, [setProgress])
   const noteReview = useCallback(() => { if (owner && learning) markReview(owner, learning) }, [owner, learning])
   // Relu à chaque affichage : à minuit, tout revient
   const reviewedToday = useCallback(() => Boolean(owner && learning && reviewed(owner, learning)), [owner, learning])
@@ -245,14 +283,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       })
     } catch (e) { console.error(e); surFin(null, { hors: true }) }
   }, [surFin, setProgress, route, toast, fail])
-  const finir = useCallback(async (r: Resultat) => { await envoi.garder(r); await renvoyer() }, [renvoyer])
+  const finir = useCallback(async (r: Resultat) => { await envoi.garder(r); void partagerNotes(); await renvoyer() }, [renvoyer, partagerNotes])
   useEffect(() => {
     if (!loggedIn) return
-    const reprendre = () => { if (!document.hidden && stateRef.current) void renvoyer() }
+    const reprendre = () => { if (!document.hidden && stateRef.current) { void renvoyer(); void partagerNotes() } }
     window.addEventListener('online', reprendre)
     document.addEventListener('visibilitychange', reprendre)
     return () => { window.removeEventListener('online', reprendre); document.removeEventListener('visibilitychange', reprendre) }
-  }, [loggedIn, renvoyer])
+  }, [loggedIn, renvoyer, partagerNotes])
 
   const afterLogin = useCallback(async () => {
     setNavDir(1)
@@ -260,7 +298,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await loadProgress() // sinon la leçon en cours repartirait de la 1re après connexion
     await refresh()
     void renvoyer() // un résultat resté sur l'appareil (réseau coupé, app fermée)
-  }, [loadProgress, refresh, renvoyer])
+    void partagerNotes()
+  }, [loadProgress, refresh, renvoyer, partagerNotes])
 
   // ---------- Canal temps réel du couple (présence + messages du duel) ----------
   const channel = useRef<PairChannel | null>(null)
@@ -398,9 +437,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
+    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, setCuring, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
+  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

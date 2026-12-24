@@ -23,7 +23,10 @@ const CLE_JOUR = 'lecon_du_jour_'
 export function noteLecon(r: Resultat) {
   const { user, at } = r as Resultat & { user: string | null; at: number }
   if (!user || !r.lesson || scoreOn10(r) < PASS_SCORE) return
-  try { localStorage.setItem(CLE_JOUR + user, JSON.stringify({ id: r.lesson, at })) } catch { /* stockage plein ou privé : la carte ne se calme pas, rien de grave */ }
+  noteJour(user, r.lesson, at)
+}
+export function noteJour(user: string, id: string, at: number) {
+  try { localStorage.setItem(CLE_JOUR + user, JSON.stringify({ id, at })) } catch { /* stockage plein ou privé : la carte ne se calme pas, rien de grave */ }
 }
 export function leconFaite(user: string): string | null {
   try { return leconDuJour(JSON.parse(localStorage.getItem(CLE_JOUR + user) ?? 'null'), Date.now()) } catch { return null }

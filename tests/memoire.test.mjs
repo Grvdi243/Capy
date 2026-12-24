@@ -16,7 +16,7 @@ test("see ne dépasse pas 2, mais repousse l'échéance", () => {
 });
 test("build fait passer de 2 à 3 : solide, revient dans 7 jours", () => {
   const r = M.applyNote({ l: 2, due: NOW - D, seen: NOW - 4 * D, m: 0 }, note({ kind: "build" }), NOW);
-  assert.equal(r.l, 3); assert.equal(r.due, NOW + 7 * D); assert.equal(M.stateOf(r), "solid");
+  assert.equal(r.l, 3); assert.equal(r.due, NOW + 7 * D);
 });
 test("réussie trop tôt : niveau et échéance inchangés, seule la date de vue bouge", () => {
   const before = { l: 2, due: NOW + 2 * D, seen: NOW - D, m: 0 };
@@ -78,7 +78,7 @@ test("compteurs : seulement les phrases des leçons données, clés inconnues ig
   const k = t => M.memKey("espagnol", t);
   const mem = { [k("Hola")]: { l: 3, due: NOW + D, seen: NOW, m: 0 }, [k("Adiós")]: { l: 1, due: NOW - D, seen: NOW, m: 0 },
     "espagnol:p00000000": { l: 5, due: NOW - D, seen: NOW, m: 0 } };
-  assert.deepEqual(M.summary("espagnol", lessons, mem, NOW), { total: 3, solid: 1, fragile: 1, due: 1 });
+  assert.equal(M.dueCount("espagnol", lessons, mem, NOW), 1);
 });
 test("amorçage : une note par phrase absente, et un raté pour celles ratées sur l'appareil", () => {
   const lessons = [{ items: [{ t: "Hola" }, { t: "Adiós" }] }];

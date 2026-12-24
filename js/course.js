@@ -151,6 +151,15 @@ export function sayItemOf(items, rnd = Math.random) {
 
 const drillOf = (d, rnd) => ({ kind: "drill", prompt: d.q, answer: d.a, choices: shuffle([d.a, ...d.wrong], rnd), drill: d });
 
+// Un exercice précis, à refaire (js/notes.js) : la même sorte sur la même phrase
+export function exerciseOf(sorte, { items = [], lessonItems = [], drill }, pool, rnd = Math.random) {
+  if (sorte === "grammaire") return drillOf(drill, rnd);
+  if (sorte === "construire") return tilesTarget(items[0], lessonItems, rnd);
+  if (sorte === "traduire") return tilesNative(items[0], lessonItems, rnd);
+  if (sorte === "paires") return pairsOf(items, rnd);
+  return qcmOf(items[0], pool, sorte === "dire" || sorte === "phrase", rnd);
+}
+
 // Toutes les phrases qui peuvent servir de leurres : la leçon et celles déjà réussies
 export function sessionPool(course, lesson, passed) {
   const done = visibleLessons(course).filter(l => passed.has(l.id) && l.id !== lesson.id);

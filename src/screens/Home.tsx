@@ -17,7 +17,7 @@ import { freeBombSound } from '../../js/bombe-son.js'
 import { freeRopeSound } from '../../js/corde-son.js'
 import { decorLayout, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
-import { bilan } from '../lib/memoire'
+import { aRevoir } from '../lib/memoire'
 import { fr } from '../lib/typo'
 import { useRetour } from '../lib/retour'
 import { askPush } from '../lib/push'
@@ -429,7 +429,7 @@ const UrgenceDessin = ({ kind }: { kind: EventKind }) => (kind === 'curtain'
 // En bas : la leçon, seule grande surface de couleur, puis le carnet. Réussie aujourd'hui, elle se calme : la journée a
 // une fin, et la suite reste possible.
 function LessonCard({ go }: { go: (v: View) => void }) {
-  const { t, state, passed, memory, reviewedToday, lessonToday } = useApp()
+  const { t, state, passed, notes, memory, reviewedToday, lessonToday } = useApp()
   const me = state!.me!
   // Les leçons : uniquement la langue qu'on apprend
   const course = COURSES[me.learning]
@@ -438,7 +438,8 @@ function LessonCard({ go }: { go: (v: View) => void }) {
   const upToDate = isUpToDate(course, passed) // tout réussi : la carte lance la révision du jour, ou ouvre le carnet si elle est faite
   const place = lesson ? lessonPlace(course, lesson) : null
   const known = vis.filter((l: { id: string }) => passed.has(l.id))
-  const due = reviewedToday() ? 0 : bilan(me.learning, known, memory).due // phrases à revoir ; révision du jour faite : plus de pastille
+  const canReview = known.length > 0 || Object.keys(notes).length > 0 // le carnet : au moins une leçon essayée
+  const due = reviewedToday() ? 0 : aRevoir(me.learning, known, memory) // phrases à revoir ; révision du jour faite : plus de pastille
   const daily = upToDate && due > 0
   // Quittée en cours, la leçon (ou la révision du jour) reprend d'un toucher, sans repasser par l'explication
   const run = lesson && (!upToDate || daily) ? loadRun<{ queue: object[]; pos: number }>(me.learning, daily ? 'review' : lesson.id, course) : null
@@ -471,7 +472,7 @@ function LessonCard({ go }: { go: (v: View) => void }) {
         </button>
       )}
       {/* Le carnet : dès une leçon réussie, avec le nombre de phrases à revoir */}
-      {known.length > 0 && (
+      {canReview && (
         <button className={s.carnet} aria-label={due > 0 ? `${t.notebook} : ${t.reviewToday(due)}` : undefined} onClick={() => go({ kind: 'savoir' })}>
           <NotebookText size={20} strokeWidth={2.75} aria-hidden /><span>{t.notebook}</span>
           {due > 0 && <em>{t.toReview(due)}</em>}
