@@ -14,7 +14,7 @@ const BOUCLE = 18
 // a : seconde du film où la phrase arrive ; sens : côté où partent les lettres de la précédente (-1 gauche, 1 droite)
 const SALUTS = [
   { a: 0, sens: 1, of: 'français', langue: 'Français', mot: 'Salut !', suite: 'Bienvenue !' },
-  { a: 5, sens: -1, of: 'lingala', langue: 'Lingala', mot: 'Mbote !', suite: 'Boyei malamu !' },       // le ballon part à gauche
+  { a: 5, sens: -1, of: 'lingala', langue: 'Lingala', mot: 'Mbote !', suite: 'Oyei malamu !' },       // le ballon part à gauche
   { a: 8.1, sens: 1, of: 'espagnol', langue: 'Español', mot: '¡Hola!', suite: 'Te doy la bienvenida.' }, // le ballon part à droite
   { a: 11.4, sens: -1, of: 'anglais', langue: 'English', mot: 'Hi!', suite: 'Welcome!' },             // il se couche
   { a: 14.7, sens: 1, of: 'portugais', langue: 'Português', mot: 'Olá!', suite: 'Boas-vindas!' },     // il se relève
