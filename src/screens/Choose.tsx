@@ -12,6 +12,7 @@ import { CATALOG } from '../../js/catalog.js'
 import { playSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
 import { api } from '../lib/supabase'
+import { ageOf } from '../lib/game'
 import { Button, Field, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
 import { portrait } from '../components/Welcome'
@@ -23,11 +24,12 @@ const ANIMALS = Object.keys(FAMILLES) as Animal[]
 interface Props {
   change?: boolean                                      // un ancien animal change d'apparence (textes)
   equipped?: Species                                    // il a des objets dans ce lieu : en changer les rembourse
+  age?: number                                          // celui d'un animal déjà là ; sinon un bébé
   askName?: boolean                                     // sinon, onDone tout seul après la fête
   onAdopt: (look: string) => Promise<boolean>           // false : raté, on reste là
   onDone: (name: string | null) => Promise<unknown>     // null : « Plus tard »
 }
-export function Choose({ change = false, equipped, askName = true, onAdopt, onDone }: Props) {
+export function Choose({ change = false, equipped, age = 0, askName = true, onAdopt, onDone }: Props) {
   const { t, lang } = useApp()
   const calm = useReducedMotion()
   const [animal, setAnimal] = useState<Animal>('renard')
@@ -50,6 +52,7 @@ export function Choose({ change = false, equipped, askName = true, onAdopt, onDo
 
   useEffect(() => {
     const it = createVitrine(box.current!, {
+      age,
       onTouch: f => playSfx(`hello_${f}`, { every: 1.2 }),
       onDouble: l => pickRef.current(FAMILLES[COMPAGNONS[l].famille as Animal].looks.indexOf(l)),
     })
@@ -188,6 +191,6 @@ export function ChooseScreen() {
     } catch (e) { fail(e) }
   }
   return (
-    <Choose change={Boolean(old)} equipped={equipped} askName={!old?.name} onAdopt={adopt} onDone={done} />
+    <Choose change={Boolean(old)} equipped={equipped} age={old ? ageOf(old) : 0} askName={!old?.name} onAdopt={adopt} onDone={done} />
   )
 }

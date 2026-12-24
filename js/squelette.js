@@ -130,8 +130,10 @@ export function squelette(group, look) {
   // ----- L'âge : chaque os a sa taille (js/croissance.js) ; les articulations se déplacent avec l'os qui les porte -----
   // Les os eux-mêmes ne sont pas agrandis (leurs enfants hériteraient de l'échelle) : seule la peau l'est, dans boneInverses.
   const origine = Object.fromEntries(Object.entries(repos).map(([k, v]) => [k, v.clone()])), pieds = jambes.map(j => ({ ...j }));
+  // Ce qu'on accroche à la tête (joues de la fièvre, jouet dans la gueule) grandit avec elle
+  const tete = new THREE.Group(); os.tete.add(tete);
   const inverses = new WeakMap(), echelle0 = echelle, place0 = model.position.clone(), L0 = L;
-  let forme = null, age = 0, etats = null, enPlace = null;
+  let forme = null, etats = null, enPlace = null;
   const rien = new THREE.Vector3(1, 1, 1);
   /** La taille de chaque os (D) et la place des articulations (R), pour le corps debout ou le corps assis. */
   function etat(estAssis) {
@@ -167,6 +169,7 @@ export function squelette(group, look) {
     for (const nom in os) { repos[nom].copy(R[nom]); os[nom].position.copy(R[nom]); }
     pose?.forEach((x, i) => Object.assign(jambes[i], x));
     for (const [sk, mats] of etats.peaux) sk.boneInverses = mats[quoi];
+    tete.scale.setScalar(forme.tete);
   }
   function proportionne() {
     etats = { debout: etat(false), peaux: new Map() };
@@ -309,29 +312,30 @@ export function squelette(group, look) {
     cache.flanc = max(0, -mesure({}, ROLL).min.y);
   }
   const { boule, flanc } = cache;
-  let solDe = cache.sols;
+  let solDe = cache.sols, ampleur = { front: 1, back: 1, r: 1, tete: 1 }; // emprise au sol, en parts du modèle d'origine
   applique(neutre, 0);
 
-  // Le sol et la hauteur, mesurés à quelques âges ; entre deux, on glisse de l'un à l'autre
+  // Le sol et la hauteur, mesurés à quelques âges (seulement ceux qu'il faut) ; entre deux, on glisse de l'un à l'autre
   const N = 6;
   function mesureAge(i) {
     forme = formeA(c.famille, i / N); proportionne();
     model.scale.setScalar(echelle = echelle0); model.position.copy(place0);
     if (c.corps === "quatre" && !assis.length) allonge = ajusteAssis();
-    const droit = mesure({}), bas = p => -mesure(p).min.y / echelle;
-    return { allonge, sit: bas({ sit: 1 }), lie: bas({ lie: 1 }), sleep: bas({ lie: 1, sleep: 1 }), haut: droit.max.y / c.tall };
+    const debout0 = group.userData.box.max.y, haut = mesure({}).max.y / debout0, bas = b => -b.min.y / echelle, dort = mesure({ lie: 1, sleep: 1 });
+    return { allonge, haut, sit: bas(mesure({ sit: 1 })), lie: bas(mesure({ lie: 1 })), sleep: bas(dort),
+      ...Object.fromEntries(Object.entries({ w: dort.max.x - dort.min.x, h: dort.max.y - dort.min.y, back: -dort.min.z, front: dort.max.z }).map(([k, v]) => [k, v / haut / debout0])) };
   }
-  /** Lui donner un âge, de 0 à 1 : sa forme change, sa hauteur reste c.tall (la taille se règle sur le groupe). false : pas de forme pour cette famille. */
+  /** Lui donner un âge, de 0 à 1 : sa forme change, sa hauteur reste celle du modèle (la taille se règle sur le groupe). */
   function grandir(a) {
-    if (!formeA(c.famille, a)) return false;
-    cache.ages ??= Array.from({ length: N + 1 }, (_, i) => mesureAge(i));
-    age = Math.min(1, max(0, a));
-    const x = age * N, i = min(N - 1, Math.floor(x)), A = cache.ages[i], B = cache.ages[i + 1], m = k => A[k] + (B[k] - A[k]) * (x - i);
-    forme = formeA(c.famille, age); proportionne();
+    cache.ages ??= [];
+    a = min(1, max(0, a));
+    const x = a * N, i = min(N - 1, Math.floor(x)), A = cache.ages[i] ??= mesureAge(i), B = cache.ages[i + 1] ??= mesureAge(i + 1), m = k => A[k] + (B[k] - A[k]) * (x - i);
+    forme = formeA(c.famille, a); proportionne();
     allonge = m("allonge");
-    solDe = { sit: m("sit"), lie: m("lie"), sleep: m("sleep") };
-    model.scale.setScalar(echelle = echelle0 / m("haut")); model.position.copy(place0).divideScalar(m("haut"));
-    return true;
+    solDe = { sit: m("sit"), lie: m("lie"), sleep: m("sleep"), boule: Object.fromEntries(["w", "h", "back", "front"].map(k => [k, m(k) * group.userData.box.max.y])) };
+    const h = m("haut"), [large, , long] = forme.tronc;
+    ampleur = { front: max(long, forme.tete) / h, back: long / h, r: large / h, tete: forme.tete / h };
+    model.scale.setScalar(echelle = echelle0 / h); model.position.copy(place0).divideScalar(h);
   }
 
   // ----- Le visage, dans le repère de l'os de la tête : pour y accrocher les signes de maladie (js/illness.js) -----
@@ -394,8 +398,9 @@ export function squelette(group, look) {
     foulees: () => cycle,        // où il en est de son pas, en radians (empreintes)
     // Le sol des attitudes est déjà dans pose() : il ne reste que le roulis (« faire le mort »)
     lift: (_p, roll = 0) => flanc * min(1, abs(sin(roll)) / sin(ROLL)),
-    curled: boule,
-    head: os.tete, headBox: visage.headBox, snout: visage.snout, cheek: visage.cheek,
+    get curled() { return solDe.boule ?? boule; },
+    get emprise() { return ampleur; },
+    head: tete, headBox: visage.headBox, snout: visage.snout, cheek: visage.cheek,
     vetir, grandir,
   };
 }

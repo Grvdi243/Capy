@@ -1,5 +1,5 @@
 // ============================================================
-//  ESSAI : les compagnons grandissent. a = l'âge, de 0 (bébé) à 1 (adulte).
+//  Les compagnons grandissent avec les leçons. a = l'âge, de 0 (bébé) à 1 (adulte), calculé depuis l'xp (ageDe).
 //  On ne change pas de modèle : chaque os a sa taille selon l'âge (js/squelette.js, grandir), la peau, la fourrure et les habits suivent.
 //  Chaque réglage est une part de la forme d'aujourd'hui, qui est exactement celle de l'ado (1 partout).
 // ============================================================
@@ -12,6 +12,34 @@ const melange = (liste, a) => {
 };
 // Hauteur, en parts de sa hauteur de référence (tall) ; 1.25 : le plus grand aujourd'hui dans l'app
 export const tailleA = a => melange([.62, .82, 1.02, 1.25], a);
+
+// ----- L'âge selon l'xp (1 par bonne réponse, 10 au plus par leçon ou révision) -----
+const SEUILS = [0, 50, 170, 400];   // bébé, petit, ado, adulte : 5, 17 et 40 sessions parfaites
+export const ADULTE_XP = SEUILS[3];
+const parXp = xp => {
+  if (xp >= ADULTE_XP) return 1;
+  const i = SEUILS.findLastIndex(s => xp >= s);
+  return (i + (xp - SEUILS[i]) / (SEUILS[i + 1] - SEUILS[i])) / 3;
+};
+/** L'âge qui donne cette taille (l'inverse de tailleA). */
+function agePour(taille) {
+  let a = 0, b = 1;
+  if (taille >= tailleA(1)) return 1;
+  for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (tailleA(m) < taille) a = m; else b = m; }
+  return b;
+}
+/**
+ * avant : son xp le jour où la croissance est arrivée (pets.xp_avant, migration 043) ; null : né après.
+ * Un animal d'avant part de l'âge qui lui garde sa taille, puis monte jusqu'à l'adulte sans s'arrêter ni rapetisser.
+ * undefined : la base n'a pas encore la migration, on garde sa taille.
+ */
+export function ageDe(xp, avant = xp) {
+  if (avant === null || xp >= ADULTE_XP) return parXp(xp);
+  const depart = agePour(.8 + Math.min(.45, avant / 500));
+  return Math.max(parXp(xp), depart + (1 - depart) * Math.max(0, xp - avant) / (ADULTE_XP - avant));
+}
+/** 0 bébé, 1 petit, 2 ado, 3 adulte (seulement quand il a fini de grandir). */
+export const etapeDe = a => Math.min(3, Math.floor(a * 3 + 1e-6));
 
 // tronc : [largeur, hauteur, longueur] ; patte : [épaisseur, longueur] ; cou : la tête plus haut, plus en avant ; oreille : par rapport à la tête.
 // assis, couAssis : le corps assis du chat et du lémur ; aile, pied : le canard.

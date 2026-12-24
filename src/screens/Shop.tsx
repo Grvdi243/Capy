@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Check, Lock, Sparkles } from 'lucide-react'
 import { useApp, type ShopTab, type View } from '../app/context'
 import { api } from '../lib/supabase'
-import { animalOf, eatsAs, myTenue } from '../lib/game'
+import { ageOf, animalOf, eatsAs, myTenue } from '../lib/game'
 import type { GameState, ShopItem } from '../lib/types'
 import { CATALOG, CURE_KIT, FOOD, itemImage, itemName, seRange, shopStatus } from '../../js/catalog.js'
 import { bascule, tenueDe } from '../../js/garde-robe.js'
@@ -113,7 +113,7 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
           </button>
         ))}
       </div>
-      {wearing && look && <Cabine look={look} tenue={tenue} slot={vise} />}
+      {wearing && look && <Cabine look={look} age={ageOf(st.my_pet!)} tenue={tenue} slot={vise} />}
       {/* Seule la liste défile : titre, onglets et cabine restent en vue (key : un autre onglet repart du haut) */}
       <div key={tab} className={s.liste}>
       {!rows && !wearing && <p className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</p>}

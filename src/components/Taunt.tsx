@@ -13,7 +13,7 @@ const CORNERS = ['tl', 'tr', 'bl', 'br'] as const
 
 const NU: string[] = []
 
-export function Taunt({ species, look, tenue = NU, ref }: { species: Species; look?: string | null; tenue?: string[]; ref?: Ref<TauntHandle> }) {
+export function Taunt({ species, look, age, tenue = NU, ref }: { species: Species; look?: string | null; age: number; tenue?: string[]; ref?: Ref<TauntHandle> }) {
   const box = useRef<HTMLDivElement>(null)
   const taunt = useRef<ReturnType<typeof createTaunt> | null>(null)
   const last = useRef<string>('')
@@ -21,10 +21,10 @@ export function Taunt({ species, look, tenue = NU, ref }: { species: Species; lo
 
   const tenueKey = tenue.join(',')
   useEffect(() => {
-    const t = createTaunt(box.current!, species, look, tenueKey ? tenueKey.split(',') : [])
+    const t = createTaunt(box.current!, species, look, tenueKey ? tenueKey.split(',') : [], age)
     taunt.current = t
     return () => { t.dispose(); taunt.current = null }
-  }, [species, look, tenueKey])
+  }, [species, look, age, tenueKey])
 
   useImperativeHandle(ref, () => ({
     play: () => {

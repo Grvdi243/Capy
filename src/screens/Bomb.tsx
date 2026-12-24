@@ -24,7 +24,7 @@ export interface BombLink {
   send(event: string, payload: Record<string, unknown>): void
   listen(fn: (event: string, payload: Record<string, unknown>) => void): () => void
 }
-export interface BombPlayer { name: string; animal: string; species: string; look: string | null | undefined; growth: number; tenue: string[] }
+export interface BombPlayer { name: string; animal: string; species: string; look: string | null | undefined; age: number; tenue: string[] }
 interface Props {
   duel: Duel; link: BombLink; me: BombPlayer; them: BombPlayer
   course: Parameters<typeof createBombDeck>[0]; passed: Set<string>

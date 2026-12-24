@@ -109,7 +109,7 @@ export function creerCameras({ lieu, calm = false, prevenir = () => {} }) {
     },
     /**
      * Une image. Renvoie la caméra du coin ({ place, dir, fov }), ou null : vue de face.
-     * cible : le point de l'animal à suivre ; ampleur : voir ouverture ; face : la vue de face est nécessaire ; occupe : on touche l'animal ou un jouet
+     * cible : le point de l'animal à suivre ; ampleur : voir ouverture (négative : elle se resserre sur un petit) ; face : la vue de face est nécessaire ; occupe : on touche l'animal ou un jouet
      * (rien ne change ni ne tourne) ; voit(nom) : la part de lui (0 à 1) qu'on verrait de cette caméra.
      * @param {number} t @param {number} dt
      * @param {{ cible: {x: number, y: number, z: number} | null, format: number, ampleur?: number, face?: boolean, occupe?: boolean, voit: (nom: string) => number }} o

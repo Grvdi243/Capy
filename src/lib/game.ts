@@ -5,6 +5,7 @@ import { FOOD, itemName } from '../../js/catalog.js'
 import { platsDe } from '../../js/plats.js'
 import { animalDe, mangeFruits } from '../../js/compagnons.js'
 import { tenueDe } from '../../js/garde-robe.js'
+import { ageDe } from '../../js/croissance.js'
 
 export type StatusKey = 'sick' | 'starving' | 'hungry' | 'lonely' | 'happy' | 'ok'
 
@@ -32,7 +33,8 @@ export const reserveOf = (st: GameState) => [FOOD, ...platsDe(animalOf(st.my_pet
   .map(id => ({ id, qty: st.inventory?.find(i => i.id === id)?.qty ?? 0 })).filter(f => f.qty > 0)
 
 export const levelOf = (xp: number) => 1 + Math.floor(xp / 20)
-export const growthOf = (xp: number) => 0.8 + Math.min(0.45, xp / 500)
+// Son âge, de 0 (bébé) à 1 (adulte) : sa forme et sa taille en découlent (js/croissance.js)
+export const ageOf = (p: Pet) => ageDe(p.xp, p.xp_avant)
 
 // Le cadeau du tir à la corde, en une phrase : « Et en cadeau : Pastèque ! » pour le gagnant,
 // « Glady remporte aussi : Pastèque » pour l'autre. null s'il n'y en a pas (égalité, déjà eu dans les 20 h).

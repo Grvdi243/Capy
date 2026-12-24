@@ -29,8 +29,9 @@ const smooth = k => k * k * (3 - 2 * k);
  * @param {string} species
  * @param {string | null} [look]
  * @param {string[]} [tenue]  ce qu'il porte (js/garde-robe.js)
+ * @param {number} [age]  de 0 à 1 (js/croissance.js)
  */
-export function createTaunt(container, species, look = null, tenue = []) {
+export function createTaunt(container, species, look = null, tenue = [], age = 2 / 3) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -55,6 +56,7 @@ export function createTaunt(container, species, look = null, tenue = []) {
     if (disposed) return;
     rig = rigAnimal(body, species, look);
     if (rig) penderie(body, rig, lookDe(species, look)).porte(tenue).catch(() => {});
+    rig?.grandir(age);
     headY = body.userData.box.max.y;
     pet.add(body);
     renderer.compileAsync(scene, camera); // prêt avant la première moquerie
