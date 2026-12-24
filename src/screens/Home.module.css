@@ -8,14 +8,12 @@
 .piece > :not(.scene) { pointer-events: none; }
 .piece :is(button, .socle, .bandeau) { pointer-events: auto; }
 .vide { flex: 1; min-height: 0; }
-.plus { display: flex; align-items: center; gap: 8px; }
 
 /* ---------- Les boutons, sur les côtés ---------- */
 .cotes { display: flex; justify-content: space-between; align-items: flex-end; }
 .cote { display: grid; gap: 14px; justify-items: start; }
 .cote:last-child { justify-items: end; }
 .cote .objet { width: 74px; font-size: .84rem; }
-.cote .large { width: 82px; }
 .tete { display: block; width: 46px; height: 46px; margin: 0 auto; border-radius: 50%; object-fit: cover; }
 .cote .rondIcone svg { width: 22px; height: 22px; }
 .rondIcone { display: grid; place-items: center; width: 38px; height: 38px; margin: 8px auto 0; border-radius: 50%; background: var(--sun-soft); color: var(--ink); }
@@ -155,7 +153,6 @@ button.lesson:active:not(:disabled) { background: var(--forest-deep); }
   .spyStage { min-height: 200px; }
   .cote { gap: 11px; }
   .cote .objet { width: 68px; }
-  .cote .large { width: 82px; }
   .tete { width: 40px; height: 40px; }
   .cote .rondIcone { width: 34px; height: 34px; margin-top: 5px; }
   .lesson { padding: 11px 12px 11px 16px; }
@@ -191,7 +188,6 @@ button.lesson:active:not(:disabled) { background: var(--forest-deep); }
 @media (orientation: landscape) and (max-height: 500px) {
   .cote, .piece[data-serre] .cote { grid-auto-flow: column; gap: 9px; }
   .cote .objet { width: 60px; }
-  .cote .large { width: 78px; }
   .tete { width: 38px; height: 38px; }
   .cote .rondIcone { width: 32px; height: 32px; margin-top: 5px; }
   .lessonKicker { font-size: .84rem; gap: 6px; }

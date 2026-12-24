@@ -1,8 +1,6 @@
 // Les lettres en avion (migration 041, js/lettres.js).
 //  - Avions : une lettre pas encore ouverte = un avion en papier par terre, dans la scène de l'animal ;
 //  - LecteurLettre : on touche l'avion, il vient à nous et se déplie ; l'écriture garde les plis du papier ;
-//  - BoiteBouton, BoiteSheet : la boîte à lettres, toutes celles qu'on a reçues (et le chemin de secours vers celles
-//    qui attendent, si un avion est caché) ;
 //  - EcrireLettre (depuis Espionner) : on écrit, la feuille se plie, sort de chez soi, traverse le ciel, arrive chez l'autre.
 //    Une seule pièce en 3D à la fois (mémoire de l'iPhone) : la mienne remplace celle de l'autre derrière la feuille,
 //    puis l'inverse derrière un nuage.
@@ -19,9 +17,7 @@ import { isNight } from '../../js/behavior.js'
 import { playSfx } from '../../js/sfx.js'
 import { creerCalque, creerCiel, dessine, fonte, ligneDeBase, PAPIER, POLICE, taille } from '../../js/lettres.js'
 import type { Moteur, PetStageHandle } from './PetStage'
-import { BoiteLettres } from './Dessins'
 import { Button, cx } from './ui'
-import { Sheet, sheetStyles as sh } from './Sheet'
 import s from './Courrier.module.css'
 
 type Calque = ReturnType<typeof creerCalque>
@@ -153,11 +149,10 @@ function Feuille({ texte, de, className, ref }: { texte: string; de: string; cla
 const styleTexte = (texte: string) => { const px = taille(texte); return { font: fonte(px), top: PAPIER.base - ligneDeBase(px) } }
 const styleSigne = { font: fonte(POLICE.signe), top: PAPIER.h - 24 - PAPIER.ligne * .72 }
 
-// ---------------- Mon courrier : ce qui attend, la boîte, la lettre qu'on lit ----------------
+// ---------------- Mon courrier : ce qui attend, la lettre qu'on lit ----------------
 export function useCourrier() {
   const { t, state, route, fail, toast, notify } = useApp()
   const [lecture, setLecture] = useState<Lecture | null>(null)
-  const [boite, setBoite] = useState(false)
   const social = state!.social
   const nonLues = social?.letters ?? []
   const de = state!.partner?.name ?? ''
@@ -170,63 +165,10 @@ export function useCourrier() {
   const onPose = useCallback(() => toast(t.letterLanded(de)), [toast, t, de])
   return {
     nonLues, de, ouvrir, onPose, lit: lecture !== null,
-    aUneBoite: Boolean(social) && (nonLues.length > 0 || (social?.letters_read ?? 0) > 0),
-    ouvrirBoite: () => setBoite(true),
     fiches: (
-      <>
-        <BoiteSheet open={boite} onClose={() => setBoite(false)} nonLues={nonLues} de={de} onOuvrir={ouvrir} />
-        {lecture && <LecteurLettre lecture={lecture} de={de} onClose={() => setLecture(null)} />}
-      </>
+      lecture && <LecteurLettre lecture={lecture} de={de} onClose={() => setLecture(null)} />
     ),
   }
-}
-
-export function BoiteBouton({ nombre, onClick }: { nombre: number; onClick: () => void }) {
-  const { t } = useApp()
-  const nom = nombre > 0 ? `${t.mailbox} (${t.lettersWaiting(nombre)})` : t.mailbox
-  return (
-    <button className={s.boite} aria-label={nom} title={t.mailbox} onClick={() => { playSfx('tap'); onClick() }}>
-      <BoiteLettres pleine={nombre > 0} />
-      {nombre > 0 && <span className={s.nombre} aria-hidden>{nombre}</span>}
-    </button>
-  )
-}
-
-function BoiteSheet({ open, onClose, nonLues, de, onOuvrir }: { open: boolean; onClose: () => void; nonLues: Letter[]; de: string; onOuvrir: (l: Letter) => void }) {
-  const { t } = useApp()
-  return (
-    <Sheet open={open} onClose={onClose} label={t.mailbox}>
-      <p className={sh.title}>{t.mailbox}</p>
-      <BoiteListe nonLues={nonLues} de={de} onOuvrir={onOuvrir} />
-      <Button variant="ghost" onClick={onClose}>{t.close}</Button>
-    </Sheet>
-  )
-}
-
-function BoiteListe({ nonLues, de, onOuvrir }: { nonLues: Letter[]; de: string; onOuvrir: (l: Letter) => void }) {
-  const { t, lang, state, fail } = useApp()
-  const [lues, setLues] = useState<Letter[] | null>(null)
-  const compte = state!.social?.letters_read ?? 0 // une lettre ouverte depuis la fiche : elle passe parmi les lues
-  useEffect(() => {
-    let la = true
-    api.myLetters().then(l => { if (la) setLues(l.map(x => ({ ...x, opened: true }))) }, e => { if (la) { setLues([]); fail(e) } })
-    return () => { la = false }
-  }, [compte, fail])
-  const date = (iso: string) => new Date(iso).toLocaleDateString(lang === 'es' ? 'es' : 'fr', { day: 'numeric', month: 'long' })
-  const attend = [...nonLues].reverse(), vues = lues?.filter(l => !attend.some(n => n.id === l.id))
-  if (!attend.length && !vues) return null // le temps de la demander
-  return (
-    <ul className={s.liste}>
-      {[...attend, ...(vues ?? [])].map(l => (
-        <li key={l.id}>
-          <button className={cx(s.ligne, !l.opened && s.neuve)} onClick={() => { playSfx('tap'); onOuvrir(l) }}>
-            <span className={s.extrait}>{l.opened ? l.body : t.letterFrom(de)}</span>
-            <span className={s.date}>{l.opened ? date(l.created_at) : t.letterUnread}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 // ---------------- Écrire ----------------

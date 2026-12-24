@@ -18,6 +18,13 @@ export const Fauteuil = (p: DessinProps) => (
     <rect x="46" y="28" width="13" height="26" rx="6.5" fill="var(--tomato)" />
   </Dessin>
 )
+export const Noeud = (p: DessinProps) => (
+  <Dessin {...p}>
+    <path d="M28 32C20 20 10 15 7 18s-3 25 0 28 13-2 21-14ZM36 32c8-12 18-17 21-14s3 25 0 28-13-2-21-14Z" fill="var(--tomato)" />
+    <path d="M14 27l7 4M14 37l7-4M50 27l-7 4M50 37l-7-4" strokeWidth="2.5" />
+    <rect x="25" y="24" width="14" height="16" rx="5" fill="#f0795f" />
+  </Dessin>
+)
 export const Etal = (p: DessinProps) => (
   <Dessin {...p}>
     <path d="M12 24v32M52 24v32" stroke="var(--ink)" strokeWidth="5" />
@@ -68,15 +75,6 @@ export const Lettre = (p: DessinProps) => (
   </Dessin>
 )
 // Le fanion est levé quand une lettre attend
-export const BoiteLettres = ({ pleine, ...p }: DessinProps & { pleine: boolean }) => (
-  <Dessin {...p}>
-    <path d="M32 44v15" strokeWidth="7" />
-    <path d="M8 44V27c0-8 5-13 12-13h24c7 0 12 5 12 13v17Z" fill="var(--tomato)" />
-    <path d="M8 44V27c0-8 5-13 12-13s12 5 12 13v17Z" fill={CREME} />
-    <path d="M14 29h12" />
-    <path d={pleine ? 'M44 31V9h11v8H44' : 'M44 31h14v7H50v-7'} fill="var(--sun)" />
-  </Dessin>
-)
 export const Sifflet = (p: DessinProps) => (
   <Dessin {...p}>
     <path d="M25 24h33v13H42a17 17 0 1 1-17-13Z" fill="var(--tomato)" />
@@ -95,18 +93,6 @@ export const Carton = (p: DessinProps) => (
   </Dessin>
 )
 /** Le bouclier d'une leçon réussie : plein quand il protège, vide et fêlé sinon. */
-export const Bouclier = ({ on, ...p }: DessinProps & { on: boolean }) => (
-  <Dessin {...p}>
-    <path d="M32 5c8 5 15 6 23 6v18c0 15-9 24-23 30C18 53 9 44 9 29V11c8 0 15-1 23-6Z" fill={on ? 'var(--forest)' : 'var(--card)'} />
-    {on ? (<>
-      <path d="M32 5c8 5 15 6 23 6v18c0 15-9 24-23 30Z" fill="var(--sun)" />
-      <path d="m21 31 8 8 15-16" stroke={CREME} strokeWidth="6" />
-      <path d="M32 5c8 5 15 6 23 6v18c0 15-9 24-23 30C18 53 9 44 9 29V11c8 0 15-1 23-6Z" />
-    </>) : <path d="m35 8-7 15 9 7-9 11 4 14" stroke="var(--ink-soft)" />}
-  </Dessin>
-)
-
-/** Une fenêtre du salon : la couleur du mur et des rideaux (Aménager). */
 export const Rideaux = ({ tissu, mur, ...p }: DessinProps & { tissu: string; mur: string }) => (
   <Dessin {...p}>
     <rect x="3" y="3" width="58" height="58" rx="12" fill={mur} />

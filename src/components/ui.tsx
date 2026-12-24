@@ -6,7 +6,7 @@ import { LeaveSheet } from './LeaveSheet'
 import { NamePetSheet } from './NamePet'
 import { SideMenu } from './SideMenu'
 import { motion, useReducedMotion } from 'motion/react'
-import { Eye, EyeOff, Menu, Store } from 'lucide-react'
+import { ChevronLeft, Eye, EyeOff, Menu, Store } from 'lucide-react'
 import { playSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
 import { ajuste } from '../lib/ajuste'
@@ -70,8 +70,8 @@ export function Coins({ coins, label, openLabel, onOpen }: { coins: number; labe
 
 // Une fois connecté, le menu (en haut à gauche) remplace le choix de langue de la barre
 // title : le titre de l'écran sur la ligne du menu (gagne une ligne)
-// children : ce que l'écran ajoute avant les pièces (accueil : boîte à lettres, bouclier)
-export function TopBar({ coins, title, children }: { coins?: number; title?: string; children?: ReactNode }) {
+// onBack : une flèche de retour à la place du menu, tout tient sur une ligne (boutique)
+export function TopBar({ coins, title, onBack }: { coins?: number; title?: string; onBack?: () => void }) {
   const { t, state, screen, view, setView } = useApp()
   const [open, setOpen] = useState(false)
   const [leaving, setLeaving] = useState(false) // fiche « Se délier »
@@ -81,14 +81,14 @@ export function TopBar({ coins, title, children }: { coins?: number; title?: str
   const withMenu = Boolean(state) && screen !== 'auth' // juste après la déconnexion, l'état n'est pas encore vidé
   return (
     <header className={s.topbar}>
-      {withMenu && (
+      {onBack && <IconButton label={t.back} onClick={onBack}><ChevronLeft size={24} strokeWidth={2.75} /></IconButton>}
+      {withMenu && !onBack && (
         <IconButton label={t.menu} aria-expanded={open} onClick={() => setOpen(true)}>
           <Menu size={22} strokeWidth={2.75} />
         </IconButton>
       )}
       {title && <h1 className={s.topbarTitle}>{title}</h1>}
       <div className={s.topbarEnd}>
-        {children}
         {coins !== undefined && <Coins coins={coins} label={t.coins} openLabel={t.shop} onOpen={view?.kind === 'shop' ? undefined : openShop} />}
         {!withMenu && <LangSwitch />}
       </div>

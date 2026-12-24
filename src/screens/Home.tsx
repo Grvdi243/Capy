@@ -1,6 +1,6 @@
 // Accueil, « la pièce entière » (choisi par Glady le 24/12/2026, maquette : design/accueil) : la scène de mon animal remplit
-// l'écran, tout est posé dessus. En haut le menu, la boîte à lettres, le bouclier, les pièces et les jauges ; sur les
-// côtés, ce qu'on peut faire ; en bas la leçon et le carnet. Pas de bulle d'humeur : les jauges la disent. Un seul
+// l'écran, tout est posé dessus. En haut le menu, les pièces et les jauges ; à droite, ce qu'on peut faire (Aménager est
+// dans la boutique) ; en bas la leçon et le carnet. Pas de bulle d'humeur : les jauges la disent. Un seul
 // bandeau à la fois (js/bandeau.js). L'écran mesure la place qu'il prend et la donne à la scène (js/marges.js).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -15,14 +15,13 @@ import { illnessView } from '../../js/behavior.js'
 import { playSfx } from '../../js/sfx.js'
 import { freeBombSound } from '../../js/bombe-son.js'
 import { freeRopeSound } from '../../js/corde-son.js'
-import { decorLayout, mesAffaires, ownedToys } from '../../js/catalog.js'
+import { decorLayout, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
 import { bilan } from '../lib/memoire'
 import { fr } from '../lib/typo'
 import { useRetour } from '../lib/retour'
 import { askPush } from '../lib/push'
 import { ECRAN } from '../../js/retour.js'
-import { setOccupe } from '../lib/version'
 import { bandeauDe } from '../../js/bandeau.js'
 import { Screen, TopBar, cx } from '../components/ui'
 import { Bombe } from '../components/Bombe'
@@ -37,13 +36,13 @@ import { NamePetSheet } from '../components/NamePet'
 import { NotifySheet } from '../components/NotifySheet'
 import { FeedSheet } from '../components/FeedSheet'
 import { FoodIcon } from '../components/FoodIcon'
-import { Carton, Deguisement, Fauteuil, Flacon, Rideaux, Sifflet } from '../components/Dessins'
+import { Carton, Deguisement, Flacon, Rideaux, Sifflet } from '../components/Dessins'
 import { Jauges } from '../components/Jauges'
 import { Outil } from '../components/Outils'
 import { ThingsSheet } from '../components/ThingsSheet'
 import { SpyActions } from '../components/SpyActions'
-import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
-import { Avions, BoiteBouton, EcrireLettre, useCourrier } from '../components/Courrier'
+import { NewsSheet, RepairSheet } from '../components/Social'
+import { Avions, EcrireLettre, useCourrier } from '../components/Courrier'
 import { PageHead } from './Games'
 import { COULEURS, lookDe } from '../../js/compagnons.js'
 import { AMBIANCES_SALON } from '../../js/matieres.js'
@@ -134,7 +133,7 @@ function Bandeau({ dessin, titre, children, action, onAction, busy }: { dessin: 
 }
 
 export function HomeScreen() {
-  const { t, lang, state, route, refresh, fail, setView, toast, curing, setCuring, partnerOnline } = useApp()
+  const { t, lang, state, route, refresh, fail, view, setView, toast, curing, setCuring, partnerOnline } = useApp()
   const [, redraw] = useState(0) // maladie de dev : son avancée est hors de React
   const p = withDevIllness(state!.my_pet!)
   const op = state!.partner_pet && withDevIllness(state!.partner_pet)
@@ -234,13 +233,12 @@ export function HomeScreen() {
       .finally(() => setCuring(false))
   }, [ill, p, curing, setCuring, onCured, route, fail])
 
-  // Aménager : on déplace sa déco ; chaque pose est enregistrée côté serveur (l'autre la voit)
-  const [editing, setEditing] = useState(false)
+  // Aménager (ouvert depuis la boutique) : on déplace sa déco ; chaque pose est enregistrée côté serveur (l'autre la voit)
+  const editing = view?.kind === 'amenager'
   const [selected, setSelected] = useState<string | null>(null)
   const [stowed, setStowed] = useState(false) // on vient de ranger : l'indice dit où c'est passé
-  const endEditing = () => { setEditing(false); setSelected(null); setStowed(false) }
+  const endEditing = () => { setView(null); setSelected(null); setStowed(false) }
   useRetour(editing, endEditing, ECRAN)
-  useEffect(() => { setOccupe(editing); return () => setOccupe(false) }, [editing]) // pas de mise à jour de l'app en plein geste
   const onMove = useCallback((id: string, x: number, z: number, rot: number) => {
     api.placeItem(id, x, z, rot).then(route, fail)
   }, [route, fail])
@@ -268,11 +266,6 @@ export function HomeScreen() {
     if (p.salon === undefined) return
     api.setSalon(id).then(route, fail).finally(() => setSalonPick(now => (now === id ? null : now)))
   }
-  const onArrange = () => {
-    if (!canPaint && mesAffaires(state!.inventory ?? [], p.species, p.look ?? null).length === 0 && decorList.length === 0) { toast(t.noDecor); setView({ kind: 'shop' }); return }
-    setEditing(true)
-  }
-
   // Nourrir, s'il a faim : le plat choisi (plusieurs en réserve), sinon le seul qu'il y a
   const give = useCallback((id: string) => {
     if (eating.current) return
@@ -358,9 +351,7 @@ export function HomeScreen() {
         </>
       ) : (
         <>
-          <TopBar coins={state!.me!.coins}>
-            {state!.partner && <span className={s.plus}><BoiteBouton nombre={courrier.nonLues.length} onClick={courrier.ouvrirBoite} /><ShieldChip /></span>}
-          </TopBar>
+          <TopBar coins={state!.me!.coins} />
           <div ref={repere} data-bord="haut"><Jauges pet={p} /></div>
           <div className={s.vide} />
 
@@ -369,7 +360,6 @@ export function HomeScreen() {
             <div className={s.cotes} data-bord="cotes">
               <div className={s.cote}>
                 {canCall && <Outil className={s.objet} nom={t.callPet} ton="soleil" dessin={<Sifflet />} onClick={() => stage.current?.call()} />}
-                <Outil className={cx(s.objet, s.large)} nom={t.arrange} ton="blanc" dessin={<Fauteuil />} onClick={onArrange} />
               </div>
               <div className={s.cote}>
                 {!sick && <Outil rang={1} className={s.objet} nom={t.feedPet} ton={p.hunger < 35 ? 'tomate' : 'blanc'} dessin={<FoodIcon eats={eatsAs(p)} />} badge={food} vide={food === 0} appelle={p.hunger < 35} onClick={onEat} aria-label={`${t.feedPet} (${t.portions(food)})`} />}
@@ -406,7 +396,7 @@ export function HomeScreen() {
       )}
 
       {/* L'urgence passe avant tout : nommer l'animal et « Pendant ton absence » attendent */}
-      <NamePetSheet open={naming && !ev} pet={p} onClose={closeNaming} />
+      <NamePetSheet open={naming && !ev && !editing} pet={p} onClose={closeNaming} />
       <FeedSheet open={picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
       <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} onStopped={setStoppedBy} />
       <ThingsSheet open={editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />

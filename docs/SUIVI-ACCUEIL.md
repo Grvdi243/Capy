@@ -9,6 +9,10 @@ Comment c'est fait et comment le contrôler : `CLAUDE.md`, « L'accueil La pièc
 2. Avec son accord : fusionner `origin/main`, refaire les contrôles, mettre en ligne. La palette Falaise part avec.
 3. L'email de mot de passe oublié et le carnet de marque ont encore les anciennes couleurs.
 
+## Retours de Glady (24/12/2026, après l'essai)
+- Boîte à lettres retirée ; une lettre lue disparaît. Bouclier retiré du haut (la protection marche toujours).
+- Aménager est passé dans la boutique, elle-même rangée en trois rayons.
+
 ## Décisions prises en construisant
 - Fin de leçon : le bouton « Nourrir » est retiré, il aurait fait la même chose que « Terminer ».
 - Le nom de l'animal se change dans le menu, sous « Salut X ! ».

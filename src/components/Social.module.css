@@ -20,7 +20,3 @@
 .mess_end .newsIcon { background: var(--sun-soft); color: var(--forest); }
 .gift .newsIcon { background: var(--mint); color: var(--forest); }
 
-/* Bouclier, dans le cadre de mon animal */
-.shield { pointer-events: auto; width: 44px; height: 44px; padding: 0; border: 0; background: none; transition: transform .18s var(--spring); }
-.shield svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px #1c2a2259); }
-.shield:active { transform: scale(.9) rotate(-6deg); }

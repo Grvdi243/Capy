@@ -1,7 +1,7 @@
 // Les cinq accueils : chaque fonction reçoit la situation (S) et rend l'écran. Aucune donnée réelle.
 {
 const RETENU = document.body.dataset.retenu === 'piece'
-const SITU = { normal: 'Jour normal', faim: 'Mango a faim', defi: 'Inès te défie', fait: 'Leçon faite', ...(RETENU ? { lettre: 'Une lettre', fievre: 'Fièvre', farce: 'Une farce', urgence: 'Une urgence' } : {}), seul: 'Sans partenaire' }
+const SITU = { normal: 'Jour normal', faim: 'Mango a faim', defi: 'Inès te défie', fait: 'Leçon faite', ...(RETENU ? { fievre: 'Fièvre', farce: 'Une farce', urgence: 'Une urgence' } : {}), seul: 'Sans partenaire' }
 const TAILLES = { grand: ['Grand iPhone', 390, 844, 50, 24], petit: ['Petit iPhone', 375, 667, 20, 6] }
 const PALETTES = { falaise: ['Falaise', '#244c78'], nectar: ['Nectar', '#7f3050'], sillage: ['Sillage', '#4654ab'], mangue: ['Mangue', '#ffcf56'], actuel: ['Actuelle', '#17694f'] }
 const choix = { situ: 'normal', taille: 'grand', palette: 'falaise' }, onglet = {}
@@ -34,10 +34,10 @@ const BANDEAUX = {
   urgence: () => bandeau(D.rideau, 'Mango est coincé en haut !', 'Glisse le coussin sous lui. Plus que 42 min'),
 }
 const piece = s => scene('moi-plein', 'pleine') + `<div class="ecran">
-  <div class="haut">${rond('iMenu', 'Menu')}<span class="droite">${s === 'seul' ? '' : `<button type="button" class="petit-objet" aria-label="${s === 'lettre' ? 'Boîte à lettres, une lettre à lire' : 'Boîte à lettres'}">${s === 'lettre' ? D.boite + '<em>1</em>' : D.boiteVide}</button><button type="button" class="petit-objet" aria-label="Bouclier : protégé des farces">${D.bouclier}</button>`}${pieces()}</span></div>
+  <div class="haut">${rond('iMenu', 'Menu')}${pieces()}</div>
   ${jauges(s)}
   <div class="pousse"></div>
-  ${s === 'urgence' ? '' : `<div class="cotes">${objet(D.fauteuil, 'Aménager', 'blanc')}<div class="cote">${s === 'fievre' ? '' : nourrir(s)}${s === 'seul' ? objet(`<span class="ic">${D.iUserPlus}</span>`, 'Inviter', 'blanc') : objet(tete('renard'), 'Inès', 'blanc', { point: true }) + (s === 'defi' ? '' : objet(D.bombe, 'Duels', 'blanc'))}</div></div>`}
+  ${s === 'urgence' ? '' : `<div class="cotes"><span></span><div class="cote">${s === 'fievre' ? '' : nourrir(s)}${s === 'seul' ? objet(`<span class="ic">${D.iUserPlus}</span>`, 'Inviter', 'blanc') : objet(tete('renard'), 'Inès', 'blanc', { point: true }) + (s === 'defi' ? '' : objet(D.bombe, 'Duels', 'blanc'))}</div></div>`}
   ${BANDEAUX[s]?.() ?? ''}
   <div class="socle">${lecon(s)}${b('ligne', `${D.iNotebookText}<span>Carnet</span><em>3 à revoir</em>${D.iChevronRight}`)}</div></div>`
 

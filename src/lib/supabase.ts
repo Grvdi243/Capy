@@ -6,7 +6,7 @@
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js'
 import { FOOD } from '../../js/catalog.js'
-import type { GameState, Letter, LessonProgress, MessLevel, Duel, DuelGame, Memory, MemoryNote } from './types'
+import type { GameState, LessonProgress, MessLevel, Duel, DuelGame, Memory, MemoryNote } from './types'
 
 // Constantes d'affichage : à garder alignées avec le SQL
 export const PET_COOLDOWN_MS = 2000 // une caresse comptée toutes les 2 s, +20 d'amour (migration 023)
@@ -159,7 +159,6 @@ export const api = {
   repairMess: (how: 'quiz' | 'coins', id: string) => rpc('repair_mess', { p_how: how, p_id: id }),
   giftFood: () => rpc('gift_food'),
   sendLetter: (id: string, body: string) => rpc('send_letter', { p_id: id, p_body: body }), // 041 ; id : pas de doublon si on renvoie
-  myLetters: () => rpc<Letter[]>('my_letters'),
   openNote: (id: string) => rpc('open_note', { p_id: id }),
   markSeen: () => rpc('mark_seen'),
   // Urgences (migrations/013_urgences.sql)

@@ -38,7 +38,7 @@ function Screens() {
         {entered && screen === 'reset' && <AuthScreen key="reset" recovery />}
         {entered && screen === 'profile' && <ProfileScreen key="profile" />}
         {entered && screen === 'choose' && <ChooseScreen key="choose" />}
-        {home && !view && <HomeScreen key="home" />}
+        {home && (!view || view.kind === 'amenager') && <HomeScreen key="home" />}
         {home && view?.kind === 'lesson' && <LessonScreen key="lesson" />}
         {home && view?.kind === 'quiz' && <QuizScreen key={view.review ? `review${view.reviewOf ?? ''}` : 'quiz'} review={view.review} reviewOf={view.reviewOf} courte={view.courte} erreurs={view.erreurs} />}
         {home && view?.kind === 'end' && <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} coins={view.coins} speech={view.speech} settled={view.settled} hors={view.hors} erreurs={view.erreurs} />}

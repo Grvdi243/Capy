@@ -136,7 +136,7 @@ with sync_playwright() as p:
                 etape("retour au carnet"); pg.keyboard.press("Escape"); lignes.first.wait_for(timeout=15000); pg.wait_for_timeout(700)
         visite("carnet", pg.locator("button[class*=_carnet_]").click, une_lecon)
         visite("boutique", pg.locator("[class*=_coinsBtn_]").click, onglets)
-        visite("duels", bouton("^Duels").click); visite("espionner", bouton("^Espionner").click); visite("aménager", bouton("^Aménager").click)
+        visite("duels", bouton("^Duels").click); visite("espionner", bouton("^Espionner").click); visite("aménager", lambda: (pg.locator("[class*=_coinsBtn_]").click(), pg.get_by_role("tab").nth(1).click(), bouton("^Aménager").click()))
     vus = pg.evaluate("window.__vus")
     b.close()
 for k, v in vus.items(): print(f"DEFAUT défilement en passant, {k} : {v} px")

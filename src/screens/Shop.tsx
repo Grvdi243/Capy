@@ -1,24 +1,30 @@
 // Boutique : on dépense les pièces gagnées en apprenant. Prix et déblocage viennent du serveur
 // (get_state → shop) ; noms et images de js/catalog.js. On y arrive en touchant ses pièces.
-import { useState } from 'react'
-import { Check, Lock, Sparkles } from 'lucide-react'
+// Trois rayons (Glady, 24/12/2026 : six onglets, pas pratique) : Repas et soins, Maison (avec Aménager), Tenues.
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronRight, Lock, Sparkles } from 'lucide-react'
 import { useApp, type ShopTab, type View } from '../app/context'
 import { api } from '../lib/supabase'
 import { ageOf, animalOf, eatsAs, myTenue } from '../lib/game'
 import type { GameState, ShopItem } from '../lib/types'
-import { CATALOG, CURE_KIT, FOOD, itemImage, itemName, seRange, shopStatus } from '../../js/catalog.js'
+import { CATALOG, CURE_KIT, FOOD, itemImage, itemName, mesAffaires, seRange, shopStatus } from '../../js/catalog.js'
 import { bascule, tenueDe } from '../../js/garde-robe.js'
 import { gainDe, platsDe } from '../../js/plats.js'
 import { playSfx } from '../../js/sfx.js'
 import { precedente } from '../../js/nav.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
 import { Cabine } from '../components/Cabine'
+import { Fauteuil, Noeud } from '../components/Dessins'
 import { FoodIcon } from '../components/FoodIcon'
-import { PageHead } from './Games'
 import s from './Shop.module.css'
 
 const RARE_PRICE = 150 // objets des lieux : pas de rareté notée, le prix en décide
 const rarityOf = (item: ShopItem) => (CATALOG as Record<string, { rarete?: number }>)[item.id]?.rarete ?? (item.price >= RARE_PRICE ? 2 : 0)
+// Trois rayons, selon à quoi ça sert ; dans chacun, une liste par sorte
+const RAYONS = { repas: ['food', 'care'], maison: ['toy', 'decor'], tenue: ['wear', 'jewel'] } as const satisfies Record<string, readonly ShopTab[]>
+type Rayon = keyof typeof RAYONS
+const LISTE = Object.keys(RAYONS) as Rayon[]
+const rayonDe = (k: ShopTab) => LISTE.find(r => (RAYONS[r] as readonly ShopTab[]).includes(k))!
 const slotOf = (id: string) => (CATALOG as Record<string, { slot?: string }>)[id]?.slot ?? null
 
 // En dev, ?maladie=… : la trousse se voit dans la boutique même si la base n'a pas encore la migration 024
@@ -28,7 +34,7 @@ const DEV_KIT: ShopItem | null = import.meta.env.DEV && new URLSearchParams(loca
 
 interface Actions { buy: (id: string) => Promise<unknown>; use: (id: string, on: boolean) => Promise<unknown> }
 
-function ItemButton({ item, name, st, act, short }: { item: ShopItem; name: string; st: GameState; act: Actions; short?: boolean }) {
+function ItemButton({ item, name, st, act }: { item: ShopItem; name: string; st: GameState; act: Actions }) {
   const { t } = useApp()
   const [busy, setBusy] = useState(false)
   const line = st.inventory?.find(i => i.id === item.id && i.qty > 0)
@@ -54,7 +60,7 @@ function ItemButton({ item, name, st, act, short }: { item: ShopItem; name: stri
   return (
     <button className={s.buy} disabled={status === 'poor' || busy} aria-busy={busy || undefined} onClick={() => run(act.buy(item.id))}
       aria-label={`${t.buy} ${name} : ${item.price} ${t.coins}`}>
-      {!short && t.buy} <span className={cx(s.price, short && s.priceOnly)}><CoinIcon size={13} /> {item.price}</span>
+      <CoinIcon size={13} /> {item.price}
     </button>
   )
 }
@@ -66,13 +72,22 @@ export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
     buy: id => api.buy(id).then(next => { playSfx('buy'); route(next); toast(t.bought(itemName(id, st.my_pet ? eatsAs(st.my_pet) : 'chat', lang))) }, fail),
     use: (id, on) => api.useItem(id, on).then(route, fail),
   }
-  return <Shop st={st} act={act} first={start} onBack={() => setView(precedente(view) as View | null)} />
+  // Aménager : la pièce s'ouvre, meubles à déplacer. Rien à y mettre encore : on le dit
+  const pet = st.my_pet!
+  const arrange = () => {
+    if ((pet.species !== 'chat' || pet.salon === undefined) && mesAffaires(st.inventory ?? [], pet.species, pet.look ?? null).length === 0) { toast(t.noDecor); return }
+    setView({ kind: 'amenager' })
+  }
+  return <Shop st={st} act={act} first={start} onArrange={arrange} onBack={() => setView(precedente(view) as View | null)} />
 }
 
 /** La boutique, sans rien savoir du serveur (design/apercu-garde-robe.html la montre sans compte). */
-export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: Actions; onBack: () => void; first?: ShopTab }) {
+export function Shop({ st, act, onBack, onArrange, first = 'food' }: { st: GameState; act: Actions; onBack: () => void; onArrange?: () => void; first?: ShopTab }) {
   const { t, lang } = useApp()
-  const [tab, setTab] = useState<ShopTab>(first)
+  const [rayon, setRayon] = useState<Rayon>(() => rayonDe(first))
+  // Venu pour une sorte précise (ex. la trousse, animal malade) : la liste s'ouvre dessus
+  const liste = useRef<HTMLDivElement>(null)
+  useEffect(() => { liste.current?.querySelector(`[data-sorte=${first}]`)?.scrollIntoView({ block: 'nearest' }) }, [first])
   // La cabine : on met et on enlève autant d'objets qu'on veut, achetés ou non, Habits et Bijoux ensemble.
   // null : rien d'essayé, on voit ce qu'il porte vraiment. vise : l'emplacement qu'on vient d'essayer (la vue s'en approche)
   const [essai, setEssai] = useState<string[] | null>(null)
@@ -81,17 +96,17 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
   // Les plats de son animal ; tant que la base n'a pas la migration 035, la portion ordinaire
   const plats = st.my_pet ? platsDe(animalOf(st.my_pet)) : []
   const foods = all.some(i => plats.includes(i.id)) ? plats : [FOOD]
-  const items = (DEV_KIT && !all.some(i => i.id === CURE_KIT) ? [...all, DEV_KIT] : all).filter(i => i.kind === tab && (i.kind !== 'food' || foods.includes(i.id)))
-  const rows = tab === 'food' || tab === 'care' // une ligne par objet, avec la réserve ; sinon une grille
+  const vus = DEV_KIT && !all.some(i => i.id === CURE_KIT) ? [...all, DEV_KIT] : all
+  const itemsOf = (k: ShopTab) => vus.filter(i => i.kind === k && (k !== 'food' || foods.includes(i.id)))
   const species = st.my_pet?.species ?? 'chat'
   const eats = st.my_pet ? eatsAs(st.my_pet) : species
   const look = st.my_pet?.look ?? null
   const nameOf = (id: string) => itemName(id, eats, lang)
   const qtyOf = (id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
-  const has = (k: ShopTab) => (st.shop ?? []).some(i => i.kind === k)
-  const tabs = ([['food', t.shopFood], ['toy', t.shopToys], ['decor', t.shopDecor], ['wear', t.shopWear], ['jewel', t.shopJewels], ['care', t.shopCare]] as [ShopTab, string][])
-    .filter(([k]) => (k !== 'wear' && k !== 'jewel') || has(k))
-  const wearing = tab === 'wear' || tab === 'jewel'
+  const rayons = LISTE.filter(r => RAYONS[r].some(k => itemsOf(k).length > 0))
+  const noms: Record<ShopTab, string> = { food: t.shopFood, care: t.shopCare, toy: t.shopToys, decor: t.shopDecor, wear: t.shopWear, jewel: t.shopJewels }
+  const dessins: Record<Rayon, ReactNode> = { repas: <FoodIcon eats={eats} />, maison: <Fauteuil />, tenue: <Noeud /> }
+  const wearing = rayon === 'tenue'
   const tenue = tenueDe(essai ?? myTenue(st), look)
   const essaie = (id: string, mettre?: boolean) => {
     const suite = bascule(tenue, id, mettre)
@@ -104,56 +119,66 @@ export function Shop({ st, act, onBack, first = 'food' }: { st: GameState; act: 
 
   return (
     <Screen className={cx(wearing && look && s.essayage)}>
-      <TopBar coins={st.me!.coins} />
-      <PageHead title={t.shop} onBack={onBack} />
-      <div className={cx(s.tabs, tabs.length > 4 && s.tabs6)} role="tablist">
-        {tabs.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={cx(s.tab, tab === k && s.tabOn)} onClick={() => { if (k === tab) return; playSfx('tap'); setTab(k) }}>
-            {label}
+      <TopBar coins={st.me!.coins} title={t.shop} onBack={onBack} />
+      <div className={s.rayons} role="tablist">
+        {rayons.map(r => (
+          <button key={r} role="tab" aria-selected={rayon === r} className={cx(s.rayon, rayon === r && s.rayonOn)} onClick={() => { if (r === rayon) return; playSfx('tap'); setRayon(r) }}>
+            <span className={s.rayonDessin}>{dessins[r]}</span>{t.shopSections[r]}
           </button>
         ))}
       </div>
       {wearing && look && <Cabine look={look} age={ageOf(st.my_pet!)} tenue={tenue} slot={vise} />}
-      {/* Seule la liste défile : titre, onglets et cabine restent en vue (key : un autre onglet repart du haut) */}
-      <div key={tab} className={s.liste}>
-      {!rows && !wearing && <p className={s.lessons}>{t.lessonsPassed(st.lessons_passed ?? 0)}</p>}
-
-      {tab === 'care' && items.length === 0 && <p className={s.lessons}>{t.shopCareEmpty}</p>}
-      {rows && items.map(item => (
-        <div key={item.id} className={cx(s.card, s.foodCard)}>
-          <span className={s.foodIcon}>
-            {itemImage(item.id)
-              ? <img src={`${import.meta.env.BASE_URL}${itemImage(item.id)}`} alt="" width={56} height={56} />
-              : <FoodIcon eats={eats} />}
-          </span>
-          <span className={s.body}>
-            <span className={s.name}>{nameOf(item.id)}</span>
-            <span className={s.sub}>{item.kind === 'care' ? `${t.kitSub} · ${t.stock(qtyOf(item.id), item.max_qty)}` : `${t.foodGain(gainDe(item.id))} · ${qtyOf(item.id)} / ${item.max_qty}`}</span>
-          </span>
-          <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} short />
-        </div>
-      ))}
-
-      {!rows && (
-        <div className={cx(s.grid, (tab === 'decor' || wearing) && s.grid3, wearing && s.rail)}>
-          {items.map(item => {
-            const img = itemImage(item.id)
-            const locked = (st.lessons_passed ?? 0) < item.need_lessons && !qtyOf(item.id)
-            const photo = img && <img className={s.toyImg} src={`${import.meta.env.BASE_URL}${img}`} alt="" width={56} height={56} />
-            return (
-              <div key={item.id} className={cx(s.card, s.toyCard, locked && s.isLocked, wearing && tenue.includes(item.id) && s.trying)}>
-                {rarityOf(item) >= 2 && <span className={cx(s.rare, s[`rare${rarityOf(item)}`])}><Sparkles size={13} strokeWidth={2.75} aria-hidden /> {t.rarity[rarityOf(item)]}</span>}
-                {wearing
-                  ? <button className={s.tryBtn} aria-label={t.tryOn(nameOf(item.id))} aria-pressed={tenue.includes(item.id)} onClick={() => essaie(item.id)}>{photo}</button>
-                  : photo}
-                <span className={cx(s.name, s.toyName)}>{nameOf(item.id)}</span>
-                <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} short />
-              </div>
-            )
-          })}
-        </div>
-      )}
+      {/* Seule la liste défile : rayons et cabine restent en vue (key : un autre rayon repart du haut) */}
+      <div key={rayon} ref={liste} className={s.liste}>
+        {rayon === 'maison' && onArrange && (
+          <button className={s.amenager} onClick={() => { playSfx('tap'); onArrange() }}>
+            <span className={s.amenagerDessin}><Fauteuil /></span>
+            <span className={s.body}><span className={s.name}>{t.arrangeRoom}</span><span className={s.amenagerSub}>{t.arrangeRoomSub}</span></span>
+            <ChevronRight size={22} strokeWidth={2.75} aria-hidden />
+          </button>
+        )}
+        {RAYONS[rayon].map((k, n) => {
+          const items = itemsOf(k)
+          if (!items.length) return null
+          return (
+            <section key={k} data-sorte={k} className={s.sorte} aria-label={noms[k]}>
+              <h2 className={s.titre}>{noms[k]}{rayon !== 'repas' && n === 0 && <small>{t.lessonsPassed(st.lessons_passed ?? 0)}</small>}</h2>
+              {rayon === 'repas' ? items.map(ligne) : <div className={s.grid}>{items.map(carte)}</div>}
+            </section>
+          )
+        })}
       </div>
     </Screen>
   )
+
+  // Un plat, une trousse : une ligne, avec la réserve
+  function ligne(item: ShopItem) {
+    const img = itemImage(item.id)
+    return (
+      <div key={item.id} className={cx(s.card, s.foodCard)}>
+        <span className={s.foodIcon}>{img ? <img src={`${import.meta.env.BASE_URL}${img}`} alt="" width={56} height={56} /> : <FoodIcon eats={eats} />}</span>
+        <span className={s.body}>
+          <span className={s.name}>{nameOf(item.id)}</span>
+          <span className={s.sub}>{item.kind === 'care' ? t.kitSub : t.foodGain(gainDe(item.id))} ·&nbsp;{qtyOf(item.id)}&nbsp;/&nbsp;{item.max_qty}</span>
+        </span>
+        <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} />
+      </div>
+    )
+  }
+  // Un objet : une carte ; habits et bijoux s'essaient en touchant leur image
+  function carte(item: ShopItem) {
+    const img = itemImage(item.id)
+    const locked = (st.lessons_passed ?? 0) < item.need_lessons && !qtyOf(item.id)
+    const photo = img && <img className={s.toyImg} src={`${import.meta.env.BASE_URL}${img}`} alt="" width={56} height={56} />
+    return (
+      <div key={item.id} className={cx(s.card, s.toyCard, locked && s.isLocked, wearing && tenue.includes(item.id) && s.trying)}>
+        {rarityOf(item) >= 2 && <span className={cx(s.rare, s[`rare${rarityOf(item)}`])}><Sparkles size={13} strokeWidth={2.75} aria-hidden /> {t.rarity[rarityOf(item)]}</span>}
+        {wearing
+          ? <button className={s.tryBtn} aria-label={t.tryOn(nameOf(item.id))} aria-pressed={tenue.includes(item.id)} onClick={() => essaie(item.id)}>{photo}</button>
+          : photo}
+        <span className={cx(s.name, s.toyName)}>{nameOf(item.id)}</span>
+        <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} />
+      </div>
+    )
+  }
 }

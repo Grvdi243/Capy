@@ -97,7 +97,7 @@ with sync_playwright() as p:
             photo(g); pg.mouse.up(); vaut("il a reçu de l'amour", serveur(lambda s: s["my_pet"]["love"] > avant + 10))
         elif g == "amenager":
             ouvre(("toutAvoir", None)); pg.evaluate("fetch('/__triche/rpc/use_item', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_item: 'chat-gris-fauteuil-club', p_on: true }) })"); pg.wait_for_timeout(500); pg.reload()
-            bouton("Aménager").wait_for(timeout=60000); jusqua("window.__scene?.animal()", 60000); pg.wait_for_timeout(2500); bouton("Aménager").click()
+            pg.locator("[class*=_coinsBtn_]").wait_for(timeout=60000); jusqua("window.__scene?.animal()", 60000); pg.wait_for_timeout(2500); pg.locator("[class*=_coinsBtn_]").click(); pg.get_by_role("tab", name="Maison").click(); photo("boutique-maison"); bouton("Aménager").click(); bouton("Terminé").wait_for()
             vaut("la barre d'outils", bouton("Terminé").is_visible()); pg.wait_for_timeout(2000); photo(g)
             vaut("la leçon est rangée", pg.locator("main [class*=_socle_]").count() == 0); bouton("Terminé").click(); vaut("retour à l'accueil", jusqua("document.querySelector('main [class*=_socle_]')"))
         elif g == "appeler":

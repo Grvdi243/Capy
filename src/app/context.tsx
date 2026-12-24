@@ -33,6 +33,7 @@ export type View =
   | { kind: 'spy'; write?: boolean }   // write : une feuille est déjà sortie, pour lui écrire
   | { kind: 'savoir'; lesson?: string } // le carnet : tout ce qu'on sait (lesson : une de ses leçons)
   | { kind: 'shop'; from?: 'games' | 'spy' | 'savoir'; tab?: ShopTab }   // from : d'où l'on vient (rien : l'accueil), pour y revenir ; tab : onglet ouvert (« À manger » sinon)
+  | { kind: 'amenager' } // l'accueil, en train de déplacer ses meubles (ouvert depuis la boutique)
   | { kind: 'invite' }   // liaison : créer ou saisir un code
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
@@ -90,8 +91,8 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
   return 'home'
 }
 
-// Jeux, caméra, boutique et carnet sont « passifs » : on y laisse arriver les duels et les rafraîchissements
-const PASSIVE = new Set<View['kind']>(['games', 'spy', 'shop', 'invite', 'savoir'])
+// Jeux, caméra, boutique, Aménager et carnet sont « passifs » : on y laisse arriver les duels et les rafraîchissements
+const PASSIVE = new Set<View['kind']>(['games', 'spy', 'shop', 'amenager', 'invite', 'savoir'])
 // Messages d'une partie en cours : pour l'écran de jeu, jamais une relecture de tout l'état
 const GAME_EVENTS = new Set(['point', 'bomb', 'pick', 'bomb_turn', 'taunt'])
 const isBusy = (v: View | null) => Boolean(v && !PASSIVE.has(v.kind))
