@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- La caméra cachée d'Espionner (js/cameras.js), sans compte ni habillage : seulement l'image. Vrai moteur (js/animals.js).
+     npx vite --host --config tools/vite-apercu.config.mjs → /Capy/design/apercu-espion.html
+     ?c=caneton : le compagnon ; ?nuit=1 ; ?meubles=id,id ; ?urgence=rain|curtain|wasps ; ?farce=1|2|3 ; ?jouets=1 ; ?actuelle=1 : la vue de face
+     console : scene.folie('ovni'), scene.inspect() ; vues : les caméras utilisées -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>La caméra cachée</title>
+  <style>html, body { height: 100%; margin: 0; } #cadre { position: relative; height: 100dvh; overflow: hidden; background: #a3dcf4; touch-action: none; } #cadre canvas { display: block; width: 100% !important; height: 100% !important; }</style>
+</head>
+<body>
+  <div id="cadre"></div>
+  <script type="module">
+    import { createAnimal } from '../js/animals.js'
+    import { TOYS } from '../js/models3d.js'
+    import { COMPAGNONS } from '../js/compagnons.js'
+    const q = new URLSearchParams(location.search), look = COMPAGNONS[q.get('c')] ? q.get('c') : 'chat-blanc', { species } = COMPAGNONS[look]
+    window.vues = []
+    const scene = window.scene = createAnimal(document.querySelector('#cadre'), { species, look, stranger: true, shiftUp: -.07, folies: null, cachee: !q.has('actuelle'),
+      nightAt: () => q.get('nuit') === '1', onStroke: () => {}, toys: q.has('jouets') ? TOYS[species].slice(0, 4).map(t => t.name ?? t) : [],
+      onCamera: e => { if (e.type === 'prete') window.prete = true; window.vues.push(`${e.type}${e.nom ? ':' + e.nom : ''}`) }, onVise: v => { window.visee = v },
+      decor: (q.get('meubles') ?? '').split(',').filter(Boolean).map(id => ({ id, x: null, z: null, rot: null })) })
+    scene.setMood({ hunger: 70, love: 70 })
+    if (q.has('urgence')) scene.setUrgency(q.get('urgence'))
+    if (q.has('farce')) scene.setMess({ item: null, level: Number(q.get('farce')) })
+  </script>
+</body>
+</html>

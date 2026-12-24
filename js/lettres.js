@@ -456,7 +456,7 @@ const vent = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: fal
 const PLACES = new Map() // id → { x, z }
 function hasard(id, k) { let h = 2166136261 ^ k; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ (h >>> 13)) >>> 0) / 4294967296 }
 
-export function creerCiel({ scene, camera, renderer, animal, guetter = () => false, panne = () => false, species, onPose, son }) {
+export function creerCiel({ scene, camera, renderer, animal, guetter = () => false, panne = () => false, species, onPose, son, milieu = () => camera.position.x }) {
   const entree = ENTREES[species] ?? ENTREES.dehors, sortie = SORTIES[species] ?? SORTIES.dehors, avions = [], proj = new THREE.Vector3(), forme = maillage(1), dosLoin = image(dessine({}, 1))
   forme.plie(PLIE)
   let salle = null
@@ -492,7 +492,7 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
   function placeLibre(id) { // au sol : visible, dégagée, loin de l'animal et des autres avions
     const pet = animal()?.position ?? P(0, 0, 0), places = [], bas = Math.max(-.62, 224 / renderer.domElement.clientHeight - 1) // ni sous l'indice et les jauges
     for (let i = 0; i < 160; i++) {
-      const x = camera.position.x - 2.2 + 4.4 * hasard(id, 2 * i), z = -.4 + 5.6 * hasard(id, 2 * i + 1)
+      const x = milieu() - 2.2 + 4.4 * hasard(id, 2 * i), z = -.4 + 5.6 * hasard(id, 2 * i + 1)
       proj.set(x, 0, z).project(camera)
       if (Math.abs(proj.x) > .72 || proj.y < bas || (proj.x > .3 && proj.y < -.3)) continue // ni sous les boutons
       const seul = Math.hypot(x - pet.x, z - pet.z) - .7 - (z < pet.z + .3 && Math.abs(x - pet.x) < 1.2 ? 1 : 0)
@@ -502,7 +502,7 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
     places.sort((a, b) => b.note - a.note)
     return places.slice(0, 14).find(p => degage(p.x, p.z)) ?? places[0] ?? { x: .6, z: 1.8 }
   }
-  const fenetreEnVue = id => camera.position.x > .05 ? 1 : camera.position.x < -.05 ? -1 : hasard(id, 7) < .5 ? 1 : -1
+  const fenetreEnVue = id => milieu() > .05 ? 1 : milieu() < -.05 ? -1 : hasard(id, 7) < .5 ? 1 : -1
 
   // ---------- Un avion ----------
   let n = 0

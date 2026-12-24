@@ -37,7 +37,7 @@ export function tireFolie({ ou, last = null, calm = false, sauf = [] }, rnd = Ma
 // Rare, sinon ce n'est plus drôle. premiere : la scène vient de s'ouvrir ; parfois, rien cette fois-ci.
 const RYTHME = {
   chez: { tot: [9, 30], chance: .75, apres: [240, 480] },
-  espion: { tot: [6, 16], chance: .8, apres: [90, 180] }, // on y reste moins longtemps
+  espion: { tot: [15, 27], chance: .8, apres: [90, 180] }, // on y reste moins longtemps ; d'abord profiter de la caméra cachée (js/cameras.js)
 };
 export function prochaine({ ou, premiere }, rnd = Math.random) {
   const { tot, chance, apres } = RYTHME[ou], [a, b] = premiere && rnd() < chance ? tot : apres;
@@ -62,7 +62,7 @@ const rendezVous = { chez: null, espion: null };
 const maintenant = () => performance.now() / 1000;
 export const dernier = ou => { try { return localStorage.getItem(`folie_${ou}`); } catch { return null; } };
 export function ouvre(ou) {
-  rendezVous[ou] = rendezVous[ou] === null ? maintenant() + prochaine({ ou, premiere: true }) : Math.max(rendezVous[ou], maintenant() + 6);
+  rendezVous[ou] = rendezVous[ou] === null ? maintenant() + prochaine({ ou, premiere: true }) : Math.max(rendezVous[ou], maintenant() + (ou === "espion" ? 14 : 6));
 }
 /** Secondes avant le prochain. */
 export const dansCombien = ou => (rendezVous[ou] === null ? Infinity : rendezVous[ou] - maintenant());

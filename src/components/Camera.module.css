@@ -1,0 +1,45 @@
+/* La caméra cachée (Camera.tsx). Les couleurs de l'objectif sont fixes : la scène 3D ne suit pas le thème. */
+.objectif { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; --verre: #0b1a16; }
+/* Bords assombris, puis fines lignes d'écran */
+.objectif::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 78% 72% at 50% 50%, transparent 55%, color-mix(in srgb, var(--verre) 62%, transparent) 100%); }
+.objectif::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(color-mix(in srgb, var(--verre) 8%, transparent) 0 1px, transparent 1px 4px); }
+
+/* Les quatre coins autour de l'animal : placés à chaque image (vise) */
+.repere {
+  position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; visibility: hidden; opacity: .9; transition: opacity .25s; will-change: transform;
+  --c: #fffdf8; --l: 18px; --e: 3px;
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--e), linear-gradient(var(--c) 0 0) 0 0 / var(--e) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--e), linear-gradient(var(--c) 0 0) 100% 0 / var(--e) var(--l),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--e), linear-gradient(var(--c) 0 0) 0 100% / var(--e) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--e), linear-gradient(var(--c) 0 0) 100% 100% / var(--e) var(--l);
+  background-repeat: no-repeat;
+}
+.trouve { visibility: visible; }
+
+/* Le nom de la caméra et l'heure, au-dessus des jauges ; à gauche des boutons */
+.infos {
+  position: absolute; left: 16px; right: 110px; bottom: 62px; margin: 0; display: grid; gap: 2px;
+  color: #fffdf8; font-size: .82rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 3px #1c2a22b8; paint-order: stroke fill;
+}
+.aide { order: -1; }
+
+/* La neige et le mot de l'ouverture : par-dessus tout ce qui est posé sur la scène (sans gêner les boutons) */
+.neige { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+div.chut.chut { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px; overflow: hidden; border-radius: inherit; }
+.chut p {
+  position: relative; margin: 0; padding: 10px 16px; border-radius: 14px; background: var(--ink); color: var(--paper);
+  font-family: var(--font-display); font-size: 1.25rem; line-height: 1.3; text-align: center; text-wrap: balance;
+}
+.part { animation: part .45s steps(5) forwards; }
+@keyframes part { to { opacity: 0; } }
+/* L'image s'ouvre comme un vieil écran : la 3D est le voisin d'à côté, dans le cadre */
+:has(> .allume) > canvas { animation: allume .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes allume {
+  0% { transform: scaleY(.01); filter: brightness(3); }
+  45% { transform: scaleY(1.04); filter: brightness(1.8); }
+  100% { transform: none; filter: none; }
+}
+@media (max-height: 720px) { .infos { bottom: 58px; } }
+@media (prefers-reduced-motion: reduce) { .part, :has(> .allume) > canvas { animation: none; } }

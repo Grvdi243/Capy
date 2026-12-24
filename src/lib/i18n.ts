@@ -6,7 +6,7 @@
 // ============================================================
 import { PASS_SCORE } from '../../js/course.js'
 import { COINS_PER_WORD, MESS_HOURS } from './supabase'
-import type { Animal } from './types'
+import type { Animal, Species } from './types'
 
 export type Lang = 'fr' | 'es'
 
@@ -173,6 +173,10 @@ const fr = {
   spy: 'Espionner',
   spyWho: (s: Animal, p: string, name?: string | null) => `${name ? `${name}, ` : ''}${({ chat: 'le chat', renard: 'le renard', alpaga: "l'alpaga", lemur: 'le lémur', canard: 'le canard' })[s]} de ${p}`,
   spyLive: 'En direct',
+  // La caméra cachée (src/components/Camera.tsx)
+  spyHush: (p: string) => `Chut… on se glisse chez ${p}`,
+  spyCam: (n: number, species: Species) => `Caméra ${n} · ${({ chat: 'Salon', chien: 'Prairie', capybara: 'Lagune' })[species]}`,
+  spyLook: 'Glisse le doigt pour regarder partout',
   // Ses coups de folie dans Espionner (js/folies.js) ; les autres n'ont pas de texte : aucune explication
   spyFolie: { cache: p => `${p} n'est pas là`, ovni: p => `${p} est sorti` } as Record<string, (p: string) => string>,
   menu: 'Menu', close: 'Fermer', language: 'Langue',
@@ -458,6 +462,9 @@ const es: Texts = {
   spy: 'Espiar',
   spyWho: (s, p, name) => `${name ? `${name}, ` : ''}${({ chat: 'el gato', renard: 'el zorro', alpaga: 'la alpaca', lemur: 'el lémur', canard: 'el pato' })[s]} de ${p}`,
   spyLive: 'En vivo',
+  spyHush: p => `Shh… nos colamos en casa de ${p}`,
+  spyCam: (n, species) => `Cámara ${n} · ${({ chat: 'Salón', chien: 'Pradera', capybara: 'Laguna' })[species]}`,
+  spyLook: 'Desliza el dedo para mirar por todas partes',
   spyFolie: { cache: p => `${p} no está`, ovni: p => `${p} ha salido` },
   menu: 'Menú', close: 'Cerrar', language: 'Idioma',
   music: 'Música', musicOff: 'Apagar la música', musicOn: 'Poner la música',

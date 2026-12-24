@@ -24,6 +24,7 @@ import { Pagne } from '../components/Pagne'
 import { Bombe } from '../components/Bombe'
 import { Carte, ETAPE, Suite } from '../components/Carte'
 import { portrait } from '../components/Welcome'
+import { Camera, type CameraHandle } from '../components/Camera'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
@@ -501,6 +502,9 @@ export function SpyScreen() {
   const [writing, setWriting] = useState(view?.kind === 'spy' && Boolean(view.write))
   const [atHome, setAtHome] = useState(false)
   const mine = state!.my_pet!
+  // La caméra cachée ; l'intrusion se joue une seule fois, pas au retour d'une lettre
+  const camera = useRef<CameraHandle>(null)
+  const [entre, setEntre] = useState(false)
   const dit = folie?.phase === 'image' ? t.spyFolie[folie.nom] : undefined
   return (
     <Screen className={s.spyScreen}>
@@ -511,7 +515,8 @@ export function SpyScreen() {
           <div className={s.top}><p className={s.bubble}>{t.letterHome}</p></div>
         </PetStage>
       ) : op && (
-        <PetStage key="lui" ref={stage} className={s.spyStage} stranger folies="espion" onFolie={onFolie} urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)} tenue={partnerTenue(state!)} {...illnessView(op)}>
+        <PetStage key="lui" ref={stage} className={s.spyStage} stranger cachee onCamera={e => camera.current?.evenement(e)} onVise={v => camera.current?.vise(v)} folies="espion" onFolie={onFolie} urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)} tenue={partnerTenue(state!)} {...illnessView(op)}>
+          <Camera ref={camera} stage={stage} species={op.species} partner={partner} intrusion={!entre} onEntre={() => setEntre(true)} />
           <div className={s.top}>
             <p className={cx(s.bubble, (ev || ill) && s.urgentBubble)}>
               {ev ? t.urgentTheirs(ev.kind, t.theirPet(animalOf(op), partner, op.name))
@@ -521,7 +526,6 @@ export function SpyScreen() {
             </p>
             <span className={s.rec}><span className={s.recDot} aria-hidden /> {t.spyLive}</span>
           </div>
-          <span className={s.viseur} aria-hidden />
           <Avions stage={stage} lettres={state!.social?.letters_out ?? []} de={state!.me!.name} onPose={() => toast(t.letterArrived(partner))} />
           <SpyActions sick={Boolean(ill)} petName={t.theirPet(animalOf(op), partner, op.name)} onWrite={() => setWriting(true)} />
           <div className={s.bottom}>

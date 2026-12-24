@@ -36,8 +36,8 @@ test("un coup de folie impossible ici est écarté ; plus aucun : rien", () => {
   assert.equal(tireFolie({ ou: "chez", sauf: Object.keys(FOLIES.chez) }), null);
 });
 
-test("rare : 9 à 30 s après l'ouverture (ou pas cette fois), puis 4 à 8 min ; Espionner plus vite", () => {
-  const cas = { chez: { d: [9, 30], s: [240, 480], chance: .75 }, espion: { d: [6, 16], s: [90, 180], chance: .8 } };
+test("rare : 9 à 30 s après l'ouverture (ou pas cette fois), puis 4 à 8 min ; Espionner : 15 à 27 s, puis plus souvent", () => {
+  const cas = { chez: { d: [9, 30], s: [240, 480], chance: .75 }, espion: { d: [15, 27], s: [90, 180], chance: .8 } };
   for (const [ou, { d, s, chance }] of Object.entries(cas)) {
     for (const r of [0, .3, .999]) {
       const suite = prochaine({ ou, premiere: false }, () => r);

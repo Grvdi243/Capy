@@ -36,6 +36,8 @@
 //  en bas du cadre ; glissé jusqu'au rond tomate sur sa tête, onCure(). Guéri : il s'ébroue et saute de joie.
 //  Chez l'autre (stranger) : on regarde seulement, mais on peut lui lancer son jouet ; il le
 //  rapporte… ou pas (strangerFetch de js/behavior.js : rapporter, garder, narguer, bouder).
+//  Caméra cachée (options cachee, onCamera, onVise ; js/cameras.js) : on le voit d'en haut, depuis un coin ; un doigt posé
+//  à côté de lui tourne la caméra. Espionner seulement.
 //  Coups de folie (options folies : "chez" | "espion", onFolie(nom, phase) ; js/folies.js) : rares moments absurdes,
 //  quelle que soit son humeur (endormi, il est réveillé) ; une fois lancé, rien ne l'arrête, pas même le toucher :
 //  ce qu'on demande à la scène entre-temps attend la fin (plusTard). folie(nom) en lance un (aperçus).
@@ -52,6 +54,7 @@ import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
 import { COMPAGNONS, animalDe, lookDe, mangeFruits, tailleDe } from "./compagnons.js";
 import { moodOf } from "./ambiances.js";
+import { creerCameras, placeDe } from "./cameras.js";
 import { cadre, creerFinesse, finesseRetenue, retenirFinesse } from "./finesse.js";
 import { buildWalkMap, chooseAction, clearPath, durationOf, energyRate, findRoute, headingTo, isNight, pickTarget, planExcursion, planStroll, shortestAngle, sleepChance, spotNear, strangerFetch, strangerReaction, walkSpeed } from "./behavior.js";
 import { bodyCircles, bounceOff, distanceTo, freeSpot, overlap, pushBody, pushCircle } from "./collisions.js";
@@ -175,7 +178,9 @@ export function libererScene() {
  * @param {{ species?: string, look?: string | null, salon?: string | null, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
  *           tenue?: string[], decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
  *           roam?: boolean | "manual", onAway?: (state: {away: boolean, canCall: boolean}) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean,
- *           folies?: 'chez' | 'espion' | null, onFolie?: (nom: string, phase: string) => void }} [options]
+ *           folies?: 'chez' | 'espion' | null, onFolie?: (nom: string, phase: string) => void,
+ *           cachee?: boolean, onCamera?: (e: { type: 'prete' | 'coupe' | 'vue', nom?: string }) => void, onVise?: (v: { x: number, y: number, taille: number } | null) => void }} [options]
+ * cachee : vu par la caméra cachée (js/cameras.js) ; onVise : où il est dans le cadre, à chaque image.
  * tenue : ce qu'il porte (ids de js/garde-robe.js) ; changée en direct par setTenue.
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
  * memory : clé de sa mémoire (MEMORY) : il reprend ce qu'il faisait dans le cadre précédent.
@@ -198,7 +203,7 @@ export function createAnimal(container, options = {}) {
   };
   return animal;
 }
-function construire(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight, folies = null, onFolie } = {}) {
+function construire(container, { species = "capybara", look = null, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight, folies = null, onFolie, cachee = false, onCamera, onVise } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   let place = cadre(container.clientWidth, container.clientHeight), finesse = creerFinesse(window.devicePixelRatio, finesseRetenue(place));
@@ -208,7 +213,8 @@ function construire(container, { species = "capybara", look = null, salon = null
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, .9, 220);
+  const FOV = 32; // vue de face ; au coin, la caméra cachée ouvre plus large
+  const camera = new THREE.PerspectiveCamera(FOV, 1, .9, 220);
   // Vue à hauteur de l'animal (15°), puis plongée progressive pour aménager.
   scene.fog = new THREE.Fog(0xd3e7ee, 20, 85);
   const target = new THREE.Vector3(0, 0.55, 0);
@@ -375,6 +381,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     ombres = 0;
     renderer.domElement.style.transition = "opacity .3s ease-out";
     renderer.domElement.style.opacity = "1";
+    onCamera?.({ type: "prete" });
   }
 
   // Distance au meuble (ou au palmier) le plus proche
@@ -829,6 +836,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   let elan = 0;           // 0 -> 1 : il démarre et s'arrête en douceur
   let groundY = 0;        // sol sous les pattes (lissé)
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const cachees = cachee ? creerCameras({ lieu: species, calm, prevenir: e => onCamera?.(e) }) : null;
   const clock = new THREE.Clock();
   let moodEmoteAt = 4;    // prochaine bulle d'humeur (faim, tristesse, joie)
   let heartAt = 0;        // prochain cœur pendant une caresse
@@ -1458,13 +1466,14 @@ function construire(container, { species = "capybara", look = null, salon = null
     if (ending && bazar && !calm) { bazar.hurry(); return; } // la fin d'une farce passe en accéléré
     if (editing) { peekUntil = 0; grabDecor(e); return; } // un geste ramène le plan
     if (stranger) { // l'animal de l'autre : il réagit, ou se laisse caresser s'il a accepté
-      if (!pet || urgency) return; // pendant son urgence, on regarde seulement
+      if (!pet) return;
+      if (urgency) { startPan(e); return; } // pendant son urgence, on regarde seulement
       const toy = hitToy(e);
       if (toy && toy.fetch && !toy.flying && !toy.carried && act.kind !== "fetch") { // son jouet : on peut le lui lancer
         grabToy(toy, e);
         return;
       }
-      if (!hitsPet(e)) return;
+      if (!hitsPet(e)) { startPan(e); return; } // à côté de lui : on tourne la caméra
       const t = clock.getElapsedTime();
       if (sick()) { // malade : trop mal pour réagir, il gémit
         moan(t, { kind: "moan", until: t + 1.6 }, { every: 2 });
@@ -1533,7 +1542,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   // Seul l'écran qui s'en va y met fin : il n'y a plus d'image où le jouer. Agrandir ou réduire le cadre ne compte pas :
   // la même scène change de cadre (ranger, puis reprendre aussitôt), le spectacle continue et la vue se recale.
   const SUSPENS = 1500; // ms sans nouveau cadre : l'écran est vraiment parti
-  let suspens = null, recadreJusqua = 0;
+  let suspens = null, recadreJusqua = 0, faceJusqua = 0; // faceJusqua : caméra cachée, vue de face demandée jusque-là
   const attente = [];
   const plusTard = faire => act.kind === "folie" && Boolean(attente.push(faire)); // vrai : mis en attente
   const rattrape = () => { for (const faire of attente.splice(0)) faire(); };
@@ -1572,6 +1581,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   function folieMaintenant(nom) { // aperçus et fenêtre de triche
     spectacle().charge(nom, presente);
     if (act.kind === "lie" && !act.bed && !inside) act = { kind: "idle", until: clock.elapsedTime + 1 }; // réveillé tout de suite
+    if (cachees?.auCoin) { faceJusqua = clock.elapsedTime + 3; return false; } // la vue de face d'abord : à redemander
     return Boolean(pet) && libreDeRire(clock.getElapsedTime()) && lanceFolie(clock.elapsedTime, nom);
   }
   function lanceFolie(t, voulue = null) {
@@ -1798,7 +1808,7 @@ function construire(container, { species = "capybara", look = null, salon = null
   // doigt) ; deux doigts, ou la molette : on s'approche / on recule. Hors Aménager, la caméra revient
   // suivre l'animal PAN_RETURN s après le dernier geste ; en entrant dans Aménager ou en en sortant,
   // elle repart de la vue de départ.
-  const canExplore = () => editing || zoom > 1;
+  const canExplore = () => editing || zoom > 1 || Boolean(cachees);
   const { side: PAN_X, back: PAN_Z_MIN, front: PAN_Z_MAX } = DECOR_AREA;
   const PAN_RETURN = 6;
   const ZOOM_MIN = 0.6, ZOOM_MAX = 1.5;
@@ -1824,6 +1834,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     lastPanAt = clock.getElapsedTime();
     const dx = e.clientX - f.x, dy = e.clientY - f.y;
     f.x = e.clientX; f.y = e.clientY;
+    if (cachees?.auCoin) { if (fingers.size === 1) cachees.tourne(dx, dy, el.clientHeight, lastPanAt); return true; }
     if (fingers.size === 2) { // pincer : écarter les doigts rapproche
       const gap = fingerGap();
       if (pinchFrom > 0 && gap > 0) pan.k = clamp(pinchK * pinchFrom / gap, ZOOM_MIN, ZOOM_MAX);
@@ -1868,7 +1879,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     cureRest.set(camera.aspect > 1.2 ? -0.3 : 0, -1 + 2 * CURE_BOTTOM / h);
     // Cadre étroit (portrait, carré) : on recule pour que le lieu de vie tienne en largeur ;
     // cadre bas : pour qu'il tienne en hauteur
-    const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const halfH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     // zoom > 1 (animal agrandi) : on s'approche de l'animal
     camDist = Math.max(8.6, FIT_HALF_WIDTH / (halfH * camera.aspect), FIT_HALF_HEIGHT / halfH) / zoom;
     // Inclure les deux coins les plus proches et les grands meubles du dernier rang.
@@ -1919,6 +1930,54 @@ function construire(container, { species = "capybara", look = null, salon = null
     if (toy.fetch) toy.spin += moved * 2; // il roule un peu
     o.x = x; o.z = z;
     mapStale ||= t + 0.5;
+  }
+
+  // ---------- La caméra cachée (Espionner, js/cameras.js) ----------
+  const oeil = new THREE.Vector3(), vers = new THREE.Vector3(), regard = new THREE.Raycaster(), touches = [], suivi = new THREE.Vector3();
+  let palmier = null, palmierDe = null; // celui de la berge (de cette pièce) : ses palmes peuvent le cacher
+  // La part de lui (0 à 1) qu'on voit d'une caméra : trois points de son corps, les meubles et le palmier entre nous
+  function voitDe(nom) {
+    if (mess || ending || act.kind === "folie") return 1; // la mise en scène s'en charge
+    if (nom === "face") oeil.copy(camera.position); else { const p = placeDe(shownSpecies, nom); oeil.set(p.x, p.y, p.z); }
+    if (palmierDe !== habitat) { palmierDe = habitat; palmier = null; habitat.traverse(o => { if (o.userData.breeze) palmier = o; }); }
+    const haut = tall * shownGrowth, avant = adult.front * shownGrowth * .6;
+    let vus = 0;
+    for (const [h, d] of [[.25, 0], [.85, 0], [.55, avant]]) {
+      vers.set(pet.position.x + Math.sin(heading) * d, pet.position.y + haut * h, pet.position.z + Math.cos(heading) * d).sub(oeil);
+      regard.far = vers.length() - .3;
+      regard.set(oeil, vers.normalize());
+      touches.length = 0;
+      for (const m of decor) if (m.use !== "floor" && !touches.length) regard.intersectObject(m.obj, true, touches);
+      if (!touches.length) palmier?.traverse(m => { if (m.isMesh && !touches.length) THREE.Mesh.prototype.raycast.call(m, regard, touches); }); // le décor ne répond pas au toucher
+      if (!touches.length) vus++;
+    }
+    return vus / 3;
+  }
+  /** Après la vue de face, qui reste la référence (brume, pluie) : la caméra du coin prend sa place. */
+  function placeCachee(t, dt, panic, track) {
+    if (act.kind === "folie") faceJusqua = t + 1.2;
+    cachees.demenage(shownSpecies);
+    if (pet) {
+      const milieu = panic ? bazar.center : 0;
+      suivi.set(lerp(pet.position.x, 0, milieu), pet.position.y + .6 + 1.2 * liftView, lerp(pet.position.z, PET_Z, milieu));
+      if (track) { suivi.x = lerp(suivi.x, chaseX, chaseView); suivi.z = lerp(suivi.z, chaseZ, chaseView); }
+    }
+    const vue = cachees.image(t, dt, { cible: ready && pet ? suivi : null, format: camera.aspect, ampleur: panic ? bazar.center : 0, face: t < faceJusqua, voit: voitDe,
+      occupe: Boolean(held) || stroking || fingers.size > 0 || (!cachees.auCoin && t - lastPanAt < PAN_RETURN) });
+    const fov = vue ? vue.fov : FOV;
+    if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    if (!vue) return;
+    camera.position.set(vue.place.x, vue.place.y, vue.place.z);
+    camera.lookAt(oeil.copy(camera.position).add(vue.dir));
+  }
+  /** Où il est dans l'image, pour les repères : onVise(x, y en pixels, taille), ou rien s'il n'est pas à voir. */
+  function viseAnimal() {
+    if (!pet || !montree || mess || ending || act.kind === "folie") { onVise(null); return; }
+    const haut = tall * shownGrowth;
+    vers.set(pet.position.x, pet.position.y + haut * .5, pet.position.z);
+    const taille = haut / (2 * camera.position.distanceTo(vers) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * el.clientHeight;
+    vers.project(camera);
+    onVise(Math.abs(vers.x) > 1.05 || Math.abs(vers.y) > 1.05 ? null : { x: (vers.x + 1) / 2 * el.clientWidth, y: (1 - vers.y) / 2 * el.clientHeight, taille });
   }
 
   // ---------- Animation ----------
@@ -2011,7 +2070,11 @@ function construire(container, { species = "capybara", look = null, salon = null
       greeting = null;
     }
     if (folies && montree && !aVenir && t > prevoirA && dansCombien(folies) < 25) { if (prevoirA) prevois(t); else prevoirA = t + 2.5; } // la pièce d'abord
-    if (folies && cEstLHeure(folies) && pet) { if (libreDeRire(t)) lanceFolie(t); else reveille(t); }
+    if (folies && cEstLHeure(folies) && pet) {
+      if (!libreDeRire(t)) reveille(t);
+      else if (cachees?.auCoin) faceJusqua = t + 1.5; // mis en scène de face : on change d'abord de caméra
+      else lanceFolie(t);
+    }
     if (folie?.act && folie.act !== act) folie.fin(camera); // fini à l'image d'avant
     if (attente.length && act.kind !== "folie") rattrape();
     // Rond qui pulse là où agir : au pied du palmier (averse), là où poser le coussin (rideau)
@@ -2640,7 +2703,7 @@ function construire(container, { species = "capybara", look = null, salon = null
         : strolling ? x - clamp(x, -2.3, 2.3) : x - clamp(.3*x, -1, 1);
       const depth = rain ? (z+shelter.z)/2 : cling ? -1 : z - clamp(z, distant ? -8 : -1.8, .9);
       const width = rain || chase ? Math.abs(x-goal) + 1.45 : 0;
-      const dist = width / (camera.aspect * Math.tan(camera.fov*Math.PI/360));
+      const dist = width / (camera.aspect * Math.tan(FOV*Math.PI/360));
       const near = chase ? Math.max(z, chase.z) - depth : Math.abs(z-depth);
       extraDist = lerp(extraDist, Math.max(0, dist + near - camDist), Math.min(1, dt * 3));
       followZ = lerp(followZ, depth, Math.min(1, dt * 1.5));
@@ -2693,6 +2756,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     camera.position.y += (1-editK) * .075*Math.sin(drift*.63);
     camera.lookAt(target);
     const distance = camera.position.distanceTo(target);
+    if (cachees) placeCachee(t, dt, panic, track);
     scene.fog.near = distance + haze[0];
     scene.fog.far = distance + haze[1];
     habitat?.userData.cutaway(editK > .16);
@@ -2710,6 +2774,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     if (pet && folie?.actif) folie.avant(t, pourFolie());
     if (montree) { ombrer(); renderer.render(scene, camera); }
     folie?.apres();
+    if (cachees && onVise) viseAnimal();
     // Les matrices du dernier rendu restent disponibles pour le toucher.
     bazar?.restore();
     if (roam) reportVisibility();
@@ -2991,10 +3056,13 @@ function construire(container, { species = "capybara", look = null, salon = null
     moteur() {
       if (!montree || !ready || !pet) return null;
       return { scene, camera, renderer, species: shownSpecies, animal: () => pet, guetter: this.guetter,
-        panne: () => clock.elapsedTime - lastPanAt < PAN_RETURN || editing, // on déplace la vue nous-mêmes
+        milieu: () => target.x, // le milieu de la vue de face, même vu du coin
+        panne: () => clock.elapsedTime - lastPanAt < PAN_RETURN || editing || Boolean(cachees), // on déplace la vue nous-mêmes, ou elle tourne
         libre: () => !editing && !urgency && !mess && !ending && act.kind !== "folie" && !pile, // rien d'autre ne se joue : une lettre peut arriver
         touchable: () => !editing && !urgency }; // même pendant un coup de folie, on peut ouvrir sa lettre
     },
+    /** Caméra cachée : l'image s'allume, elle cherche l'animal. */
+    cherche() { cachees?.cherche(); },
     // Pause : une seule scène 3D animée à la fois sur téléphone
     setPaused(p) {
       if (p) { bazar?.hide(); arreteFolie(); }

@@ -20,7 +20,11 @@ export interface PetStageHandle {
   refuse: () => void // malade, on lui propose à manger : il détourne la tête
   moteur: () => Moteur | null // la scène, pour les lettres en avion (null : pas prête)
   showCure: () => void // l'outil du soin saute sur place, pour se montrer
+  cherche: () => void // caméra cachée : l'image s'allume, elle cherche l'animal
 }
+// La caméra cachée : la scène est prête, l'image va passer à une autre caméra, elle y est
+export type CameraEvent = { type: 'prete' | 'coupe' | 'vue'; nom?: string }
+export type Visee = { x: number; y: number; taille: number } | null
 export type DecorPlacement = { id: string; x: number | null; z: number | null; rot: number | null }
 const NO_DECOR: DecorPlacement[] = []
 const NU: string[] = []
@@ -52,12 +56,15 @@ interface Props {
   onCure?: () => void // son animal : l'outil du soin est proposé ; posé sur lui → onCure (sinon, pas d'outil)
   folies?: 'chez' | 'espion' | null // coups de folie (js/folies.js) : chez soi, ou dans Espionner
   onFolie?: (nom: string, phase: string) => void // phase : debut, image (le moment fort), fin
+  cachee?: boolean // vu par la caméra cachée, en haut dans un coin (js/cameras.js)
+  onCamera?: (e: CameraEvent) => void
+  onVise?: (v: Visee) => void // à chaque image : où il est dans le cadre
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -66,6 +73,9 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
   const cureRef = useRef(onCure)
   const folieRef = useRef(onFolie)
   const messEndRef = useRef(onMessEnd)
+  const cameraRef = useRef(onCamera)
+  const viseRef = useRef(onVise)
+  useEffect(() => { cameraRef.current = onCamera; viseRef.current = onVise }, [onCamera, onVise])
   useEffect(() => { strokeRef.current = onStroke; awayRef.current = onAway; doneRef.current = onUrgencyDone; cureRef.current = onCure; messEndRef.current = onMessEnd; folieRef.current = onFolie }, [onStroke, onAway, onUrgencyDone, onCure, onMessEnd, onFolie])
 
   // Création / libération de la scène (une seule par cadre)
@@ -85,6 +95,9 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
       nightAt,
       folies,
       onFolie: (nom: string, phase: string) => folieRef.current?.(nom, phase),
+      cachee,
+      onCamera: (e: CameraEvent) => cameraRef.current?.(e),
+      onVise: (v: Visee) => viseRef.current?.(v),
       onAway: state => awayRef.current?.(state),
       onStroke: onStroke ? (x: number, y: number) => strokeRef.current?.(x, y) : undefined,
     })
@@ -101,6 +114,7 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
     refuse: () => animal.current?.refuse(),
     moteur: () => animal.current?.moteur() ?? null,
     showCure: () => animal.current?.showCure(),
+    cherche: () => animal.current?.cherche(),
   }), [])
 
   useEffect(() => { animal.current?.setSpecies(species, look) }, [species, look])

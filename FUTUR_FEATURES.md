@@ -171,6 +171,7 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 - ✅ Leçon en escalier façon Duolingo (17/12/2026) : cartes « Nouveau », reconnaître, comment dit-on, associer les paires, construire dans sa langue puis dans la langue apprise, erreurs qui reviennent à la fin.
 - ✅ Cartes d'exercices refaites (23/12/2026) : un vrai paquet de cartes, une couleur par langue, retournement, tampon, éclats, étiquettes qui volent. Aperçu : `design/apercu-cartes.html`.
 - ✅ Accueil et menu latéral accordés aux cartes (23/12/2026) : la leçon sur le paquet, tuiles Duels et Espionner dessinées, menu avec son animal et de vrais interrupteurs.
+- ✅ Espionner par une caméra cachée (24/12/2026) : intrusion, vue d'en haut depuis un coin, on la tourne du doigt, elle change de coin si un meuble cache l'animal. Reste : essai sur iPhone (fluidité).
 - ✅ Animal agrandi et Espionner (23/12/2026) : boutons aux objets dessinés, en bas à droite, et jauges sobres sans fond.
 - Prochaine étape : **Compléter le trou** (phrase avec un mot masqué, de préférence un mot du « mot à mot » ; la traduction toujours affichée ; jamais un leurre qui donnerait une phrase acceptée).
 - ✅ Leçons par structure de phrase, phrases à reconstruire, révisions.

@@ -369,6 +369,17 @@ function sky(g, sp) {
   view.material.fog = false;
   view.renderOrder = -5; // le ciel d'abord : le bord fondu des feuilles se pose sur lui, pas sur la page
   g.add(view);
+  // Le même ciel continue sur les côtés : la caméra cachée d'Espionner (js/cameras.js) regarde de biais.
+  // Seulement le bord de l'image (ni soleil ni lune) ; hors champ de face, il ne coûte rien.
+  const cote = new THREE.PlaneGeometry(200, 80), uv = cote.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, .02 + .3 * uv.getX(i));
+  for (const s of [-1, 1]) {
+    const pan = new THREE.Mesh(cote, view.material);
+    pan.position.set(s * 110, view.position.y, -63 + 100);
+    pan.rotation.y = -s * Math.PI / 2;
+    pan.renderOrder = -5;
+    g.add(scenery(pan));
+  }
   // Petits cumulus en volume, derrière les collines.
   const cloud = new THREE.SphereGeometry(1, 12, 8);
   const cotton = new THREE.MeshLambertMaterial({ color: "#ffffff" });

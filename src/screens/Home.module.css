@@ -167,16 +167,7 @@ button.tile:active :is(.bomb, .lens) { transform: scale(.92) rotate(-6deg); }
 .onlineDot { background: #7ef0a6; }
 .alert { background: var(--tomato); animation: blink 1s ease-in-out infinite; }
 
-/* ---------- Caméra : le viseur et la pastille « en direct » ---------- */
-.viseur {
-  position: absolute; inset: 58px 14px 58px; opacity: .85; --c: var(--card);
-  background:
-    linear-gradient(var(--c) 0 0) 0 0 / 26px 3px, linear-gradient(var(--c) 0 0) 0 0 / 3px 26px,
-    linear-gradient(var(--c) 0 0) 100% 0 / 26px 3px, linear-gradient(var(--c) 0 0) 100% 0 / 3px 26px,
-    linear-gradient(var(--c) 0 0) 0 100% / 26px 3px, linear-gradient(var(--c) 0 0) 0 100% / 3px 26px; /* le coin en bas à droite est sous les boutons */
-  background-repeat: no-repeat; animation: viser 5s ease-in-out infinite;
-}
-@keyframes viser { 50% { transform: scale(.975); } }
+/* ---------- La pastille « en direct » (le reste de la caméra : Camera.module.css) ---------- */
 .rec {
   flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px;
   background: var(--ink); color: var(--paper); font-size: .8rem; font-weight: 800;
