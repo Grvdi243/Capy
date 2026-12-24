@@ -67,6 +67,13 @@ export const breakdownItem = lesson => {
   return lesson.items.find(it => glued(it.t) === g);
 };
 
+// La vitrine de fin de leçon (« Tu sais maintenant dire ») : les phrases les plus longues qui ont leur voix
+// (les plus fières à montrer), à égalité dans l'ordre de la leçon ; aucune : les premières
+export const showcase = (lesson, n = 3) => {
+  const said = lesson.items.filter(canTile).sort((a, b) => tileWords(b.t).length - tileWords(a.t).length);
+  return (said.length ? said : lesson.items).slice(0, n);
+};
+
 // La scène Mbayo ↔ Abi d'une leçon (court dialogue en situation), seulement une fois relue (verified)
 export const sceneOf = lesson => (lesson?.scene?.verified && lesson.scene.lines?.length ? lesson.scene : null);
 // Celle d'une leçon visible, par son id (une étape de quiz ne garde que l'id) ; null si plus montrable

@@ -111,6 +111,39 @@
 }
 .verdict { text-align: center; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.25; }
 .muted { text-align: center; color: var(--ink-soft); font-weight: 700; }
+/* Leçon réussie : les phrases apprises prennent la place, la note et sa rosace se serrent (cran par cran, ajuste.ts).
+   Cran 1 : 2 phrases ; cran 2 : sans leur sens ; cran 3 : petits écrans, texte agrandi */
+.fete[data-serre] .score { margin-block: 30px; }
+.fete[data-serre] .scoreRing { width: 104px; height: 104px; font-size: 2.2rem; }
+.fete[data-serre] .scoreRing small { font-size: 1.05rem; }
+.fete[data-serre] .scorePagne { width: 164px; height: 164px; top: -30px; bottom: -30px; }
+.fete[data-serre] li:nth-child(n+3) { display: none; }
+.fete[data-serre] li { min-height: 54px; padding-block: 5px; }
+.fete[data-serre] .verdict { font-size: 1.15rem; }
+.fete:is([data-serre='2'], [data-serre='3']) li small { display: none; }
+/* Écran bas : la rosace reste, en petit, et les boutons se tassent : le sens des phrases tient souvent encore */
+@media (max-height: 720px) {
+  .fete li:nth-child(n+3) { display: none; }
+  .fete[data-serre] { gap: 8px; }
+  .fete[data-serre] .score { margin-block: 16px; }
+  .fete[data-serre] .scoreRing { width: 80px; height: 80px; font-size: 1.7rem; }
+  .fete[data-serre] .scoreRing small { font-size: .9rem; }
+  .fete[data-serre] .scorePagne { width: 112px; height: 112px; top: -16px; bottom: -16px; }
+  .fete[data-serre] .reward { padding-block: 4px; }
+  .fete[data-serre] > button { min-height: 46px; padding-block: 7px; }
+}
+/* Dernier cran (petit Android, texte agrandi) : sans la rosace */
+.fete[data-serre='3'] { gap: 7px; }
+.fete[data-serre='3'] .score { margin-block: 4px; }
+.fete[data-serre='3'] .scorePagne { display: none; }
+.fete[data-serre='3'] .scoreRing { width: 66px; height: 66px; font-size: 1.45rem; box-shadow: var(--shadow); }
+.fete[data-serre='3'] .scoreRing small { font-size: .85rem; }
+.fete[data-serre='3'] .verdict { font-size: 1rem; }
+.fete[data-serre='3'] li { min-height: 46px; padding-block: 3px; }
+.fete[data-serre='3'] li b { font-size: 1rem; }
+.fete[data-serre='3'] li button { width: 40px; height: 40px; }
+.fete[data-serre='3'] .reward { padding-block: 3px; }
+.fete[data-serre='3'] > button { min-height: 46px; padding-block: 7px; }
 
 /* ---------- Quiz en escalier ---------- */
 /* Barre de progression continue (la file s'allonge quand une erreur revient) */

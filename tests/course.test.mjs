@@ -1,7 +1,7 @@
 // tests/course.test.mjs : lancer avec `node --test tests/`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss, breakdownItem, sceneOf, sceneFor, lessonPlace, isUpToDate, BUILD_COUNT, visibleLessons } from "../js/course.js";
+import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss, breakdownItem, sceneOf, sceneFor, lessonPlace, isUpToDate, BUILD_COUNT, visibleLessons, showcase } from "../js/course.js";
 import { COURSES } from "../js/lessons.js";
 
 const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -454,4 +454,21 @@ test("vrai contenu : chaque leçon, relue ou non, donne une session complète", 
       for (const s of steps) if (s.kind === "qcm") assert.equal(new Set(s.choices).size, 4, l.id);
     }
   }
+});
+
+test("vitrine de fin de leçon : 3 phrases qui ont leur voix, les plus longues d'abord, toutes différentes", () => {
+  for (const key of ["espagnol", "lingala", "anglais"]) for (const lesson of visibleLessons(COURSES[key])) {
+    const s = showcase(lesson);
+    assert.ok(s.length >= 1 && s.length <= 3, lesson.id);
+    assert.equal(new Set(s.map(i => i.t)).size, s.length);
+    for (const it of s) assert.ok(lesson.items.includes(it));
+  }
+  const l = visibleLessons(COURSES.espagnol)[1], s = showcase(l);
+  assert.ok(s.every(canTile));
+  assert.ok(tileWords(s[0].t).length >= tileWords(s[s.length - 1].t).length);
+});
+
+test("vitrine sans phrase à étiquettes : les premières de la leçon", () => {
+  const l = { items: [item("uno", "1"), item("dos", "2"), item("tres", "3"), item("cuatro", "4")] };
+  assert.deepEqual(showcase(l), l.items.slice(0, 3));
 });

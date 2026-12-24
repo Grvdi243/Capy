@@ -68,6 +68,10 @@
 .cahier b { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
 .cahier small { font-size: .95rem; font-weight: 700; line-height: 1.25; color: var(--contrast); }
 .cahier li button { width: 44px; height: 44px; }
+/* Sans pastilles (fin de leçon, Lesson.tsx) : pas de marge de cahier */
+.cahier.sansMarge { background: var(--card); padding-block: 2px; }
+.sansMarge li { padding-left: 16px; }
+.sansMarge li:first-child { border-top: 0; }
 
 @media (min-width: 700px) { .liste { margin-inline: -24px; padding-inline: 24px; } }
 @media (max-height: 720px) {

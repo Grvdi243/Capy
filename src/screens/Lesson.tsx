@@ -6,7 +6,7 @@ import { BookOpen, Flame, Heart, Languages, Lightbulb, Link2, MessageCircleQuest
 import { useApp } from '../app/context'
 import { api, FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, tauntDue, tileWords } from '../../js/course.js'
+import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
 import { notesOf, reviewLens } from '../../js/memoire.js'
 import type { MemoryNote } from '../lib/types'
 import { partnerTenue } from '../lib/game'
@@ -27,6 +27,7 @@ import { canSpeak } from '../lib/speech'
 import { SPEECH_COURSES } from '../../js/speech.js'
 import { Taunt, type TauntHandle } from '../components/Taunt'
 import s from './Lesson.module.css'
+import sv from './Savoir.module.css'
 
 function useLesson() {
   const { state, passed } = useApp()
@@ -423,7 +424,7 @@ function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: 
 // ---------------- Fin du quiz ----------------
 export function EndScreen({ good, total, lessonId, review = false, coins, speech, settled: answered = false }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean }) {
   const { t, state, passed, setView } = useApp()
-  const { course } = useLesson()
+  const { learning, course } = useLesson()
   const on10 = scoreOn10({ good, total }) // comme le serveur : réussie à 8/10
   // Le verdict n'est connu qu'au retour du serveur (complete_lesson) ; révision : rien à attendre. C'est la vue qui le dit :
   // comparer la progression à celle du montage le ratait quand le serveur répondait avant l'arrivée de l'écran
@@ -446,8 +447,16 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
   const pet = state?.my_pet
   const hungry = Boolean(settled && pet && pet.hunger < FULL_BELLY)
   const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
+  // Leçon réussie : on montre ce qu'on sait dire, avant de parler de pièces
+  const done = settled && ok && !review ? course.lessons.find((l: { id: string }) => l.id === lessonId) : undefined
+  const acquis: TileItem[] = done ? showcase(done) : []
+  const verdict = settled && (
+    <motion.p key="verdict" className={s.verdict} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+      {review ? t.reviewDone : ok ? t.passed(next && next.id !== lessonId ? next.title : undefined) : t.retry}
+    </motion.p>
+  )
   return (
-    <Screen palmes="haut">
+    <Screen palmes="haut" className={cx(acquis.length > 0 && s.fete)}>
       <Spacer />
       <div className={s.score}>
         <motion.div
@@ -466,7 +475,26 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
         </motion.div>
         {settled && ok && <Eclats force />}
       </div>
-      <div className={s.rewards}>
+      {acquis.length > 0 && (
+        <MotionConfig key="acquis" reducedMotion="user">
+          {verdict}
+          <motion.div {...ETAPE}>
+            <Carte icone={Sparkles} titre={t.nowYouSay} pile={0}>
+              <Verso className={cx(sv.cahier, sv.sansMarge)}>
+                <ul>
+                  {acquis.map(it => (
+                    <li key={it.t}>
+                      <span className={sv.texte}><b lang={{ lingala: 'ln', espagnol: 'es', anglais: 'en' }[learning]}>{fr(it.t)}</b><small>{fr(it.tr)}</small></span>
+                      {hasVoice(it) && <Ecouter label={`${t.listen} : ${it.t}`} onPlay={() => speak(learning, it)} />}
+                    </li>
+                  ))}
+                </ul>
+              </Verso>
+            </Carte>
+          </motion.div>
+        </MotionConfig>
+      )}
+      <div key="rewards" className={s.rewards}>
         {good === 0 ? (
           <span className={s.reward}><Heart size={18} strokeWidth={2.5} aria-hidden /> {t.fed(0)}</span>
         ) : coins === undefined ? (
@@ -478,11 +506,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
         )}
         {speech !== undefined && <span className={s.reward}><Mic size={18} strokeWidth={2.5} aria-hidden /> {t.speechScore(speech)}</span>}
       </div>
-      {settled && (
-        <motion.p className={s.verdict} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-          {review ? t.reviewDone : ok ? t.passed(next && next.id !== lessonId ? next.title : undefined) : t.retry}
-        </motion.p>
-      )}
+      {acquis.length === 0 && verdict}
       <Spacer />
       {onward && <Button onClick={onward.go}>{onward.label}</Button>}
       {hungry && (
