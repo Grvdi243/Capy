@@ -198,8 +198,11 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
 // prises dans TOUTES les leçons réussies, les plus « urgentes » d'abord. lens = { urgency(item),
 // level(item) } : ce que la mémoire des phrases sait d'elles (reviewLens de js/memoire.js).
 export const REVIEW_PHRASES = 13;
-const BUILD_LEVEL = 2;           // à partir de ce niveau, on construit la phrase au lieu de la reconnaître
+// À partir de BUILD_LEVEL, on construit la phrase au lieu de la reconnaître (REVIEW_BUILDS au plus).
+// En dessous, il reste REVIEW_TILES phrases à étiquettes : une révision fait toujours produire.
+const BUILD_LEVEL = 2;
 const REVIEW_BUILDS = 5;
+const REVIEW_TILES = 2;
 
 export const reviewLessons = (course, passed) => visibleLessons(course).filter(l => passed.has(l.id));
 export const reviewPool = (course, passed) => reviewLessons(course, passed).flatMap(l => l.items);
@@ -221,9 +224,14 @@ export function buildReview(course, passed, lens, now = Date.now(), rnd = Math.r
     for (let i = 0; i < chosen.length && out.length < n; i++) if (pred(chosen[i])) out.push(...chosen.splice(i--, 1));
     return out;
   };
-  const known = take(it => lens.level(it) >= BUILD_LEVEL, REVIEW_BUILDS)
-    .map(it => (canTile(it) ? tilesTarget(it, lessonOf.get(it).items, rnd) : qcmOf(it, pool, true, rnd)));
-  const build = [...known.filter(s => s.kind === "qcm"), ...known.filter(s => s.kind === "tiles")];
+  const known = it => lens.level(it) >= BUILD_LEVEL;
+  const toTile = take(it => known(it) && canTile(it), REVIEW_BUILDS);
+  toTile.push(...take(canTile, Math.max(0, REVIEW_TILES - toTile.length)));
+  const toSay = take(it => known(it) && !canTile(it), REVIEW_BUILDS - toTile.length);
+  const build = [ // du plus facile au plus dur
+    ...toSay.map(it => qcmOf(it, pool, true, rnd)),
+    ...toTile.map(it => tilesTarget(it, lessonOf.get(it).items, rnd)),
+  ];
   const native = take(canTileTr, 2).map(it => tilesNative(it, lessonOf.get(it).items, rnd));
   const pairs = chosen.length >= 6 ? pairsOf(take(() => true, 4), rnd) : null;
   const half = Math.ceil(chosen.length / 2);

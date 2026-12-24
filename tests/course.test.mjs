@@ -247,17 +247,22 @@ test("révision : une phrase de niveau 2 ou plus est construite, les plus urgent
   for (const t of seen) assert.ok(urgent.has(t), t);
   assert.ok(steps.filter(s => s.kind === "tiles" && !s.native).length >= 4);
 });
-test("révision : au niveau 0 ou 1, pas plus de constructions qu'avant", () => {
+test("révision : au niveau 0 ou 1, 2 constructions à étiquettes comme avant, jamais plus", () => {
   const course = COURSES.espagnol, passed = new Set(visibleLessons(course).slice(0, 3).map(l => l.id));
-  const steps = buildReview(course, passed, { urgency: () => 0, level: () => 1 }, Date.now(), () => 0.3);
-  assert.ok(steps.filter(s => s.kind === "tiles" && !s.native).length <= 2);
+  for (const level of [0, 1]) for (let seed = 1; seed < 15; seed++) {
+    const steps = buildReview(course, passed, { urgency: () => 0, level: () => level }, Date.now(), rng(seed));
+    assert.equal(steps.filter(s => s.kind === "tiles" && !s.native).length, 2);
+    assert.ok(steps.slice(-2).every(s => s.kind === "tiles" && !s.native), "à la fin");
+  }
 });
-test("révision : une phrase de niveau 2 qui ne se met pas en étiquettes se construit en « comment dit-on »", () => {
+test("révision : « comment dit-on » au niveau 2 ne chasse pas les 2 étiquettes, 5 constructions au plus", () => {
   const course = COURSES.espagnol, lesson = course.lessons.find(l => l.id === "es-numeros");
   const lens = { urgency: it => (canTile(it) ? 0 : 1000), level: it => (canTile(it) ? 0 : 2) };
   const steps = buildReview(course, new Set([lesson.id]), lens, Date.now(), () => 0.3);
   const last = steps.slice(-5);
-  assert.ok(last.every(s => s.kind === "qcm" && s.reverse && !canTile(s.item)), last.map(s => s.kind).join());
+  assert.deepEqual(last.map(s => s.kind), ["qcm", "qcm", "qcm", "tiles", "tiles"]);
+  assert.ok(last.slice(0, 3).every(s => s.reverse && !canTile(s.item)));
+  assert.ok(last.slice(3).every(s => !s.native));
 });
 
 // ---------- Deux essais, correction, reprise ----------
