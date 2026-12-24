@@ -31,7 +31,7 @@ with sync_playwright() as p:
     c = b.new_context(viewport={"width": W, "height": H}, locale="fr-FR", has_touch=True, device_scale_factor=2)
     triche = lambda nom, v=None: c.request.post(f"{APP}/__triche/agir/{nom}", data={"valeur": v}).json()
     if not a.sans_preparer: triche("recommencer"); triche("lecons", 6); triche("notes")
-    c.add_init_script("""localStorage.voice_muted = 1; localStorage.speech_off_until = Date.now() + 9e6;
+    c.add_init_script("""localStorage.notify = "0"; sessionStorage.name_later = 1; localStorage.voice_muted = 1; localStorage.speech_off_until = Date.now() + 9e6;
       document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important }'; document.head.append(s) })""")
     pg = c.new_page(); erreurs = []
     pg.on("pageerror", lambda e: erreurs.append(str(e)))
@@ -44,7 +44,7 @@ with sync_playwright() as p:
         verifie(f"{nom} : tout tient à l'écran", d["defile"] is None and d["trop"] <= 1 and not d["hors"], d)
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-{nom}.png"))
     def accueil():
-        pg.goto(f"{APP}/Capy/", wait_until="commit"); pg.locator("button[class*=_lesson_]").wait_for(timeout=60000); pg.wait_for_timeout(900)
+        pg.goto(f"{APP}/Capy/", wait_until="commit"); pg.locator("[class*=_lesson_]").first.wait_for(timeout=60000); pg.wait_for_timeout(900)
         for _ in range(2):
             try:
                 if bouton("^Plus tard").is_visible(): bouton("^Plus tard").click(timeout=3000); pg.wait_for_timeout(500)
@@ -88,8 +88,10 @@ with sync_playwright() as p:
         verifie("la leçon suivante est fermée", D["noms"][6] in ligne(6) and pg.locator("button[class*=_ligne_]").count() == 7)
         lecon(6); refais(2); verifie("10 refaite, réseau coupé : la note monte ici", "solide, 15/15" in texte(), texte())
         pg.unroute("**/rpc/note_lessons"); accueil(); pg.wait_for_timeout(1500)
-        carte = nu(pg.locator("button[class*=_lesson_]").inner_text())
-        verifie("réseau revenu : solide ouvre la leçon suivante", nu(D["noms"][7]) in carte, carte)
+        carte = nu(pg.locator("[class*=_lesson_]").first.inner_text())
+        verifie("réussie en refaisant ses erreurs : la carte du jour se calme", "bon pour aujourd" in carte, carte); photo("jour-fait")
+        bouton("^Encore une").click(); pg.wait_for_timeout(1500)
+        verifie("réseau revenu : solide ouvre la leçon suivante", nu(D["noms"][7]) in texte(), texte()[:200])
     verifie("aucune erreur dans la page", not erreurs, erreurs)
     b.close()
 print("TOUT EST BON" if not fautes else f"{fautes} défaut(s)"); sys.exit(bool(fautes))

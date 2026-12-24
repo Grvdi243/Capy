@@ -1,17 +1,17 @@
 # Reprise : le nouvel accueil et la boutique de Capy
 
-Pour le Claude qui continue avec Glady. État au 24/12/2026, au soir. Lis ce fichier en entier, puis `CLAUDE.md` (surtout « L'accueil La pièce entière »).
+Pour le Claude qui continue avec Glady. État au 24/12/2026, tard le soir. Lis ce fichier en entier, puis `CLAUDE.md` (surtout « L'accueil La pièce entière »).
 
 ## En bref
 Glady a choisi un nouvel accueil, « La pièce entière » : l'animal dans sa pièce remplit l'écran, et tout est posé dessus. Il est **construit et contrôlé, mais pas en ligne**, avec la nouvelle palette (Falaise) et la boutique rangée en trois rayons.
 
 - **Dossier** : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\accueil`
-- **Branche** : `accueil-propositions`, 11 commits d'avance sur `origin/main` avant celui de ce fichier. Rien n'est poussé, aucune migration.
+- **Branche** : `accueil-propositions`, `origin/main` (jusqu'à `87e7c14`) y est **déjà fusionné** et tout est recontrôlé. Rien n'est poussé, aucune migration à appliquer.
 - **On attend deux choses de Glady** : son essai de 10 minutes sur l'iPhone, puis son oui explicite pour mettre en ligne. La question lui a été posée deux fois ; il a répondu par des changements à faire, **jamais par un oui**.
 
 ## De quoi il va sûrement parler
 1. **D'autres retouches** sur l'accueil ou la boutique, après essai.
-2. **La mise en ligne** (« c'est bon », « on met en ligne »). Voir plus bas : il faut d'abord fusionner `main`.
+2. **La mise en ligne** (« c'est bon », « on met en ligne »). Voir plus bas.
 3. **L'iPhone** : il chauffe, ça saccade, l'app se recharge. La scène affiche environ 2,3 fois plus de points qu'avant, et ce n'est **pas mesuré sur un vrai téléphone**.
 
 Ses mots, et ce qu'ils désignent :
@@ -30,6 +30,7 @@ Ses mots, et ce qu'ils désignent :
 - **Bouclier retiré du haut** : il n'est « pas très fan ». La protection marche toujours, elle n'est plus affichée.
 - **Aménager** n'est plus sur l'accueil, il est dans la boutique : seul en bas à gauche, ce n'était « pas très pratique ».
 - Boutique : les six onglets n'étaient pas pratiques non plus.
+- **Rien de genré** : « le papillon », « des icônes qui font trop féminin ». Fait : tee-shirt au lieu du nœud (Tenues), fauteuil uni bleu, patte au lieu des cœurs (sceau de la lettre, Adopter), étoile pleine au lieu des scintillements, Farces et « Épique » en bleu, jauge Amour corail. **À confirmer avec lui** : les papillons qui volent (prairie, lagune ; l'animal les chasse) et les objets à fleurs du renard vanille (robe, couronne, papillon sur tige) sont restés.
 
 En résumé, il veut un accueil dégagé. Ne rien y ajouter sans qu'il le demande.
 
@@ -56,19 +57,13 @@ npx tsc -b ; npx oxlint src ; npm test ; node tools/check_lessons.mjs ; npm run 
 ```
 **Regarder aussi les captures** : une caméra partie dans le plafond passait tous les contrôles. Pour aller plus vite, lancer deux ou trois serveurs (`--port 5291`, `5292`) et répartir les contrôles : deux contrôles sur le même serveur se gênent, car ils partagent la partie de test.
 
-Derniers résultats, sur `a04ac7f` : 441 tests bons, construction bonne, accueil et boutique contrôlés sur petit et grand téléphone.
+Derniers résultats, après la fusion : 468 tests bons, construction bonne ; accueil (petit, grand, moteur de Safari pour fièvre, farce, urgence et seul), tous les gestes, `notes_check` (et `--anciens`) et `habitudes_check` (deux parties) bons. Plusieurs serveurs à la fois : ajouter `--bypass-lock`, sinon Vite refuse.
 
 ## Mettre en ligne (seulement après son oui)
-`origin/main` a pris trois commits d'avance (jusqu'à `87e7c14`) : les **notes des leçons sur 15**, faites dans une autre session. Leurs migrations 042 et 046 sont déjà en ligne.
+1. `git fetch`. Si `origin/main` a encore avancé (`git log HEAD..origin/main`) : fusionner et refaire les contrôles, plus `tools/notes_check.py` et `tools/habitudes_check.py`.
+2. Pousser sur `main` met l'app en ligne (GitHub Actions). La palette part avec l'accueil.
 
-1. `git fetch`, puis fusionner `origin/main`. Fusion simulée, conflits dans quatre fichiers :
-   - `src/screens/Home.tsx` : garder **notre** version, avec deux reprises de `main` dans `LessonCard`. `bilan(…).due` devient `aRevoir(me.learning, known, memory)`, et la ligne Carnet s'affiche aussi dès qu'une leçon a été essayée (`known.length > 0 || Object.keys(notes).length > 0`).
-   - `src/app/context.tsx` : garder les deux côtés (`lessonToday` chez nous ; `notes`, `noteSeance`, `noteReponse` chez eux).
-   - `src/screens/Lesson.tsx` : prendre `main`, mais sans le bouton « Nourrir » de l'écran de fin : la vue `pet` n'existe plus.
-   - `CLAUDE.md` : garder les deux.
-2. **À trancher après la fusion** : une leçon peut maintenant se réussir en refaisant ses erreurs, sans passer par `noteLecon` (`src/lib/resultats.ts`). La carte ne se calmerait pas ce jour-là. Vérifier, et corriger au besoin.
-3. Refaire tous les contrôles, plus ceux de `main` : `tools/notes_check.py` et `tools/habitudes_check.py`.
-4. Pousser sur `main` met l'app en ligne (GitHub Actions). La palette part avec l'accueil.
+La fusion des notes sur 15 est faite. Une leçon réussie en refaisant ses erreurs calme maintenant la carte du jour (`passentLaBarre` de `js/notes.js`).
 
 ## Reste, moins pressé
 - L'email de mot de passe oublié et le carnet de marque ont encore les anciennes couleurs.
