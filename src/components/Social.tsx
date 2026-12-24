@@ -5,7 +5,7 @@
 //    urgence ratée : migration 013, `event_news`) ;
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { Bug, CloudRain, Footprints, Gift, ShieldCheck, Siren, Sparkles } from 'lucide-react'
+import { Bug, Check, CloudRain, Footprints, Gift, ShieldCheck, Siren, SquarePen } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
 import { api, MESS_COINS } from '../lib/supabase'
 import { animalOf } from '../lib/game'
@@ -80,7 +80,7 @@ function RepairBody({ mess, onClose, onStopped }: { mess: NonNullable<Social['me
         <p className={sh.title}>{t.repairTitle}</p>
         <p className={s.repairLabel}>{t.level(level)} · {t.pranks[st.my_pet!.species][level].title}</p>
         <p className={sh.text}>{t.repairText(st.partner?.name ?? '', hours)}</p>
-        <Button disabled={busy} onClick={next}><Sparkles size={20} strokeWidth={2.5} aria-hidden /> {t.repairQuiz(REPAIR_GOOD)}</Button>
+        <Button disabled={busy} onClick={next}><SquarePen size={20} strokeWidth={2.5} aria-hidden /> {t.repairQuiz(REPAIR_GOOD)}</Button>
         <Button variant="secondary" loading={busy} disabled={st.me!.coins < price} onClick={() => repair('coins')}>
           {t.repairPay} {price} {t.coins}
         </Button>
@@ -105,7 +105,7 @@ function RepairBody({ mess, onClose, onStopped }: { mess: NonNullable<Social['me
 }
 
 // ---------------- Pendant ton absence ----------------
-const NEWS_ICON = { mess: Footprints, blocked: ShieldCheck, mess_end: Sparkles, gift: Gift } as const
+const NEWS_ICON = { mess: Footprints, blocked: ShieldCheck, mess_end: Check, gift: Gift } as const
 const EVENT_ICON: Record<string, typeof Siren> = { rain: CloudRain, wasps: Bug }
 
 export function NewsSheet({ open }: { open: boolean }) {

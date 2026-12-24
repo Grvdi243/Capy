@@ -81,11 +81,11 @@
 .rare {
   position: absolute; top: -9px; right: -6px; display: inline-flex; align-items: center; gap: 3px;
   padding: 1px 8px; border-radius: 99px; border: var(--border);
-  background: var(--rose); color: var(--on-accent); font-size: .72rem; font-weight: 800;
+  background: var(--forest); color: var(--on-accent); font-size: .72rem; font-weight: 800;
   transform: rotate(4deg);
 }
 
-/* Du plus au moins courant : rare (bleu), épique (framboise), légendaire (moutarde) */
+/* Du plus au moins courant : rare (brique), épique (bleu), légendaire (pêche) */
 .rare2 { background: var(--contrast); }
 .rare4 { background: var(--sun); color: var(--on-sun); }
 

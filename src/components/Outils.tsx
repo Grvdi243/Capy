@@ -8,7 +8,7 @@ import s from './Outils.module.css'
 
 export const Outils = ({ children, nombre }: { children: ReactNode; nombre?: number }) => <div className={cx(s.outils, nombre === 4 && s.quatre)}>{children}</div>
 
-type Ton = 'blanc' | 'soleil' | 'bleu' | 'foret' | 'tomate' | 'rose' | 'menthe'
+type Ton = 'blanc' | 'soleil' | 'bleu' | 'foret' | 'tomate' | 'menthe'
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   nom: string
   ton: Ton

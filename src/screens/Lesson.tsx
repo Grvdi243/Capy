@@ -2,7 +2,7 @@
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { BookOpen, Check, Flame, Heart, Languages, Lightbulb, Link2, MessageCircleQuestion, Mic, RotateCcw, Shuffle, Sparkles, SquarePen, Volume2, VolumeX, X } from 'lucide-react'
+import { BadgePlus, BookOpen, Check, Flame, Languages, Lightbulb, Link2, MessageCircleQuestion, MessagesSquare, Mic, RotateCcw, Shuffle, SquarePen, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, buildShort, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
@@ -237,7 +237,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
     : ex.kind === 'pairs' ? t.pairsLabel
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
     : ex.kind === 'drill' ? t.transform : ex.kind === 'qcm' ? (ex.reverse ? t.howSay : t.whatMeans) : ''
-  const icon = { new: Sparkles, qcm: ex.kind === 'qcm' && ex.reverse ? Languages : MessageCircleQuestion, drill: Shuffle, tiles: SquarePen, pairs: Link2, scene: Sparkles, say: Mic }[ex.kind]
+  const icon = { new: BadgePlus, qcm: ex.kind === 'qcm' && ex.reverse ? Languages : MessageCircleQuestion, drill: Shuffle, tiles: SquarePen, pairs: Link2, scene: MessagesSquare, say: Mic }[ex.kind]
   const third = cheerDue(streak) // le carillon plus riche va avec plus d'éclats
   // Ce que toutes les cartes notées ont en commun : consigne, série, essais, tampon
   const card = {
@@ -473,7 +473,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
         <MotionConfig key="acquis" reducedMotion="user">
           {verdict}
           <motion.div {...ETAPE}>
-            <Carte icone={Sparkles} titre={t.nowYouSay} pile={0}>
+            <Carte icone={Check} titre={t.nowYouSay} pile={0}>
               <Verso className={s.acquis}>
                 <ul>
                   {acquis.map(it => <LignePhrase key={it.t} learning={learning} item={it} />)}
@@ -485,7 +485,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
       )}
       <div key="rewards" className={s.rewards}>
         {good === 0 ? (
-          <span className={s.reward}><Heart size={18} strokeWidth={2.5} aria-hidden /> {t.fed(0)}</span>
+          <span className={s.reward}><CoinIcon size={16} /> {t.fed(0)}</span>
         ) : coins === undefined ? (
           !hors && <span className={s.reward}><CoinIcon size={16} /> …</span>
         ) : coins > 0 ? (

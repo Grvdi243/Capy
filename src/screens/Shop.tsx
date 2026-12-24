@@ -2,7 +2,7 @@
 // (get_state → shop) ; noms et images de js/catalog.js. On y arrive en touchant ses pièces.
 // Trois rayons (Glady, 24/12/2026 : six onglets, pas pratique) : Repas et soins, Maison (avec Aménager), Tenues.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronRight, Lock, Sparkles } from 'lucide-react'
+import { Check, ChevronRight, Lock, Star } from 'lucide-react'
 import { useApp, type ShopTab, type View } from '../app/context'
 import { api } from '../lib/supabase'
 import { ageOf, animalOf, eatsAs, myTenue } from '../lib/game'
@@ -14,7 +14,7 @@ import { playSfx } from '../../js/sfx.js'
 import { precedente } from '../../js/nav.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
 import { Cabine } from '../components/Cabine'
-import { Fauteuil, Noeud } from '../components/Dessins'
+import { Fauteuil, TeeShirt } from '../components/Dessins'
 import { FoodIcon } from '../components/FoodIcon'
 import s from './Shop.module.css'
 
@@ -105,7 +105,7 @@ export function Shop({ st, act, onBack, onArrange, first = 'food' }: { st: GameS
   const qtyOf = (id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
   const rayons = LISTE.filter(r => RAYONS[r].some(k => itemsOf(k).length > 0))
   const noms: Record<ShopTab, string> = { food: t.shopFood, care: t.shopCare, toy: t.shopToys, decor: t.shopDecor, wear: t.shopWear, jewel: t.shopJewels }
-  const dessins: Record<Rayon, ReactNode> = { repas: <FoodIcon eats={eats} />, maison: <Fauteuil />, tenue: <Noeud /> }
+  const dessins: Record<Rayon, ReactNode> = { repas: <FoodIcon eats={eats} />, maison: <Fauteuil />, tenue: <TeeShirt /> }
   const wearing = rayon === 'tenue'
   const tenue = tenueDe(essai ?? myTenue(st), look)
   const essaie = (id: string, mettre?: boolean) => {
@@ -172,7 +172,7 @@ export function Shop({ st, act, onBack, onArrange, first = 'food' }: { st: GameS
     const photo = img && <img className={s.toyImg} src={`${import.meta.env.BASE_URL}${img}`} alt="" width={56} height={56} />
     return (
       <div key={item.id} className={cx(s.card, s.toyCard, locked && s.isLocked, wearing && tenue.includes(item.id) && s.trying)}>
-        {rarityOf(item) >= 2 && <span className={cx(s.rare, s[`rare${rarityOf(item)}`])}><Sparkles size={13} strokeWidth={2.75} aria-hidden /> {t.rarity[rarityOf(item)]}</span>}
+        {rarityOf(item) >= 2 && <span className={cx(s.rare, s[`rare${rarityOf(item)}`])}><Star size={12} fill="currentColor" strokeWidth={2} aria-hidden /> {t.rarity[rarityOf(item)]}</span>}
         {wearing
           ? <button className={s.tryBtn} aria-label={t.tryOn(nameOf(item.id))} aria-pressed={tenue.includes(item.id)} onClick={() => essaie(item.id)}>{photo}</button>
           : photo}

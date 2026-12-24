@@ -4,7 +4,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, MotionConfig, type Variants } from 'motion/react'
-import { Bell, Check, Download, Languages, LogOut, Music, Palette, Pencil, Sparkles, UserMinus, X, type LucideIcon } from 'lucide-react'
+import { Bell, Check, Download, Languages, LogOut, Music, Palette, Pencil, UserMinus, Volume2, X, type LucideIcon } from 'lucide-react'
 import { useApp } from '../app/context'
 import { animalOf, statusKey } from '../lib/game'
 import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
@@ -201,7 +201,7 @@ function SfxRow() {
   const [vol, setVol] = useState(sfxVolume)
   return (
     <VolumeRow
-      icon={Sparkles} label={t.sfx} on={on} volume={vol} offLabel={t.sfxOff} onLabel={t.sfxOn}
+      icon={Volume2} label={t.sfx} on={on} volume={vol} offLabel={t.sfxOff} onLabel={t.sfxOn}
       onToggle={() => { setSfxEnabled(!on); setOn(!on); if (!on) playSfx('good') }}
       onVolume={v => { setSfxVolume(v); setVol(v); playSfx('tile', { every: 0.15 }) }}
     />

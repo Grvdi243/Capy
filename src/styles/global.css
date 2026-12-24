@@ -18,7 +18,7 @@
   --tomato-soft: #fbdfe4;
   --sun: #f6c1a8;           /* l'accent pêche (avant : moutarde) */
   --sun-soft: #fce8de;
-  --rose: #cf5f83;
+  --rose: #d9694a;            /* corail : cœurs des caresses, jauge Amour (le nom date du rose) */
   --health: #5f86bd;        /* jauge Santé */
   --health-light: #7ea5d8;
   --health-deep: #3f679e;
@@ -94,7 +94,7 @@
   --mint: #e4eac6;
   /* Les accents d'avant Falaise : ce thème ne change pas de couleurs */
   --tomato: #d8452b; --tomato-deep: #a5301c; --tomato-soft: #fddfd5; --sun: #f6b93b; --sun-soft: #ffefc8;
-  --rose: #e0608b; --contrast: #225f7d; --health: #3f9b7c; --health-light: #74c2a4; --health-deep: #2f7a5e;
+  --rose: #d9694a; --contrast: #225f7d; --health: #3f9b7c; --health-light: #74c2a4; --health-deep: #2f7a5e;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

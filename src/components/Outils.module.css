@@ -13,7 +13,6 @@
 .foret { --fond: var(--forest); --encre: var(--on-accent); }
 .tomate { --fond: var(--tomato-deep); --encre: var(--on-accent); }
 .menthe { --fond: var(--mint); --encre: var(--ink); }
-.rose { --fond: var(--rose); --encre: var(--ink); }
 /* L'objet dépasse un peu du carton, il est posé dessus */
 .dessin { width: 54px; height: 50px; margin-top: -8px; transition: transform .25s var(--spring); filter: drop-shadow(0 2px 0 #0000002e); }
 .dessin svg { display: block; width: 54px; height: 54px; }

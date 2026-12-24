@@ -11,18 +11,18 @@ const CREME = '#fff6e2', BOIS = '#b87b43', CIEL = '#cfe9f5'
 export const Fauteuil = (p: DessinProps) => (
   <Dessin {...p}>
     <path d="M17 52v6M47 52v6" strokeWidth="5" />
-    <path d="M14 34V20C14 12 20 7 28 7h8c8 0 14 5 14 13v14Z" fill="var(--tomato)" />
-    <path d="M24 17h.1M40 17h.1M32 24h.1" stroke={CREME} strokeWidth="4" />
-    <path d="M14 36h36v17H14Z" fill="#f0795f" />
-    <rect x="5" y="28" width="13" height="26" rx="6.5" fill="var(--tomato)" />
-    <rect x="46" y="28" width="13" height="26" rx="6.5" fill="var(--tomato)" />
+    <path d="M13 36V15c0-4 3-7 7-7h24c4 0 7 3 7 7v21Z" fill="var(--health)" />
+    <path d="M14 37h36v16H14Z" fill="var(--health-light)" />
+    <rect x="22" y="20" width="20" height="18" rx="4" fill="var(--sun)" />
+    <rect x="5" y="28" width="13" height="26" rx="5" fill="var(--health)" />
+    <rect x="46" y="28" width="13" height="26" rx="5" fill="var(--health)" />
   </Dessin>
 )
-export const Noeud = (p: DessinProps) => (
+/** Un tee-shirt rayé, qui va à tout le monde (Glady, 24/12/2026 : le nœud papillon faisait trop féminin). */
+export const TeeShirt = (p: DessinProps) => (
   <Dessin {...p}>
-    <path d="M28 32C20 20 10 15 7 18s-3 25 0 28 13-2 21-14ZM36 32c8-12 18-17 21-14s3 25 0 28-13-2-21-14Z" fill="var(--tomato)" />
-    <path d="M14 27l7 4M14 37l7-4M50 27l-7 4M50 37l-7-4" strokeWidth="2.5" />
-    <rect x="25" y="24" width="14" height="16" rx="5" fill="#f0795f" />
+    <path d="M23 8 6 17l6 15 7-3v27h26V29l7 3 6-15L41 8c-2 5-5 7-9 7s-7-2-9-7Z" fill={CREME} />
+    <path d="M20.5 28h23M20.5 37h23M20.5 46h23" stroke="var(--health)" strokeWidth="4.5" strokeLinecap="butt" />
   </Dessin>
 )
 export const Etal = (p: DessinProps) => (
@@ -59,10 +59,10 @@ export const Deguisement = (p: DessinProps) => (
 )
 export const Cadeau = (p: DessinProps) => (
   <Dessin {...p}>
-    <path d="M32 19C27 4 10 5 13 14c1 5 12 6 19 5ZM32 19C37 4 54 5 51 14c-1 5-12 6-19 5Z" fill="var(--tomato)" />
+    <path d="M32 19C27 4 10 5 13 14c1 5 12 6 19 5ZM32 19C37 4 54 5 51 14c-1 5-12 6-19 5Z" fill="var(--contrast)" />
     <rect x="10" y="29" width="44" height="29" rx="3" fill="#69b8a0" />
     <rect x="6" y="19" width="52" height="12" rx="3" fill="#8ed1bb" />
-    <path d="M27 19h10v39H27Z" fill="var(--tomato)" />
+    <path d="M27 19h10v39H27Z" fill="var(--contrast)" />
   </Dessin>
 )
 export const Lettre = (p: DessinProps) => (
@@ -70,11 +70,13 @@ export const Lettre = (p: DessinProps) => (
     <rect x="5" y="13" width="54" height="40" rx="4" fill={CREME} />
     <path d="m7 51 19-17M57 51 38 34" />
     <path d="M6 15 32 38 58 15" fill={CREME} />
-    <circle cx="32" cy="37" r="10" fill="var(--tomato)" />
-    <path d="M32 42c-7-4-6-9-3-9 2 0 3 2 3 2s1-2 3-2c3 0 4 5-3 9Z" fill={CREME} stroke="none" />
+    <circle cx="32" cy="37" r="11" fill="var(--forest)" />
+    <g fill={CREME} stroke="none">
+      <path d="M32 37c3 0 5.5 2.5 5.5 4.5 0 3-3.5 1.5-5.5 1.5s-5.5 1.5-5.5-1.5C26.5 39.5 29 37 32 37Z" />
+      <circle cx="26.5" cy="35.5" r="1.9" /><circle cx="30" cy="32.5" r="1.9" /><circle cx="34" cy="32.5" r="1.9" /><circle cx="37.5" cy="35.5" r="1.9" />
+    </g>
   </Dessin>
 )
-// Le fanion est levé quand une lettre attend
 export const Sifflet = (p: DessinProps) => (
   <Dessin {...p}>
     <path d="M25 24h33v13H42a17 17 0 1 1-17-13Z" fill="var(--tomato)" />
@@ -92,7 +94,6 @@ export const Carton = (p: DessinProps) => (
     <path d="M25 44h14" strokeWidth="4" />
   </Dessin>
 )
-/** Le bouclier d'une leçon réussie : plein quand il protège, vide et fêlé sinon. */
 export const Rideaux = ({ tissu, mur, ...p }: DessinProps & { tissu: string; mur: string }) => (
   <Dessin {...p}>
     <rect x="3" y="3" width="58" height="58" rx="12" fill={mur} />

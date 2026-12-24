@@ -5,7 +5,7 @@
 // tous (demande de Glady) ; s'il change de décor, les objets de l'ancien sont remboursés (migration 037). Choose : la vitrine seule (aussi dans design/apercu-choix.html).
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ChevronLeft, ChevronRight, Heart } from 'lucide-react'
+import { ChevronLeft, ChevronRight, PawPrint } from 'lucide-react'
 import { createVitrine } from '../../js/vitrine.js'
 import { COMPAGNONS, COULEURS, FAMILLES } from '../../js/compagnons.js'
 import { CATALOG } from '../../js/catalog.js'
@@ -159,7 +159,7 @@ export function Choose({ change = false, equipped, age = 0, askName = true, onAd
             </div>
           </div>
           <div className={s.form}>
-            <Button loading={busy} onClick={adopt}><Heart size={22} aria-hidden /> {change ? t.newLookGo : t.adopt(look)}</Button>
+            <Button loading={busy} onClick={adopt}><PawPrint size={22} aria-hidden /> {change ? t.newLookGo : t.adopt(look)}</Button>
             <p className={s.once}>{t.chooseHelp}</p>
           </div>
         </>

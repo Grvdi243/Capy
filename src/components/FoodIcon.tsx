@@ -10,7 +10,7 @@ function KibbleIcon() {
         <circle cx="34" cy="26" r="7" fill="#9a6a3c" />
         <circle cx="45" cy="31" r="7" fill="#b7793f" />
         <circle cx="29" cy="35" r="6" fill="#c98a4f" />
-        <path d="M8 34h48c-2 14-11 20-24 20S10 48 8 34Z" fill="var(--tomato)" />
+        <path d="M8 34h48c-2 14-11 20-24 20S10 48 8 34Z" fill="var(--contrast)" />
       </g>
     </svg>
   )

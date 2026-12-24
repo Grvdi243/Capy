@@ -7,7 +7,7 @@
 import * as THREE from "three";
 
 const INK = "#1c2a22", PAPER = "#fffaf0";
-const COLORS = { rose: "#e2668d", tomato: "#d9472f", sun: "#f2b53c", forest: "#1f5a44", sky: "#5aa9e6", brown: "#9a6a3c" };
+const COLORS = { rose: "#e0654a", tomato: "#d9472f", sun: "#f2b53c", forest: "#1f5a44", sky: "#5aa9e6", brown: "#9a6a3c" };
 
 // ---------- Les symboles (dans un carré de 128 px, centre 64,58) ----------
 const DRAW = {
