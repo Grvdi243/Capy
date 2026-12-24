@@ -1,5 +1,5 @@
 // Boutique : on dépense les pièces gagnées en apprenant. Prix et déblocage viennent du serveur
-// (get_state → shop) ; noms et images de js/catalog.js. On y arrive depuis l'animal agrandi.
+// (get_state → shop) ; noms et images de js/catalog.js. On y arrive en touchant ses pièces.
 import { useState } from 'react'
 import { Check, Lock, Sparkles } from 'lucide-react'
 import { useApp, type ShopTab, type View } from '../app/context'

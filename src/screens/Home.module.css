@@ -156,6 +156,8 @@ button.lesson:active:not(:disabled) { background: var(--forest-deep); }
   .cote { gap: 11px; }
   .cote .objet { width: 68px; }
   .cote .large { width: 82px; }
+  .tete { width: 40px; height: 40px; }
+  .cote .rondIcone { width: 34px; height: 34px; margin-top: 5px; }
   .lesson { padding: 11px 12px 11px 16px; }
   .lessonTitle { font-size: 1.31rem; }
   .lessonLong { font-size: 1.2rem; }

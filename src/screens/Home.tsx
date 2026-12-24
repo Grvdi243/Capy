@@ -71,7 +71,7 @@ function useUrgency(state: GameState) {
   return { ev, endDev: () => setDevDone(true) }
 }
 // Maladie (migration 024). En dev, ?maladie=fever rend malades mon animal et celui de l'autre, sans la base
-// (soigné sur place, convalescent 20 s) ; &trousses=0 : sans trousse. Gardé d'un cadre à l'autre (accueil, agrandi).
+// (soigné sur place, convalescent 20 s) ; &trousses=0 : sans trousse. Gardé d'un écran à l'autre.
 const DEV_PARAMS = import.meta.env.DEV ? new URLSearchParams(location.search) : null
 const DEV_ILLNESS = (DEV_PARAMS?.get('maladie') ?? null) as IllnessKind | null
 const DEV_KITS = Number(DEV_PARAMS?.get('trousses') ?? 1)

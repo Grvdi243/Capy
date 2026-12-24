@@ -42,6 +42,7 @@ MESURE = """() => { const main = document.querySelector('main'), R = e => e.getB
   const pet = window.__scene?.animal();
   if (pet && m) { const v = pet.position.clone(); cam.updateMatrixWorld(); v.project(cam); pos = [Math.round((v.x + 1) / 2 * S.width), Math.round((1 - v.y) / 2 * S.height)];
     if (!/panique/.test(main.textContent) && (pos[1] > S.height - m.bas + 4 || pos[1] < m.haut)) mal.push(`l'animal est sous l'écran : pattes à ${pos[1]}, libre de ${m.haut} à ${Math.round(S.height - m.bas)}`); }
+  if (/rideau/.test(main.textContent) && cam.position.y > 8.3) mal.push(`la caméra est dans la charpente : ${cam.position.y.toFixed(1)}`);
   return { mal, serre: main.dataset.serre ?? '', marges: m && `${m.haut}/${m.bas}/${m.cotes}`, pos, titre: main.querySelector('[class*=_bandeau_]')?.textContent ?? '' } }"""
 
 def encoche(route):

@@ -185,6 +185,7 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 
 - ✅ Leçon en escalier façon Duolingo (17/12/2026) : cartes « Nouveau », reconnaître, comment dit-on, associer les paires, construire dans sa langue puis dans la langue apprise, erreurs qui reviennent à la fin.
 - ✅ Cartes d'exercices refaites (23/12/2026) : un vrai paquet de cartes, une couleur par langue, retournement, tampon, éclats, étiquettes qui volent. Aperçu : `design/apercu-cartes.html`.
+- **Fait, pas encore en ligne (24/12/2026, branche `accueil-propositions`)** : accueil « La pièce entière » (la scène remplit l'écran, un seul bandeau, leçon du jour qui se calme) et palette Falaise. Avant la mise en ligne : 10 min sur l'iPhone de Glady (chaleur, fluidité : la scène affiche environ 2,3 fois plus de points).
 - ✅ Accueil et menu latéral accordés aux cartes (23/12/2026) : la leçon sur le paquet, tuiles Duels et Espionner dessinées, menu avec son animal et de vrais interrupteurs.
 - ✅ Espionner par une caméra cachée (24/12/2026) : intrusion, vue d'en haut depuis un coin, on la tourne du doigt, elle change de coin si un meuble cache l'animal. Reste : essai sur iPhone (fluidité).
 - ✅ Animal agrandi et Espionner (23/12/2026) : boutons aux objets dessinés, en bas à droite, et jauges sobres sans fond.

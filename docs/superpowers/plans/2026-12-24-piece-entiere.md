@@ -17,7 +17,7 @@
 ## Étapes
 - [x] **1. Marges.** `js/marges.js` : `MARGES = { haut: 62, bas: 58 }`, `bordBas(px, h)`, `decalage(h, marges)`, `libre(marges, h)`. Tests `tests/marges.test.mjs`. Lues par `animals.js`, `visiteurs.js`, `lettres.js`, `rig.js` (`petInFrame`), via `camera.userData.marges`. `PetStage marges` → `setMarges`.
 - [x] **2. Bandeau.** `js/bandeau.js` : `bandeauDe({ urgence, malade, trousses, farce, defi, etape, triste })` → nom ou null. Tests `tests/bandeau.test.mjs`.
-- [ ] **3. Leçon du jour faite.** `noteLecon` / `leconFaite` (appareil, par compte et langue, jour local), notée à la réussite.
-- [ ] **4. L’écran (commencé : `Home.tsx` écrit, ne compile pas encore).** `Home.tsx` + `Home.module.css` ; crayon du nom dans le menu ; `TopBar` accepte des boutons en plus.
-- [ ] **5. Retirer `pet`** : `View`, `App.tsx`, `nav.js`, fin de leçon, `from`.
-- [ ] **6. Contrôles** : neuf situations, petit iPhone, texte à 130 %, écran couché, ordinateur, WebKit, soin et urgence réellement jouables. Documents.
+- [x] **3. Leçon du jour faite.** `noteLecon` / `leconFaite` (appareil, par compte et langue, jour local), notée à la réussite.
+- [x] **4. L’écran.** `Home.tsx` + `Home.module.css` ; crayon du nom dans le menu ; `TopBar` accepte des boutons en plus.
+- [x] **5. Retirer `pet`** : `View`, `App.tsx`, `nav.js`, fin de leçon, `from`.
+- [x] **6. Contrôles** : neuf situations, petit iPhone, texte à 130 %, écran couché, ordinateur, WebKit, soin et urgence réellement jouables. Documents.

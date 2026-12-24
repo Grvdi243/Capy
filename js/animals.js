@@ -1834,7 +1834,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   el.addEventListener("pointercancel", () => { if (cure?.drag) cancelTool(); stop(); });
   el.addEventListener("pointerleave", stop);
 
-  // ---------- Se déplacer dans la pièce (vue agrandie et Aménager) ----------
+  // ---------- Se déplacer dans la pièce (accueil et Aménager) ----------
   // Un doigt posé à côté de l'animal et des objets : on fait glisser la pièce (le sol reste sous le
   // doigt) ; deux doigts, ou la molette : on s'approche / on recule. Hors Aménager, la caméra revient
   // suivre l'animal PAN_RETURN s après le dernier geste ; en entrant dans Aménager ou en en sortant,
@@ -1911,7 +1911,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     // Cadre étroit (portrait, carré) : on recule pour que le lieu de vie tienne en largeur ;
     // cadre bas : pour qu'il tienne en hauteur
     const halfH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    // zoom > 1 (animal agrandi) : on s'approche de l'animal
+    // zoom > 1 (accueil) : on s'approche de l'animal
     camDist = Math.max(8.6, FIT_HALF_WIDTH / (halfH * camera.aspect), FIT_HALF_HEIGHT / halfH) / zoom;
     // Inclure les deux coins les plus proches et les grands meubles du dernier rang.
     fullDist = Math.max(3.75 + 9.35 / (halfH * camera.aspect), 6.7 / halfH);
@@ -1933,7 +1933,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const h = container.clientHeight, px = (x, y, z) => (1 - coin.set(x, y, z).project(camera).y) / 2 * h;
     camera.updateMatrixWorld();
     const haut = px(perch.x, perch.y + 1.05 * tall * shownGrowth, perch.z), bas = px(perch.cushion.x, floorY, perch.cushion.z + .5);
-    const debut = m.haut + 8, fin = h - m.bas - 8, k = clamp((bas - haut) / Math.max(80, fin - debut) * rideau.k, 1, 2.2);
+    const debut = m.haut + 8, fin = h - m.bas - 8, k = clamp((bas - haut) / Math.max(80, fin - debut) * rideau.k, 1, 1.9);
     const glisse = haut < debut ? debut - haut : bas > fin ? fin - bas : 0; // px vers le bas (chat trop haut) ou vers le haut
     rideau.k = lerp(rideau.k, k, vite);
     rideau.y = clamp(rideau.y + glisse * 2 * distance * Math.tan(FOV * Math.PI / 360) / h * vite, -1.5, 1.5);
@@ -2806,6 +2806,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     if (shownSpecies === "chat" && chaseView > .001 && editK < .01) {
       elevation = Math.min(elevation, Math.asin(Math.min(1, 8.25/distanceToRoom)));
     }
+    if (rideau.k > 1.001 && editK < .01) elevation = Math.min(elevation, Math.asin(clamp((7.4 - target.y) / distanceToRoom, 0, 1))); // même règle pour le rideau
     viewDir.set(0, Math.sin(elevation), Math.cos(elevation));
     camera.position.copy(target).addScaledVector(viewDir, distanceToRoom);
     // Léger travelling autour du point visé. Figer la phase pendant le geste

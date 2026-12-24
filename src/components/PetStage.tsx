@@ -46,13 +46,13 @@ interface Props {
   toys?: string[] // jouets possédés, posés autour de l'animal (noms de modèles, js/catalog.js ownedToys)
   decor?: DecorPlacement[] // déco possédée et sa place (js/catalog.js decorLayout)
   tenue?: string[] // vêtements et bijoux portés (js/garde-robe.js tenueDe)
-  zoom?: number // > 1 : la caméra s'approche (vue agrandie)
+  zoom?: number // > 1 : la caméra s'approche (accueil)
   roam?: boolean // son animal peut s'éloigner, onAway indique quand le rappeler
   onAway?: (state: { away: boolean, canCall: boolean }) => void
   mess?: Mess | null
   onMessEnd?: () => void // la farce arrêtée, sa scène de fin est jouée
   stranger?: boolean // l'animal de l'autre (Espionner) : le toucher = un inconnu, il réagit (esquive, fuit, crache…)
-  memory?: string // clé de sa mémoire : d'un cadre à l'autre (agrandi, réduit…), il reprend ce qu'il faisait
+  memory?: string // clé de sa mémoire : d'un écran à l'autre, il reprend ce qu'il faisait
   urgency?: string | null // urgence en cours (migration 013) : « rain » = averse ; null sinon
   onUrgencyDone?: () => void // le geste de l'urgence est fait (ex. abrité sous le palmier)
   nightAt?: () => boolean // jour ou nuit imposé (aperçus) ; sinon l'heure de l'appareil
