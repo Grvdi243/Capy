@@ -154,6 +154,12 @@ export function windMaterial(m, time, lawn = false) {
       if (vMapUv.x > .001) diffuseColor *= texture2D(map, vMapUv);
     `).replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>
       ${lawn ? "" : "if (vMapUv.x > .001)"} { normal = normalize(vNormal); nonPerturbedNormal = normal; }
+    `).replace("#include <normal_fragment_maps>", lawn ? "#include <normal_fragment_maps>" : `
+      // Relief des feuilles, seulement de près : au loin, plusieurs feuilles tombent dans un même point, leur relief
+      // devenait une falaise qui renvoyait le soleil (grains blancs qui clignotaient au vent). Jamais plus raide que .35.
+      float serre = 2048. * max(length(dFdx(vBumpMapUv)), length(dFdy(vBumpMapUv)));
+      vec2 pente = dHdxy_fwd() * (1. - smoothstep(.8, 2., serre));
+      normal = perturbNormalArb(-vViewPosition, normal, pente / max(1., length(pente) / .35), faceDirection);
     `);
   };
   return m;

@@ -223,8 +223,9 @@ function palmTree() {
     }
     for (let i=0; i<S; i++) {
       const s = i/S, o = pos.length/3, r = .022*(1-.76*s);
-      point(s,-r,0,1.58); point(s,r,0,1.32);
-      point(s+1/S,-r,0,1.58); point(s+1/S,r,0,1.32);
+      // La côte un rien au-dessus des folioles : à la même hauteur, elles clignotaient l'une à travers l'autre
+      point(s,-r,-.007,1.58); point(s,r,-.007,1.32);
+      point(s+1/S,-r,-.007,1.58); point(s+1/S,r,-.007,1.32);
       idx.push(o,o+1,o+2,o+1,o+3,o+2);
       if (i<2) continue;
       for (const sign of [-1,1]) {
@@ -247,7 +248,7 @@ function palmTree() {
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const leaf = new THREE.Mesh(geo, matiere("capybara", .32, { vertexColors: true, side: THREE.DoubleSide, roughness: .46 }));
+    const leaf = new THREE.Mesh(geo, matiere("capybara", .32, { color: 0xdcdcdc, vertexColors: true, side: THREE.DoubleSide, roughness: .46 }));
     leaf.position.copy(top);
     fronds.push(leaf);
     g.add(leaf);
@@ -260,6 +261,8 @@ function palmTree() {
   }
   // Son ombre sur le sable est une vraie ombre portée : elle bouge avec les palmes.
   g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  // Entre elles, les palmes ne se font pas d'ombre : trop fines et toujours en mouvement, elles se couvraient de rayures.
+  for (const leaf of fronds) leaf.receiveShadow = false;
   g.add(decal(contactShadow(), 1.12, .92, 0, 0, { opacity: .38 }));
   g.userData.breeze = t => {
     for (let i = 0; i < fronds.length; i++) {
@@ -700,7 +703,7 @@ function sunbeams(g) {
     vertexShader: "varying vec2 p; void main(){ p = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
     fragmentShader: `uniform float now; varying vec2 p; void main(){
       float rays = .62+.24*sin(p.x*19.+.21*now)+.14*sin(p.x*43.-.33*now);
-      float a = rays*smoothstep(0.,.18,p.x)*smoothstep(1.,.82,p.x)*pow(p.y,.8)*smoothstep(1.,.93,p.y);
+      float a = rays*smoothstep(0.,.18,p.x)*smoothstep(1.,.82,p.x)*pow(max(0.,p.y),.8)*smoothstep(1.,.93,p.y);
       gl_FragColor = vec4(1.,.985,.96,.27*a); }`,
   });
   const lights = new THREE.Group();
