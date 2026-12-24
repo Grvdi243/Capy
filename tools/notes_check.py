@@ -36,6 +36,8 @@ with sync_playwright() as p:
     pg = c.new_page(); erreurs = []
     pg.on("pageerror", lambda e: erreurs.append(str(e)))
     bouton = lambda nom: pg.get_by_role("button", name=re.compile(nom)).first
+    # « Je peux t'appeler ? » arrive quand la pièce 3D est prête, parfois bien après : fermée dès qu'elle gêne un toucher
+    pg.add_locator_handler(bouton("^Plus tard"), lambda b: b.click())
     texte = lambda: nu(pg.locator("main[class*=_screen_]").last.inner_text())
     def photo(nom):
         pg.wait_for_timeout(700)
@@ -45,10 +47,6 @@ with sync_playwright() as p:
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-{nom}.png"))
     def accueil():
         pg.goto(f"{APP}/Capy/", wait_until="commit"); pg.locator("button[class*=_lesson_]").wait_for(timeout=60000); pg.wait_for_timeout(900)
-        for _ in range(2):
-            try:
-                if bouton("^Plus tard").is_visible(): bouton("^Plus tard").click(timeout=3000); pg.wait_for_timeout(500)
-            except Exception: pass  # fermée entre-temps (une autre vue de la même partie)
     carnet = lambda: (bouton("^Carnet").click(), pg.locator("[class*=_etiquette_]").wait_for(), pg.wait_for_timeout(600))
     def lecon(i): pg.locator("button[class*=_ligne_]").nth(i).click(); pg.locator("[class*=_feuillet_]").wait_for(); pg.wait_for_timeout(600)
     def refais(n):  # n erreurs « que veut dire », toutes justes

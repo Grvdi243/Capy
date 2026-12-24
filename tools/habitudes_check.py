@@ -42,6 +42,8 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: erreurs.append(str(e)))
     pg.on("request", lambda r: appels.append((r.url.split("/")[-1], r.post_data)) if "/rpc/" in r.url else None)
     bouton = lambda nom: pg.get_by_role("button", name=re.compile(nom)).first
+    # Les fiches de l'accueil (nom, notifications) arrivent quand la pièce 3D est prête : fermées dès qu'elles gênent un toucher
+    pg.add_locator_handler(bouton("^Plus tard"), lambda b: b.click())
     carte = pg.locator("button[class*=_lesson_]")
     pieces = lambda: c.request.post(f"{APP}/__triche/etat", data={}).json()["pieces"]
     def photo(nom):
@@ -58,8 +60,7 @@ with sync_playwright() as p:
         tous.nth(next(i for i, x in enumerate(textes) if (x == bonne) == juste and tous.nth(i).is_enabled())).click()
     def ouvre():
         pg.goto(f"{APP}/Capy/", wait_until="commit"); carte.wait_for(timeout=60000); pg.wait_for_timeout(900)
-        for _ in range(2):  # le nom de l’animal, puis les notifications
-            if bouton("^Plus tard").is_visible(): bouton("^Plus tard").click(); pg.wait_for_timeout(500)
+        carte.click(trial=True)  # rien ne la cache : une fiche ouverte est fermée d'abord
 
     if a.partie == "lecon":
         ouvre()
