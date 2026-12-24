@@ -10,7 +10,7 @@ const v = await createServer({ server: { middlewareMode: true, watch: null, ws: 
 const charge = f => v.ssrLoadModule(`/src/components/${f}.tsx`)
 const D = await charge('Dessins'), { Bombe } = await charge('Bombe'), { FoodIcon } = await charge('FoodIcon'), { Flag } = await charge('Flag'), { Pagne } = await charge('Pagne')
 const { COURSES } = await v.ssrLoadModule('/js/lessons.js'), { visibleLessons } = await v.ssrLoadModule('/js/course.js')
-const S = { etal: h(D.Etal), fauteuil: h(D.Fauteuil), lettre: h(D.Lettre), farce: h(D.Deguisement), boite: h(D.BoiteLettres, { pleine: true }), bouclier: h(D.Bouclier, { on: true }), bombe: h(Bombe), gamelle: h(FoodIcon, { eats: 'chat' }), drapeau: h(Flag, { of: 'espagnol', size: 24 }), pagne: h(Pagne, { clair: 'var(--voile-clair)', sombre: 'var(--voile-sombre)' }) }
+const S = { etal: h(D.Etal), fauteuil: h(D.Fauteuil), lettre: h(D.Lettre), farce: h(D.Deguisement), flacon: h(D.Flacon), boite: h(D.BoiteLettres, { pleine: true }), rideau: h(D.Rideaux, { tissu: '#d29a35', mur: '#4f8f93' }), boiteVide: h(D.BoiteLettres, { pleine: false }), bouclier: h(D.Bouclier, { on: true }), bombe: h(Bombe), gamelle: h(FoodIcon, { eats: 'chat' }), drapeau: h(Flag, { of: 'espagnol', size: 24 }), pagne: h(Pagne, { clair: 'var(--voile-clair)', sombre: 'var(--voile-sombre)' }) }
 for (const n of ['Menu', 'Store', 'ArrowRight', 'Check', 'NotebookText', 'House', 'Users', 'BookOpen', 'UserPlus', 'Eye', 'Maximize2', 'Lock', 'ChevronRight']) S['i' + n] = h(L[n], { size: 22, strokeWidth: 2.75, 'aria-hidden': true })
 const lecons = visibleLessons(COURSES.espagnol).filter(l => (l.chapter ?? 1) === 1)
 const phrases = lecons.slice(0, 3).reduce((n, l) => n + l.items.length, 0)

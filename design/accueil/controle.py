@@ -15,7 +15,7 @@ return r}"""
 with sync_playwright() as p:
     nav = getattr(p, sys.argv[2] if len(sys.argv) > 2 else "chromium").launch(); pg = nav.new_page(viewport={"width": 1280, "height": 1100})
     pg.on("pageerror", lambda e: print("ERREUR", e)); pg.on("requestfailed", lambda r: print("manque", r.url))
-    pg.add_init_script("document.addEventListener('DOMContentLoaded',()=>{document.querySelector('.barre').style.position='static'})"); pg.goto((ici / "index.html").as_uri()); pg.wait_for_timeout(500)
+    pg.add_init_script("document.addEventListener('DOMContentLoaded',()=>{document.querySelector('.barre').style.position='static'})"); pg.goto((ici / "cinq.html").as_uri()); pg.wait_for_timeout(500)
     for t in ("grand", "petit"):
         pg.select_option("#c-taille", t)
         for s in ("normal", "faim", "defi", "fait", "seul"):

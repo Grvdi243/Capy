@@ -114,6 +114,12 @@ dt { font-weight: 700; }
 .marge { padding: 0 16px; }
 .v-maisons:has(.vide) .heure { color: var(--ink); text-shadow: none; }
 
+/* 1. La pièce entière */
+.droite { display: flex; align-items: center; gap: 6px; }
+.petit-objet { position: relative; width: 44px; height: 44px; display: grid; place-items: center; } .petit-objet svg { width: 36px; height: 36px; filter: drop-shadow(0 2px 3px #1c2a2266); }
+.petit-objet em { position: absolute; top: -3px; right: -1px; min-width: 21px; border-radius: 99px; background: var(--tomato-deep); color: #fff; font: 800 13px/21px var(--texte); text-align: center; }
+.cotes { display: flex; justify-content: space-between; align-items: flex-end; } .cotes > .objet, .petit .cotes > .objet { width: 82px; }
+
 /* 2. Onglets */
 .serre { padding-bottom: 0; } .page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
 .tel h3 { font: 400 27px/1.1 var(--titre); }
@@ -182,3 +188,6 @@ dt { font-weight: 700; }
 }
 @media (max-width: 460px) { .place .tel { zoom: .84; } dl div { grid-template-columns: 110px minmax(0, 1fr); } .barre { flex-wrap: nowrap; gap: 8px; } .barre label { flex: 1 1 auto; font-size: 0; gap: 0; } select { width: 100%; padding: 0 4px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .appelle .dessin, svg * { animation: none !important; } }
+
+/* La version retenue : une vignette par situation */
+[data-retenu] .rang { flex-wrap: wrap; } [data-retenu] .cadre { width: 220px; height: 476px; } [data-retenu] .mini-tel { zoom: .5641; } [data-retenu] .cadre:has(.petit) { height: 391px; } [data-retenu] .mini-tel.petit { zoom: .5867; }
