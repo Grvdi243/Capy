@@ -50,6 +50,17 @@ test("urgence et farce, relançables, puis arrêtées", async () => {
   await p.agir("farce", 1); assert.equal((await p.agir("farce", 3)).farce, 3);
   const e = await p.agir("calme"); assert.equal(e.urgence, null); assert.equal(e.farce, null);
 });
+test("mémoire : « + 3 jours » rend la phrase à revoir", async () => {
+  // Comme l'app : la note part en tableau, sans passer par JSON.stringify
+  await p.rpc("note_phrases", { p_notes: [{ k: "espagnol:p0000abcd", ok: true, kind: "build", at: Date.now() }] });
+  const lire = async () => (await p.rpc("get_memory"))[0];
+  const avant = await lire();
+  assert.ok(Date.parse(avant.due) > Date.now());
+  await p.agir("memoire", 3);
+  const apres = await lire();
+  assert.ok(Date.parse(apres.due) < Date.now());
+  for (const champ of ["due", "seen"]) assert.equal(Date.parse(avant[champ]) - Date.parse(apres[champ]), 3 * 864e5);
+});
 test("chaque animal, puis recommencer", async () => {
   for (const look of Object.keys(COMPAGNONS)) assert.equal((await p.agir("animal", look)).animal, look);
   const e = await p.agir("recommencer"); assert.equal(e.pieces, 100); assert.equal(e.animal, "chat-gris");

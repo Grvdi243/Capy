@@ -168,19 +168,25 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 - ✅ Étape 4 (avec l'étape 3) : rappel de leçon entre 18 h et 21 h s'il n'y en a pas eu (dit par l'animal).
 
 ## 11. 🧠 Apprentissage plus riche
+**Apprendre pour de bon, en trois étapes** (conçu le 24/12/2026, spec `docs/superpowers/specs/2026-12-24-apprendre-design.md`) :
+- ✅ Étape 1, **le carnet et la mémoire** (24/12/2026, **livrée en local, pas encore en ligne** : migration `042_memoire.sql`, numéro provisoire, à appliquer avant l'app) : page « Carnet » de tout ce qu'on sait, mémoire par phrase sur le compte qui pilote la révision, 4 constructions par leçon, « Tu sais maintenant dire » en fin de leçon.
+- Étape 2, à venir : **les phrases du jour, écrire avec aide** (le rappel du soir parle des phrases à revoir, sans chiffre ; compléter le mot qui manque ; « Écris ce que tu entends »).
+- Étape 3, à venir : **sans aide** (écrire la phrase de tête, marque « sans aide » dans le carnet, essai du clavier sur un vrai iPhone ; la récompense pour l'animal se décide avec Glady).
+- À part, demandés par Glady le 24/12/2026 et laissés à une autre session : **l'interface en anglais** et **un vrai choix de langue** (une icône qu'on touche, puis on choisit dans une liste, au lieu des seuls boutons FR / ES).
+
 - ✅ Leçon en escalier façon Duolingo (17/12/2026) : cartes « Nouveau », reconnaître, comment dit-on, associer les paires, construire dans sa langue puis dans la langue apprise, erreurs qui reviennent à la fin.
 - ✅ Cartes d'exercices refaites (23/12/2026) : un vrai paquet de cartes, une couleur par langue, retournement, tampon, éclats, étiquettes qui volent. Aperçu : `design/apercu-cartes.html`.
 - ✅ Accueil et menu latéral accordés aux cartes (23/12/2026) : la leçon sur le paquet, tuiles Duels et Espionner dessinées, menu avec son animal et de vrais interrupteurs.
 - ✅ Espionner par une caméra cachée (24/12/2026) : intrusion, vue d'en haut depuis un coin, on la tourne du doigt, elle change de coin si un meuble cache l'animal. Reste : essai sur iPhone (fluidité).
 - ✅ Animal agrandi et Espionner (23/12/2026) : boutons aux objets dessinés, en bas à droite, et jauges sobres sans fond.
-- Prochaine étape : **Compléter le trou** (phrase avec un mot masqué, de préférence un mot du « mot à mot » ; la traduction toujours affichée ; jamais un leurre qui donnerait une phrase acceptée).
+- Pour l'étape 2 : **Compléter le trou** (phrase avec un mot masqué, de préférence un mot du « mot à mot » ; la traduction toujours affichée ; jamais un leurre qui donnerait une phrase acceptée).
 - ✅ Leçons par structure de phrase, phrases à reconstruire, révisions.
 - ✅ Programme complet écrit : 10 leçons de lingala (toutes relues par Glady) et 11 d'espagnol.
-- **En cours : chapitre 2, les mots de tous les jours** (22/12/2026, spec `docs/superpowers/specs/2026-12-22-lecons-quotidien-design.md`), 14 leçons par langue, toutes écrites avec leurs voix ; en ligne le 22/12/2026 : tout l'espagnol, et en lingala les leçons relues 1, 2 et 4 ; les autres attendent la relecture de Glady (il manque bleu, vert et jaune ; garder « niama » = animal pour la leçon des animaux). Ensuite : exercice « Écris ce que tu entends », chapitre 3 (autour de moi), dessins pour les aliments, fruits et légumes.
+- **En cours : chapitre 2, les mots de tous les jours** (22/12/2026, spec `docs/superpowers/specs/2026-12-22-lecons-quotidien-design.md`), 14 leçons par langue, toutes écrites avec leurs voix ; en ligne le 22/12/2026 : tout l'espagnol, et en lingala les leçons relues 1, 2 et 4 ; les autres attendent la relecture de Glady (il manque bleu, vert et jaune ; garder « niama » = animal pour la leçon des animaux). Ensuite : chapitre 3 (autour de moi), dessins pour les aliments, fruits et légumes.
 - Message au partenaire quand une leçon est réussie (« Christina a appris à dire non »).
-- ✅ Révision mélangée (17/12/2026) : pastille « Réviser » sur l'accueil, phrases de toutes les leçons réussies, les ratées puis les moins récemment vues d'abord (mémoire sur l'appareil).
-- Suite possible : compteur visible « X phrases maîtrisées » (sentiment d'avancer) ; mémoire de révision côté serveur (suivrait d'un appareil à l'autre) ; écrire de nouvelles leçons (le contenu s'épuise en quelques jours au rythme de 3-4 leçons par jour).
-- Mots « maîtrisés » comptés pour la croissance de l'animal.
+- ✅ Révision mélangée (17/12/2026) : phrases de toutes les leçons réussies ; depuis l'étape 1 elle part du carnet et suit la mémoire du compte.
+- Suite possible : écrire de nouvelles leçons (le contenu s'épuise en quelques jours au rythme de 3-4 leçons par jour).
+- Phrases solides comptées pour la croissance de l'animal (étape 3).
 
 ---
 

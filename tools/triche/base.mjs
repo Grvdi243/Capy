@@ -114,6 +114,9 @@ export async function creerPartie() {
       await db.query("update public.pet_events set resolved_at = now(), outcome = 'saved' where owner_id = $1 and resolved_at is null", [MOI]);
       await db.query("update public.pranks set resolved_at = now(), resolution = 'expired' where to_id = $1 and resolved_at is null", [MOI]);
     },
+    // Comme si les jours avaient passé : ses phrases reviennent à revoir
+    memoire: jours => db.query(`update public.phrase_memory set due_at = due_at - make_interval(days => $1::int),
+      seen_at = seen_at - make_interval(days => $1::int) where user_id = $2`, [jours, MOI]),
     async langue(l) {
       if (!COURSES[l]) throw new Error("langue inconnue");
       await db.query("update public.profiles set learning = $1 where user_id = $2", [l, MOI]);
