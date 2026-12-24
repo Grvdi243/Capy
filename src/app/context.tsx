@@ -5,7 +5,7 @@
 //  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, animal agrandi, boutique.
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
+import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, onUser, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
 import { LANG_KEY, TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress, Memory, MemoryNote, ShopItem } from '../lib/types'
 import { loadMemory, queueNotes, syncMemory as syncPhrases } from '../lib/memoire'
@@ -138,19 +138,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPassed(new Set(list.filter(p => p.passed).map(p => p.lesson_id)))
   }, [])
 
-  // La mémoire des phrases : celle de l'appareil dès qu'on sait la langue apprise, puis ce qu'on note ou synchronise
+  // La mémoire des phrases : celle de l'appareil dès qu'on sait le compte et la langue apprise, puis ce qu'on
+  // note ou synchronise. Déconnecté : vide
   const learning = state?.me?.learning
-  const [noted, setNoted] = useState<{ learning: string; memory: Memory } | null>(null)
-  const memory = useMemo<Memory>(() => (noted && noted.learning === learning ? noted.memory : learning ? loadMemory(learning) : {}), [noted, learning])
+  const [userId, setUserId] = useState<string | null>(null)
+  useEffect(() => onUser(setUserId), [])
+  const owner = loggedIn ? userId : null
+  const [noted, setNoted] = useState<{ owner: string; learning: string; memory: Memory } | null>(null)
+  const memory = useMemo<Memory>(() => {
+    if (!owner || !learning) return {}
+    return noted && noted.owner === owner && noted.learning === learning ? noted.memory : loadMemory(owner, learning)
+  }, [noted, owner, learning])
   const noteMemory = useCallback((notes: MemoryNote[]) => {
-    if (learning && notes.length) setNoted({ learning, memory: queueNotes(learning, notes) })
-  }, [learning])
+    if (owner && learning && notes.length) setNoted({ owner, learning, memory: queueNotes(owner, learning, notes) })
+  }, [owner, learning])
   const syncMemory = useCallback(() => {
-    if (!learning) return
+    if (!owner || !learning) return
     const lessons = COURSES[learning].lessons.filter((l: { id: string }) => passed.has(l.id))
     // Relue au retour : une réponse donnée pendant l'attente est déjà sur l'appareil
-    void syncPhrases(learning, lessons).then(() => setNoted({ learning, memory: loadMemory(learning) }))
-  }, [learning, passed])
+    void syncPhrases(owner, learning, lessons).then(() => setNoted({ owner, learning, memory: loadMemory(owner, learning) }))
+  }, [owner, learning, passed])
   // À l'ouverture (progression chargée), quand une leçon est réussie, et au retour au premier plan
   useEffect(() => {
     syncMemory()

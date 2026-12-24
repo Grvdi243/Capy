@@ -43,6 +43,16 @@ export async function hasSession() {
   return false
 }
 
+// Qui est connecté sur cet appareil : ce qui est gardé localement est rangé par compte
+export const sessionUserId = async () => (await supabase.auth.getSession()).data.session?.user.id ?? null
+
+// Le même, tout de suite puis à chaque changement (connexion, déconnexion, autre compte depuis un autre onglet)
+export function onUser(fn: (id: string | null) => void) {
+  void sessionUserId().then(fn)
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => fn(session?.user.id ?? null))
+  return () => data.subscription.unsubscribe()
+}
+
 // Session vraiment terminée (jeton refusé par le serveur) : prévenir l'app
 export function onSignedOut(fn: () => void) {
   const { data } = supabase.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') fn() })
