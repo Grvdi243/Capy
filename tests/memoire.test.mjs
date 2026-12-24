@@ -100,3 +100,10 @@ test("amorçage appliqué tout de suite : le raté de l'appareil n'est pas perdu
   const row = M.applyNotes({}, notes, NOW)[M.memKey("espagnol", "Adiós")];
   assert.equal(row.m, 1); assert.equal(row.due, NOW);
 });
+test("lot rejoué plus de 7 jours après : compté une seule fois", () => {
+  for (const ok of [true, false]) {
+    const n = note({ kind: "build", ok });
+    const r = M.applyNote({ l: 3, due: NOW - D, seen: NOW - 8 * D, m: 0 }, n, NOW);
+    assert.deepEqual(M.applyNote(r, n, NOW + 9 * D), r);
+  }
+});

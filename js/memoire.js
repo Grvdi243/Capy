@@ -47,7 +47,8 @@ export function applyNote(row, note, now) {
   const at = Math.min(now, Math.max(now - LATE_MS, note.at));
   // Amorçage : ne crée que les lignes absentes
   if (note.kind === "seed") return row ?? { l: 1, due: now + seedDay(note.k) * DAY, seen: at, m: 0 };
-  if (row && at <= row.seen) return row; // note rejouée ou dépassée
+  // Rejouée ou dépassée : on juge aussi sur l'heure de la réponse, qu'un envoi tardif ne rajeunit pas
+  if (row && Math.min(note.at, at) <= row.seen) return row;
   if (!note.ok) return { l: Math.max(1, (row?.l ?? 0) - 2), due: at, seen: at, m: (row?.m ?? 0) + 1 };
   if (row && row.due > at) return { ...row, seen: at }; // réussie trop tôt : pas de bachotage
   const level = row?.l ?? 0;
