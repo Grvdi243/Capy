@@ -25,7 +25,7 @@ Décisions prises avec lui :
 | Étape | État |
 |---|---|
 | 1. Note sur 15, erreurs à refaire, anciennes notes reprises | **En ligne** (87e7c14). Migrations 042 et 046 appliquées. App en ligne ouverte avec le compte de test, sans erreur |
-| 2. Le coach : mémoire de chaque exercice, profil, séance du jour, leçons qui s'effacent | **Prêt en local, tout contrôlé.** Rien en ligne, migration 047 **pas appliquée** : attend l'accord de Glady |
+| 2. Le coach : mémoire de chaque exercice, profil, séance du jour, leçons qui s'effacent | **En ligne** (1c94a50, 24/12/2026), carnet allégé compris. Migration 047 appliquée. Vérifié en ligne avec le compte de test A |
 | 3. Difficulté qui s'adapte (compléter, écrire sans aide), courbe de progrès | Pas commencée |
 
 ### Ce que fait l'étape 2
@@ -52,11 +52,10 @@ déco de la boutique. Contrôle : `tools/enchainements_check.py`. **En fusionnan
 n'y existe plus, tout `from: { kind: 'pet' }` est à revoir.
 
 ## À faire, dans l'ordre
-1. Glady teste en local, puis donne (ou non) son accord pour la migration 047 et la publication. Son accord précédent
-   couvrait 042, 046 et l'étape 1 seulement.
-2. Mise en ligne : `git fetch`, vérifier que 047 est toujours libre, migration **avant** l'app, contrôle, puis push.
-   Ensuite, retirer « pas encore en ligne » de `CLAUDE.md` et `FUTUR_FEATURES.md`.
-3. Ensuite seulement, l'étape 3.
+1. « Enchaînements » (347869f, autre conversation) est sur cette branche mais **pas en ligne** : Glady a validé la
+   publication jusqu'à 1c94a50 seulement. À publier par la conversation qui l'a fait, avec son accord.
+2. L'étape 3 : difficulté qui s'adapte et courbe de progrès (`profil` de `js/coach.js` est gardé pour elle).
+3. Question laissée à Glady : écrire « 8/15 » plutôt que « 8 » dans la liste du carnet ?
 
 ## Commandes
 - Partie de test : `npm run triche -- --port 5297` → http://127.0.0.1:5297/Capy/. « Notes variées » prépare un carnet,
