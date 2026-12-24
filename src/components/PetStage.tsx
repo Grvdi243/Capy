@@ -34,7 +34,10 @@ interface Props {
   look?: string | null // son apparence (js/compagnons.js) ; sans elle, l'ancien animal du lieu
   salon?: string | null // couleurs du salon (js/matieres.js AMBIANCES_SALON)
   mood: { hunger: number; love: number }
-  growth?: number
+  age: number // de 0 (bébé) à 1 (adulte), src/lib/game.ts ageOf
+  ageVu?: number // l'âge qu'on lui a vu en dernier : il apparaît ainsi, puis grandit sous nos yeux
+  feter?: boolean // même sans étape de plus : un animal d'avant la croissance, vu pour la première fois
+  onEtape?: (etape: number) => void // il vient de changer d'étape (1 petit, 2 ado, 3 adulte) et a sauté de joie
   shiftUp?: number
   paused?: boolean
   onStroke?: (x: number, y: number) => void
@@ -64,7 +67,7 @@ interface Props {
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, growth = 1, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, age, ageVu = age, feter = false, onEtape, shiftUp = 0, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -83,6 +86,7 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
     const a = createAnimal(box.current!, {
       species,
       look,
+      age: ageVu,
       salon,
       shiftUp,
       toys,
@@ -126,7 +130,10 @@ export function PetStage({ species, look = null, salon = null, mood, growth = 1,
   const decorKey = JSON.stringify(decor)
   useEffect(() => { animal.current?.setDecor(JSON.parse(decorKey)) }, [decorKey])
   useEffect(() => { animal.current?.setMood({ hunger: mood.hunger, love: mood.love }) }, [mood.hunger, mood.love])
-  useEffect(() => { animal.current?.setGrowth(growth) }, [growth])
+  const etapeRef = useRef(onEtape)
+  useEffect(() => { etapeRef.current = onEtape }, [onEtape])
+  const fete = Boolean(onEtape)
+  useEffect(() => { animal.current?.grandis(age, { onEtape: fete ? (e: number) => etapeRef.current?.(e) : undefined, fete: feter }) }, [age, fete, feter])
   // Un rafraîchissement du même bazar ne doit pas relancer l'animation.
   const messItem = mess?.item ?? null
   const messLevel = mess ? mess.level ?? 1 : null

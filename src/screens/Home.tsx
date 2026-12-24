@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Archive, ArrowRight, BookOpen, Check, CircleStop, Hand, Heart, Hourglass, Maximize2, Minimize2, Pencil, RotateCw, Send, Shuffle, Timer, UserPlus } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
-import { animalOf, eatsAs, growthOf, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
+import { ageOf, animalOf, eatsAs, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
 import type { EventKind, GameState, IllnessKind, Pet, PetEvent } from '../lib/types'
 import { COURSES } from '../../js/lessons.js'
 import { currentLesson, isUpToDate, lessonPlace, visibleLessons } from '../../js/course.js'
@@ -22,7 +22,9 @@ import { ECRAN } from '../../js/retour.js'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
 import { Bombe } from '../components/Bombe'
-import { Carte, ETAPE, Suite } from '../components/Carte'
+import { Carte, ETAPE, Suite, Eclats } from '../components/Carte'
+import { dejaVu, lisAge, noteAge } from '../lib/ageVu'
+import { etapeDe } from '../../js/croissance.js'
 import { portrait } from '../components/Welcome'
 import { Camera, type CameraHandle } from '../components/Camera'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
@@ -132,6 +134,19 @@ function MyPetStage({ big }: { big?: boolean }) {
     setStoppedBy(null)
     toast(t.repaired)
   }
+  // Il grandit : on le retrouve comme on l'avait laissé, puis il grandit sous nos yeux. Une étape de plus (petit, ado,
+  // adulte) : sa bulle l'annonce quand il a sauté de joie ; pas vue, elle attend la prochaine fois (src/lib/ageVu.ts)
+  const age = ageOf(p)
+  const [ageVu] = useState(() => lisAge(p.look, age))
+  const [feter, setFeter] = useState(() => p.xp_avant != null && etapeDe(age) > 0 && !dejaVu(p.look)) // là avant la croissance : sa forme vient de changer
+  const [etape, setEtape] = useState(0)
+  useEffect(() => { if (p.xp_avant !== undefined && !feter && etapeDe(lisAge(p.look, age)) === etapeDe(age)) noteAge(p.look, age) }, [p.look, age, feter, p.xp_avant])
+  const onEtape = (e: number) => { noteAge(p.look, age); setFeter(false); setEtape(e) }
+  useEffect(() => {
+    if (!etape) return
+    const id = window.setTimeout(() => setEtape(0), 6000)
+    return () => clearTimeout(id)
+  }, [etape])
   const closeNaming = useCallback(() => {
     setNaming(false)
     if (!p.name) sessionStorage.setItem('name_later', '1')
@@ -261,10 +276,10 @@ function MyPetStage({ big }: { big?: boolean }) {
 
   return (
     <>
-      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} growth={growthOf(p.xp)} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={big && kits > 0 && !curing ? onCure : undefined}>
+      <PetStage ref={stage} className={big ? s.bigStage : s.myStage} zoom={big ? 1.35 : 1} species={p.species} look={p.look} salon={salon} mood={p} age={age} ageVu={ageVu} feter={feter} onEtape={onEtape} shiftUp={-0.07} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={big && kits > 0 && !curing ? onCure : undefined}>
         <Avions stage={stage} lettres={courrier.nonLues} de={courrier.de} onTouche={courrier.ouvrir} onPose={courrier.onPose} />
         <div className={s.top}>
-          <div className={cx(s.bubble, (ev || ill) && !editing && s.urgentBubble)}><span>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : ill ? t.illnessStatus(ill.kind, petName) : away && !mess ? t.awayStatus(animalOf(p), p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}</span>
+          <div className={cx(s.bubble, (ev || ill) && !editing && s.urgentBubble)}><span>{editing ? t.arrangeTitle : ev ? t.urgentStatus(ev.kind, petName) : ill ? t.illnessStatus(ill.kind, petName) : etape ? t.grownUp(petName, etape) : away && !mess ? t.awayStatus(animalOf(p), p.name) : `${petName} ${mess ? t.inMess : t.status[statusKey(p)]}`}</span>
             {/* Le crayon est dans la bulle, à côté de son nom : le haut du cadre reste dégagé */}
             {big && !editing && (
               <button className={s.rename} aria-label={t.nameEdit} title={t.nameEdit} onClick={() => { playSfx('tap'); setNaming(true) }}><Pencil size={16} strokeWidth={2.75} aria-hidden /></button>
@@ -356,6 +371,7 @@ function MyPetStage({ big }: { big?: boolean }) {
           <Jauges pet={p} />
         </div>
         )}
+        {etape > 0 && <Eclats force />}
       </PetStage>
 
       {/* L'urgence passe avant tout : nommer l'animal et « Pendant ton absence » attendent */}
@@ -511,11 +527,11 @@ export function SpyScreen() {
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.spy} />
       {atHome ? (
-        <PetStage key="moi" ref={stage} className={s.spyStage} species={mine.species} look={mine.look} salon={mine.salon} mood={mine} growth={growthOf(mine.xp)} shiftUp={-0.07} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} memory="mine" {...illnessView(mine)}>
+        <PetStage key="moi" ref={stage} className={s.spyStage} species={mine.species} look={mine.look} salon={mine.salon} mood={mine} age={ageOf(mine)} shiftUp={-0.07} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} memory="mine" {...illnessView(mine)}>
           <div className={s.top}><p className={s.bubble}>{t.letterHome}</p></div>
         </PetStage>
       ) : op && (
-        <PetStage key="lui" ref={stage} className={s.spyStage} stranger cachee onCamera={e => camera.current?.evenement(e)} onVise={v => camera.current?.vise(v)} folies="espion" onFolie={onFolie} urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} growth={growthOf(op.xp)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)} tenue={partnerTenue(state!)} {...illnessView(op)}>
+        <PetStage key="lui" ref={stage} className={s.spyStage} stranger cachee onCamera={e => camera.current?.evenement(e)} onVise={v => camera.current?.vise(v)} folies="espion" onFolie={onFolie} urgency={ev?.kind ?? null} mess={state!.social?.partner_mess} species={op.species} look={op.look} salon={op.salon} mood={op} age={ageOf(op)} shiftUp={-0.07} toys={ownedToys(partnerIds(state!), op.species)} decor={decorLayout(partnerItems(state!), op.species)} tenue={partnerTenue(state!)} {...illnessView(op)}>
           <Camera ref={camera} stage={stage} species={op.species} partner={partner} intrusion={!entre} onEntre={() => setEntre(true)} />
           <div className={s.top}>
             <p className={cx(s.bubble, (ev || ill) && s.urgentBubble)}>

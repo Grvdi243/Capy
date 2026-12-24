@@ -173,7 +173,7 @@ export function penderie(group, rig, look) {
   const c = COMPAGNONS[look], peaux = [];
   group.traverse(o => { if (o.isSkinnedMesh && !o.userData.pelage) peaux.push(o); });
   const corps = peaux[0], os = Object.fromEntries(corps.skeleton.bones.map(b => [b.name, b]));
-  const H = c.tall / group.children[0].scale.y;
+  const H = (group.userData.box?.max.y ?? c.tall) / group.children[0].scale.y; // du modèle d'origine : l'habiller avant de lui donner son âge (rig.grandir)
   const nu = new Map();       // peau ou fourrure → sa géométrie d'origine
   for (const p of peaux) for (const m of [p, ...(p.userData.poils ?? [])]) nu.set(m, m.geometry);
   let mis = [], aMoi = [], tour = 0, voulu = "";

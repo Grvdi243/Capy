@@ -72,13 +72,13 @@ function fauxServeur(onStat: (k: string) => void) {
   return { duel: { ...lu(), received_at: Date.now() } as Duel, link, stop: () => clearInterval(timer), forfait() { d.their_score = 0; d.bomb.last = 'quit'; d.bomb.turn++; close(true); tell('bomb_turn', { state: mirror(lu()) }) }, nargue: () => tell('taunt', { kind: 'spin' }) }
 }
 
-const joueur = (name: string, look: string, growth: number): BombPlayer => ({ name, look, species: COMPAGNONS[look].species, animal: COMPAGNONS[look].famille, growth, tenue: q.get('tenue')?.split(',') ?? [] })
+const joueur = (name: string, look: string, age: number): BombPlayer => ({ name, look, species: COMPAGNONS[look].species, animal: COMPAGNONS[look].famille, age, tenue: q.get('tenue')?.split(',') ?? [] })
 const stats: Record<string, number> = {}
 function Page() {
   const [game, setGame] = useState<ReturnType<typeof fauxServeur> | null>(null)
   const go = () => { game?.stop(); const g = fauxServeur(k => { stats[k] = (stats[k] ?? 0) + 1 }); Object.assign(window, { __faux: g, __stats: stats }); setGame(g) }
   if (!game) return <Screen><Spacer /><h1 style={{ textAlign: 'center', color: 'var(--forest)' }}>La Bombe</h1><p style={{ textAlign: 'center' }}>Aperçu contre un adversaire simulé. Monte le son.</p><Button onClick={go}>Accepter le défi</Button><Spacer /></Screen>
-  return <BombGame key={game.duel.created_at} duel={game.duel} link={game.link} me={joueur('Glady', q.get('moi') ?? 'renard-roux', num('taille', 1))} them={joueur('Christina', q.get('autre') ?? 'chat-blanc', 1.1)}
+  return <BombGame key={game.duel.created_at} duel={game.duel} link={game.link} me={joueur('Glady', q.get('moi') ?? 'renard-roux', num('age', 2 / 3))} them={joueur('Christina', q.get('autre') ?? 'chat-blanc', num('ageautre', 2 / 3))}
     course={COURSES[mienne]} passed={tout(mienne)} onBack={() => { game.stop(); setGame(null) }} onRematch={go} />
 }
 createRoot(document.getElementById('root')!).render(<AppProvider><Page /></AppProvider>)
