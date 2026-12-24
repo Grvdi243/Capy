@@ -12,6 +12,7 @@ import { InviteScreen, ProfileScreen } from './screens/Setup'
 import { ChooseScreen } from './screens/Choose'
 import { HomeScreen, PetScreen, SpyScreen } from './screens/Home'
 import { GamesScreen } from './screens/Games'
+import { SavoirScreen } from './screens/Savoir'
 import { ShopScreen } from './screens/Shop'
 import { EndScreen, LessonScreen, QuizScreen } from './screens/Lesson'
 import { BombScreen, DuelScreen } from './screens/Duel'
@@ -43,6 +44,7 @@ function Screens() {
         {home && view?.kind === 'end' && <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} coins={view.coins} speech={view.speech} settled={view.settled} hors={view.hors} erreurs={view.erreurs} />}
         {home && linked && view?.kind === 'games' && <GamesScreen key="games" />}
         {home && linked && view?.kind === 'spy' && <SpyScreen key="spy" />}
+        {home && view?.kind === 'savoir' && <SavoirScreen key={`savoir${view.lesson ?? ''}`} lesson={view.lesson} />}
         {home && view?.kind === 'pet' && <PetScreen key="pet" />}
         {home && view?.kind === 'invite' && <InviteScreen key="invite" />}
         {home && view?.kind === 'shop' && <ShopScreen key="shop" start={view.tab} />}

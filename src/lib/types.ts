@@ -129,6 +129,11 @@ export interface SocialNews {
 // meaning : seulement les anciens mots doux (avant 041), écrits dans la langue que l'autre apprend
 export interface Letter { id: string; body: string; created_at: string; meaning?: string | null; opened?: boolean }
 
+// La mémoire d'une phrase (js/memoire.js, migration 042) : niveau 1 à 5, dates en ms, erreurs
+export type MemoryRow = { l: number; due: number; seen: number; m: number }
+export type Memory = Record<string, MemoryRow>
+export type MemoryNote = { k: string; ok: boolean; kind: 'see' | 'build' | 'seed'; at: number; from?: string }
+
 export interface LessonProgress {
   lesson_id: string
   passed: boolean

@@ -5,7 +5,8 @@
 # --quoi lecon : une séance faite des cartes les plus longues de la langue (la progression de la partie de test est
 # réglée toute seule, et partagée : une seule langue à la fois). Android est ouvert avec le moteur de Chrome, iPhone avec
 # celui de Safari ; --texte 130 : le texte agrandi des réglages d'Android.
-# Ont le droit de défiler : une conversation, une liste (boutique, révisions, affaires), le menu téléphone couché.
+# Ont le droit de défiler : une conversation, une liste (boutique, carnet, phrases d'une leçon, affaires), le menu téléphone couché,
+# et la grammaire d'une leçon du carnet couché ou en texte agrandi.
 import argparse, json, pathlib, re, subprocess, sys
 from playwright.sync_api import sync_playwright
 
@@ -38,7 +39,7 @@ console.log(JSON.stringify({ id: ls.at(-1).id, total: ls.length, run: C.createRu
 """
 D = json.loads(subprocess.run(["node", "--input-type=module", "-e", DEROULE, a.langue], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 
-PERMIS = r"lines|list|liste" + ("|drawer" if a.ecran == "couche" else "")
+PERMIS = r"lines|lignes|list|liste" + ("|drawer|grammaire" if a.ecran == "couche" else "") + ("|grammaire" if a.texte != "100" else "")
 MOUCHARD = """permis => { const vus = window.__vus = {}; window.__etape = '';
   const nom = e => (e.className?.baseVal ?? e.className ?? '').toString() || e.tagName, ok = new RegExp('(^|[_ ])(' + permis + ')_');
   window.__defile = () => [...document.querySelectorAll('main, main *, [role=dialog], [role=dialog] *')].filter(e => e.scrollHeight - e.clientHeight > 1
@@ -61,12 +62,12 @@ with sync_playwright() as p:
     android = {"user_agent": "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Mobile Safari/537.36"} if MOTEUR == "chromium" else {}
     c = b.new_context(viewport={"width": W, "height": H}, locale="fr-FR", has_touch=True, **android)
     pg = c.new_page(); pg.route(re.compile(r"\.css"), encoche)
-    etat = c.request.post(f"{APP}/__triche/etat", data={}).json()
     def triche(nom, v):
         c.request.post(f"{APP}/__triche/agir/{nom}", data={"valeur": v})
-    if etat["langue"] != a.langue: triche("langue", a.langue)
+    triche("langue", a.langue)
+    etat = c.request.post(f"{APP}/__triche/etat", data={}).json()  # après : les leçons réussies sont comptées par langue
     if a.quoi != "explications" and etat["lecons"] != D["total"] - 1: triche("lecons", D["total"] - 1)
-    c.add_init_script("""if (!sessionStorage.pret) { sessionStorage.pret = 1; sessionStorage.name_later = 1; localStorage.voice_muted = 1; localStorage.music = 'on'; localStorage.sfx = 'on';
+    c.add_init_script("""if (!sessionStorage.pret) { sessionStorage.pret = 1; sessionStorage.name_later = 1; localStorage.notify = '0'; localStorage.voice_muted = 1; localStorage.music = 'on'; localStorage.sfx = 'on';
       const quiz = %s; if (quiz) localStorage['quiz_' + quiz.langue + '_lesson'] = JSON.stringify({ id: quiz.id, at: Date.now(), run: quiz.run }) }
       document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important } html { font-size: %s%% }'; document.head.append(s) })"""
       % (json.dumps({"langue": a.langue, "id": D["id"], "run": D["run"]}) if a.quoi == "lecon" else "null", a.texte))
@@ -87,7 +88,8 @@ with sync_playwright() as p:
     texte = lambda t: re.compile(r"^\s*" + r"\s".join(map(re.escape, t.split())) + r"\s*$")
 
     if a.quoi == "lecon":
-        ouvre(); etape("explication"); pg.locator("button[class*=_lesson_]").click(); pg.wait_for_timeout(1100); controle("explication")
+        ouvre(); etape("explication"); pg.locator("button[class*=_lesson_]").click()  # leçon commencée : l'accueil ouvre l'exercice
+        bouton("^Revoir l.explication").click(); pg.wait_for_timeout(1100); controle("explication")
         bouton("Reprendre").click()
         for i, s in enumerate(D["run"]["queue"]):
             k = s["kind"]; nom = f"{i} {k}"; etape(nom)
@@ -124,9 +126,15 @@ with sync_playwright() as p:
             if puis: puis()
             etape("retour"); pg.keyboard.press("Escape")
             pg.locator("button[class*=_lesson_]").wait_for(timeout=15000); pg.wait_for_timeout(700)
-        def onglets():
-            for o in pg.get_by_role("tab").all(): nom = f"boutique, {o.inner_text().strip()}"; etape(nom); o.click(); pg.wait_for_timeout(500); controle(nom)
-        visite("menu", bouton("^Menu$").click); visite("réviser", bouton("^Réviser").click)
+        def onglets(ou="boutique"):
+            for o in pg.get_by_role("tab").all(): nom = f"{ou}, {o.inner_text().strip()}"; etape(nom); o.click(); pg.wait_for_timeout(500); controle(nom)
+        visite("menu", bouton("^Menu$").click); 
+        def une_lecon():  # la première, puis la dernière (la liste défile), retour au carnet à chaque fois
+            lignes = pg.locator("button[class*=_ligne_]")
+            for quel, ligne in (("première", lignes.first), ("dernière", lignes.last)):
+                nom = f"carnet, {quel} leçon"; etape(nom); ligne.click(); pg.wait_for_timeout(1000); onglets(nom)
+                etape("retour au carnet"); pg.keyboard.press("Escape"); lignes.first.wait_for(timeout=15000); pg.wait_for_timeout(700)
+        visite("carnet", pg.locator("button[class*=_reviewTab_]").click, une_lecon)
         visite("boutique", pg.locator("[class*=_coinsBtn_]").click, onglets)
         visite("duels", bouton("^Duels").click); visite("espionner", bouton("^Espionner").click); visite("animal agrandi", bouton("^Agrandir").click)
     vus = pg.evaluate("window.__vus")

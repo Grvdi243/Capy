@@ -18,9 +18,11 @@ W, H = ECRANS[a.ecran]
 # Quatre QCM de la dernière leçon ; le premier est déjà raté, on en est au deuxième
 D = json.loads(subprocess.run(["node", "--input-type=module", "-e", """
 import * as C from './js/course.js'; import { COURSES } from './js/lessons.js';
-const course = COURSES.espagnol, ls = C.visibleLessons(course), l = ls.at(-1), passed = new Set(ls.slice(0, -1).map(x => x.id)), vus = new Set();
-const q = C.buildSession(course, l, passed).filter(s => s.kind === 'qcm' && !s.reverse && !vus.has(s.item.t) && vus.add(s.item.t)).slice(0, 4).map((s, id) => ({ ...s, id }));
-console.log(JSON.stringify({ id: l.id, total: ls.length, tout: Object.fromEntries(ls.flatMap(x => x.items).map(i => [i.t, i.tr])), run: { ...C.createRun(q), pos: 1, first: { 0: false } } }));
+const course = COURSES.espagnol, ls = C.visibleLessons(course), l = ls.at(-1), passed = new Set(ls.slice(0, -1).map(x => x.id));
+const qcms = (l, passed, n) => { const vus = new Set(), out = []; for (let i = 0; i < 40 && out.length < n; i++) for (const s of C.buildSession(course, l, passed))
+  if (out.length < n && s.kind === 'qcm' && !s.reverse && !vus.has(s.item.t) && vus.add(s.item.t) && l.items.some(x => x.t === s.item.t)) out.push(s); return out.map((s, id) => ({ ...s, id })) };
+const q = qcms(l, passed, 4), avant = ls.at(-2), presque = { ...C.createRun(qcms(avant, new Set(ls.slice(0, -2).map(x => x.id)), 5)), pos: 4, first: { 0: false, 1: true, 2: true, 3: true } };
+console.log(JSON.stringify({ presque: { id: avant.id, run: presque }, id: l.id, total: ls.length, tout: Object.fromEntries(ls.flatMap(x => x.items).map(i => [i.t, i.tr])), run: { ...C.createRun(q), pos: 1, first: { 0: false } } }));
 """], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 fautes = 0
 def verifie(nom, ok, detail=""):
@@ -45,7 +47,7 @@ with sync_playwright() as p:
     pieces = lambda: c.request.post(f"{APP}/__triche/etat", data={}).json()["pieces"]
     def photo(nom):
         d = pg.evaluate("""() => { const m = document.querySelector('main'); return { defile: m.dataset.defile ?? null, trop: m.scrollHeight - m.clientHeight,
-          hors: [...m.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.height && r.bottom > innerHeight + 1 }).map(b => b.textContent) } }""")
+          hors: [...m.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.height && r.bottom > innerHeight + 1 && !b.closest("[class*=_liste_]") }).map(b => b.textContent) } }""")
         verifie(f"{nom} : tout tient à l'écran", d["defile"] is None and d["trop"] <= 1 and not d["hors"], d)
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-{nom}.png"))
     def pret():
@@ -57,7 +59,8 @@ with sync_playwright() as p:
         tous.nth(next(i for i, x in enumerate(textes) if (x == bonne) == juste and tous.nth(i).is_enabled())).click()
     def ouvre():
         pg.goto(f"{APP}/Capy/", wait_until="commit"); carte.wait_for(timeout=60000); pg.wait_for_timeout(900)
-        if bouton("^Plus tard").is_visible(): bouton("^Plus tard").click(); pg.wait_for_timeout(500)
+        for _ in range(2):  # le nom de l’animal, puis les notifications
+            if bouton("^Plus tard").is_visible(): bouton("^Plus tard").click(); pg.wait_for_timeout(500)
 
     if a.partie == "lecon":
         ouvre()
@@ -90,21 +93,22 @@ with sync_playwright() as p:
         bouton("^Terminer").wait_for(); pg.wait_for_timeout(900); photo("fin-erreurs")
         pg.get_by_text("+4", exact=True).wait_for(timeout=22000); verifie("payée dès que le serveur le permet", pieces() == avant + 14, pieces() - avant)
         verifie("séance courte : la bonne somme est envoyée", appels[-1][1] and json.loads(next(x[1] for x in reversed(appels) if x[0] == "feed"))["correct"] == 2, appels[-3:])
-        m = pg.evaluate("JSON.parse(localStorage.practice_espagnol)"); ratee = D["run"]["queue"][1]["prompt"]
-        verifie("la phrase ratée reste à revoir", m.get(ratee, {}).get("m") == 1, m)
+        m = pg.evaluate("JSON.parse(localStorage[Object.keys(localStorage).find(k => /^memoire_[0-9a-f-]+_espagnol$/.test(k))])")
+        verifie("la phrase ratée reste à revoir (la revoir aussitôt ne la fait pas monter)", [x["l"] for x in m.values() if x["m"] > 0] == [1], m)
         bouton("^Terminer").click(); carte.wait_for(); pg.wait_for_timeout(900)
     else:
         ouvre()
         # Juste 3 phrases ; l'app se ferme sans réseau, le résultat part à l'ouverture suivante
-        bouton("^Réviser").click(); pg.wait_for_timeout(700); photo("reviser"); bouton("^Juste 3 phrases").click(); pret()
+        bouton("^Carnet").click(); pg.wait_for_timeout(1000); photo("carnet"); bouton("^Juste 3 phrases").click(); pret()
         pg.route("**/rpc/feed", lambda r: r.abort()); n = 0
         while pg.locator("[class*=_step_]").count() and n < 12:
             n += 1
-            if n == 1: photo("trois-phrases"); choix(); pg.wait_for_timeout(1500); continue  # une bonne réponse, puis n'importe quoi
+            if n == 1: photo("trois-phrases"); choix(); pg.wait_for_timeout(2900); continue  # une bonne réponse (et peut-être la fête), puis n'importe quoi
             if pg.locator("[class*=_choice_]").count():
-                pg.locator("[class*=_choice_]:enabled").first.click(); pg.wait_for_timeout(500)
+                pg.locator("[class*=_choice_]:enabled").first.click(); pg.wait_for_timeout(600)
                 if bouton("^Continuer").is_visible(): bouton("^Continuer").click()
-                pg.wait_for_timeout(1000)
+                elif pg.locator("[class*=_choiceGood_]").count(): pg.wait_for_timeout(1900)
+                pg.wait_for_timeout(800)
             else:
                 mots = pg.locator("[class*=_slot_] button:enabled")
                 while mots.count() and not bouton("^Continuer").is_visible(): mots.first.click(); pg.wait_for_timeout(120)
@@ -120,9 +124,14 @@ with sync_playwright() as p:
         pg.unroute("**/rpc/feed"); avant = pieces(); ouvre()
         verifie("envoyé à l'ouverture suivante", pieces() == avant + 2 * r["paie"] and pg.evaluate("localStorage.resultats") == "[]", pieces() - avant)
         verifie("et l'app le dit", pg.get_by_text("bien arrivé").count() == 1)
-        triche("lecons", D["total"]); ouvre()
+        triche("lecons", D["total"]); ouvre(); triche("memoire", 3); ouvre()
         verifie("tout réussi : la révision du jour", "Révision du jour" in nu(carte.inner_text()), carte.inner_text()); photo("a-jour")
-        carte.click(); pret(); verifie("elle s'ouvre d'un toucher", pg.locator("[class*=_step_]").count() == 1)
+        carte.click(); pret(); pg.wait_for_timeout(1200)  # « À toi de dire » se saute d'elle-même (micro coupé) : deux cartes se croisent
+        photo("revision-du-jour"); verifie("elle s'ouvre d'un toucher", pg.get_by_role("progressbar").count() == 1 and pg.locator("[class*=_step_]").count() == 1, pg.locator("[class*=_step_]").count())
+        # Une leçon réussie (4 sur 5) : l'écran de fin le plus chargé
+        triche("lecons", D["total"] - 2); pg.evaluate("q => localStorage.quiz_espagnol_lesson = JSON.stringify({ ...q, at: Date.now() })", D["presque"]); ouvre()
+        carte.click(); pret(); choix(); bouton("^Leçon suivante").wait_for(timeout=9000); pg.wait_for_timeout(1500); photo("fin-reussie")
+        verifie("leçon réussie : les phrases apprises, et l'erreur à revoir", bouton("^Revoir mon erreur").is_visible() and pg.get_by_text("Tu sais maintenant dire").is_visible())
     verifie("aucune erreur dans la page", not erreurs, erreurs)
     b.close()
 sys.exit(f"{fautes} défaut(s)" if fautes else 0)

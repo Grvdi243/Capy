@@ -55,7 +55,7 @@ with sync_playwright() as p:
     CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
     for uid, nom in ((A, "Glady"), (B, "Christina")):
         c = nav.new_context(viewport=dict(zip(("width", "height"), map(int, a.taille.split("x")))), locale="fr-FR", has_touch=True)
-        if not a.en_ligne: c.add_init_script(f"localStorage.setItem('sb-mevnzobjecijiajkbjny-auth-token', {json.dumps(json.dumps(session(uid)))}); localStorage.setItem('ui_lang', 'fr')")
+        if not a.en_ligne: c.add_init_script(f"localStorage.setItem('sb-mevnzobjecijiajkbjny-auth-token', {json.dumps(json.dumps(session(uid)))}); localStorage.setItem('ui_lang', 'fr'); localStorage.setItem('notify', '0')")
         c.set_default_timeout(9000); g = c.new_page()
         def http(route, q, u):
             if q.method == "OPTIONS": route.fulfill(status=204, headers=CORS); return

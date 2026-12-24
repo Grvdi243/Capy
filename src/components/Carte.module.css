@@ -26,7 +26,7 @@
 .onglets { position: absolute; z-index: -1; left: 18px; right: 18px; top: -33px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
 .onglet, .coin {
   display: inline-flex; align-items: center; gap: 7px; height: 48px; padding: 0 14px 14px;
-  border: var(--border); border-radius: 14px 14px 0 0; font-weight: 800; white-space: nowrap;
+  border: var(--border); border-radius: var(--radius-onglet); font-weight: 800; white-space: nowrap;
 }
 .onglet { background: var(--sun); color: var(--on-sun); font-size: 1rem; }
 .onglet svg { flex: none; }

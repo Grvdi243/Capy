@@ -6,7 +6,7 @@
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js'
 import { FOOD } from '../../js/catalog.js'
-import type { GameState, Letter, LessonProgress, MessLevel, Duel, DuelGame } from './types'
+import type { GameState, Letter, LessonProgress, MessLevel, Duel, DuelGame, Memory, MemoryNote } from './types'
 
 // Constantes d'affichage : à garder alignées avec le SQL
 export const PET_COOLDOWN_MS = 2000 // une caresse comptée toutes les 2 s, +20 d'amour (migration 023)
@@ -41,6 +41,16 @@ export async function hasSession() {
   if (data.session) return true
   if (error && isAuthRetryableFetchError(error)) throw error
   return false
+}
+
+// Qui est connecté sur cet appareil : ce qui est gardé localement est rangé par compte
+export const sessionUserId = async () => (await supabase.auth.getSession()).data.session?.user.id ?? null
+
+// Le même, tout de suite puis à chaque changement (connexion, déconnexion, autre compte depuis un autre onglet)
+export function onUser(fn: (id: string | null) => void) {
+  void sessionUserId().then(fn)
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => fn(session?.user.id ?? null))
+  return () => data.subscription.unsubscribe()
 }
 
 // Session vraiment terminée (jeton refusé par le serveur) : prévenir l'app
@@ -105,6 +115,11 @@ async function rpc<T = GameState>(fn: string, args?: Record<string, unknown>): P
   return data as T
 }
 
+// Le serveur date en ISO, l'app compte en ms
+type ServerRow = { k: string; l: number; due: string; seen: string; m: number }
+const toMemory = (rows: ServerRow[]): Memory =>
+  Object.fromEntries(rows.map(r => [r.k, { l: r.l, due: Date.parse(r.due), seen: Date.parse(r.seen), m: r.m }]))
+
 export const api = {
   state: () => rpc('get_state'),
   register: (name: string, learning: string) => rpc('register', { p_name: name, p_learning: learning }),
@@ -126,6 +141,9 @@ export const api = {
   progress: () => rpc<LessonProgress[]>('get_progress'),
   completeLesson: (lesson: string, good: number, total: number) =>
     rpc<LessonProgress[]>('complete_lesson', { p_lesson: lesson, p_good: good, p_total: total }),
+  // La mémoire des phrases (migration 042). `at` part en ms : note_phrases saute toute autre forme
+  getMemory: () => rpc<ServerRow[]>('get_memory').then(toMemory),
+  notePhrases: (notes: MemoryNote[]) => rpc<ServerRow[]>('note_phrases', { p_notes: notes }).then(toMemory),
   // p_game seulement pour La Bombe : le tir à la corde marche aussi sans la migration 038
   createDuel: (stake: number, game: DuelGame) => rpc('create_duel', { p_stake: stake, ...(game === 'tug' ? {} : { p_game: game }) }),
   acceptDuel: (id: string, game: DuelGame) => rpc<Duel>('accept_duel', { p_id: id, ...(game === 'tug' ? {} : { p_game: game }) }),
@@ -151,6 +169,7 @@ export const api = {
   savePush: (endpoint: string, p256dh: string, auth: string, lang: string, tz: string) =>
     rpc('save_push', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_lang: lang, p_tz: tz }),
   deletePush: (endpoint: string) => rpc('delete_push', { p_endpoint: endpoint }),
+  testPush: () => supabase.functions.invoke('notify', { body: { kind: 'test' } }), // « C'est prêt ! » sur mes appareils
 }
 
 export interface PairChannel {

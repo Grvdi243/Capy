@@ -1,7 +1,7 @@
 // tests/course.test.mjs : lancer avec `node --test tests/`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss, breakdownItem, sceneOf, sceneFor, lessonPlace, isUpToDate } from "../js/course.js";
+import { normalize, tileWords, currentLesson, isCorrectTiles, makeTiles, buildSession, MAX_TILES, GRADED, MAX_RETRIES, canTile, canTileTr, sessionPool, createRun, advance, runDone, currentStep, runScore, scoreOn10, isGraded, tauntDue, tauntSound, TAUNT_LAUGHS, noteFirst, runFits, wordDiff, explainMiss, breakdownItem, sceneOf, sceneFor, lessonPlace, isUpToDate, BUILD_COUNT, visibleLessons, showcase, hasVoice, runFresh } from "../js/course.js";
 import { COURSES } from "../js/lessons.js";
 
 const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -208,15 +208,18 @@ test("tauntSound : « fahhh » au premier passage, puis une fois sur deux, jamai
 });
 
 // ---------- Révision mélangée ----------
-import { buildReview, stepItems, notePractice, urgency, reviewPool, REVIEW_PHRASES } from "../js/course.js";
+import { buildReview, stepItems, reviewPool, REVIEW_PHRASES } from "../js/course.js";
+
+// Ce que js/memoire.js donne à buildReview : ici une mémoire vide (rien d'appris)
+const blank = { urgency: () => 0, level: () => 0 };
 
 test("buildReview : rien à réviser sans leçon réussie", () => {
-  assert.deepEqual(buildReview(course, new Set(), {}, 0, rng()), []);
+  assert.deepEqual(buildReview(course, new Set(), blank, 0, rng()), []);
 });
 
 test("buildReview : phrases des leçons réussies, chacune une seule fois, construction à la fin", () => {
   const passed = new Set(["a", "b"]);
-  const steps = buildReview(course, passed, {}, 0, rng(7));
+  const steps = buildReview(course, passed, { ...blank, level: () => 2 }, 0, rng(7));
   const pool = new Set(reviewPool(course, passed).map(i => i.t));
   const seen = steps.flatMap(stepItems).map(i => i.t);
   assert.ok(seen.length >= 10 && seen.length <= REVIEW_PHRASES);
@@ -227,28 +230,39 @@ test("buildReview : phrases des leçons réussies, chacune une seule fois, const
   assert.deepEqual(steps.map(s => s.id), steps.map((_, i) => i));
 });
 
-test("buildReview : les phrases ratées passent avant les phrases revues récemment", () => {
-  const passed = new Set(["a", "b", "d"]);
-  const now = 10 * 864e5;
-  const memory = {};
-  for (const it of reviewPool(course, passed)) memory[it.t] = { s: now, m: 0 };
-  memory["d mot3 fin"] = { s: now, m: 2 };
-  const seen = buildReview(course, passed, memory, now, rng(3)).flatMap(stepItems).map(i => i.t);
-  assert.ok(seen.includes("d mot3 fin"));
-  // Une phrase ratée passe avant tout, même une phrase jamais notée ; puis les jamais notées, puis les plus anciennes
-  assert.ok(urgency({ t: "d mot3 fin" }, memory, now, () => 0) > urgency({ t: "inconnue" }, memory, now, () => 0));
-  assert.ok(urgency({ t: "inconnue" }, memory, now, () => 0) > urgency({ t: "d mot4 fin" }, memory, now, () => 0));
+test("leçon : 4 constructions dans la langue apprise, 15 exercices notés", () => {
+  for (const key of ["espagnol", "lingala", "anglais"]) for (const lesson of visibleLessons(COURSES[key])) {
+    const steps = buildSession(COURSES[key], lesson, new Set(), () => 0.3);
+    const build = steps.filter(s => (s.kind === "tiles" && !s.native) || (s.kind === "qcm" && s.reverse && !canTile(s.item)));
+    assert.ok(build.length >= BUILD_COUNT, `${lesson.id} : ${build.length}`);
+    assert.equal(steps.filter(isGraded).length, GRADED, lesson.id);
+  }
 });
-
-test("notePractice : une erreur compte, une réussite ne l'efface qu'à une autre séance", () => {
-  const it = { t: "x" }, h = 36e5;
-  let m = notePractice({}, [it], false, 5);
-  assert.deepEqual(m.x, { s: 5, m: 1 });
-  m = notePractice(m, [it], true, 5 + 6e4); // le rattrapage, une minute plus tard : encore à revoir
-  assert.equal(m.x.m, 1);
-  m = notePractice(m, [it], true, 5 + 24 * h);
-  assert.deepEqual(m.x, { s: 5 + 24 * h, m: 0 });
-  assert.deepEqual(notePractice({}, [it], true, 1).x, { s: 1, m: 0 });
+test("révision : une phrase de niveau 2 ou plus est construite, les plus urgentes passent d'abord", () => {
+  const course = COURSES.espagnol, passed = new Set(visibleLessons(course).slice(0, 3).map(l => l.id));
+  const urgent = new Set(reviewPool(course, passed).slice(0, 13).map(it => it.t));
+  const lens = { urgency: it => (urgent.has(it.t) ? 1000 : 0), level: () => 2 };
+  const steps = buildReview(course, passed, lens, Date.now(), () => 0.3);
+  const seen = new Set(steps.flatMap(stepItems).map(it => it.t));
+  for (const t of seen) assert.ok(urgent.has(t), t);
+  assert.ok(steps.filter(s => s.kind === "tiles" && !s.native).length >= 4);
+});
+test("révision : au niveau 0 ou 1, 2 constructions à étiquettes comme avant, jamais plus", () => {
+  const course = COURSES.espagnol, passed = new Set(visibleLessons(course).slice(0, 3).map(l => l.id));
+  for (const level of [0, 1]) for (let seed = 1; seed < 15; seed++) {
+    const steps = buildReview(course, passed, { urgency: () => 0, level: () => level }, Date.now(), rng(seed));
+    assert.equal(steps.filter(s => s.kind === "tiles" && !s.native).length, 2);
+    assert.ok(steps.slice(-2).every(s => s.kind === "tiles" && !s.native), "à la fin");
+  }
+});
+test("révision : « comment dit-on » au niveau 2 ne chasse pas les 2 étiquettes, 5 constructions au plus", () => {
+  const course = COURSES.espagnol, lesson = course.lessons.find(l => l.id === "es-numeros");
+  const lens = { urgency: it => (canTile(it) ? 0 : 1000), level: it => (canTile(it) ? 0 : 2) };
+  const steps = buildReview(course, new Set([lesson.id]), lens, Date.now(), () => 0.3);
+  const last = steps.slice(-5);
+  assert.deepEqual(last.map(s => s.kind), ["qcm", "qcm", "qcm", "tiles", "tiles"]);
+  assert.ok(last.slice(0, 3).every(s => s.reverse && !canTile(s.item)));
+  assert.ok(last.slice(3).every(s => !s.native));
 });
 
 // ---------- Petites séances, erreurs, reprise (étape « habitudes ») ----------
@@ -256,15 +270,15 @@ import { buildShort, errorSteps, runPlace, payOf, cheerDue, SHORT_PHRASES } from
 
 test("buildShort : trois phrases des leçons réussies, les ratées d'abord, sans carte à parler", () => {
   const passed = new Set(["a", "b"]);
-  const memory = { "b mot2 fin": { s: 0, m: 1 } };
-  const steps = buildShort(course, passed, memory, 5, rng(4));
+  const lens = { level: () => 0, urgency: it => (it.t === "b mot2 fin" ? 9 : 1) };
+  const steps = buildShort(course, passed, lens, rng(4));
   assert.equal(steps.length, SHORT_PHRASES);
   assert.ok(steps.every(isGraded));
   const seen = steps.flatMap(stepItems).map(i => i.t);
   assert.equal(new Set(seen).size, 3);
   assert.ok(seen.includes("b mot2 fin"));
   assert.deepEqual(steps.map(s => s.id), [0, 1, 2]);
-  assert.deepEqual(buildShort(course, new Set(), {}, 0, rng()), []);
+  assert.deepEqual(buildShort(course, new Set(), lens, rng()), []);
 });
 
 test("errorSteps : chaque exercice raté au premier essai, une seule fois ; rien si tout est juste", () => {
@@ -451,7 +465,7 @@ test("buildSession : les phrases de 3 mots ou plus d'abord ; pas de carte sans p
 });
 
 test("buildReview : une carte « À toi de dire » au début, hors mémoire de révision", () => {
-  const steps = buildReview(course, new Set(["a", "b"]), {}, 0, rng(7));
+  const steps = buildReview(course, new Set(["a", "b"]), blank, 0, rng(7));
   assert.equal(steps[0].kind, "say");
   assert.equal(steps.filter(s => s.kind === "say").length, 1);
   assert.deepEqual(stepItems(steps[0]), []);
@@ -497,5 +511,32 @@ test("vrai contenu : chaque leçon, relue ou non, donne une session complète", 
       assert.ok(steps.filter(s => s.kind === "tiles").length >= 2, l.id);
       for (const s of steps) if (s.kind === "qcm") assert.equal(new Set(s.choices).size, 4, l.id);
     }
+  }
+});
+
+test("vitrine de fin de leçon : 3 phrases qui ont leur voix, les plus longues d'abord, toutes différentes", () => {
+  for (const key of ["espagnol", "lingala", "anglais"]) for (const lesson of visibleLessons(COURSES[key])) {
+    const s = showcase(lesson);
+    assert.equal(s.length, 3, lesson.id);
+    assert.equal(new Set(s.map(i => i.t)).size, s.length);
+    for (const it of s) assert.ok(lesson.items.includes(it) && hasVoice(it), `${lesson.id} : ${it.t}`);
+  }
+  const l = visibleLessons(COURSES.espagnol)[1], s = showcase(l);
+  assert.ok(s.every(canTile));
+  assert.ok(tileWords(s[0].t).length >= tileWords(s[s.length - 1].t).length);
+});
+
+test("vitrine complétée : les phrases d'abord, puis les mots qui ont leur voix, les plus longs d'abord", () => {
+  const l = { items: [item("uno", "1"), item("veinte", "20"), item("Malamu / bien", "bien"), item("tres", "3"), item("Tengo dos", "J'en ai deux")] };
+  assert.deepEqual(showcase(l).map(i => i.t), ["Tengo dos", "veinte", "tres"]);
+});
+
+test("déroulé gardé : une leçon 7 jours, une révision le jour même seulement", () => {
+  const at = (d, h) => new Date(2026, 11, d, h).getTime();
+  assert.equal(runFresh("es-hola", at(20, 9), at(24, 9)), true);
+  assert.equal(runFresh("es-hola", at(10, 9), at(24, 9)), false);
+  for (const id of ["review", "review:es-hola"]) {
+    assert.equal(runFresh(id, at(24, 9), at(24, 22)), true);
+    assert.equal(runFresh(id, at(23, 23), at(24, 1)), false);
   }
 });

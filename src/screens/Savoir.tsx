@@ -1,0 +1,178 @@
+// Le carnet : tout ce qu'on sait déjà, leçon par leçon, à relire, réécouter et réviser (vue « savoir » :
+// « carnet » désigne déjà le carnet de bord, src/lib/carnet.ts). Une leçon touchée s'ouvre sur sa propre page.
+import { useId, useState, type KeyboardEvent } from 'react'
+import { ArrowRight, ChevronRight, Lightbulb, Shuffle, Zap } from 'lucide-react'
+import { motion, MotionConfig, useReducedMotion } from 'motion/react'
+import { useApp } from '../app/context'
+import { COURSES } from '../../js/lessons.js'
+import { chapterOf, lessonPlace, sceneOf, visibleLessons } from '../../js/course.js'
+import { rowOf, stateOf } from '../../js/memoire.js'
+import { playSfx } from '../../js/sfx.js'
+import { stopVoice } from '../../js/voice.js'
+import { bilan } from '../lib/memoire'
+import { EASE_OUT } from '../lib/mouvement'
+import { fr } from '../lib/typo'
+import type { TileItem } from '../components/Tiles'
+import { Button, Screen, TopBar } from '../components/ui'
+import { Carte, ETAPE } from '../components/Carte'
+import { Flag } from '../components/Flag'
+import { LignePhrase, Pastille, type Etat } from '../components/LignePhrase'
+import { Scene, type SceneData } from '../components/Scene'
+import { PageHead } from './Games'
+import { MotAMot } from './Lesson'
+import s from './Savoir.module.css'
+
+type Lecon = { id: string; title: string; explain: string; breakdown: [string, string][]; items: TileItem[] }
+const ETATS: Etat[] = ['new', 'fragile', 'solid']
+
+// Ce que veut dire chaque pastille
+function Legende() {
+  const { t } = useApp()
+  return <p className={s.legende}>{ETATS.map(e => <span key={e}><Pastille etat={e} /> {t.stateNames[e]}</span>)}</p>
+}
+
+// Où en était la liste quand on a ouvert une leçon : au retour, on la retrouve au même endroit
+let place = 0
+// Hors du composant : appelée une fois, à l'arrivée de la liste, pas à chaque rendu
+const retrouve = (el: HTMLElement | null) => { if (el && place) { el.scrollTop = place; place = 0 } }
+
+export function SavoirScreen({ lesson: id }: { lesson?: string }) {
+  const { state, passed } = useApp()
+  const learning = state!.me!.learning
+  const known = (visibleLessons(COURSES[learning]) as Lecon[]).filter(l => passed.has(l.id))
+  const lesson = known.find(l => l.id === id) // pas (ou plus) réussie : le carnet
+  return lesson ? <LeconDuCarnet key={lesson.id} learning={learning} lesson={lesson} /> : <Carnet learning={learning} known={known} />
+}
+
+function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Lecon[] }) {
+  const { t, state, memory, reviewedToday, setView } = useApp()
+  const { total, solid, due } = bilan(learning, known, memory)
+  const chapters = [...new Set(known.map(chapterOf))].sort((a, b) => a - b)
+  const review = () => setView({ kind: 'quiz', review: true })
+  // Les jours sans élan : une minute suffit
+  const court = <Button variant="ghost" onClick={() => setView({ kind: 'quiz', review: true, courte: true })}><Zap size={16} strokeWidth={2.75} aria-hidden /> {t.reviewShort}</Button>
+  const etatOf = (it: TileItem) => stateOf(rowOf(memory, learning, it)?.row) as Etat
+  return (
+    <Screen palmes="bas" className={s.carnet}>
+      <TopBar coins={state!.me!.coins} />
+      <PageHead title={t.notebook} />
+      {/* L'étiquette collée sur la couverture d'un cahier */}
+      <section className={s.etiquette}>
+        <h2 className={s.compte}><Flag of={learning} size={26} /> {t.notebookCount(total, solid)}</h2>
+        <Legende />
+      </section>
+      {reviewedToday() ? (
+        <div className={s.frais}>
+          <p>{fr(t.doneToday)}</p>
+          <div className={s.choix}><Button variant="ghost" onClick={review}>{t.reviewAgain}</Button>{court}</div>
+        </div>
+      ) : due > 0 ? (
+        <div className={s.frais}>
+          <Button className={s.revoir} onClick={review}>{t.reviewToday(due)} <ArrowRight size={20} strokeWidth={2.75} aria-hidden /></Button>
+          {court}
+        </div>
+      ) : (
+        <div className={s.frais}>
+          <p>{fr(t.allFresh)}</p>
+          <div className={s.choix}><Button variant="ghost" onClick={review}>{t.reviewAnyway}</Button>{court}</div>
+        </div>
+      )}
+      {/* Seule la liste défile */}
+      <div className={s.liste} ref={retrouve}>
+        {chapters.map(c => (
+          <section key={c} className={s.chapitre}>
+            <h2>{t.chapterN(c)}</h2>
+            {known.filter(l => chapterOf(l) === c).map(l => {
+              const etats = l.items.map(etatOf)
+              return (
+                <button key={l.id} className={s.ligne} onClick={e => { playSfx('tap'); place = e.currentTarget.closest(`.${s.liste}`)?.scrollTop ?? 0; setView({ kind: 'savoir', lesson: l.id }) }}>
+                  <span className={s.no}>{lessonPlace(COURSES[learning], l).index}</span>
+                  <span className={s.texte}>
+                    <span className={s.nom}>{fr(l.title)}</span>
+                    <span className={s.pastilles} role="img" aria-label={ETATS.map(e => [e, etats.filter(x => x === e).length] as const).filter(([, n]) => n).map(([e, n]) => `${t.stateNames[e]} : ${n}`).join(', ')}>
+                      {etats.map((e, i) => <Pastille key={i} etat={e} />)}
+                    </span>
+                  </span>
+                  <ChevronRight size={22} strokeWidth={2.75} aria-hidden />
+                </button>
+              )
+            })}
+          </section>
+        ))}
+      </div>
+    </Screen>
+  )
+}
+
+// Au clavier, la page choisie défile : ce qui défile est dedans, et Safari ne le fait pas de lui-même
+function defile(e: KeyboardEvent<HTMLDivElement>) {
+  const pas = { ArrowDown: 48, ArrowUp: -48, PageDown: 300, PageUp: -300 }[e.key]
+  if (!pas || e.target !== e.currentTarget) return
+  const liste = [...e.currentTarget.querySelectorAll('*')].find(x => x.scrollHeight > x.clientHeight + 1 && getComputedStyle(x).overflowY === 'auto')
+  if (liste) { e.preventDefault(); liste.scrollBy(0, pas) }
+}
+
+type Onglet = 'phrases' | 'grammar' | 'context'
+
+// Une leçon relue : trois onglets sur une même page de cahier, pour ne pas avoir à descendre (demande de Glady, 24/12/2026).
+// On rouvre toujours sur les phrases.
+function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; lesson: Lecon }) {
+  const { t, memory, setView } = useApp()
+  const course = COURSES[learning]
+  const scene = sceneOf(lesson) as SceneData | null
+  const onglets: Onglet[] = scene ? ['phrases', 'grammar', 'context'] : ['phrases', 'grammar'] // pas de dialogue relu : pas d'onglet
+  const [{ onglet, sens }, setPage] = useState<{ onglet: Onglet; sens: number }>({ onglet: 'phrases', sens: 0 })
+  const id = useId(), calme = useReducedMotion()
+  const ouvre = (o: Onglet) => {
+    if (o === onglet) return
+    playSfx('tap')
+    stopVoice() // la voix d'un onglet ne parle pas par-dessus un autre
+    setPage({ onglet: o, sens: onglets.indexOf(o) > onglets.indexOf(onglet) ? 1 : -1 })
+  }
+  const auClavier = (e: KeyboardEvent<HTMLDivElement>) => {
+    const pas = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (!pas) return
+    e.preventDefault()
+    const i = (onglets.indexOf(onglet) + pas + onglets.length) % onglets.length
+    ouvre(onglets[i]);
+    (e.currentTarget.children[i] as HTMLElement).focus()
+  }
+  return (
+    <Screen className={s.lecon}><MotionConfig reducedMotion="user">
+      <PageHead title={fr(lesson.title)} onBack={() => setView({ kind: 'savoir' })} />
+      <motion.div className={s.feuillet} {...ETAPE}>
+        <Carte className={s.page} haute onglets={
+          <div className={s.onglets} role="tablist" aria-label={lesson.title} onKeyDown={auClavier}>
+            {onglets.map(o => (
+              <button key={o} type="button" role="tab" id={`${id}-${o}`} aria-controls={`${id}-page`} aria-selected={o === onglet}
+                tabIndex={o === onglet ? 0 : -1} className={s.onglet} onClick={() => ouvre(o)}><span>{t.notebookTabs[o]}</span></button>
+            ))}
+          </div>
+        }>
+          <div className={s.cadre} role="tabpanel" tabIndex={0} onKeyDown={defile} id={`${id}-page`} aria-labelledby={`${id}-${onglet}`}>
+            {/* La page arrive du côté de son onglet ; mouvements réduits : elle est là, sans glisser ni fondre */}
+            <motion.div key={onglet} className={s.panneau} initial={sens && !calme ? { opacity: 0, x: 28 * sens } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: EASE_OUT }}>
+              {onglet === 'phrases' ? (
+                <>
+                  <Legende />
+                  <ul className={s.lignes}>
+                    {lesson.items.map(it => <LignePhrase key={it.t} learning={learning} item={it} etat={stateOf(rowOf(memory, learning, it)?.row) as Etat} />)}
+                  </ul>
+                </>
+              ) : onglet === 'grammar' ? (
+                <div className={s.grammaire}>
+                  <MotAMot learning={learning} course={course} lesson={lesson} nue />
+                  <section className={s.regle} aria-label={t.grammarLabel}><Lightbulb size={22} strokeWidth={2.25} aria-hidden /><p>{fr(lesson.explain)}</p></section>
+                </div>
+              ) : scene && (
+                <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={false} nue
+                  labels={{ badge: t.sceneBadge, next: '', showText: t.sceneShowText, hideText: t.sceneHideText }} />
+              )}
+            </motion.div>
+          </div>
+        </Carte>
+      </motion.div>
+      <Button onClick={() => { place = 0; setView({ kind: 'quiz', review: true, reviewOf: lesson.id }) }}><Shuffle size={18} strokeWidth={2.75} aria-hidden /> {t.reviewLesson}</Button>
+    </MotionConfig></Screen>
+  )
+}

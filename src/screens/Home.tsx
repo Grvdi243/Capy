@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ArrowRight, BookOpen, Check, CircleStop, Hand, Heart, Hourglass, Maximize2, Minimize2, Pencil, RotateCw, Send, Shuffle, Timer, UserPlus } from 'lucide-react'
+import { Archive, ArrowRight, BookOpen, Check, CircleStop, Hand, Heart, Hourglass, Maximize2, Minimize2, NotebookText, Pencil, RotateCw, Send, Timer, UserPlus } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { ageOf, animalOf, eatsAs, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
@@ -16,8 +16,10 @@ import { freeBombSound } from '../../js/bombe-son.js'
 import { freeRopeSound } from '../../js/corde-son.js'
 import { decorLayout, mesAffaires, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
+import { bilan } from '../lib/memoire'
 import { fr } from '../lib/typo'
 import { useRetour } from '../lib/retour'
+import { askPush } from '../lib/push'
 import { ECRAN } from '../../js/retour.js'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
@@ -30,13 +32,13 @@ import { Camera, type CameraHandle } from '../components/Camera'
 import { PetStage, type PetStageHandle } from '../components/PetStage'
 import { Flag } from '../components/Flag'
 import { NamePetSheet } from '../components/NamePet'
+import { NotifySheet } from '../components/NotifySheet'
 import { FeedSheet } from '../components/FeedSheet'
 import { FoodIcon } from '../components/FoodIcon'
 import { Carton, Etal, Fauteuil, Flacon, Rideaux, Sifflet } from '../components/Dessins'
 import { Jauges } from '../components/Jauges'
 import { Outil, Outils } from '../components/Outils'
 import { ThingsSheet } from '../components/ThingsSheet'
-import { ReviewSheet } from '../components/ReviewSheet'
 import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
 import { Avions, BoiteBouton, EcrireLettre, useCourrier } from '../components/Courrier'
@@ -121,6 +123,9 @@ function MyPetStage({ big }: { big?: boolean }) {
   // Son nom : la fiche s'ouvre d'elle-même sur l'accueil tant qu'il n'en a pas (« Plus tard » : pas avant
   // la prochaine ouverture de l'app) ; le crayon du cadre agrandi permet de le changer
   const [naming, setNaming] = useState(() => !p.name && !big && !sessionStorage.getItem('name_later'))
+  // Notifications pas allumées sur cet appareil : l'animal les propose, une fois les autres fiches fermées
+  const [asking, setAsking] = useState(() => !big && askPush())
+  const hasNews = (state!.social?.news?.length ?? 0) + (state!.event_news?.length ?? 0) > 0
   const mess = state!.social?.mess ?? null
   // Ne jamais réutiliser une fiche de paiement ou un quiz pour une nouvelle farce.
   const [repairId, setRepairId] = useState<string | null>(null)
@@ -380,6 +385,7 @@ function MyPetStage({ big }: { big?: boolean }) {
       <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} onStopped={setStoppedBy} />
       <ThingsSheet open={editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
       <NewsSheet open={!naming && !repairing && !editing && !ev && !courrier.lit} />
+      <NotifySheet open={asking && !naming && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} petName={petName} onClose={() => setAsking(false)} />
       {courrier.fiches}
       <AnimatePresence>
         {hearts.map(h => (
@@ -400,7 +406,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 }
 
 export function HomeScreen() {
-  const { t, state, passed, setView, partnerOnline } = useApp()
+  const { t, state, passed, memory, reviewedToday, setView, partnerOnline } = useApp()
   const st = state!
   const me = st.me!
   const op = st.partner_pet && withDevIllness(st.partner_pet)
@@ -411,14 +417,16 @@ export function HomeScreen() {
   const course = COURSES[me.learning]
   const lesson = currentLesson(course, passed)
   const vis = visibleLessons(course)
-  const upToDate = isUpToDate(course, passed) // tout réussi : la carte propose de réviser
+  const upToDate = isUpToDate(course, passed) // tout réussi : la carte lance la révision du jour, ou ouvre le carnet si elle est faite
   const place = lesson ? lessonPlace(course, lesson) : null
-  // Quittée en cours, la leçon (ou la révision, si tout est réussi) reprend d'un toucher, sans repasser par l'explication
-  const run = lesson ? loadRun<{ queue: object[]; pos: number }>(me.learning, upToDate ? 'review' : lesson.id, course) : null
+  const known = vis.filter((l: { id: string }) => passed.has(l.id))
+  const canReview = known.length > 0 // le carnet : au moins une leçon réussie
+  const due = reviewedToday() ? 0 : bilan(me.learning, known, memory).due // phrases à revoir ; révision du jour faite : plus de pastille
+  const daily = upToDate && due > 0
+  // Quittée en cours, la leçon (ou la révision du jour) reprend d'un toucher, sans repasser par l'explication
+  const run = lesson && (!upToDate || daily) ? loadRun<{ queue: object[]; pos: number }>(me.learning, daily ? 'review' : lesson.id, course) : null
   const at = run && runPlace(run)
-  const canReview = vis.some((l: { id: string }) => passed.has(l.id)) // révision mélangée : au moins une leçon réussie
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
-  const [pickReview, setPickReview] = useState(false) // fiche « Que veux-tu réviser ? »
 
   return (
     <Screen className={s.home}>
@@ -427,16 +435,16 @@ export function HomeScreen() {
       <MyPetStage />
 
       {/* La leçon en cours : le dessus du paquet de cartes (Carte.tsx), le même que pendant la leçon */}
-      <motion.div {...ETAPE}>
+      <motion.div className={s.paquet} {...ETAPE}>
         <Carte icone={BookOpen} titre={upToDate ? t.today : t.lessonLabel} coin={canReview && (
-          <button className={s.reviewTab} onClick={() => { playSfx('tap'); setPickReview(true) }}>
-            <Shuffle size={16} strokeWidth={2.75} aria-hidden /> {t.review}
+          <button className={s.reviewTab} aria-label={due > 0 ? `${t.notebook} : ${t.reviewToday(due)}` : undefined} onClick={() => { playSfx('tap'); setView({ kind: 'savoir' }) }}>
+            {due > 0 ? <>{t.notebook} <span className={s.due}>{due}</span></> : <><NotebookText size={16} strokeWidth={2.75} aria-hidden /> {t.notebook}</>}
           </button>
         )}>
-          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); setView(upToDate ? { kind: 'quiz', review: true } : { kind: run ? 'quiz' : 'lesson' }) }}>
+          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); setView(daily ? { kind: 'quiz', review: true } : { kind: upToDate ? 'savoir' : run ? 'quiz' : 'lesson' }) }}>
             <span className={s.lessonText}>
-              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {at ? t.resumeAt(at.n, at.total) : upToDate ? t.upToDateSub : place ? t.lessonOf(place.chapter, place.index, place.total) : ''}</span>
-              <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
+              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {at ? t.resumeAt(at.n, at.total) : upToDate ? fr(t.upToDateSub) : place ? t.lessonOf(place.chapter, place.index, place.total) : ''}</span>
+              <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(daily ? t.dailyReview : upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
               {/* Le chapitre, leçon par leçon : faites, en cours, à venir */}
               {place && (
                 <span className={s.steps} aria-hidden>
@@ -444,11 +452,10 @@ export function HomeScreen() {
                 </span>
               )}
             </span>
-            {lesson && <span className={s.go}>{upToDate ? <Shuffle size={24} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={26} strokeWidth={2.75} aria-hidden />}</span>}
+            {lesson && <span className={s.go}>{upToDate && !daily ? <NotebookText size={24} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={26} strokeWidth={2.75} aria-hidden />}</span>}
           </button>
         </Carte>
       </motion.div>
-      <ReviewSheet open={pickReview} onClose={() => setPickReview(false)} />
 
       <motion.div className={s.tiles} {...ETAPE}>
         {!st.partner ? (

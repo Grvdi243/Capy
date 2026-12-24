@@ -6,6 +6,7 @@
 //  Pur (tout est injecté) ; branché par src/lib/resultats.ts, testé par tests/resultats.test.mjs.
 // ============================================================
 const CLE = "resultats";
+const PAYE = "resultats_paye"; // heure du dernier paiement
 const AGE_MAX = 14 * 864e5;
 const ENTRE_DEUX = 21_000; // le serveur ne paie qu'une séance toutes les 20 s, et refuse les autres en silence
 
@@ -26,7 +27,8 @@ export function createEnvoi({ memoire, completeLesson, feed, qui, attendre, main
   const ecrire = () => { try { memoire.setItem(CLE, JSON.stringify(file)); } catch { /* stockage plein ou privé : gardé jusqu'à la fermeture */ } };
   const oter = r => { file = file.filter(x => x !== r); ecrire(); };
 
-  let paye = -Infinity; // heure du dernier paiement
+  let paye = -Infinity;
+  try { paye = Number(memoire.getItem(PAYE)) || -Infinity; } catch { /* rien */ }
   /** @param {Suites} suites */
   async function vider(suites) {
     const moi = await qui();
@@ -40,10 +42,11 @@ export function createEnvoi({ memoire, completeLesson, feed, qui, attendre, main
           suites.progres?.(r, liste);
         }
         if (r.paie > 0) {
-          const reste = paye + ENTRE_DEUX - maintenant();
+          const reste = Math.min(ENTRE_DEUX, paye + ENTRE_DEUX - maintenant());
           if (reste > 0) await attendre(reste);
           const etat = await feed(r.paie);
           paye = maintenant();
+          try { memoire.setItem(PAYE, String(paye)); } catch { /* rien */ }
           oter(r);
           suites.paye?.(r, etat);
         } else oter(r);

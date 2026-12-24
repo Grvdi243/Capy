@@ -1,6 +1,6 @@
 // Le résultat d'une séance, gardé sur l'appareil jusqu'à ce que le serveur l'ait reçu (js/resultats.js).
 import { createEnvoi } from '../../js/resultats.js'
-import { api, supabase } from './supabase'
+import { api, sessionUserId } from './supabase'
 
 export interface Resultat { id: string; lesson: string; good: number; total: number; paie: number }
 
@@ -10,7 +10,7 @@ export const envoi = createEnvoi({
   memoire: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) },
   completeLesson: api.completeLesson,
   feed: api.feed,
-  qui: async () => (dernier = (await supabase.auth.getSession()).data.session?.user.id ?? dernier),
+  qui: async () => (dernier = await sessionUserId() ?? dernier),
   attendre: ms => new Promise(ok => setTimeout(ok, ms)),
   maintenant: () => Date.now(),
 })

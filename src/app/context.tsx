@@ -2,12 +2,14 @@
 //  État global de l'app : état serveur (get_state), langue, toast,
 //  leçons réussies, canal temps réel du couple.
 //  L'écran se déduit de l'état (pas de routeur). Par-dessus l'accueil,
-//  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, animal agrandi, boutique.
+//  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, animal agrandi, boutique, carnet.
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
+import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, onUser, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
 import { LANG_KEY, TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
-import type { Duel, GameState, LessonProgress, ShopItem } from '../lib/types'
+import type { Duel, GameState, LessonProgress, Memory, MemoryNote, ShopItem } from '../lib/types'
+import { loadMemory, noteReview as markReview, queueNotes, reviewedToday as reviewed, syncMemory as syncPhrases } from '../lib/memoire'
+import { COURSES } from '../../js/lessons.js'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
@@ -30,7 +32,8 @@ export type View =
   | { kind: 'games' }
   | { kind: 'spy'; write?: boolean }   // write : une feuille est déjà sortie, pour lui écrire
   | { kind: 'pet' }
-  | { kind: 'shop'; from?: 'pet' | 'games' | 'spy'; tab?: ShopTab }   // from : d'où l'on vient (rien : l'accueil), pour y revenir ; tab : onglet ouvert (« À manger » sinon)
+  | { kind: 'savoir'; lesson?: string } // le carnet : tout ce qu'on sait (lesson : une de ses leçons)
+  | { kind: 'shop'; from?: 'pet' | 'games' | 'spy' | 'savoir'; tab?: ShopTab }   // from : d'où l'on vient (rien : l'accueil), pour y revenir ; tab : onglet ouvert (« À manger » sinon)
   | { kind: 'invite' }   // liaison : créer ou saisir un code
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
@@ -46,6 +49,11 @@ export interface AppValue {
   setLang: (l: Lang) => void
   passed: Set<string>
   setProgress: (list: LessonProgress[]) => void
+  memory: Memory // la mémoire des phrases de la langue apprise (js/memoire.js)
+  noteMemory: (notes: MemoryNote[]) => void
+  syncMemory: () => void // envoie les réponses et relit le serveur, en silence
+  noteReview: () => void // la révision mélangée du jour est finie
+  reviewedToday: () => boolean
   route: (s: GameState) => void
   finir: (r: Resultat) => Promise<void> // fin d'une séance : gardée sur l'appareil, puis envoyée
   renvoyer: () => Promise<void>
@@ -82,8 +90,8 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
   return 'home'
 }
 
-// Jeux, caméra, animal agrandi et boutique sont « passifs » : on y laisse arriver les duels et les rafraîchissements
-const PASSIVE = new Set<View['kind']>(['games', 'spy', 'pet', 'shop', 'invite'])
+// Jeux, caméra, animal agrandi, boutique et carnet sont « passifs » : on y laisse arriver les duels et les rafraîchissements
+const PASSIVE = new Set<View['kind']>(['games', 'spy', 'pet', 'shop', 'invite', 'savoir'])
 // Messages d'une partie en cours : pour l'écran de jeu, jamais une relecture de tout l'état
 const GAME_EVENTS = new Set(['point', 'bomb', 'pick', 'bomb_turn', 'taunt'])
 const isBusy = (v: View | null) => Boolean(v && !PASSIVE.has(v.kind))
@@ -114,7 +122,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Une vue, ou une fonction de la vue actuelle (pour compléter une vue sans écraser celle où l'on est passé entre-temps)
   const setView = useCallback((v: View | null | ((current: View | null) => View | null)) => {
     const next = typeof v === 'function' ? v(viewRef.current) : v
-    if (next?.kind !== viewRef.current?.kind) setNavDir(directionOf(viewRef.current, next))
+    // Le carnet et ses leçons sont la même vue : là aussi, on avance ou on revient
+    if (next?.kind !== viewRef.current?.kind || next?.kind === 'savoir') setNavDir(directionOf(viewRef.current, next))
     viewRef.current = next; setViewState(next)
   }, [])
 
@@ -138,6 +147,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setProgress = useCallback((list: LessonProgress[]) => {
     setPassed(new Set(list.filter(p => p.passed).map(p => p.lesson_id)))
   }, [])
+
+  // La mémoire des phrases : celle de l'appareil dès qu'on sait le compte et la langue apprise, puis ce qu'on
+  // note ou synchronise. Déconnecté : vide
+  const learning = state?.me?.learning
+  const [userId, setUserId] = useState<string | null>(null)
+  useEffect(() => onUser(setUserId), [])
+  const owner = loggedIn ? userId : null
+  const [noted, setNoted] = useState<{ owner: string; learning: string; memory: Memory } | null>(null)
+  const memory = useMemo<Memory>(() => {
+    if (!owner || !learning) return {}
+    return noted && noted.owner === owner && noted.learning === learning ? noted.memory : loadMemory(owner, learning)
+  }, [noted, owner, learning])
+  const noteMemory = useCallback((notes: MemoryNote[]) => {
+    if (owner && learning && notes.length) setNoted({ owner, learning, memory: queueNotes(owner, learning, notes) })
+  }, [owner, learning])
+  const syncMemory = useCallback(() => {
+    if (!owner || !learning) return
+    const lessons = COURSES[learning].lessons.filter((l: { id: string }) => passed.has(l.id))
+    // Relue au retour : une réponse donnée pendant l'attente est déjà sur l'appareil
+    void syncPhrases(owner, learning, lessons).then(() => setNoted({ owner, learning, memory: loadMemory(owner, learning) }))
+  }, [owner, learning, passed])
+  const noteReview = useCallback(() => { if (owner && learning) markReview(owner, learning) }, [owner, learning])
+  // Relu à chaque affichage : à minuit, tout revient
+  const reviewedToday = useCallback(() => Boolean(owner && learning && reviewed(owner, learning)), [owner, learning])
+  // À l'ouverture (progression chargée), quand une leçon est réussie, et au retour au premier plan
+  useEffect(() => {
+    syncMemory()
+    const onVisible = () => { if (!document.hidden) syncMemory() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [syncMemory])
 
   const route = useCallback(function routeTo(s: GameState) {
     if (s.duel && !s.duel.received_at) s.duel.received_at = Date.now() // pour corriger server_now plus tard
@@ -356,9 +396,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
+    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, setCuring, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
+  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

@@ -1,0 +1,121 @@
+// La mémoire des phrases : niveau et échéance de chacune (spec 2026-12-24-apprendre).
+// Règle pure, refaite à l'identique en SQL (note_phrases) : changer les deux ensemble.
+import { phraseKey } from "./voice.js";
+import { REVIEW_PHRASES, canTile, sameDay, stepItems } from "./course.js";
+
+export const DAY = 864e5;
+export const INTERVALS = [0, 1, 3, 7, 16, 35]; // jours avant de revoir, par niveau
+export const CAPS = { see: 2, build: 5 };      // niveau que chaque sorte d'exercice permet d'atteindre
+export const SEED_DAYS = 14;
+export const DUE_SHOWN = REVIEW_PHRASES;       // ce qu'une révision traite : jamais tout ce qui attend à l'écran
+export const LATE_MS = 7 * DAY;
+const SEED_LEAD = 60_000;
+
+export const memKey = (courseKey, text) => `${courseKey}:${phraseKey(text)}`;
+
+// La ligne d'une phrase, même corrigée depuis (`was` : ses anciens textes)
+export function rowOf(memory, courseKey, item) {
+  for (const text of [item.t, ...(item.was || [])]) {
+    const key = memKey(courseKey, text);
+    if (memory[key]) return { key, row: memory[key] };
+  }
+  return null;
+}
+
+// Un mot seul (ou « a / b ») ne se met pas en étiquettes : « comment dit-on » vaut alors construire
+export function kindOf(step) {
+  if (step.kind === "tiles") return step.native ? "see" : "build";
+  if (step.kind === "qcm") return step.reverse && !canTile(step.item) ? "build" : "see";
+  return step.kind === "pairs" ? "see" : null;
+}
+
+// Les notes d'un exercice répondu : premier essai seulement
+export function notesOf(step, ok, courseKey, memory, at) {
+  const kind = kindOf(step);
+  // Paires : avec une erreur, on ne sait pas laquelle punir
+  if (!kind || step.retry || (step.kind === "pairs" && !ok)) return [];
+  return stepItems(step).map(item => {
+    const k = memKey(courseKey, item.t);
+    const from = rowOf(memory, courseKey, item)?.key;
+    return { k, ok: Boolean(ok), kind, at, ...(from && from !== k && { from }) };
+  });
+}
+
+export const seedDay = key => parseInt(key.slice(-4), 16) % SEED_DAYS;
+
+export function applyNote(row, note, now) {
+  const at = Math.min(now, Math.max(now - LATE_MS, note.at));
+  // Amorçage : ne crée que les lignes absentes
+  if (note.kind === "seed") return row ?? { l: 1, due: now + seedDay(note.k) * DAY, seen: at, m: 0 };
+  // Rejouée ou dépassée : on juge aussi sur l'heure de la réponse, qu'un envoi tardif ne rajeunit pas
+  if (row && Math.min(note.at, at) <= row.seen) return row;
+  if (!note.ok) return { l: Math.max(1, (row?.l ?? 0) - 2), due: at, seen: at, m: (row?.m ?? 0) + 1 };
+  if (row && row.due > at) return { ...row, seen: at }; // réussie trop tôt : pas de bachotage
+  const level = row?.l ?? 0;
+  const l = Math.max(level, Math.min(level + 1, CAPS[note.kind]));
+  return { l, due: at + INTERVALS[l] * DAY, seen: at, m: row?.m ?? 0 };
+}
+
+export function applyNotes(memory, notes, now) {
+  const next = { ...memory };
+  for (const note of notes) {
+    if (note.from && next[note.from] && !next[note.k]) {
+      next[note.k] = next[note.from];
+      delete next[note.from];
+    }
+    next[note.k] = applyNote(next[note.k], note, now);
+  }
+  return next;
+}
+
+// La réponse du serveur, puis ce qu'il n'a pas encore reçu : une réponse donnée ici ne recule pas à l'écran
+export const mergeRemote = (remote, queue, now) => applyNotes(remote, queue, now);
+// Des lots à la taille que le serveur accepte, dans l'ordre des réponses
+export const chunks = (notes, size) =>
+  Array.from({ length: Math.ceil(notes.length / size) }, (_, i) => notes.slice(i * size, (i + 1) * size));
+
+// La révision mélangée du jour est-elle faite ? (jour de l'appareil ; stamp : fin de la dernière) Sans ça,
+// il restait des phrases à revoir après chaque révision, tous les jours
+export const doneToday = (stamp, now) => stamp !== null && sameDay(stamp, now);
+
+export const stateOf = row => !row ? "new" : row.l >= 3 ? "solid" : "fragile";
+
+// Les compteurs du carnet, sur les phrases des leçons réussies (les clés inconnues ne comptent pas)
+export function summary(courseKey, lessons, memory, now) {
+  const out = { total: 0, solid: 0, fragile: 0, due: 0 };
+  for (const item of lessons.flatMap(l => l.items)) {
+    const row = rowOf(memory, courseKey, item)?.row;
+    out.total++;
+    if (!row) continue;
+    out[stateOf(row)]++;
+    if (row.due <= now) out.due++;
+  }
+  return out;
+}
+
+// Première entrée des leçons déjà réussies ; `practice` (ancienne mémoire de l'appareil,
+// par texte) met en tête les phrases ratées. L'amorçage est daté d'une minute en arrière : un raté
+// daté dans le futur serait ramené à `now`, puis ignoré comme dépassé (horloge en avance comprise)
+export function seedNotes(courseKey, lessons, memory, practice, now) {
+  const seeds = [], misses = [];
+  for (const item of lessons.flatMap(l => l.items)) {
+    if (rowOf(memory, courseKey, item)) continue;
+    const k = memKey(courseKey, item.t);
+    seeds.push({ k, ok: true, kind: "seed", at: now - SEED_LEAD });
+    if ([item.t, ...(item.was || [])].some(t => practice[t]?.m > 0)) misses.push({ k, ok: false, kind: "see", at: now });
+  }
+  return [...seeds, ...misses];
+}
+
+// Pour la révision : les plus en retard, puis les nouvelles, puis les plus fragiles
+export function reviewLens(courseKey, memory, now, rnd = Math.random) {
+  const row = item => rowOf(memory, courseKey, item)?.row;
+  return {
+    level: item => row(item)?.l ?? 0,
+    urgency: item => {
+      const r = row(item);
+      const u = !r ? 500 : r.due <= now ? 1000 + (now - r.due) / DAY : 100 - r.l * 10 - (r.due - now) / DAY;
+      return u + rnd() * 0.5;
+    },
+  };
+}

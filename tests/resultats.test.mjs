@@ -75,6 +75,17 @@ test("une séance courte finie juste après une autre : on attend le temps qu'il
   assert.equal(m.dodos.length, 1, "assez tard : pas d'attente");
 });
 
+test("app rouverte juste après un paiement : on attend aussi ; horloge reculée : jamais plus de 21 s", async () => {
+  const m = monde(), e = m.neuf();
+  await e.garder(lecon); await e.envoyer();
+  m.heure += 5_000;
+  const e2 = m.neuf(); await e2.garder(revue); await e2.envoyer();
+  assert.deepEqual(m.dodos, [16_000]);
+  m.heure -= 3_600_000;
+  const e3 = m.neuf(); await e3.garder({ ...revue, id: "r3" }); await e3.envoyer();
+  assert.equal(m.dodos[1], 21_000);
+});
+
 test("zéro bonne réponse : rien à payer", async () => {
   const m = monde(), e = m.neuf();
   await e.garder({ ...revue, good: 0, paie: 0 });

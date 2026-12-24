@@ -32,6 +32,10 @@
   --contrast: #225f7d;         /* fond foncé à texte clair (tuile Espionner) : le bleu du canard, plus profond, dans les trois thèmes */
   --on-sun: var(--ink);           /* texte posé sur la moutarde : toujours foncé */
   --shadow-ink: var(--ink);       /* couleur des ombres décalées */
+  /* L'état d'une phrase dans le carnet : la pastille se remplit aussi (vide, demie, pleine), jamais la couleur seule */
+  --etat-nouvelle: var(--paper-deep);
+  --etat-fragile: var(--sun);
+  --etat-solide: var(--forest);
 
   --border: 2px solid var(--ink);
   --shadow: 3px 3px 0 var(--shadow-ink);
@@ -44,6 +48,7 @@
   --radius-s: 12px;
   --radius-m: 16px;
   --radius-l: 24px;
+  --radius-onglet: 14px 14px 0 0; /* un onglet de carte ou de cahier */
 
   --font-display: 'Young Serif', Georgia, serif;
   --font-hand: 'Caveat Variable', 'Segoe Print', cursive; /* mots doux, écrits à la main */

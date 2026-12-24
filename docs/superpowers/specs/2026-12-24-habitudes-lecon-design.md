@@ -7,9 +7,9 @@ Commencer doit coûter un toucher, un petit effort doit compter, et une séance 
 
 ## Ce qui change
 1. **Reprendre en un toucher.** Leçon en cours : la carte de l'accueil dit « Reprendre · question 6 sur 15 » et ouvre directement l'exercice. Un livre en haut de la leçon ramène à l'explication (où se trouve « Recommencer »).
-2. **Tout réussi** : la carte lance directement la révision mélangée. L'onglet Réviser garde le choix.
-3. **« Juste 3 phrases »** dans la fiche Réviser : trois exercices, les phrases les plus urgentes.
-4. **Les erreurs d'une leçon comptent pour la révision** (avant : seulement celles d'une révision). Une phrase ratée passe avant toutes les autres, et une réussite ne l'efface qu'à une autre séance (30 min plus tard au moins) : avant, le rattrapage de fin de leçon l'effaçait aussitôt.
+2. **Tout réussi** : la carte lance directement la révision du jour ; une fois faite, elle ouvre le carnet.
+3. **« Juste 3 phrases »** dans le carnet : trois exercices, les phrases les plus urgentes.
+4. **Les erreurs d'une leçon comptent pour la révision** : réglé par la mémoire des phrases (`js/memoire.js`), mise en ligne le même jour par une autre session et gardée telle quelle. Revoir ses erreurs juste après la leçon n'y note rien.
 5. **Fin de leçon** : « Revoir mes 3 erreurs » (les exercices ratés au premier essai, remélangés) et « Terminer ».
 6. **Résultat jamais perdu** : gardé sur l'appareil avant l'envoi, renvoyé par « Réessayer », au retour du réseau et à l'ouverture suivante.
 7. **Mon animal vient parfois faire la fête** quand une phrase ratée est enfin réussie. Au plus deux fois par séance, jamais s'il est malade.
@@ -24,9 +24,9 @@ Commencer doit coûter un toucher, un petit effort doit compter, et une séance 
 - Un identifiant de séance côté serveur : exact, mais demande une migration. À reprendre avec l'étape 2.
 
 ## Plan
-- [x] `js/course.js` : `buildShort`, `errorSteps`, `runPlace`, `notePractice` et `urgency`, `payOf`, `cheerDue` ; tests dans `tests/course.test.mjs`
+- [x] `js/course.js` : `buildShort`, `errorSteps`, `runPlace`, `payOf`, `cheerDue` ; tests dans `tests/course.test.mjs`
 - [x] `js/resultats.js` : `createEnvoi` ; tests dans `tests/resultats.test.mjs`
 - [x] `js/taunt.js`, `Taunt.tsx` : la fête
-- [x] Contexte, `Lesson.tsx`, `Home.tsx`, `ReviewSheet.tsx`, textes fr / es
+- [x] Contexte, `Lesson.tsx`, `Home.tsx`, `Savoir.tsx`, textes fr / es
 - [x] Contrôle dans la vraie app (partie de test) : reprise, 3 phrases, coupure de réseau, fête, défilement
 - [x] `CLAUDE.md`, `FUTUR_FEATURES.md`

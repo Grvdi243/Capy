@@ -119,10 +119,11 @@ function getPlayer() {
   return player;
 }
 
+// La voix coupée est un réglage du quiz ; ailleurs, toucher « Écouter » veut dire qu'on veut entendre : `force`.
 // À appeler directement dans le gestionnaire du tap, sans await avant (iPhone)
-function play(url) {
+function play(url, { force = false } = {}) {
   cancel(); // une séquence en cours s'arrête
-  if (isMuted()) return;
+  if (isMuted() && !force) return;
   const p = getPlayer();
   p.pause();
   p.src = url;
@@ -142,10 +143,10 @@ export function stopVoice() {
 
 // Joue les fichiers l'un après l'autre ; onLine(i) à chaque début, onLine(-1) à la fin ou à l'arrêt.
 // Lecture refusée en cours de route (iPhone) : la séquence s'arrête, chaque réplique reste jouable au toucher.
-/** @param {string[]} urls @param {(i: number) => void} [onLine] */
-export function playSequence(urls, onLine = () => {}) {
+/** @param {string[]} urls @param {(i: number) => void} [onLine] @param {{ force?: boolean }} [options] */
+export function playSequence(urls, onLine = () => {}, { force = false } = {}) {
   stopVoice();
-  if (isMuted() || !urls.length) return;
+  if ((isMuted() && !force) || !urls.length) return;
   const my = seq;
   const p = getPlayer();
   onStop = () => onLine(-1);
@@ -160,8 +161,10 @@ export function playSequence(urls, onLine = () => {}) {
   step(0);
 }
 
-export const sayWord = (course, w) => play(wordUrl(course, w, pickVoice(course)));
-export const sayPhrase = (course, p) => play(phraseUrl(course, p, pickVoice(course)));
+/** @param {string} course @param {string} w @param {{ force?: boolean }} [options] */
+export const sayWord = (course, w, options) => play(wordUrl(course, w, pickVoice(course)), options);
+/** @param {string} course @param {string} p @param {{ force?: boolean }} [options] */
+export const sayPhrase = (course, p, options) => play(phraseUrl(course, p, pickVoice(course)), options);
 
 // Remplit le cache HTTP à l'avance (preload est ignoré sur iPhone)
 const warmed = new Set();
