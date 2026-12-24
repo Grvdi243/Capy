@@ -12,6 +12,7 @@ import type { MemoryNote } from '../lib/types'
 import { partnerTenue } from '../lib/game'
 import { fr } from '../lib/typo'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
+import { hasVoice, speak } from '../lib/voix'
 import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
@@ -118,13 +119,6 @@ type Step =
   | { id: number; retry?: boolean; kind: 'say'; item: TileItem } // prononciation, non notée (src/components/Say.tsx)
 // speech : meilleure note de prononciation par carte « À toi de dire » (id de l'étape → sur 10)
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
-
-// La voix d'une phrase de la langue apprise, si elle a un fichier (phrase à étiquettes, ou un seul mot)
-export const hasVoice = (it: TileItem) => canTile(it) || tileWords(it.t).length === 1
-export function speak(learning: string, it: TileItem) {
-  if (canTile(it)) sayPhrase(learning, it.t)
-  else if (tileWords(it.t).length === 1) sayWord(learning, it.t)
-}
 
 export function QuizScreen({ review = false, reviewOf }: { review?: boolean; reviewOf?: string }) {
   const { t, state, passed, setView, setProgress, route, fail, memory, noteMemory, syncMemory } = useApp()
