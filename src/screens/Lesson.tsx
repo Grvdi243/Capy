@@ -39,7 +39,7 @@ function useLesson() {
 
 // ---------------- Explication ----------------
 // La phrase de la leçon, puis les mots qui la composent (l'explication, et l'onglet Grammaire du carnet :
-// nue, la page du carnet est déjà une carte)
+// nue, la page du carnet est déjà une carte). Hors quiz : on l'entend même si la voix y a été coupée (force)
 export function MotAMot({ learning, course, lesson, nue }: { learning: string; course: unknown; lesson: { breakdown: [string, string][] }; nue?: boolean }) {
   const { t } = useApp()
   // Voix : chaque mot entier du mot à mot (pas les morceaux comme « zali »), et la phrase entière
@@ -51,7 +51,7 @@ export function MotAMot({ learning, course, lesson, nue }: { learning: string; c
       {example && (
         <Recto ton="appris" className={s.compact}>
           <Phrase>{example.t}</Phrase>
-          {canTile(example) && <Ecouter label={t.listen} onPlay={() => sayPhrase(learning, example.t)} />}
+          {canTile(example) && <Ecouter label={t.listen} onPlay={() => sayPhrase(learning, example.t, { force: true })} />}
         </Recto>
       )}
       <Verso className={s.words}>
@@ -62,7 +62,7 @@ export function MotAMot({ learning, course, lesson, nue }: { learning: string; c
             transition={{ delay: .045 * i + .15, type: 'spring', stiffness: 380, damping: 20 }}
           >
             {wordVoice(word) ? (
-              <button type="button" className={cx(s.word, s.wordVoice)} aria-label={`${t.listen} : ${word}`} onClick={() => sayWord(learning, word)}><b>{word}</b></button>
+              <button type="button" className={cx(s.word, s.wordVoice)} aria-label={`${t.listen} : ${word}`} onClick={() => sayWord(learning, word, { force: true })}><b>{word}</b></button>
             ) : <b className={s.word}>{word}</b>}
             <small>{gloss}</small>
           </motion.div>
@@ -123,7 +123,7 @@ type Step =
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
 
 export function QuizScreen({ review = false, reviewOf }: { review?: boolean; reviewOf?: string }) {
-  const { t, state, passed, setView, setProgress, route, fail, memory, noteMemory, syncMemory } = useApp()
+  const { t, state, passed, setView, setProgress, route, fail, memory, noteMemory, syncMemory, noteReview } = useApp()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet // son animal vient narguer quand on se trompe (pas s'il est malade)
   // Révision : les leçons réussies (ou celle choisie), les phrases à revoir d'abord (mémoire des phrases)
@@ -179,6 +179,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
       setView(v => (v?.kind === 'end' && v.lessonId === id ? { ...v, coins } : v))
     }, fail)
     if (review) { // une révision rapporte des pièces et de l'xp sans avancer le parcours
+      if (!reviewOf) noteReview() // la révision du jour est faite ; une leçon relue ne compte pas
       setView({ kind: 'end', good, total, lessonId: '', review: true, speech })
       syncMemory() // les réponses partent au serveur ; la fin, la leçon et les pièces ne l'attendent pas
       if (good > 0) pay('')

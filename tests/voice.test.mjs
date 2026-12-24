@@ -1,7 +1,7 @@
 // tests/voice.test.mjs : lancer avec `node --test tests/*.mjs`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fnv1a, wordKey, phraseKey, spoken, spokenWord, wordUrl, phraseUrl, collectTexts, VOICES, pickVoice } from "../js/voice.js";
+import { fnv1a, wordKey, phraseKey, spoken, spokenWord, wordUrl, phraseUrl, collectTexts, VOICES, pickVoice, sayWord, sayPhrase, playSequence, setMuted, stopVoice } from "../js/voice.js";
 import { COURSES } from "../js/lessons.js";
 
 test("fnv1a : valeurs de référence FNV-1a 32 bits", () => {
@@ -98,4 +98,18 @@ test("collectTexts : les leçons pas encore relues ont leurs voix seulement avec
   const course = { lessons: [{ id: "b", verified: false, items: [{ t: "Bana mibale", tr: "x" }, { t: "Zomi", tr: "y" }], drills: [] }] };
   assert.deepEqual(collectTexts(course), { phrases: [], words: [] });
   assert.deepEqual(collectTexts(course, { drafts: true }), { phrases: ["Bana mibale"], words: ["bana", "mibale", "zomi"] });
+});
+
+test("voix coupée : le quiz se tait, un bouton d'écoute hors quiz (force) parle quand même", () => {
+  const data = new Map(), played = [];
+  globalThis.localStorage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
+  globalThis.Audio = class { addEventListener() {} pause() {} play() { played.push(this.src); return Promise.resolve(); } };
+  setMuted(true);
+  sayPhrase("espagnol", "Hola"); sayWord("espagnol", "hola"); playSequence(["scene.mp3"]);
+  assert.deepEqual(played, []);
+  sayPhrase("espagnol", "Hola", { force: true }); sayWord("espagnol", "hola", { force: true }); playSequence(["scene.mp3"], undefined, { force: true });
+  assert.equal(played.length, 3);
+  assert.equal(played[2], "scene.mp3");
+  assert.equal(data.get("voice_muted"), "1"); // la coupure du quiz n'est pas touchée
+  stopVoice();
 });

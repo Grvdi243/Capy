@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as M from "../js/memoire.js";
+import { REVIEW_PHRASES } from "../js/course.js";
 
 const NOW = Date.UTC(2026, 11, 24, 12), D = M.DAY;
 const K = M.memKey("espagnol", "Estoy bien");
@@ -86,7 +87,7 @@ test("amorçage : une note par phrase absente, et un raté pour celles ratées s
   assert.deepEqual(notes.map(n => [n.kind, n.ok]), [["seed", true], ["see", false]]);
   assert.ok(notes[1].at > notes[0].at);
 });
-test("ordre de révision : les plus en retard, puis les plus fragiles, puis les nouvelles", () => {
+test("ordre de révision : les plus en retard, puis les nouvelles, puis les plus fragiles", () => {
   const k = t => M.memKey("espagnol", t), it = t => ({ t });
   const mem = { [k("a")]: { l: 2, due: NOW - 5 * D, seen: 0, m: 0 }, [k("b")]: { l: 1, due: NOW - D, seen: 0, m: 0 },
     [k("c")]: { l: 4, due: NOW + 9 * D, seen: 0, m: 0 }, [k("d")]: { l: 1, due: NOW + D, seen: 0, m: 0 } };
@@ -116,4 +117,11 @@ test("lots de 80 au plus, dans l'ordre", () => {
   const notes = Array.from({ length: 170 }, (_, i) => note({ at: NOW + i }));
   assert.deepEqual(M.chunks(notes, 80).map(c => c.length), [80, 80, 10]);
   assert.deepEqual(M.chunks(notes, 80).flat(), notes);
+});
+test("nombre montré : une révision suffit à en venir à bout", () => assert.equal(M.DUE_SHOWN, REVIEW_PHRASES));
+test("révision faite aujourd'hui : le jour de l'appareil, pas 24 heures", () => {
+  const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
+  assert.equal(M.doneToday(at(24, 0, 5), at(24, 23, 50)), true);
+  assert.equal(M.doneToday(at(23, 23, 59), at(24, 0, 1)), false);
+  assert.equal(M.doneToday(null, at(24, 12, 0)), false);
 });

@@ -400,7 +400,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 }
 
 export function HomeScreen() {
-  const { t, state, passed, memory, setView, partnerOnline } = useApp()
+  const { t, state, passed, memory, reviewedToday, setView, partnerOnline } = useApp()
   const st = state!
   const me = st.me!
   const op = st.partner_pet && withDevIllness(st.partner_pet)
@@ -416,7 +416,7 @@ export function HomeScreen() {
   const started = lesson ? loadRun(me.learning, lesson.id, course) !== null : false // quittée en cours : elle reprend
   const known = vis.filter((l: { id: string }) => passed.has(l.id))
   const canReview = known.length > 0 // le carnet : au moins une leçon réussie
-  const { due } = bilan(me.learning, known, memory) // phrases à revoir
+  const due = reviewedToday() ? 0 : bilan(me.learning, known, memory).due // phrases à revoir ; révision du jour faite : plus de pastille
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
 
   return (

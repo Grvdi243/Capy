@@ -12,11 +12,16 @@ const idOf = n => `${n.k}|${n.at}|${n.kind}|${n.ok}`;
 export function createMemoire({ api, sessionUserId, storage, loadPractice }) {
   const cacheKey = (user, learning) => `memoire_${user}_${learning}`;
   const queueKey = (user, learning) => `memoire_file_${user}_${learning}`;
+  const doneKey = (user, learning) => `memoire_fait_${user}_${learning}`;
+  // Stockage plein ou refusé (navigation privée) : gardé ici jusqu'à la fermeture de l'app, sinon ce que le
+  // serveur vient de répondre serait relu vide
+  const unsaved = new Map();
   const read = (key, empty) => {
+    if (unsaved.has(key)) return unsaved.get(key);
     try { return JSON.parse(storage.getItem(key) || "null") ?? empty; } catch { return empty; }
   };
   const write = (key, value) => {
-    try { storage.setItem(key, JSON.stringify(value)); } catch { /* stockage plein ou privé : tant pis */ }
+    try { storage.setItem(key, JSON.stringify(value)); unsaved.delete(key); } catch { unsaved.set(key, value); }
   };
   const readQueue = (user, learning) => read(queueKey(user, learning), []);
   const writeQueue = (user, learning, queue) => write(queueKey(user, learning), queue.slice(-QUEUE_MAX));
@@ -81,5 +86,9 @@ export function createMemoire({ api, sessionUserId, storage, loadPractice }) {
     return next;
   }
 
-  return { load, queue, sync };
+  // La fin de la dernière révision mélangée, sur cet appareil (js/memoire.js doneToday)
+  const doneAt = (user, learning) => read(doneKey(user, learning), null);
+  const markDone = (user, learning, at) => write(doneKey(user, learning), at);
+
+  return { load, queue, sync, doneAt, markDone };
 }

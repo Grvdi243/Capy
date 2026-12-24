@@ -1,6 +1,6 @@
 // La mémoire des phrases dans l'app : js/memoire-sync.js, branché sur Supabase et le stockage de l'appareil
 import { api, sessionUserId } from './supabase'
-import { DUE_SHOWN, summary } from '../../js/memoire.js'
+import { DUE_SHOWN, doneToday, summary } from '../../js/memoire.js'
 import { createMemoire } from '../../js/memoire-sync.js'
 import { loadPractice } from './practice'
 import type { Memory, MemoryNote } from './types'
@@ -21,4 +21,7 @@ export function bilan(learning: string, known: unknown[], memory: Memory) {
   const { total, solid, due } = summary(learning, known, memory, Date.now())
   return { total, solid, due: Math.min(due, DUE_SHOWN) }
 }
+// La révision du jour (mélangée) est finie : plus rien à demander avant demain
+export const noteReview = (user: string, learning: string) => memoire.markDone(user, learning, Date.now())
+export const reviewedToday = (user: string, learning: string) => doneToday(memoire.doneAt(user, learning), Date.now())
 export const syncMemory = memoire.sync as (user: string, learning: string, lessons: unknown[]) => Promise<Memory>

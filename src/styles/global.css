@@ -48,6 +48,7 @@
   --radius-s: 12px;
   --radius-m: 16px;
   --radius-l: 24px;
+  --radius-onglet: 14px 14px 0 0; /* un onglet de carte ou de cahier */
 
   --font-display: 'Young Serif', Georgia, serif;
   --font-hand: 'Caveat Variable', 'Segoe Print', cursive; /* mots doux, écrits à la main */

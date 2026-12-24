@@ -27,7 +27,7 @@ export function LignePhrase({ learning, item, etat }: { learning: 'lingala' | 'e
     <li className={cx(s.ligne, etat && s.cahier)}>
       {etat && <Pastille etat={etat} nom={t.stateNames[etat]} />}
       <span className={s.texte}><b lang={{ lingala: 'ln', espagnol: 'es', anglais: 'en' }[learning]}>{fr(item.t)}</b><small>{fr(item.tr)}</small></span>
-      {hasVoice(item) && <Ecouter label={`${t.listen} : ${item.t}`} onPlay={() => speak(learning, item)} />}
+      {hasVoice(item) && <Ecouter label={`${t.listen} : ${item.t}`} onPlay={() => speak(learning, item, { force: true })} />}
     </li>
   )
 }

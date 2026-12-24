@@ -108,34 +108,31 @@
 .verdict { text-align: center; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.25; }
 .muted { text-align: center; color: var(--ink-soft); font-weight: 700; }
 /* Leçon réussie : les phrases apprises prennent la place, la note et sa rosace se serrent (cran par cran, ajuste.ts).
-   Cran 1 : 2 phrases ; cran 2 : sans leur sens ; cran 3 : petits écrans, texte agrandi */
+   Cran 1, puis 2 : la rosace et les marges d'abord, les 3 phrases restent ; cran 3 (petits écrans, texte agrandi) :
+   2 phrases sans leur sens, plus de rosace. Écran bas : 2 phrases d'office, sans leur sens dès le cran 2 */
 .fete .acquis { align-items: stretch; padding: 2px 0; }
 .acquis ul { list-style: none; margin: 0; padding: 0; }
-.fete[data-serre] .score { margin-block: 30px; }
-.fete[data-serre] .scoreRing { width: 104px; height: 104px; font-size: 2.2rem; }
-.fete[data-serre] .scoreRing small { font-size: 1.05rem; }
-.fete[data-serre] .scorePagne { width: 164px; height: 164px; top: -30px; bottom: -30px; }
-.fete[data-serre] li:nth-child(n+3) { display: none; }
+.fete[data-serre] { --anneau: 104px; --note: 2.2rem; --sur: 1.05rem; --rosace: 164px; --marge: 30px; }
+.fete[data-serre] .score { margin-block: var(--marge); }
+.fete[data-serre] .scoreRing { width: var(--anneau); height: var(--anneau); font-size: var(--note); }
+.fete[data-serre] .scoreRing small { font-size: var(--sur); }
+.fete[data-serre] .scorePagne { width: var(--rosace); height: var(--rosace); top: calc(-1 * var(--marge)); bottom: calc(-1 * var(--marge)); }
 .fete[data-serre] li { min-height: 54px; padding-block: 5px; }
 .fete[data-serre] .verdict { font-size: 1.15rem; }
-.fete:is([data-serre='2'], [data-serre='3']) li small { display: none; }
+.fete[data-serre='2'] { --anneau: 80px; --note: 1.7rem; --sur: .9rem; --rosace: 112px; --marge: 16px; gap: 8px; }
+.fete[data-serre='2'] .reward { padding-block: 4px; }
+.fete[data-serre='2'] > button { min-height: 46px; padding-block: 7px; }
 /* Écran bas : la rosace reste, en petit, et les boutons se tassent : le sens des phrases tient souvent encore */
 @media (max-height: 720px) {
-  .fete li:nth-child(n+3) { display: none; }
-  .fete[data-serre] { gap: 8px; }
-  .fete[data-serre] .score { margin-block: 16px; }
-  .fete[data-serre] .scoreRing { width: 80px; height: 80px; font-size: 1.7rem; }
-  .fete[data-serre] .scoreRing small { font-size: .9rem; }
-  .fete[data-serre] .scorePagne { width: 112px; height: 112px; top: -16px; bottom: -16px; }
+  .fete li:nth-child(n+3), .fete[data-serre='2'] li small { display: none; }
+  .fete[data-serre] { --anneau: 80px; --note: 1.7rem; --sur: .9rem; --rosace: 112px; --marge: 16px; gap: 8px; }
   .fete[data-serre] .reward { padding-block: 4px; }
   .fete[data-serre] > button { min-height: 46px; padding-block: 7px; }
 }
-/* Dernier cran (petit Android, texte agrandi) : sans la rosace */
-.fete[data-serre='3'] { gap: 7px; }
-.fete[data-serre='3'] .score { margin-block: 4px; }
-.fete[data-serre='3'] .scorePagne { display: none; }
-.fete[data-serre='3'] .scoreRing { width: 66px; height: 66px; font-size: 1.45rem; box-shadow: var(--shadow); }
-.fete[data-serre='3'] .scoreRing small { font-size: .85rem; }
+/* Dernier cran : sans la rosace */
+.fete[data-serre='3'] { --anneau: 66px; --note: 1.45rem; --sur: .85rem; --marge: 4px; gap: 7px; }
+.fete[data-serre='3'] .scorePagne, .fete[data-serre='3'] li:nth-child(n+3), .fete[data-serre='3'] li small { display: none; }
+.fete[data-serre='3'] .scoreRing { box-shadow: var(--shadow); }
 .fete[data-serre='3'] .verdict { font-size: 1rem; }
 .fete[data-serre='3'] li { min-height: 46px; padding-block: 3px; }
 .fete[data-serre='3'] li b { font-size: 1rem; }

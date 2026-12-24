@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, onUser, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
 import { LANG_KEY, TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
 import type { Duel, GameState, LessonProgress, Memory, MemoryNote, ShopItem } from '../lib/types'
-import { loadMemory, queueNotes, syncMemory as syncPhrases } from '../lib/memoire'
+import { loadMemory, noteReview as markReview, queueNotes, reviewedToday as reviewed, syncMemory as syncPhrases } from '../lib/memoire'
 import { COURSES } from '../../js/lessons.js'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
@@ -49,6 +49,8 @@ export interface AppValue {
   memory: Memory // la mémoire des phrases de la langue apprise (js/memoire.js)
   noteMemory: (notes: MemoryNote[]) => void
   syncMemory: () => void // envoie les réponses et relit le serveur, en silence
+  noteReview: () => void // la révision mélangée du jour est finie
+  reviewedToday: () => boolean
   route: (s: GameState) => void
   refresh: () => Promise<void>
   afterLogin: () => Promise<void>
@@ -160,6 +162,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Relue au retour : une réponse donnée pendant l'attente est déjà sur l'appareil
     void syncPhrases(owner, learning, lessons).then(() => setNoted({ owner, learning, memory: loadMemory(owner, learning) }))
   }, [owner, learning, passed])
+  const noteReview = useCallback(() => { if (owner && learning) markReview(owner, learning) }, [owner, learning])
+  // Relu à chaque affichage : à minuit, tout revient
+  const reviewedToday = useCallback(() => Boolean(owner && learning && reviewed(owner, learning)), [owner, learning])
   // À l'ouverture (progression chargée), quand une leçon est réussie, et au retour au premier plan
   useEffect(() => {
     syncMemory()
@@ -355,9 +360,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, route, refresh, afterLogin, logout, endRecovery,
+    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, route, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, setCuring, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, route, refresh, afterLogin, logout, endRecovery,
+  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, noteReview, reviewedToday, route, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

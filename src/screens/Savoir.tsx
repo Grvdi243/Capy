@@ -10,6 +10,7 @@ import { rowOf, stateOf } from '../../js/memoire.js'
 import { playSfx } from '../../js/sfx.js'
 import { stopVoice } from '../../js/voice.js'
 import { bilan } from '../lib/memoire'
+import { EASE_OUT } from '../lib/mouvement'
 import { fr } from '../lib/typo'
 import type { TileItem } from '../components/Tiles'
 import { Button, Screen, TopBar } from '../components/ui'
@@ -44,7 +45,7 @@ export function SavoirScreen({ lesson: id }: { lesson?: string }) {
 }
 
 function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Lecon[] }) {
-  const { t, state, memory, setView } = useApp()
+  const { t, state, memory, reviewedToday, setView } = useApp()
   const { total, solid, due } = bilan(learning, known, memory)
   const chapters = [...new Set(known.map(chapterOf))].sort((a, b) => a - b)
   const review = () => setView({ kind: 'quiz', review: true })
@@ -58,7 +59,12 @@ function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Le
         <h2 className={s.compte}><Flag of={learning} size={26} /> {t.notebookCount(total, solid)}</h2>
         <Legende />
       </section>
-      {due > 0 ? (
+      {reviewedToday() ? (
+        <div className={s.frais}>
+          <p>{fr(t.doneToday)}</p>
+          <Button variant="ghost" onClick={review}>{t.reviewAgain}</Button>
+        </div>
+      ) : due > 0 ? (
         <Button className={s.revoir} onClick={review}>{t.reviewToday(due)} <ArrowRight size={20} strokeWidth={2.75} aria-hidden /></Button>
       ) : (
         <div className={s.frais}>
@@ -91,6 +97,14 @@ function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Le
       </div>
     </Screen>
   )
+}
+
+// Au clavier, la page choisie défile : ce qui défile est dedans, et Safari ne le fait pas de lui-même
+function defile(e: KeyboardEvent<HTMLDivElement>) {
+  const pas = { ArrowDown: 48, ArrowUp: -48, PageDown: 300, PageUp: -300 }[e.key]
+  if (!pas || e.target !== e.currentTarget) return
+  const liste = [...e.currentTarget.querySelectorAll('*')].find(x => x.scrollHeight > x.clientHeight + 1 && getComputedStyle(x).overflowY === 'auto')
+  if (liste) { e.preventDefault(); liste.scrollBy(0, pas) }
 }
 
 type Onglet = 'phrases' | 'grammar' | 'context'
@@ -126,13 +140,13 @@ function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; l
           <div className={s.onglets} role="tablist" aria-label={lesson.title} onKeyDown={auClavier}>
             {onglets.map(o => (
               <button key={o} type="button" role="tab" id={`${id}-${o}`} aria-controls={`${id}-page`} aria-selected={o === onglet}
-                tabIndex={o === onglet ? 0 : -1} className={s.onglet} onClick={() => ouvre(o)}>{t.notebookTabs[o]}</button>
+                tabIndex={o === onglet ? 0 : -1} className={s.onglet} onClick={() => ouvre(o)}><span>{t.notebookTabs[o]}</span></button>
             ))}
           </div>
         }>
-          <div className={s.cadre} role="tabpanel" id={`${id}-page`} aria-labelledby={`${id}-${onglet}`}>
+          <div className={s.cadre} role="tabpanel" tabIndex={0} onKeyDown={defile} id={`${id}-page`} aria-labelledby={`${id}-${onglet}`}>
             {/* La page arrive du côté de son onglet ; mouvements réduits : elle est là, sans glisser ni fondre */}
-            <motion.div key={onglet} className={s.panneau} initial={sens && !calme ? { opacity: 0, x: 28 * sens } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: [.2, .8, .2, 1] }}>
+            <motion.div key={onglet} className={s.panneau} initial={sens && !calme ? { opacity: 0, x: 28 * sens } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: EASE_OUT }}>
               {onglet === 'phrases' ? (
                 <>
                   <Legende />

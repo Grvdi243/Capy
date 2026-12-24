@@ -90,7 +90,8 @@ export function Scene({ scene, course, muted, look = 'voice', labels, onNext, te
   const playLine = (i: number) => {
     if (now === i) { stopVoice(); return } // re-toucher le vocal qui parle : pause
     setProgress(0)
-    playSequence([urls[i]], (k: number) => setSpeaking(k < 0 ? -1 : i))
+    // `muted` décide seul : au carnet, un message se joue même si la voix a été coupée pendant un quiz
+    playSequence([urls[i]], (k: number) => setSpeaking(k < 0 ? -1 : i), { force: !muted })
   }
 
   const contenu = (

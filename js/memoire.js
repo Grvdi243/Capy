@@ -1,13 +1,13 @@
 // La mémoire des phrases : niveau et échéance de chacune (spec 2026-12-24-apprendre).
 // Règle pure, refaite à l'identique en SQL (note_phrases) : changer les deux ensemble.
 import { phraseKey } from "./voice.js";
-import { canTile, stepItems } from "./course.js";
+import { REVIEW_PHRASES, canTile, sameDay, stepItems } from "./course.js";
 
 export const DAY = 864e5;
 export const INTERVALS = [0, 1, 3, 7, 16, 35]; // jours avant de revoir, par niveau
 export const CAPS = { see: 2, build: 5 };      // niveau que chaque sorte d'exercice permet d'atteindre
 export const SEED_DAYS = 14;
-export const DUE_SHOWN = 15;                   // jamais tout le retard à l'écran
+export const DUE_SHOWN = REVIEW_PHRASES;       // ce qu'une révision traite : jamais tout ce qui attend à l'écran
 export const LATE_MS = 7 * DAY;
 const SEED_LEAD = 60_000;
 
@@ -73,6 +73,10 @@ export const mergeRemote = (remote, queue, now) => applyNotes(remote, queue, now
 // Des lots à la taille que le serveur accepte, dans l'ordre des réponses
 export const chunks = (notes, size) =>
   Array.from({ length: Math.ceil(notes.length / size) }, (_, i) => notes.slice(i * size, (i + 1) * size));
+
+// La révision mélangée du jour est-elle faite ? (jour de l'appareil ; stamp : fin de la dernière) Sans ça,
+// il restait des phrases à revoir après chaque révision, tous les jours
+export const doneToday = (stamp, now) => stamp !== null && sameDay(stamp, now);
 
 export const stateOf = row => !row ? "new" : row.l >= 3 ? "solid" : "fragile";
 

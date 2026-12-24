@@ -16,10 +16,10 @@ const deferred = () => {
 const K = memKey("espagnol", "Estoy bien");
 const note = () => ({ k: K, ok: true, kind: "see", at: Date.now() });
 
-function setup() {
+function setup(storage = fakeStorage()) {
   const server = deferred(), asked = deferred(), sent = [];
   const memoire = createMemoire({
-    storage: fakeStorage(),
+    storage,
     sessionUserId: async () => "a",
     loadPractice: () => ({}),
     api: {
@@ -49,4 +49,25 @@ test("serveur qui répond : la réponse donnée pendant l'attente est gardée et
   server.resolve({});
   await done;
   assert.equal(sent.length, 1);
+});
+
+test("stockage refusé : la mémoire du serveur et les réponses vivent jusqu'à la fermeture de l'app", async () => {
+  const { memoire, server, sent } = setup({ getItem: () => { throw new Error("refusé"); }, setItem: () => { throw new Error("plein"); } });
+  const other = memKey("espagnol", "Adiós");
+  server.resolve({ [other]: { l: 3, due: 1, seen: 1, m: 0 } });
+  await memoire.sync("a", "espagnol", []);
+  assert.equal(memoire.load("a", "espagnol")[other]?.l, 3);
+  const memory = memoire.queue("a", "espagnol", [note()]);
+  assert.equal(memory[other]?.l, 3); // la réponse s'ajoute, elle ne remplace pas tout
+  await memoire.sync("a", "espagnol", []);
+  assert.equal(sent.length, 1);
+});
+
+test("révision du jour : notée par compte et par langue", () => {
+  const { memoire } = setup();
+  assert.equal(memoire.doneAt("a", "espagnol"), null);
+  memoire.markDone("a", "espagnol", 1234);
+  assert.equal(memoire.doneAt("a", "espagnol"), 1234);
+  assert.equal(memoire.doneAt("b", "espagnol"), null);
+  assert.equal(memoire.doneAt("a", "lingala"), null);
 });

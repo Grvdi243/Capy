@@ -1,17 +1,17 @@
 // Une leçon (ou une révision) quittée en cours reprend là où on s'était arrêté.
 // Le déroulé (file d'exercices, position, premiers essais) est gardé sur cet appareil
 // (localStorage) à chaque exercice ; la note et les pièces restent calculées à la fin par le serveur.
-// id = id de la leçon, ou 'review' / 'review:<leçon>' (une seule révision gardée) ; un déroulé trop vieux, fini ou dont le contenu a changé est ignoré.
-import { runFits } from '../../js/course.js'
+// id = id de la leçon, ou 'review' / 'review:<leçon>' (une seule révision gardée) ; un déroulé trop vieux (7 jours ;
+// une révision : la veille), fini ou dont le contenu a changé est ignoré.
+import { runFits, runFresh } from '../../js/course.js'
 
-const MAX_AGE = 7 * 864e5 // 7 jours
 const key = (learning: string, id: string) => `quiz_${learning}_${id.startsWith('review') ? 'review' : 'lesson'}`
 interface Saved<R> { id: string; at: number; run: R }
 
 export function loadRun<R>(learning: string, id: string, course: unknown): R | null {
   try {
     const saved = JSON.parse(localStorage.getItem(key(learning, id)) || 'null') as Saved<R> | null
-    if (!saved || saved.id !== id || Date.now() - saved.at > MAX_AGE || !runFits(saved.run, course)) return null
+    if (!saved || saved.id !== id || !runFresh(id, saved.at, Date.now()) || !runFits(saved.run, course)) return null
     return saved.run
   } catch { return null }
 }

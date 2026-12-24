@@ -67,11 +67,16 @@ export const breakdownItem = lesson => {
   return lesson.items.find(it => glued(it.t) === g);
 };
 
-// La vitrine de fin de leçon (« Tu sais maintenant dire ») : les phrases les plus longues qui ont leur voix
-// (les plus fières à montrer), à égalité dans l'ordre de la leçon ; aucune : les premières
+// Ce qui a son fichier audio : une phrase à étiquettes, ou un seul mot (« Malamu / bien » n'en a pas)
+export const hasVoice = it => canTile(it) || tileWords(it.t).length === 1;
+
+// La vitrine de fin de leçon (« Tu sais maintenant dire ») : les phrases les plus longues (les plus fières à
+// montrer), à égalité dans l'ordre de la leçon ; pas assez (compter) : complétées par les mots les plus longs
 export const showcase = (lesson, n = 3) => {
-  const said = lesson.items.filter(canTile).sort((a, b) => tileWords(b.t).length - tileWords(a.t).length);
-  return (said.length ? said : lesson.items).slice(0, n);
+  const voiced = lesson.items.filter(hasVoice);
+  const phrases = voiced.filter(canTile).sort((a, b) => tileWords(b.t).length - tileWords(a.t).length);
+  const words = voiced.filter(it => !canTile(it)).sort((a, b) => b.t.length - a.t.length);
+  return [...phrases, ...words].slice(0, n);
 };
 
 // La scène Mbayo ↔ Abi d'une leçon (court dialogue en situation), seulement une fois relue (verified)
@@ -305,6 +310,11 @@ export function noteFirst(run, ok) {
 }
 
 // ---------- Reprendre une leçon quittée en cours ----------
+export const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString(); // jour de l'appareil
+const RUN_DAYS = 7;
+// Un déroulé gardé sert-il encore ? Une révision : le jour même seulement, le lendemain d'autres phrases sont à revoir
+export const runFresh = (id, at, now) => (id.startsWith("review") ? sameDay(at, now) : now - at <= RUN_DAYS * 864e5);
+
 // Un déroulé enregistré (JSON) ne sert que si toutes ses phrases et transformations existent
 // encore dans les leçons visibles (le contenu a pu changer entre-temps) et s'il n'est pas fini.
 export function runFits(run, course) {

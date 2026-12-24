@@ -46,12 +46,20 @@
 .feuillet { flex: 1 1 0; min-height: 190px; display: flex; flex-direction: column; container-type: inline-size; }
 .page { flex: 1; min-height: 0; }
 /* Les onglets du paquet de cartes (Carte.module.css, .reviewTab de l'accueil) : ouvert, il est moutarde et dépasse plus */
-.onglets { display: flex; align-items: flex-end; gap: min(8px, 1.8cqi); }
-.onglet {
-  position: relative; height: 44px; padding: 0 min(15px, 3.4cqi) 13px; white-space: nowrap;
-  border: var(--border); border-radius: 14px 14px 0 0; background: var(--card); color: var(--ink); font-weight: 800; font-size: min(1rem, 4.5cqi);
-  transition: height .15s var(--ease-out), background-color .15s;
+.onglets {
+  /* Texte agrandi du téléphone : la lettre grandit, les mots restent entiers ; ce sont les marges (colonnes de
+     chaque onglet), puis l'écart et le retrait de la rangée (13.6rem : les trois mots côte à côte) qui cèdent */
+  flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: clamp(1px, 100cqi - 13.6rem - 76px, 6px);
+  margin-inline: clamp(-14px, 100cqi - 13.6rem - 84px, 0px);
 }
+.onglet {
+  position: relative; flex: 0 1 auto; height: 44px; padding: 0 0 13px; white-space: nowrap;
+  display: grid; grid-template-columns: minmax(3px, 15px) max-content minmax(3px, 15px); align-content: center;
+  border: var(--border); border-radius: var(--radius-onglet); background: var(--card); color: var(--ink); font-weight: 800; font-size: 1rem;
+  transition: height .15s var(--ease-out), background-color .15s, translate .15s var(--ease-out);
+}
+.onglet:active { translate: 0 4px; }
+.onglet span { grid-column: 2; }
 .onglet[aria-selected='true'] { height: 48px; background: var(--sun); color: var(--on-sun); }
 .onglet::before { content: ''; position: absolute; inset: -12px -5px 0; } /* le bas est caché par la page : il se touche aussi au-dessus */
 /* Ce qui défile s'arrête aux coins arrondis de la page */

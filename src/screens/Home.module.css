@@ -117,7 +117,7 @@
 /* Carnet : le second onglet du paquet, avec le nombre de phrases à revoir */
 .reviewTab {
   display: inline-flex; align-items: center; gap: 7px; height: 48px; padding: 0 14px 14px;
-  border: var(--border); border-radius: 14px 14px 0 0; background: var(--card); color: var(--ink); font-weight: 800; font-size: .95rem;
+  border: var(--border); border-radius: var(--radius-onglet); background: var(--card); color: var(--ink); font-weight: 800; font-size: .95rem;
   transition: translate .15s var(--ease-out);
 }
 /* Petit écran ou texte agrandi : les deux onglets se resserrent ensemble, le nombre reste visible */
