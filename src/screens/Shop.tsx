@@ -3,7 +3,7 @@
 // Trois rayons (Glady, 24/12/2026 : six onglets, pas pratique) : Repas et soins, Maison (avec Aménager), Tenues.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, Lock, Star } from 'lucide-react'
-import { useApp, type ShopTab, type View } from '../app/context'
+import { useApp, useProvenance, type ShopTab } from '../app/context'
 import { api } from '../lib/supabase'
 import { ageOf, animalOf, eatsAs, myTenue } from '../lib/game'
 import type { GameState, ShopItem } from '../lib/types'
@@ -11,7 +11,6 @@ import { CATALOG, CURE_KIT, FOOD, itemImage, itemName, mesAffaires, seRange, sho
 import { bascule, tenueDe } from '../../js/garde-robe.js'
 import { gainDe, platsDe } from '../../js/plats.js'
 import { playSfx } from '../../js/sfx.js'
-import { precedente } from '../../js/nav.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
 import { Cabine } from '../components/Cabine'
 import { Fauteuil, TeeShirt } from '../components/Dessins'
@@ -66,7 +65,8 @@ function ItemButton({ item, name, st, act }: { item: ShopItem; name: string; st:
 }
 
 export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
-  const { t, lang, state, view, setView, route, fail, toast } = useApp()
+  const { t, lang, state, setView, route, fail, toast } = useApp()
+  const { retour } = useProvenance()
   const st = state!
   const act: Actions = {
     buy: id => api.buy(id).then(next => { playSfx('buy'); route(next); toast(t.bought(itemName(id, st.my_pet ? eatsAs(st.my_pet) : 'chat', lang))) }, fail),
@@ -78,7 +78,7 @@ export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
     if ((pet.species !== 'chat' || pet.salon === undefined) && mesAffaires(st.inventory ?? [], pet.species, pet.look ?? null).length === 0) { toast(t.noDecor); return }
     setView({ kind: 'amenager' })
   }
-  return <Shop st={st} act={act} first={start} onArrange={arrange} onBack={() => setView(precedente(view) as View | null)} />
+  return <Shop st={st} act={act} first={start} onArrange={arrange} onBack={() => retour()} />
 }
 
 /** La boutique, sans rien savoir du serveur (design/apercu-garde-robe.html la montre sans compte). */

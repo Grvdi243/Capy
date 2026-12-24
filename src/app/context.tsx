@@ -20,24 +20,26 @@ import { prechauffer } from '../lib/modeles'
 import { setOccupe } from '../lib/version'
 import { envoieArrets, noterVue } from '../lib/carnet'
 import { envoi, leconFaite, noteJour, noteLecon, oublieQui, type Resultat } from '../lib/resultats'
-import { directionOf } from '../../js/nav.js'
+import { directionOf, precedente } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
 export type ShopTab = ShopItem['kind']
+// from : la page d'où l'on vient (rien : l'accueil) ; Retour, la croix et « Terminer » y ramènent (js/nav.js, useProvenance)
 export type View =
-  | { kind: 'lesson' }
-  // review : révision des leçons réussies (reviewOf : une seule ; courte : 3 phrases ; erreurs : des exercices ratés à refaire, notee : leur leçon)
-  | { kind: 'quiz'; review?: boolean; reviewOf?: string; courte?: boolean; erreurs?: object[]; notee?: string }
+  | { kind: 'lesson'; from?: View }
+  // review : révision des leçons réussies (reviewOf : une seule ; erreurs : des exercices ratés à refaire, notee : leur leçon)
+  | { kind: 'quiz'; review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string; from?: View }
   // coins : pièces vraiment reçues (réponse du serveur), absent tant qu'on ne la connaît pas
   // rid : ce résultat, dans la file d'envoi ; settled : le serveur a répondu, le verdict est connu ; hors : pas de réseau, il est gardé
   // notee : la leçon dont on montre le niveau ; refait : on vient de refaire ses erreurs
-  | { kind: 'end'; rid: string; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean }
+  | { kind: 'end'; rid: string; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean; from?: View }
   | { kind: 'duel'; duel: Duel }
   | { kind: 'games' }
-  | { kind: 'spy'; write?: boolean }   // write : une feuille est déjà sortie, pour lui écrire
-  | { kind: 'savoir'; lesson?: string } // le carnet : tout ce qu'on sait (lesson : une de ses leçons)
-  | { kind: 'shop'; from?: 'games' | 'spy' | 'savoir'; tab?: ShopTab }   // from : d'où l'on vient (rien : l'accueil), pour y revenir ; tab : onglet ouvert (« À manger » sinon)
-  | { kind: 'amenager' } // l'accueil, en train de déplacer ses meubles (ouvert depuis la boutique)
+  | { kind: 'spy'; write?: boolean; from?: View }   // write : une feuille est déjà sortie, pour lui écrire
+  // le carnet : tout ce qu'on sait (lesson : une de ses leçons) ; chapitre, top : le chapitre ouvert et où on en était, au retour
+  | { kind: 'savoir'; lesson?: string; chapitre?: number | null; top?: number; from?: View }
+  | { kind: 'shop'; from?: View; tab?: ShopTab }   // tab : la sorte montrée d'abord (« À manger » sinon)
+  | { kind: 'amenager'; from?: View } // l'accueil, en train de déplacer ses meubles (ouvert depuis la boutique)
   | { kind: 'invite' }   // liaison : créer ou saisir un code
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
@@ -443,6 +445,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+/** D'où vient cet écran, et de quoi y retourner. Fixé à son arrivée : un second toucher pendant qu'il s'en va ne recule pas de deux pages. */
+export function useProvenance() {
+  const { view, setView } = useApp()
+  const [from] = useState(() => precedente(view) as View | null)
+  return { from: from ?? undefined, retour: useCallback(() => setView(from), [from, setView]) }
 }
 
 // Exécute une action asynchrone avec un état « en cours » et l'erreur en toast

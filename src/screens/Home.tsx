@@ -460,7 +460,7 @@ function LessonCard({ go }: { go: (v: View) => void }) {
         <button className={s.lesson} disabled={!lesson} onClick={start}>
           <span className={s.lessonText}>
             <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {at ? t.resumeAt(at.n, at.total) : upToDate ? fr(t.upToDateSub) : place ? t.lessonOf(place.chapter, place.index, place.total) : ''}</span>
-            <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(daily ? t.dailyReview : upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
+            <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(daily ? t.review : upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
             {/* Le chapitre, leçon par leçon : faites, en cours, à venir */}
             {place && (
               <span className={s.steps} aria-hidden>
@@ -473,7 +473,7 @@ function LessonCard({ go }: { go: (v: View) => void }) {
       )}
       {/* Le carnet : dès une leçon réussie, avec le nombre de phrases à revoir */}
       {canReview && (
-        <button className={s.carnet} aria-label={due > 0 ? `${t.notebook} : ${t.reviewToday(due)}` : undefined} onClick={() => go({ kind: 'savoir' })}>
+        <button className={s.carnet} aria-label={due > 0 ? `${t.notebook} : ${t.toReview(due)}` : undefined} onClick={() => go({ kind: 'savoir' })}>
           <NotebookText size={20} strokeWidth={2.75} aria-hidden /><span>{t.notebook}</span>
           {due > 0 && <em>{t.toReview(due)}</em>}
           <ChevronRight size={20} strokeWidth={2.75} aria-hidden />

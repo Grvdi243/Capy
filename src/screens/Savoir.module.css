@@ -1,51 +1,49 @@
 /* ---------- Le carnet (Savoir.tsx) ---------- */
-/* L'étiquette d'une couverture de cahier : ce qu'on sait, et ce que veut dire chaque pastille */
-.etiquette {
-  position: relative; display: grid; gap: 6px; justify-items: center; padding: 17px 18px 16px;
-  border: var(--border); border-radius: var(--radius-m); background: var(--card);
-}
-.etiquette::before { content: ''; position: absolute; inset: 5px; border: 2px solid var(--tomato); border-radius: calc(var(--radius-m) - 7px); pointer-events: none; }
-.compte { display: flex; align-items: center; gap: 10px; font-size: 1.4rem; line-height: 1.15; color: var(--forest); text-wrap: balance; }
+/* La révision du jour : le seul bouton de la page */
+.revoir { flex: none; justify-content: space-between; padding-block: 10px; text-align: left; line-height: 1.25; }
+.revoir > span { display: grid; font-size: 1.15rem; }
+.revoir small { font-size: .95rem; font-weight: 700; }
+.revoir svg { flex: none; }
+
+/* Le niveau d'une leçon, en haut de sa page */
 .legende { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; font-size: .9rem; font-weight: 700; line-height: 1.3; color: var(--ink-soft); }
 .legende span { display: inline-flex; align-items: center; gap: 6px; }
-
-/* Ce que ses réponses disent de lui (js/notes.js analyse) */
-.analyse { display: grid; font-size: .98rem; font-weight: 700; line-height: 1.35; text-align: center; text-wrap: balance; }
-.refaire { width: 100%; margin-top: 4px; }
+.cle { flex: none; margin-block: -4px -6px; gap: 2px 20px; font-size: .95rem; }
 .boutons { display: grid; }
-
-.revoir { justify-content: space-between; text-align: left; line-height: 1.3; }
-.revoir svg { flex: none; }
-.frais { display: grid; justify-items: center; font-family: var(--font-display); font-size: 1.15rem; line-height: 1.2; text-align: center; }
-.frais button { font-family: var(--font-body); }
-.frais > .revoir { width: 100%; }
-.choix { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
 
 /* Ce qui défile, d'un bord à l'autre de l'écran : mêmes marges que .screen (ui.module.css) */
 .liste {
   flex: 1 1 0; min-height: 150px; overflow: hidden auto; overscroll-behavior: contain;
-  display: flex; flex-direction: column; gap: 20px; margin-inline: -18px; padding: 2px 18px 6px;
+  display: flex; flex-direction: column; gap: 11px; margin-inline: -18px; padding: 2px 18px 6px;
 }
 .liste > * { flex-shrink: 0; }
 .carnet .liste { margin-bottom: calc(-18px - env(safe-area-inset-bottom)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 
-.chapitre { display: grid; gap: 10px; }
-.chapitre h2 { font-size: 1.25rem; line-height: 1.2; color: var(--forest); }
-.ligne {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; text-align: left;
-  border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);
-  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
-}
-.ligne:active { transform: scale(.97); }
-.ligne > svg { flex: none; }
-@media (hover: hover) and (pointer: fine) { .ligne:hover:not(:active) { transform: translate(-1px, -2px); box-shadow: var(--lift); } }
+/* Un chapitre : son titre se touche, ses leçons se déroulent dessous */
+.chapitre { border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+.chapitre h2 { font-size: 1.15rem; line-height: 1.2; }
+.titre, .ligne { display: flex; align-items: center; width: 100%; border: 0; background: none; text-align: left; color: var(--ink); transition: background-color .12s; }
+.titre { gap: 12px; min-height: 50px; padding: 5px 13px 5px 10px; font: inherit; color: var(--forest); }
+.titre > svg { flex: none; color: var(--ink); }
+.titre > svg:last-child { transition: rotate .22s var(--ease-out); }
+.titre[aria-expanded='true'] > svg:last-child { rotate: 180deg; }
+.nom { flex: 1; min-width: 0; }
 .no {
-  flex: none; min-width: 34px; height: 34px; display: grid; place-items: center; border: var(--border); border-radius: 50%;
-  background: var(--mint); font-weight: 800; font-size: .95rem; font-variant-numeric: tabular-nums;
+  flex: none; min-width: 32px; height: 32px; display: grid; place-items: center; border: var(--border); border-radius: 50%;
+  background: var(--mint); color: var(--ink); font: 800 .95rem/1 var(--font-body); font-variant-numeric: tabular-nums;
 }
-.texte { flex: 1; min-width: 0; display: grid; gap: 5px; }
-.nom { font-weight: 800; font-size: 1.05rem; line-height: 1.2; }
-.niveau { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: .95rem; font-weight: 700; line-height: 1.3; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* Fermé, ce qu'il contient ne se touche pas et ne se lit pas */
+.pli { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .22s var(--ease-out), visibility .22s; }
+.pli.deplie { grid-template-rows: 1fr; visibility: visible; }
+.pli > div { min-height: 0; overflow: hidden; }
+.ligne { gap: 11px; min-height: 48px; padding: 7px 16px; border-top: 2px solid var(--paper-rule); font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+.ligne > svg { flex: none; }
+.lecture { flex: 1; min-width: 0; text-wrap: pretty; }
+.ligne b { min-width: 1.35em; text-align: right; font-variant-numeric: tabular-nums; }
+.titre:active, .ligne:active { background: var(--paper-deep); }
+.titre:focus-visible, .ligne:focus-visible { outline-offset: -4px; }
+@media (hover: hover) and (pointer: fine) { :is(.titre, .ligne):hover:not(:active) { background: var(--sun-soft); } }
+.efface { padding: 0 8px; border-radius: 99px; background: var(--sun-soft); color: var(--ink); font-size: .85rem; }
 .parfait { padding: 0 8px; border-radius: 99px; background: var(--sun); color: var(--on-sun); font-size: .85rem; }
 
 /* ---------- Une leçon du carnet : une page de cahier et ses onglets ---------- */
@@ -92,16 +90,11 @@
   .grammaire > :first-child p { font-size: 1.5rem; }
   .regle { padding-block: 11px 12px; line-height: 1.42; }
   .carnet .liste { margin-bottom: calc(-12px - env(safe-area-inset-bottom)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-  .etiquette { padding-block: 12px 11px; gap: 3px; }
 }
-/* Téléphone couché : le bilan et le bouton à gauche, la liste à droite sur toute la hauteur */
+/* Téléphone couché : le titre et le bouton à gauche, les chapitres à droite sur toute la hauteur */
 @media (orientation: landscape) and (max-height: 500px) {
-  main.carnet { display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 22px; }
+  main.carnet { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 22px; }
   .carnet > * { grid-column: 1; }
-  /* Peu de hauteur : le bouton « Refaire mes erreurs » dit déjà quoi travailler */
-  .carnet .analyse { display: none; }
-  .carnet .refaire { min-height: 40px; padding-block: 5px; margin-top: 2px; }
-  .carnet .etiquette { padding-block: 11px 10px; }
   .carnet > .liste { grid-area: 1 / 2 / -1 / 3; min-height: 0; margin: -10px -18px calc(-12px - env(safe-area-inset-bottom)) 0; padding: 10px 18px calc(12px + env(safe-area-inset-bottom)) 0; }
   /* Une leçon : le bouton à côté du titre, la page sur toute la largeur, les phrases sur deux colonnes */
   main.lecon { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 10px 18px; }

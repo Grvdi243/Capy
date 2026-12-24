@@ -1,5 +1,5 @@
 # La leçon et ses habitudes, dans la vraie app (partie de test) : reprise en un toucher, explication, correction, fête de mon
-# animal, réseau coupé à la fin, erreurs à revoir, « Juste 3 phrases », résultat gardé d'une ouverture à l'autre.
+# animal, réseau coupé à la fin, erreurs à revoir, résultat gardé d'une ouverture à l'autre.
 #   npm run triche -- --port 5297, puis : python tools/habitudes_check.py --port 5297 [--ecran se] [--captures <dossier>]
 # Deux parties indépendantes (--partie lecon | suite), moins d’une minute chacune, l’une après l’autre : la partie de test
 # est partagée, et Vite refuse un second serveur pour le même dossier.
@@ -42,6 +42,8 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: erreurs.append(str(e)))
     pg.on("request", lambda r: appels.append((r.url.split("/")[-1], r.post_data)) if "/rpc/" in r.url else None)
     bouton = lambda nom: pg.get_by_role("button", name=re.compile(nom)).first
+    # Les fiches de l'accueil (nom, notifications) arrivent quand la pièce 3D est prête : fermées dès qu'elles gênent un toucher
+    pg.add_locator_handler(bouton("^Plus tard"), lambda b: b.click())
     carte = pg.locator("button[class*=_lesson_]")
     pieces = lambda: c.request.post(f"{APP}/__triche/etat", data={}).json()["pieces"]
     def photo(nom):
@@ -58,8 +60,7 @@ with sync_playwright() as p:
         tous.nth(next(i for i, x in enumerate(textes) if (x == bonne) == juste and tous.nth(i).is_enabled())).click()
     def ouvre():
         pg.goto(f"{APP}/Capy/", wait_until="commit"); carte.wait_for(timeout=60000); pg.wait_for_timeout(900)
-        for _ in range(2):  # le nom de l’animal, puis les notifications
-            if bouton("^Plus tard").is_visible(): bouton("^Plus tard").click(); pg.wait_for_timeout(500)
+        carte.click(trial=True)  # rien ne la cache : une fiche ouverte est fermée d'abord
 
     if a.partie == "lecon":
         ouvre()
@@ -97,34 +98,20 @@ with sync_playwright() as p:
         bouton("^Terminer").click(); carte.wait_for(); pg.wait_for_timeout(900)
     else:
         ouvre()
-        # Juste 3 phrases ; l'app se ferme sans réseau, le résultat part à l'ouverture suivante
-        bouton("^Carnet").click(); pg.wait_for_timeout(1000); photo("carnet"); bouton("^Juste 3 phrases").click(); pret()
-        pg.route("**/rpc/feed", lambda r: r.abort()); n = 0
-        while pg.locator("[class*=_step_]").count() and n < 12:
-            n += 1
-            if n == 1: photo("trois-phrases"); choix(); pg.wait_for_timeout(2900); continue  # une bonne réponse (et peut-être la fête), puis n'importe quoi
-            if pg.locator("[class*=_choice_]").count():
-                pg.locator("[class*=_choice_]:enabled").first.click(); pg.wait_for_timeout(600)
-                if bouton("^Continuer").is_visible(): bouton("^Continuer").click()
-                elif pg.locator("[class*=_choiceGood_]").count(): pg.wait_for_timeout(1900)
-                pg.wait_for_timeout(800)
-            else:
-                mots = pg.locator("[class*=_slot_] button:enabled")
-                while mots.count() and not bouton("^Continuer").is_visible(): mots.first.click(); pg.wait_for_timeout(120)
-                for _ in range(2):
-                    if bouton("^Vérifier").is_enabled(): bouton("^Vérifier").click(); pg.wait_for_timeout(900)
-                if bouton("^Continuer").is_visible(): bouton("^Continuer").click()
-                pg.wait_for_timeout(1000)
+        # Une leçon finie sans réseau, l'app se ferme : le résultat part à l'ouverture suivante
+        triche("lecons", D["total"] - 2); pg.evaluate("q => localStorage.quiz_espagnol_lesson = JSON.stringify({ ...q, at: Date.now() })", D["presque"]); ouvre()
+        for f in ("complete_lesson", "feed"): pg.route(f"**/rpc/{f}", lambda r: r.abort())
+        carte.click(); pret(); choix()
         pg.get_by_text("Ton résultat est gardé").wait_for(timeout=8000)
         r = json.loads(pg.evaluate("localStorage.resultats"))[0]
-        verifie("3 phrases, payées à la bonne réponse", r["total"] == 3 and 1 <= r["good"] == r["paie"], r)
+        verifie("quatre bonnes réponses sur cinq : 8 sur 10", (r["good"], r["total"], r["paie"]) == (4, 5, 8), r)
         # Comme si une minute avait passé depuis la fermeture de l'app
         pg.evaluate("localStorage.resultats = JSON.stringify(JSON.parse(localStorage.resultats).map(r => ({ ...r, at: r.at - 60000 })))")
-        pg.unroute("**/rpc/feed"); avant = pieces(); ouvre()
+        pg.unroute("**/rpc/feed"); pg.unroute("**/rpc/complete_lesson"); avant = pieces(); ouvre()
         verifie("envoyé à l'ouverture suivante", pieces() == avant + 2 * r["paie"] and pg.evaluate("localStorage.resultats") == "[]", pieces() - avant)
         verifie("et l'app le dit", pg.get_by_text("bien arrivé").count() == 1)
         triche("lecons", D["total"]); ouvre(); triche("memoire", 3); ouvre()
-        verifie("tout réussi : la révision du jour", "Révision du jour" in nu(carte.inner_text()), carte.inner_text()); photo("a-jour")
+        verifie("tout réussi : Réviser", "Réviser" in nu(carte.inner_text()), carte.inner_text()); photo("a-jour")
         carte.click(); pret(); pg.wait_for_timeout(1200)  # « À toi de dire » se saute d'elle-même (micro coupé) : deux cartes se croisent
         photo("revision-du-jour"); verifie("elle s'ouvre d'un toucher", pg.get_by_role("progressbar").count() == 1 and pg.locator("[class*=_step_]").count() == 1, pg.locator("[class*=_step_]").count())
         # Une leçon réussie (4 sur 5) : l'écran de fin le plus chargé

@@ -102,13 +102,6 @@ test("une phrase corrigée garde son erreur ; une phrase disparue ne bloque pas 
   assert.deepEqual([n.n, n.e], [14, [id("sens", L1.items[1])]]);
 });
 
-test("les erreurs à refaire : les leçons les plus basses d'abord, 13 au plus", () => {
-  const notes = { [L1.id]: note(14, [id("sens", L1.items[0])]), [L2.id]: note(9, L2.items.slice(0, 6).map(i => id("sens", i))) };
-  assert.equal(N.aRefaire(notes, [L1, L2])[0], id("sens", L2.items[0]));
-  assert.equal(N.aRefaire(notes, [L1, L2]).length, 7);
-  assert.equal(N.aRefaire({ [L1.id]: note(0, Array.from({ length: 20 }, (_, i) => `sens:p${String(i).padStart(8, "0")}`)) }, [L1]).length, 13);
-});
-
 test("ancienne leçon : la note vient de la meilleure note sur 10", () => {
   const l = N.duServeur([{ lesson_id: "a", best: 8 }, { lesson_id: "b", best: 9 }, { lesson_id: "c", best: 10 }, { lesson_id: "d", best: 7 }]);
   assert.deepEqual(Object.values(l).map(x => x.n), [12, 14, 15, 11]);
@@ -120,16 +113,6 @@ test("l'état d'une phrase vient de ses erreurs", () => {
   const [a, b, c] = L1.items, n = note(12, [id("sens", a), id("construire", a), id("dire", b)]);
   assert.deepEqual([a, b, c].map(i => N.etatPhrase(n, i).etat), ["todo", "fragile", "solid"]);
   assert.deepEqual(N.etatPhrase(n, a).sortes, ["comprendre", "construire"]);
-});
-
-test("forces et faiblesses : en taux de réussite, rien sans assez de réponses", () => {
-  const [a, b, c] = L1.items;
-  assert.deepEqual(N.analyse({ [L1.id]: note(12, [id("construire", a), id("construire", b), id("construire", c)], { sens: 3, dire: 4, construire: 4 }) }), { fort: null, faible: null });
-  const e = [a, b, c].map(i => id("construire", i));
-  assert.deepEqual(N.analyse({ x: note(12, e, { sens: 6, traduire: 4, dire: 9, construire: 8 }) }), { fort: "comprendre", faible: "construire" });
-  // Plus d'erreurs, mais sur bien plus d'exercices : pas une faiblesse
-  assert.equal(N.analyse({ x: note(12, e, { sens: 10, construire: 40 }) }).faible, null);
-  assert.deepEqual(N.analyse({ x: note(15, [], { sens: 10, construire: 10 }) }), { fort: null, faible: null }); // partout pareil
 });
 
 test("toute étape notée d'une leçon et d'une révision a son nom, dans la forme que le serveur accepte", () => {

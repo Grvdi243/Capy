@@ -32,7 +32,7 @@ const triche = {
 export default defineConfig(mergeConfig(base, {
   plugins: [triche],
   resolve: { alias: { "@supabase/supabase-js": ici("supabase.js") } },
-  cacheDir: "node_modules/.vite-triche", // peut tourner en même temps que `npm run dev`
+  cacheDir: process.env.TRICHE_CACHE || "node_modules/.vite-triche", // peut tourner en même temps que `npm run dev` ; un second serveur : son propre TRICHE_CACHE
   optimizeDeps: { entries: ["index.html"] }, // sinon Vite fouille toutes les pages du dossier, .worktrees compris
   server: {
     host: "127.0.0.1", port: 5188, strictPort: true, // autre port = autres réglages mémorisés que la vraie app

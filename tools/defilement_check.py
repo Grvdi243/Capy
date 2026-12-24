@@ -131,9 +131,11 @@ with sync_playwright() as p:
         visite("menu", bouton("^Menu$").click); 
         def une_lecon():  # la première, puis la dernière (la liste défile), retour au carnet à chaque fois
             lignes = pg.locator("button[class*=_ligne_]")
-            for quel, ligne in (("première", lignes.first), ("dernière", lignes.last)):
+            for quel, ligne, titre in (("première", lignes.first, 0), ("dernière", lignes.last, -1)):
+                t = pg.locator("button[class*=_titre_]").nth(titre)
+                if t.get_attribute("aria-expanded") == "false": t.click(); pg.wait_for_timeout(700); controle(f"carnet, chapitre de la {quel} leçon")
                 nom = f"carnet, {quel} leçon"; etape(nom); ligne.click(); pg.wait_for_timeout(1000); onglets(nom)
-                etape("retour au carnet"); pg.keyboard.press("Escape"); lignes.first.wait_for(timeout=15000); pg.wait_for_timeout(700)
+                etape("retour au carnet"); pg.keyboard.press("Escape"); ligne.wait_for(timeout=15000); pg.wait_for_timeout(700)
         visite("carnet", pg.locator("button[class*=_carnet_]").click, une_lecon)
         visite("boutique", pg.locator("[class*=_coinsBtn_]").click, onglets)
         visite("duels", bouton("^Duels").click); visite("espionner", bouton("^Espionner").click); visite("aménager", lambda: (pg.locator("[class*=_coinsBtn_]").click(), pg.get_by_role("tab").nth(1).click(), bouton("^Aménager").click()))
