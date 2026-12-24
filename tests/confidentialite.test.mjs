@@ -12,6 +12,7 @@ test("elle dit qui, quoi, où, combien de temps, et comment partir", () => {
   for (const mot of ["capy.lappli@gmail.com", "Supabase", "Irlande", "ElevenLabs", "GitHub", "Google", "Apple",
     "mot de passe", "lettres", "voix", "13 ans", "Supprimer mon compte", "30 jours", "Autorité de protection des données"]) assert.ok(texte.includes(mot), `absent : ${mot}`);
   assert.doesNotMatch(page, /Glady/, "Capy parle en son nom (demande de Glady, 25/12/2026)");
+  assert.doesNotMatch(texte, /\bjeux?\b/i, "Capy est une application, pas un jeu (demande de Glady, 25/12/2026)");
 });
 
 test("rien à compléter, aucun script dans la page elle-même", () => {
