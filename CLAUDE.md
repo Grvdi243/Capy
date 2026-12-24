@@ -66,7 +66,7 @@
   - **Touche Retour** (`js/retour.js`, testé ; `useRetour(actif, fn, rang)` de `src/lib/retour.ts`) : ferme ce qui est au-dessus, une chose à la fois : `FICHE` (Sheet, menu, lettre), puis `ECRAN` (Aménager, étapes d'inscription, duel : demande d'abord), puis `VUE` (`precedente` de `js/nav.js`). Depuis l'accueil, Android quitte l'app. **Tout nouvel écran ou calque qui se ferme sans passer par `Sheet` ou une vue doit appeler `useRetour`.** Par `CloseWatcher`, jamais par l'historique (lien de mot de passe, geste de bord de l'iPhone) ; sur ordinateur, Échap fait la même chose.
   - Badge des notifications : `public/icons/badge.png`, silhouette blanche sur fond transparent (`tools/icons.mjs`) ; une image pleine donnerait un carré blanc.
   - Contrôle : `python tools/android_check.py --partie ecrans|connexion|installer` (avec `npm run triche`), `--partie corde|bombe --url …` (serveur des aperçus). ⚠️ Dans une copie de `.worktrees/`, le serveur de triche ne voit pas les modifications : le relancer.
-- Style : CSS Modules + variables de thème dans `src/styles/global.css`. Animations : Motion (`motion/react`). Icônes : Lucide. Polices (Fontsource, auto-hébergées) : Young Serif (titres), Atkinson Hyperlegible Next (texte), Caveat (lettres écrites à la main).
+- Style : CSS Modules + variables de thème dans `src/styles/global.css`. Animations : Motion (`motion/react`). Icônes : Lucide. Polices (Fontsource, auto-hébergées) : **Gabarito** 800 (titres) et **Reddit Sans** (texte, boutons, sous-titres), choisies par Glady le 24/12/2026 parmi cinq duos (`design/polices/`), Caveat (lettres en avion seulement ; pas de quatrième police).
 
 ## Direction visuelle actuelle
 

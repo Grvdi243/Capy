@@ -2,8 +2,8 @@
 // telle que l'app l'affiche, avec la leçon dont elle vient et son état de relecture.
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource/young-serif/400.css'
-import '@fontsource-variable/atkinson-hyperlegible-next/wght.css'
+import '@fontsource/gabarito/800.css'
+import '@fontsource-variable/reddit-sans/wght.css'
 import '../src/styles/global.css'
 import { COURSES } from '../js/lessons.js'
 import { visibleLessons } from '../js/course.js'

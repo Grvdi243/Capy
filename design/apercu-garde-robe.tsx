@@ -1,8 +1,8 @@
 // La garde-robe des compagnons sans compte (vrais composants : Shop, PetStage). Rien n'est envoyé : achats simulés, tout débloqué.
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource/young-serif/400.css'
-import '@fontsource-variable/atkinson-hyperlegible-next/wght.css'
+import '@fontsource/gabarito/800.css'
+import '@fontsource-variable/reddit-sans/wght.css'
 import '../src/styles/global.css'
 import { AppProvider } from '../src/app/context'
 import { Screen } from '../src/components/ui'

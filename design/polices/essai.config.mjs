@@ -5,6 +5,6 @@ import { defineConfig, mergeConfig } from 'vite'
 import triche from '../../tools/triche/vite.config.mjs'
 const racine = fileURLToPath(new URL('../../', import.meta.url))
 export default defineConfig({
-  ...mergeConfig(triche, { root: racine, cacheDir: 'node_modules/.vite-essai-polices' }),
+  ...mergeConfig(triche, { root: racine, cacheDir: process.env.TRICHE_CACHE || 'node_modules/.vite-essai-polices' }),
   server: { ...triche.server, port: 5297, watch: null, fs: { allow: [racine, realpathSync(racine + 'node_modules'), realpathSync(racine + 'public/models/compagnons')] } },
 })
