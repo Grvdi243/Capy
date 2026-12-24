@@ -14,11 +14,11 @@ export const CURE_KIT = "trousse"; // la trousse de soins (kind "care", même id
 const toy = (species, name, fr, es) => [`${species}-${name}`, { kind: "toy", species, toy: name, fr, es }];
 // Déco : size = { height } ou { width } en unités 3D (l'animal adulte mesure 1,7) ; spot = sa place
 // dans la pièce tant qu'on ne l'a pas choisie [x, z, rotation] : aucun meuble dans un autre, le milieu,
-// l'abri et les portes dégagés (tests/places.test.mjs, avec les vraies tailles) ; use = ce que l'animal en fait (bed : il y dort, bowl : il y mange,
+// l'abri et les portes dégagés (tests/places.test.mjs, avec les vraies tailles) ; use = ce que l'animal en fait (bed : il y dort, bowl : il y mange, et y boit si elle a de l'eau (eau),
 // house : une maison ouverte devant, il y entre et y dort ; tree : il saute sur un plateau pour y dormir ;
 // floor : un décor plat, on peut marcher et poser des meubles dessus)
-const decor = (species, name, fr, es, size, spot, use = null) =>
-  [`${species}-${name}`, { kind: "decor", species, fr, es, size, spot, use }];
+const decor = (species, name, fr, es, size, spot, use = null, eau = false) =>
+  [`${species}-${name}`, { kind: "decor", species, fr, es, size, spot, use, ...(eau && { eau }) }];
 
 export const CATALOG = { ...PLATS, ...Object.fromEntries([
   [FOOD, { kind: "food", species: null, fr: "Croquettes", es: "Croquetas" }],
@@ -35,10 +35,10 @@ export const CATALOG = { ...PLATS, ...Object.fromEntries([
   toy("chien", "mandarine", "Mandarine", "Mandarina"),
   toy("chien", "ballon-pagne", "Ballon en pagne", "Pelota de tela africana"),
   toy("chien", "poulet", "Poulet en peluche", "Pollo de peluche"),
-  decor("chat", "gamelles-pagne", "Gamelles en pagne", "Platos de tela africana", { width: 1.3 }, [-2.4, -2.2, 0.2], "bowl"),
+  decor("chat", "gamelles-pagne", "Gamelles en pagne", "Platos de tela africana", { width: 1.3 }, [-2.4, -2.2, 0.2], "bowl", true),
   decor("chat", "plante-grasse", "Plante grasse", "Suculenta", { height: 1.4 }, [3, -1.7, -0.2]),
   decor("chat", "panier-pagne", "Panier oreilles de chat", "Cama con orejas de gato", { width: 2 }, [-1.9, -4.6, 0.08], "bed"),
-  decor("chat", "gamelles-plateau", "Gamelles sur plateau", "Platos en bandeja", { width: 1.4 }, [-4.8, -1.5, 0.9], "bowl"),
+  decor("chat", "gamelles-plateau", "Gamelles sur plateau", "Platos en bandeja", { width: 1.4 }, [-4.8, -1.5, 0.9], "bowl", true),
   decor("chat", "grande-plante", "Grande plante", "Planta grande", { height: 2.4 }, [5.4, -0.7, -0.9]),
   decor("chat", "panier-osier", "Panier en osier", "Cama de mimbre", { width: 2.1 }, [1.6, -3.6, -0.08], "bed"),
   decor("chat", "arbre-a-chat", "Arbre à chat", "Rascador", { height: 3.2 }, [-4.7, -4.3, 0.25], "tree"),
@@ -47,10 +47,10 @@ export const CATALOG = { ...PLATS, ...Object.fromEntries([
   decor("chat", "tapis-tisse", "Tapis tissé", "Alfombra tejida", { width: 4.26 }, [0, 0.29, 0], "floor"),
   decor("chat", "lampe", "Lampe champignon", "Lámpara de hongo", { width: 0.64 }, [-4.56, 0.52, 0.15]),
   decor("chat", "bibliotheque", "Bibliothèque", "Estantería de libros", { width: 2.17 }, [-0.75, -6, 0]),
-  decor("chien", "gamelles", "Gamelles", "Platos", { width: 1.4 }, [-2.1, -2.1, 0.2], "bowl"),
+  decor("chien", "gamelles", "Gamelles", "Platos", { width: 1.4 }, [-2.1, -2.1, 0.2], "bowl", true),
   decor("chien", "hibiscus", "Pot d'hibiscus", "Maceta de hibiscos", { height: 1.8 }, [2.4, -2.2, -0.2]),
   decor("chien", "coussin-pagne", "Coussin en pagne", "Cojín de tela africana", { width: 2.2 }, [-1.9, -4.3, 0.08], "bed"),
-  decor("chien", "gamelles-bois", "Gamelles sur support", "Platos con soporte", { width: 1.5 }, [-5.9, -0.4, 0.9], "bowl"),
+  decor("chien", "gamelles-bois", "Gamelles sur support", "Platos con soporte", { width: 1.5 }, [-5.9, -0.4, 0.9], "bowl", true),
   decor("chien", "tournesols", "Jardinière de tournesols", "Jardinera de girasoles", { width: 2 }, [6.2, 0.5, -0.9]),
   decor("chien", "lit-toile", "Lit en toile", "Cama de lona", { width: 2.3 }, [1.6, -4.3, -0.08], "bed"),
   decor("chien", "niche-rouge", "Niche au toit rouge", "Casita de techo rojo", { height: 3.45 }, [-5.1, -4.5, 0.25], "house"),

@@ -167,7 +167,7 @@ export function illnessView(pet) {
   return { illness: null, convalescent: false };
 }
 
-export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "roam", "hunt", "zoom", "explore", "offer"];
+export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "roam", "hunt", "zoom", "explore", "offer", "drink"];
 
 // Poids de chaque activité selon l'humeur : triste → se couche ; heureux → joue et se balade.
 // canRoam : il peut s'éloigner (seulement son propre animal, qu'on peut rappeler)
@@ -178,10 +178,11 @@ export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "
 // envies : ses envies à lui (js/envies.js) sont permises ici : chasser ce qui vole (hunt, s'il y a une
 // proie : prey), courir pour le plaisir (zoom), flâner (explore), nous apporter un jouet à lancer
 // (offer : seulement son propre animal, mine, avec un jouet qui se lance, fetchToy).
+// water : il a une gamelle d'eau et peut l'atteindre : il va y boire (drink).
 // pep : on vient de s'occuper de lui, il a de l'entrain : plus de chasse, de course et de jeu.
 export function actionWeights({ hunger, love, sick = false }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false,
-  envies = false, prey = false, mine = false, fetchToy = false, pep = false } = {}) {
-  if (sick) return { walk: 0, lie: 8, sit: 2, sniff: 0, look: 1, play: 0, idle: 2, roam: 0, hunt: 0, zoom: 0, explore: 0, offer: 0 };
+  envies = false, prey = false, mine = false, fetchToy = false, pep = false, water = false } = {}) {
+  if (sick) return { walk: 0, lie: 8, sit: 2, sniff: 0, look: 1, play: 0, idle: 2, roam: 0, hunt: 0, zoom: 0, explore: 0, offer: 0, drink: 0 };
   const sad = hunger < 35 || love < 35;
   const happy = hunger > 75 && love > 75;
   const w = sad
@@ -189,6 +190,7 @@ export function actionWeights({ hunger, love, sick = false }, { hasToys = true, 
     : happy
       ? { walk: 4, lie: 1, sit: 1.5, sniff: 1, look: 1, play: 4, idle: 1, roam: 2.5, hunt: 4, zoom: 1.4, explore: 2.5, offer: 1.5 }
       : { walk: 4, lie: 2, sit: 2, sniff: 2, look: 2, play: 2, idle: 2, roam: 2, hunt: 2, zoom: 0.6, explore: 2, offer: 0.6 };
+  w.drink = water && !calm ? (night ? 0.5 : 1.2) : 0;
   if (energy < 0.3) { w.lie *= 4; w.play *= 0.15; w.walk *= 0.4; w.roam *= 0.3; w.hunt = 0; w.zoom = 0; w.offer *= 0.2; } // fatigué
   else if (energy > 0.75) { w.lie *= 0.35; w.play *= 1.8; w.walk *= 1.4; w.roam *= 1.3; w.hunt *= 1.5; w.zoom *= 2; }   // plein d'énergie
   if (night) { w.lie *= 3; w.play *= 0.4; w.walk *= 0.5; w.roam *= 0.4; w.hunt = 0; w.zoom *= 0.2; w.offer *= 0.3; w.explore *= 0.5; }

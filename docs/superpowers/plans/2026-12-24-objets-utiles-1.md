@@ -17,7 +17,7 @@
 ### Tâche 2 : premier plan (`js/rooms.js` `PREMIER_PLAN`, `js/animals.js`, `tests/places.test.mjs`)
 Rectangles par lieu ; test : ils couvrent les points du modèle entre z 4,4 et 6,6, au-dessus de 0,15. Branchés dans `solids`, `arrange`, `overlaps`.
 
-### Tâche 3 : la rangée des canards (`js/folies.js` `rangee`, `js/visiteurs.js`, `tests/folies.test.mjs`)
+### Tâche 3 : la rangée des canards (`js/visiteurs.js` `rangee`, `tests/folies.test.mjs`)
 `rangee(solides, { ideal, min, x, demi, r }) → z | null` : la plus proche d'`ideal`, sans la dépasser.
 
 ### Tâche 4 : gamelle (`js/catalog.js` `eau`, `js/objets.js`, `js/animals.js`, `js/behavior.js`, tests)

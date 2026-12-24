@@ -5,6 +5,7 @@ import { Box3, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { CATALOG, decorPosition } from "../js/catalog.js";
 import { overlap } from "../js/collisions.js";
+import { PREMIER_PLAN } from "../js/objets.js";
 import { COMPAGNONS } from "../js/compagnons.js";
 
 // Formes seules : les textures ne se décodent pas dans Node
@@ -67,6 +68,7 @@ for (const [species, look] of LIEUX) {
       if (overlap(a.low, b.low, -.06) || (a.high && b.high && overlap(a.high, b.high, -.06))) bad.push(`${a.id} × ${b.id}`);
     }));
     for (const { id, low, use } of list) {
+      if (PREMIER_PLAN[species].some(m => overlap(low, m))) bad.push(`${id} × premier plan`);
       for (const [name, zone] of PLACES[species]) if (overlap(low, zone)) bad.push(`${id} × ${name}`);
       if (use !== "house") continue;
       const k = low.hz + 1.3;
@@ -74,5 +76,18 @@ for (const [species, look] of LIEUX) {
       for (const o of list) if (o.id !== id && overlap(door, o.low)) bad.push(`porte de ${id} × ${o.id}`);
     }
     assert.deepEqual(bad, []);
+  });
+}
+
+for (const species of Object.keys(PLACES)) {
+  test(`premier plan (${species}) : ses rectangles couvrent les massifs du modèle, sans déborder`, async () => {
+    const points = (await shape(`lieux/${species}`)).filter(p => Math.abs(p.x) < 8.3 && p.z > 2 && p.z < 7.5 && p.y > .15 && p.y < 2.2);
+    const dans = (m, p) => Math.abs(p.x - m.x) <= m.hx && Math.abs(p.z - m.z) <= m.hz && p.y <= m.top;
+    assert.ok(points.length > 500);
+    assert.ok(points.filter(p => PREMIER_PLAN[species].some(m => dans(m, p))).length >= points.length * .97);
+    for (const m of PREMIER_PLAN[species]) {
+      const b = new Box3().setFromPoints(points.filter(p => Math.sign(p.x) === Math.sign(m.x)));
+      assert.ok(m.x - m.hx >= b.min.x - .1 && m.x + m.hx <= b.max.x + .1 && m.z - m.hz >= b.min.z - .1 && m.z + m.hz <= b.max.z + .1);
+    }
   });
 }

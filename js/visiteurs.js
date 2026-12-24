@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { headingTo, shortestAngle } from "./behavior.js";
 import { auDessus, margesDe } from "./marges.js";
+import { distanceTo } from "./collisions.js";
 import { hein, temoin, tournis } from "./acteur.js";
 import { FAMILLE, brasCalinou, eclaire, invite, marche, ouvreDoigts, pose as attitude, visage } from "./invites.js";
 
@@ -49,6 +50,16 @@ export function file(e, demi) {
   }).map((c, i, l) => i === 6 && !c.arret ? { ...c, x: Math.min(c.x, l[5].x - .5) } : c);
 }
 export const dureeFile = demi => milieuDe(demi) + PAUSE + demi / (pasDe(demi) * 2.6);
+
+/** La rangée libre la plus près de nous, de ideal en reculant jusqu'à min, autour de x (null : aucune). */
+export function rangee(solides, { ideal, min, x = 0, demi, r }) {
+  for (let z = ideal; z >= min; z -= .1) {
+    let libre = true;
+    for (let k = -demi; libre && k <= demi; k += .2) libre = solides.every(s => distanceTo(s, x + k, z) >= r);
+    if (libre) return z;
+  }
+  return null;
+}
 
 // ---------- Mise en scène ----------
 /** @param {{ emotes, son, prevenir, une: (cle: string, faire: () => void) => void }} o */
@@ -104,10 +115,12 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
       return { r: H * .5, H, y: Math.max(bas, top - H), cote: Math.random() < .5 ? 1 : -1, large: l };
     },
     pince: ({ pet, camera, floorY, haut }) => prets("pince") && ({ top: vise(camera, 0, 1, pet.position.z).y, net: Math.min(vise(camera, 0, haute(camera), pet.position.z).y, floorY + haut * 2.45), k: haut * 1.32, cote: Math.random() < .5 ? 1 : -1, flanc: pet.position.x > camera.position.x ? -1 : 1 }),
-    canards({ camera, floorY }) { // tout contre l'écran, devant tous les meubles
+    canards({ camera, floorY, solides, pet, corps }) { // tout contre l'écran ; un meuble ou un massif est là (petit téléphone) : une rangée libre plus au fond, sinon une autre fois
       if (!prets("canards")) return null;
-      const demi = largeur(camera, pres(camera, floorY)) / 2 + .85;
-      return { demi, s: Math.random() < .5 ? 1 : -1, stop: milieuDe(demi), duree: dureeFile(demi) + 3 };
+      const ideal = pres(camera, floorY), demi = largeur(camera, ideal) / 2 + .85;
+      const z = rangee(solides, { ideal, min: pet.position.z + Math.max(corps.front, corps.back) + .7, x: camera.position.x, demi, r: .5 });
+      if (z === null) return null;
+      return { demi, z: z === ideal ? null : z, s: Math.random() < .5 ? 1 : -1, stop: milieuDe(demi), duree: dureeFile(demi) + 3 };
     },
     disco: ({ pet, camera }) => ({ cote: Math.random() < .5 ? 1 : -1, y: vise(camera, 0, .7, pet.position.z).y, top: vise(camera, 0, 1.3, pet.position.z).y }),
   };
@@ -168,7 +181,7 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
       const fuit = act.stop + PAUSE + 1.3;                               // l'intrus est loin : il nous prend à témoin
       const suivi = l[e < vu ? Math.min(5, Math.floor(6 * entre(e, PART, vu))) : 6];
       const x = camera.position.x + act.s * clamp(suivi.x, -act.demi, act.demi);
-      const la = headingTo(pet.position.x, pet.position.z, x, pres(camera, floorY)), aNous = Math.max(temoin(e, vu + 1.15, vu + 1.95), e > fuit ? 1 : 0); // « tu vois ce que je vois ? »
+      const la = headingTo(pet.position.x, pet.position.z, x, act.z ?? pres(camera, floorY)), aNous = Math.max(temoin(e, vu + 1.15, vu + 1.95), e > fuit ? 1 : 0); // « tu vois ce que je vois ? »
       const cap = la + shortestAngle(la, nous) * aNous;
       return { want: nous + shortestAngle(nous, cap) * (e < fuit ? .35 : 0), tete: cap, ...hein(e, vu, fuit - vu + 1.4), vif: e > vu ? 14 : 6,
         pitch: (e > vu && e < fuit ? .22 : .12) * (1 - aNous), penche: (e > vu + .7 && e < fuit ? .5 * (1 - aNous) : e > fuit + .6 ? -.4 : 0) * act.s };
@@ -305,7 +318,7 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
       if (e > dureeFile(defile.demi) + .3) { famille.visible = false; defile.son?.stop(.3); defile = null; }
       else {
         famille.visible = true;
-        const z = pres(camera, defile.sol);
+        const z = defile.z ?? pres(camera, defile.sol);
         famille.position.set(camera.position.x, defile.sol, z); // même si la vue bouge
         famille.children.forEach((c, i) => {
           const { x, arret, court } = l[i], f = e * (court ? 24 : [8, 13, 13, 9, 11, 12.5, 12][i]) + i * 1.9;
