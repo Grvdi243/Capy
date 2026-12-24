@@ -24,6 +24,13 @@ test("l'arrondi est bien dans toutes les matières éclairées", () => {
   assert.match(lis("models3d.js"), /import "\.\/lumiere\.js"/);
 });
 
+test("ce qui est mat ne brille pas comme du plastique quand la vue tourne", () => {
+  const s = THREE.ShaderLib.physical.fragmentShader, i = s.indexOf("reflectedLight.directSpecular = min(");
+  assert.ok(i > s.indexOf("#include <lights_fragment_end>") && i < s.indexOf("vec3 totalSpecular"));
+  assert.match(s.slice(i - 60, i), /#ifdef CIEL_HAUT/);
+  assert.match(lis("matieres.js"), /if \(m\.userData\.mate\) ciel\(m/);
+});
+
 test("les voiles ne calculent jamais la puissance d'un nombre négatif (lignes blanches sur la lagune)", () => {
   for (const f of ["source.js", "rooms.js"])
     for (const [, x] of lis(f).matchAll(/\bpow\(((?:[^(),]|\([^()]*\))+(?:\([^()]*\))?[^,]*?),/g))
