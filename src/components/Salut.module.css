@@ -3,7 +3,7 @@
 .bulle { max-width: none; padding: 7px 14px 17px; transform-origin: 24px 100%; }
 .place { position: relative; display: grid; }
 /* L'ancienne et la nouvelle phrase au même endroit, le temps du passage */
-.phrase { grid-area: 1 / 1; justify-self: start; width: max-content; display: grid; white-space: pre; }
+.phrase { grid-area: 1 / 1; justify-self: start; width: max-content; min-width: 7.1rem; display: grid; white-space: pre; } /* min-width : l'étiquette ne couvre pas la pointe */
 .mot { font-size: 1.5rem; line-height: 1.15; color: var(--forest); }
 .mot[data-connu] { color: var(--contrast); } /* la couleur suit la langue, comme sur les cartes : le français en brique */
 .mot > span { display: inline-block; }

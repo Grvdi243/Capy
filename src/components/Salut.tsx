@@ -13,11 +13,11 @@ import s from './Salut.module.css'
 const BOUCLE = 18
 // a : seconde du film où la phrase arrive ; sens : côté où partent les lettres de la précédente (-1 gauche, 1 droite)
 const SALUTS = [
-  { a: 0, sens: 1, of: 'français', langue: 'Français', mot: 'Salut !', suite: 'Bienvenue chez Capy.' },
-  { a: 5, sens: -1, of: 'lingala', langue: 'Lingala', mot: 'Mbote !', suite: 'Boye malamu na Capy.' },       // le ballon part à gauche
-  { a: 8.1, sens: 1, of: 'espagnol', langue: 'Español', mot: '¡Hola!', suite: 'Te doy la bienvenida a Capy.' }, // le ballon part à droite
-  { a: 11.4, sens: -1, of: 'anglais', langue: 'English', mot: 'Hi!', suite: 'Welcome to Capy.' },             // il se couche
-  { a: 14.7, sens: 1, of: 'portugais', langue: 'Português', mot: 'Olá!', suite: 'Boas-vindas ao Capy.' },     // il se relève
+  { a: 0, sens: 1, of: 'français', langue: 'Français', mot: 'Salut !', suite: 'Bienvenue !' },
+  { a: 5, sens: -1, of: 'lingala', langue: 'Lingala', mot: 'Mbote !', suite: 'Boye malamu !' },       // le ballon part à gauche
+  { a: 8.1, sens: 1, of: 'espagnol', langue: 'Español', mot: '¡Hola!', suite: 'Te doy la bienvenida.' }, // le ballon part à droite
+  { a: 11.4, sens: -1, of: 'anglais', langue: 'English', mot: 'Hi!', suite: 'Welcome!' },             // il se couche
+  { a: 14.7, sens: 1, of: 'portugais', langue: 'Português', mot: 'Olá!', suite: 'Boas-vindas!' },     // il se relève
 ] as const
 
 // Numéro de la phrase à montrer. Un seul minuteur, réglé sur le prochain changement et recalé sur le film au passage

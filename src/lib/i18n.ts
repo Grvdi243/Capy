@@ -17,7 +17,7 @@ const fr = {
   checkMail: 'Vérifie ta boîte mail pour confirmer ton compte, puis connecte-toi.',
   welcome: 'Apprenez à deux, en prenant soin de vos animaux.',
   // Inscription racontée par Capy (bulle de BD au-dessus du capybara)
-  capyHello: 'Mbote ! ¡Hola ! Bienvenue chez Capy.',
+  capyHello: 'Salut ! Bienvenue !',
   capyName: "Et toi, c'est quoi ton prénom ?",
   capyLearn: (name: string) => `Enchanté, ${name} ! Tu veux apprendre quoi ?`,
   capyAccount: 'Super ! Dernière étape : ton email et un mot de passe.',
@@ -325,7 +325,7 @@ const es: Texts = {
   learnQ: 'Quieres aprender…', lingala: 'Lingala', espagnol: 'Español', anglais: 'Inglés',
   checkMail: 'Revisa tu correo para confirmar tu cuenta y luego entra.',
   welcome: 'Aprendan juntos, cuidando a sus animales.',
-  capyHello: '¡Hola! ¡Mbote! Te doy la bienvenida a Capy.',
+  capyHello: '¡Hola! Te doy la bienvenida.',
   capyName: '¿Y tú, cómo te llamas?',
   capyLearn: (name: string) => `¡Mucho gusto, ${name}! ¿Qué quieres aprender?`,
   capyAccount: '¡Chévere! Último paso: tu email y una contraseña.',
