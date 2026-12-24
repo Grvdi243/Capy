@@ -37,9 +37,14 @@ Décisions prises avec lui :
 - `src/screens/Lesson.tsx` et `src/screens/Savoir.tsx` : branchés. `analyse` a disparu de `js/notes.js`.
 
 ## Vérifié le 24/12/2026
-473 tests, 22 tests SQL (mémoire et notes), types, style, leçons, construction. À l'écran (WebKit) : parcours complet du
+471 tests, 22 tests SQL (mémoire et notes), types, style, leçons, construction. À l'écran (WebKit) : parcours complet du
 carnet sur iPhone 15, un mois d'absence compris ; carnet sur iPhone SE, téléphone couché, petit Android, ordinateur : plus
 rien ne dépasse ; joueur d'avant ; leçon et habitudes (`lecon`, `suite`) sur iPhone SE. Pas essayé sur un vrai iPhone.
+
+**Carnet allégé** (demande de Glady, même jour ; spec `2026-12-24-carnet-allege-design.md`) : un bouton « Réviser », les
+chapitres à dérouler, plus de cadre de chiffres ni de « Juste 3 phrases ». Contrôlé pareil (`notes_check.py --chapitres`),
+plus `defilement_check.py --quoi ecrans` (petit Android à 130 %, téléphone couché). Connu, hors sujet : le menu dépasse
+de 50 px sur petit Android avec le texte à 130 %.
 
 ## À faire, dans l'ordre
 1. Glady teste en local, puis donne (ou non) son accord pour la migration 047 et la publication. Son accord précédent
@@ -51,7 +56,7 @@ rien ne dépasse ; joueur d'avant ; leçon et habitudes (`lecon`, `suite`) sur i
 ## Commandes
 - Partie de test : `npm run triche -- --port 5297` → http://127.0.0.1:5297/Capy/. « Notes variées » prépare un carnet,
   « Mémoire : + 3 jours » fait passer le temps.
-- `python tools/notes_check.py --port 5297 [--anciens] [--vues --ecran se] [--sans-preparer] [--captures <dossier>]`
+- `python tools/notes_check.py --port 5297 [--anciens] [--chapitres] [--vues --ecran se] [--sans-preparer] [--captures <dossier>]`
 - Lire la base en ligne : `npx supabase db query --remote=mevnzobjecijiajkbjny --read-only -f <fichier>`. Écrire demande
   `--yes`, seulement avec l'accord de Glady pour cette mise à jour précise.
 

@@ -266,20 +266,7 @@ test("révision : « comment dit-on » au niveau 2 ne chasse pas les 2 étiquett
 });
 
 // ---------- Petites séances, erreurs, reprise (étape « habitudes ») ----------
-import { buildShort, errorSteps, runPlace, payOf, cheerDue, SHORT_PHRASES } from "../js/course.js";
-
-test("buildShort : trois phrases des leçons réussies, les ratées d'abord, sans carte à parler", () => {
-  const passed = new Set(["a", "b"]);
-  const lens = { level: () => 0, urgency: it => (it.t === "b mot2 fin" ? 9 : 1) };
-  const steps = buildShort(course, passed, lens, rng(4));
-  assert.equal(steps.length, SHORT_PHRASES);
-  assert.ok(steps.every(isGraded));
-  const seen = steps.flatMap(stepItems).map(i => i.t);
-  assert.equal(new Set(seen).size, 3);
-  assert.ok(seen.includes("b mot2 fin"));
-  assert.deepEqual(steps.map(s => s.id), [0, 1, 2]);
-  assert.deepEqual(buildShort(course, new Set(), lens, rng()), []);
-});
+import { errorSteps, runPlace, payOf, cheerDue } from "../js/course.js";
 
 test("errorSteps : chaque exercice raté au premier essai, une seule fois ; rien si tout est juste", () => {
   const pool = sessionPool(course, course.lessons[0], new Set());

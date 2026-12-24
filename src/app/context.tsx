@@ -26,8 +26,8 @@ export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | '
 export type ShopTab = ShopItem['kind']
 export type View =
   | { kind: 'lesson' }
-  // review : révision des leçons réussies (reviewOf : une seule ; courte : 3 phrases ; erreurs : des exercices ratés à refaire, notee : leur leçon)
-  | { kind: 'quiz'; review?: boolean; reviewOf?: string; courte?: boolean; erreurs?: object[]; notee?: string }
+  // review : révision des leçons réussies (reviewOf : une seule ; erreurs : des exercices ratés à refaire, notee : leur leçon)
+  | { kind: 'quiz'; review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string }
   // coins : pièces vraiment reçues (réponse du serveur), absent tant qu'on ne la connaît pas
   // rid : ce résultat, dans la file d'envoi ; settled : le serveur a répondu, le verdict est connu ; hors : pas de réseau, il est gardé
   // notee : la leçon dont on montre le niveau ; refait : on vient de refaire ses erreurs

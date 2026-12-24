@@ -437,14 +437,14 @@ export function HomeScreen() {
       {/* La leçon en cours : le dessus du paquet de cartes (Carte.tsx), le même que pendant la leçon */}
       <motion.div className={s.paquet} {...ETAPE}>
         <Carte icone={BookOpen} titre={upToDate ? t.today : t.lessonLabel} coin={canReview && (
-          <button className={s.reviewTab} aria-label={due > 0 ? `${t.notebook} : ${t.reviewToday(due)}` : undefined} onClick={() => { playSfx('tap'); setView({ kind: 'savoir' }) }}>
+          <button className={s.reviewTab} aria-label={due > 0 ? `${t.notebook} : ${t.toReview(due)}` : undefined} onClick={() => { playSfx('tap'); setView({ kind: 'savoir' }) }}>
             {due > 0 ? <>{t.notebook} <span className={s.due}>{due}</span></> : <><NotebookText size={16} strokeWidth={2.75} aria-hidden /> {t.notebook}</>}
           </button>
         )}>
           <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); setView(daily ? { kind: 'quiz', review: true } : { kind: upToDate ? 'savoir' : run ? 'quiz' : 'lesson' }) }}>
             <span className={s.lessonText}>
               <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {at ? t.resumeAt(at.n, at.total) : upToDate ? fr(t.upToDateSub) : place ? t.lessonOf(place.chapter, place.index, place.total) : ''}</span>
-              <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(daily ? t.dailyReview : upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
+              <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(daily ? t.review : upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
               {/* Le chapitre, leçon par leçon : faites, en cours, à venir */}
               {place && (
                 <span className={s.steps} aria-hidden>

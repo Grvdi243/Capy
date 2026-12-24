@@ -91,13 +91,6 @@ test("une phrase corrigée garde son erreur ; une phrase disparue ne bloque pas 
   assert.deepEqual([n.n, n.e], [14, [id("sens", L1.items[1])]]);
 });
 
-test("les erreurs à refaire : les leçons les plus basses d'abord, 13 au plus", () => {
-  const notes = { [L1.id]: note(14, [id("sens", L1.items[0])]), [L2.id]: note(9, L2.items.slice(0, 6).map(i => id("sens", i))) };
-  assert.equal(N.aRefaire(notes, [L1, L2])[0], id("sens", L2.items[0]));
-  assert.equal(N.aRefaire(notes, [L1, L2]).length, 7);
-  assert.equal(N.aRefaire({ [L1.id]: note(0, Array.from({ length: 20 }, (_, i) => `sens:p${String(i).padStart(8, "0")}`)) }, [L1]).length, 13);
-});
-
 test("ancienne leçon : la note vient de la meilleure note sur 10", () => {
   const l = N.duServeur([{ lesson_id: "a", best: 8 }, { lesson_id: "b", best: 9 }, { lesson_id: "c", best: 10 }, { lesson_id: "d", best: 7 }]);
   assert.deepEqual(Object.values(l).map(x => x.n), [12, 14, 15, 11]);

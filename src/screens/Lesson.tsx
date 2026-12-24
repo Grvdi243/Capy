@@ -6,7 +6,7 @@ import { BookOpen, Check, Flame, Heart, Languages, Lightbulb, Link2, MessageCirc
 import { useApp } from '../app/context'
 import { FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, breakdownItem, buildReview, buildSession, buildShort, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
+import { advance, breakdownItem, buildReview, buildSession, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
 import { fixOf, notesOf, reviewLens } from '../../js/memoire.js'
 import { seance } from '../../js/coach.js'
 import { apresSeance, etatDe, exercicesDe, SUR } from '../../js/notes.js'
@@ -125,7 +125,7 @@ type Step =
 // speech : meilleure note de prononciation par carte « À toi de dire » (id de l'étape → sur 10)
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
 
-export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, notee }: { review?: boolean; reviewOf?: string; courte?: boolean; erreurs?: object[]; notee?: string }) {
+export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string }) {
   const { t, state, passed, setView, finir, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview } = useApp()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet // son animal vient narguer quand on se trompe (pas s'il est malade)
@@ -134,11 +134,11 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
   const scope = useMemo(() => (reviewOf && passed.has(reviewOf) ? new Set([reviewOf]) : passed), []) // eslint-disable-line react-hooks/exhaustive-deps
   const pool = useMemo(() => (review && !erreurs ? reviewPool(course, scope) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
   // Fixé à l'ouverture : à la fin, la leçon « en cours » devient la suivante, et ce déroulé s'enregistrerait sous son nom
-  // Séance courte (3 phrases, erreurs) : rien à reprendre, et elle n'écrase pas une révision en cours
-  const short = courte || Boolean(erreurs)
+  // Refaire ses erreurs, une séance courte : rien à reprendre, et elle n'écrase pas une révision en cours
+  const short = Boolean(erreurs)
   const [saveId] = useState(() => (short ? '' : review ? (reviewOf ? `review:${reviewOf}` : 'review') : lesson?.id ?? ''))
   const [run, setRun] = useState<Run>(() => (saveId ? loadRun<Run>(learning, saveId, course) : null) ?? createRun(
-    erreurs ? erreurs : courte ? buildShort(course, passed, reviewLens(learning, memory, Date.now(), Math.random))
+    erreurs ? erreurs
       : reviewOf ? buildReview(course, scope, reviewLens(learning, memory, Date.now(), Math.random))
       : review ? seance(course, learning, passed, notes, memory, Date.now()).steps /* la séance du jour, préparée par le coach */ : lesson ? buildSession(course, lesson, passed) : [],
   ) as Run)
@@ -184,7 +184,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
     // Le résultat est gardé sur l'appareil avant de partir (src/lib/resultats.ts) : une coupure ne le perd plus.
     // L'écran de fin affiche ce que le serveur a vraiment donné : l'anti-spam (20 s) peut faire 0.
     // Une révision rapporte des pièces et de l'xp sans avancer le parcours.
-    if (review && !reviewOf && !short) noteReview() // la révision du jour est faite ; une leçon relue ou une séance courte ne compte pas
+    if (review && !reviewOf && !short) noteReview() // la révision du jour est faite ; une leçon relue ou ses erreurs refaites ne comptent pas
     syncMemory() // les réponses partent au serveur ; la fin, la leçon et les pièces ne l'attendent pas
     const rid = nouvelId(), lessonId = review ? '' : lesson!.id
     if (entiere) noteSeance(entiere, done) // le niveau de la leçon (js/notes.js)

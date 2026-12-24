@@ -6,7 +6,7 @@
 //    (ancienne leçon : on connaît sa note, pas ses erreurs) ; at : date (ms).
 //  La mémoire des phrases (memoire.js) dit QUAND revoir une phrase ; ici, si une leçon est sue. Pur, testé.
 // ============================================================
-import { PASS_SCORE, REVIEW_PHRASES, exerciseOf, isGraded, scoreOn10, stepItems, visibleLessons } from "./course.js";
+import { PASS_SCORE, exerciseOf, isGraded, scoreOn10, stepItems, visibleLessons } from "./course.js";
 import { phraseKey } from "./voice.js";
 import { rowOf } from "./memoire.js";
 
@@ -114,7 +114,3 @@ export function etatPhrase(note, item) {
   const siennes = sortesDe(note, item);
   return { etat: !siennes.length ? "solid" : siennes.length === 1 ? "fragile" : "todo", sortes: [...new Set(siennes.map(s => FAMILLE[s]))] };
 }
-
-// Les erreurs à refaire en une fois : les leçons les plus basses d'abord
-export const aRefaire = (notes, lessons) => [...new Set(lessons.filter(l => notes[l.id])
-  .sort((a, b) => notes[a.id].n - notes[b.id].n).flatMap(l => notes[l.id].e))].slice(0, REVIEW_PHRASES);
