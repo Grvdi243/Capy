@@ -137,4 +137,13 @@ export type MemoryNote = { k: string; ok: boolean; kind: 'see' | 'build' | 'seed
 export interface LessonProgress {
   lesson_id: string
   passed: boolean
+  best: number
+  // Migration 046 : note sur 15, erreurs, exercices faits par sorte
+  note?: number | null
+  misses?: string[]
+  exos?: Record<string, number>
+  noted_at?: string | null
 }
+// Le niveau d'une leçon (js/notes.js) ; ici : pas encore reçue par le serveur
+export type Note = { n: number; e: string[]; t: Record<string, number>; at: number; ici?: boolean }
+export type Notes = Record<string, Note>

@@ -142,6 +142,7 @@ export const api = {
   progress: () => rpc<LessonProgress[]>('get_progress'),
   completeLesson: (lesson: string, good: number, total: number) =>
     rpc<LessonProgress[]>('complete_lesson', { p_lesson: lesson, p_good: good, p_total: total }),
+  noteLessons: (notes: object[]) => rpc<LessonProgress[]>('note_lessons', { p_notes: notes }), // le niveau des leçons (046)
   // La mémoire des phrases (migration 042). `at` part en ms : note_phrases saute toute autre forme
   getMemory: () => rpc<ServerRow[]>('get_memory').then(toMemory),
   notePhrases: (notes: MemoryNote[]) => rpc<ServerRow[]>('note_phrases', { p_notes: notes }).then(toMemory),

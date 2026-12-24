@@ -84,7 +84,7 @@ with sync_playwright() as p:
         pg.locator("main").get_by_text("+10", exact=True).wait_for(timeout=8000); pg.wait_for_timeout(700)
         verifie("le résultat arrive : 5 / 10, 10 pièces", pieces() == avant + 10, pieces() - avant); photo("fin")
         # Les deux erreurs, puis une fin tranquille
-        bouton("^Revoir mes 2 erreurs").click(); pret(); pg.wait_for_timeout(500)
+        bouton("^Refaire mes 2 erreurs").click(); pret(); pg.wait_for_timeout(500)
         for i in range(2):
             choix(); pg.wait_for_timeout(2700)
             if i == 0: pret()
@@ -130,7 +130,7 @@ with sync_playwright() as p:
         # Une leçon réussie (4 sur 5) : l'écran de fin le plus chargé
         triche("lecons", D["total"] - 2); pg.evaluate("q => localStorage.quiz_espagnol_lesson = JSON.stringify({ ...q, at: Date.now() })", D["presque"]); ouvre()
         carte.click(); pret(); choix(); bouton("^Leçon suivante").wait_for(timeout=9000); pg.wait_for_timeout(1500); photo("fin-reussie")
-        verifie("leçon réussie : les phrases apprises, et l'erreur à revoir", bouton("^Revoir mon erreur").is_visible() and pg.get_by_text("Tu sais maintenant dire").is_visible())
+        verifie("leçon réussie : les phrases apprises, et l'erreur à revoir", bouton("^Refaire mon erreur").is_visible() and pg.get_by_text("Tu sais maintenant dire").is_visible())
     verifie("aucune erreur dans la page", not erreurs, erreurs)
     b.close()
 sys.exit(f"{fautes} défaut(s)" if fautes else 0)

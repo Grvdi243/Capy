@@ -49,7 +49,7 @@ racine.innerHTML = `
     <div class="l"><span>Pièces <b data-v="pieces"></b></span><div><button data-a="pieces" data-n="100">+100</button><button data-a="pieces" data-n="1000">+1000</button><button data-a="pieces" data-n="-1000000">Zéro</button></div></div>
     <div class="l"><span>Leçons <b data-v="lecons"></b></span><div><button data-lecon="-1" aria-label="Une leçon de moins">−1</button><button data-lecon="1" aria-label="Une leçon de plus">+1</button><button data-lecon="tout">Toutes</button><button data-lecon="rien">Aucune</button></div></div>
     <div class="l"><span>Langue</span><select data-s="langue" aria-label="Langue">${options([["espagnol", "Espagnol"], ["lingala", "Lingala"], ["anglais", "Anglais"]])}</select></div>
-    <div class="l"><button data-a="memoire" data-n="3">Mémoire : + 3 jours</button></div>
+    <div class="l"><button data-a="memoire" data-n="3">Mémoire : + 3 jours</button><button data-a="notes">Notes variées</button></div>
     <div class="l"><button data-a="recommencer">Recommencer la partie de test</button></div>
     </div><div data-page="boutique">
     <div class="l"><button id="cadenas">Cadenas ouverts</button></div>
@@ -90,12 +90,12 @@ async function envoyer(chemin, valeur) {
 const lire = () => envoyer("etat").catch(e => dire(e.message));
 
 // Leçons, langue et animal : l'app ne les relit qu'au démarrage, on la recharge
-const RECHARGER = new Set(["lecons", "langue", "animal", "recommencer"]);
+const RECHARGER = new Set(["lecons", "notes", "langue", "animal", "recommencer"]);
 async function agir(nom, valeur) {
   dire(""); hote.setAttribute("aria-busy", "true");
   try {
     await envoyer(`agir/${nom}`, valeur);
-    if (nom === "recommencer") for (const k of Object.keys(localStorage)) if (/^(quiz_|practice_|memoire_|duel_seen_|folie_|resultats)/.test(k)) localStorage.removeItem(k);
+    if (nom === "recommencer") for (const k of Object.keys(localStorage)) if (/^(quiz_|practice_|memoire_|notes_|duel_seen_|folie_|resultats)/.test(k)) localStorage.removeItem(k);
     if (RECHARGER.has(nom)) location.reload();
     else document.dispatchEvent(new Event("visibilitychange")); // « retour dans l'app » : elle relit son état
   } catch (e) { dire(e.message); } finally { hote.removeAttribute("aria-busy"); }

@@ -1,15 +1,16 @@
 // Le carnet : tout ce qu'on sait déjà, leçon par leçon, à relire, réécouter et réviser (vue « savoir » :
 // « carnet » désigne déjà le carnet de bord, src/lib/carnet.ts). Une leçon touchée s'ouvre sur sa propre page.
 import { useId, useState, type KeyboardEvent } from 'react'
-import { ArrowRight, ChevronRight, Lightbulb, Shuffle, Zap } from 'lucide-react'
+import { ArrowRight, ChevronRight, Lightbulb, RotateCcw, Shuffle, Zap } from 'lucide-react'
 import { motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { useApp } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
 import { chapterOf, lessonPlace, sceneOf, visibleLessons } from '../../js/course.js'
-import { rowOf, stateOf } from '../../js/memoire.js'
+import { analyse, aRefaire, etatDe, etatPhrase, exercicesDe, SUR } from '../../js/notes.js'
 import { playSfx } from '../../js/sfx.js'
 import { stopVoice } from '../../js/voice.js'
-import { bilan } from '../lib/memoire'
+import { aRevoir } from '../lib/memoire'
+import type { Note, Notes } from '../lib/types'
 import { EASE_OUT } from '../lib/mouvement'
 import { fr } from '../lib/typo'
 import type { TileItem } from '../components/Tiles'
@@ -23,12 +24,15 @@ import { MotAMot } from './Lesson'
 import s from './Savoir.module.css'
 
 type Lecon = { id: string; title: string; explain: string; breakdown: [string, string][]; items: TileItem[] }
-const ETATS: Etat[] = ['new', 'fragile', 'solid']
+type Famille = 'comprendre' | 'retrouver' | 'construire' | 'transformer'
+const ETATS: Etat[] = ['solid', 'fragile', 'todo']
+const niveau = (n: Note) => etatDe(n.n) as Etat
 
-// Ce que veut dire chaque pastille
-function Legende() {
+// Le niveau d'une leçon : son état et sa note
+function Niveau({ note }: { note: Note }) {
   const { t } = useApp()
-  return <p className={s.legende}>{ETATS.map(e => <span key={e}><Pastille etat={e} /> {t.stateNames[e]}</span>)}</p>
+  const etat = niveau(note)
+  return <><Pastille etat={etat} /> {t.stateNames[etat]} · {note.n}/{SUR}{note.n === SUR && <b className={s.parfait}>{t.flawless}</b>}</>
 }
 
 // Où en était la liste quand on a ouvert une leçon : au retour, on la retrouve au même endroit
@@ -37,31 +41,39 @@ let place = 0
 const retrouve = (el: HTMLElement | null) => { if (el && place) { el.scrollTop = place; place = 0 } }
 
 export function SavoirScreen({ lesson: id }: { lesson?: string }) {
-  const { state, passed } = useApp()
+  const { state, notes } = useApp()
   const learning = state!.me!.learning
-  const known = (visibleLessons(COURSES[learning]) as Lecon[]).filter(l => passed.has(l.id))
-  const lesson = known.find(l => l.id === id) // pas (ou plus) réussie : le carnet
+  const known = (visibleLessons(COURSES[learning]) as Lecon[]).filter(l => notes[l.id]) // toutes celles qu'on a essayées, ratées comprises
+  const lesson = known.find(l => l.id === id) // jamais faite : le carnet
   return lesson ? <LeconDuCarnet key={lesson.id} learning={learning} lesson={lesson} /> : <Carnet learning={learning} known={known} />
 }
 
 function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Lecon[] }) {
-  const { t, state, memory, reviewedToday, setView } = useApp()
-  const { total, solid, due } = bilan(learning, known, memory)
+  const { t, state, passed, notes, memory, reviewedToday, setView } = useApp()
+  const reussies = known.filter(l => passed.has(l.id)), due = aRevoir(learning, reussies, memory)
+  const { fort, faible } = analyse(notes as Notes) as { fort: Famille | null; faible: Famille | null }
+  const erreurs = aRefaire(notes, known) as string[]
   const chapters = [...new Set(known.map(chapterOf))].sort((a, b) => a - b)
   const review = () => setView({ kind: 'quiz', review: true })
   // Les jours sans élan : une minute suffit
   const court = <Button variant="ghost" onClick={() => setView({ kind: 'quiz', review: true, courte: true })}><Zap size={16} strokeWidth={2.75} aria-hidden /> {t.reviewShort}</Button>
-  const etatOf = (it: TileItem) => stateOf(rowOf(memory, learning, it)?.row) as Etat
   return (
     <Screen palmes="bas" className={s.carnet}>
       <TopBar coins={state!.me!.coins} />
       <PageHead title={t.notebook} />
       {/* L'étiquette collée sur la couverture d'un cahier */}
       <section className={s.etiquette}>
-        <h2 className={s.compte}><Flag of={learning} size={26} /> {t.notebookCount(total, solid)}</h2>
-        <Legende />
+        <h2 className={s.compte}><Flag of={learning} size={26} /> {t.notebookCount(known.length, known.reduce((n, l) => n + l.items.length, 0))}</h2>
+        <p className={s.legende}>{ETATS.map(e => [e, known.filter(l => niveau(notes[l.id]) === e).length] as const).filter(([, n]) => n)
+          .map(([e, n]) => <span key={e}><Pastille etat={e} /> {t.stateCount[e](n)}</span>)}</p>
+        {(fort || faible) && <p className={s.analyse}>{fort && <span>{t.strength[fort]}</span>}{faible && <span>{t.weakness[faible]}</span>}</p>}
+        {erreurs.length > 0 && (
+          <Button variant="secondary" className={s.refaire} onClick={() => setView({ kind: 'quiz', review: true, erreurs: exercicesDe(COURSES[learning], erreurs) })}>
+            <RotateCcw size={18} strokeWidth={2.75} aria-hidden /> {t.fixErrors(erreurs.length)}
+          </Button>
+        )}
       </section>
-      {reviewedToday() ? (
+      {!reussies.length ? null : reviewedToday() ? (
         <div className={s.frais}>
           <p>{fr(t.doneToday)}</p>
           <div className={s.choix}><Button variant="ghost" onClick={review}>{t.reviewAgain}</Button>{court}</div>
@@ -83,15 +95,12 @@ function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Le
           <section key={c} className={s.chapitre}>
             <h2>{t.chapterN(c)}</h2>
             {known.filter(l => chapterOf(l) === c).map(l => {
-              const etats = l.items.map(etatOf)
               return (
                 <button key={l.id} className={s.ligne} onClick={e => { playSfx('tap'); place = e.currentTarget.closest(`.${s.liste}`)?.scrollTop ?? 0; setView({ kind: 'savoir', lesson: l.id }) }}>
                   <span className={s.no}>{lessonPlace(COURSES[learning], l).index}</span>
                   <span className={s.texte}>
                     <span className={s.nom}>{fr(l.title)}</span>
-                    <span className={s.pastilles} role="img" aria-label={ETATS.map(e => [e, etats.filter(x => x === e).length] as const).filter(([, n]) => n).map(([e, n]) => `${t.stateNames[e]} : ${n}`).join(', ')}>
-                      {etats.map((e, i) => <Pastille key={i} etat={e} />)}
-                    </span>
+                    <span className={s.niveau}><Niveau note={notes[l.id]} /></span>
                   </span>
                   <ChevronRight size={22} strokeWidth={2.75} aria-hidden />
                 </button>
@@ -117,8 +126,9 @@ type Onglet = 'phrases' | 'grammar' | 'context'
 // Une leçon relue : trois onglets sur une même page de cahier, pour ne pas avoir à descendre (demande de Glady, 24/12/2026).
 // On rouvre toujours sur les phrases.
 function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; lesson: Lecon }) {
-  const { t, memory, setView } = useApp()
-  const course = COURSES[learning]
+  const { t, passed, notes, setView } = useApp()
+  const course = COURSES[learning], note = notes[lesson.id]
+  const refaire = () => { place = 0; setView(passed.has(lesson.id) ? { kind: 'quiz', review: true, reviewOf: lesson.id } : { kind: 'lesson' }) }
   const scene = sceneOf(lesson) as SceneData | null
   const onglets: Onglet[] = scene ? ['phrases', 'grammar', 'context'] : ['phrases', 'grammar'] // pas de dialogue relu : pas d'onglet
   const [{ onglet, sens }, setPage] = useState<{ onglet: Onglet; sens: number }>({ onglet: 'phrases', sens: 0 })
@@ -154,9 +164,12 @@ function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; l
             <motion.div key={onglet} className={s.panneau} initial={sens && !calme ? { opacity: 0, x: 28 * sens } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: EASE_OUT }}>
               {onglet === 'phrases' ? (
                 <>
-                  <Legende />
+                  <p className={s.legende}><span><Niveau note={note} /></span>{note.n < SUR && !note.e.length && <span>{t.redoToTop}</span>}</p>
                   <ul className={s.lignes}>
-                    {lesson.items.map(it => <LignePhrase key={it.t} learning={learning} item={it} etat={stateOf(rowOf(memory, learning, it)?.row) as Etat} />)}
+                    {lesson.items.map(it => {
+                      const { etat, sortes } = etatPhrase(note, it) as { etat: Etat; sortes: Famille[] }
+                      return <LignePhrase key={it.t} learning={learning} item={it} etat={etat} manque={sortes.map(f => t.toWork[f]).join(', ')} />
+                    })}
                   </ul>
                 </>
               ) : onglet === 'grammar' ? (
@@ -172,7 +185,14 @@ function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; l
           </div>
         </Carte>
       </motion.div>
-      <Button onClick={() => { place = 0; setView({ kind: 'quiz', review: true, reviewOf: lesson.id }) }}><Shuffle size={18} strokeWidth={2.75} aria-hidden /> {t.reviewLesson}</Button>
+      <div className={s.boutons}>
+        {note.e.length > 0 && (
+          <Button onClick={() => { place = 0; setView({ kind: 'quiz', review: true, erreurs: exercicesDe(course, note.e), notee: lesson.id }) }}>
+            <RotateCcw size={18} strokeWidth={2.75} aria-hidden /> {t.fixErrors(note.e.length)}
+          </Button>
+        )}
+        <Button variant={note.e.length ? 'ghost' : 'primary'} onClick={refaire}><Shuffle size={18} strokeWidth={2.75} aria-hidden /> {t.reviewLesson}</Button>
+      </div>
     </MotionConfig></Screen>
   )
 }

@@ -16,7 +16,7 @@ import { freeBombSound } from '../../js/bombe-son.js'
 import { freeRopeSound } from '../../js/corde-son.js'
 import { decorLayout, mesAffaires, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
-import { bilan } from '../lib/memoire'
+import { aRevoir } from '../lib/memoire'
 import { fr } from '../lib/typo'
 import { useRetour } from '../lib/retour'
 import { askPush } from '../lib/push'
@@ -406,7 +406,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 }
 
 export function HomeScreen() {
-  const { t, state, passed, memory, reviewedToday, setView, partnerOnline } = useApp()
+  const { t, state, passed, notes, memory, reviewedToday, setView, partnerOnline } = useApp()
   const st = state!
   const me = st.me!
   const op = st.partner_pet && withDevIllness(st.partner_pet)
@@ -420,8 +420,8 @@ export function HomeScreen() {
   const upToDate = isUpToDate(course, passed) // tout réussi : la carte lance la révision du jour, ou ouvre le carnet si elle est faite
   const place = lesson ? lessonPlace(course, lesson) : null
   const known = vis.filter((l: { id: string }) => passed.has(l.id))
-  const canReview = known.length > 0 // le carnet : au moins une leçon réussie
-  const due = reviewedToday() ? 0 : bilan(me.learning, known, memory).due // phrases à revoir ; révision du jour faite : plus de pastille
+  const canReview = known.length > 0 || Object.keys(notes).length > 0 // le carnet : au moins une leçon essayée
+  const due = reviewedToday() ? 0 : aRevoir(me.learning, known, memory) // phrases à revoir ; révision du jour faite : plus de pastille
   const daily = upToDate && due > 0
   // Quittée en cours, la leçon (ou la révision du jour) reprend d'un toucher, sans repasser par l'explication
   const run = lesson && (!upToDate || daily) ? loadRun<{ queue: object[]; pos: number }>(me.learning, daily ? 'review' : lesson.id, course) : null

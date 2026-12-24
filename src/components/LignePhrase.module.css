@@ -23,6 +23,9 @@ li.cahier button { position: relative; width: 36px; height: 36px; }
 .pastille { flex: none; width: 14px; height: 14px; }
 .bord { fill: none; stroke: var(--ink); stroke-width: 2; }
 .fond { fill: var(--card); }
-.new .fond { fill: var(--etat-nouvelle); }
+.todo .fond { fill: var(--tomato-soft); }
+.todo .plein { fill: var(--etat-revoir); }
 .fragile .plein { fill: var(--etat-fragile); }
 .solid .plein { fill: var(--etat-solide); }
+/* Ce qui a été raté et pas encore rattrapé : « à construire » */
+.manque { padding: 0 7px; border-radius: 99px; background: var(--sun-soft); color: var(--ink); font-style: normal; font-size: .82rem; white-space: nowrap; }
