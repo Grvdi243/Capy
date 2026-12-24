@@ -173,7 +173,7 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 
 ## 11. 🧠 Apprentissage plus riche
 **Habitudes : donner envie de revenir** (24/12/2026, d'après les six fiches de `psycology of Application/`, spec `docs/superpowers/specs/2026-12-24-habitudes-lecon-design.md`) :
-- ✅ Étape 1, la leçon (prête, pas encore en ligne ; `045_erreurs.sql` à appliquer avant l'app) : reprise en un toucher, « Juste 3 phrases », erreurs à revoir, résultat jamais perdu, mon animal qui félicite toutes les 3 bonnes réponses.
+- ✅ Étape 1, la leçon (en ligne depuis le 24/12/2026) : reprise en un toucher, « Juste 3 phrases », erreurs à revoir, résultat jamais perdu, mon animal qui félicite toutes les 3 bonnes réponses.
 - Étape 2, les phrases maîtrisées ou à revoir : faite par le carnet ci-dessous. Reste la trace du jour (« Aujourd'hui : 3 phrases revues »).
 - Étape 3, les rappels (avec l'étape 2 d'« Apprendre pour de bon ») : une heure choisie, une vraie question, et le toucher ouvre l'exercice. À corriger aussi : le rappel du soir ignore les révisions du jour (`claim_pushes` ne regarde que `lesson_progress`).
 
