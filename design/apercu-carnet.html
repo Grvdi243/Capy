@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Trois dispositions du carnet, à comparer (demande de Glady, 24/12/2026 : « trop de choses »). Maquette, sans compte :
+     npm run triche -- --port 5297 → /Capy/design/apercu-carnet.html   (?n=1|2|3 : une seule) -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Le carnet : trois dispositions</title>
+  <style>
+    #triche { display: none !important; }
+    html, body { overflow: auto !important; height: auto !important; }
+    body { position: static !important; padding: 28px 16px 40px; }
+    #planche { display: flex; flex-wrap: wrap; justify-content: center; gap: 36px; }
+    figure { margin: 0; display: grid; gap: 12px; justify-items: center; }
+    figcaption { font: 400 1.5rem/1.2 var(--font-display); color: var(--ink); }
+    .tel { position: relative; width: 393px; height: 759px; display: flex; flex-direction: column; gap: 16px; padding: 16px 18px 0; overflow: hidden;
+      background: var(--paper); border: var(--border); border-radius: 36px; }
+    .tete { display: flex; align-items: center; gap: 12px; }
+    .tete h1 { flex: 1; margin: 0; font: 400 1.9rem/1.1 var(--font-display); color: var(--forest); }
+    .rond { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: var(--border); border-radius: 50%; background: var(--card); box-shadow: var(--shadow); color: var(--ink); }
+    .tel button { font-family: inherit; color: inherit; cursor: pointer; }
+    .seance { flex: none; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 12px 20px; text-align: left; border: var(--border); border-radius: var(--radius-m);
+      background: var(--forest); color: var(--on-accent) !important; box-shadow: var(--shadow); font-weight: 800; font-size: 1.12rem; line-height: 1.3; }
+    .seance small { display: block; font-size: .92rem; font-weight: 700; }
+    .seance:active, .carte:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+    .defile { flex: 1; min-height: 0; overflow: hidden auto; margin-inline: -18px; padding: 2px 18px 22px; }
+    .defile h2 { margin: 0; padding: 4px 0 10px; font: 400 1.2rem/1.2 var(--font-display); color: var(--forest); }
+    .past { flex: none; width: 18px; height: 18px; }
+    .note { min-width: 1.5em; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+    /* Une page de cahier : une ligne par leçon */
+    .page { margin: 0 3px 20px 0; border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+    .ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 8px 16px; border: 0; background: none; text-align: left; font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+    .ligne + .ligne { border-top: 2px solid var(--paper-rule); }
+    .ligne:active { background: var(--paper-deep); }
+    .ligne span { flex: 1; min-width: 0; }
+    /* 2 : des vignettes */
+    .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 13px; margin: 0 3px 22px 0; }
+    .carte { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 104px; padding: 12px 13px 10px; border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow); text-align: left; font-size: 1.02rem; font-weight: 800; line-height: 1.2; }
+    .carte div { display: flex; align-items: center; justify-content: space-between; }
+    .carte.fragile { background: var(--sun-soft); } .carte.todo { background: var(--tomato-soft); }
+    .bas { flex: none; margin: 0 -18px; padding: 12px 21px 22px 18px; background: var(--paper); border-top: var(--border); }
+    /* 3 : deux onglets */
+    .cahier { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .onglets { display: flex; gap: 6px; padding-inline: 16px; align-items: flex-end; }
+    .onglets button { height: 44px; padding: 0 16px; border: var(--border); border-bottom: 0; border-radius: var(--radius-onglet); background: var(--card); font-weight: 800; font-size: 1rem; }
+    .onglets button[aria-selected=true] { height: 50px; background: var(--sun); color: var(--on-sun); }
+    .cahier .page { flex: 1; min-height: 0; margin-bottom: 4px; overflow: hidden auto; border-radius: var(--radius-l); }
+    .cahier .ligne { min-height: 58px; }
+  </style>
+</head>
+<body>
+  <main id="planche"></main>
+  <script type="module">
+    import '@fontsource/young-serif'
+    import '@fontsource-variable/atkinson-hyperlegible-next'
+    import '/src/styles/global.css'
+    import { COURSES } from '/js/lessons.js'
+    import { chapterOf, visibleLessons } from '/js/course.js'
+
+    const NOTES = [15, 13, 14, 11, 8, 14, 13, 15, 12, 10, 14, 13, 15, 12]
+    const lecons = visibleLessons(COURSES.espagnol).slice(0, NOTES.length).map((l, i) => ({ nom: l.title, ch: chapterOf(l), n: NOTES[i], etat: NOTES[i] >= 12 ? 'solid' : NOTES[i] >= 10 ? 'fragile' : 'todo' }))
+    const PLEIN = { solid: ['var(--etat-solide)', 'M8 1.25a6.75 6.75 0 1 0 0 13.5a6.75 6.75 0 1 0 0-13.5Z'], fragile: ['var(--etat-fragile)', 'M1.25 8a6.75 6.75 0 0 0 13.5 0Z'], todo: ['var(--etat-revoir)', 'M1.8 10.6a6.75 6.75 0 0 0 12.4 0Z'] }
+    const past = e => `<svg class="past" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="var(${e === 'todo' ? '--tomato-soft' : '--card'})"/><path d="${PLEIN[e][1]}" fill="${PLEIN[e][0]}"/><circle cx="8" cy="8" r="6.75" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>`
+    const trait = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
+    const tete = `<div class="tete"><button class="rond" aria-label="Retour">${trait('m15 18-6-6 6-6')}</button><h1>Carnet</h1></div>`
+    const seance = `<button class="seance"><span>Ma séance du jour<small>Surtout : construire</small></span>${trait('M5 12h14M12 5l7 7-7 7')}</button>`
+    const ligne = l => `<button class="ligne"><span>${l.nom}</span>${past(l.etat)}<b class="note">${l.n}</b></button>`
+    const carte = l => `<button class="carte ${l.etat}">${l.nom}<div>${past(l.etat)}<b class="note">${l.n}</b></div></button>`
+    const chapitres = (classe, dessin) => [1, 2].map(c => `<h2>Chapitre ${c}</h2><div class="${classe}">${lecons.filter(l => l.ch === c).map(dessin).join('')}</div>`).join('')
+    const faibles = lecons.filter(l => l.etat !== 'solid').sort((a, b) => a.n - b.n), solides = lecons.filter(l => l.etat === 'solid')
+    const VUES = [
+      ['1. La liste', `${tete}${seance}<div class="defile">${chapitres('page', ligne)}</div>`],
+      ['2. Les vignettes', `${tete}<div class="defile">${chapitres('grille', carte)}</div><div class="bas">${seance}</div>`],
+      ['3. À revoir d’abord', `${tete}<div class="cahier"><div class="onglets" role="tablist"><button role="tab" aria-selected="true">À revoir · ${faibles.length}</button><button role="tab" aria-selected="false">Solides · ${solides.length}</button></div><div class="page">${faibles.map(ligne).join('')}</div></div><div class="bas">${seance}</div>`],
+    ]
+    const n = Number(new URLSearchParams(location.search).get('n'))
+    document.querySelector('#planche').innerHTML = VUES.filter((_, i) => !n || i === n - 1).map(([nom, html]) => `<figure><figcaption>${nom}</figcaption><div class="tel">${html}</div></figure>`).join('')
+    const onglets = [...document.querySelectorAll('[role=tab]')]
+    onglets.forEach((o, i) => { o.onclick = () => { onglets.forEach(x => x.setAttribute('aria-selected', x === o)); document.querySelector('.cahier .page').innerHTML = (i ? solides : faibles).map(ligne).join('') } })
+    document.body.dataset.pret = '1'
+  </script>
+</body>
+</html>
