@@ -107,3 +107,13 @@ test("lot rejoué plus de 7 jours après : compté une seule fois", () => {
     assert.deepEqual(M.applyNote(r, n, NOW + 9 * D), r);
   }
 });
+test("réponse du serveur + file en attente : la file est rejouée par-dessus", () => {
+  const remote = { [K]: { l: 1, due: NOW - D, seen: NOW - 2 * D, m: 0 } };
+  const mem = M.mergeRemote(remote, [note({ kind: "build", at: NOW - 1000 })], NOW);
+  assert.equal(mem[K].l, 2);
+});
+test("lots de 80 au plus, dans l'ordre", () => {
+  const notes = Array.from({ length: 170 }, (_, i) => note({ at: NOW + i }));
+  assert.deepEqual(M.chunks(notes, 80).map(c => c.length), [80, 80, 10]);
+  assert.deepEqual(M.chunks(notes, 80).flat(), notes);
+});

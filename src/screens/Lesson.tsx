@@ -6,8 +6,10 @@ import { BookOpen, Flame, Heart, Languages, Lightbulb, Link2, MessageCircleQuest
 import { useApp } from '../app/context'
 import { api, FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, notePractice, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, stepItems, tauntDue, tileWords } from '../../js/course.js'
-import { loadPractice, savePractice } from '../lib/practice'
+import { advance, breakdownItem, buildReview, buildSession, canTile, sceneFor, createRun, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, reviewPool, runDone, runScore, scoreOn10, sessionPool, tauntDue, tileWords } from '../../js/course.js'
+import { loadPractice } from '../lib/practice'
+import { notesOf } from '../../js/memoire.js'
+import type { MemoryNote } from '../lib/types'
 import { partnerTenue } from '../lib/game'
 import { fr } from '../lib/typo'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
@@ -118,7 +120,7 @@ function speak(learning: string, it: TileItem) {
 }
 
 export function QuizScreen({ review = false, reviewOf }: { review?: boolean; reviewOf?: string }) {
-  const { t, state, passed, setView, setProgress, route, fail } = useApp()
+  const { t, state, passed, setView, setProgress, route, fail, memory, noteMemory, syncMemory } = useApp()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet // son animal vient narguer quand on se trompe (pas s'il est malade)
   // Révision : les leçons réussies (ou celle choisie), les phrases ratées ou pas vues depuis longtemps d'abord
@@ -175,12 +177,14 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
     }, fail)
     if (review) { // une révision rapporte des pièces et de l'xp sans avancer le parcours
       setView({ kind: 'end', good, total, lessonId: '', review: true, speech })
+      syncMemory() // les réponses partent au serveur ; la fin, la leçon et les pièces ne l'attendent pas
       if (good > 0) pay('')
       return
     }
     if (!lesson) return
     const id = lesson.id
     setView({ kind: 'end', good, total, lessonId: id, speech })
+    syncMemory() // les réponses partent au serveur ; la fin, la leçon et les pièces ne l'attendent pas
     api.completeLesson(id, good, total).then(list => {
       setProgress(list)
       setView(v => (v?.kind === 'end' && v.lessonId === id ? { ...v, settled: true } : v))
@@ -192,11 +196,15 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
     setWon(ok); setRun(after); setPicked(null); setFeedback(null); setMissed(false); setWrongPicks([]); setCorrection(null)
   }
 
+  // Ce qu'on vient de répondre, noté dans la mémoire des phrases
+  const note = (ok: boolean) => noteMemory(notesOf(ex, ok, learning, memory, Date.now()) as MemoryNote[])
   // Une réponse. final : plus d'essai après celui-ci (2e essai, ou associer les paires) ;
   // given : ce qu'on a répondu (pour la correction) ; slow : le temps d'entendre la phrase relue.
   const answer = (ok: boolean, given: string, final: boolean, slow = false) => {
     if (feedback || correction) return
-    if (review && !missed && ex.kind !== 'new') savePractice(learning, notePractice(loadPractice(learning), stepItems(ex), ok))
+    // Mémoire des phrases : le premier essai seulement (run.first : déjà raté avant de quitter la leçon).
+    // Les paires se notent à part : leur `ok` tolère une erreur, la mémoire non
+    if (!missed && run.first[ex.id] === undefined && ex.kind !== 'pairs') note(ok)
     if (ok) setStreak(n => n + 1); else setStreak(0)
     // L'animal de l'autre vient narguer (à la 2e erreur, puis de temps en temps : js/course.js tauntDue)
     if (!ok) {
@@ -300,7 +308,7 @@ export function QuizScreen({ review = false, reviewOf }: { review?: boolean; rev
             <>
             <Spacer />
             <Carte {...card}>
-              <Verso><Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning} onDone={m => answer(m <= 1, '', true)} /></Verso>
+              <Verso><Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning} onDone={m => { note(m === 0); answer(m <= 1, '', true) }} /></Verso>
             </Carte>
             <Spacer />
             </>

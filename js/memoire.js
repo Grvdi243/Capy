@@ -68,6 +68,12 @@ export function applyNotes(memory, notes, now) {
   return next;
 }
 
+// La réponse du serveur, puis ce qu'il n'a pas encore reçu : une réponse donnée ici ne recule pas à l'écran
+export const mergeRemote = (remote, queue, now) => applyNotes(remote, queue, now);
+// Des lots à la taille que le serveur accepte, dans l'ordre des réponses
+export const chunks = (notes, size) =>
+  Array.from({ length: Math.ceil(notes.length / size) }, (_, i) => notes.slice(i * size, (i + 1) * size));
+
 export const stateOf = row => !row ? "new" : row.l >= 3 ? "solid" : "fragile";
 
 // Les compteurs du carnet, sur les phrases des leçons réussies (les clés inconnues ne comptent pas)

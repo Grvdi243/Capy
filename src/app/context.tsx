@@ -7,7 +7,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
 import { LANG_KEY, TEXTS, initialLang, type Lang, type Texts } from '../lib/i18n'
-import type { Duel, GameState, LessonProgress, ShopItem } from '../lib/types'
+import type { Duel, GameState, LessonProgress, Memory, MemoryNote, ShopItem } from '../lib/types'
+import { loadMemory, queueNotes, syncMemory as syncPhrases } from '../lib/memoire'
+import { COURSES } from '../../js/lessons.js'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
@@ -43,6 +45,9 @@ export interface AppValue {
   setLang: (l: Lang) => void
   passed: Set<string>
   setProgress: (list: LessonProgress[]) => void
+  memory: Memory // la mémoire des phrases de la langue apprise (js/memoire.js)
+  noteMemory: (notes: MemoryNote[]) => void
+  syncMemory: () => void // envoie les réponses et relit le serveur, en silence
   route: (s: GameState) => void
   refresh: () => Promise<void>
   afterLogin: () => Promise<void>
@@ -132,6 +137,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setProgress = useCallback((list: LessonProgress[]) => {
     setPassed(new Set(list.filter(p => p.passed).map(p => p.lesson_id)))
   }, [])
+
+  // La mémoire des phrases : celle de l'appareil dès qu'on sait la langue apprise, puis ce qu'on note ou synchronise
+  const learning = state?.me?.learning
+  const [noted, setNoted] = useState<{ learning: string; memory: Memory } | null>(null)
+  const memory = useMemo<Memory>(() => (noted && noted.learning === learning ? noted.memory : learning ? loadMemory(learning) : {}), [noted, learning])
+  const noteMemory = useCallback((notes: MemoryNote[]) => {
+    if (learning && notes.length) setNoted({ learning, memory: queueNotes(learning, notes) })
+  }, [learning])
+  const syncMemory = useCallback(() => {
+    if (!learning) return
+    const lessons = COURSES[learning].lessons.filter((l: { id: string }) => passed.has(l.id))
+    // Relue au retour : une réponse donnée pendant l'attente est déjà sur l'appareil
+    void syncPhrases(learning, lessons).then(() => setNoted({ learning, memory: loadMemory(learning) }))
+  }, [learning, passed])
+  // À l'ouverture (progression chargée), quand une leçon est réussie, et au retour au premier plan
+  useEffect(() => {
+    syncMemory()
+    const onVisible = () => { if (!document.hidden) syncMemory() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [syncMemory])
 
   const route = useCallback(function routeTo(s: GameState) {
     if (s.duel && !s.duel.received_at) s.duel.received_at = Date.now() // pour corriger server_now plus tard
@@ -320,9 +346,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
+    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, route, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, setCuring, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, route, refresh, afterLogin, logout, endRecovery,
+  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, route, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
