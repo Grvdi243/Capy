@@ -52,7 +52,7 @@ before(async () => {
     await db.exec(m);
     await db.exec(m); // relançable
   }
-  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_farce_notifiee.sql", "033_garde_robe.sql", "034_garde_robe_objets.sql", "036_heures_notifications.sql", "041_lettres.sql"]) {
+  for (const f of ["024_sante.sql", "025_maladie_fievre.sql", "031_sante_et_compagnons.sql", "032_farce_notifiee.sql", "033_garde_robe.sql", "034_garde_robe_objets.sql", "036_heures_notifications.sql", "041_lettres.sql", "044_rappels.sql", "044_rappels.sql"]) {
     await db.exec(readFileSync(ROOT + "migrations/" + f, "utf8"));
   }
   // pas d'urgence tirée au hasard pendant les tests (on les insère à la main)
@@ -93,7 +93,7 @@ test("rien à dire : aucune notification ; seul celui qui a un abonnement en re�
   assert.deepEqual(await kinds(12), []);
 });
 
-test("faim : une fois par épisode, avec le nom et l'espèce ; de nouveau après un repas", async () => {
+test("faim : une fois par épisode et par jour, avec le nom et l'espèce ; de nouveau après un repas", async () => {
   await setPet(A, 30, 90, 11);
   const [n] = await claim(12);
   assert.equal(n.kind, "hungry");
@@ -104,6 +104,21 @@ test("faim : une fois par épisode, avec le nom et l'espèce ; de nouveau après
   await setPet(A, 30, 100, 15);          // nourri puis de nouveau faim : nouvel épisode
   await loved(18);
   assert.deepEqual(await kinds(18), ["A:hungry"]);
+});
+
+test("personne ne vient : faim et ennui se répètent chaque jour (044), 7 jours au plus après la dernière ouverture", async () => {
+  await db.query(`update public.profiles set active_at = $1 where user_id = '${A}'`, [at(8)]);
+  await setPet(A, 0, 0, 8);
+  const jour = (d, h) => new Date(Date.parse(at(h).replace(" ", "T").replace("+00", "Z")) + d * 86400_000).toISOString();
+  const parJour = [];
+  for (let d = 0; d <= 10; d++) {
+    // santé haute : on teste la répétition, pas la fièvre
+    await db.exec("delete from public.pet_illnesses; update public.pets set ill_since = null, health = 100, health_at = now()");
+    const du = [];
+    for (const h of [10, 12, 14, 16]) du.push(...await kinds(jour(d, h)));
+    parJour.push(du.join(" "));
+  }
+  assert.deepEqual(parJour, [...Array(8).fill("A:hungry A:lonely"), "", "", ""]);
 });
 
 test("la nuit (0 h – 7 h locales, 036) et juste après avoir ouvert l'app : rien", async () => {
@@ -124,7 +139,7 @@ test("le soir : les notifications partent jusqu'à minuit", async () => {
   assert.deepEqual(await kinds(`${DAY} 23:45:00+00`), ["A:hungry"]);
 });
 
-test("priorités : malade > faim > délaissé ; jamais pour une lettre (041) ; 2 h entre deux, 3 par jour", async () => {
+test("priorités : malade > faim > délaissé ; jamais pour une lettre (041) ; 2 h entre deux, 5 par jour", async () => {
   await setPet(A, 30, 30, 9);
   await db.query(`insert into public.notes (pair_id, from_id, to_id, body, meaning)
                   select pair_id, '${B}', '${A}', 'Mbote', 'Bonjour' from public.profiles where user_id = '${B}'`);
@@ -133,8 +148,11 @@ test("priorités : malade > faim > délaissé ; jamais pour une lettre (041) ; 2
   assert.deepEqual(await kinds(12), ["A:lonely"]);
   await setPet(A, 30, 90, 13);                     // nouvel épisode
   assert.deepEqual(await kinds(14), ["A:hungry"]);
-  await setPet(A, 30, 30, 15);                     // encore un, mais déjà 3 aujourd'hui
-  assert.deepEqual(await kinds(18), []);
+  await setPet(A, 30, 30, 15);
+  assert.deepEqual(await kinds(16), ["A:hungry"]);
+  assert.deepEqual(await kinds(18), ["A:lonely"]);
+  await setPet(A, 30, 30, 19);                     // encore un, mais déjà 5 aujourd'hui
+  assert.deepEqual(await kinds(21), []);
   // malade (santé sous 30 : la fièvre, créée par claim_pushes) passe devant tout, une fois par maladie
   await db.exec("delete from public.push_log");
   await db.query(`update public.pets set health = 10 where owner_id = '${A}'`);
@@ -197,7 +215,7 @@ test("malade : ni faim ni câlin (refusés) ; le reste part toujours ; soigné, 
 });
 
 test("urgence : envoyée même au-delà de la limite, une seule fois, avec sa sorte", async () => {
-  for (const h of [9, 11, 13]) await db.query(`insert into public.push_log values ('${A}', 'gift', $1, $2)`, [String(h), at(h)]);
+  for (const h of [7, 8, 9, 11, 13]) await db.query(`insert into public.push_log values ('${A}', 'gift', $1, $2)`, [String(h), at(h)]);
   await db.query(`insert into public.pet_events (owner_id, kind, day, started_at, deadline)
                   values ('${A}', 'rain', $1, $2::timestamptz - interval '10 minutes', $2::timestamptz + interval '2 hours')`, [DAY, at(14)]);
   const [n] = await claim(14);
