@@ -37,6 +37,7 @@ Site de relecture lu jusqu'au : 2026-12-22T00:25:00.573239Z (`updatedAt` de la d
 | maki | œufs | | | Glady, 22/12/2026 |
 | naye | je suis venu ; à ne pas confondre avec « na ye » (avec lui / elle), en deux mots, qui se prononce pareil | nayé | nayei | Glady, 22/12/2026 |
 | baye | ils sont venus | bayé | bayei | Glady, 22/12/2026 |
+| Boyei malamu | bienvenue (bulle de l'écran de connexion : « Mbote ! Boyei malamu ! ») ; ici on garde le -ei, contrairement à naye et baye | | Boye malamu | Glady, 24/12/2026 (« C'est "Boyei" ») |
 | nalie | j'ai mangé | nalié | nalei | Glady, 22/12/2026 |
 | café | café (« Nalingi komela café ») | | kafe ; kawa proposé, pas retenu | Glady, 22/12/2026 |
 | mokie | un peu, partout : mungwa mokie (un peu de sel), Zela mokie, Bakisa mokie, Kitisa mokie, Nakoki koloba mokie | moukié | moke | Glady, 22/12/2026 |
@@ -72,6 +73,8 @@ encore `verified: false`) :
   bon exemple », dit Glady) ; Nakoya lobi = je viendrai demain. Toujours mettre un verbe qui tranche. (Glady, 22/12/2026)
 - **Passé récent** : souvent en -i (namoni, osali), mais naye, baye, nalie. **Passé plus ancien** : -aki (nasalaki,
   nazalaki, boliaki, toliaki, bakendaki). (Glady, 22/12/2026)
+  Pour la bienvenue : Boyei malamu. (Glady, 24/12/2026) Prudence de Claude : ne pas étendre naye / baye ; une
+  forme de ce verbe absente du carnet et des leçons relues se demande à Glady, elle ne se déduit pas.
 - **Pluriels** : c'est le début du mot qui change. Pour les gens, souvent ba- : moto → bato, mwana → bana,
   mwasi → basi, mais mobali → mibali. li- devient ma- : likambo → makambo. (Glady, 22/12/2026)
   Baninga na ngai = mes amis (un ami : moninga). (Glady, 22/12/2026)
@@ -121,6 +124,10 @@ déductions plus générales :
 - « s » entre deux voyelles se lit-il toujours « ss » ? Vrai pour soso, madesu, musuni. À écouter avec attention :
   lisusu, mposo, posa, kosomba. (Misato et « Pesa ngai makemba misato » ont été validés sans remarque sur les voix : ne pas
   ajouter de graphie dans `SAY_AS` sans une remarque de Glady.)
+- **Boyei, mais naye et baye** : les trois sont dits par Glady, aucun n'est remis en cause. Pourquoi cette différence :
+  « Boyei malamu » est-il une formule figée, ou dit-on aussi « boyei » pour « vous êtes venus » ? Et pour « tu es
+  venu », « nous sommes venus » ? Ne rien écrire de ces formes avant sa réponse.
+- **Boyei malamu à une seule personne** : bo- veut dire « vous » (Boliaki nini ?). Se dit-il aussi à une seule personne ?
 - « e » à la fin d'un verbe se lit-il toujours « é » ? Vrai pour naye, baye, nalie.
 - Sur le site, une note dit « Musini = viande », mais le texte corrigé dit musuni et la lecture « moussouni » : pris pour
   une faute de frappe, musuni retenu. La question est dans `questions.mjs` (lin-bilei).
@@ -140,3 +147,5 @@ déductions plus générales :
   déjà dans lin-mesa, qui s'ouvrira après relecture ; rien à ajouter ailleurs.
 - **22/12/2026** : réponses de Glady sur des phrases d'essai (retirées depuis), dans la conversation : e- pour une chose,
   a- pour une personne ; toujours ezali pour des objets ; Mbote na ngai ; baninga. Restent ouverts : les animaux, lundi.
+- **24/12/2026** : Glady corrige la bulle de l'écran de connexion, dans la conversation : Boyei malamu, et non « Boye malamu »
+  (Claude avait écrit « Boye » par analogie avec naye / baye, qui restent justes).
