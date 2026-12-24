@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- Trois dispositions du carnet, à comparer (demande de Glady, 24/12/2026 : « trop de choses »). Maquette, sans compte :
-     npm run triche -- --port 5297 → /Capy/design/apercu-carnet.html   (?n=1|2|3 : une seule) -->
+<!-- Le carnet allégé (demande de Glady, 24/12/2026 : « trop de choses »), des chapitres qu'on déroule. Maquette, sans compte :
+     npm run triche -- --port 5297 → /Capy/design/apercu-carnet.html   (?n=1|2|3 : les premières pistes, écartées : sans fin avec 10 chapitres) -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Le carnet : trois dispositions</title>
+  <title>Le carnet : des chapitres à dérouler</title>
   <style>
     #triche { display: none !important; }
     html, body { overflow: auto !important; height: auto !important; }
@@ -46,6 +46,19 @@
     .onglets button[aria-selected=true] { height: 50px; background: var(--sun); color: var(--on-sun); }
     .cahier .page { flex: 1; min-height: 0; margin-bottom: 4px; overflow: hidden auto; border-radius: var(--radius-l); }
     .cahier .ligne { min-height: 58px; }
+    /* 4 : les chapitres se déroulent, un seul à la fois */
+    .chap { margin: 0 3px 10px 0; border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+    .titre { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 14px 4px 10px; border: 0; background: none; text-align: left; }
+    .titre:active { background: var(--paper-deep); }
+    .titre i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: var(--border); border-radius: 50%; background: var(--mint); font: 800 .92rem/1 var(--font-body); }
+    .titre span { flex: 1; font: 400 1.12rem/1.2 var(--font-display); color: var(--forest); }
+    .titre > svg:last-child { flex: none; width: 20px; transition: rotate .22s var(--ease-out); }
+    .titre[aria-expanded=true] > svg:last-child { rotate: 180deg; }
+    .pli { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .24s var(--ease-out), visibility .24s; }
+    .titre[aria-expanded=true] + .pli { grid-template-rows: 1fr; visibility: visible; }
+    .pli > div { min-height: 0; overflow: hidden; }
+    .pli .ligne { border-top: 2px solid var(--paper-rule); min-height: 46px; }
+    @media (prefers-reduced-motion: reduce) { .pli, .titre > svg:last-child { transition: none; } }
   </style>
 </head>
 <body>
@@ -73,10 +86,24 @@
       ['2. Les vignettes', `${tete}<div class="defile">${chapitres('grille', carte)}</div><div class="bas">${seance}</div>`],
       ['3. À revoir d’abord', `${tete}<div class="cahier"><div class="onglets" role="tablist"><button role="tab" aria-selected="true">À revoir · ${faibles.length}</button><button role="tab" aria-selected="false">Solides · ${solides.length}</button></div><div class="page">${faibles.map(ligne).join('')}</div></div><div class="bas">${seance}</div>`],
     ]
+    // Dix chapitres : les deux premiers sont vrais, les autres inventés pour voir la place que ça prend
+    const NOMS = ['Les bases', 'Tous les jours', 'En ville', 'Au restaurant', 'Voyager', 'La maison', 'Le travail', 'Raconter hier', 'Parler de demain', 'Donner son avis']
+    const FAUX = [15, 13, 14, 12, 13, 15, 12, 14], pire = ls => ls.some(l => l.etat === 'todo') ? 'todo' : ls.some(l => l.etat === 'fragile') ? 'fragile' : 'solid'
+    const dix = NOMS.map((nom, i) => ({ nom, ls: i < 2 ? visibleLessons(COURSES.espagnol).filter(l => chapterOf(l) === i + 1).map((l, j) => { const n = i ? FAUX[j % 8] : NOTES[j]; return { nom: l.title, n, etat: n >= 12 ? 'solid' : n >= 10 ? 'fragile' : 'todo' } })
+      : FAUX.map((n, j) => { const v = i === 4 && j === 2 ? 11 : n; return { nom: `Leçon ${j + 1}`, n: v, etat: v < 12 ? 'fragile' : 'solid' } }) }))
+    const chapitre = (c, i, ouvert) => `<section class="chap"><button class="titre" aria-expanded="${i === ouvert}"><i>${i + 1}</i><span>${c.nom}</span>${past(pire(c.ls))}${trait('m6 9 6 6 6-6')}</button><div class="pli"><div>${c.ls.map(ligne).join('')}</div></div></section>`
+    const deroule = ouvert => `${tete}${seance}<div class="defile">${dix.map((c, i) => chapitre(c, i, ouvert)).join('')}</div>`
+    const CHAPITRES = [['En arrivant', deroule(-1)], ['Un chapitre touché', deroule(0)]]
     const n = Number(new URLSearchParams(location.search).get('n'))
-    document.querySelector('#planche').innerHTML = VUES.filter((_, i) => !n || i === n - 1).map(([nom, html]) => `<figure><figcaption>${nom}</figcaption><div class="tel">${html}</div></figure>`).join('')
+    document.querySelector('#planche').innerHTML = (n ? [VUES[n - 1]] : CHAPITRES).map(([nom, html]) => `<figure><figcaption>${nom}</figcaption><div class="tel">${html}</div></figure>`).join('')
     const onglets = [...document.querySelectorAll('[role=tab]')]
     onglets.forEach((o, i) => { o.onclick = () => { onglets.forEach(x => x.setAttribute('aria-selected', x === o)); document.querySelector('.cahier .page').innerHTML = (i ? solides : faibles).map(ligne).join('') } })
+    // Un seul chapitre ouvert : en ouvrir un referme l'autre, et son titre reste en vue
+    document.querySelectorAll('.titre').forEach(b => { b.onclick = () => {
+      const liste = b.closest('.defile'), ouvre = b.getAttribute('aria-expanded') !== 'true'
+      liste.querySelectorAll('.titre').forEach(x => x.setAttribute('aria-expanded', x === b && ouvre))
+      if (ouvre) setTimeout(() => { const h = b.parentElement.offsetTop - liste.offsetTop - 2; if (h < liste.scrollTop || b.parentElement.offsetHeight + h > liste.scrollTop + liste.clientHeight) liste.scrollTo({ top: h, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, 250)
+    } })
     document.body.dataset.pret = '1'
   </script>
 </body>
