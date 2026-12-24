@@ -67,7 +67,7 @@ beforeEach(async () => {
     delete from public.lesson_progress;
     update public.profiles set active_at = null, shield_at = null, coins = 100;
     update public.pets set hunger = 100, love = 100, health = 100, hunger_at = '${at(12)}', love_at = '${at(12)}', health_at = '${at(12)}';`);
-  await as(A, "select public.save_push('https://push.example/a', 'p', 'a', 'fr', 'UTC')");
+  await as(A, "select public.save_push('https://web.push.apple.com/a', 'p', 'a', 'fr', 'UTC')");
   await db.exec("update public.profiles set active_at = null");
 });
 

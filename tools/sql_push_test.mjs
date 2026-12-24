@@ -42,32 +42,32 @@ before(async () => {
 });
 
 test("save_push : enregistre, met à jour, et un endpoint suit le compte connecté", async () => {
-  await save(A, "https://push.example/1", "fr", "Europe/Brussels");
-  await save(A, "https://push.example/1", "es", "America/Guayaquil"); // même appareil : mis à jour
-  assert.deepEqual(await subs(), [{ endpoint: "https://push.example/1", user_id: A, lang: "es", tz: "America/Guayaquil" }]);
-  await save(B, "https://push.example/1"); // même téléphone, autre compte
+  await save(A, "https://web.push.apple.com/1", "fr", "Europe/Brussels");
+  await save(A, "https://web.push.apple.com/1", "es", "America/Guayaquil"); // même appareil : mis à jour
+  assert.deepEqual(await subs(), [{ endpoint: "https://web.push.apple.com/1", user_id: A, lang: "es", tz: "America/Guayaquil" }]);
+  await save(B, "https://web.push.apple.com/1"); // même téléphone, autre compte
   assert.equal((await subs())[0].user_id, B);
 });
 
 test("save_push : fuseau inconnu remplacé, endpoint non https refusé, pas connecté refusé", async () => {
-  await save(A, "https://push.example/2", "fr", "Pas/Un_Fuseau");
+  await save(A, "https://web.push.apple.com/2", "fr", "Pas/Un_Fuseau");
   assert.equal((await subs()).find(s => s.endpoint.endsWith("/2")).tz, "Europe/Brussels");
   await assert.rejects(save(A, "http://push.example/3"));
-  await assert.rejects(save(A, "https://push.example/4", "de"));
+  await assert.rejects(save(A, "https://web.push.apple.com/4", "de"));
   await assert.rejects(as("", "select public.save_push('https://x', 'p', 'a', 'fr', 'UTC')"), /pas connecté/);
 });
 
 test("save_push : au plus 5 appareils, les plus anciens partent", async () => {
-  for (let i = 10; i < 17; i++) await save(A, `https://push.example/${i}`);
+  for (let i = 10; i < 17; i++) await save(A, `https://web.push.apple.com/${i}`);
   const mine = (await subs()).filter(s => s.user_id === A);
   assert.equal(mine.length, 5);
   assert.ok(mine.some(s => s.endpoint.endsWith("/16")));
 });
 
 test("delete_push : seulement le sien", async () => {
-  await as(B, "select public.delete_push('https://push.example/16')"); // pas à B : rien
+  await as(B, "select public.delete_push('https://web.push.apple.com/16')"); // pas à B : rien
   assert.ok((await subs()).some(s => s.endpoint.endsWith("/16")));
-  await as(A, "select public.delete_push('https://push.example/16')");
+  await as(A, "select public.delete_push('https://web.push.apple.com/16')");
   assert.ok(!(await subs()).some(s => s.endpoint.endsWith("/16")));
 });
 

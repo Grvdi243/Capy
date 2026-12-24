@@ -12,7 +12,7 @@ export type Lang = 'fr' | 'es'
 
 const fr = {
   signup: 'Créer mon compte', login: 'Se connecter', haveAccount: "J'ai déjà un compte", noAccount: 'Créer un compte',
-  name: 'Ton prénom', email: 'Email', password: 'Mot de passe (6 caractères min.)',
+  name: 'Ton prénom', email: 'Email', password: 'Mot de passe (8 caractères min.)',
   learnQ: 'Tu veux apprendre…', lingala: 'Le lingala', espagnol: "L'espagnol", anglais: "L'anglais",
   checkMail: 'Vérifie ta boîte mail pour confirmer ton compte, puis connecte-toi.',
   welcome: 'Apprenez à deux, en prenant soin de vos animaux.',
@@ -26,7 +26,7 @@ const fr = {
   capyForgot: "Pas de panique ! Donne-moi ton email, je t'envoie un lien pour en choisir un nouveau.",
   sendLink: 'Envoyer le lien',
   linkSent: "C'est parti ! Ouvre l'email et touche le lien (regarde aussi dans les indésirables).",
-  capyReset: 'Te revoilà ! Choisis un nouveau mot de passe (6 caractères au moins).',
+  capyReset: 'Te revoilà ! Choisis un nouveau mot de passe (8 caractères au moins).',
   newPassword: 'Nouveau mot de passe', savePassword: 'Enregistrer',
   showPassword: 'Afficher le mot de passe', hidePassword: 'Masquer le mot de passe',
   mailFailed: "L'email n'a pas pu partir. Réessaie dans quelques minutes.",
@@ -321,7 +321,7 @@ export type Texts = typeof fr
 
 const es: Texts = {
   signup: 'Crear mi cuenta', login: 'Entrar', haveAccount: 'Ya tengo cuenta', noAccount: 'Crear una cuenta',
-  name: 'Tu nombre', email: 'Email', password: 'Contraseña (mín. 6 caracteres)',
+  name: 'Tu nombre', email: 'Email', password: 'Contraseña (mín. 8 caracteres)',
   learnQ: 'Quieres aprender…', lingala: 'Lingala', espagnol: 'Español', anglais: 'Inglés',
   checkMail: 'Revisa tu correo para confirmar tu cuenta y luego entra.',
   welcome: 'Aprendan juntos, cuidando a sus animales.',
@@ -334,7 +334,7 @@ const es: Texts = {
   capyForgot: '¡Tranquila! Dame tu email y te envío un enlace para elegir una nueva.',
   sendLink: 'Enviar el enlace',
   linkSent: '¡Listo! Abre el email y toca el enlace (revisa también el correo no deseado).',
-  capyReset: '¡Volviste! Elige una nueva contraseña (al menos 6 caracteres).',
+  capyReset: '¡Volviste! Elige una nueva contraseña (al menos 8 caracteres).',
   newPassword: 'Nueva contraseña', savePassword: 'Guardar',
   showPassword: 'Mostrar la contraseña', hidePassword: 'Ocultar la contraseña',
   mailFailed: 'No se pudo enviar el email. Inténtalo de nuevo en unos minutos.',

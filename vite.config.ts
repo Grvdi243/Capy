@@ -1,6 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { rmSync } from 'node:fs'
 import { defineConfig } from 'vite'
+import { SUPABASE_URL } from './config.js'
+import { csp } from './tools/csp.mjs'
 
 // En ligne sur https://grvdi243.github.io/Capy/ : tous les chemins partent de /Capy/
 // Le numéro de cette construction : dans l'app et en ligne (version.json), comparés par js/version.js
@@ -15,7 +17,7 @@ export default defineConfig({
   server: { watch: { ignored: ['.worktrees', 'HF-Skills', 'dist'].map(d => `${ici}/${d}/**`) } },
   optimizeDeps: { entries: ['index.html'] }, // sinon Vite fouille toutes les pages du dossier, .worktrees compris
   define: { __VERSION__: JSON.stringify(version) },
-  plugins: [react(), {
+  plugins: [react(), csp(SUPABASE_URL), {
     // Les modèles d'origine (licence : pas de fichier ouvrable) ne partent jamais avec l'app : src/lib/modeles.ts
     name: 'sans-modeles-ouvrables', apply: 'build', closeBundle() { rmSync('dist/models/compagnons', { recursive: true, force: true }) },
   }, {

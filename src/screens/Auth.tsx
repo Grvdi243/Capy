@@ -174,7 +174,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
 
             {step === 'reset' && (
               <>
-                <Field label={t.newPassword} hideLabel placeholder={t.newPassword} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={6} autoFocus required />
+                <Field label={t.newPassword} hideLabel placeholder={t.newPassword} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={8} autoFocus required />
                 <Button type="submit" loading={busy}>{t.savePassword}</Button>
               </>
             )}
@@ -195,7 +195,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
             {step === 'account' && (
               <>
                 <Field label={t.email} hideLabel placeholder={t.email} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoFocus required />
-                <Field label={t.password} hideLabel placeholder={t.password} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={6} required />
+                <Field label={t.password} hideLabel placeholder={t.password} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
                 <Button type="submit" loading={busy}>{t.letsGo}</Button>
               </>
             )}
