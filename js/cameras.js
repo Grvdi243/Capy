@@ -11,20 +11,21 @@
 const rad = d => d * Math.PI / 180;
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// Sa place (en valeur absolue de x : une à gauche, une à droite), dans chaque lieu
+// Sa place (en valeur absolue de x : une à gauche, une à droite), dans chaque lieu. Haute et large : à 6 de haut,
+// Glady la trouvait « beaucoup trop proche du sol » (24/12/2026)
 const PLACES = {
-  chat: { x: 7, y: 6.6, z: 5.6 },     // sous la charpente du salon
-  chien: { x: 7, y: 5.8, z: 6 },
-  capybara: { x: 6.6, y: 6, z: 6 },
+  chat: { x: 6.8, y: 8.6, z: 5.6 },   // juste sous la charpente du salon : plus haut, les poutres bouchent l'image
+  chien: { x: 7.2, y: 11, z: 7 },
+  capybara: { x: 7, y: 11, z: 7 },
 };
 const PREFERE = { chat: "droite", chien: "droite", capybara: "gauche" }; // à la lagune, le palmier est à droite
 export const NUMERO = { droite: 1, gauche: 2, face: 3 };
 
 export const placeDe = (lieu, nom) => { const p = PLACES[lieu]; return { x: nom === "gauche" ? -p.x : p.x, y: p.y, z: p.z }; };
 
-/** Son ouverture en hauteur (degrés) : 50 sur un téléphone, moins sur un écran large (sinon on verrait hors de la pièce).
+/** Son ouverture en hauteur (degrés) : 58 sur un téléphone, moins sur un écran large (sinon on verrait hors de la pièce).
  *  large (0 à 1) : une farce se joue à plusieurs, on élargit pour que tout le monde tienne. */
-export const ouverture = (aspect, large = 0) => 2 * Math.atan(Math.min(Math.tan(rad(25)), .6 / aspect) * (1 + .4 * large)) * 180 / Math.PI;
+export const ouverture = (aspect, large = 0) => 2 * Math.atan(Math.min(Math.tan(rad(29)), .7 / aspect) * (1 + .4 * large)) * 180 / Math.PI;
 const demiLargeur = (aspect, large = 0) => Math.atan(Math.tan(rad(ouverture(aspect, large) / 2)) * aspect);
 // Sur un téléphone, il se tient un peu à gauche du milieu : les boutons sont à droite
 const biais = aspect => (aspect < 1 ? Math.atan(.2 * Math.tan(demiLargeur(aspect))) : 0);
@@ -33,13 +34,13 @@ const biais = aspect => (aspect < 1 ? Math.atan(.2 * Math.tan(demiLargeur(aspect
 export function limites(nom, aspect, large = 0) {
   const demi = demiLargeur(aspect, large); // la moitié de ce qu'elle voit en largeur
   const vers = nom === "gauche" ? 1 : -1, a = vers * rad(4), b = vers * (rad(90) - demi);
-  return { lacet: [Math.min(a, b), Math.max(a, b)], site: [rad(-68), rad(-4)] };
+  return { lacet: [Math.min(a, b), Math.max(a, b)], site: [rad(-68), rad(-12)] };
 }
 /** Dehors, le terrain s'arrête sur les côtés : plus elle regarde de côté, moins elle lève les yeux. */
 export function plusHaut(lieu, lacet, aspect, large = 0) {
-  if (lieu === "chat") return rad(-4);
+  if (lieu === "chat") return rad(-12);
   const k = borne((Math.abs(lacet) + demiLargeur(aspect, large) - rad(62)) / rad(16), 0, 1);
-  return rad(-4) + (rad(-14 - ouverture(aspect, large) / 2) - rad(-4)) * k * k * (3 - 2 * k);
+  return rad(-12) + (rad(-25 - ouverture(aspect, large) / 2) - rad(-12)) * k * k * (3 - 2 * k);
 }
 
 /** Les angles pour regarder un point depuis une place. */
