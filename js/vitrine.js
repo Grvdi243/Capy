@@ -7,7 +7,7 @@
 //  Il arrive en courant, saute sur le podium, fait son geste à lui, puis vit (respire, regarde le doigt, recommence).
 // ============================================================
 import * as THREE from "three";
-import { placeModel, animalPath, disposeScene } from "./models3d.js";
+import { placeModel, animalPath, disposeScene, prepareProgrammes } from "./models3d.js";
 import { rigAnimal } from "./rig.js";
 import { createEmotes } from "./emotes.js";
 import { COMPAGNONS, tailleDe } from "./compagnons.js";
@@ -114,7 +114,7 @@ export function createVitrine(container, { onTouch, onDouble, age = 0 } = {}) {
       const k = TAILLE / tailleDe(look);
       corps.scale.setScalar(k);
       groupe.add(corps);
-      await renderer.compileAsync(groupe, camera, scene); // sans bloquer celui qu'on regarde
+      await prepareProgrammes(renderer, groupe, camera, scene); // sans bloquer celui qu'on regarde
       if (mort) return null;
       groupe.visible = false;
       scene.add(groupe);
