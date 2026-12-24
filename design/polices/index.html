@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Les polices de Capy</title>
+<meta name="claude:search" content="Comparateur de polices pour l'app Capy : cinq duos (titres et texte) montrés sur les vrais écrans de l'app, à côté de la version actuelle. On change d'écran, on touche un duo pour habiller la page avec, et on mélange un titre et un texte sur une carte de leçon. Planche typographique, spécimen de caractères.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="polices.css">
+<style>
+:root{color-scheme:light;--papier:#f7f6f3;--encre:#1a2c44;--doux:#52617a;--bleu:#244c78;--peche:#f6c1a8;--brique:#a74c32;--T:'T logo';--X:'X logo'}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--papier);color:var(--encre);font:500 16px/1.5 var(--X),sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--T),serif;font-weight:400;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,52px)}h2{font-size:clamp(26px,4vw,36px)}
+section,header{padding:clamp(28px,4vw,56px) max(5vw,16px)}section>*,header>*{max-width:1240px;margin-inline:auto}
+header{background:var(--bleu);color:#fff}header svg{display:block;height:44px;width:auto;margin:0 0 22px;color:var(--peche)}header>div{margin-inline:auto}
+header p{margin-top:12px;font-size:17px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--brique);outline-offset:3px}
+.puces{display:flex;flex-wrap:wrap;gap:8px;margin-block:16px}
+.puces button{padding:8px 16px;border-radius:99px;background:#fff;font-weight:700;box-shadow:0 2px 9px #1a2c4426}
+.puces button[aria-pressed=true]{background:var(--bleu);color:#fff}
+.ecrans{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 4px 14px;align-items:start}
+.ecrans button{padding:0;background:none;text-align:left;scroll-snap-align:start}
+.ecrans img{display:block;width:100%;height:auto;aspect-ratio:390/844;border-radius:22px;background:#e4e6ea;box-shadow:0 2px 9px #1a2c4433}
+.ecrans [aria-pressed=true] img{outline:4px solid var(--brique);outline-offset:2px}
+.ecrans b{display:block;margin-top:12px;font-weight:400;font-size:20px;line-height:1.2}.ecrans small{font-size:14px;color:var(--doux)}
+.duos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:22px}
+article{background:#fff;border-radius:24px;padding:22px;display:grid;gap:12px;align-content:start}
+article h3{font-size:34px;color:var(--bleu)}article .ph{font-size:21px;line-height:1.25}article .tx{font-size:16px}
+article .il{font-size:22px;font-weight:600;letter-spacing:.04em}
+article dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;border-top:1.5px solid #e4e6ea;padding-top:12px}dt{font-weight:800}dd{margin:0}
+.avis{justify-self:start;background:var(--peche);border-radius:99px;padding:4px 14px;font-weight:800;font-size:14px}
+.mix{background:var(--peche)}.mix>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px;margin-top:18px;align-items:start}
+.mix h3{font-size:20px}.mix .puces{margin-block:10px 20px}
+.carte{border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 5px 20px #1a2c442b;width:100%;max-width:430px;justify-self:center}
+.carte .haut{background:var(--bleu);color:#fff;text-align:center;padding:26px 18px}.carte .haut b{display:block;font:400 34px/1.12 var(--mT)}.carte .haut span{font:600 15px var(--mX);display:block;margin-bottom:8px}
+.carte .bas{padding:20px;display:grid;gap:14px;font-family:var(--mX)}.carte .sens{text-align:center;color:var(--brique);font-weight:700;font-size:20px}
+.carte .st{font:400 22px/1.15 var(--mT);color:var(--bleu)}.carte .bt{background:var(--bleu);color:#fff;border-radius:16px;padding:14px;text-align:center;font-weight:800}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;margin-top:20px}.trois b{display:block;font-family:var(--T);font-weight:400;font-size:34px;line-height:1.15;color:var(--bleu)}
+.lettre{font-family:Main,cursive!important}
+</style></head><body>
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="455 441 1141 449" role="img" aria-label="Capy">
+<path fill="currentColor" fill-rule="evenodd" d="M 632.113 459.4 C 690.737 452.374 769.287 485.538 776.981 552.069 C 781.447 590.68 745.21 637.432 703.672 616.758 C 677.109 603.538 681.759 556.401 659.732 537.892 C 640.967 522.125 614.275 523.326 598.211 542.804 C 571.399 575.94 577.867 631.723 610.673 658.459 C 651.759 691.943 696.571 672.104 733.475 644.654 C 739.513 640.163 744.452 637.053 752.116 636.439 L 753.325 636.348 C 763.799 640.957 767.673 650.523 768.621 661.465 C 774.083 733.794 713.667 782.575 647.143 791.034 C 557.314 802.455 482.084 737.859 472.724 648.458 C 467.716 603.849 480.667 559.08 508.717 524.034 C 539.545 486.27 583.922 464.252 632.113 459.4 z M 1107.2 545.352 C 1111.85 544.8 1119.81 544.446 1124.35 545.379 C 1145.09 549.648 1138.04 573.274 1142.72 580.33 L 1144.82 580.567 C 1149.18 578.055 1158.05 567.165 1163.54 562.572 C 1178.29 550.142 1197.43 544.209 1216.62 546.126 C 1239.29 548.326 1260.19 562.252 1274.05 579.828 C 1317.19 634.572 1315.28 728.625 1259.66 774.567 C 1235.44 794.575 1199.24 802.504 1171.75 784.798 C 1165.15 780.547 1155.73 769.679 1148.53 768.871 C 1142.14 771.405 1146.02 780.755 1147.44 785.955 C 1151.98 796.794 1163.9 810.24 1165.48 820.728 C 1175.39 886.605 1014.39 893.896 1025.33 821.961 C 1027.13 810.074 1035.33 802.048 1039.78 791.543 C 1059.75 744.452 1068.81 684.501 1046.55 636.596 C 1041.41 626.154 1026.75 610.967 1025.55 599.381 C 1022.05 565.509 1082.38 548.605 1107.2 545.352 z M 1514.05 545.413 C 1522.81 545.026 1529.68 545.744 1537.96 546.87 C 1560.56 549.94 1583.35 566.034 1577.2 591.471 C 1573.86 605.274 1560.65 617.109 1552.76 628.672 C 1540.69 646.353 1531.48 664.573 1523.44 684.331 C 1490.27 755.004 1471.03 872.211 1372.47 873.844 C 1331.51 874.523 1273.2 844.979 1287.74 795.668 C 1293.85 774.908 1318.22 756.196 1340.27 763.774 C 1371.98 774.28 1380.88 821.102 1420.17 799.133 C 1428.95 792.983 1432.98 786.585 1438.33 777.698 C 1435.65 777.965 1432.97 778.215 1430.29 778.45 C 1327.5 787.37 1364.29 703.131 1326.17 641.836 C 1322.7 636.248 1319.69 628.791 1315.83 623.661 C 1309.09 614.731 1297.4 608.269 1296.76 595.856 C 1295.77 559.436 1345.43 547.176 1372.72 546.048 C 1428.39 543.746 1451.99 562.689 1433.6 617.956 C 1428.02 634.732 1427.09 666.368 1441.49 678.766 C 1452.01 687.833 1466.1 689.128 1475.55 676.97 C 1486.06 662.813 1484.98 641.858 1477.38 626.58 C 1470.47 612.52 1457.74 601.329 1456.07 585.132 C 1455.26 577.837 1457.51 570.534 1462.28 564.958 C 1473.74 551.31 1497.13 546.815 1514.05 545.413 z M 892.557 545.401 C 919.941 541.277 962.113 550.339 982.116 569.983 C 1016.49 603.742 996.939 651.892 1009.25 693.004 C 1014.33 709.961 1035.55 719.48 1034.03 739.85 C 1033.66 750.664 1029.44 757.222 1021.91 764.805 C 1005.58 781.251 978.802 792.303 955.821 792.071 C 943.915 791.951 928.09 789.218 921.639 778.581 C 919.729 775.431 914.922 769.789 912.54 766.795 C 911.572 765.578 908.685 763.685 907.731 764.088 C 900.955 766.951 891.267 777.575 885.607 780.635 C 872.39 787.782 856.456 792.081 841.737 791.903 C 817.782 791.613 801.618 785.008 785.078 768.331 C 767.78 747.677 769.989 724.809 780.669 701.414 C 807.35 642.658 878.701 665.612 918.437 628.809 C 924.622 623.08 927.237 606.036 918.777 600.628 C 894.757 584.683 874.21 618.14 857.699 632.898 C 836.23 652.088 790.716 651.765 788.548 616.16 C 785.667 568.845 854.772 548.725 892.557 545.401 z M 1173.44 617.176 C 1213.41 614.009 1219.96 706.074 1175.87 720.649 C 1132.36 724.038 1139.96 663.364 1151.09 638.002 C 1155.83 627.199 1162.49 621.018 1173.44 617.176 z M 894.64 682.195 C 915.776 681.735 917.046 696.552 908.607 713.38 C 904.404 721.761 893.879 726.239 884.675 727.847 C 880.965 727.371 877.732 727.055 874.423 725.209 C 870.526 723.065 867.691 719.404 866.589 715.095 C 862.355 697.872 880.269 685.897 894.64 682.195 z"/>
+</svg><h1>Quelle écriture pour Capy ?</h1>
+<p>Cinq duos, essayés dans la vraie app avec les couleurs Falaise. Touche un téléphone : cette page s'habille avec ses polices.</p></header>
+<section><h2>Les mêmes écrans, six écritures</h2><div class="puces" id="onglets"></div><div class="ecrans" id="ecrans"></div></section>
+<section style="background:#e9ecf1"><h2>Chaque duo de près</h2><div class="duos" id="duos"></div></section>
+<section class="mix"><h2>Fais ton mélange</h2><div><div><h3>Les titres</h3><div class="puces" id="mt"></div><h3>Le texte et les sous-titres</h3><div class="puces" id="mx"></div></div>
+<div class="carte" id="carte"><div class="haut"><span>Nouvelle phrase</span><b>Nazali kolia mbisi</b></div><div class="bas"><div class="sens">Je mange du poisson</div><div class="st">Dire ce qu'on fait</div><div>Touche les mots dans l'ordre pour reconstruire la phrase. Tu as déjà réussi 12 exercices sur 15.</div><div class="bt">C'est parti !</div></div></div></div></section>
+<section><h2>Deux polices, et une troisième pour les lettres seulement</h2><div class="trois">
+<div><b>Les titres</b>Une police qui a du caractère : titres, phrases à apprendre, noms des objets.</div>
+<div><b style="font-family:var(--X);font-weight:800">Le texte</b>Une police calme : explications, boutons, réponses. Les sous-titres prennent la même, en plus gras.</div>
+<div><b class="lettre">Coucou, tu dors ?</b>Caveat, déjà dans l'app, reste réservée aux lettres en avion. Une quatrième police dans les écrans ferait désordre.</div></div></section>
+<script>{
+const D=[
+{id:'actuel',n:'Aujourd\'hui',t:'Young Serif',x:'Atkinson Hyperlegible',plus:'un texte dessiné pour être lu sans effort, même en petit.',moins:'des titres de journal, fins et sérieux, loin des rondeurs du logo.'},
+{id:'logo',n:'Comme le logo',t:'Caprasimo',x:'Reddit Sans',avis:1,plus:'mêmes rondeurs et mêmes pleins que le mot « Capy ». Dans le texte, le I et le l se distinguent bien.',moins:'très grasse : à garder pour les phrases courtes, jamais pour un paragraphe.'},
+{id:'net',n:'Net et souriant',t:'Gabarito',x:'Gabarito',plus:'une seule police pour tout. Dessinée au départ pour une plateforme de cours en ligne, très facile à lire.',moins:'la plus sage des cinq, elle se remarque moins.'},
+{id:'feutre',n:'Au feutre',t:'Grandstander',x:'Nunito Sans',plus:'on dirait une affiche écrite à la main, chaleureuse et drôle.',moins:'la plus enfantine des cinq.'},
+{id:'bd',n:'Bulle de BD',t:'Mochiy Pop One',x:'Onest',plus:'un air de bande dessinée japonaise, qui va bien aux bulles et aux duels.',moins:'large : les longues phrases passent plus vite à la ligne. Dans Onest, I majuscule et l minuscule sont pareils.'},
+{id:'bois',n:'Taillée au couteau',t:'Winky Sans',x:'Figtree',plus:'lettres un peu de travers, pleines de vie, et compactes : elle prend peu de place.',moins:'très dense en petit, dans les listes de la boutique. Dans Figtree, I majuscule et l minuscule sont pareils.'}];
+const E=[['accueil','Accueil'],['explication','Explication'],['nouveau','Nouvelle phrase'],['choix','Question'],['etiquettes','Phrase à construire'],['boutique','Boutique']];
+const $=i=>document.getElementById(i);let e='explication',d='logo',mt='logo',mx='logo';
+const puces=(id,l,v)=>$(id).innerHTML=l.map(([k,n,s])=>`<button data-k="${k}" aria-pressed="${k===v}" style="${s||''}">${n}</button>`).join('');
+$('ecrans').innerHTML=D.map(o=>`<button data-k="${o.id}"><img alt="" width="390" height="844"><b style="font-family:'T ${o.id}'">${o.n}</b><small>${o.t===o.x?o.t+' seule':o.t+' + '+o.x}</small></button>`).join('');
+$('duos').innerHTML=[...D.slice(1),D[0]].map(o=>`<article style="font-family:'X ${o.id}'">${o.avis?'<span class="avis">Mon conseil</span>':o.id==='actuel'?'<span class="avis">Aujourd\'hui</span>':''}<h3 style="font-family:'T ${o.id}'">${o.t}</h3><div class="ph" style="font-family:'T ${o.id}'">Nazali kolia mbisi.<br>¿Dónde está el baño?<br>Où est ta sœur ?</div><div class="tx"><b>${o.x}</b> pour le texte : touche les mots dans l'ordre, puis vérifie ta phrase.</div><div class="il">Il1 &nbsp; O0 &nbsp; rn m &nbsp; ñ é ç œ</div><dl><dt>Pour</dt><dd>${o.plus}</dd><dt>Contre</dt><dd>${o.moins}</dd></dl></article>`).join('');
+function peins(){
+ puces('onglets',E,e);
+ for(const b of $('ecrans').children){const k=b.dataset.k,o=D.find(o=>o.id===k);b.setAttribute('aria-pressed',k===d);const i=b.firstChild,s=`images/${e}-${k}.webp`;if(i.getAttribute('src')!==s)i.src=s;i.alt=`${E.find(x=>x[0]===e)[1]}, ${o.t}`}
+ document.documentElement.style.setProperty('--T',`'T ${d}'`);document.documentElement.style.setProperty('--X',`'X ${d}'`);
+ puces('mt',D.map(o=>[o.id,o.t,`font-family:'T ${o.id}';font-weight:400`]),mt);puces('mx',D.map(o=>[o.id,o.x,`font-family:'X ${o.id}'`]),mx);
+ $('carte').style.cssText=`--mT:'T ${mt}';--mX:'X ${mx}'`}
+const clic=(id,f)=>$(id).addEventListener('click',v=>{const b=v.target.closest('button');if(b){f(b.dataset.k);peins();$(id).querySelector(`[data-k="${b.dataset.k}"]`).focus({preventScroll:true})}});
+clic('onglets',k=>e=k);clic('ecrans',k=>d=k);clic('mt',k=>mt=k);clic('mx',k=>mx=k);peins();
+}</script></body></html>

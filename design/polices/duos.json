@@ -1,0 +1,8 @@
+[
+  { "id": "actuel", "titre": "Young Serif", "texte": "Atkinson Hyperlegible Next" },
+  { "id": "logo", "titre": "Caprasimo", "texte": "Reddit Sans", "t": "caprasimo", "x": "reddit-sans", "r": 95 },
+  { "id": "net", "titre": "Gabarito", "texte": "Gabarito", "t": "gabarito", "x": "gabarito", "r": 104 },
+  { "id": "feutre", "titre": "Grandstander", "texte": "Nunito Sans", "t": "grandstander", "x": "nunito-sans", "r": 101 },
+  { "id": "bd", "titre": "Mochiy Pop One", "texte": "Onest", "t": "mochiy-pop-one", "x": "onest", "r": 86 },
+  { "id": "bois", "titre": "Winky Sans", "texte": "Figtree", "t": "winky-sans", "x": "figtree", "r": 110 }
+]
