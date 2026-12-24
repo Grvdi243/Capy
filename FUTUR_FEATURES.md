@@ -31,9 +31,9 @@ Des moments « c'est quoi ça ?! ». Conception : `docs/superpowers/specs/2026-1
 - 💡 Plus tard : autocollants et porte-clés des invités.
 - Phrases absurdes dans les leçons : essayées, puis retirées à la demande de Glady (22/12/2026). Les leçons restent sérieuses.
 
-## 🥣 Il sait à quoi sert chaque objet (24/12/2026, branche `objets-utiles`)
+## 🥣 Il sait à quoi sert chaque objet (24/12/2026)
 Demande de Glady. Conception : `docs/superpowers/specs/2026-12-24-objets-utiles-design.md`. Glady essaie après chaque étape.
-- ✅ Étape 1 (pas encore en ligne) : il mange et boit dans sa gamelle, dort et se repose dans son lit, va voir chaque nouvel objet ; papillon, plume, canards, massifs : rien ne se traverse.
+- ✅ Étape 1 (en ligne depuis le 24/12/2026) : il mange et boit dans sa gamelle, dort et se repose dans son lit, va voir chaque nouvel objet ; papillon, plume, canards, massifs : rien ne se traverse.
 - Étape 2 : les maisons (tente, cabine, cabane : il entre ; nid : il grimpe).
 - Étape 3 : tous les autres objets (banc, barque, trampoline, pont, balançoires, griffoirs, feu, fontaine, puits, plantes, phare, horloge…).
 
