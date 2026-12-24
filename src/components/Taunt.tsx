@@ -43,12 +43,12 @@ export function Taunt({ autre, moi, ref }: { autre: Venu | null; moi: Venu | nul
         // « Fahhh » ou éclat de rire au moment où il se moque (js/course.js tauntSound)
         const laugh = tauntSound(lastLaugh.current)
         lastLaugh.current = laugh
-        playSfx(laugh, { delay: .45 })
+        playSfx(laugh, { delay: .18 })
         return true
       },
       felicite: () => {
         if (!moi || !vient(true)) return false
-        playSfx(`hello_${animalDe(moi)}`, { delay: .4 })
+        playSfx(`hello_${animalDe(moi)}`, { delay: .2 })
         return true
       },
     }

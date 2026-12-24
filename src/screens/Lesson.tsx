@@ -152,8 +152,8 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
   const [, setSpeechTick] = useState(0) // « Je ne peux pas parler maintenant » : réafficher sans le micro
   const timer = useRef<number | undefined>(undefined)
   const taunt = useRef<TauntHandle>(null)
-  const wrong = useRef({ count: 0, lastTaunt: 0, timer: undefined as number | undefined })
-  useEffect(() => () => { clearTimeout(timer.current); clearTimeout(wrong.current.timer) }, [])
+  const wrong = useRef({ count: 0, lastTaunt: 0 })
+  useEffect(() => () => { clearTimeout(timer.current) }, [])
 
   const ex = currentStep(run) as Step | null
   useEffect(() => {
@@ -207,7 +207,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
       w.count += 1
       if (tauntDue(w.count, w.lastTaunt)) {
         w.lastTaunt = w.count
-        w.timer = window.setTimeout(() => taunt.current?.nargue(), 350)
+        taunt.current?.nargue() // tout de suite : une demi-seconde après, on est déjà passé à autre chose
       }
     }
     // Bruitage : carillon (un plus riche toutes les 3 bonnes réponses d'affilée), ou deux notes graves
@@ -215,7 +215,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs }
     if (ok) { // étiquettes : le temps d'entendre la phrase relue ; la fête : le temps de la voir
       setFeedback({ ok: true })
       const party = cheerDue(streak + 1) && Boolean(taunt.current?.felicite())
-      timer.current = window.setTimeout(() => next(true), party ? 2350 : slow ? 1800 : 950)
+      timer.current = window.setTimeout(() => next(true), party ? 2100 : slow ? 1800 : 950)
     } else if (!final && !missed) { // encore un essai ; le 1er raté compte déjà dans la note
       setMissed(true)
       setRun(noteFirst(run, false) as Run)

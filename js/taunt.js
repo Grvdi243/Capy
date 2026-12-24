@@ -17,7 +17,7 @@ import { rigAnimal } from "./rig.js";
 import { createEmotes } from "./emotes.js";
 
 const HEIGHT = 1.3;    // taille de l'animal dans le cadre
-const IN = 0.5;        // arrivée (s)
+const IN = 0.26;       // arrivée (s) : vive, la moquerie colle à l'erreur (Glady, 24/12/2026 : « il vient un peu trop tard »)
 const STAY = 1.9;      // moquerie (s)
 const FETE = 1.35;     // la fête de mon animal, plus courte : l'exercice suivant attend (s)
 const OUT = 0.45;      // départ (s)
@@ -62,7 +62,15 @@ export function createTaunt(container, { autre = null, moi = null }) {
       ici.rig?.grandir(age);
       ici.headY = body.userData.box.max.y;
       ici.pet.add(body);
-      void prepareProgrammes(renderer, ici.pet, camera, scene); // prêt avant son premier passage
+      // Prêt avant son premier passage : programmes, puis une image dessinée et effacée aussitôt (jamais affichée), qui
+      // envoie ses textures à la carte graphique. Sinon il arrivait un tiers de seconde après l'erreur
+      prepareProgrammes(renderer, ici.pet, camera, scene).then(() => {
+        if (disposed || running) return;
+        ici.pet.visible = true;
+        renderer.render(scene, camera);
+        ici.pet.visible = false;
+        renderer.clear();
+      }, () => {});
     });
     return ici;
   };
