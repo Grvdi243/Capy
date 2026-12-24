@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capy · Six façons de dire salut</title>
+  <link rel="stylesheet" href="galerie.css">
+  <link rel="stylesheet" href="mots.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="label"><img src="../logo/capy-logo.svg" alt="Capy"> Connexion</p>
+      <h1>Six façons de dire <em>salut</em></h1>
+      <p class="intro">Choisis un style pour le voir sur la scène du renard.</p>
+    </header>
+    <section class="preview" aria-label="Aperçu de la connexion">
+      <div class="phone" aria-hidden="true">
+        <div class="scene">
+          <video muted loop playsinline preload="metadata"></video>
+          <div class="brand"><img src="../logo/capy-logo.svg" alt=""><span>FR <b>ES</b></span></div>
+          <div id="show"></div>
+          <svg class="wave" viewBox="0 0 400 50" preserveAspectRatio="none">
+            <path id="shore" fill="#fbf3e6" d="M0 27C34 15 62 16 98 27S158 43 196 37S252 16 296 19S362 40 400 27V50H0Z"/>
+            <use href="#shore" y="-9" opacity=".6"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+    <div id="options" role="group" aria-label="Style de la salutation"></div>
+    <section class="details" aria-label="Animation">
+      <div aria-live="polite">
+        <strong id="name"></strong>
+        <p id="description"></p>
+      </div>
+      <div class="controls">
+        <button id="pause" type="button"></button>
+        <button id="next" type="button">Mot suivant <span aria-hidden="true">→</span></button>
+        <output id="language" aria-live="off"></output>
+      </div>
+    </section>
+  </main>
+  <script src="galerie.js"></script>
+</body>
+</html>

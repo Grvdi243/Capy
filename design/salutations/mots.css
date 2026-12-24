@@ -1,0 +1,64 @@
+/* Un même dessin pour la vignette et la scène. Seule la scène est animée. */
+.word {
+  display: grid; place-items: center; position: relative; width: max-content;
+  white-space: pre; color: var(--ink); font: 400 1em/1.35 Young, Georgia, serif; height: max-content;
+}
+#show .word { position: absolute; inset: 0; margin: auto }
+.word > span { grid-area: 1 / 1 }
+.roll {
+  padding: .34em .7em; min-width: 5.2em; background: #fffdf8; border: 2px solid;
+  border-radius: 1.4em; box-shadow: .1em .12em 0; margin-bottom: .4em;
+}
+.roll::before, .roll::after {
+  position: absolute; content: ''; bottom: -.57em; left: 54%;
+  border-top: .6em solid; border-left: .55em solid transparent;
+}
+.roll::after { border-top-color: #fffdf8; margin: 0 0 .19em -2px }
+.slot { display: grid; overflow: hidden; perspective: 6em; line-height: 1.42; text-align: center; width: 100% }
+.slot > span { grid-area: 1 / 1 }
+
+.note {
+  padding: .22em .55em .28em; min-width: 4.9em; transform: rotate(-6deg);
+  background: repeating-linear-gradient(#fff9e6 0 .51em, #dfebdd .51em .55em);
+  box-shadow: 0 .13em .14em #4237242b;
+}
+.note > span { font: 700 1.45em/1.18 Caveat, cursive; color: #214f79; padding-inline: .12em }
+.note::before {
+  content: ''; position: absolute; top: -.25em; width: 1.9em; height: .58em;
+  background: #f8c45bcb; transform: rotate(9deg);
+}
+.note i { position: absolute; width: 68%; height: .27em; bottom: .15em; border-top: .1em solid #d85339; border-radius: 50%; transform-origin: left }
+
+.bounce { color: #17261f; padding: 1.05em 1.24em; transform: rotate(-5deg); filter: drop-shadow(.11em .13em 0 #17261f) }
+.bounce::before, .bounce::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: #17261f;
+  clip-path: polygon(0 41%,14% 34%,9% 9%,30% 20%,37% 0,50% 15%,65% 1%,69% 18%,92% 10%,87% 35%,100% 45%,89% 61%,96% 83%,74% 77%,69% 99%,52% 84%,38% 100%,30% 82%,6% 91%,13% 64%);
+}
+.bounce::after { background: #ffcb45; transform: scale(.93,.91) }
+.bounce > span { font: 900 1.13em/1.1 Atkinson, sans-serif; letter-spacing: -.035em }
+.bounce i { display: inline-block; font-style: normal }
+
+.stamp {
+  color: #a73424; background: #fff9ee; border: .1em solid; border-radius: 50%;
+  width: 5.8em; height: 3.35em; box-shadow: 0 0 0 .1em #fff9ee, inset 0 0 0 .11em #fff9ee, inset 0 0 0 .16em;
+  transform: rotate(-11deg);
+}
+.stamp::before, .stamp::after { content: '✦'; position: absolute; top: .48em; font-size: .59em; line-height: 1 }
+.stamp::after { bottom: .48em; top: auto }
+.stamp > span { padding: .02em .28em; border-block: .07em solid; line-height: 1.15 }
+.cards { perspective: 10em }
+.cards::before, .cards::after, .cards > span {
+  content: ''; grid-area: 1 / 1; background: #fffdf8; border: .09em solid;
+  border-radius: .36em; width: 5.05em; height: 2.45em; display: grid; place-items: center;
+}
+.cards::before { transform: rotate(10deg); background: #f6b93b }
+.cards::after { transform: rotate(-10deg); background: #63be9b }
+.cards > span { z-index: 1; transform-origin: center bottom; box-shadow: 0 .09em 0 }
+.cards > span::before, .cards > span::after {
+  content: ''; width: .3em; height: .3em; background: #d8452b; border-radius: 50%; position: absolute; top: .22em; left: .22em;
+}
+.cards > span::after { inset: auto .22em .22em auto }
+.air { color: #135c4a; transform: rotate(-5deg); filter: drop-shadow(0 .09em .08em #113d3660) }
+.air span { font-size: 1.3em; letter-spacing: -.045em; -webkit-text-stroke: .19em #fffdf8; paint-order: stroke fill }
+.air i { position: absolute; width: .46em; height: .46em; background: #fffdf8; border-radius: 60% 4% 60% 4%; top: 0; right: -.72em }
+.air i:last-child { width: .32em; height: .32em; left: -.62em; top: 75% }
