@@ -22,9 +22,9 @@ const envoyer = (uid, notes, now = NOW, role = "service_role") =>
   appel(role, uid, "public.note_phrases($1::json, $2::timestamptz)", [JSON.stringify(notes), iso(now)]);
 const lire = uid => appel("authenticated", uid, "public.get_memory()");
 // La réponse du serveur, sous la forme qu'utilise js/memoire.js
-const enJs = rows => Object.fromEntries(rows.map(r => [r.k, { l: r.l, due: Date.parse(r.due), seen: Date.parse(r.seen), m: r.m }]));
+const enJs = rows => Object.fromEntries(rows.map(r => [r.k, { l: r.l, due: Date.parse(r.due), seen: Date.parse(r.seen), m: r.m, ...(r.h?.length && { h: r.h }) }]));
 const poser = (uid, key, level, due, seen, misses = 0) => db.query(
-  "insert into public.phrase_memory values ($1, $2, $3, $4, $5, $6)", [uid, key, level, iso(due), iso(seen), misses]);
+  "insert into public.phrase_memory (user_id, key, level, due_at, seen_at, misses) values ($1, $2, $3, $4, $5, $6)", [uid, key, level, iso(due), iso(seen), misses]);
 
 before(async () => {
   await db.exec(`create role anon; create role authenticated; create role service_role;
@@ -36,8 +36,8 @@ before(async () => {
     insert into auth.users values ('${A}'), ('${B}'), ('${C}');
     set timezone = 'Europe/Brussels';`); // un jour = 24 h, même au changement d'heure
   await db.exec(readFileSync(ROOT + "schema.sql", "utf8")); // contient déjà 042
-  const m = readFileSync(ROOT + "migrations/042_memoire.sql", "utf8");
-  await db.exec(m); await db.exec(m); // relançable
+  const m = readFileSync(ROOT + "migrations/042_memoire.sql", "utf8") + readFileSync(ROOT + "migrations/047_coach.sql", "utf8");
+  await db.exec(m); await db.exec(m); // relançables, dans cet ordre
   // Supabase donne EXECUTE à service_role d'office ; ici, il sert à choisir l'heure
   await db.exec("grant execute on function public.note_phrases(json, timestamptz) to service_role");
 });
@@ -119,7 +119,7 @@ test("heure absurde : bornée, sans faire échouer le lot", async () => {
 });
 
 test("3 000 lignes : plus de création, les mises à jour passent", async () => {
-  await db.query(`insert into public.phrase_memory select $1, 'lingala:p' || lpad(to_hex(i), 8, '0'), 1, $2, $2, 0 from generate_series(1, 2998) i`, [A, iso(NOW - 2 * DAY)]);
+  await db.query(`insert into public.phrase_memory (user_id, key, level, due_at, seen_at, misses) select $1, 'lingala:p' || lpad(to_hex(i), 8, '0'), 1, $2, $2, 0 from generate_series(1, 2998) i`, [A, iso(NOW - 2 * DAY)]);
   await poser(A, K, 1, NOW - DAY, NOW - 2 * DAY);
   const m = enJs(await envoyer(A, [note({ k: "anglais:p00000001" }), note({ k: "anglais:p00000002" }), note()]));
   assert.equal(Object.keys(m).length, 3000);
@@ -150,7 +150,8 @@ test("phrase corrigée : la ligne passe sous la nouvelle clé et garde son nivea
 test("parité : 40 notes sur 6 phrases donnent la même mémoire en JS et en SQL", async () => {
   const k = t => memKey("espagnol", t);
   const [a, a2, b, b2, c, d, e, f] = ["Estoy bien", "Estoy muy bien", "Tengo hambre", "Tengo mucha hambre", "Hola", "Adiós", "Gracias", "¿Cómo estás?"].map(k);
-  const n = (jour, key, kind, ok = true, from) => ({ k: key, ok, kind, at: NOW + jour * DAY, ...(from && { from }) });
+  const n = (jour, key, kind, ok = true, from) => ({ k: key, ok, kind, at: Math.round(NOW + jour * DAY), ...(from && { from }),
+    ...(kind !== "seed" && { x: kind === "build" ? "c" : "s", r: ok ? 2 : 0 }) });
   const MIN = 60_000 / DAY;
   const lots = [ // [jour de l'envoi, notes] ; l'heure change le 25 octobre, soit au jour 15
     [0, [n(-MIN, c, "seed"), n(-MIN, d, "seed"), n(-MIN, e, "seed"), n(0, d, "see", false)]], // raté hérité de l'appareil
@@ -176,4 +177,15 @@ test("parité : 40 notes sur 6 phrases donnent la même mémoire en JS et en SQL
   }
   assert.deepEqual([...vus].sort(), [1, 2, 3, 4, 5]); // la suite passe bien par tous les niveaux
   assert.deepEqual(Object.keys(memoire).sort(), [a2, b2, c, d, e, f].sort());
+});
+
+test("traces : fusionnées, douze au plus, réparées au deuxième essai, pareilles en JS", async () => {
+  const x = (sec, r, o = {}) => note({ x: "c", r, ok: r > 0, kind: "build", at: NOW - 100_000 + sec * 1000, ...o });
+  const lots = [[x(1, 0)], [x(1, 1, { kind: "fix" }), x(9, 2, { x: "d" })], [x(5, 0, { x: "s", kind: "see" }), x(1, 0)], // en retard, puis rejouée
+    Array.from({ length: 14 }, (_, i) => x(20 + i, 2)), [x(99, 1, { k: K2, kind: "fix" })], [x(40, 7), x(41, 2, { x: "z" })]];
+  let js = {}, sql;
+  for (const lot of lots) { sql = enJs(await envoyer(A, lot)); if (lot[0].r !== 7) js = applyNotes(js, lot, NOW); }
+  assert.deepEqual(sql[K].h, js[K].h);
+  assert.equal(sql[K].h.length, 12); assert.equal(sql[K2], undefined);
+  assert.equal((await db.query("select has_function_privilege('authenticated', 'public._hist_plus(text[], text)', 'execute') ok")).rows[0].ok, false);
 });

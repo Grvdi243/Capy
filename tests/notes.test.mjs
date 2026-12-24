@@ -111,16 +111,6 @@ test("l'état d'une phrase vient de ses erreurs", () => {
   assert.deepEqual(N.etatPhrase(n, a).sortes, ["comprendre", "construire"]);
 });
 
-test("forces et faiblesses : en taux de réussite, rien sans assez de réponses", () => {
-  const [a, b, c] = L1.items;
-  assert.deepEqual(N.analyse({ [L1.id]: note(12, [id("construire", a), id("construire", b), id("construire", c)], { sens: 3, dire: 4, construire: 4 }) }), { fort: null, faible: null });
-  const e = [a, b, c].map(i => id("construire", i));
-  assert.deepEqual(N.analyse({ x: note(12, e, { sens: 6, traduire: 4, dire: 9, construire: 8 }) }), { fort: "comprendre", faible: "construire" });
-  // Plus d'erreurs, mais sur bien plus d'exercices : pas une faiblesse
-  assert.equal(N.analyse({ x: note(12, e, { sens: 10, construire: 40 }) }).faible, null);
-  assert.deepEqual(N.analyse({ x: note(15, [], { sens: 10, construire: 10 }) }), { fort: null, faible: null }); // partout pareil
-});
-
 test("toute étape notée d'une leçon et d'une révision a son nom, dans la forme que le serveur accepte", () => {
   const lens = { level: () => 2, urgency: () => 0 }, passed = new Set([L1.id, L2.id]);
   for (const s of [...buildSession(course, L1, new Set()), ...buildReview(course, passed, lens)].filter(isGraded)) {

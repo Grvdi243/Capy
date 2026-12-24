@@ -53,7 +53,7 @@ test("phrase corrigée : la ligne suit sous la nouvelle clé (was / from)", () =
   assert.equal(M.rowOf(mem, "espagnol", item).key, K);
   const step = { kind: "tiles", native: false, item };
   const notes = M.notesOf(step, true, "espagnol", mem, NOW);
-  assert.deepEqual(notes, [{ k: M.memKey("espagnol", item.t), ok: true, kind: "build", at: NOW, from: K }]);
+  assert.deepEqual(notes, [{ k: M.memKey("espagnol", item.t), ok: true, kind: "build", at: NOW, x: "c", r: 2, from: K }]);
   const after = M.applyNotes(mem, notes, NOW);
   assert.equal(after[K], undefined); assert.equal(after[notes[0].k].l, 4);
 });
@@ -65,7 +65,8 @@ test("sorte de chaque exercice", () => {
   assert.equal(M.kindOf({ kind: "qcm", reverse: true, item: it }), "see");
   assert.equal(M.kindOf({ kind: "qcm", reverse: true, item: mot }), "build"); // mot seul : « comment dit-on »
   assert.equal(M.kindOf({ kind: "pairs", items: [it, mot] }), "see");
-  for (const kind of ["drill", "new", "scene", "say"]) assert.equal(M.kindOf({ kind }), null);
+  assert.equal(M.kindOf({ kind: "drill" }), "see");
+  for (const kind of ["new", "scene", "say"]) assert.equal(M.kindOf({ kind }), null);
 });
 test("paires : +1 à chacune si tout est juste, rien s'il y a eu une erreur ; rattrapage : rien", () => {
   const items = [{ t: "Hola", tr: "Bonjour" }, { t: "Adiós", tr: "Au revoir" }];
@@ -124,4 +125,44 @@ test("révision faite aujourd'hui : le jour de l'appareil, pas 24 heures", () =>
   assert.equal(M.doneToday(at(24, 0, 5), at(24, 23, 50)), true);
   assert.equal(M.doneToday(at(23, 23, 59), at(24, 0, 1)), false);
   assert.equal(M.doneToday(null, at(24, 12, 0)), false);
+});
+
+// ---------- L'historique des réponses (coach, migration 047) ----------
+const S = Math.floor(NOW / 1000);
+test("chaque réponse laisse une trace : sorte, résultat, heure", () => {
+  const r = M.applyNote(undefined, note({ x: "s", r: 2 }), NOW);
+  assert.deepEqual(r.h, [`s2:${S}`]);
+  assert.deepEqual(M.applyNote(r, note({ x: "c", r: 0, ok: false, at: NOW + 5000 }), NOW + 5000).h, [`s2:${S}`, `c0:${S + 5}`]);
+});
+test("rejouée ou en retard : même trace, une seule fois, à sa place", () => {
+  let m = M.applyNotes({}, [note({ x: "s", r: 2, at: NOW + 9000 })], NOW + 9000);
+  const tard = [note({ x: "d", r: 0, ok: false, at: NOW })];
+  m = M.applyNotes(M.applyNotes(m, tard, NOW + 9000), tard, NOW + 9000);
+  assert.deepEqual(m[K].h, [`d0:${S}`, `s2:${S + 9}`]);
+  assert.equal(m[K].l, 1); // l'échéance, elle, ignore toujours une réponse dépassée
+});
+test("réussie au deuxième essai : la trace passe de 0 à 1, l'échéance ne bouge pas", () => {
+  const rate = M.applyNote(undefined, note({ x: "c", r: 0, ok: false }), NOW);
+  const fix = M.applyNote(rate, note({ x: "c", r: 1, kind: "fix" }), NOW + 4000);
+  assert.deepEqual(fix, { ...rate, h: [`c1:${S}`] });
+  assert.equal(M.applyNote(undefined, note({ x: "c", r: 1, kind: "fix" }), NOW), undefined);
+});
+test("juste moins d'une heure après un raté : dans la trace, sans remonter", () => {
+  const rate = M.applyNote({ l: 4, due: NOW - D, seen: NOW - 9 * D, m: 0 }, note({ x: "c", r: 0, ok: false }), NOW);
+  const vite = M.applyNote(rate, note({ x: "c", r: 2, kind: "build", at: NOW + 60_000 }), NOW + 60_000);
+  assert.deepEqual([vite.l, vite.due, vite.h.length], [2, NOW, 2]);
+  assert.equal(M.applyNote(rate, note({ x: "c", r: 2, kind: "build", at: NOW + 3_600_000 }), NOW + 3_600_000).l, 3);
+});
+test("douze traces au plus, les dernières", () => {
+  let r; for (let i = 0; i < 20; i++) r = M.applyNote(r, note({ x: "s", r: 2, at: NOW + i * 1000 }), NOW + i * 1000);
+  assert.equal(r.h.length, 12); assert.equal(r.h.at(-1), `s2:${S + 19}`);
+});
+test("notes d'un exercice : sorte et résultat ; une transformation a sa ligne ; le deuxième essai corrige le premier", () => {
+  const item = { t: "Estoy bien", tr: "Je vais bien" };
+  const [n] = M.notesOf({ kind: "tiles", item }, true, "espagnol", {}, NOW);
+  assert.deepEqual([n.x, n.r, n.kind], ["c", 2, "build"]);
+  assert.equal(M.notesOf({ kind: "qcm", reverse: true, item }, false, "espagnol", {}, NOW)[0].r, 0);
+  const [g] = M.notesOf({ kind: "drill", drill: { q: "Réponds : ¿Qué tal?" } }, true, "espagnol", {}, NOW);
+  assert.deepEqual([g.x, g.k], ["g", M.memKey("espagnol", "Réponds : ¿Qué tal?")]);
+  assert.deepEqual(M.fixOf([{ ...n, r: 0, ok: false }]), [{ ...n, r: 1, ok: true, kind: "fix" }]);
 });

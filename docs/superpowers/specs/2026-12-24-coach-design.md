@@ -18,31 +18,35 @@ utilisateur ». Règles de calcul seulement : ni IA ni coût, marche sans résea
   personnelles que nécessaire.
 - **B. Dans la note de la leçon.** La note la plus récente gagne : deux appareils effaceraient l'un l'autre.
 - **C. Dans la mémoire de chaque phrase (`phrase_memory`, 042).** Retenu : la file hors ligne, les lots, le rejeu et
-  les deux appareils y sont déjà réglés. Une colonne `hist` : les 30 dernières réponses de la phrase.
+  les deux appareils y sont déjà réglés. Une colonne `hist` : les 12 dernières réponses de la phrase.
 
 ## 1. Mémoire de chaque exercice
-Une réponse = un mot `<sorte><résultat>:<jour>` (`c2:20446`) : sorte `s` sens, `d` dire, `c` construire, `t` traduire,
-`p` paires, `g` grammaire ; résultat 2 juste du premier coup, 1 au deuxième essai, 0 raté ; jour UTC depuis 1970.
-Notée quand l'exercice est fini, dans les leçons, révisions et erreurs refaites. Paires ratées : rien (on ne sait pas
-laquelle punir). Migration 047 : colonne, `note_phrases` et `get_memory`. L'échéance garde sa règle : seul le premier
-coup compte comme réussi.
+Une réponse = un mot `<sorte><résultat>:<seconde>` (`c2:1766600000`) : sorte `s` sens, `d` dire, `c` construire,
+`t` traduire, `p` paires, `g` grammaire ; résultat 2 juste du premier coup, 1 au deuxième essai, 0 raté. 12 par phrase.
+Les mots se **fusionnent** par (sorte, seconde), le meilleur résultat gardé : un lot rejoué ou en retard ne change rien.
+- Notée dès le premier essai (rien ne se perd si on quitte) ; réussie au deuxième, une note `fix` à la même heure passe 0 à 1.
+- Une bonne réponse moins d'une heure après un raté compte dans l'historique, sans toucher l'échéance : on vient de lire
+  la correction. Les erreurs refaites suivent donc la règle de tout le monde.
+- Une transformation a sa ligne (clé de sa question). Paires ratées : rien (on ne sait pas laquelle punir).
+- Migration 047 : colonne `hist`, `note_phrases`, `get_memory`. À appliquer avant l'app.
 
 ## 2. Profil (`js/coach.js`, pur)
-Score d'un ensemble de réponses : moyenne de 1 / 0,5 / 0, une réponse perdant la moitié de son poids tous les 14 jours :
-l'app oublie peu à peu les vieilles erreurs. Rien n'est dit sous 8 réponses. Par famille (comprendre, retrouver,
-construire, transformer), par leçon, et famille × leçon (4 réponses au moins) pour dire « tu te trompes en construisant
-Poser une question ». Remplace `analyse` de `js/notes.js`.
+Moyenne de 1 / 0,5 / 0, une réponse perdant la moitié de son poids tous les 14 jours : les vieilles erreurs s'effacent.
+Sans les paires, jamais ratées dans l'historique (« comprendre » serait faussement fort). Rien sous 8 réponses.
+Par famille (comprendre, retrouver, construire, transformer), et la leçon où le point faible pèse le plus (4 réponses
+au moins). Remplace `analyse` de `js/notes.js`.
 
 ## 3. Séance du jour
-13 phrases au plus, chacune une fois : un tiers **à travailler** (erreurs pas rattrapées, avec l'exercice raté ; puis
-les phrases au plus bas score, avec leur pire exercice), un tiers **à ne pas oublier** (échues, les plus en retard),
-un tiers **faciles**. Un tiers vide va aux autres. Ordre : deux faciles, le plus dur au milieu, une facile à la fin.
-Le carnet dit ce qu'elle contient. Mêmes pièces qu'une révision. Les leçons nouvelles gardent leur ordre.
+13 phrases au plus, chacune une fois : **à travailler** (erreurs pas rattrapées, avec l'exercice raté ; phrases au score
+bas, avec leur pire exercice), **à ne pas oublier** (échues, les plus en retard), **faciles**. Dans chaque tiers, les
+échues d'abord : avec un seul tiers d'échues, un joueur régulier perdrait 3 points par leçon (simulé). Un tiers vide va aux
+autres. Deux faciles pour commencer, deux pour finir. Sans historique ni erreur : la révision d'avant (`buildReview`).
 
 ## 4. Érosion
-Affichée, jamais enregistrée. Une phrase échue depuis plus de 7 jours s'efface, entièrement 21 jours plus tard ; la
-leçon perd jusqu'à 5 points selon la part effacée, **jamais sous 10 à cause du temps**. Revoir ses phrases la remonte.
-Le mot montré est « à rafraîchir », jamais un reproche. Une leçon ouverte ne se referme pas.
+Affichée dans le carnet seulement, jamais enregistrée. Une phrase échue depuis plus de 7 jours s'efface, entièrement 21
+jours plus tard ; la leçon perd jusqu'à 5 points selon la part effacée, **jamais sous 10 à cause du temps** (une note
+déjà plus basse ne bouge pas). Une phrase sans historique (amorcée) ne s'efface pas : sinon toutes les anciennes leçons
+redeviendraient fragiles. Le carnet ajoute « à rafraîchir ». Revoir ses phrases la remonte.
 
 ## Hors but
 Notifications, pièces, ordre des leçons nouvelles, prononciation, duels.
