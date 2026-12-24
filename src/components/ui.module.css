@@ -7,10 +7,10 @@
   flex-direction: column;
   gap: 18px;
   padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px);
-  overflow-x: clip; /* les motifs décoratifs ne créent jamais de défilement horizontal */
-  overflow-y: auto; /* seulement si l'écran dépasse (petit téléphone, leçon longue) */
-  overscroll-behavior: contain;
+  overflow: clip; /* rien ne défile : éclats, cartes qui s'envolent et motifs peuvent dépasser sans créer de défilement */
 }
+/* Seulement si l'écran, même resserré, est trop haut (src/lib/ajuste.ts) */
+.screen:where([data-defile]) { overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; }
 .screen > * { flex-shrink: 0; }
 /* Palmes au téléphone ; à partir de 700 px de large, celles du fond de page suffisent (global.css) */
 @media (max-width: 699px) {
@@ -146,6 +146,9 @@
   .screen { max-width: 640px; padding-left: 24px; padding-right: 24px; }
   .toast { max-width: 520px; }
 }
+/* Écran resserré parce que son contenu est trop haut (src/lib/ajuste.ts) */
+.screen:where([data-serre]) { gap: 12px; }
+.screen:where([data-serre='3']) { gap: 9px; }
 @media (max-height: 720px) {
   .screen { gap: 12px; padding-top: calc(env(safe-area-inset-top) + 10px); padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
 }

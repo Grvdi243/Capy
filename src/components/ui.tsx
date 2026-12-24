@@ -7,6 +7,7 @@ import { motion } from 'motion/react'
 import { Eye, EyeOff, Menu, Store } from 'lucide-react'
 import { playSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
+import { ajuste } from '../lib/ajuste'
 import s from './ui.module.css'
 
 export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
@@ -21,7 +22,7 @@ const slide = {
 export function Screen({ children, className, palmes }: { children: ReactNode; className?: string; palmes?: 'haut' | 'bas' }) {
   const { navDir } = useApp()
   return (
-    <motion.main className={cx(s.screen, className)} data-palmes={palmes} custom={navDir} variants={slide} initial="enter" animate="center" exit="exit">
+    <motion.main ref={ajuste} className={cx(s.screen, className)} data-palmes={palmes} custom={navDir} variants={slide} initial="enter" animate="center" exit="exit">
       {children}
     </motion.main>
   )

@@ -1,6 +1,19 @@
 /* ---------- Boutique : des étiquettes de marché, en autocollants ---------- */
 /* Ce qui ouvre les objets : le nombre de leçons réussies */
-.lessons { margin: -8px 0 -6px 2px; font-size: .8rem; font-weight: 800; color: var(--ink-soft); }
+.lessons { margin: -2px 0 -4px 2px; font-size: .8rem; font-weight: 800; color: var(--ink-soft); }
+
+/* Ce qui défile, d'un bord à l'autre et jusqu'en bas de l'écran ; écran minuscule : tout l'écran défile (min-height) */
+.liste {
+  flex: 1 1 0; min-height: 190px; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 12px;
+  margin: -12px -18px calc(-18px - env(safe-area-inset-bottom)); padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
+}
+.liste > * { flex-shrink: 0; }
+/* Écran bas : mêmes marges que .screen (ui.module.css), et les cinq plats tiennent */
+@media (max-height: 720px) {
+  .liste { gap: 10px; margin-bottom: calc(-12px - env(safe-area-inset-bottom)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .liste .foodCard { padding-block: 5px; }
+}
 
 /* Onglets : À manger · Jouets · Déco · Soins (étiquettes collées côte à côte) */
 .tabs { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
@@ -95,4 +108,11 @@
 @media (min-width: 560px) {
   .grid { grid-template-columns: repeat(3, 1fr); }
   .grid3 { grid-template-columns: repeat(4, 1fr); }
+}
+/* Téléphone couché : la cabine à gauche, les habits à droite */
+@media (orientation: landscape) and (max-height: 500px) {
+  main.essayage { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(200px, 1fr) 2fr; }
+  .essayage > * { grid-column: 1 / -1; }
+  .essayage > :nth-last-child(2) { grid-column: 1; height: 100%; }
+  .essayage > .liste { grid-column: 2; min-height: 0; margin-left: 0; padding-left: 0; }
 }
