@@ -165,7 +165,7 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 - Étape 2 : défi en duel (le client appelle `notify` après `create_duel` ; défier l'autre même hors ligne, invitation valable 2 min au lieu de 30 s, à changer dans 003 et dans le client).
 - ✅ Étape 3 (18/12/2026, `018_push_reminders.sql`) : l'animal parle à la 1re personne (faim, délaissé, malade, urgence), plus la lettre reçue, le bazar, le cadeau, « l'autre vient de réussir une leçon » et le rappel du soir (l'étape 4, avancée). pg_cron toutes les 15 min → `notify` (`CRON_SECRET`). Une par passage, rien la nuit ni si l'app sert depuis < 30 min, 3 par jour hors urgence, 2 h d'écart.
 - Proposées sur l'accueil (24/12/2026, `NotifySheet`) quand l'appareil n'en a pas, avec un essai envoyé aussitôt. **En ligne le 24/12/2026.**
-- Rappels (24/12/2026, `044_rappels.sql`) : 5 par jour au lieu de 3, faim et ennui répétés chaque jour (7 jours au plus sans ouvrir l'app). Testée, pas encore appliquée.
+- Rappels (24/12/2026, `044_rappels.sql`) : 5 par jour au lieu de 3, faim et ennui répétés chaque jour (7 jours au plus sans ouvrir l'app). **En ligne le 24/12/2026.**
 - Farces (22/12/2026, `032_farce_notifiee.sql`) : une notification ironique à chaque farce, dès qu'elle est lancée. **En ligne le 22/12/2026** (migration appliquée, `notify` redéployée).
 - Heures (22/12/2026, `036_heures_notifications.sql`) : silence de 0 h à 7 h au lieu de 22 h à 8 h. **En ligne le 22/12/2026.**
 - Suite possible : toucher la notification ouvre la bonne vue (lettre, Espionner, l'urgence) ; réglage « moins de notifications » dans le menu ; textes relus par Christina en espagnol.
