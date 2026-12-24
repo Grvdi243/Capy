@@ -117,7 +117,34 @@ les clés inconnues de l'app sont ignorées (jamais comptées).
 Noms exacts des fonctions et des classes CSS, dessin des pastilles d'état (variables de `global.css`, pas
 d'emoji), textes fr / es dans le ton de Capy, place de la vue `carnet` dans `LOIN` (`js/nav.js`).
 
+## Précisions (après relecture par un œil neuf)
+- **Sorte de chaque exercice** : `see` = QCM dans les deux sens, étiquettes dans sa langue, paires ; `build` =
+  étiquettes dans la langue apprise, et « comment dit-on » pour une phrase qui ne peut pas se mettre en
+  étiquettes (mot seul, « a / b », trop longue : `canTile` faux). Transformations : hors mémoire.
+- **Paires** : réussies sans aucune erreur, +1 (`see`) à chacune de leurs phrases ; avec une erreur, rien (on ne
+  sait pas laquelle punir).
+- **Rattrapage de fin de session** : ne compte pas (premier essai seulement, par `root`).
+- **Réussite au plafond de la sorte** : le niveau reste, mais l'échéance est repoussée de l'intervalle du
+  niveau (elle a bien été retenue). C'est la révision qui choisit un exercice capable de la faire monter.
+- **Heure** : le serveur juge « était à revoir » et calcule la nouvelle échéance avec `at` (heure de la
+  réponse), borné entre `now() − 7 jours` et `now()`.
+- **Amorçage** : fait par l'app (notes `seed`) ; le serveur ne crée la ligne que si elle n'existe pas (deux
+  appareils : aucun doublon), niveau 1, échéance = `now()` + (hash de la clé modulo 14) jours.
+- **Deux appareils** : la réponse de `get_memory` remplace la mémoire locale, puis la file en attente est
+  rejouée par-dessus avec la règle JS.
+- **Leçon ratée ou en cours** : ses réponses sont notées quand même ; le carnet, ses compteurs et les phrases
+  du jour ne prennent que les leçons réussies.
+- **« Réviser quand même » et « Réviser cette leçon »** : mêmes pièces qu'aujourd'hui, même si rien n'était à
+  revoir (les pièces ne changent pas) ; « Réviser cette leçon » prend toute la leçon, les plus en retard d'abord.
+- **Duels, Bombe, phrases pour arrêter une farce** : hors mémoire.
+- **Leçon avec moins de 4 phrases constructibles** : « comment dit-on » à la place.
+- **Noms** : « Carnet » à l'écran ; dans le code `savoir` (vue, `src/screens/Savoir.tsx`) et `memoire`
+  (`js/memoire.js`), car `carnet` désigne déjà le carnet de bord (039).
+- Les trois langues sont concernées (lingala, espagnol, anglais).
+
 ## Choix de Claude (à vérifier par Glady)
+- Le premier jour, le carnet dira « 250 phrases · 0 solide » : les phrases déjà apprises partent « fragiles »
+  et deviennent solides au fil des révisions (4 jours au plus tôt). Rien ne recule : ce compteur n'existait pas.
 - « Solide » = construite puis retenue au moins 3 jours ; « sans aide » vient en plus à l'étape 3.
 - La pastille « Réviser » s'appelle « Carnet » et la fiche de révision disparaît dans cette page.
 - Deux exercices (mot manquant, dictée) avancent de l'étape 3 à l'étape 2.
