@@ -44,7 +44,7 @@ with sync_playwright() as p:
     bouton = lambda nom: pg.get_by_role("button", name=re.compile(nom)).first
     # Les fiches de l'accueil (nom, notifications) arrivent quand la pièce 3D est prête : fermées dès qu'elles gênent un toucher
     pg.add_locator_handler(bouton("^Plus tard"), lambda b: b.click())
-    carte = pg.locator("button[class*=_lesson_]")
+    carte = pg.locator("[class*=_lesson_]").first  # un bouton, ou la carte calme une fois la leçon du jour réussie
     pieces = lambda: c.request.post(f"{APP}/__triche/etat", data={}).json()["pieces"]
     def photo(nom):
         d = pg.evaluate("""() => { const m = document.querySelector('main'); return { defile: m.dataset.defile ?? null, trop: m.scrollHeight - m.clientHeight,

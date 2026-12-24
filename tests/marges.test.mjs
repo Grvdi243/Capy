@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { auDessus, decalage, MARGES, margesDe } from "../js/marges.js";
+import { auDessus, decalage, MARGES, margesDe, largeurLibre } from "../js/marges.js";
 import { petInFrame } from "../js/rig.js";
 
 test("sans marges, les places d'avant : flacon à 72 px, canards à 66, pattes à 88", () => {
@@ -24,4 +24,12 @@ test("caché derrière la carte, il ne compte plus comme visible", () => {
   assert.equal(petInFrame(animal, camera, { haut: 0, bas: 260 }, 844), false, "sous la carte");
   animal.position.y = 0; animal.updateMatrixWorld();
   assert.equal(petInFrame(animal, camera, { haut: 160, bas: 260 }, 844), true, "au milieu");
+});
+
+test("une lettre au sol ne va pas sous les boutons des côtés, mais garde toute la largeur au-dessus", () => {
+  const petit = { haut: 100, bas: 148, cotes: 196 }, h = 667; // iPhone SE
+  const y = px => 1 - 2 * px / h; // px depuis le haut
+  assert.equal(largeurLibre(petit, y(394), h, .8), .5); // à la hauteur de « Nourrir »
+  assert.equal(largeurLibre(petit, y(300), h, .8), .8); // au-dessus des boutons
+  assert.equal(largeurLibre({ ...petit, cotes: 0 }, y(394), h, .8), .8); // pas de boutons (Espionner)
 });
