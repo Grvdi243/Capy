@@ -1,0 +1,102 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as M from "../js/memoire.js";
+
+const NOW = Date.UTC(2026, 11, 24, 12), D = M.DAY;
+const K = M.memKey("espagnol", "Estoy bien");
+const note = (o = {}) => ({ k: K, ok: true, kind: "see", at: NOW, ...o });
+
+test("clé : langue + hash de la phrase", () => assert.match(K, /^espagnol:p[0-9a-f]{8}$/));
+test("nouvelle, réussie : niveau 1, revient demain", () =>
+  assert.deepEqual(M.applyNote(undefined, note(), NOW), { l: 1, due: NOW + D, seen: NOW, m: 0 }));
+test("see ne dépasse pas 2, mais repousse l'échéance", () => {
+  const r = M.applyNote({ l: 2, due: NOW - D, seen: NOW - 4 * D, m: 0 }, note(), NOW);
+  assert.deepEqual(r, { l: 2, due: NOW + 3 * D, seen: NOW, m: 0 });
+});
+test("build fait passer de 2 à 3 : solide, revient dans 7 jours", () => {
+  const r = M.applyNote({ l: 2, due: NOW - D, seen: NOW - 4 * D, m: 0 }, note({ kind: "build" }), NOW);
+  assert.equal(r.l, 3); assert.equal(r.due, NOW + 7 * D); assert.equal(M.stateOf(r), "solid");
+});
+test("réussie trop tôt : niveau et échéance inchangés, seule la date de vue bouge", () => {
+  const before = { l: 2, due: NOW + 2 * D, seen: NOW - D, m: 0 };
+  assert.deepEqual(M.applyNote(before, note({ kind: "build" }), NOW), { ...before, seen: NOW });
+});
+test("ratée : -2 niveaux, jamais sous 1, à revoir tout de suite", () => {
+  assert.deepEqual(M.applyNote({ l: 4, due: NOW + 9 * D, seen: NOW - D, m: 1 }, note({ ok: false }), NOW), { l: 2, due: NOW, seen: NOW, m: 2 });
+  assert.equal(M.applyNote({ l: 1, due: NOW, seen: NOW - D, m: 0 }, note({ ok: false }), NOW).l, 1);
+  assert.equal(M.applyNote(undefined, note({ ok: false }), NOW).l, 1);
+});
+test("note rejouée ou plus ancienne que la dernière vue : ignorée", () => {
+  const r = M.applyNote(undefined, note({ kind: "build" }), NOW);
+  assert.deepEqual(M.applyNote(r, note({ kind: "build" }), NOW), r);
+  assert.deepEqual(M.applyNote(r, note({ at: NOW - 1000, ok: false }), NOW), r);
+});
+test("heure bornée : jamais dans le futur, jamais plus de 7 jours en arrière", () => {
+  assert.equal(M.applyNote(undefined, note({ at: NOW + 9 * D }), NOW).seen, NOW);
+  assert.equal(M.applyNote(undefined, note({ at: NOW - 30 * D }), NOW).seen, NOW - 7 * D);
+});
+test("lot envoyé le lendemain : l'échéance part de l'heure de la réponse", () => {
+  const r = M.applyNote({ l: 1, due: NOW - D, seen: NOW - 2 * D, m: 0 }, note({ at: NOW - D }), NOW);
+  assert.equal(r.due, NOW - D + 3 * D);
+});
+test("amorçage : niveau 1, étalé sur 14 jours, jamais sur une ligne existante", () => {
+  const r = M.applyNote(undefined, note({ kind: "seed" }), NOW);
+  assert.deepEqual(r, { l: 1, due: NOW + M.seedDay(K) * D, seen: NOW, m: 0 });
+  assert.ok(M.seedDay(K) >= 0 && M.seedDay(K) < 14);
+  const old = { l: 4, due: NOW + D, seen: NOW - D, m: 0 };
+  assert.deepEqual(M.applyNote(old, note({ kind: "seed", at: NOW }), NOW), old);
+});
+test("phrase corrigée : la ligne suit sous la nouvelle clé (was / from)", () => {
+  const item = { t: "Estoy muy bien", was: ["Estoy bien"] };
+  const mem = { [K]: { l: 3, due: NOW - D, seen: NOW - 8 * D, m: 0 } };
+  assert.equal(M.rowOf(mem, "espagnol", item).key, K);
+  const step = { kind: "tiles", native: false, item };
+  const notes = M.notesOf(step, true, "espagnol", mem, NOW);
+  assert.deepEqual(notes, [{ k: M.memKey("espagnol", item.t), ok: true, kind: "build", at: NOW, from: K }]);
+  const after = M.applyNotes(mem, notes, NOW);
+  assert.equal(after[K], undefined); assert.equal(after[notes[0].k].l, 4);
+});
+test("sorte de chaque exercice", () => {
+  const it = { t: "Estoy bien", tr: "Je vais bien" }, mot = { t: "Hola", tr: "Bonjour" };
+  assert.equal(M.kindOf({ kind: "tiles", native: false, item: it }), "build");
+  assert.equal(M.kindOf({ kind: "tiles", native: true, item: { t: it.tr }, source: it }), "see");
+  assert.equal(M.kindOf({ kind: "qcm", reverse: false, item: it }), "see");
+  assert.equal(M.kindOf({ kind: "qcm", reverse: true, item: it }), "see");
+  assert.equal(M.kindOf({ kind: "qcm", reverse: true, item: mot }), "build"); // mot seul : « comment dit-on »
+  assert.equal(M.kindOf({ kind: "pairs", items: [it, mot] }), "see");
+  for (const kind of ["drill", "new", "scene", "say"]) assert.equal(M.kindOf({ kind }), null);
+});
+test("paires : +1 à chacune si tout est juste, rien s'il y a eu une erreur ; rattrapage : rien", () => {
+  const items = [{ t: "Hola", tr: "Bonjour" }, { t: "Adiós", tr: "Au revoir" }];
+  assert.equal(M.notesOf({ kind: "pairs", items }, true, "espagnol", {}, NOW).length, 2);
+  assert.deepEqual(M.notesOf({ kind: "pairs", items }, false, "espagnol", {}, NOW), []);
+  assert.deepEqual(M.notesOf({ kind: "qcm", reverse: false, item: items[0], retry: true }, true, "espagnol", {}, NOW), []);
+});
+test("compteurs : seulement les phrases des leçons données, clés inconnues ignorées", () => {
+  const lessons = [{ items: [{ t: "Hola" }, { t: "Adiós" }, { t: "Gracias" }] }];
+  const k = t => M.memKey("espagnol", t);
+  const mem = { [k("Hola")]: { l: 3, due: NOW + D, seen: NOW, m: 0 }, [k("Adiós")]: { l: 1, due: NOW - D, seen: NOW, m: 0 },
+    "espagnol:p00000000": { l: 5, due: NOW - D, seen: NOW, m: 0 } };
+  assert.deepEqual(M.summary("espagnol", lessons, mem, NOW), { total: 3, solid: 1, fragile: 1, due: 1 });
+});
+test("amorçage : une note par phrase absente, et un raté pour celles ratées sur l'appareil", () => {
+  const lessons = [{ items: [{ t: "Hola" }, { t: "Adiós" }] }];
+  const mem = { [M.memKey("espagnol", "Hola")]: { l: 2, due: NOW, seen: NOW, m: 0 } };
+  const notes = M.seedNotes("espagnol", lessons, mem, { "Adiós": { s: NOW - D, m: 2 } }, NOW);
+  assert.deepEqual(notes.map(n => [n.kind, n.ok]), [["seed", true], ["see", false]]);
+  assert.ok(notes[1].at > notes[0].at);
+});
+test("ordre de révision : les plus en retard, puis les plus fragiles, puis les nouvelles", () => {
+  const k = t => M.memKey("espagnol", t), it = t => ({ t });
+  const mem = { [k("a")]: { l: 2, due: NOW - 5 * D, seen: 0, m: 0 }, [k("b")]: { l: 1, due: NOW - D, seen: 0, m: 0 },
+    [k("c")]: { l: 4, due: NOW + 9 * D, seen: 0, m: 0 }, [k("d")]: { l: 1, due: NOW + D, seen: 0, m: 0 } };
+  const lens = M.reviewLens("espagnol", mem, NOW, () => 0);
+  const order = ["c", "d", "e", "b", "a"].map(it).sort((x, y) => lens.urgency(y) - lens.urgency(x)).map(x => x.t);
+  assert.deepEqual(order, ["a", "b", "e", "d", "c"]);
+  assert.equal(lens.level(it("c")), 4); assert.equal(lens.level(it("e")), 0);
+});
+test("amorçage appliqué tout de suite : le raté de l'appareil n'est pas perdu", () => {
+  const notes = M.seedNotes("espagnol", [{ items: [{ t: "Adiós" }] }], {}, { "Adiós": { s: NOW - D, m: 2 } }, NOW);
+  const row = M.applyNotes({}, notes, NOW)[M.memKey("espagnol", "Adiós")];
+  assert.equal(row.m, 1); assert.equal(row.due, NOW);
+});
