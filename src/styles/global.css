@@ -81,20 +81,18 @@
   --rose: #e0608b; --contrast: #225f7d; --health: #3f9b7c; --health-light: #74c2a4; --health-deep: #2f7a5e;
 }
 
-/* Argile : encre brune, vert olive, papier chaud (piste « Argile & olive ») */
-:root[data-theme="argile"], [data-swatch="argile"] {
-  --paper: #f8ebdc;
-  --paper-deep: #eddac3;
-  --paper-rule: #dbc3a7;
-  --card: #fffaf3;
-  --ink: #33251c;
-  --ink-soft: #69564a;
-  --forest: #5b6d2c;        /* olive */
-  --forest-deep: #3f4d1c;
-  --mint: #e4eac6;
-  /* Les accents d'avant Falaise : ce thème ne change pas de couleurs */
-  --tomato: #d8452b; --tomato-deep: #a5301c; --tomato-soft: #fddfd5; --sun: #f6b93b; --sun-soft: #ffefc8;
-  --rose: #d9694a; --contrast: #225f7d; --health: #3f9b7c; --health-light: #74c2a4; --health-deep: #2f7a5e;
+/* Corail : Falaise retournée (Glady, 24/12/2026, à la place d'Argile, un vert olive « super moche »).
+   La brique devient la couleur principale, le bleu profond l'accent ; encre, pêche et framboise restent ceux de Falaise. */
+:root[data-theme="corail"], [data-swatch="corail"] {
+  --paper: #fdf1ea;
+  --paper-deep: #f5dacd;
+  --paper-rule: #e6c1b1;
+  --card: #fffcfa;
+  --forest: #b0432c;        /* corail foncé */
+  --forest-deep: #7f2e1d;
+  --mint: #fbe0d5;
+  --contrast: #244c78;
+  --etat-solide: var(--contrast); /* sinon trop proche de « à revoir » */
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

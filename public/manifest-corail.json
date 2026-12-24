@@ -5,23 +5,23 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f8ebdc",
-  "theme_color": "#f8ebdc",
+  "background_color": "#fdf1ea",
+  "theme_color": "#fdf1ea",
   "icons": [
     {
-      "src": "icons/argile-192.png",
+      "src": "icons/corail-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/argile-512.png",
+      "src": "icons/corail-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/argile-512.png",
+      "src": "icons/corail-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

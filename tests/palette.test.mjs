@@ -11,7 +11,7 @@ const theme = id => ({ ...base, ...vars(css.match(new RegExp(`\\[data-swatch="${
 const lum = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
 export const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
 
-for (const id of ["carnet", "rose", "argile"]) test(`thème ${id} : tout se lit`, () => {
+for (const id of ["carnet", "rose", "corail"]) test(`thème ${id} : tout se lit`, () => {
   const c = theme(id);
   for (const [texte, fond, min] of [
     ["ink", "paper", 9], ["ink", "card", 9], ["ink", "sun", 7], ["ink", "mint", 7], ["ink", "sun-soft", 9],

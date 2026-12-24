@@ -30,6 +30,8 @@ Ses mots, et ce qu'ils désignent :
 - **Bouclier retiré du haut** : il n'est « pas très fan ». La protection marche toujours, elle n'est plus affichée.
 - **Aménager** n'est plus sur l'accueil, il est dans la boutique : seul en bas à gauche, ce n'était « pas très pratique ».
 - Boutique : les six onglets n'étaient pas pratiques non plus.
+- **Thème Argile retiré** (« super moche »), remplacé par **Corail**, dans les couleurs de Falaise. Après avoir essayé l'accueil, il en a dit « c'est parfait, c'est magnifique » : ce n'est pas encore un oui pour mettre en ligne.
+- Le Carnet n'apparaît sur l'accueil qu'après une première leçon essayée : sur une partie de test neuve, il le cherche.
 - **Rien de genré** : « le papillon », « des icônes qui font trop féminin ». Fait : tee-shirt au lieu du nœud (Tenues), fauteuil uni bleu, patte au lieu des cœurs (sceau de la lettre, Adopter), étoile pleine au lieu des scintillements, Farces et « Épique » en bleu, jauge Amour corail. **À confirmer avec lui** : les papillons qui volent (prairie, lagune ; l'animal les chasse) et les objets à fleurs du renard vanille (robe, couronne, papillon sur tige) sont restés.
 
 En résumé, il veut un accueil dégagé. Ne rien y ajouter sans qu'il le demande.
@@ -66,7 +68,7 @@ Derniers résultats, après la fusion : 468 tests bons, construction bonne ; acc
 La fusion des notes sur 15 est faite. Une leçon réussie en refaisant ses erreurs calme maintenant la carte du jour (`passentLaBarre` de `js/notes.js`).
 
 ## Reste, moins pressé
-- L'email de mot de passe oublié et le carnet de marque ont encore les anciennes couleurs.
+- L'email de mot de passe oublié et le carnet de marque ont encore les anciennes couleurs (et le thème Argile).
 - La maquette publiée (https://claude.ai/artifact/XLnmuXWhMLiyTB2J2cgwrK) montre encore la boîte aux lettres, le bouclier et Aménager. Celle du dossier est à jour.
 
 ## Attention
