@@ -166,6 +166,15 @@ dt { font-weight: 700; }
 .petit .cote { gap: 11px; } .petit .objet { width: 68px; } .petit .feuille { gap: 9px; padding-top: 14px; } .petit .feuille ol { gap: 7px; } .petit .tel h3 { font-size: 23px; } .petit .feuille .lecon strong { font-size: 20px; }
 .petit .suite { gap: 9px; } .petit .titre strong { font-size: 22px; } .petit .plein { min-height: 50px; } .petit .calme strong { font-size: 18px; }
 
+/* Plein écran, sur un vrai téléphone */
+.essai { min-height: 48px; margin-top: 18px; padding: 0 22px; border-radius: 99px; background: var(--forest); color: var(--on-accent); font-weight: 700; }
+.fige { overflow: hidden; }
+#plein { position: fixed; inset: 0; z-index: 50; display: grid; justify-items: center; align-content: start; background: #14161a; } #plein[hidden] { display: none; }
+#plein .tel { border-radius: 0; box-shadow: none; }
+.reglette { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 440px; height: 52px; padding: 0 8px; color: #fff; }
+.reglette button { min-width: 44px; height: 44px; display: grid; place-items: center; font-weight: 700; } .reglette button:first-child svg { rotate: 180deg; }
+.reglette select { flex: 1; background: #2a2e35; color: #fff; border-color: #444a54; }
+
 @media (max-width: 900px) {
   .fiche { grid-template-columns: minmax(0, 1fr); justify-items: center; padding-block: 40px; }
   .texte { width: 100%; max-width: 620px; } .deux { grid-template-columns: 1fr; }

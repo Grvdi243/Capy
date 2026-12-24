@@ -98,20 +98,40 @@ const V = [
 const tel = (v, cl = '') => { const [, w, h, st, sb] = TAILLES[choix.taille]; return `<div class="tel ${cl} ${choix.taille} v-${v.id}" data-v="${v.id}" style="--w:${w}px;--h:${h}px;--st:${st}px;--sb:${sb}px">${choix.taille === 'grand' ? '<span class="heure">9:41</span><span class="trait"></span>' : ''}${v.f(choix.situ, v.id)}</div>` }
 const $ = i => document.getElementById(i)
 const centre = () => document.querySelectorAll('.sentier').forEach(e => { e.scrollLeft = e.querySelector('.la').offsetLeft - e.clientWidth / 2 })
+// Plein écran : la maquette remplit le vrai téléphone. Trop peu de hauteur (barres de Safari) : elle rapetisse au lieu de couper
+let plein = -1
+function dessinePlein() {
+  const e = $('plein'), v = V[plein]
+  e.hidden = !v; document.body.classList.toggle('fige', !!v)
+  if (!v) return
+  const h = innerHeight - 52, w = Math.min(innerWidth, 440), z = Math.min(1, h / 667), H = h / z
+  e.innerHTML = `<div class="tel ${H < 740 ? 'petit' : 'grand'} v-${v.id}" data-v="${v.id}" style="--w:${w / z}px;--h:${H}px;--st:4px;--sb:4px;zoom:${z}">${v.f(choix.situ, v.id)}</div>
+  <div class="reglette"><button type="button" data-va="-1" aria-label="Accueil précédent">${D.iChevronRight}</button><select id="p-situ" aria-label="Situation">${Object.entries(SITU).map(([k, n]) => `<option value="${k}" ${k === choix.situ ? 'selected' : ''}>${v.nom} : ${n}</option>`).join('')}</select><button type="button" data-va="1" aria-label="Accueil suivant">${D.iChevronRight}</button><button type="button" data-ferme>Fermer</button></div>`
+}
 function dessine() {
   document.documentElement.dataset.essai = choix.palette
   const x = $('rang').scrollLeft
   $('rang').innerHTML = `<div class="vignette"><div class="cadre"><img src="images/actuel.webp" alt="L’accueil actuel de Capy"></div><b>Aujourd’hui</b></div>` + V.map(v => `<a class="vignette" href="#${v.id}"><div class="cadre" inert>${tel(v, 'mini-tel')}</div><b>${v.nom}</b></a>`).join('')
   $('rang').scrollLeft = x
   for (const v of V) document.querySelector(`#${v.id} .place`).innerHTML = tel(v)
+  dessinePlein()
   centre()
 }
 $('barre').innerHTML = [['situ', 'Situation', SITU], ['taille', 'Téléphone', TAILLES], ['palette', 'Couleurs', PALETTES]].map(([k, n, o]) => `<label for="c-${k}">${n}<select id="c-${k}" data-k="${k}">${Object.entries(o).map(([id, t]) => `<option value="${id}">${Array.isArray(t) ? t[0] : t}</option>`).join('')}</select></label>`).join('')
-$('fiches').innerHTML = V.map(v => `<section class="fiche" id="${v.id}"><div class="place"></div><div class="texte"><h2>${v.nom}</h2><p class="idee">${v.idee}</p>
+$('fiches').innerHTML = V.map(v => `<section class="fiche" id="${v.id}"><div class="place"></div><div class="texte"><h2>${v.nom}</h2><p class="idee">${v.idee}</p><button type="button" class="essai" data-plein="${v.id}">Voir en plein écran</button>
   <h4>Où va chaque chose</h4><dl>${v.ou.map(([a, c]) => `<div><dt>${a}</dt><dd>${c}</dd></div>`).join('')}</dl>
   <div class="deux"><div><h4>Ce qu’on gagne</h4><ul>${v.gagne.map(g => `<li>${g}</li>`).join('')}</ul></div><div><h4>Ce qu’on perd</h4><ul>${v.perd.map(g => `<li>${g}</li>`).join('')}</ul></div></div><p class="effort">${v.effort}</p></div></section>`).join('')
 $('barre').addEventListener('change', e => { choix[e.target.dataset.k] = e.target.value; dessine() })
 document.addEventListener('click', e => { const o = e.target.closest('[data-ong]'); if (!o) return; onglet[o.closest('.tel').dataset.v] = o.dataset.ong; dessine() })
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-plein],[data-va],[data-ferme]'); if (!o) return
+  if (o.dataset.plein) plein = V.findIndex(v => v.id === o.dataset.plein)
+  else plein = o.dataset.va ? (plein + Number(o.dataset.va) + V.length) % V.length : -1
+  dessine()
+})
+$('plein').addEventListener('change', e => { choix.situ = $('c-situ').value = e.target.value; dessine() })
+addEventListener('keydown', e => { if (e.key === 'Escape' && plein >= 0) { plein = -1; dessine() } })
+addEventListener('resize', () => { if (plein >= 0) { dessinePlein(); centre() } })
 dessine()
 window.addEventListener('load', centre)
 }
