@@ -12,9 +12,7 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
 }
 .authTop > svg { height: 2.45rem; }
 .auth .authStage { flex: 1 1 0; min-height: 190px; }
-/* Sous le logo, centrée au-dessus du renard, sa pointe vers lui */
-.auth .authSay { top: calc(env(safe-area-inset-top) + 68px); left: 18px; right: 18px; justify-content: center; }
-.auth .authSay :is(p, div)::after { left: 50%; }
+.auth .authSay { top: calc(env(safe-area-inset-top) + 74px); left: 18px; right: 18px; } /* sous le logo */
 /* La rive : un filet d'écume, puis le papier. Même vague deux fois, l'écume un peu plus haut. */
 .authShore { position: absolute; left: 0; right: 0; bottom: -1px; height: 44px; }
 .authShore::before, .authShore::after {
@@ -61,7 +59,7 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   .auth .authSay { top: 32px; left: 32px; }
   .auth .authBubble { max-width: 74%; font-size: 1.24rem; padding: 12px 16px; }
 }
-.authBubble { max-width: 84%; font-size: 1.12rem; padding: 9px 14px; transform-origin: 50% 100%; }
+.authBubble { max-width: 84%; font-size: 1.12rem; padding: 9px 14px; transform-origin: 18px 100%; }
 .authPanel { display: flex; flex-direction: column; justify-content: flex-end; transition: height .3s var(--ease-out); }
 .authForm { display: grid; gap: 10px; }
 .authSwitch {
