@@ -116,9 +116,9 @@ async function rpc<T = GameState>(fn: string, args?: Record<string, unknown>): P
 }
 
 // Le serveur date en ISO, l'app compte en ms
-type ServerRow = { k: string; l: number; due: string; seen: string; m: number }
+type ServerRow = { k: string; l: number; due: string; seen: string; m: number; h?: string[] }
 const toMemory = (rows: ServerRow[]): Memory =>
-  Object.fromEntries(rows.map(r => [r.k, { l: r.l, due: Date.parse(r.due), seen: Date.parse(r.seen), m: r.m }]))
+  Object.fromEntries(rows.map(r => [r.k, { l: r.l, due: Date.parse(r.due), seen: Date.parse(r.seen), m: r.m, ...(r.h?.length && { h: r.h }) }]))
 
 export const api = {
   state: () => rpc('get_state'),

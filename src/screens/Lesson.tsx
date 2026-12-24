@@ -7,7 +7,8 @@ import { useApp } from '../app/context'
 import { FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, buildShort, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
-import { notesOf, reviewLens } from '../../js/memoire.js'
+import { fixOf, notesOf, reviewLens } from '../../js/memoire.js'
+import { seance } from '../../js/coach.js'
 import { apresSeance, etatDe, exercicesDe, SUR } from '../../js/notes.js'
 import type { MemoryNote } from '../lib/types'
 import { ageOf, myTenue, partnerTenue } from '../lib/game'
@@ -125,7 +126,7 @@ type Step =
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
 
 export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, notee }: { review?: boolean; reviewOf?: string; courte?: boolean; erreurs?: object[]; notee?: string }) {
-  const { t, state, passed, setView, finir, memory, noteMemory, syncMemory, noteSeance, noteReponse, noteReview } = useApp()
+  const { t, state, passed, setView, finir, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview } = useApp()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet // son animal vient narguer quand on se trompe (pas s'il est malade)
   const mine = state?.my_pet?.illness ? undefined : state?.my_pet // le mien vient féliciter toutes les 3 bonnes réponses d'affilée
@@ -138,7 +139,8 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
   const [saveId] = useState(() => (short ? '' : review ? (reviewOf ? `review:${reviewOf}` : 'review') : lesson?.id ?? ''))
   const [run, setRun] = useState<Run>(() => (saveId ? loadRun<Run>(learning, saveId, course) : null) ?? createRun(
     erreurs ? erreurs : courte ? buildShort(course, passed, reviewLens(learning, memory, Date.now(), Math.random))
-      : review ? buildReview(course, scope, reviewLens(learning, memory, Date.now(), Math.random)) : lesson ? buildSession(course, lesson, passed) : [],
+      : reviewOf ? buildReview(course, scope, reviewLens(learning, memory, Date.now(), Math.random))
+      : review ? seance(course, learning, passed, notes, memory, Date.now()).steps /* la séance du jour, préparée par le coach */ : lesson ? buildSession(course, lesson, passed) : [],
   ) as Run)
   // Faite en entier (la leçon, ou « Refaire la leçon ») : sa note remplace la précédente ; sinon chaque réponse compte à part
   const entiere = !review ? lesson?.id ?? '' : reviewOf && !short ? reviewOf : ''
@@ -156,6 +158,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
   const timer = useRef<number | undefined>(undefined)
   const taunt = useRef<TauntHandle>(null)
   const wrong = useRef({ count: 0, lastTaunt: 0 })
+  const notee1 = useRef<MemoryNote[]>([]) // les notes du premier essai en cours
   useEffect(() => () => { clearTimeout(timer.current) }, [])
 
   const ex = currentStep(run) as Step | null
@@ -196,9 +199,8 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
     setWon(ok); setRun(after); setPicked(null); setFeedback(null); setMissed(false); setWrongPicks([]); setCorrection(null)
   }
 
-  // Ce qu'on vient de répondre, noté dans la mémoire des phrases (revoir ses erreurs juste après la leçon ne compte pas,
-  // comme un rattrapage : on vient de lire la correction)
-  const note = (ok: boolean) => !erreurs && noteMemory(notesOf(ex, ok, learning, memory, Date.now()) as MemoryNote[])
+  // Ce qu'on vient de répondre, noté dans la mémoire des phrases dès le premier essai ; réussi au deuxième, la trace le dit
+  const note = (ok: boolean) => { notee1.current = notesOf(ex, ok, learning, memory, Date.now()) as MemoryNote[]; noteMemory(notee1.current) }
   // Une réponse. final : plus d'essai après celui-ci (2e essai, ou associer les paires) ;
   // given : ce qu'on a répondu (pour la correction) ; slow : le temps d'entendre la phrase relue.
   const answer = (ok: boolean, given: string, final: boolean, slow = false) => {
@@ -208,6 +210,7 @@ export function QuizScreen({ review = false, reviewOf, courte = false, erreurs, 
     const premier = !missed && run.first[ex.id] === undefined
     if (premier && ex.kind !== 'pairs') note(ok)
     if (premier && !entiere) noteReponse(ex, ok)
+    if (missed && ok) noteMemory(fixOf(notee1.current) as MemoryNote[])
     if (ok) setStreak(n => n + 1); else setStreak(0)
     // L'animal de l'autre vient narguer (à la 2e erreur, puis de temps en temps : js/course.js tauntDue)
     if (!ok) {

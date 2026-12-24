@@ -32,7 +32,7 @@ export function profil(course, courseKey, lessons, memory, now) {
     .filter(x => x.n >= ASSEZ).sort((a, b) => b.s - a.s);
   const haut = familles[0], bas = familles.at(-1);
   if (familles.length < 2 || haut.s - bas.s < ECART) return { fort: null, faible: null, ou: null };
-  const faible = bas.s <= FAIBLE ? bas.f : null;
+  const faible = bas.s < FORT ? bas.f : null; // sous 90 %, il y a à gagner
   const ici = faible ? lessons.map(l => ({ id: l.id, ...score(dites.filter(d => d.f === faible && d.l === l.id), now) }))
     .filter(x => x.n >= ASSEZ_ICI && x.s <= FAIBLE).sort((a, b) => a.s - b.s)[0] : null;
   return { fort: haut.s >= FORT ? haut.f : null, faible, ou: ici?.id ?? null };

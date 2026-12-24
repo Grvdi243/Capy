@@ -46,6 +46,9 @@
 .texte { flex: 1; min-width: 0; display: grid; gap: 5px; }
 .nom { font-weight: 800; font-size: 1.05rem; line-height: 1.2; }
 .niveau { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: .95rem; font-weight: 700; line-height: 1.3; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.efface { padding: 0 8px; border-radius: 99px; background: var(--sun-soft); color: var(--ink); font-size: .85rem; }
+.seance { display: grid; }
+.seance small { font-size: .86rem; font-weight: 700; opacity: .92; }
 .parfait { padding: 0 8px; border-radius: 99px; background: var(--sun); color: var(--on-sun); font-size: .85rem; }
 
 /* ---------- Une leçon du carnet : une page de cahier et ses onglets ---------- */
@@ -92,7 +95,10 @@
   .grammaire > :first-child p { font-size: 1.5rem; }
   .regle { padding-block: 11px 12px; line-height: 1.42; }
   .carnet .liste { margin-bottom: calc(-12px - env(safe-area-inset-bottom)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-  .etiquette { padding-block: 12px 11px; gap: 3px; }
+  .etiquette { padding-block: 11px 10px; gap: 2px; }
+  .analyse { font-size: .94rem; line-height: 1.25; }
+  .carnet .refaire { min-height: 44px; padding-block: 7px; }
+  .carnet .revoir { padding-block: 8px; }
 }
 /* Téléphone couché : le bilan et le bouton à gauche, la liste à droite sur toute la hauteur */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -101,7 +107,7 @@
   /* Peu de hauteur : le bouton « Refaire mes erreurs » dit déjà quoi travailler */
   .carnet .analyse { display: none; }
   .carnet .refaire { min-height: 40px; padding-block: 5px; margin-top: 2px; }
-  .carnet .etiquette { padding-block: 11px 10px; }
+  .carnet .etiquette { padding-block: 9px 8px; }
   .carnet > .liste { grid-area: 1 / 2 / -1 / 3; min-height: 0; margin: -10px -18px calc(-12px - env(safe-area-inset-bottom)) 0; padding: 10px 18px calc(12px + env(safe-area-inset-bottom)) 0; }
   /* Une leçon : le bouton à côté du titre, la page sur toute la largeur, les phrases sur deux colonnes */
   main.lecon { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 10px 18px; }

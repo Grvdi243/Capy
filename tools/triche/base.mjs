@@ -6,6 +6,7 @@ import { COMPAGNONS } from "../../js/compagnons.js";
 import { canTile, visibleLessons } from "../../js/course.js";
 import { COURSES } from "../../js/lessons.js";
 import { exoDe } from "../../js/notes.js";
+import { DAY, notesOf } from "../../js/memoire.js";
 
 export const MOI = "00000001-1111-1111-1111-111111111111";
 const AMI = "00000002-1111-1111-1111-111111111111";
@@ -77,6 +78,11 @@ export async function creerPartie() {
       const varie = [[15], [13, "construire", 2], [14, "sens", 1], [11, "construire", 4], [8, "construire", 4]];
       const notes = toutes.filter(l => faites.has(l.id)).map((l, i) => [l, ...varie[i % varie.length]]);
       if (enCours) notes.push([enCours, 10, "sens", 2]);
+      // Et ses réponses d'avant-hier, pour le coach : tout compris, les constructions ratées comme ci-dessus
+      let at = Date.now() - 2 * DAY;
+      const traces = notes.flatMap(([l, , sorte, k = 0]) => l.items.filter(canTile).flatMap((item, i) => [{ kind: "qcm", item }, { kind: "tiles", item }].flatMap((s, j) =>
+        notesOf(s, j === 0 || sorte !== "construire" || i >= k, learning, {}, at += 1000))));
+      for (let i = 0; i < traces.length; i += 80) await rpc("note_phrases", { p_notes: JSON.stringify(traces.slice(i, i + 80)) });
       await rpc("note_lessons", { p_notes: JSON.stringify(notes.map(([l, n, sorte, k]) => ({ lesson: l.id, n, e: sorte ? rates(l, sorte, k) : [], t, at: Date.now() }))) });
     },
     cadenas: ouverts => db.query(`update public.shop_items s set need_lessons = case when $1::boolean then 0 else c.need_lessons end

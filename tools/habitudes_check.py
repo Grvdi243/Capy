@@ -124,7 +124,7 @@ with sync_playwright() as p:
         verifie("envoyé à l'ouverture suivante", pieces() == avant + 2 * r["paie"] and pg.evaluate("localStorage.resultats") == "[]", pieces() - avant)
         verifie("et l'app le dit", pg.get_by_text("bien arrivé").count() == 1)
         triche("lecons", D["total"]); ouvre(); triche("memoire", 3); ouvre()
-        verifie("tout réussi : la révision du jour", "Révision du jour" in nu(carte.inner_text()), carte.inner_text()); photo("a-jour")
+        verifie("tout réussi : la séance du jour", "Ta séance du jour" in nu(carte.inner_text()), carte.inner_text()); photo("a-jour")
         carte.click(); pret(); pg.wait_for_timeout(1200)  # « À toi de dire » se saute d'elle-même (micro coupé) : deux cartes se croisent
         photo("revision-du-jour"); verifie("elle s'ouvre d'un toucher", pg.get_by_role("progressbar").count() == 1 and pg.locator("[class*=_step_]").count() == 1, pg.locator("[class*=_step_]").count())
         # Une leçon réussie (4 sur 5) : l'écran de fin le plus chargé
