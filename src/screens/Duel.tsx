@@ -139,7 +139,7 @@ export function DuelCards() {
                 <Button variant="accent" loading={busy} onClick={() => { challenge(picked, stake).finally(() => setPicked(null)) }}>{t.challenge(partner)}</Button>
               </>
             )}
-            {!partnerOnline && st.social && <Button onClick={() => setView({ kind: 'spy', write: true })}><Mail size={20} strokeWidth={2.5} aria-hidden /> {t.sendNote}</Button>}
+            {!partnerOnline && st.social && <Button onClick={() => setView({ kind: 'spy', write: true, from: { kind: 'games' } })}><Mail size={20} strokeWidth={2.5} aria-hidden /> {t.sendNote}</Button>}
           </div>
         )}
       </Sheet>

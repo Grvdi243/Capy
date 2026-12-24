@@ -3,14 +3,15 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowRight, ChevronDown, Lightbulb, RotateCcw, Shuffle } from 'lucide-react'
 import { motion, MotionConfig, useReducedMotion } from 'motion/react'
-import { useApp } from '../app/context'
+import { useApp, useProvenance, type View } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
-import { chapterOf, sceneOf, visibleLessons } from '../../js/course.js'
+import { chapterOf, runPlace, sceneOf, visibleLessons } from '../../js/course.js'
 import { etatDe, etatPhrase, exercicesDe, SUR } from '../../js/notes.js'
 import { erosion, seance } from '../../js/coach.js'
 import { playSfx } from '../../js/sfx.js'
 import { stopVoice } from '../../js/voice.js'
 import { aRevoir } from '../lib/memoire'
+import { loadRun } from '../lib/quizSave'
 import type { Memory, Note, Notes } from '../lib/types'
 import { EASE_OUT } from '../lib/mouvement'
 import { fr } from '../lib/typo'
@@ -44,27 +45,32 @@ function bilan(learning: keyof typeof COURSES, known: Lecon[], passed: Set<strin
   }
 }
 
-// Le chapitre quitté pour ouvrir une leçon : au retour, il est encore ouvert, au même endroit
-let retour: { chapitre: number; top: number } | null = null
+// Quittée en cours de route, une révision reprend : où l'on en est, pour que le bouton le dise
+const enCours = (learning: keyof typeof COURSES, id: string) => {
+  const run = loadRun<{ queue: object[]; pos: number }>(learning, id, COURSES[learning])
+  return run && runPlace(run)
+}
 
-export function SavoirScreen({ lesson: id }: { lesson?: string }) {
+interface Place { chapitre?: number | null; top?: number } // ce qui était ouvert en quittant le carnet (la vue `savoir`)
+export function SavoirScreen({ lesson: id, ...place }: { lesson?: string } & Place) {
   const { state, notes } = useApp()
   const learning = state!.me!.learning
   const known = (visibleLessons(COURSES[learning]) as Lecon[]).filter(l => notes[l.id]) // toutes celles qu'on a essayées, ratées comprises
   const lesson = known.find(l => l.id === id) // jamais faite : le carnet
-  return lesson ? <LeconDuCarnet key={lesson.id} learning={learning} lesson={lesson} /> : <Carnet learning={learning} known={known} />
+  return lesson ? <LeconDuCarnet key={lesson.id} learning={learning} lesson={lesson} /> : <Carnet learning={learning} known={known} {...place} />
 }
 
 // Un seul bouton, puis les chapitres à dérouler (demande de Glady, 24/12/2026 : avec 10 chapitres, une liste est sans fin)
-function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Lecon[] }) {
+function Carnet({ learning, known, chapitre, top = 0 }: { learning: keyof typeof COURSES; known: Lecon[] } & Place) {
   const { t, passed, notes, memory, reviewedToday, setView } = useApp()
   const reussies = known.filter(l => passed.has(l.id))
   // Refait seulement quand ses réponses changent, pas à chaque rendu
   const { mix, niveaux } = useMemo(() => bilan(learning, known, passed, notes, memory), [learning, passed, notes, memory]) // eslint-disable-line react-hooks/exhaustive-deps
   const chapitres = [...new Set(known.map(chapterOf))].sort((a, b) => a - b)
-  const [ouvert, setOuvert] = useState<number | null>(() => retour?.chapitre ?? (chapitres.length === 1 ? chapitres[0] : null))
+  const [ouvert, setOuvert] = useState<number | null>(() => (chapitre !== undefined ? chapitre : chapitres.length === 1 ? chapitres[0] : null))
   const liste = useRef<HTMLDivElement>(null), id = useId(), calme = useReducedMotion()
-  useLayoutEffect(() => { if (retour && liste.current) liste.current.scrollTop = retour.top; retour = null }, [])
+  useLayoutEffect(() => { if (liste.current) liste.current.scrollTop = top }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const ici = (): View => ({ kind: 'savoir', chapitre: ouvert, top: liste.current?.scrollTop ?? 0 }) // au retour, tout est au même endroit
 
   // Un seul chapitre ouvert. Déroulé, il se cale en haut s'il dépasse (celui d'avant, en se refermant, l'a fait remonter)
   const bascule = (c: number, chapitre: HTMLElement) => {
@@ -79,14 +85,15 @@ function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Le
   }
 
   const fait = reviewedToday(), due = aRevoir(learning, reussies, memory), urgent = !fait && (due > 0 || Boolean(mix?.travail))
+  const [reprise] = useState(() => enCours(learning, 'review'))
   const phrases = mix ? mix.travail + mix.oublier + mix.facile : due
   return (
     <Screen palmes="bas" className={s.carnet}>
       <PageHead title={t.notebook} />
       {/* Fait, ou rien d'urgent : le même bouton, plus discret */}
       {reussies.length > 0 && (
-        <Button variant={urgent ? 'primary' : 'secondary'} className={s.revoir} onClick={() => setView({ kind: 'quiz', review: true })}>
-          <span>{fait ? t.reviewAgain : t.review}<small>{fait ? t.doneToday : urgent ? t.chosenForYou(phrases) : t.allFresh}</small></span>
+        <Button variant={urgent || reprise ? 'primary' : 'secondary'} className={s.revoir} onClick={() => setView({ kind: 'quiz', review: true, from: ici() })}>
+          <span>{reprise ? t.goBackTo : fait ? t.reviewAgain : t.review}<small>{reprise ? t.questionAt(reprise.n, reprise.total) : fait ? t.doneToday : urgent ? t.chosenForYou(phrases) : t.allFresh}</small></span>
           <ArrowRight size={24} strokeWidth={2.75} aria-hidden />
         </Button>
       )}
@@ -110,7 +117,7 @@ function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Le
                     const { n } = niveaux[l.id], etatL = etatDe(n) as Etat
                     return (
                       <button key={l.id} className={s.ligne} aria-label={`${l.title}. ${t.lessonLevel(t.stateNames[etatL], n, SUR)}`}
-                        onClick={() => { playSfx('tap'); retour = { chapitre: c, top: liste.current?.scrollTop ?? 0 }; setView({ kind: 'savoir', lesson: l.id }) }}>
+                        onClick={() => { playSfx('tap'); setView({ kind: 'savoir', lesson: l.id, from: ici() }) }}>
                         <span className={s.lecture}>{fr(l.title)}</span><Pastille etat={etatL} /><b>{n}</b>
                       </button>
                     )
@@ -140,7 +147,10 @@ type Onglet = 'phrases' | 'grammar' | 'context'
 function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; lesson: Lecon }) {
   const { t, passed, notes, memory, setView } = useApp()
   const course = COURSES[learning], note = notes[lesson.id]
-  const refaire = () => { retour = null; setView(passed.has(lesson.id) ? { kind: 'quiz', review: true, reviewOf: lesson.id } : { kind: 'lesson' }) }
+  const { from } = useProvenance(), page: View = { kind: 'savoir', lesson: lesson.id, from }
+  const reussie = passed.has(lesson.id), [reprise] = useState(() => enCours(learning, reussie ? `review:${lesson.id}` : lesson.id))
+  // Pas encore réussie : l'explication d'abord, sauf si on l'avait quittée en cours (comme la carte de l'accueil)
+  const refaire = () => setView(reussie ? { kind: 'quiz', review: true, reviewOf: lesson.id, from: page } : { kind: reprise ? 'quiz' : 'lesson', from: page })
   const scene = sceneOf(lesson) as SceneData | null
   const onglets: Onglet[] = scene ? ['phrases', 'grammar', 'context'] : ['phrases', 'grammar'] // pas de dialogue relu : pas d'onglet
   const [{ onglet, sens }, setPage] = useState<{ onglet: Onglet; sens: number }>({ onglet: 'phrases', sens: 0 })
@@ -161,7 +171,7 @@ function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; l
   }
   return (
     <Screen className={s.lecon}><MotionConfig reducedMotion="user">
-      <PageHead title={fr(lesson.title)} onBack={() => setView({ kind: 'savoir' })} />
+      <PageHead title={fr(lesson.title)} />
       <motion.div className={s.feuillet} {...ETAPE}>
         <Carte className={s.page} haute onglets={
           <div className={s.onglets} role="tablist" aria-label={lesson.title} onKeyDown={auClavier}>
@@ -199,11 +209,11 @@ function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; l
       </motion.div>
       <div className={s.boutons}>
         {note.e.length > 0 && (
-          <Button onClick={() => { retour = null; setView({ kind: 'quiz', review: true, erreurs: exercicesDe(course, note.e), notee: lesson.id }) }}>
+          <Button onClick={() => setView({ kind: 'quiz', review: true, erreurs: exercicesDe(course, note.e), notee: lesson.id, from: page })}>
             <RotateCcw size={18} strokeWidth={2.75} aria-hidden /> {t.fixErrors(note.e.length)}
           </Button>
         )}
-        <Button variant={note.e.length ? 'ghost' : 'primary'} onClick={refaire}><Shuffle size={18} strokeWidth={2.75} aria-hidden /> {t.reviewLesson}</Button>
+        <Button variant={note.e.length ? 'ghost' : 'primary'} onClick={refaire}><Shuffle size={18} strokeWidth={2.75} aria-hidden /> {reprise ? t.resumeAt(reprise.n, reprise.total) : t.reviewLesson}</Button>
       </div>
     </MotionConfig></Screen>
   )

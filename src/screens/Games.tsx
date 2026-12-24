@@ -1,17 +1,18 @@
 // Page « Duels » : la liste des jeux à deux (tir à la corde, La Bombe ; les suivants viendront ici).
 import type { ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
-import { useApp } from '../app/context'
+import { useApp, useProvenance } from '../app/context'
 import { IconButton, Screen, TopBar, cx } from '../components/ui'
 import { DuelCards } from './Duel'
 import s from './Games.module.css'
 
-// En-tête commun des pages ouvertes depuis l'accueil (Jeux, caméra, boutique) ; retour à l'accueil par défaut
+// En-tête commun des pages ouvertes depuis l'accueil (Jeux, caméra, boutique) ; par défaut, retour d'où l'on vient
 export function PageHead({ title, onBack, children }: { title: string; onBack?: () => void; children?: ReactNode }) {
-  const { t, setView } = useApp()
+  const { t } = useApp()
+  const { retour } = useProvenance()
   return (
     <div className={s.head}>
-      <IconButton label={t.back} onClick={onBack ?? (() => setView(null))}><ChevronLeft size={24} strokeWidth={2.75} /></IconButton>
+      <IconButton label={t.back} onClick={onBack ?? retour}><ChevronLeft size={24} strokeWidth={2.75} /></IconButton>
       <h1 className={s.title}>{title}</h1>
       {children}
     </div>

@@ -103,7 +103,7 @@ function CareActions({ pet, onEat, onArrange, food, sick, kits, curing, onCure }
       {sick && <Outil nom={t.cure} ton="tomate" dessin={<Flacon />} badge={kits} vide={kits === 0} appelle onClick={onCure} disabled={curing} aria-busy={curing || undefined} aria-label={`${t.cure} (${t.kits(kits)})`} />}
       <Outil rang={1} nom={t.feedPet} ton="soleil" dessin={<FoodIcon eats={eatsAs(pet)} />} badge={food} vide={food === 0} appelle={!sick && pet.hunger < 35} onClick={onEat} aria-label={`${t.feedPet} (${t.portions(food)})`} />
       <Outil rang={2} nom={t.arrange} ton="bleu" dessin={<Fauteuil />} onClick={onArrange} />
-      <Outil rang={3} nom={t.shop} ton="foret" dessin={<Etal />} onClick={() => setView({ kind: 'shop', from: 'pet' })} />
+      <Outil rang={3} nom={t.shop} ton="foret" dessin={<Etal />} onClick={() => setView({ kind: 'shop', from: { kind: 'pet' } })} />
     </Outils>
   )
 }
@@ -180,7 +180,7 @@ function MyPetStage({ big }: { big?: boolean }) {
   const kits = ill?.id === 'dev' ? DEV_KITS : qtyOf(state!, CURE_KIT)
   const [showHow, setShowHow] = useState(false) // Soigner touché : l'indice explique le geste
   const onCureButton = () => {
-    if (kits === 0) { toast(t.noKit); setView({ kind: 'shop', tab: 'care', from: big ? 'pet' : undefined }); return }
+    if (kits === 0) { toast(t.noKit); setView({ kind: 'shop', tab: 'care', from: big ? { kind: 'pet' } : undefined }); return }
     if (!big) { setView({ kind: 'pet' }); return }
     setShowHow(true)
     if (canCall) stage.current?.call() // hors champ : la vue le retrouve, et le flacon avec lui
@@ -243,7 +243,7 @@ function MyPetStage({ big }: { big?: boolean }) {
     api.setSalon(id).then(route, fail).finally(() => setSalonPick(now => (now === id ? null : now)))
   }
   const onArrange = () => {
-    if (!canPaint && mesAffaires(state!.inventory ?? [], p.species, p.look ?? null).length === 0 && decorList.length === 0) { toast(t.noDecor); setView({ kind: 'shop', from: 'pet' }); return }
+    if (!canPaint && mesAffaires(state!.inventory ?? [], p.species, p.look ?? null).length === 0 && decorList.length === 0) { toast(t.noDecor); setView({ kind: 'shop', tab: 'decor', from: { kind: 'pet' } }); return }
     setEditing(true)
   }
 
@@ -259,7 +259,7 @@ function MyPetStage({ big }: { big?: boolean }) {
   const onEat = () => {
     if (eating.current) return
     if (sick) { stage.current?.refuse(); toast(t.sickNoFood(petName)); return } // le serveur refuserait
-    if (food === 0) { toast(t.noFood); setView({ kind: 'shop', from: 'pet' }); return }
+    if (food === 0) { toast(t.noFood); setView({ kind: 'shop', from: { kind: 'pet' } }); return }
     if (p.hunger >= FULL_BELLY) { toast(t.notHungry); return }
     if (foods.length > 1) setPicking(true)
     else give(foods[0].id)

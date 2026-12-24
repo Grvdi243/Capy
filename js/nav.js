@@ -6,12 +6,11 @@ export const depthOf = view => (view ? (LOIN[view.kind] ?? 1) + (view.kind === "
 
 /** @returns {1 | -1} */
 export function directionOf(de, vers) {
+  if (vers && vers === de?.from) return -1; // la page d'où l'on venait
   if (de?.kind === "end" && vers) return 1; // après une leçon, on continue : ce n'est pas un retour
   return depthOf(vers) < depthOf(de) ? -1 : 1;
 }
 
-/** Où ramène Retour : la boutique revient d'où l'on vient, une leçon du carnet au carnet, tout le reste à l'accueil (null). */
-export function precedente(view) {
-  if (view?.kind === "shop" && view.from) return { kind: view.from };
-  return view?.kind === "savoir" && view.lesson ? { kind: "savoir" } : null;
-}
+/** Où ramènent Retour, la croix et « Terminer » : la page d'où l'on vient (`from`, une vue entière), sinon l'accueil (null).
+ *  Une vue ouverte depuis une autre page que l'accueil doit donc toujours recevoir son `from`. */
+export const precedente = view => view?.from ?? null;

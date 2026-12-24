@@ -46,6 +46,11 @@ chapitres à dérouler, plus de cadre de chiffres ni de « Juste 3 phrases ». C
 plus `defilement_check.py --quoi ecrans` (petit Android à 130 %, téléphone couché). Connu, hors sujet : le menu dépasse
 de 50 px sur petit Android avec le texte à 130 %.
 
+**Enchaînements entre les pages** (demande de Glady, même jour) : on revient d'où l'on vient (`from`, `js/nav.js`), leçon
+ratée = « Refaire mes erreurs » en premier, « Reprendre » quand une révision était commencée, Aménager sans déco ouvre la
+déco de la boutique. Contrôle : `tools/enchainements_check.py`. **En fusionnant avec `accueil-propositions`** : la vue `pet`
+n'y existe plus, tout `from: { kind: 'pet' }` est à revoir.
+
 ## À faire, dans l'ordre
 1. Glady teste en local, puis donne (ou non) son accord pour la migration 047 et la publication. Son accord précédent
    couvrait 042, 046 et l'étape 1 seulement.

@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { BookOpen, Check, Flame, Heart, Languages, Lightbulb, Link2, MessageCircleQuestion, Mic, RotateCcw, Shuffle, Sparkles, SquarePen, Utensils, Volume2, VolumeX, X } from 'lucide-react'
-import { useApp } from '../app/context'
+import { useApp, useProvenance } from '../app/context'
 import { FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
-import { advance, breakdownItem, buildReview, buildSession, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
+import { advance, breakdownItem, buildReview, buildSession, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
 import { fixOf, notesOf, reviewLens } from '../../js/memoire.js'
 import { seance } from '../../js/coach.js'
-import { apresSeance, etatDe, exercicesDe, SUR } from '../../js/notes.js'
+import { apresSeance, etatDe, exercicesDe, SOLIDE, SUR } from '../../js/notes.js'
 import type { MemoryNote } from '../lib/types'
 import { ageOf, myTenue, partnerTenue } from '../lib/game'
 import { fr } from '../lib/typo'
@@ -78,6 +78,7 @@ export function MotAMot({ learning, course, lesson, nue }: { learning: string; c
 
 export function LessonScreen() {
   const { t, setView } = useApp()
+  const { from, retour } = useProvenance()
   const { learning, course, lesson, place } = useLesson()
   // Leçon quittée en cours : on la reprend là où on s'était arrêté (src/lib/quizSave.ts)
   const [saved] = useState(() => (lesson ? loadRun(learning, lesson.id, course) !== null : false))
@@ -87,7 +88,7 @@ export function LessonScreen() {
       <div className={s.head}>
         <span className={s.kicker}><Flag of={learning} /> {t.lessonOf(place.chapter, place.index, place.total)}</span>
         <Spacer />
-        <IconButton label={t.quit} onClick={() => setView(null)}><X size={22} strokeWidth={2.75} /></IconButton>
+        <IconButton label={t.quit} onClick={retour}><X size={22} strokeWidth={2.75} /></IconButton>
       </div>
       <h1 className={s.title}>{lesson.title}</h1>
       <motion.div className={s.lecture} {...ETAPE}>
@@ -97,11 +98,11 @@ export function LessonScreen() {
       <Spacer />
       {saved ? (
         <>
-          <Button onClick={() => setView({ kind: 'quiz' })}>{t.resume}</Button>
-          <Button variant="ghost" className={s.restart} onClick={() => { clearRun(learning, lesson.id); setView({ kind: 'quiz' }) }}>{t.restart}</Button>
+          <Button onClick={() => setView({ kind: 'quiz', from })}>{t.resume}</Button>
+          <Button variant="ghost" className={s.restart} onClick={() => { clearRun(learning, lesson.id); setView({ kind: 'quiz', from }) }}>{t.restart}</Button>
         </>
       ) : (
-        <Button onClick={() => setView({ kind: 'quiz' })}>{t.start}</Button>
+        <Button onClick={() => setView({ kind: 'quiz', from })}>{t.start}</Button>
       )}
     </MotionConfig></Screen>
   )
@@ -127,6 +128,7 @@ interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; trie
 
 export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string }) {
   const { t, state, passed, setView, finir, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview } = useApp()
+  const { from, retour } = useProvenance()
   const { learning, course, lesson } = useLesson()
   const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet // son animal vient narguer quand on se trompe (pas s'il est malade)
   const mine = state?.my_pet?.illness ? undefined : state?.my_pet // le mien vient féliciter toutes les 3 bonnes réponses d'affilée
@@ -190,7 +192,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     if (entiere) noteSeance(entiere, done) // le niveau de la leçon (js/notes.js)
     // Ses erreurs se revoient une seule fois par séance. Leçon entière : exactement celles qui manquent pour arriver à 15
     const aRevoir = erreurs ? [] : entiere ? exercicesDe(course, apresSeance(done, 0).e) : errorSteps(done, pool)
-    setView({ kind: 'end', rid, good, total, lessonId, review, speech, erreurs: aRevoir, notee: entiere || notee, refait: Boolean(erreurs) })
+    setView({ kind: 'end', rid, good, total, lessonId, review, speech, erreurs: aRevoir, notee: entiere || notee, refait: Boolean(erreurs), from })
     void finir({ id: rid, lesson: lessonId, good, total, paie: payOf({ good, total }, short), erreurs: Boolean(erreurs) })
   }
   const next = (ok: boolean) => {
@@ -274,11 +276,11 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   return (
     <Screen><MotionConfig reducedMotion="user">
       <div className={s.head}>
-        <IconButton label={t.quit} onClick={() => setView(null)}><X size={22} strokeWidth={2.75} /></IconButton>
+        <IconButton label={t.quit} onClick={retour}><X size={22} strokeWidth={2.75} /></IconButton>
         <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
           <motion.span className={s.barFill} initial={false} animate={{ x: `${Math.max(4, progress * 100) - 100}%` }} transition={{ type: 'spring', stiffness: 160, damping: 22 }} />
         </div>
-        {!review && <IconButton label={t.explain} onClick={() => setView({ kind: 'lesson' })}><BookOpen size={20} strokeWidth={2.5} /></IconButton>}
+        {!review && <IconButton label={t.explain} onClick={() => setView({ kind: 'lesson', from })}><BookOpen size={20} strokeWidth={2.5} /></IconButton>}
         <IconButton label={muted ? t.unmute : t.mute} onClick={toggleMute}>
           {muted ? <VolumeX size={20} strokeWidth={2.5} /> : <Volume2 size={20} strokeWidth={2.5} />}
         </IconButton>
@@ -431,6 +433,7 @@ function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: 
 // ---------------- Fin du quiz ----------------
 export function EndScreen({ good, total, lessonId, review = false, coins, speech, settled: answered = false, hors = false, erreurs = [], notee, refait = false }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean }) {
   const { t, state, passed, notes, setView, renvoyer } = useApp()
+  const { from, retour } = useProvenance()
   const { learning, course } = useLesson()
   const on10 = scoreOn10({ good, total }) // comme le serveur : réussie à 8/10
   // Le verdict n'est connu qu'au retour du serveur (complete_lesson) ; révision : rien à attendre. C'est la vue qui le dit :
@@ -450,13 +453,20 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
   // La suite, une fois le verdict connu : leçon suivante, ou réessayer ; et nourrir son animal s'il a un creux
   const niveau = notee ? notes[notee] : undefined
   const suite = settled && (!review || (refait && notee)) // une révision s'arrête là ; ses erreurs refaites, la leçon continue
-  const passee = notee ? passed.has(notee) : ok
+  // Solide sur l'appareil, le serveur va le confirmer : on ne propose pas de refaire ce qui vient d'être réussi
+  const passee = notee ? passed.has(notee) || (niveau?.n ?? 0) >= SOLIDE : ok
+  // Les erreurs d'une ancienne leçon refaites depuis le carnet : la leçon en cours n'en est pas la suite
+  const visibles = visibleLessons(course) as { id: string }[]
+  const suivante = next && !passed.has(next.id) && (!refait || visibles[visibles.findIndex(l => l.id === notee) + 1]?.id === next.id)
   const onward = hors ? { label: t.resend, go: () => void renvoyer() } : !suite ? null
-    : !passee ? { label: t.tryLesson, go: () => setView({ kind: 'quiz' }) }
-    : next && !passed.has(next.id) ? { label: t.nextLesson, go: () => setView({ kind: 'lesson' }) } : null
+    : !passee ? { label: t.tryLesson, go: () => setView({ kind: 'quiz', from }) }
+    : suivante ? { label: t.nextLesson, go: () => setView({ kind: 'lesson' }) } : null
   const pet = state?.my_pet
   const hungry = Boolean(settled && pet && pet.hunger < FULL_BELLY)
-  const revoir = erreurs.length > 0
+  const corriger = erreurs.length > 0 ? { label: <><RotateCcw size={20} strokeWidth={2.5} aria-hidden /> {t.fixErrors(erreurs.length)}</>, go: () => setView({ kind: 'quiz', review: true, erreurs, notee, from }) } : null
+  // Pas réussie : « refais tes erreurs », c'est donc le premier bouton ; toute la leçon vient après
+  const erreursDabord = Boolean(corriger && onward && !hors && !passee)
+  const premier = erreursDabord ? corriger : onward, second = erreursDabord ? onward : corriger
   const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   // Leçon réussie : on montre ce qu'on sait dire, avant de parler de pièces
   const done = settled && ok && !review ? course.lessons.find((l: { id: string }) => l.id === lessonId) : undefined
@@ -518,14 +528,10 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
       {acquis.length === 0 && verdict}
       <Spacer />
       <div className={s.actions}>
-      {onward && <Button onClick={onward.go}>{onward.label}</Button>}
-      {(revoir || hungry) && (
-        <div className={cx(s.after, revoir && hungry && s.afterTwo)}>
-          {revoir && (
-            <Button variant="secondary" onClick={() => setView({ kind: 'quiz', review: true, erreurs, notee })}>
-              <RotateCcw size={20} strokeWidth={2.5} aria-hidden /> {t.fixErrors(erreurs.length)}
-            </Button>
-          )}
+      {premier && <Button onClick={premier.go}>{premier.label}</Button>}
+      {(second || hungry) && (
+        <div className={cx(s.after, second && hungry && s.afterTwo)}>
+          {second && <Button variant="secondary" onClick={second.go}>{second.label}</Button>}
           {hungry && (
             <Button variant="secondary" onClick={() => setView({ kind: 'pet' })}>
               <Utensils size={20} strokeWidth={2.5} aria-hidden /> {t.feedNamed(pet!.name)}
@@ -534,7 +540,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
         </div>
       )}
       {/* Une vraie fin : on s'arrête quand on veut, sans qu'une suite se lance toute seule */}
-      <Button variant={onward ? 'ghost' : 'primary'} onClick={() => setView(null)}>{!onward && <Check size={20} strokeWidth={2.75} aria-hidden />} {t.finish}</Button>
+      <Button variant={premier ? 'ghost' : 'primary'} onClick={retour}>{!premier && <Check size={20} strokeWidth={2.75} aria-hidden />} {t.finish}</Button>
       </div>
     </Screen>
   )

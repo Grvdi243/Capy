@@ -2,7 +2,7 @@
 // (get_state → shop) ; noms et images de js/catalog.js. On y arrive depuis l'animal agrandi.
 import { useState } from 'react'
 import { Check, Lock, Sparkles } from 'lucide-react'
-import { useApp, type ShopTab, type View } from '../app/context'
+import { useApp, useProvenance, type ShopTab } from '../app/context'
 import { api } from '../lib/supabase'
 import { ageOf, animalOf, eatsAs, myTenue } from '../lib/game'
 import type { GameState, ShopItem } from '../lib/types'
@@ -10,7 +10,6 @@ import { CATALOG, CURE_KIT, FOOD, itemImage, itemName, seRange, shopStatus } fro
 import { bascule, tenueDe } from '../../js/garde-robe.js'
 import { gainDe, platsDe } from '../../js/plats.js'
 import { playSfx } from '../../js/sfx.js'
-import { precedente } from '../../js/nav.js'
 import { CoinIcon, Screen, TopBar, cx } from '../components/ui'
 import { Cabine } from '../components/Cabine'
 import { FoodIcon } from '../components/FoodIcon'
@@ -60,13 +59,14 @@ function ItemButton({ item, name, st, act, short }: { item: ShopItem; name: stri
 }
 
 export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
-  const { t, lang, state, view, setView, route, fail, toast } = useApp()
+  const { t, lang, state, route, fail, toast } = useApp()
+  const { retour } = useProvenance()
   const st = state!
   const act: Actions = {
     buy: id => api.buy(id).then(next => { playSfx('buy'); route(next); toast(t.bought(itemName(id, st.my_pet ? eatsAs(st.my_pet) : 'chat', lang))) }, fail),
     use: (id, on) => api.useItem(id, on).then(route, fail),
   }
-  return <Shop st={st} act={act} first={start} onBack={() => setView(precedente(view) as View | null)} />
+  return <Shop st={st} act={act} first={start} onBack={retour} />
 }
 
 /** La boutique, sans rien savoir du serveur (design/apercu-garde-robe.html la montre sans compte). */
