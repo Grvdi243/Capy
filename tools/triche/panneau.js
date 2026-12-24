@@ -61,7 +61,7 @@ racine.innerHTML = `
     <div class="l"><span>Âge <b data-v="xp"></b></span><div>${[["Bébé", 0], ["Petit", 50], ["Ado", 170], ["Adulte", 400]].map(([n, xp]) => `<button data-a="age" data-n="${xp}">${n}</button>`).join("")}<button data-a="session">+1 leçon</button><button data-a="avant" data-n="177">D’avant</button></div></div>
     <div class="l"><span>Maladie</span><div><button data-a="fievre">Fièvre</button><button data-a="guerir">Guérir</button></div></div>
     </div><div data-page="moments">
-    <div class="l"><span>À lancer</span><div><button data-a="urgence">Urgence</button>${[1, 2, 3].map(n => `<button data-a="farce" data-n="${n}">Farce ${n}</button>`).join("")}<button data-a="lettre">Lettre</button><button data-a="calme">Tout arrêter</button></div></div>
+    <div class="l"><span>À lancer</span><div><button data-a="urgence">Urgence</button>${[1, 2, 3].map(n => `<button data-a="farce" data-n="${n}">Farce ${n}</button>`).join("")}<button data-a="lettre">Lettre</button><button data-a="defi">Défi</button><button data-a="seul">Seul</button><button data-a="calme">Tout arrêter</button></div></div>
     <div class="l"><span>Folie</span><div><select id="folie" aria-label="Coup de folie">${options(folies.map(f => [f, NOMS[f] ?? f]))}</select><button id="jouer">Jouer</button></div></div>
     <div class="l"><span>Envie</span><div><select id="envie" aria-label="Envie de l'animal">${options([["hunt", "Chasser"], ["zoom", "Course folle"], ["explore", "Flâner"], ["greet", "Bonjour"], ["offer", "Proposer un jouet"]])}</select><button id="envier">Jouer</button></div></div>
     </div>

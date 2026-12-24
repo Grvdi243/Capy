@@ -1,7 +1,9 @@
 // Composants de base, partagés par tous les écrans
 import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, useId, useState } from 'react'
 import { CapyLogo } from './Logo'
+import { fr } from '../lib/typo'
 import { LeaveSheet } from './LeaveSheet'
+import { NamePetSheet } from './NamePet'
 import { SideMenu } from './SideMenu'
 import { motion, useReducedMotion } from 'motion/react'
 import { Eye, EyeOff, Menu, Store } from 'lucide-react'
@@ -68,11 +70,13 @@ export function Coins({ coins, label, openLabel, onOpen }: { coins: number; labe
 
 // Une fois connecté, le menu (en haut à gauche) remplace le choix de langue de la barre
 // title : le titre de l'écran sur la ligne du menu (gagne une ligne)
-export function TopBar({ coins, title }: { coins?: number; title?: string }) {
+// children : ce que l'écran ajoute avant les pièces (accueil : boîte à lettres, bouclier)
+export function TopBar({ coins, title, children }: { coins?: number; title?: string; children?: ReactNode }) {
   const { t, state, screen, view, setView } = useApp()
   const [open, setOpen] = useState(false)
   const [leaving, setLeaving] = useState(false) // fiche « Se délier »
-  const from = view?.kind === 'games' || view?.kind === 'spy' || view?.kind === 'pet' || view?.kind === 'savoir' ? view.kind : undefined
+  const [naming, setNaming] = useState(false) // changer le nom de son animal
+  const from = view?.kind === 'games' || view?.kind === 'spy' || view?.kind === 'savoir' ? view.kind : undefined
   const openShop = () => setView({ kind: 'shop', from })
   const withMenu = Boolean(state) && screen !== 'auth' // juste après la déconnexion, l'état n'est pas encore vidé
   return (
@@ -84,11 +88,13 @@ export function TopBar({ coins, title }: { coins?: number; title?: string }) {
       )}
       {title && <h1 className={s.topbarTitle}>{title}</h1>}
       <div className={s.topbarEnd}>
+        {children}
         {coins !== undefined && <Coins coins={coins} label={t.coins} openLabel={t.shop} onOpen={view?.kind === 'shop' ? undefined : openShop} />}
         {!withMenu && <LangSwitch />}
       </div>
-      {withMenu && <SideMenu open={open} onClose={() => setOpen(false)} onLeave={() => setLeaving(true)} />}
+      {withMenu && <SideMenu open={open} onClose={() => setOpen(false)} onLeave={() => setLeaving(true)} onRename={() => setNaming(true)} />}
       {withMenu && <LeaveSheet open={leaving} onClose={() => setLeaving(false)} />}
+      {withMenu && state?.my_pet && <NamePetSheet open={naming} pet={state.my_pet} onClose={() => setNaming(false)} />}
     </header>
   )
 }
@@ -167,7 +173,7 @@ export function Toast({ message }: { message: string }) {
       animate={{ opacity: 1, y: 0, x: '-50%' }}
       exit={{ opacity: 0, y: bas, x: '-50%', transition: { duration: .18, ease: EASE_OUT } }}
     >
-      {message}
+      {fr(message)}
     </motion.div>
   )
 }

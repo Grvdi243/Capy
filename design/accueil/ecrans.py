@@ -21,7 +21,7 @@ with sync_playwright() as p:
     def faux():
         quiz(12); ch = pg.locator('button[class*="_choice_"]')
         if ch.count(): ch.first.evaluate("b=>b.click()"); pg.wait_for_timeout(700)
-    E = {"accueil": lambda: pg.wait_for_timeout(2500), "agrandi": lambda: t("Agrandir", 2500), "menu": lambda: t("^Menu$"), "duels": lambda: t("^Duels"), "boutique": lambda: t("pièces"), "carnet": lambda: t("^Carnet"),
+    E = {"accueil": lambda: pg.wait_for_timeout(2500), "amenager": lambda: t("^Aménager", 2500), "menu": lambda: t("^Menu$"), "duels": lambda: t("^Duels"), "boutique": lambda: t("pièces"), "carnet": lambda: t("^Carnet"),
          "lecon": lambda: t("Chapitre"), "carte": lambda: quiz(0), "qcm": lambda: quiz(12), "faux": faux, "espionner": lambda: t("^Espionner", 3000)}
     accueil()
     if not voulus: agir("recommencer"); agir("lecons", 3); agir("pieces", 240); agir("age", 400)

@@ -512,7 +512,7 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
     const map = image(dessine(lettre, .8)), mat = (m, side) => new THREE.MeshLambertMaterial({ map: m, side, shadowSide: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: m, emissiveIntensity: .34 })
     const obj = new THREE.Group(), face = new THREE.Mesh(forme.geo, mat(map, THREE.FrontSide)), dos = new THREE.Mesh(forme.geo, mat(dosLoin, THREE.BackSide))
     face.castShadow = true; face.frustumCulled = dos.frustumCulled = false
-    obj.add(face, dos); scene.add(obj)
+    obj.name = 'avion'; obj.add(face, dos); scene.add(obj)
     const a = { lettre, obj, etat, n: n++, t0: null, libere() { obj.removeFromParent(); map.dispose(); face.material.dispose(); dos.material.dispose(); a.vent?.libere() } }
     avions.push(a)
     return a

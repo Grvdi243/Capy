@@ -10,7 +10,7 @@ import { Splash } from './components/Splash'
 import { AuthScreen } from './screens/Auth'
 import { InviteScreen, ProfileScreen } from './screens/Setup'
 import { ChooseScreen } from './screens/Choose'
-import { HomeScreen, PetScreen, SpyScreen } from './screens/Home'
+import { HomeScreen, SpyScreen } from './screens/Home'
 import { GamesScreen } from './screens/Games'
 import { SavoirScreen } from './screens/Savoir'
 import { ShopScreen } from './screens/Shop'
@@ -45,7 +45,6 @@ function Screens() {
         {home && linked && view?.kind === 'games' && <GamesScreen key="games" />}
         {home && linked && view?.kind === 'spy' && <SpyScreen key="spy" />}
         {home && view?.kind === 'savoir' && <SavoirScreen key={`savoir${view.lesson ?? ''}`} lesson={view.lesson} />}
-        {home && view?.kind === 'pet' && <PetScreen key="pet" />}
         {home && view?.kind === 'invite' && <InviteScreen key="invite" />}
         {home && view?.kind === 'shop' && <ShopScreen key="shop" start={view.tab} />}
         {home && linked && view?.kind === 'duel' && (view.duel.game === 'bomb'

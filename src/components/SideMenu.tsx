@@ -4,7 +4,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, MotionConfig, type Variants } from 'motion/react'
-import { Bell, Check, Download, Languages, LogOut, Music, Palette, Sparkles, UserMinus, X, type LucideIcon } from 'lucide-react'
+import { Bell, Check, Download, Languages, LogOut, Music, Palette, Pencil, Sparkles, UserMinus, X, type LucideIcon } from 'lucide-react'
 import { useApp } from '../app/context'
 import { animalOf, statusKey } from '../lib/game'
 import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
@@ -36,7 +36,7 @@ const animal: Variants = {
   ouvert: { y: 0, transition: { type: 'spring', stiffness: 300, damping: 15, delay: .2 } },
 }
 
-export function SideMenu({ open, onClose, onLeave }: { open: boolean; onClose: () => void; onLeave: () => void }) {
+export function SideMenu({ open, onClose, onLeave, onRename }: { open: boolean; onClose: () => void; onLeave: () => void; onRename: () => void }) {
   const { t, state, logout } = useApp()
   const closeBtn = useRef<HTMLButtonElement>(null)
   useRetour(open, onClose, FICHE)
@@ -67,6 +67,7 @@ export function SideMenu({ open, onClose, onLeave }: { open: boolean; onClose: (
                     <div className={s.whoText}>
                       <p className={s.hello}>{t.hello(state.me.name)}</p>
                       {pet?.name && <p className={s.petName}>{pet.illness ? t.illnessStatus(pet.illness.kind, pet.name) : `${pet.name} ${t.status[statusKey(pet)]}`}</p>}
+                      {pet && <button className={s.rename} onClick={() => { playSfx('tap'); onClose(); onRename() }}><Pencil size={15} strokeWidth={2.75} aria-hidden /> {t.nameEdit}</button>}
                     </div>
                   </div>
                 )}

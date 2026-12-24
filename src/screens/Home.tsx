@@ -113,6 +113,12 @@ function useMarges(editing: boolean) {
     mesure()
     return () => tailles.disconnect()
   }, [editing])
+  // Les messages passent juste au-dessus de la leçon, là où arrive le bandeau, jamais dessus
+  const bas = marges?.bas ?? 0
+  useEffect(() => {
+    document.documentElement.style.setProperty('--toast-bas', `${bas + 12}px`)
+    return () => { document.documentElement.style.removeProperty('--toast-bas') }
+  }, [bas])
   return { repere, marges }
 }
 
@@ -355,7 +361,7 @@ export function HomeScreen() {
           <TopBar coins={state!.me!.coins}>
             {state!.partner && <span className={s.plus}><BoiteBouton nombre={courrier.nonLues.length} onClick={courrier.ouvrirBoite} /><ShieldChip /></span>}
           </TopBar>
-          <div ref={repere} className={s.jauges} data-bord="haut"><Jauges pet={p} /></div>
+          <div ref={repere} data-bord="haut"><Jauges pet={p} /></div>
           <div className={s.vide} />
 
           {/* Une urgence se règle d'un geste dans la pièce : rien par-dessus. Ce que propose le bandeau n'est pas proposé deux fois */}

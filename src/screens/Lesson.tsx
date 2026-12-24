@@ -2,9 +2,8 @@
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { BookOpen, Check, Flame, Heart, Languages, Lightbulb, Link2, MessageCircleQuestion, Mic, RotateCcw, Shuffle, Sparkles, SquarePen, Utensils, Volume2, VolumeX, X } from 'lucide-react'
+import { BookOpen, Check, Flame, Heart, Languages, Lightbulb, Link2, MessageCircleQuestion, Mic, RotateCcw, Shuffle, Sparkles, SquarePen, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp } from '../app/context'
-import { FULL_BELLY } from '../lib/supabase'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, buildShort, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords } from '../../js/course.js'
 import { notesOf, reviewLens } from '../../js/memoire.js'
@@ -419,7 +418,7 @@ function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: 
 
 // ---------------- Fin du quiz ----------------
 export function EndScreen({ good, total, lessonId, review = false, coins, speech, settled: answered = false, hors = false, erreurs = [] }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[] }) {
-  const { t, state, passed, setView, renvoyer } = useApp()
+  const { t, passed, setView, renvoyer } = useApp()
   const { learning, course } = useLesson()
   const on10 = scoreOn10({ good, total }) // comme le serveur : réussie à 8/10
   // Le verdict n'est connu qu'au retour du serveur (complete_lesson) ; révision : rien à attendre. C'est la vue qui le dit :
@@ -440,8 +439,6 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
   const onward = hors ? { label: t.resend, go: () => void renvoyer() } : !settled || review ? null
     : !ok ? { label: t.tryLesson, go: () => setView({ kind: 'quiz' }) }
     : next && !passed.has(next.id) ? { label: t.nextLesson, go: () => setView({ kind: 'lesson' }) } : null
-  const pet = state?.my_pet
-  const hungry = Boolean(settled && pet && pet.hunger < FULL_BELLY)
   const revoir = erreurs.length > 0
   const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   // Leçon réussie : on montre ce qu'on sait dire, avant de parler de pièces
@@ -502,19 +499,10 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
       <Spacer />
       <div className={s.actions}>
       {onward && <Button onClick={onward.go}>{onward.label}</Button>}
-      {(revoir || hungry) && (
-        <div className={cx(s.after, revoir && hungry && s.afterTwo)}>
-          {revoir && (
-            <Button variant="secondary" onClick={() => setView({ kind: 'quiz', review: true, erreurs })}>
-              <RotateCcw size={20} strokeWidth={2.5} aria-hidden /> {t.fixErrors(erreurs.length)}
-            </Button>
-          )}
-          {hungry && (
-            <Button variant="secondary" onClick={() => setView({ kind: 'pet' })}>
-              <Utensils size={20} strokeWidth={2.5} aria-hidden /> {t.feedNamed(pet!.name)}
-            </Button>
-          )}
-        </div>
+      {revoir && (
+        <Button variant="secondary" onClick={() => setView({ kind: 'quiz', review: true, erreurs })}>
+          <RotateCcw size={20} strokeWidth={2.5} aria-hidden /> {t.fixErrors(erreurs.length)}
+        </Button>
       )}
       {/* Une vraie fin : on s'arrête quand on veut, sans qu'une suite se lance toute seule */}
       <Button variant={onward ? 'ghost' : 'primary'} onClick={() => setView(null)}>{!onward && <Check size={20} strokeWidth={2.75} aria-hidden />} {t.finish}</Button>

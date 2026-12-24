@@ -114,6 +114,13 @@ export async function creerPartie() {
     lettre: () => db.query(`insert into public.notes (pair_id, from_id, to_id, body)
       select pair_id, $2, user_id, (array['Coucou toi, on mange quoi ce soir ?', E'J’ai pensé à toi toute la journée.\nJe t’embrasse très fort !', 'Biscuit a encore mangé ma chaussette. Je te raconte ce soir, prépare-toi à rire.'])[1 + floor(random() * 3)::int]
         from public.profiles where user_id = $1 and (select count(*) from public.notes where to_id = $1 and opened_at is null) < 10`, [MOI, AMI]),
+    // L'autre me défie (30 s pour répondre) ; seul : plus de partenaire, jusqu'à « Recommencer »
+    async defi() {
+      await db.query("delete from public.duels");
+      await db.query("update public.profiles set coins = greatest(coins, 100)");
+      await rpc("create_duel", { p_stake: 10, p_game: "bomb" }, AMI);
+    },
+    seul: () => rpc("leave_pair"),
     // Urgence et farce s'arrêtent, sans perte
     async calme() {
       await db.query("update public.pet_events set resolved_at = now(), outcome = 'saved' where owner_id = $1 and resolved_at is null", [MOI]);

@@ -180,9 +180,10 @@ export function libererScene() {
  * @param {{ species?: string, look?: string | null, salon?: string | null, onStroke?: (x: number, y: number) => void, shiftUp?: number, toys?: string[], zoom?: number,
  *           age?: number, tenue?: string[], decor?: { id: string, x?: number | null, z?: number | null, rot?: number | null }[],
  *           roam?: boolean | "manual", onAway?: (state: {away: boolean, canCall: boolean}) => void, stranger?: boolean, memory?: string, nightAt?: () => boolean,
- *           folies?: 'chez' | 'espion' | null, onFolie?: (nom: string, phase: string) => void,
+ *           marges?: { haut: number, bas: number, cotes: number } | null, folies?: 'chez' | 'espion' | null, onFolie?: (nom: string, phase: string) => void,
  *           cachee?: boolean, onCamera?: (e: { type: 'prete' | 'coupe' | 'vue', nom?: string }) => void, onVise?: (v: { x: number, y: number, taille: number } | null) => void }} [options]
  * age : de 0 (bébé) à 1 (adulte), js/croissance.js ; par défaut le modèle d'origine. Ensuite : grandis (sous nos yeux) ou setAge.
+ * marges : la place que l'écran prend par-dessus la scène (js/marges.js) ; changée en direct par setMarges.
  * cachee : vu par la caméra cachée (js/cameras.js) ; onVise : où il est dans le cadre, à chaque image.
  * tenue : ce qu'il porte (ids de js/garde-robe.js) ; changée en direct par setTenue.
  * stranger : c'est l'animal de l'autre (Espionner) ; le toucher, c'est être un inconnu pour lui.
@@ -199,6 +200,7 @@ export function createAnimal(container, options = {}) {
   }
   libererScene();
   const animal = construire(container, options);
+  if (import.meta.env.DEV) window.__scene.inspect = () => animal.inspect(); // essais : où est le flacon, le coussin…
   animal.dispose = () => {
     if (!cle || !animal.ranger()) { animal.liberer(); return; }
     libererScene();
@@ -444,7 +446,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     palmHit = null;
     if (!shelter) return;
     const hidden = new THREE.MeshBasicMaterial({ visible: false });
-    palmHit = new THREE.Group();
+    palmHit = new THREE.Group(); palmHit.name = "palmier";
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3.2, 8), hidden);
     trunk.position.y = 1.6;
     const crown = new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 8), hidden);
@@ -463,7 +465,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   function syncCushion() {
     const want = Boolean(perch && urgency?.kind === "curtain");
     if (want && !cushion) {
-      const obj = createCushion();
+      const obj = createCushion(); obj.name = "coussin";
       obj.position.set(perch.cushion.x, floorY, perch.cushion.z);
       world.add(casts(obj));
       cushion = { obj, drag: null };
@@ -1922,6 +1924,20 @@ function construire(container, { marges = null, species = "capybara", look = nul
   };
   // L'image remontée ou descendue, pour que l'animal soit au milieu de ce que l'écran laisse voir
   let decale = shiftUp, glisse = shiftUp;
+  // Accroché au rideau, sous un écran qui couvre le haut et le bas (accueil) : la vue recule et se relève juste assez pour
+  // que le chat reste sous les jauges et le coussin au-dessus du bandeau. Mesuré sur l'image précédente, corrigé en douceur
+  const rideau = { k: 1, y: 0 }, coin = new THREE.Vector3();
+  const cadreRideau = (dt, distance) => {
+    const m = camera.userData.marges, vite = Math.min(1, dt * 3);
+    if (!m || !pinned() || !cushion) { rideau.k = lerp(rideau.k, 1, vite); rideau.y = lerp(rideau.y, 0, vite); return; }
+    const h = container.clientHeight, px = (x, y, z) => (1 - coin.set(x, y, z).project(camera).y) / 2 * h;
+    camera.updateMatrixWorld();
+    const haut = px(perch.x, perch.y + 1.05 * tall * shownGrowth, perch.z), bas = px(perch.cushion.x, floorY, perch.cushion.z + .5);
+    const debut = m.haut + 8, fin = h - m.bas - 8, k = clamp((bas - haut) / Math.max(80, fin - debut) * rideau.k, 1, 2.2);
+    const glisse = haut < debut ? debut - haut : bas > fin ? fin - bas : 0; // px vers le bas (chat trop haut) ou vers le haut
+    rideau.k = lerp(rideau.k, k, vite);
+    rideau.y = clamp(rideau.y + glisse * 2 * distance * Math.tan(FOV * Math.PI / 360) / h * vite, -1.5, 1.5);
+  };
   const decaleVue = () => {
     const w = container.clientWidth, h = container.clientHeight;
     if (decale) camera.setViewOffset(w, h, 0, h * decale, w, h);
@@ -2785,7 +2801,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const distanceToPet = lerp(lerp(camDist + extraDist, closeUp, focus) + 1.8*liftView, chaseDist, chaseView);
     // En portrait la caméra recule jusque sous la charpente du salon.
     // Garder son objectif sous les poutres pendant les poursuites.
-    const distanceToRoom = lerp(distanceToPet, fullDist, editK) * pan.k;
+    const distanceToRoom = lerp(distanceToPet * rideau.k, fullDist, editK) * pan.k;
+    target.y += rideau.y * (1 - editK);
     if (shownSpecies === "chat" && chaseView > .001 && editK < .01) {
       elevation = Math.min(elevation, Math.asin(Math.min(1, 8.25/distanceToRoom)));
     }
@@ -2797,6 +2814,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     camera.position.x += (1-editK) * (.28*Math.sin(drift*.47) + .09*Math.sin(drift*.82));
     camera.position.y += (1-editK) * .075*Math.sin(drift*.63);
     camera.lookAt(target);
+    cadreRideau(dt, distanceToRoom);
     const distance = camera.position.distanceTo(target);
     if (cachees) placeCachee(t, dt, panic, track);
     scene.fog.near = distance + haze[0];

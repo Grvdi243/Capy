@@ -415,6 +415,9 @@ export function runScore(run) {
 // Sur 10, comme le serveur (complete_lesson, feed) : l'économie ne dépend pas du nombre d'exercices
 export const scoreOn10 = ({ good, total }) => (total ? Math.round((10 * good) / total) : 0);
 
+// La leçon réussie aujourd'hui (jour de l'appareil), d'après ce que l'appareil a noté : { id, at }. L'accueil se calme
+export const leconDuJour = (note, now) => (typeof note?.id === "string" && sameDay(note.at, now) ? note.id : null);
+
 // Ce que paie une séance (feed, 2 pièces l'unité) : la note sur 10, ou, pour une séance courte (3 phrases, erreurs),
 // une unité par bonne réponse : sinon 3 phrases rapporteraient autant qu'une leçon entière
 export const payOf = (score, short = false) => (short ? Math.min(10, score.good) : scoreOn10(score));
