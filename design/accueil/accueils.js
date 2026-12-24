@@ -106,7 +106,7 @@ function dessinePlein() {
   if (!v) return
   const h = innerHeight - 52, w = Math.min(innerWidth, 440), z = Math.min(1, h / 667), H = h / z
   e.innerHTML = `<div class="tel ${H < 740 ? 'petit' : 'grand'} v-${v.id}" data-v="${v.id}" style="--w:${w / z}px;--h:${H}px;--st:4px;--sb:4px;zoom:${z}">${v.f(choix.situ, v.id)}</div>
-  <div class="reglette"><button type="button" data-va="-1" aria-label="Accueil précédent">${D.iChevronRight}</button><select id="p-situ" aria-label="Situation">${Object.entries(SITU).map(([k, n]) => `<option value="${k}" ${k === choix.situ ? 'selected' : ''}>${v.nom} : ${n}</option>`).join('')}</select><button type="button" data-va="1" aria-label="Accueil suivant">${D.iChevronRight}</button><button type="button" data-ferme>Fermer</button></div>`
+  <div class="reglette"><button type="button" data-va="-1" aria-label="Accueil précédent">${D.iChevronRight}</button><label for="p-situ"><span>${v.nom}</span><select id="p-situ" aria-label="Situation">${Object.entries(SITU).map(([k, n]) => `<option value="${k}" ${k === choix.situ ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button type="button" data-va="1" aria-label="Accueil suivant">${D.iChevronRight}</button><button type="button" data-ferme>Fermer</button></div>`
 }
 function dessine() {
   document.documentElement.dataset.essai = choix.palette
