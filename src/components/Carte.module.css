@@ -13,10 +13,13 @@
 .pivote .face, .dos { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .dos {
   position: absolute; inset: 0; overflow: hidden; transform: rotateY(180deg);
-  border: var(--border); border-radius: var(--radius-l); background: var(--tomato-deep);
+  border: var(--border); border-radius: var(--radius-l); background: var(--dos-fond);
+  display: grid; place-items: center; color: var(--dos-logo); container-type: size;
 }
-
-.dos svg { top: 50%; width: 122%; }
+/* Le dos d'une carte à jouer : un filet, la rosace dedans, le logo au centre (tailles bornées aussi par la hauteur : carte très large quand le téléphone est couché) */
+.filet { position: absolute; inset: 10px; overflow: hidden; border: 2.5px solid var(--dos-filet); border-radius: 15px; }
+.filet svg { top: 50%; width: min(122cqw, 195cqh); }
+.logo { position: relative; width: min(33cqw, 53cqh); height: auto; }
 
 /* Les cartes suivantes du paquet */
 .dessous { position: absolute; z-index: -1; inset: 14px 4px -5px; border: var(--border); border-radius: var(--radius-l); background: var(--paper-deep); }

@@ -22,3 +22,16 @@ for (const id of ["carnet", "rose", "corail"]) test(`thème ${id} : tout se lit`
   // Le cadre d'un animal se détache du papier
   for (const [a, k] of Object.entries(COULEURS)) assert.ok(contrast(k.fond, c.paper) >= 1.55, `${a} sur ${id}`);
 });
+
+// Le dos des cartes d'exercice : chaque thème a le sien (Glady, 25/12/2026), aux couleurs du thème
+const refs = block => Object.fromEntries([...block.matchAll(/--(dos-[\w-]+):\s*var\(--([\w-]+)\)/g)].map(m => [m[1], m[2]]));
+const dos = id => ({ ...refs(css.match(/:root \{([^}]*)\}/)[1]), ...refs(css.match(new RegExp(`\\[data-swatch="${id}"\\] \\{([^}]*)\\}`))[1]) });
+test("dos des cartes : un par thème, le logo se lit et la rosace se voit", () => {
+  const fonds = ["carnet", "rose", "corail"].map(id => {
+    const c = theme(id), d = dos(id);
+    assert.ok(contrast(c[d["dos-logo"]], c[d["dos-clair"]]) >= 4.5, `logo sur ${id}`);
+    assert.ok(Math.max(contrast(c[d["dos-clair"]], c[d["dos-fond"]]), contrast(c[d["dos-sombre"]], c[d["dos-fond"]])) >= 3, `rosace sur ${id}`);
+    return d["dos-fond"];
+  });
+  assert.equal(new Set(fonds).size, 3);
+});
