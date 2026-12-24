@@ -9,6 +9,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneRigged } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { CATALOG } from "./catalog.js";
 import { lookDe } from "./compagnons.js";
+import "./lumiere.js"; // arrondit la lumière trop forte, avant la première matière
 
 const BASE = `${import.meta.env.BASE_URL}models/`;
 

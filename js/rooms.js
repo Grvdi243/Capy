@@ -700,7 +700,7 @@ function sunbeams(g) {
     vertexShader: "varying vec2 p; void main(){ p = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
     fragmentShader: `uniform float now; varying vec2 p; void main(){
       float rays = .62+.24*sin(p.x*19.+.21*now)+.14*sin(p.x*43.-.33*now);
-      float a = rays*smoothstep(0.,.18,p.x)*smoothstep(1.,.82,p.x)*pow(p.y,.8)*smoothstep(1.,.93,p.y);
+      float a = rays*smoothstep(0.,.18,p.x)*smoothstep(1.,.82,p.x)*pow(max(0.,p.y),.8)*smoothstep(1.,.93,p.y);
       gl_FragColor = vec4(1.,.985,.96,.27*a); }`,
   });
   const lights = new THREE.Group();

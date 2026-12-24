@@ -11,6 +11,8 @@ const NOISE = `
   }
   float fbm(vec2 p){ return .55*noise(p)+.3*noise(p*2.1+7.)+.15*noise(p*4.3-3.); }
 `;
+// pow() d'un nombre négatif n'existe pas : point blanc ou noir selon le téléphone. Le lissage des bords lit un peu en dehors
+// de la forme (v.y < 0), d'où les max(0., …) : sans eux, des lignes traversaient l'écran au bord des nappes de vapeur.
 const VERTEX = `
   varying vec2 p; varying vec2 v; varying float face;
   void main(){
@@ -79,7 +81,7 @@ export function createSpring({ shore, far, span, halo }) {
   // La lueur de l'eau déborde sur le sable
   const spill = veil(span, 3.4, shared, `
     void main(){
-      float a = pow(v.y,2.2)*(.42+.1*sin(t*1.3+p.x*.8));
+      float a = pow(max(0.,v.y),2.2)*(.42+.1*sin(t*1.3+p.x*.8));
       gl_FragColor = vec4(.12,.78,1.,a*night);
       #include <colorspace_fragment>
     }`);
@@ -96,7 +98,7 @@ export function createSpring({ shore, far, span, halo }) {
         vec2 q = vec2(p.x*.34+seed, p.y*.5-t*.13);
         float puff = fbm(q+.9*fbm(q*1.4+vec2(t*.05,-t*.07)));
         float a = smoothstep(.36,.78,puff+.28*(1.-v.y));
-        a *= smoothstep(.55,.9,face)*smoothstep(.03,.16,v.y)*pow(1.-v.y,1.15)*smoothstep(0.,.12,v.x)*smoothstep(0.,.12,1.-v.x);
+        a *= smoothstep(.55,.9,face)*smoothstep(.03,.16,v.y)*pow(max(0.,1.-v.y),1.15)*smoothstep(0.,.12,v.x)*smoothstep(0.,.12,1.-v.x);
         gl_FragColor = vec4(mix(vec3(.96,1.,.985),vec3(.22,.62,.78),night), a*power*mix(.55,.5,night));
         #include <colorspace_fragment>
       }`, { power: { value: power }, seed: { value: seed } });
@@ -117,15 +119,16 @@ export function createSpring({ shore, far, span, halo }) {
         q.x += .16*low*sin(t*2.1+q.y*7.+modelMatrix[3].x);
         q.z += .13*low*cos(t*1.7+q.y*6.);
         vec4 mv = modelViewMatrix*vec4(q,1.);
-        rim = 1.-abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz)));
+        rim = max(0.,1.-abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz))));
         gl_Position = projectionMatrix*mv;
       }`,
     fragmentShader: `
       uniform vec3 tone; varying float rim; varying float h;
       void main(){
+        float bord = clamp(rim,0.,1.); // le lissage des bords peut lire en dehors de la forme
         float bell = step(0.,h);
-        float a = mix(.75*(1.-smoothstep(.2,.8,-h)), .38+.6*pow(rim,1.6), bell);
-        gl_FragColor = vec4(mix(tone,vec3(1.),.25+.5*pow(rim,2.)*bell), a);
+        float a = mix(.75*(1.-smoothstep(.2,.8,-h)), .38+.6*pow(bord,1.6), bell);
+        gl_FragColor = vec4(mix(tone,vec3(1.),.25+.5*pow(bord,2.)*bell), a);
         #include <colorspace_fragment>
       }`,
   }));
