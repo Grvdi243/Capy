@@ -52,6 +52,7 @@ import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
+import { tailleA } from "./croissance.js";
 import { COMPAGNONS, animalDe, lookDe, mangeFruits, tailleDe } from "./compagnons.js";
 import { moodOf } from "./ambiances.js";
 import { creerCameras, placeDe } from "./cameras.js";
@@ -327,6 +328,7 @@ function construire(container, { species = "capybara", look = null, salon = null
     pet = new THREE.Group();
     pet.add(animal);
     rig = animalRig;
+    if (age !== null) rig?.grandir(age);
     dressing = armoire;
     dressing?.porte(tenue).catch(() => {}); // changée pendant le chargement
     petModel = animal;
@@ -820,7 +822,7 @@ function construire(container, { species = "capybara", look = null, salon = null
 
   // ---------- État ----------
   let mood = { hunger: 70, love: 70 };
-  let growth = 1;
+  let growth = 1, age = null, ageStale = 0;
   let pettingUntil = 0;
   let bounceStart = -10;
   let act = { kind: "idle", until: 1.5 }; // activité en cours
@@ -2906,6 +2908,13 @@ function construire(container, { species = "capybara", look = null, salon = null
     },
     setMood(next) { mood = { ...mood, ...next }; },
     setGrowth(g) { if (g !== growth) { growth = g; buildMap(); } },
+    /** ESSAI (js/croissance.js) : son âge de 0 à 1, forme et taille ; la carte de la pièce est refaite quand le curseur s'arrête. */
+    setAge(a) {
+      age = a;
+      rig?.grandir(a);
+      growth = shownGrowth = tailleA(a);
+      clearTimeout(ageStale); ageStale = setTimeout(() => { if (pet) buildMap(); }, 250);
+    },
     /**
      * null : la farce s'arrête, par une vraie scène de fin si elle est en cours ; puis onEnd().
      * @param {{ item: string | null, level?: number } | null} m @param {{ onEnd?: () => void }} [cb]

@@ -1,0 +1,123 @@
+<!doctype html>
+<!-- ESSAI JETABLE : un renard grandit avec un curseur (js/croissance.js), dans le vrai moteur de l'app (js/animals.js), sans compte.
+     ?age=0.5 ; &c=renard-vanille ; &habits=1 ; &vue=ages (les quatre âges côte à côte) ; &pose=sit ; console : scene -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Le renard grandit</title>
+  <style>
+    :root { --encre: #17323f; --bleu: #225f7d; --doux: #e3f0f6; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; display: flex; flex-direction: column; height: 100dvh; background: #fff; color: var(--encre); font: 16px/1.35 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+    #cadre { flex: 1; min-height: 0; position: relative; touch-action: none; background: #bfe3f2; }
+    #cadre > canvas, #cadre canvas { display: block; width: 100% !important; height: 100% !important; }
+    .panneau { padding: 14px max(18px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-bottom)); width: 100%; max-width: 640px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 26px; line-height: 1.1; }
+    .curseur { position: relative; margin-top: 8px; }
+    input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--bleu); cursor: grab; display: block; }
+    .reperes { display: flex; justify-content: space-between; }
+    button { font: inherit; font-weight: 600; color: inherit; cursor: pointer; border: 0; border-radius: 14px; background: var(--doux); min-height: 44px; padding: 8px 13px; }
+    button[aria-pressed=true] { background: var(--bleu); color: #fff; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #d9472f; outline-offset: 2px; }
+    .reperes button { background: none; padding: 4px 2px; min-width: 52px; }
+    .reperes button:first-child { text-align: left; } .reperes button:last-child { text-align: right; }
+    .reperes button[aria-pressed=true] { color: var(--bleu); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 3px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    #ages { position: absolute; inset: 0; display: none; background: #cfe8f3; }
+    .cote #ages { display: block; } .cote .curseur, .cote .seul { display: none; }
+    #ages span { position: absolute; bottom: 10px; width: 25%; text-align: center; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="cadre"><div id="ages"></div></div>
+  <div class="panneau">
+    <h1 id="nom" aria-live="polite"></h1>
+    <div class="curseur">
+      <input type="range" id="age" min="0" max="1" step="0.002" value="0" aria-label="Son âge, de bébé à adulte" />
+      <div class="reperes"></div>
+    </div>
+    <div class="actions"></div>
+  </div>
+  <script type="module">
+    import * as THREE from 'three'
+    import { createAnimal } from '../js/animals.js'
+    import { COMPAGNONS } from '../js/compagnons.js'
+    import { AGES, tailleA } from '../js/croissance.js'
+    import { animalPath, placeModel } from '../js/models3d.js'
+    import { rigAnimal } from '../js/rig.js'
+    import { penderie } from '../js/garderobe.js'
+    import { initSfx } from '../js/sfx.js'
+    const $ = s => document.querySelector(s), q = new URLSearchParams(location.search)
+    const look = COMPAGNONS[q.get('c')]?.famille === 'renard' ? q.get('c') : 'renard-roux', c = COMPAGNONS[look]
+    const TENUE = look === 'renard-roux' ? ['doudoune', 'chapeau-aventurier', 'bracelet-cuir'].map(n => `${look}-${n}`) : []
+    let habits = q.get('habits') === '1', age = Math.min(1, Math.max(0, +(q.get('age') ?? 0))), pose = q.get('pose') ?? 'walk', cote = false, comparaison = null
+    initSfx()
+
+    let scene = null
+    const naitre = () => { scene = window.scene = createAnimal($('#cadre'), { species: c.species, look, zoom: 1.45, shiftUp: -.05, roam: 'manual', onStroke: () => {}, toys: [], nightAt: () => false, tenue: habits ? TENUE : [] }); scene.setMood({ hunger: 80, love: 90 }) }
+    naitre()
+
+    const curseur = $('#age'), reperes = AGES.map(([nom, a]) => { const b = document.createElement('button'); b.textContent = nom; b.onclick = () => glisse(a); $('.reperes').append(b); return b })
+    function vieillir(a) {
+      age = a; curseur.value = a; scene?.setAge(a)
+      const i = AGES.reduce((m, [, x], k) => (Math.abs(x - a) < Math.abs(AGES[m][1] - a) ? k : m), 0)
+      if ($('#nom').textContent !== AGES[i][0] && !cote) $('#nom').textContent = AGES[i][0]
+      reperes.forEach((b, k) => b.setAttribute('aria-pressed', k === i))
+    }
+    let vol = 0
+    function glisse(but) {      // toucher un nom : il grandit sous nos yeux
+      cancelAnimationFrame(vol)
+      const de = age, t0 = performance.now(), duree = 1100 * Math.max(.4, Math.abs(but - de))
+      const pas = t => { const k = Math.min(1, (t - t0) / duree); vieillir(de + (but - de) * k * k * (3 - 2 * k)); if (k < 1) vol = requestAnimationFrame(pas) }
+      vol = requestAnimationFrame(pas)
+    }
+    curseur.oninput = () => { cancelAnimationFrame(vol); vieillir(+curseur.value) }
+
+    // ----- Les quatre âges côte à côte, à la même échelle -----
+    const POSES = { walk: t => ({ walk: 1, vite: t }), stand: () => ({}), sit: () => ({ sit: 1 }), sleep: () => ({ lie: 1, sleep: 1 }) }
+    async function compare() {
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(16, 1, .1, 100)
+      r.setPixelRatio(Math.min(2, devicePixelRatio)); $('#ages').replaceChildren(r.domElement)
+      s.add(new THREE.HemisphereLight(0xffffff, 0xb9c4bc, 1.55)); const l = new THREE.DirectionalLight(0xffffff, 1.75); l.position.set(-3, 5, 5); s.add(l)
+      const betes = await Promise.all(AGES.map(async ([nom, a], i) => {
+        const g = new THREE.Group(), m = await placeModel(animalPath(c.species, look), { height: c.tall }), rig = rigAnimal(m, c.species, look), robe = penderie(m, rig, look)
+        rig.grandir(a); await robe.porte(habits ? TENUE : [])
+        const ombre = new THREE.Mesh(new THREE.CircleGeometry(.62, 40), new THREE.MeshBasicMaterial({ color: 0x17323f, transparent: true, opacity: .13 })); ombre.rotation.x = -Math.PI / 2; ombre.position.y = .003; ombre.scale.set(.85, 1.25, 1)
+        g.add(m, ombre); g.scale.setScalar(tailleA(a)); g.position.x = (i - 1.5) * 2; g.rotation.y = .6; s.add(g)
+        const e = document.createElement('span'); e.textContent = nom; e.style.left = `${i * 25}%`; $('#ages').append(e)
+        return { rig, robe, a, g }
+      }))
+      const tour = () => {
+        const w = $('#ages').clientWidth, h = $('#ages').clientHeight
+        if (r.domElement.clientWidth !== w || cam.h !== h) { r.setSize(w, h); cam.aspect = w / h; cam.h = h; const d = Math.max(8.2 / cam.aspect, 3.1) / 2 / Math.tan(8 * Math.PI / 180); cam.position.set(0, .16 * d, d); cam.lookAt(0, 1.02, 0); cam.updateProjectionMatrix() }
+        for (const b of betes) b.rig.pose(pose === 'walk' ? { walk: 1, vitesse: .8 / tailleA(b.a) } : POSES[pose]())
+        r.render(s, cam)
+      }
+      r.setAnimationLoop(tour)
+      return { habille: () => Promise.all(betes.map(b => b.robe.porte(habits ? TENUE : []))), fin() { r.setAnimationLoop(null); r.dispose(); r.forceContextLoss(); $('#ages').replaceChildren() } }
+    }
+    async function bascule(on) {
+      cote = on; document.body.classList.toggle('cote', on); bCote.setAttribute('aria-pressed', on)
+      // une seule scène 3D à la fois : Safari n'affichait plus la première au retour
+      if (on) { scene?.dispose(); scene = null }
+      comparaison?.fin(); comparaison = null
+      $('#nom').textContent = on ? 'Les quatre âges' : ''
+      if (on) comparaison = await compare(); else { naitre(); vieillir(age) }
+    }
+
+    const bouton = (texte, f, appuye, seul) => { const b = document.createElement('button'); b.textContent = texte; if (appuye !== undefined) b.setAttribute('aria-pressed', appuye); if (seul) b.className = seul; b.onclick = () => f(b); $('.actions').append(b); return b }
+    const bCote = bouton('Côte à côte', () => bascule(!cote), false)
+    if (TENUE.length) bouton('Habits', b => { habits = !habits; b.setAttribute('aria-pressed', habits); scene?.setTenue(habits ? TENUE : []); comparaison?.habille() }, habits)
+    bouton('Courir', () => scene.envie('zoom'), undefined, 'seul')
+    bouton('Nourrir', () => scene.eat(), undefined, 'seul')
+    for (const [nom, p] of [['Marche', 'walk'], ['Debout', 'stand'], ['Assis', 'sit'], ['Dort', 'sleep']]) {
+      const b = bouton(nom, () => { pose = p; document.querySelectorAll('.pose').forEach(x => x.setAttribute('aria-pressed', x === b)) }, p === pose, 'pose')
+    }
+    document.head.append(Object.assign(document.createElement('style'), { textContent: 'body:not(.cote) .pose{display:none}' }))
+    vieillir(age)
+    if (q.get('vue') === 'ages') bascule(true)
+  </script>
+</body>
+</html>
