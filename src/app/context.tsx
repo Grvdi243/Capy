@@ -16,6 +16,7 @@ import { apresReponse, apresSeance, nettoie, passentLaBarre } from '../../js/not
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
 import { refreshPush } from '../lib/push'
+import { compteDisparu, oublieAppareil } from '../lib/compte'
 import { prechauffer } from '../lib/modeles'
 import { setOccupe } from '../lib/version'
 import { envoieArrets, noterVue } from '../lib/carnet'
@@ -258,7 +259,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const lastRefresh = useRef(0)
   const refresh = useCallback(async () => {
     lastRefresh.current = Date.now()
-    try { route(await api.state()) } catch (e) { fail(e) }
+    try {
+      const s = await api.state()
+      if (!s.me && !localStorage.getItem('pending_profile') && await compteDisparu()) { await oublieAppareil(); return }
+      route(s)
+    } catch (e) { fail(e) }
   }, [route, fail])
 
   const loadProgress = useCallback(async () => {

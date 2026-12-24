@@ -71,6 +71,20 @@ export async function signIn(email: string, password: string) {
   if (error) throw error
 }
 
+// Supprimer son compte : on redemande le mot de passe avant (src/lib/compte.ts)
+export class MauvaisMotDePasse extends Error {}
+export async function verifiePassword(password: string) {
+  const { data } = await supabase.auth.getSession()
+  const { error } = await supabase.auth.signInWithPassword({ email: data.session?.user.email ?? '', password })
+  if (error) throw error.code === 'invalid_credentials' ? new MauvaisMotDePasse() : error
+}
+
+// Supprimé depuis un autre appareil ? Celui-ci garde jusqu'à une heure un jeton que la base accepte encore
+export async function compteDisparu() {
+  const { error } = await supabase.auth.getUser()
+  return error?.code === 'user_not_found'
+}
+
 // Mot de passe oublié : envoie un lien qui ramène sur l'app (cette adresse doit figurer dans
 // Supabase → Authentication → URL Configuration → Redirect URLs)
 export async function sendPasswordReset(email: string) {
@@ -128,6 +142,7 @@ export const api = {
   choosePet: (species: string, look: string) => rpc('choose_pet', { p_species: species, p_look: look }),
   chooseLook: (look: string) => rpc('choose_look', { p_look: look }),
   leavePair: () => rpc('leave_pair'),
+  deleteAccount: () => rpc<null>('delete_account'), // définitif (049)
   feed: (correct: number) => rpc('feed', { correct }),
   feedErrors: (correct: number) => rpc('feed_errors', { correct }), // revoir ses erreurs : 5 pièces en tout (045)
   pet: () => rpc('pet'),

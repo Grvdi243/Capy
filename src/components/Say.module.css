@@ -30,6 +30,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 .hint { font-weight: 800; color: var(--ink-soft); text-align: center; }
 .approx { font-size: .85rem; font-weight: 600; color: var(--ink-soft); text-align: center; }
+.savoirPlus { padding: 0; border: 0; background: none; color: var(--forest); font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 .cant {
   justify-self: center; padding: 4px 8px; border: 0; background: none; color: var(--ink-soft);
   font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;

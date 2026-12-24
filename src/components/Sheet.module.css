@@ -34,6 +34,11 @@
 .title { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.15; color: var(--forest); text-wrap: balance; }
 .text { font-weight: 700; color: var(--ink-soft); margin-top: -4px; }
 .form { display: grid; gap: 10px; }
+/* Un texte long (confidentialité) : il défile, la croix reste en vue */
+.lecture { position: relative; padding: 2px 4px 10px; }
+.croix { position: sticky; z-index: 1; top: 0; float: right; margin: -4px -4px 0 12px; }
+.erreur { font-weight: 700; color: var(--tomato-deep); }
+.erreur:empty { display: none; }
 /* Liste courte de conséquences (se délier) : puces d'encre, une phrase par ligne */
 .points { margin: -2px 0 6px; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 600; line-height: 1.35; }
 .points li { position: relative; padding-left: 18px; }

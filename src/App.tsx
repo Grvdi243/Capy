@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { AppProvider, useApp, type View } from './app/context'
 import { useRetour } from './lib/retour'
+import { adieu } from './lib/compte'
 import { VUE } from '../js/retour.js'
 import { precedente } from '../js/nav.js'
 import { Brand, Toast } from './components/ui'
@@ -18,9 +19,9 @@ import { EndScreen, LessonScreen, QuizScreen } from './screens/Lesson'
 import { BombScreen, DuelScreen } from './screens/Duel'
 
 function Screens() {
-  const { screen, view, setView, navDir, toastMsg, state } = useApp()
+  const { t, toast, screen, view, setView, navDir, toastMsg, state } = useApp()
   const [entered, setEntered] = useState(false) // l'ouverture est finie : les écrans peuvent se monter
-  const enter = useCallback(() => setEntered(true), [])
+  const enter = useCallback(() => { setEntered(true); if (adieu()) toast(t.deleted) }, [t, toast]) // le compte vient d'être supprimé
   const sens = useReducedMotion() ? 0 : navDir
   const home = entered && screen === 'home'
   const linked = Boolean(state?.partner_pet)

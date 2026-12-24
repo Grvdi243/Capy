@@ -7,7 +7,7 @@ import { defineConfig } from "vite";
 
 const dehors = [".worktrees", "HF-Skills", "dist"];
 export default defineConfig({
-  root: ".", base: "/Capy/", plugins: [react()], cacheDir: "node_modules/.vite-apercu",
+  root: ".", base: "/Capy/", plugins: [react()], cacheDir: process.env.APERCU_CACHE || "node_modules/.vite-apercu", // un second serveur : son propre APERCU_CACHE
   server: { watch: { ignored: dehors.map(d => `${resolve(d).replaceAll("\\", "/")}/**`) },
     fs: { allow: [".", realpathSync("node_modules")] } }, // dans un dossier de .worktrees/, node_modules est un lien vers le dossier principal
   optimizeDeps: { entries: ["index.html", "design/apercu-bombe.html", "design/apercu-corde.html"] },

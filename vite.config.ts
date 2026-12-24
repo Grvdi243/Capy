@@ -15,6 +15,7 @@ export default defineConfig({
   server: { watch: { ignored: ['.worktrees', 'HF-Skills', 'dist'].map(d => `${ici}/${d}/**`) } },
   optimizeDeps: { entries: ['index.html'] }, // sinon Vite fouille toutes les pages du dossier, .worktrees compris
   define: { __VERSION__: JSON.stringify(version) },
+  build: { rolldownOptions: { input: ['index.html', 'confidentialite.html'].map(f => `${ici}/${f}`) } }, // l'app, et la page de confidentialité
   plugins: [react(), {
     // Les modèles d'origine (licence : pas de fichier ouvrable) ne partent jamais avec l'app : src/lib/modeles.ts
     name: 'sans-modeles-ouvrables', apply: 'build', closeBundle() { rmSync('dist/models/compagnons', { recursive: true, force: true }) },

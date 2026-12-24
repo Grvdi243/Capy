@@ -17,6 +17,7 @@ import { fr } from '../lib/typo'
 import { Button, Spacer, cx } from './ui'
 import { Carte, Ecouter, Phrase, Recto, Suite, Verso } from './Carte'
 import { Sheet, sheetStyles } from './Sheet'
+import { PrivacyLink } from './Privacy'
 import type { TileItem } from './Tiles'
 import s from './Say.module.css'
 
@@ -127,7 +128,7 @@ export function SayPanel({ item, learning, onScore, onLater, askFirst = false, t
       <Sheet open={consent} onClose={() => setConsent(false)} label={t.sayConsentTitle}>
         <div className={sheetStyles.form}>
           <p className={sheetStyles.title}>{t.sayConsentTitle}</p>
-          <p className={sheetStyles.text}>{t.sayConsentText}</p>
+          <p className={sheetStyles.text}>{t.sayConsentText} <PrivacyLink className={s.savoirPlus} label={t.privacyMore} /></p>
           <Button onClick={() => { void agree() }}>{t.sayConsentOk}</Button>
           <Button variant="secondary" onClick={later}>{t.sayConsentLater}</Button>
         </div>

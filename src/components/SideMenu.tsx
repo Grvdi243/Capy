@@ -18,6 +18,7 @@ import { FICHE } from '../../js/retour.js'
 import { COULEURS, lookDe } from '../../js/compagnons.js'
 import { CapyLogo } from './Logo'
 import { Pagne } from './Pagne'
+import { PrivacyLink } from './Privacy'
 import { IconButton, LangSwitch, cx } from './ui'
 import { portrait } from './Welcome'
 import s from './SideMenu.module.css'
@@ -36,7 +37,7 @@ const animal: Variants = {
   ouvert: { y: 0, transition: { type: 'spring', stiffness: 300, damping: 15, delay: .2 } },
 }
 
-export function SideMenu({ open, onClose, onLeave, onRename }: { open: boolean; onClose: () => void; onLeave: () => void; onRename: () => void }) {
+export function SideMenu({ open, onClose, onLeave, onDelete, onRename }: { open: boolean; onClose: () => void; onLeave: () => void; onDelete: () => void; onRename: () => void }) {
   const { t, state, logout } = useApp()
   const closeBtn = useRef<HTMLButtonElement>(null)
   useRetour(open, onClose, FICHE)
@@ -91,6 +92,10 @@ export function SideMenu({ open, onClose, onLeave, onRename }: { open: boolean; 
                 <button className={s.link} onClick={() => { playSfx('tap'); onClose(); logout() }}>
                   <LogOut size={20} strokeWidth={2.5} aria-hidden /> {t.logout}
                 </button>
+                <div className={s.pied}>
+                  <PrivacyLink />
+                  <button onClick={() => { playSfx('tap'); onClose(); onDelete() }}>{t.deleteLink}</button>
+                </div>
               </motion.div>
             </motion.nav>
           </motion.div>

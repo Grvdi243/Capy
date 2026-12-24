@@ -68,6 +68,9 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
 }
 .authForgot { min-height: 36px; margin-top: -10px; font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; }
 .authSwitch strong { color: var(--forest); font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+.authPrivacy { min-height: 22px; text-align: center; color: var(--ink-soft); font-size: .9rem; font-weight: 600; }
+.authPrivacy button { position: relative; padding: 0; border: 0; background: none; color: var(--forest); font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.authPrivacy button::after { content: ''; position: absolute; inset: -11px -8px; } /* 44 px à toucher, sans prendre de place */
 .authNav { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .authBack {
   display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 8px 8px 8px 0;

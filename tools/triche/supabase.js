@@ -13,7 +13,7 @@ export const createClient = () => ({
   auth: {
     getSession: async () => ({ data: { session: session() }, error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-    signUp: entrer, signInWithPassword: entrer, verifyOtp: entrer, resetPasswordForEmail: rien, updateUser: rien,
+    signUp: entrer, signInWithPassword: entrer, verifyOtp: entrer, resetPasswordForEmail: rien, updateUser: rien, getUser: rien,
     signOut: async () => { localStorage.setItem(DEHORS, "1"); return { error: null }; },
   },
   async rpc(nom, args = {}) {

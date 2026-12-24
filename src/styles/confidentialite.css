@@ -1,0 +1,19 @@
+/* Le texte de la page de confidentialité : la page web (html.page) et la fiche dans l'app (Privacy.tsx) */
+.confidentialite { font-size: 1.02rem; line-height: 1.55; user-select: text; -webkit-user-select: text; overflow-wrap: break-word; }
+.confidentialite h1 { margin: 0; font-family: var(--font-display); font-size: 2rem; line-height: 1.1; color: var(--forest); }
+.confidentialite h2 { margin: 30px 0 8px; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; color: var(--forest); text-wrap: balance; }
+.confidentialite p { margin: 0 0 10px; }
+.confidentialite .chapo { margin-top: 10px; font-size: 1.12rem; font-weight: 600; }
+.confidentialite a { color: var(--forest); font-weight: 700; text-underline-offset: 3px; }
+.confidentialite :is(ul, ol) { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 7px; }
+.confidentialite li::marker { color: var(--tomato); font-weight: 800; }
+.confidentialite dl { margin: 0; }
+.confidentialite dt { font-weight: 800; }
+.confidentialite dd { margin: 1px 0 12px; }
+.confidentialite .date { margin-top: 30px; font-size: .92rem; color: var(--ink-soft); }
+
+/* La page web : elle défile, elle, contrairement à l'app (global.css la fige) */
+html.page, html.page body { position: static; height: auto; overflow: visible; overscroll-behavior: auto; }
+html.page body { max-width: 680px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 56px); background: none; }
+html.page .logo { display: block; width: 104px; height: auto; margin-bottom: 30px; color: var(--forest); }
+html.page header a { display: inline-block; }

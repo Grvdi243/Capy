@@ -27,6 +27,7 @@ export async function creerPartie() {
     const cles = Object.keys(args);
     if (![nom, ...cles].every(m => /^[a-z_][a-z0-9_]*$/.test(m))) throw new Error("appel invalide");
     return db.transaction(async tx => {
+      if (nom === "register") await tx.query("insert into auth.users values ($1) on conflict do nothing", [qui]); // compte supprimé : on peut se réinscrire
       await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [qui]);
       await tx.exec("set local role authenticated");
       const { rows } = await tx.query(`select public.${nom}(${cles.map((c, i) => `${c} => $${i + 1}`)}) as r`, Object.values(args));
