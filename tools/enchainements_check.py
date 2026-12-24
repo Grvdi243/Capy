@@ -37,7 +37,7 @@ with sync_playwright() as p:
     b = p.webkit.launch() if a.moteur == "webkit" else p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
     c = b.new_context(viewport={"width": W, "height": H}, locale="fr-FR", has_touch=True, device_scale_factor=2)
     triche = lambda nom, v=None: c.request.post(f"{APP}/__triche/agir/{nom}", data={"valeur": v}).json()
-    c.add_init_script("""localStorage.voice_muted = 1; localStorage.speech_off_until = Date.now() + 9e6; localStorage.notify_later = Date.now() + 9e8;
+    c.add_init_script("""localStorage.voice_muted = 1; localStorage.speech_off_until = Date.now() + 9e6; localStorage.notify_later = Date.now(); localStorage.speech_ok = 1;
       document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important }'; document.head.append(s) })""")
     pg = c.new_page(); erreurs = []; pg.set_default_timeout(12000)
     pg.on("pageerror", lambda e: erreurs.append(str(e)))
