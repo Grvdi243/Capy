@@ -52,6 +52,7 @@ import { BACK_Z, backLimit, contactShadow, createRoom, lampGlow } from "./rooms.
 import { stepThrown, throwVelocity, THROW_BOUNDS } from "./fetch.js";
 import { createFoodPile, disposeFood } from "./food.js";
 import { petInFrame, rigAnimal, ROLL } from "./rig.js";
+import { auDessus, decalage, margesDe } from "./marges.js";
 import { etapeDe, tailleA } from "./croissance.js";
 import { COMPAGNONS, animalDe, lookDe, mangeFruits, tailleDe } from "./compagnons.js";
 import { moodOf } from "./ambiances.js";
@@ -205,7 +206,7 @@ export function createAnimal(container, options = {}) {
   };
   return animal;
 }
-function construire(container, { species = "capybara", look = null, age = 2 / 3, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight, folies = null, onFolie, cachee = false, onCamera, onVise } = {}) {
+function construire(container, { marges = null, species = "capybara", look = null, age = 2 / 3, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight, folies = null, onFolie, cachee = false, onCamera, onVise } = {}) {
   // ---------- Scène ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   let place = cadre(container.clientWidth, container.clientHeight), finesse = creerFinesse(window.devicePixelRatio, finesseRetenue(place));
@@ -217,6 +218,7 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
   const scene = new THREE.Scene();
   const FOV = 32; // vue de face ; au coin, la caméra cachée ouvre plus large
   const camera = new THREE.PerspectiveCamera(FOV, 1, .9, 220);
+  camera.userData.marges = marges;
   // Vue à hauteur de l'animal (15°), puis plongée progressive pour aménager.
   scene.fog = new THREE.Fog(0xd3e7ee, 20, 85);
   const target = new THREE.Vector3(0, 0.55, 0);
@@ -1008,7 +1010,7 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
   // ligne de visée du doigt : ce qu'on voit à l'écran), onCure() ; ailleurs, il revient à sa place.
   let cure = null;        // { obj, base, drag, from, dist, sent, placed, hopAt } (base : sa place sans le sautillement ; from : où le doigt l'a pris)
   const CURE_REACH = 0.6;
-  const CURE_BOTTOM = 72; // sa place : son pied à 72 px du bas du cadre (juste au-dessus des jauges), au milieu ;
+  const CURE_BOTTOM = 14; // sa place : son pied à 14 px au-dessus de ce que l'écran couvre en bas (js/marges.js), au milieu ;
                           // cadre couché : un peu à gauche, sinon il serait sur ses pattes
   const cureRest = new THREE.Vector2(0, -0.8); // la même en coordonnées écran, selon le cadre (resize)
   const cureRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 40),
@@ -1045,7 +1047,8 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
     return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
   };
   // l'outil et le rond : pas pendant l'aménagement ni une urgence, et seulement quand on voit l'animal
-  const cureReady = () => Boolean(cure) && !cure.sent && Boolean(pet) && !editing && !urgency && petInFrame(petModel, camera);
+  const enVue = () => petInFrame(petModel, camera, camera.userData.marges, container.clientHeight);
+  const cureReady = () => Boolean(cure) && !cure.sent && Boolean(pet) && !editing && !urgency && enVue();
   const hitsTool = e => { aim(e); return cure.obj.visible && raycaster.intersectObject(cure.obj, true).length > 0; };
   const hitsCureRing = e => { const p = toScreen(headPoint(headAt)); return Math.hypot(p.x - e.clientX, p.y - e.clientY) < 48; };
   function grabTool(e) {
@@ -1124,7 +1127,7 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
     if (t - healDue < 10) {
       if (away) { comeBack(t, true); return; }
       if (act.trip) { act.hurry = true; return; } // il revenait à son pas de malade : il accélère
-      if (!petInFrame(petModel, camera)) { lastPanAt = -Infinity; return; }
+      if (!enVue()) { lastPanAt = -Infinity; return; }
       if (act.kind === "lie" && act.bed) { act = afterActivity(t); return; }
       const home = inHouse();
       if (home) {
@@ -1144,7 +1147,7 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
 
   // ---------- Excursions à la rive, aux fenêtres et au sentier ----------
   function reportVisibility() {
-    const canCall = ready && !editing && !urgency && !stranger && act.trip !== "back" && !petInFrame(petModel, camera);
+    const canCall = ready && !editing && !urgency && !stranger && act.trip !== "back" && !enVue();
     if (away === reported.away && canCall === reported.canCall) return;
     reported = { away, canCall };
     onAway?.(reported);
@@ -1582,7 +1585,7 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
   // affamé ou triste, les invités viennent quand même ; endormi, il est réveillé pour l'occasion (reveille)
   const tranquille = t => montree && ready && Boolean(rig) && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !pile &&
     !act.trip && !act.stranger && !act.then && !act.bowl && !act.zoom && !act.greet &&
-    t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && petInFrame(petModel, camera) &&
+    t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && enVue() &&
     !toys.some(o => o.flying || o.carried);
   const libreDeRire = t => tranquille(t) && !inside && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) && groundY < floorY + .3; // en route vers son couchage aussi : il n'y entre pas pour en ressortir
   // C'est l'heure et il est couché : il se lève (il sort de son couchage, de sa maison ou de son arbre), le spectacle suit
@@ -1902,7 +1905,7 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
     }
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    cureRest.set(camera.aspect > 1.2 ? -0.3 : 0, -1 + 2 * CURE_BOTTOM / h);
+    cureRest.set(camera.aspect > 1.2 ? -0.3 : 0, auDessus(margesDe(camera), CURE_BOTTOM, h));
     // Cadre étroit (portrait, carré) : on recule pour que le lieu de vie tienne en largeur ;
     // cadre bas : pour qu'il tienne en hauteur
     const halfH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
@@ -1912,9 +1915,17 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
     fullDist = Math.max(3.75 + 9.35 / (halfH * camera.aspect), 6.7 / halfH);
     camera.position.copy(target).addScaledVector(viewDir, camDist);
     camera.lookAt(target);
-    if (shiftUp) camera.setViewOffset(w, h, 0, h * shiftUp, w, h);
-    else camera.clearViewOffset();
+    glisse = camera.userData.marges ? decalage(h, camera.userData.marges) : shiftUp;
+    if (!montree || calm || !camera.userData.marges) decale = glisse; // sinon la vue y va en douceur (loop)
+    decaleVue();
     camera.updateProjectionMatrix();
+  };
+  // L'image remontée ou descendue, pour que l'animal soit au milieu de ce que l'écran laisse voir
+  let decale = shiftUp, glisse = shiftUp;
+  const decaleVue = () => {
+    const w = container.clientWidth, h = container.clientHeight;
+    if (decale) camera.setViewOffset(w, h, 0, h * decale, w, h);
+    else camera.clearViewOffset();
   };
   const observer = new ResizeObserver(resize);
   observer.observe(container);
@@ -2023,6 +2034,10 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
     const net = montree ? finesse.image(raw) : null;
     if (net) { renderer.setPixelRatio(net); retenirFinesse(place, net); }
     const t = clock.elapsedTime;
+    if (decale !== glisse) { // le bandeau arrive ou s'en va
+      decale = Math.abs(glisse - decale) < .0008 ? glisse : decale + (glisse - decale) * Math.min(1, dt * 7);
+      decaleVue();
+    }
     if (habitat && t >= nextLightCheck) {
       nextLightCheck = t + 15;
       const dark = nightAt();
@@ -3102,6 +3117,13 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
     },
     /** Caméra cachée : l'image s'allume, elle cherche l'animal. */
     cherche() { cachees?.cherche(); },
+    /** La place prise par l'écran, en pixels (js/marges.js) ; null : un cadre simple. */
+    setMarges(m) {
+      const avant = camera.userData.marges;
+      if (avant === m || (m && avant && avant.haut === m.haut && avant.bas === m.bas && avant.cotes === m.cotes)) return;
+      camera.userData.marges = m;
+      resize();
+    },
     // Pause : une seule scène 3D animée à la fois sur téléphone
     setPaused(p) {
       if (p) { bazar?.hide(); arreteFolie(); }
@@ -3126,6 +3148,7 @@ function construire(container, { species = "capybara", look = null, age = 2 / 3,
     reprendre(cadre, o) {
       container = cadre;
       ({ zoom = 1, shiftUp = 0, roam = false, onStroke, onAway, folies = null, onFolie } = o);
+      camera.userData.marges = o.marges ?? null;
       if (folies) ouvre(folies);
       if (suspens) { // en plein coup de folie : il continue dans le nouveau cadre
         clearTimeout(suspens); suspens = null;

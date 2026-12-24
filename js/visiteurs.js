@@ -8,6 +8,7 @@
 // ============================================================
 import * as THREE from "three";
 import { headingTo, shortestAngle } from "./behavior.js";
+import { auDessus, margesDe } from "./marges.js";
 import { hein, temoin, tournis } from "./acteur.js";
 import { FAMILLE, brasCalinou, eclaire, invite, marche, ouvreDoigts, pose as attitude, visage } from "./invites.js";
 
@@ -69,15 +70,16 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
     return v.multiplyScalar((z - camera.position.z) / v.z).add(camera.position);
   };
   const largeur = (camera, z) => vise(camera, 1, 0, z).x - vise(camera, -1, 0, z).x;
-  // Les canards passent tout contre l'écran, bien posés au sol, les pattes juste au-dessus de la barre des jauges (58 px, posée par l'app)
-  const bord = camera => -1 + 2 * 66 / (camera.view?.fullHeight ?? 900);
+  // Les canards passent tout contre l'écran, bien posés au sol, les pattes juste au-dessus de la barre des jauges (js/marges.js)
+  const H = camera => camera.view?.fullHeight ?? 900;
+  const bord = camera => auDessus(margesDe(camera), 8, H(camera));
   const pres = (camera, floorY) => {
     camera.updateMatrixWorld();
     v.set(0, bord(camera), .5).unproject(camera).sub(camera.position);
     return camera.position.z + v.z * (floorY - camera.position.y) / v.y;
   };
-  // Le haut de l'image où rien ne gêne : la bulle et les boutons de l'app occupent les 62 premiers pixels
-  const haute = camera => 1 - 2 * Math.min(66, .13 * (camera.view?.fullHeight ?? 900)) / (camera.view?.fullHeight ?? 900);
+  // Le haut de l'image où rien ne gêne : sous le menu et les jauges, ou sous la bulle
+  const haute = camera => 1 - 2 * Math.min(margesDe(camera).haut + 4, (camera.userData.marges ? .24 : .13) * H(camera)) / H(camera);
   const boucle = (act, cle, id, o) => une(cle, () => { (act.boucles ??= {})[cle] = son(id, { ...o, loop: true }); });
   const tais = (act, cle) => { act.boucles?.[cle]?.stop(); };
   // Tenu par son milieu : un point de l'espace, son cap, puis une inclinaison face à nous
@@ -332,7 +334,7 @@ export function creerVisiteurs({ emotes, son, prevenir, une }) {
     /** Ce qui doit tenir dans l'image : hauteur et demi-largeur autour de l'animal, en fois sa taille (js/folies.js recule la vue s'il le faut). */
     besoin: nom => ({ ovni: [2.45, 1.0], pince: [2.34, 1.5], disco: [1.95, .8] })[nom] ?? null,
     haute,
-    basse: camera => -1 + 2 * 88 / (camera.view?.fullHeight ?? 900), // où poser ses pattes : un peu au-dessus de la barre des jauges
+    basse: camera => auDessus(margesDe(camera), 30, H(camera)), // où poser ses pattes : un peu au-dessus de ce que l'écran couvre
     /** Télécharge les invités de ce coup de folie (rien à faire pour les autres). */
     charge: (nom, prepare) => Promise.all((QUI[nom] ?? []).map(g => g.userData.charge(prepare))),
     /** Tous repartis : leurs modèles sont rendus. */

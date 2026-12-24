@@ -8,6 +8,7 @@
 import * as THREE from 'three'
 import { moodOf } from './ambiances.js'
 import { prepareProgrammes } from './models3d.js'
+import { auDessus, margesDe } from './marges.js'
 
 // ---------- Le papier : l'écran et la 3D le dessinent avec les mêmes mesures, le passage de l'un à l'autre ne se voit pas ----------
 export const PAPIER = { w: 300, h: 400, gauche: 40, droite: 16, base: 47, ligne: 30, lignes: 10 }
@@ -490,11 +491,12 @@ export function creerCiel({ scene, camera, renderer, animal, guetter = () => fal
     return true
   }
   function placeLibre(id) { // au sol : visible, dégagée, loin de l'animal et des autres avions
-    const pet = animal()?.position ?? P(0, 0, 0), places = [], bas = Math.max(-.62, 224 / renderer.domElement.clientHeight - 1) // ni sous l'indice et les jauges
+    const pet = animal()?.position ?? P(0, 0, 0), places = [], h = renderer.domElement.clientHeight, m = margesDe(camera)
+    const bas = Math.max(m.cotes ? -1 : -.62, auDessus(m, 54, h)), cotes = auDessus(m, m.cotes, h) // ni sous l'indice et les jauges, ni sous la leçon
     for (let i = 0; i < 160; i++) {
       const x = milieu() - 2.2 + 4.4 * hasard(id, 2 * i), z = -.4 + 5.6 * hasard(id, 2 * i + 1)
       proj.set(x, 0, z).project(camera)
-      if (Math.abs(proj.x) > .72 || proj.y < bas || (proj.x > .3 && proj.y < -.3)) continue // ni sous les boutons
+      if (Math.abs(proj.x) > .72 || proj.y < bas || (m.cotes ? Math.abs(proj.x) > .5 && proj.y < cotes : proj.x > .3 && proj.y < -.3)) continue // ni sous les boutons
       const seul = Math.hypot(x - pet.x, z - pet.z) - .7 - (z < pet.z + .3 && Math.abs(x - pet.x) < 1.2 ? 1 : 0)
       const note = Math.min(seul, 1.6, ...avions.filter(a => a.but).map(a => Math.hypot(x - a.but.x, (z - a.but.z) * .8)))
       places.push({ note, x, z })
