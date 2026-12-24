@@ -65,7 +65,7 @@ before(async () => {
   await as(B, "select public.choose_pet('chat')");  // le chat de Christina
   await db.query(`update public.pets set name = 'Biscuit' where owner_id = '${B}'`);
   await db.query("update public.profiles set tz = 'UTC'");
-  await as(A, "select public.save_push('https://push.example/a', 'p', 'a', 'fr', 'UTC')");
+  await as(A, "select public.save_push('https://web.push.apple.com/a', 'p', 'a', 'fr', 'UTC')");
 });
 
 beforeEach(async () => {

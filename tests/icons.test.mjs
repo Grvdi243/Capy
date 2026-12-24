@@ -16,6 +16,17 @@ for (const theme of themes) test(`icône et manifeste du thème ${theme}`, () =>
   assert.equal(m.background_color, paper, "couleur changée : relancer node tools/icons.mjs");
 });
 
+// Le logo officiel (Glady, 25/12/2026) : le mot à la couleur du thème, sur blanc ; jamais l'inverse
+for (const theme of themes) test(`icône du thème ${theme} : le mot en couleur sur fond blanc`, async () => {
+  const encre = css.match(new RegExp(`\\[data-swatch="${theme}"\\]\\s*\\{[^}]*--forest:\\s*#([0-9a-f]{6})`))[1];
+  const { data, info } = await sharp(readFileSync(at(`public/icons/${theme}-512.png`))).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const vus = {};
+  for (let i = 0; i < data.length; i += info.channels) { const c = data.subarray(i, i + 3).toString("hex"); vus[c] = (vus[c] ?? 0) + 1; }
+  assert.equal(data.subarray(0, 3).toString("hex"), "ffffff", "fond blanc");
+  const [fond, mot] = Object.entries(vus).sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  assert.deepEqual([fond, mot], ["ffffff", encre], "relancer node tools/icons.mjs");
+});
+
 // Android ne garde que la forme du badge des notifications : une image pleine donne un carré blanc
 test("badge des notifications : le logo en silhouette", async () => {
   const { data, info } = await sharp(readFileSync(at("public/icons/badge.png"))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });

@@ -33,7 +33,7 @@ function LearningButtons({ value, onChange }: { value: Learning | null; onChange
     <div className={cx(s.row, s.langues)}>
       {(['lingala', 'espagnol', 'anglais'] as const).map(l => (
         <Button key={l} type="button" variant="secondary" selected={value === l} role="radio" aria-checked={value === l} onClick={() => onChange(l)}>
-          <Flag of={l} /> {t[l]}
+          <Flag of={l} size={28} /> {t[l]}
         </Button>
       ))}
     </div>
@@ -45,7 +45,7 @@ const SIGNUP: Step[] = ['name', 'learn', 'account']
 // Hauteur du panneau du bas à chaque étape (champs 57, bouton 56, ligne retour 44, écarts 10), jamais plus petite que
 // son contenu : Safari ne l'agrandit pas, le champ du haut passerait sous la vague (tools/connexion_check.py).
 // L'image prend le reste et grandit en douceur quand il y a moins à remplir
-const PANEL_H: Record<Step, number> = { login: 284, name: 180, learn: 112, account: 280, forgot: 180, reset: 126 }
+const PANEL_H: Record<Step, number> = { login: 284, name: 180, learn: 120, account: 280, forgot: 180, reset: 126 }
 
 // Les étapes glissent : vers la gauche quand on avance, vers la droite quand on revient
 const slide = {
@@ -175,7 +175,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
 
             {step === 'reset' && (
               <>
-                <Field label={t.newPassword} hideLabel placeholder={t.newPassword} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={6} autoFocus required />
+                <Field label={t.newPassword} hideLabel placeholder={t.newPassword} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={8} autoFocus required />
                 <Button type="submit" loading={busy}>{t.savePassword}</Button>
               </>
             )}
@@ -196,7 +196,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
             {step === 'account' && (
               <>
                 <Field label={t.email} hideLabel placeholder={t.email} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoFocus required />
-                <Field label={t.password} hideLabel placeholder={t.password} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={6} required />
+                <Field label={t.password} hideLabel placeholder={t.password} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
                 <Button type="submit" loading={busy}>{t.letsGo}</Button>
                 <p className={s.authPrivacy}>{t.privacySignup} <PrivacyLink /></p>
               </>
