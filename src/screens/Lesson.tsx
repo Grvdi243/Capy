@@ -36,16 +36,46 @@ function useLesson() {
 }
 
 // ---------------- Explication ----------------
+// La phrase de la leçon, puis les mots qui la composent (l'explication, et la leçon relue dans le carnet :
+// en petit, les phrases de la leçon se voient dessous)
+export function MotAMot({ learning, course, lesson, petit }: { learning: string; course: unknown; lesson: { breakdown: [string, string][] }; petit?: boolean }) {
+  const { t } = useApp()
+  // Voix : chaque mot entier du mot à mot (pas les morceaux comme « zali »), et la phrase entière
+  const audible = useMemo(() => new Set(collectTexts(course).words), [course])
+  const example = breakdownItem(lesson) as TileItem | undefined
+  const wordVoice = (w: string) => { const ws = tileWords(w); return ws.length === 1 && audible.has(normalize(ws[0])) }
+  return (
+    <Carte icone={BookOpen} titre={t.breakdown} className={cx(petit && s.petit)}>
+      {example && (
+        <Recto ton="appris" className={s.compact}>
+          <Phrase>{example.t}</Phrase>
+          {canTile(example) && <Ecouter label={t.listen} onPlay={() => sayPhrase(learning, example.t)} />}
+        </Recto>
+      )}
+      <Verso className={s.words}>
+        {lesson.breakdown.map(([word, gloss]: [string, string], i: number) => (
+          <motion.div
+            key={word + i} className={s.wordBox}
+            initial={{ opacity: 0, y: 14, scale: .8 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ delay: .09 * i + .3, type: 'spring', stiffness: 380, damping: 20 }}
+          >
+            {wordVoice(word) ? (
+              <button type="button" className={cx(s.word, s.wordVoice)} aria-label={`${t.listen} : ${word}`} onClick={() => sayWord(learning, word)}><b>{word}</b></button>
+            ) : <b className={s.word}>{word}</b>}
+            <small>{gloss}</small>
+          </motion.div>
+        ))}
+      </Verso>
+    </Carte>
+  )
+}
+
 export function LessonScreen() {
   const { t, setView } = useApp()
   const { learning, course, lesson, place } = useLesson()
   // Leçon quittée en cours : on la reprend là où on s'était arrêté (src/lib/quizSave.ts)
   const [saved] = useState(() => (lesson ? loadRun(learning, lesson.id, course) !== null : false))
-  // Voix : chaque mot entier du mot à mot (pas les morceaux comme « zali »), et la phrase entière
-  const audible = useMemo(() => new Set(collectTexts(course).words), [course])
-  const example = lesson ? breakdownItem(lesson) : undefined
   if (!lesson || !place) return null
-  const wordVoice = (w: string) => { const ws = tileWords(w); return ws.length === 1 && audible.has(normalize(ws[0])) }
   return (
     <Screen><MotionConfig reducedMotion="user">
       <div className={s.head}>
@@ -55,29 +85,7 @@ export function LessonScreen() {
       </div>
       <h1 className={s.title}>{lesson.title}</h1>
       <motion.div className={s.lecture} {...ETAPE}>
-        {/* La phrase de la leçon, puis les mots qui la composent */}
-        <Carte icone={BookOpen} titre={t.breakdown}>
-          {example && (
-            <Recto ton="appris" className={s.compact}>
-              <Phrase>{example.t}</Phrase>
-              {canTile(example) && <Ecouter label={t.listen} onPlay={() => sayPhrase(learning, example.t)} />}
-            </Recto>
-          )}
-          <Verso className={s.words}>
-            {lesson.breakdown.map(([word, gloss]: [string, string], i: number) => (
-              <motion.div
-                key={word + i} className={s.wordBox}
-                initial={{ opacity: 0, y: 14, scale: .8 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: .09 * i + .3, type: 'spring', stiffness: 380, damping: 20 }}
-              >
-                {wordVoice(word) ? (
-                  <button type="button" className={cx(s.word, s.wordVoice)} aria-label={`${t.listen} : ${word}`} onClick={() => sayWord(learning, word)}><b>{word}</b></button>
-                ) : <b className={s.word}>{word}</b>}
-                <small>{gloss}</small>
-              </motion.div>
-            ))}
-          </Verso>
-        </Carte>
+        <MotAMot learning={learning} course={course} lesson={lesson} />
         <Suite rang={5} className={s.explain}><Lightbulb size={24} strokeWidth={2.25} aria-hidden /><p>{fr(lesson.explain)}</p></Suite>
       </motion.div>
       <Spacer />
@@ -112,8 +120,8 @@ type Step =
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
 
 // La voix d'une phrase de la langue apprise, si elle a un fichier (phrase à étiquettes, ou un seul mot)
-const hasVoice = (it: TileItem) => canTile(it) || tileWords(it.t).length === 1
-function speak(learning: string, it: TileItem) {
+export const hasVoice = (it: TileItem) => canTile(it) || tileWords(it.t).length === 1
+export function speak(learning: string, it: TileItem) {
   if (canTile(it)) sayPhrase(learning, it.t)
   else if (tileWords(it.t).length === 1) sayWord(learning, it.t)
 }

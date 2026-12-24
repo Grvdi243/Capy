@@ -1,0 +1,83 @@
+/* ---------- Le carnet (Savoir.tsx) ---------- */
+/* L'étiquette d'une couverture de cahier : ce qu'on sait, et ce que veut dire chaque pastille */
+.etiquette {
+  position: relative; display: grid; gap: 6px; justify-items: center; padding: 17px 18px 16px;
+  border: var(--border); border-radius: var(--radius-m); background: var(--card);
+}
+.etiquette::before { content: ''; position: absolute; inset: 5px; border: 2px solid var(--tomato); border-radius: 9px; pointer-events: none; }
+.compte { display: flex; align-items: center; gap: 10px; font-size: 1.4rem; line-height: 1.15; color: var(--forest); text-wrap: balance; }
+.legende { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; font-size: .9rem; font-weight: 700; line-height: 1.3; color: var(--ink-soft); }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+
+.pastille { flex: none; width: 14px; height: 14px; }
+.bord { fill: none; stroke: var(--ink); stroke-width: 2; }
+.fond { fill: var(--card); }
+.new .fond { fill: var(--etat-nouvelle); }
+.fragile .plein { fill: var(--etat-fragile); }
+.solid .plein { fill: var(--etat-solide); }
+
+.revoir { justify-content: space-between; text-align: left; line-height: 1.3; }
+.revoir svg { flex: none; }
+.frais { display: grid; justify-items: center; font-family: var(--font-display); font-size: 1.15rem; line-height: 1.2; text-align: center; }
+.frais button { font-family: var(--font-body); }
+
+/* Ce qui défile, d'un bord à l'autre de l'écran : mêmes marges que .screen (ui.module.css) */
+.liste {
+  flex: 1 1 0; min-height: 150px; overflow: hidden auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 20px; margin-inline: -18px; padding: 2px 18px 6px;
+}
+.liste > * { flex-shrink: 0; }
+.carnet .liste { margin-bottom: calc(-18px - env(safe-area-inset-bottom)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+
+.chapitre { display: grid; gap: 10px; }
+.chapitre h2 { font-size: 1.25rem; line-height: 1.2; color: var(--forest); }
+.ligne {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; text-align: left;
+  border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow);
+  transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
+}
+.ligne:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+.ligne > svg { flex: none; }
+@media (hover: hover) and (pointer: fine) { .ligne:hover:not(:active) { transform: translate(-1px, -2px); box-shadow: var(--lift); } }
+.no {
+  flex: none; min-width: 34px; height: 34px; display: grid; place-items: center; border: var(--border); border-radius: 50%;
+  background: var(--mint); font-weight: 800; font-size: .95rem; font-variant-numeric: tabular-nums;
+}
+.texte { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.nom { font-weight: 800; font-size: 1.05rem; line-height: 1.2; }
+.pastilles { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* ---------- Une leçon du carnet ---------- */
+.lecon { --scene-max: none; }
+.lecon h1 { font-size: 1.55rem; text-wrap: balance; }
+.lecon .liste { gap: 24px; padding-bottom: 14px; }
+.regle { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--radius-m); background: var(--sun-soft); font-size: 1rem; line-height: 1.5; }
+.regle > svg { flex: none; margin-top: 1px; color: var(--tomato-deep); }
+.regle h2 { font-size: 1.15rem; line-height: 1.25; }
+
+/* Une page de cahier : l'état dans la marge, la phrase sur la ligne */
+.cahier {
+  align-items: stretch; padding: 12px 0 6px;
+  background: linear-gradient(var(--tomato), var(--tomato)) 40px 0 / 2px 100% no-repeat, var(--card);
+}
+.cahier .legende { justify-content: flex-start; padding: 0 14px 0 54px; }
+.cahier ul { list-style: none; margin: 0; padding: 0; }
+.cahier li { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 14px 8px 13px; border-top: 2px solid var(--paper-rule); }
+.cahier li > svg { width: 16px; height: 16px; margin-right: 13px; }
+.cahier .texte { gap: 2px; }
+.cahier b { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
+.cahier small { font-size: .95rem; font-weight: 700; line-height: 1.25; color: var(--contrast); }
+.cahier li button { width: 44px; height: 44px; }
+
+@media (min-width: 700px) { .liste { margin-inline: -24px; padding-inline: 24px; } }
+@media (max-height: 720px) {
+  .carnet .liste { margin-bottom: calc(-12px - env(safe-area-inset-bottom)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .etiquette { padding-block: 13px 12px; gap: 4px; }
+  .lecon .liste { gap: 18px; }
+}
+/* Téléphone couché : le bilan et le bouton à gauche, la liste à droite sur toute la hauteur */
+@media (orientation: landscape) and (max-height: 500px) {
+  main.carnet { display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 22px; }
+  .carnet > * { grid-column: 1; }
+  .carnet > .liste { grid-area: 1 / 2 / -1 / 3; min-height: 0; margin: -10px -18px calc(-12px - env(safe-area-inset-bottom)) 0; padding: 10px 18px calc(12px + env(safe-area-inset-bottom)) 0; }
+}

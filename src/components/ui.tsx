@@ -70,7 +70,7 @@ export function TopBar({ coins, title }: { coins?: number; title?: string }) {
   const { t, state, screen, view, setView } = useApp()
   const [open, setOpen] = useState(false)
   const [leaving, setLeaving] = useState(false) // fiche « Se délier »
-  const from = view?.kind === 'games' || view?.kind === 'spy' || view?.kind === 'pet' ? view.kind : undefined
+  const from = view?.kind === 'games' || view?.kind === 'spy' || view?.kind === 'pet' || view?.kind === 'savoir' ? view.kind : undefined
   const openShop = () => setView({ kind: 'shop', from })
   const withMenu = Boolean(state) && screen !== 'auth' // juste après la déconnexion, l'état n'est pas encore vidé
   return (

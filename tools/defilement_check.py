@@ -5,7 +5,7 @@
 # --quoi lecon : une séance faite des cartes les plus longues de la langue (la progression de la partie de test est
 # réglée toute seule, et partagée : une seule langue à la fois). Android est ouvert avec le moteur de Chrome, iPhone avec
 # celui de Safari ; --texte 130 : le texte agrandi des réglages d'Android.
-# Ont le droit de défiler : une conversation, une liste (boutique, révisions, affaires), le menu téléphone couché.
+# Ont le droit de défiler : une conversation, une liste (boutique, carnet, affaires), le menu téléphone couché.
 import argparse, json, pathlib, re, subprocess, sys
 from playwright.sync_api import sync_playwright
 
@@ -126,7 +126,13 @@ with sync_playwright() as p:
             pg.locator("button[class*=_lesson_]").wait_for(timeout=15000); pg.wait_for_timeout(700)
         def onglets():
             for o in pg.get_by_role("tab").all(): nom = f"boutique, {o.inner_text().strip()}"; etape(nom); o.click(); pg.wait_for_timeout(500); controle(nom)
-        visite("menu", bouton("^Menu$").click); visite("réviser", bouton("^Réviser").click)
+        visite("menu", bouton("^Menu$").click); 
+        def une_lecon():  # la première, puis la dernière (la liste défile), retour au carnet à chaque fois
+            lignes = pg.locator("button[class*=_ligne_]")
+            for quel, ligne in (("première", lignes.first), ("dernière", lignes.last)):
+                nom = f"carnet, {quel} leçon"; etape(nom); ligne.click(); pg.wait_for_timeout(1000); controle(nom)
+                etape("retour au carnet"); pg.keyboard.press("Escape"); lignes.first.wait_for(timeout=15000); pg.wait_for_timeout(700)
+        visite("carnet", pg.locator("button[class*=_reviewTab_]").click, une_lecon)
         visite("boutique", pg.locator("[class*=_coinsBtn_]").click, onglets)
         visite("duels", bouton("^Duels").click); visite("espionner", bouton("^Espionner").click); visite("animal agrandi", bouton("^Agrandir").click)
     vus = pg.evaluate("window.__vus")

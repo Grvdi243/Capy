@@ -114,13 +114,22 @@
   transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .lesson:active:not(:disabled) .go { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
-/* Réviser : le second onglet du paquet */
+/* Carnet : le second onglet du paquet, avec le nombre de phrases à revoir */
 .reviewTab {
   display: inline-flex; align-items: center; gap: 7px; height: 48px; padding: 0 14px 14px;
   border: var(--border); border-radius: 14px 14px 0 0; background: var(--card); color: var(--ink); font-weight: 800; font-size: .95rem;
   transition: translate .15s var(--ease-out);
 }
+/* Petit écran ou texte agrandi : les deux onglets se resserrent ensemble, le nombre reste visible */
+.paquet { container-type: inline-size; }
+.paquet p, .reviewTab { gap: min(7px, 1.8cqi); padding-inline: min(14px, 3.2cqi); }
+.paquet p { font-size: min(1rem, 4.6cqi); }
+.reviewTab { font-size: min(.95rem, 4.4cqi); white-space: nowrap; }
 .reviewTab:active { translate: 0 4px; }
+.due {
+  flex: none; min-width: 24px; padding: 0 5px; border-radius: 99px; background: var(--tomato); color: var(--on-accent);
+  font-size: min(.85rem, 4cqi); line-height: 24px; text-align: center; font-variant-numeric: tabular-nums;
+}
 
 /* ---------- Cœurs des caresses ---------- */
 .heart { position: fixed; z-index: 40; pointer-events: none; color: var(--rose); }

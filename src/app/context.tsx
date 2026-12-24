@@ -2,7 +2,7 @@
 //  État global de l'app : état serveur (get_state), langue, toast,
 //  leçons réussies, canal temps réel du couple.
 //  L'écran se déduit de l'état (pas de routeur). Par-dessus l'accueil,
-//  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, animal agrandi, boutique.
+//  une « vue » : leçon, quiz, fin de quiz, duel, jeux, caméra, animal agrandi, boutique, carnet.
 // ============================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, hasSession, joinPairChannel, LINK_ERROR, onPasswordRecovery, onSignedOut, onUser, RECOVERY_LINK, RESET_TOKEN, signOut, verifyRecovery, type PairChannel } from '../lib/supabase'
@@ -29,7 +29,8 @@ export type View =
   | { kind: 'games' }
   | { kind: 'spy'; write?: boolean }   // write : une feuille est déjà sortie, pour lui écrire
   | { kind: 'pet' }
-  | { kind: 'shop'; from?: 'pet' | 'games' | 'spy'; tab?: ShopTab }   // from : d'où l'on vient (rien : l'accueil), pour y revenir ; tab : onglet ouvert (« À manger » sinon)
+  | { kind: 'savoir'; lesson?: string } // le carnet : tout ce qu'on sait (lesson : une de ses leçons)
+  | { kind: 'shop'; from?: 'pet' | 'games' | 'spy' | 'savoir'; tab?: ShopTab }   // from : d'où l'on vient (rien : l'accueil), pour y revenir ; tab : onglet ouvert (« À manger » sinon)
   | { kind: 'invite' }   // liaison : créer ou saisir un code
 
 type DuelListener = (event: string, payload: Record<string, unknown>) => void
@@ -82,8 +83,8 @@ function screenOf(s: GameState | null, loggedIn: boolean): ScreenName {
   return 'home'
 }
 
-// Jeux, caméra, animal agrandi et boutique sont « passifs » : on y laisse arriver les duels et les rafraîchissements
-const PASSIVE = new Set<View['kind']>(['games', 'spy', 'pet', 'shop', 'invite'])
+// Jeux, caméra, animal agrandi, boutique et carnet sont « passifs » : on y laisse arriver les duels et les rafraîchissements
+const PASSIVE = new Set<View['kind']>(['games', 'spy', 'pet', 'shop', 'invite', 'savoir'])
 // Messages d'une partie en cours : pour l'écran de jeu, jamais une relecture de tout l'état
 const GAME_EVENTS = new Set(['point', 'bomb', 'pick', 'bomb_turn', 'taunt'])
 const isBusy = (v: View | null) => Boolean(v && !PASSIVE.has(v.kind))
@@ -113,7 +114,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Une vue, ou une fonction de la vue actuelle (pour compléter une vue sans écraser celle où l'on est passé entre-temps)
   const setView = useCallback((v: View | null | ((current: View | null) => View | null)) => {
     const next = typeof v === 'function' ? v(viewRef.current) : v
-    if (next?.kind !== viewRef.current?.kind) setNavDir(directionOf(viewRef.current, next))
+    // Le carnet et ses leçons sont la même vue : là aussi, on avance ou on revient
+    if (next?.kind !== viewRef.current?.kind || next?.kind === 'savoir') setNavDir(directionOf(viewRef.current, next))
     viewRef.current = next; setViewState(next)
   }, [])
 

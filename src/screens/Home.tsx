@@ -3,7 +3,7 @@
 // Agrandi, le cadre devient le mode « s'occuper » : boutons Nourrir et Boutique à droite.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ArrowRight, BookOpen, Check, CircleStop, Hand, Heart, Hourglass, Maximize2, Minimize2, Pencil, RotateCw, Send, Shuffle, Timer, UserPlus } from 'lucide-react'
+import { Archive, ArrowRight, BookOpen, Check, CircleStop, Hand, Heart, Hourglass, Maximize2, Minimize2, NotebookText, Pencil, RotateCw, Send, Timer, UserPlus } from 'lucide-react'
 import { useApp } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
 import { animalOf, eatsAs, growthOf, myOut, myTenue, partnerTenue, reserveOf, statusKey } from '../lib/game'
@@ -16,6 +16,7 @@ import { freeBombSound } from '../../js/bombe-son.js'
 import { freeRopeSound } from '../../js/corde-son.js'
 import { decorLayout, mesAffaires, ownedToys } from '../../js/catalog.js'
 import { loadRun } from '../lib/quizSave'
+import { bilan } from '../lib/memoire'
 import { fr } from '../lib/typo'
 import { useRetour } from '../lib/retour'
 import { ECRAN } from '../../js/retour.js'
@@ -34,7 +35,6 @@ import { Carton, Etal, Fauteuil, Flacon, Rideaux, Sifflet } from '../components/
 import { Jauges } from '../components/Jauges'
 import { Outil, Outils } from '../components/Outils'
 import { ThingsSheet } from '../components/ThingsSheet'
-import { ReviewSheet } from '../components/ReviewSheet'
 import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet, ShieldChip } from '../components/Social'
 import { Avions, BoiteBouton, EcrireLettre, useCourrier } from '../components/Courrier'
@@ -384,7 +384,7 @@ function MyPetStage({ big }: { big?: boolean }) {
 }
 
 export function HomeScreen() {
-  const { t, state, passed, setView, partnerOnline } = useApp()
+  const { t, state, passed, memory, setView, partnerOnline } = useApp()
   const st = state!
   const me = st.me!
   const op = st.partner_pet && withDevIllness(st.partner_pet)
@@ -395,12 +395,13 @@ export function HomeScreen() {
   const course = COURSES[me.learning]
   const lesson = currentLesson(course, passed)
   const vis = visibleLessons(course)
-  const upToDate = isUpToDate(course, passed) // tout réussi : la carte propose de réviser
+  const upToDate = isUpToDate(course, passed) // tout réussi : la carte ouvre le carnet
   const place = lesson ? lessonPlace(course, lesson) : null
   const started = lesson ? loadRun(me.learning, lesson.id, course) !== null : false // quittée en cours : elle reprend
-  const canReview = vis.some((l: { id: string }) => passed.has(l.id)) // révision mélangée : au moins une leçon réussie
+  const known = vis.filter((l: { id: string }) => passed.has(l.id))
+  const canReview = known.length > 0 // le carnet : au moins une leçon réussie
+  const { due } = bilan(me.learning, known, memory) // phrases à revoir
   const invited = st.duel?.status === 'pending' && !st.duel.challenger
-  const [pickReview, setPickReview] = useState(false) // fiche « Que veux-tu réviser ? »
 
   return (
     <Screen className={s.home}>
@@ -409,15 +410,15 @@ export function HomeScreen() {
       <MyPetStage />
 
       {/* La leçon en cours : le dessus du paquet de cartes (Carte.tsx), le même que pendant la leçon */}
-      <motion.div {...ETAPE}>
+      <motion.div className={s.paquet} {...ETAPE}>
         <Carte icone={BookOpen} titre={t.lessonLabel} coin={canReview && (
-          <button className={s.reviewTab} onClick={() => { playSfx('tap'); setPickReview(true) }}>
-            <Shuffle size={16} strokeWidth={2.75} aria-hidden /> {t.review}
+          <button className={s.reviewTab} aria-label={due > 0 ? `${t.notebook} : ${t.reviewToday(due)}` : undefined} onClick={() => { playSfx('tap'); setView({ kind: 'savoir' }) }}>
+            {due > 0 ? <>{t.notebook} <span className={s.due}>{due}</span></> : <><NotebookText size={16} strokeWidth={2.75} aria-hidden /> {t.notebook}</>}
           </button>
         )}>
-          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); if (upToDate) setPickReview(true); else setView({ kind: 'lesson' }) }}>
+          <button className={s.lesson} disabled={!lesson} onClick={() => { playSfx('tap'); setView({ kind: upToDate ? 'savoir' : 'lesson' }) }}>
             <span className={s.lessonText}>
-              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {upToDate ? t.upToDateSub : place ? t.lessonOf(place.chapter, place.index, place.total) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
+              <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {upToDate ? fr(t.upToDateSub) : place ? t.lessonOf(place.chapter, place.index, place.total) + (started ? ` · ${t.inProgress}` : '') : ''}</span>
               <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
               {/* Le chapitre, leçon par leçon : faites, en cours, à venir */}
               {place && (
@@ -426,11 +427,10 @@ export function HomeScreen() {
                 </span>
               )}
             </span>
-            {lesson && <span className={s.go}>{upToDate ? <Shuffle size={24} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={26} strokeWidth={2.75} aria-hidden />}</span>}
+            {lesson && <span className={s.go}>{upToDate ? <NotebookText size={24} strokeWidth={2.75} aria-hidden /> : <ArrowRight size={26} strokeWidth={2.75} aria-hidden />}</span>}
           </button>
         </Carte>
       </motion.div>
-      <ReviewSheet open={pickReview} onClose={() => setPickReview(false)} />
 
       <motion.div className={s.tiles} {...ETAPE}>
         {!st.partner ? (

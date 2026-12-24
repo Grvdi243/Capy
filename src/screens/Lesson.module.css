@@ -18,6 +18,10 @@
 /* Un mot qui a sa voix est un autocollant : il se touche. Un morceau muet est imprimé, à plat. */
 .wordVoice { background: var(--sun-soft); box-shadow: var(--shadow); transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out); }
 .wordVoice:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-ink); }
+/* Relue dans le carnet */
+.petit .compact { flex-direction: row; padding-block: 16px; }
+.petit .compact p { font-size: 1.55rem; }
+.petit .words { padding-block: 13px; }
 .explain { display: flex; gap: 12px; padding: 0 6px; font-size: 1.08rem; line-height: 1.55; }
 .explain svg, .corrRule svg { flex: none; margin-top: 2px; color: var(--tomato); }
 
