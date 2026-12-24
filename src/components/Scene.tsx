@@ -26,6 +26,7 @@ interface Props {
   labels: { badge: string; next: string; showText: string; hideText: string }
   onNext?: () => void      // sans : pas de bouton « Suivant » (page de relecture)
   textOpen?: boolean       // texte des vocaux affiché d'emblée (page de relecture) ; caché par défaut
+  nue?: boolean            // sans la carte autour : l'écran a déjà la sienne (carnet)
   cast?: Record<string, string> // prénom du personnage de chaque voix (COURSES[langue].cast) ; jamais le nom de la voix
 }
 
@@ -41,7 +42,7 @@ function bars(text: string) {
 }
 const clock = (sec: number) => `0:${String(Math.max(1, Math.round(sec))).padStart(2, '0')}`
 
-export function Scene({ scene, course, muted, look = 'voice', labels, onNext, textOpen = false, cast = {} }: Props) {
+export function Scene({ scene, course, muted, look = 'voice', labels, onNext, textOpen = false, nue = false, cast = {} }: Props) {
   const [speaking, setSpeaking] = useState(-1)
   const [progress, setProgress] = useState(0)
   const [durations, setDurations] = useState<number[]>([])
@@ -92,8 +93,8 @@ export function Scene({ scene, course, muted, look = 'voice', labels, onNext, te
     playSequence([urls[i]], (k: number) => setSpeaking(k < 0 ? -1 : i))
   }
 
-  return (
-    <Carte icone={MessagesSquare} titre={labels.badge} haute className={s.card}>
+  const contenu = (
+    <>
       <Recto ton="connu" className={s.where}><p>{fr(scene.where)}</p></Recto>
       <ol className={s.lines}>
         {scene.lines.map((l, i) => {
@@ -140,6 +141,7 @@ export function Scene({ scene, course, muted, look = 'voice', labels, onNext, te
         })}
       </ol>
       {onNext && <Button className={s.next} onClick={onNext}>{labels.next}</Button>}
-    </Carte>
+    </>
   )
+  return nue ? contenu : <Carte icone={MessagesSquare} titre={labels.badge} haute className={s.card}>{contenu}</Carte>
 }

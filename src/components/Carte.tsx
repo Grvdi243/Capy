@@ -51,8 +51,9 @@ export function Suite({ rang = 0, className, children }: { rang?: number; classN
 }
 
 interface Props {
-  icone: LucideIcon
-  titre: string
+  icone?: LucideIcon
+  titre?: string
+  onglets?: ReactNode   // à la place de l'icône et du titre : de vrais onglets, qui changent la page (carnet)
   coin?: ReactNode      // second onglet, à droite (série, « on réessaie »)
   note?: ReactNode      // pastille à cheval sur le bas de la carte (« encore un essai »)
   tampon?: string | null // réponse juste : coup de tampon sur la carte
@@ -63,7 +64,7 @@ interface Props {
   className?: string
   children: ReactNode
 }
-export function Carte({ icone: Icone, titre, coin, note, tampon, secoue, pile = 2, haute = false, retourne = false, className, children }: Props) {
+export function Carte({ icone: Icone, titre, onglets, coin, note, tampon, secoue, pile = 2, haute = false, retourne = false, className, children }: Props) {
   const calme = useReducedMotion()
   const [deDos, setDeDos] = useState(retourne && !calme)
   return (
@@ -71,7 +72,7 @@ export function Carte({ icone: Icone, titre, coin, note, tampon, secoue, pile = 
       {pile > 1 && <motion.span aria-hidden className={cx(s.dessous, s.fond)} variants={dessous(haute ? -.7 : -2.2)} />}
       {pile > 0 && <motion.span aria-hidden className={s.dessous} variants={dessous(haute ? .5 : 1.5)} />}
       <motion.div className={s.onglets} variants={onglet}>
-        <p className={s.onglet}><Icone size={17} strokeWidth={2.5} aria-hidden /> {titre}</p>
+        {onglets ?? <p className={s.onglet}>{Icone && <Icone size={17} strokeWidth={2.5} aria-hidden />} {titre}</p>}
         {coin}
       </motion.div>
       <motion.div

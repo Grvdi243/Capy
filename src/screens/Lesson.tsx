@@ -17,6 +17,7 @@ import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm }
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
+import { LignePhrase } from '../components/LignePhrase'
 import { Tiles, type TileItem } from '../components/Tiles'
 import { Carte, Coin, Eclats, Ecouter, ETAPE, etape, Phrase, Recto, Suite, Verso } from '../components/Carte'
 import { Pagne } from '../components/Pagne'
@@ -27,7 +28,6 @@ import { canSpeak } from '../lib/speech'
 import { SPEECH_COURSES } from '../../js/speech.js'
 import { Taunt, type TauntHandle } from '../components/Taunt'
 import s from './Lesson.module.css'
-import sv from './Savoir.module.css'
 
 function useLesson() {
   const { state, passed } = useApp()
@@ -38,16 +38,16 @@ function useLesson() {
 }
 
 // ---------------- Explication ----------------
-// La phrase de la leçon, puis les mots qui la composent (l'explication, et la leçon relue dans le carnet :
-// en petit, les phrases de la leçon se voient dessous)
-export function MotAMot({ learning, course, lesson, petit }: { learning: string; course: unknown; lesson: { breakdown: [string, string][] }; petit?: boolean }) {
+// La phrase de la leçon, puis les mots qui la composent (l'explication, et l'onglet Grammaire du carnet :
+// nue, la page du carnet est déjà une carte)
+export function MotAMot({ learning, course, lesson, nue }: { learning: string; course: unknown; lesson: { breakdown: [string, string][] }; nue?: boolean }) {
   const { t } = useApp()
   // Voix : chaque mot entier du mot à mot (pas les morceaux comme « zali »), et la phrase entière
   const audible = useMemo(() => new Set(collectTexts(course).words), [course])
   const example = breakdownItem(lesson) as TileItem | undefined
   const wordVoice = (w: string) => { const ws = tileWords(w); return ws.length === 1 && audible.has(normalize(ws[0])) }
-  return (
-    <Carte icone={BookOpen} titre={t.breakdown} className={cx(petit && s.petit)}>
+  const contenu = (
+    <>
       {example && (
         <Recto ton="appris" className={s.compact}>
           <Phrase>{example.t}</Phrase>
@@ -68,8 +68,9 @@ export function MotAMot({ learning, course, lesson, petit }: { learning: string;
           </motion.div>
         ))}
       </Verso>
-    </Carte>
+    </>
   )
+  return nue ? contenu : <Carte icone={BookOpen} titre={t.breakdown}>{contenu}</Carte>
 }
 
 export function LessonScreen() {
@@ -480,14 +481,9 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
           {verdict}
           <motion.div {...ETAPE}>
             <Carte icone={Sparkles} titre={t.nowYouSay} pile={0}>
-              <Verso className={cx(sv.cahier, sv.sansMarge)}>
+              <Verso className={s.acquis}>
                 <ul>
-                  {acquis.map(it => (
-                    <li key={it.t}>
-                      <span className={sv.texte}><b lang={{ lingala: 'ln', espagnol: 'es', anglais: 'en' }[learning]}>{fr(it.t)}</b><small>{fr(it.tr)}</small></span>
-                      {hasVoice(it) && <Ecouter label={`${t.listen} : ${it.t}`} onPlay={() => speak(learning, it)} />}
-                    </li>
-                  ))}
+                  {acquis.map(it => <LignePhrase key={it.t} learning={learning} item={it} />)}
                 </ul>
               </Verso>
             </Carte>

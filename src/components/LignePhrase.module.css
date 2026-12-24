@@ -1,0 +1,28 @@
+/* Une phrase apprise (LignePhrase.tsx). La fin de leçon la resserre encore (.fete li, Lesson.module.css) */
+.ligne { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 14px 8px 16px; }
+.ligne + .ligne { border-top: 2px solid var(--paper-rule); }
+.texte { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.texte b { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
+.texte small { font-size: .95rem; font-weight: 700; line-height: 1.25; color: var(--contrast); }
+li.ligne button { width: 44px; height: 44px; }
+
+/* Page de cahier : l'état dans la marge, à gauche du trait rouge ; lignes serrées, une leçon tient sur l'écran */
+.cahier {
+  min-height: 42px; padding: 1px 14px 1px 13px; /* 12 phrases sur un iPhone 15, encoche comprise */
+  background: linear-gradient(var(--tomato), var(--tomato)) 40px 0 / 2px 100% no-repeat;
+}
+.cahier .pastille { width: 16px; height: 16px; margin-right: 13px; }
+.cahier .texte { gap: 0; }
+.cahier .texte b { font-size: 1.1rem; line-height: 1.15; }
+.cahier .texte small { font-size: .9rem; line-height: 1.2; }
+/* Bouton plus petit que le doigt : il se touche sur toute la hauteur de la ligne */
+li.cahier button { position: relative; width: 36px; height: 36px; }
+.cahier button::after { content: ''; position: absolute; inset: -3px -12px; }
+.cahier button svg { width: 20px; height: 20px; }
+
+.pastille { flex: none; width: 14px; height: 14px; }
+.bord { fill: none; stroke: var(--ink); stroke-width: 2; }
+.fond { fill: var(--card); }
+.new .fond { fill: var(--etat-nouvelle); }
+.fragile .plein { fill: var(--etat-fragile); }
+.solid .plein { fill: var(--etat-solide); }

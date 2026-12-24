@@ -1,38 +1,28 @@
 // Le carnet : tout ce qu'on sait déjà, leçon par leçon, à relire, réécouter et réviser (vue « savoir » :
 // « carnet » désigne déjà le carnet de bord, src/lib/carnet.ts). Une leçon touchée s'ouvre sur sa propre page.
-import { ArrowRight, ChevronRight, Lightbulb, MessageSquareText, Shuffle } from 'lucide-react'
-import { motion, MotionConfig } from 'motion/react'
+import { useId, useState, type KeyboardEvent } from 'react'
+import { ArrowRight, ChevronRight, Lightbulb, Shuffle } from 'lucide-react'
+import { motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { useApp } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
 import { chapterOf, lessonPlace, sceneOf, visibleLessons } from '../../js/course.js'
 import { rowOf, stateOf } from '../../js/memoire.js'
 import { playSfx } from '../../js/sfx.js'
+import { stopVoice } from '../../js/voice.js'
 import { bilan } from '../lib/memoire'
 import { fr } from '../lib/typo'
-import { hasVoice, speak } from '../lib/voix'
 import type { TileItem } from '../components/Tiles'
-import { Button, Screen, TopBar, cx } from '../components/ui'
-import { Carte, Ecouter, ETAPE, Verso } from '../components/Carte'
+import { Button, Screen, TopBar } from '../components/ui'
+import { Carte, ETAPE } from '../components/Carte'
 import { Flag } from '../components/Flag'
+import { LignePhrase, Pastille, type Etat } from '../components/LignePhrase'
 import { Scene, type SceneData } from '../components/Scene'
 import { PageHead } from './Games'
 import { MotAMot } from './Lesson'
 import s from './Savoir.module.css'
 
-type Etat = 'new' | 'fragile' | 'solid'
 type Lecon = { id: string; title: string; explain: string; breakdown: [string, string][]; items: TileItem[] }
 const ETATS: Etat[] = ['new', 'fragile', 'solid']
-
-// L'état d'une phrase : la pastille se remplit (vide, demie, pleine), pour ne jamais dépendre de la couleur seule
-function Pastille({ etat, nom }: { etat: Etat; nom?: string }) {
-  return (
-    <svg className={cx(s.pastille, s[etat])} viewBox="0 0 16 16" {...(nom ? { role: 'img', 'aria-label': nom } : { 'aria-hidden': true })}>
-      <circle className={s.fond} cx="8" cy="8" r="6.75" />
-      {etat !== 'new' && <path className={s.plein} d={etat === 'solid' ? 'M8 1.25a6.75 6.75 0 1 0 0 13.5a6.75 6.75 0 1 0 0-13.5Z' : 'M1.25 8a6.75 6.75 0 0 0 13.5 0Z'} />}
-      <circle className={s.bord} cx="8" cy="8" r="6.75" />
-    </svg>
-  )
-}
 
 // Ce que veut dire chaque pastille
 function Legende() {
@@ -50,7 +40,7 @@ export function SavoirScreen({ lesson: id }: { lesson?: string }) {
   const learning = state!.me!.learning
   const known = (visibleLessons(COURSES[learning]) as Lecon[]).filter(l => passed.has(l.id))
   const lesson = known.find(l => l.id === id) // pas (ou plus) réussie : le carnet
-  return lesson ? <LeconDuCarnet learning={learning} lesson={lesson} /> : <Carnet learning={learning} known={known} />
+  return lesson ? <LeconDuCarnet key={lesson.id} learning={learning} lesson={lesson} /> : <Carnet learning={learning} known={known} />
 }
 
 function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Lecon[] }) {
@@ -103,39 +93,65 @@ function Carnet({ learning, known }: { learning: keyof typeof COURSES; known: Le
   )
 }
 
+type Onglet = 'phrases' | 'grammar' | 'context'
+
+// Une leçon relue : trois onglets sur une même page de cahier, pour ne pas avoir à descendre (demande de Glady, 24/12/2026).
+// On rouvre toujours sur les phrases.
 function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; lesson: Lecon }) {
   const { t, memory, setView } = useApp()
   const course = COURSES[learning]
   const scene = sceneOf(lesson) as SceneData | null
+  const onglets: Onglet[] = scene ? ['phrases', 'grammar', 'context'] : ['phrases', 'grammar'] // pas de dialogue relu : pas d'onglet
+  const [{ onglet, sens }, setPage] = useState<{ onglet: Onglet; sens: number }>({ onglet: 'phrases', sens: 0 })
+  const id = useId(), calme = useReducedMotion()
+  const ouvre = (o: Onglet) => {
+    if (o === onglet) return
+    playSfx('tap')
+    stopVoice() // la voix d'un onglet ne parle pas par-dessus un autre
+    setPage({ onglet: o, sens: onglets.indexOf(o) > onglets.indexOf(onglet) ? 1 : -1 })
+  }
+  const auClavier = (e: KeyboardEvent<HTMLDivElement>) => {
+    const pas = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (!pas) return
+    e.preventDefault()
+    const i = (onglets.indexOf(onglet) + pas + onglets.length) % onglets.length
+    ouvre(onglets[i]);
+    (e.currentTarget.children[i] as HTMLElement).focus()
+  }
   return (
     <Screen className={s.lecon}><MotionConfig reducedMotion="user">
       <PageHead title={fr(lesson.title)} onBack={() => setView({ kind: 'savoir' })} />
-      {/* Tout ce qui se relit défile entre le titre et le bouton, toujours en vue */}
-      <motion.div className={s.liste} {...ETAPE}>
-        <MotAMot learning={learning} course={course} lesson={lesson} petit />
-        <section className={s.regle}>
-          <Lightbulb size={22} strokeWidth={2.25} aria-hidden />
-          <div><h2>{t.ruleLabel}</h2><p>{fr(lesson.explain)}</p></div>
-        </section>
-        <Carte icone={MessageSquareText} titre={t.phraseCount(lesson.items.length)} pile={0}>
-          <Verso className={s.cahier}>
-            <Legende />
-            <ul>
-              {lesson.items.map(it => {
-                const etat = stateOf(rowOf(memory, learning, it)?.row) as Etat
-                return (
-                  <li key={it.t}>
-                    <Pastille etat={etat} nom={t.stateNames[etat]} />
-                    <span className={s.texte}><b lang={{ lingala: 'ln', espagnol: 'es', anglais: 'en' }[learning]}>{fr(it.t)}</b><small>{fr(it.tr)}</small></span>
-                    {hasVoice(it) && <Ecouter label={`${t.listen} : ${it.t}`} onPlay={() => speak(learning, it)} />}
-                  </li>
-                )
-              })}
-            </ul>
-          </Verso>
+      <motion.div className={s.feuillet} {...ETAPE}>
+        <Carte className={s.page} haute onglets={
+          <div className={s.onglets} role="tablist" aria-label={lesson.title} onKeyDown={auClavier}>
+            {onglets.map(o => (
+              <button key={o} type="button" role="tab" id={`${id}-${o}`} aria-controls={`${id}-page`} aria-selected={o === onglet}
+                tabIndex={o === onglet ? 0 : -1} className={s.onglet} onClick={() => ouvre(o)}>{t.notebookTabs[o]}</button>
+            ))}
+          </div>
+        }>
+          <div className={s.cadre} role="tabpanel" id={`${id}-page`} aria-labelledby={`${id}-${onglet}`}>
+            {/* La page arrive du côté de son onglet ; mouvements réduits : elle est là, sans glisser ni fondre */}
+            <motion.div key={onglet} className={s.panneau} initial={sens && !calme ? { opacity: 0, x: 28 * sens } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: [.2, .8, .2, 1] }}>
+              {onglet === 'phrases' ? (
+                <>
+                  <Legende />
+                  <ul className={s.lignes}>
+                    {lesson.items.map(it => <LignePhrase key={it.t} learning={learning} item={it} etat={stateOf(rowOf(memory, learning, it)?.row) as Etat} />)}
+                  </ul>
+                </>
+              ) : onglet === 'grammar' ? (
+                <div className={s.grammaire}>
+                  <MotAMot learning={learning} course={course} lesson={lesson} nue />
+                  <section className={s.regle} aria-label={t.grammarLabel}><Lightbulb size={22} strokeWidth={2.25} aria-hidden /><p>{fr(lesson.explain)}</p></section>
+                </div>
+              ) : scene && (
+                <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={false} nue
+                  labels={{ badge: t.sceneBadge, next: '', showText: t.sceneShowText, hideText: t.sceneHideText }} />
+              )}
+            </motion.div>
+          </div>
         </Carte>
-        {scene && <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={false}
-          labels={{ badge: t.sceneBadge, next: '', showText: t.sceneShowText, hideText: t.sceneHideText }} />}
       </motion.div>
       <Button onClick={() => { place = 0; setView({ kind: 'quiz', review: true, reviewOf: lesson.id }) }}><Shuffle size={18} strokeWidth={2.75} aria-hidden /> {t.reviewLesson}</Button>
     </MotionConfig></Screen>
