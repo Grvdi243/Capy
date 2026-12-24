@@ -1699,7 +1699,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni repas, ni geste de notre part. Son humeur ne compte pas :
   // affamé ou triste, les invités viennent quand même ; endormi, il est réveillé pour l'occasion (reveille)
   const tranquille = t => montree && ready && Boolean(rig) && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !pile &&
-    !act.trip && !act.stranger && !act.then && !act.bowl && !act.zoom && !act.greet &&
+    !act.trip && !act.stranger && !act.then && !act.bowl && !act.zoom && !act.greet && !(act.kind === "walk" && (act.bed || act.next)) &&
     t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && enVue() &&
     !toys.some(o => o.flying || o.carried);
   const libreDeRire = t => tranquille(t) && !inside && ["idle", "look", "sit", "sniff", "walk"].includes(act.kind) && groundY < floorY + .3; // en route vers son couchage aussi : il n'y entre pas pour en ressortir
