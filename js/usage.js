@@ -1,7 +1,7 @@
 // ============================================================
 //  Où passe leur temps : le chronomètre d'une visite (spec 2026-12-25-usage). Il ne connaît que des noms d'écran,
 //  des secondes et des exercices : jamais ce qu'on tape. Branché sur la page par src/lib/usage.ts, seulement après
-//  un oui ; lu par le tableau de bord (npm run usage). Logique pure, testée par tests/usage.test.mjs.
+//  un oui ; lu par un outil à part, hors de ce dépôt. Logique pure, testée par tests/usage.test.mjs.
 //  Une étape : { e écran, t seconde de départ, a secondes actives, p téléphone posé }, et selon l'écran
 //    m avec lui (accueil), g gestes · l leçon, n exercices, fini, x [{ i place, k sorte, s secondes, r ratés }] · rc page rechargée
 // ============================================================

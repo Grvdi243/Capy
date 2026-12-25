@@ -36,31 +36,7 @@ Une ligne par **visite** (`app_visits`), identifiant choisi par l'app : renvoyé
 - Page de confidentialité : « pas de suivi » disparaît, une ligne dit ce qui est noté, si on dit oui.
 
 ## Le tableau de bord
-
-**Refait le 25/12/2026, le jour même** : Glady trouvait la première version trop chargée (« je vais avoir les yeux partout »). Il veut savoir qui fait quoi, ce qui intéresse le plus chacun, ce qu'il ne fait pas, et pourquoi on bloque à tel endroit de l'application. Les leçons passent au second plan : « c'est les difficultés de chacun ». Ce qui est à l'écran :
-1. **Ce qui plaît le plus**, en grand, puis le classement de six choses (son animal, leçons, révisions, boutique, duels, Espionner). Moitié temps passé, moitié visites où l'on y revient ; une ouverture de moins de 5 s ne compte pas.
-2. Tout le monde : **Qui fait quoi**, une ligne par personne. Une personne : **Ce qui ne prend pas**, avec ce qu'on sait du pourquoi (jamais ouvert, refermé aussitôt, abandonné, ou seul : pas de duel possible ; rien avant trois visites), et ses trois dernières visites en quelques mots.
-3. **Où ça bloque**, trois lignes au plus : ne vient plus depuis 3 jours, ouverture de plus de 6 s, Capy relancée en pleine visite, écran refermé aussitôt, écran d'où l'on ferme Capy. Toucher une ligne ouvre les visites en cause.
-
-Derrière « Plus de détails » : qui vient et quand (un collier de perles par personne), où l'on va ensuite (des bulles autour d'un écran), à quel moment (la course du soleil), les leçons (la tête de l'animal là où l'on s'est arrêté), le temps d'un exercice (des chronos). Capy voit ce que les gens font, pas ce qu'ils pensent : chaque pourquoi est une question.
-
-La suite de cette partie décrit la première version ; accord, couleurs et règles de calcul restent valables.
-`npm run usage` → http://127.0.0.1:5190/Capy/tools/usage/ : sur l'ordinateur de Glady seulement, jamais construit avec l'app. Il lit la base en **lecture seule** par la CLI Supabase déjà connectée. `?demo=1` : données inventées, dit en toutes lettres sur la page.
-
-De haut en bas, la réponse d'abord :
-1. **Qui** : une carte par personne (portrait de son animal, prénom, temps, barre des trois familles). Toucher une carte filtre toute la page. Période à droite : 7, 30, 90 jours.
-2. **La phrase** : « Marine passe surtout son temps avec son animal : 34 min sur 1 h 12 », et quatre chiffres (temps, visites, durée d'une visite, jours avec Capy) comparés à la période d'avant (pas pour 90 jours : l'avant est effacé).
-3. **À regarder** : ce qui coince, du plus gênant au moins gênant, en phrases ; toucher une ligne mène au détail.
-4. **Où passe le temps** : barres par activité ; **Jour par jour** : colonnes empilées, toucher un jour filtre les visites, version tableau.
-5. **Et après ?** : choisir un écran, voir d'où l'on vient et où l'on va.
-6. **Dans les leçons** : ouvertes, finies, où on s'arrête ; par sorte d'exercice, secondes et ratés.
-7. **Les visites** : un ruban par visite ; ouverte, elle se lit pas à pas.
-
-**Trois familles, trois couleurs** : S'occuper de lui (accueil quand on touche l'animal, boutique, aménager) brique `#bf4a2c` ; Apprendre (leçon, révision, carnet) bleu `#2f6299` ; Ensemble (duels, Espionner, inviter) pêche `#f0a070` ; l'accueil sans rien toucher en gris. Mesurées pour les daltoniens ; la pêche étant claire, chaque barre porte son chiffre. Polices, papier, ombres, rosace, palmes : celles de l'app (`global.css`).
-
-**« À regarder »** ne dit une chose qu'à partir de deux fois : leçon quittée en route (avec l'exercice), écran quitté en moins de 5 s, ouverture de plus de 6 s, sorte d'exercice ratée au moins une fois sur deux (dix réponses au moins). Une seule fois, c'est un hasard.
-
-**Pratique** : le choix (personne, période) reste dans l'adresse ; « Masquer » écarte un compte d'essai (retenu sur l'ordinateur) ; les comptes `@example.com` n'y sont jamais.
+Un logiciel à part, dans son propre dépôt privé depuis le 25/12/2026.
 
 ## Règles nées de la critique (agent devils-advocate, 25/12/2026)
 - Le chronomètre part **au oui**, jamais avant. `usage_since` : le serveur refuse une visite commencée avant le dernier oui, donc une visite restée sur l'appareil ne recrée pas ce qu'on a effacé. Refus = l'appareil vide sa file. `set_usage` et `save_visit` verrouillent la ligne `profiles`.
@@ -74,6 +50,5 @@ De haut en bas, la réponse d'abord :
 ## Pièces
 - `supabase/migrations/050_usage.sql` (+ `schema.sql`) : table, `my_usage()`, `set_usage(bool)`, `save_visit(id, rev, âge en secondes, info)`. Additive, sans toucher à `get_state`.
 - `js/usage.js` : le chronomètre, pur et testé. `src/lib/usage.ts` : branché sur la page. `src/components/UsageSheet.tsx`.
-- `tools/usage/` : serveur, analyse pure et testée, page.
 
 Ordre de mise en ligne : la migration, puis l'app. Sans la migration, l'app ne demande rien et ne note rien.

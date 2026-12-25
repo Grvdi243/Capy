@@ -24,11 +24,6 @@ Ville gardée seulement si `accuracy` ≤ 50 km ; sinon le pays seul. Écrite «
 - Fiche, menu et `confidentialite.html` le disent ; GeoJS y est nommé.
 - `my_usage()` et `set_usage(boolean)` restent pour les apps pas à jour.
 
-## Le tableau
-- « Qui fait quoi » : sous le prénom, « Aujourd'hui à 14 h 10 », puis « iPhone 15 ou proche, vers Liège ». Aussi dans la page d'une personne et au pas à pas d'une visite.
-- Un bloc « Où, quand et sur quoi » juste après « Qui fait quoi » : pays et villes, appareils ; à côté, la course du soleil, qui quitte « Plus de détails ». Comptés en visites. Une visite sans lieu ou d'avant ne compte pas, et le bloc dit combien sont connues.
-- Heures : celles de la personne, comme partout.
-
 ## Règles nées de la critique (agent devils-advocate, 25/12/2026)
 - Chaque nouvelle visite cherche son lieu, aussi quand l'app est restée ouverte en arrière-plan (`nouvelle` de `creerUsage`) ; une réponse arrivée après coup ne va jamais dans la visite suivante.
 - La fonction passe l'adresse de la personne à GeoJS ; sans adresse, rien (sinon, on noterait la ville du serveur). Pas de pays de secours. Rien de journalisé.
@@ -39,9 +34,8 @@ Ville gardée seulement si `accuracy` ≤ 50 km ; sinon le pays seul. Écrite «
 Une ville fausse prise pour vraie ; un lieu noté sans accord ; l'app ralentie (la recherche ne bloque jamais rien).
 
 ## Tâches
-1. `js/support.js` (pur) : `supportDe({ ua, plateforme, touches, largeur, hauteur, densite, modele })` → champs ; `nomSupport(info)` → `{ sorte, nom }`. Test `tests/support.test.mjs`.
+1. `js/support.js` (pur) : `supportDe({ ua, plateforme, touches, largeur, hauteur, densite, modele })` → champs. Test `tests/support.test.mjs`.
 2. `051_usage_lieu.sql` + `schema.sql` : colonne, `usage_accords()`, `reponds_lieu(p_ok)`, `claim_lieu()`, `save_visit` qui retire. Test `tools/sql_usage_test.mjs`.
 3. Fonction `lieu` et sa règle pure `lieu.js`, testée (`tests/lieu.test.mjs`).
 4. `src/lib/usage.ts`, `supabase.ts`, textes, page de confidentialité. Essai : `tools/usage_check.py`.
-5. Tableau : `analyse.mjs`, `main.tsx`, `ou.tsx`, exemple. Essai : `essai.py`.
-6. Mise en ligne, **avec l'accord de Glady** : 051, fonction `lieu`, app ; puis `usage:installer`.
+5. Mise en ligne, **avec l'accord de Glady** : 051, fonction `lieu`, app.

@@ -3,7 +3,7 @@
 --  passées, exercices où l'on s'arrête (js/usage.js). Jamais de texte tapé, de lettre ni de voix.
 --  Rien sans un oui (profiles.usage_ok : null pas demandé, true, false). Dire non efface tout, et une visite commencée
 --  avant le dernier oui (usage_since) est refusée : une copie restée sur un téléphone ne fait pas revenir l'effacé.
---  Gardé 90 jours (aussi chaque nuit : supabase/cron/usage_purge.sql, à coller une fois). Lu par `npm run usage`.
+--  Gardé 90 jours (aussi chaque nuit : supabase/cron/usage_purge.sql, à coller une fois).
 --  Additif et relançable. À appliquer AVANT l'app (sans elle, l'app ne demande rien et ne note rien).
 -- ============================================================
 alter table public.profiles add column if not exists usage_ok boolean;

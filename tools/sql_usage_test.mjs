@@ -148,17 +148,3 @@ test("personne ne lit ni n'écrit la table ; les fonctions sont réservées aux 
   }
   assert.equal(await un("select relrowsecurity from pg_class where relname = 'app_visits'"), true);
 });
-
-test("ce que lit le tableau de bord : tous les comptes sauf ceux d'essai ; sans un oui, rien de leur usage", async () => {
-  await db.exec("update public.profiles set active_at = now()");
-  await accord(A, true); await envoie(A, V1, 1, 0, { etapes: [{ e: "home", t: 0, a: 5, p: 0 }] });
-  const d = await un(lis("../tools/usage/question.sql"));
-  assert.deepEqual([d.personnes.map(p => [p.nom, p.langue, p.tz, p.accord]), d.visites.length], [[["Ana", "espagnol", "Europe/Brussels", true], ["Bo", "espagnol", "Europe/Brussels", false]], 1]);
-  const bo = async () => JSON.stringify((await un(lis("../tools/usage/question.sql"))).personnes[1]), avant = await bo();
-  await accord(B, false); assert.equal(await bo(), avant, "non et pas encore répondu ne se distinguent pas");
-  assert.equal(d.personnes[0].seul, !(await un("select exists (select 1 from public.profiles a join public.profiles b on a.pair_id = b.pair_id and a.user_id <> b.user_id where a.name = 'Ana')")));
-  await db.exec("update public.profiles set pair_id = null");
-  assert.equal((await un(lis("../tools/usage/question.sql"))).personnes[0].seul, true, "seul : ni duels ni Espionner, ce n'est pas un manque d'intérêt");
-  await db.query("update auth.users set email = 'essai@example.com' where id = $1", [A]);
-  assert.deepEqual((await un(lis("../tools/usage/question.sql"))).personnes.map(p => p.nom), ["Bo"]);
-});
