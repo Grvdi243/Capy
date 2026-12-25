@@ -151,12 +151,68 @@ export function sayItemOf(items, rnd = Math.random) {
 
 const drillOf = (d, rnd) => ({ kind: "drill", prompt: d.q, answer: d.a, choices: shuffle([d.a, ...d.wrong], rnd), drill: d });
 
+// ---------- Écouter, compléter, écrire (25/12/2026 : la leçon en deux moitiés) ----------
+// Des mots anglais qu'on ne distingue pas à l'oreille d'un autre mot (to / two, for / four…) : jamais seuls à écouter ni à écrire
+export const HOMOPHONES = new Set(["one", "two", "four", "eight"]);
+export const peutEcouter = it => hasVoice(it) && !HOMOPHONES.has(normalize(it.t));
+export const peutEcrire = it => peutEcouter(it) && !it.t.includes("/");
+// Écouter : la phrase n'est pas écrite, on choisit son sens (mêmes leurres qu'un QCM)
+export const ecouteOf = (item, pool, rnd = Math.random) => ({ kind: "ecoute", prompt: item.t, answer: item.tr, choices: qcmOf(item, pool, false, rnd).choices, item });
+// Compléter : un mot manque (pos = son rang dans tileWords), trois mots au choix pris dans la leçon, jamais un qui donnerait une réponse
+// acceptée ; même capitale que le mot quand c'est possible. null si aucun mot n'a deux voisins
+export function trouOf(item, lessonItems, rnd = Math.random) {
+  if (!canTile(item)) return null;
+  const words = tileWords(item.t);
+  const forbidden = new Set([item.t, ...(item.alt || [])].flatMap(s => normalize(s).split(" ")));
+  const autres = [...new Set(lessonItems.filter(i => i !== item).flatMap(i => tileWords(i.t)))].filter(w => w !== "/" && !forbidden.has(normalize(w)));
+  const majuscule = w => w[0] !== w[0].toLowerCase();
+  for (const pos of shuffle(words.map((_, i) => i).filter(i => words[i].length >= 2), rnd)) {
+    const mot = words[pos];
+    const voisins = shuffle(autres, rnd)
+      .filter(v => !isCorrectTiles(words.map((w, i) => (i === pos ? v : w)).join(" "), item))
+      .sort((a, b) => (majuscule(b) === majuscule(mot)) - (majuscule(a) === majuscule(mot)))
+      .slice(0, 2);
+    if (voisins.length === 2) return { kind: "trou", item, mot, pos, choices: shuffle([mot, ...voisins], rnd), answer: mot };
+  }
+  return null;
+}
+export const peutCompleter = (it, lessonItems) => trouOf(it, lessonItems, () => 0) !== null;
+// Écrire ce qu'on entend (js/dictee.js corrige, avec un demi-point pour une petite faute)
+export const dicteeOf = item => ({ kind: "dictee", prompt: item.t, item });
+
+// Le nom d'une sorte d'exercice (notes.js, coach.js, suivi d'usage) ; « parler » pour la carte à répéter, null pour une carte à regarder
+export function sorteDe(step) {
+  switch (step.kind) {
+    case "tiles": return step.native ? "traduire" : "construire";
+    case "qcm": return step.reverse ? "dire" : "sens";
+    case "pairs": return "paires";
+    case "drill": return "grammaire";
+    case "ecoute": return "ecouter";
+    case "trou": return "completer";
+    case "dictee": return "ecrire";
+    case "say": return "parler";
+    default: return null;
+  }
+}
+// Sans voix, sans clavier ou sans écoute possible : l'exercice qui prend la place (avant le premier essai seulement, Lesson.tsx) :
+// écouter → que veut dire ; écrire → construire, ou comment dit-on pour un mot seul. id, root et retry sont gardés
+export function remplacant(step, pool, lessonItems, rnd = Math.random) {
+  const suite = step.kind === "ecoute" ? qcmOf(step.item, pool, false, rnd)
+    : step.kind === "dictee" ? (canTile(step.item) ? tilesTarget(step.item, lessonItems, rnd) : qcmOf(step.item, pool, true, rnd)) : null;
+  if (!suite) return step;
+  const { id, root, retry } = step;
+  return { ...suite, id, ...(root !== undefined && { root }), ...(retry !== undefined && { retry }) };
+}
+
 // Un exercice précis, à refaire (js/notes.js) : la même sorte sur la même phrase
 export function exerciseOf(sorte, { items = [], lessonItems = [], drill }, pool, rnd = Math.random) {
   if (sorte === "grammaire") return drillOf(drill, rnd);
   if (sorte === "construire") return tilesTarget(items[0], lessonItems, rnd);
   if (sorte === "traduire") return tilesNative(items[0], lessonItems, rnd);
   if (sorte === "paires") return pairsOf(items, rnd);
+  if (sorte === "ecouter") return ecouteOf(items[0], pool, rnd);
+  if (sorte === "completer") return trouOf(items[0], lessonItems, rnd);
+  if (sorte === "ecrire") return dicteeOf(items[0]);
   return qcmOf(items[0], pool, sorte === "dire" || sorte === "phrase", rnd);
 }
 
@@ -275,13 +331,13 @@ export function buildReview(course, passed, lens, now = Date.now(), rnd = Math.r
 export function stepItems(step) {
   if (step.kind === "pairs") return step.items;
   if (step.kind === "tiles") return [step.native ? step.source : step.item];
-  if (step.kind === "qcm" || step.kind === "new") return [step.item];
+  if (["qcm", "new", "ecoute", "trou", "dictee"].includes(step.kind)) return [step.item];
   return [];
 }
 
 // ---------- Déroulé d'une session : la file, les rattrapages, la note ----------
 // Les cartes qu'on regarde sans répondre : ni notées, ni rattrapées
-export const UNGRADED = new Set(["new", "scene", "say"]);
+export const UNGRADED = new Set(["new", "scene", "say", "pause"]);
 export const isGraded = step => !UNGRADED.has(step.kind);
 export const createRun = steps => ({ queue: steps, pos: 0, first: {}, tries: {} });
 export const runDone = run => run.pos >= run.queue.length;
@@ -293,24 +349,34 @@ export function retryOf(step, pool, rnd = Math.random) {
   if (step.kind === "qcm") return qcmOf(step.item, pool, step.reverse, rnd);
   if (step.kind === "pairs") return pairsOf(shuffle(step.items, rnd), rnd);
   if (step.kind === "drill") return drillOf(step.drill, rnd);
+  if (step.kind === "ecoute") return qcmOf(step.item, pool, false, rnd); // cette fois, on la lit
+  if (step.kind === "trou") return { ...step, choices: shuffle(step.choices, rnd) };
+  if (step.kind === "dictee") return qcmOf(step.item, pool, true, rnd);
   return step;
 }
 
-// Réponse à l'étape en cours (ok ignoré pour une carte « Nouveau ») → le déroulé suivant
-export function advance(run, ok, pool, rnd = Math.random) {
+// Réponse à l'étape en cours (ok ignoré pour une carte « Nouveau ») → le déroulé suivant.
+// demi : juste, mais avec une petite faute (dictée) : un demi-point, noté à part (run.demis), first reste vrai.
+// Une erreur revient à la fin de sa moitié : juste avant la pause s'il y en a une devant, sinon à la fin de la file.
+export function advance(run, ok, pool, rnd = Math.random, demi = false) {
   const step = currentStep(run);
   if (!step) return run;
-  let { queue } = run;
+  let { queue, demis } = run;
   const first = { ...run.first }, tries = { ...run.tries };
   if (isGraded(step)) {
     const root = step.root ?? step.id;
-    if (!(root in first)) first[root] = Boolean(ok);
+    if (!(root in first)) {
+      first[root] = Boolean(ok);
+      if (ok && demi) demis = [...(demis ?? []), root];
+    }
     if (!ok && (tries[root] ?? 0) < MAX_RETRIES) {
       tries[root] = (tries[root] ?? 0) + 1;
-      queue = [...queue, { ...retryOf(step, pool, rnd), id: queue.length, root, retry: true }];
+      const retry = { ...retryOf(step, pool, rnd), id: queue.length, root, retry: true };
+      const coupe = queue.findIndex((s, i) => i > run.pos && s.kind === "pause");
+      queue = coupe < 0 ? [...queue, retry] : [...queue.slice(0, coupe), retry, ...queue.slice(coupe)];
     }
   }
-  return { ...run, queue, pos: run.pos + 1, first, tries }; // ...run : garde run.speech (prononciation)
+  return { ...run, queue, pos: run.pos + 1, first, tries, ...(demis && { demis }) }; // ...run : garde run.speech (prononciation)
 }
 
 // Premier essai de l'étape en cours, noté tout de suite (un 1er essai raté compte même si on
@@ -337,7 +403,7 @@ export function errorSteps(run, pool, rnd = Math.random) {
   return run.queue
     .filter(s => isGraded(s) && !s.retry && run.first[s.id] === false)
     .filter(s => { const k = stepItems(s).map(it => it.t).join("|") || s.prompt; return !seen.has(k) && seen.add(k); })
-    .map(s => (s.kind === "tiles" ? { ...s, tiles: shuffle(s.tiles, rnd) } : retryOf(s, pool, rnd)))
+    .map(s => (s.kind === "tiles" ? { ...s, tiles: shuffle(s.tiles, rnd) } : s.kind === "trou" ? { ...s, choices: shuffle(s.choices, rnd) } : s.kind === "dictee" ? s : retryOf(s, pool, rnd)))
     .map((s, id) => ({ ...s, id }));
 }
 
@@ -356,9 +422,10 @@ export function runFits(run, course) {
   // Une scène repassée à non relue est sautée à l'affichage : la sauvegarde reste valable
   return run.queue.every(s =>
     s && (s.kind === "scene" ? typeof s.lesson === "string"
+      : s.kind === "pause" ? true
       : s.kind === "say" ? texts.has(s.item?.t)
       : s.kind === "drill" ? drills.has(s.drill?.q)
-      : ["new", "qcm", "tiles", "pairs"].includes(s.kind) && stepItems(s).every(it => texts.has(it?.t))));
+      : ["new", "qcm", "tiles", "pairs", "ecoute", "trou", "dictee"].includes(s.kind) && stepItems(s).every(it => texts.has(it?.t))));
 }
 
 // ---------- La correction, après deux essais ratés ----------
@@ -382,20 +449,24 @@ const lessonWith = (course, pred) => visibleLessons(course).find(pred) || null;
 export function explainMiss(step, given, course) {
   const all = visibleLessons(course).flatMap(l => l.items);
   const out = { answer: "", given: given || "", means: null, other: null, diff: null, rule: null };
-  if (step.kind === "qcm") {
+  if (step.kind === "qcm" || step.kind === "ecoute") {
     out.answer = step.answer;
     out.means = [step.item.t, step.item.tr];
     // reverse : on a choisi une phrase de la langue apprise → ce qu'elle veut dire ; sinon un sens → comment il se dit
     const hit = all.find(it => (step.reverse ? it.t : it.tr) === given);
     if (hit) out.other = { says: hit.t, means: hit.tr };
-  } else if (step.kind === "tiles") {
-    const learned = step.native ? step.source : step.item;
-    const accepted = step.native ? [step.item.t] : [step.item.t, ...(step.item.alt || [])];
+  } else if (step.kind === "trou") {
+    out.answer = step.item.t;
+    out.means = [step.item.t, step.item.tr];
+    out.rule = lessonWith(course, l => l.items.some(it => it.t === step.item.t))?.explain || null;
+  } else if (step.kind === "tiles" || step.kind === "dictee") {
+    const learned = step.kind === "tiles" && step.native ? step.source : step.item;
+    const accepted = step.kind === "tiles" && step.native ? [step.item.t] : [step.item.t, ...(step.item.alt || [])];
     const cost = d => d.missing.length + d.extra.length;
     const best = accepted.map(a => ({ a, d: wordDiff(given || "", a) })).sort((x, y) => cost(x.d) - cost(y.d))[0];
     out.answer = best.a;
     out.diff = best.d;
-    out.means = step.native ? [learned.t, best.a] : [best.a, learned.tr];
+    out.means = step.kind === "tiles" && step.native ? [learned.t, best.a] : [best.a, learned.tr];
     out.rule = lessonWith(course, l => l.items.some(it => it.t === learned.t))?.explain || null;
   } else if (step.kind === "drill") {
     out.answer = step.answer;
@@ -404,10 +475,33 @@ export function explainMiss(step, given, course) {
   return out;
 }
 
-// Note sur la première tentative : { good, total } (total = exercices notés de la session)
+// Les points du premier essai : 1 par bonne réponse, ½ pour une petite faute à l'écrit (run.demis) ; total = exercices notés
+export function pointsDe(run) {
+  const demis = new Set(run.demis ?? []);
+  const points = Object.entries(run.first).reduce((s, [id, ok]) => s + (ok ? (demis.has(Number(id)) ? .5 : 1) : 0), 0);
+  return { points, total: run.queue.filter(s => isGraded(s) && !s.retry).length };
+}
+// Arrondi en sa faveur (11,5 donne 12), mais le sans-faute reste le sans-faute (14,5 donne 14) : des entiers partout
+export const arrondi = (points, total) => (points >= total ? total : Math.min(total - 1, Math.ceil(points)));
+// Note sur la première tentative : { good, total }, entière (la seule que voient le serveur, la fleur et le carnet)
 export function runScore(run) {
-  const firsts = Object.values(run.first);
-  return { good: firsts.filter(Boolean).length, total: run.queue.filter(s => isGraded(s) && !s.retry).length };
+  const { points, total } = pointsDe(run);
+  return { good: arrondi(points, total), total };
+}
+// La première moitié se paie à la pause : au plus ACOMPTE_MAX unités (10 pièces), sur la note qu'on aurait à ce moment ;
+// la fin paie le reste, jamais négatif : 20 pièces au plus en tout, comme une leçon d'un seul tenant
+export const ACOMPTE_MAX = 5;
+export const acompte = run => Math.min(ACOMPTE_MAX, scoreOn10(runScore(run)));
+export const resteDu = run => Math.max(0, scoreOn10(runScore(run)) - (run.acompte ?? 0));
+// Ce qu'on a pratiqué jusqu'ici, par sorte (la pause le montre) : les exercices notés et les cartes à répéter, sans les rattrapages
+export function pratique(run) {
+  const out = {};
+  for (const s of run.queue.slice(0, run.pos)) {
+    if (!((isGraded(s) && !s.retry) || s.kind === "say")) continue;
+    const sorte = sorteDe(s);
+    out[sorte] = (out[sorte] ?? 0) + 1;
+  }
+  return out;
 }
 // Sur 10, comme le serveur (complete_lesson, feed) : l'économie ne dépend pas du nombre d'exercices
 export const scoreOn10 = ({ good, total }) => (total ? Math.round((10 * good) / total) : 0);

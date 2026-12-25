@@ -524,3 +524,133 @@ test("déroulé gardé : une leçon 7 jours, une révision le jour même seuleme
     assert.equal(runFresh(id, at(23, 23), at(24, 1)), false);
   }
 });
+
+// ---------- Écouter, compléter, écrire ; la pause ; le demi-point (leçon en deux moitiés, 25/12/2026) ----------
+const ES = COURSES.espagnol, ESTAR = ES.lessons.find(l => l.items.some(i => i.t === "Estoy en casa")), CASA = ESTAR.items.find(i => i.t === "Estoy en casa");
+import { ACOMPTE_MAX, acompte, arrondi, dicteeOf, ecouteOf, peutCompleter, peutEcouter, peutEcrire, pointsDe, pratique, remplacant, resteDu, retryOf, sorteDe, trouOf } from "../js/course.js";
+
+test("ecouteOf / trouOf / dicteeOf : la bonne réponse est dans des choix uniques ; le trou a 2 voisins qui ne donnent pas une réponse acceptée", () => {
+  for (let s = 1; s < 20; s++) {
+    const e = ecouteOf(CASA, ESTAR.items, rng(s));
+    assert.deepEqual([e.kind, e.prompt, e.answer, e.item], ["ecoute", CASA.t, CASA.tr, CASA]);
+    assert.ok(e.choices.includes(e.answer) && new Set(e.choices).size === e.choices.length && e.choices.length <= 4);
+    const t = trouOf(CASA, ESTAR.items, rng(s));
+    assert.equal(t.kind, "trou");
+    assert.equal(tileWords(CASA.t)[t.pos], t.mot);
+    assert.equal(t.answer, t.mot);
+    assert.equal(t.choices.length, 3); assert.ok(t.choices.includes(t.mot) && new Set(t.choices).size === 3);
+    for (const v of t.choices) if (v !== t.mot) assert.ok(!isCorrectTiles(tileWords(CASA.t).map((w, i) => (i === t.pos ? v : w)).join(" "), CASA), v);
+  }
+  assert.deepEqual(dicteeOf(CASA), { kind: "dictee", prompt: CASA.t, item: CASA });
+  assert.equal(trouOf({ t: "Hola", tr: "Salut" }, ESTAR.items, rng(1)), null);
+  assert.equal(peutEcouter({ t: "Two", tr: "Deux" }), false); assert.ok(peutEcouter(CASA));
+  assert.equal(peutEcrire({ t: "Malamu / bien", tr: "Bien" }), false); assert.ok(peutEcrire({ t: "Hola", tr: "Salut" }));
+  assert.ok(peutCompleter(CASA, ESTAR.items)); assert.equal(peutCompleter({ t: "Hola", tr: "Salut" }, ESTAR.items), false);
+  assert.equal(sorteDe(ecouteOf(CASA, ESTAR.items)), "ecouter"); assert.equal(sorteDe(trouOf(CASA, ESTAR.items)), "completer");
+  assert.equal(sorteDe(dicteeOf(CASA)), "ecrire"); assert.equal(sorteDe({ kind: "say", item: CASA }), "parler");
+  for (const e of [ecouteOf(CASA, ESTAR.items), trouOf(CASA, ESTAR.items), dicteeOf(CASA)]) assert.deepEqual(stepItems(e), [CASA]);
+});
+
+test("remplacant : écouter devient que veut dire, écrire devient construire (ou comment dit-on pour un mot), id et root gardés", () => {
+  const mot = { t: "Hola", tr: "Salut" }, pool = [...ESTAR.items, mot];
+  const e = remplacant({ ...ecouteOf(CASA, pool), id: 4, root: 2, retry: true }, pool, ESTAR.items, rng(1));
+  assert.deepEqual([e.kind, e.reverse, e.item, e.id, e.root, e.retry], ["qcm", false, CASA, 4, 2, true]);
+  const d = remplacant({ ...dicteeOf(CASA), id: 5 }, pool, ESTAR.items, rng(1));
+  assert.deepEqual([d.kind, d.native, d.item, d.id], ["tiles", false, CASA, 5]);
+  const m = remplacant({ ...dicteeOf(mot), id: 6 }, pool, ESTAR.items, rng(1));
+  assert.deepEqual([m.kind, m.reverse, m.item, m.id], ["qcm", true, mot, 6]);
+  const t = { ...trouOf(CASA, ESTAR.items), id: 7 };
+  assert.equal(remplacant(t, pool, ESTAR.items, rng(1)), t);
+});
+
+test("retryOf : écouter revient en lecture, écrire en « comment dit-on », compléter avec les mêmes mots", () => {
+  const e = retryOf(ecouteOf(CASA, ESTAR.items), ESTAR.items, rng(1));
+  assert.deepEqual([e.kind, e.reverse, e.item], ["qcm", false, CASA]);
+  const d = retryOf(dicteeOf(CASA), ESTAR.items, rng(1));
+  assert.deepEqual([d.kind, d.reverse, d.item], ["qcm", true, CASA]);
+  const t = trouOf(CASA, ESTAR.items, rng(2)), r = retryOf(t, ESTAR.items, rng(3));
+  assert.deepEqual([r.kind, r.mot, r.pos, [...r.choices].sort()], ["trou", t.mot, t.pos, [...t.choices].sort()]);
+});
+
+const q = (n, id) => ({ id, kind: "qcm", reverse: false, prompt: `f${n}`, answer: `p${n}`, choices: [`p${n}`], item: { t: `f${n}`, tr: `p${n}` } });
+const file = (...steps) => steps.map((s, id) => ({ ...s, id }));
+
+test("advance : un rattrapage revient avant la pause, pas à la fin de la leçon", () => {
+  let run = createRun(file(q(1), q(2), { kind: "pause" }, q(3)));
+  run = advance(run, false, [], rng(1));
+  assert.deepEqual(run.queue.map(s => s.kind), ["qcm", "qcm", "qcm", "pause", "qcm"]);
+  assert.ok(run.queue[2].retry && run.queue[2].root === 0 && run.queue[2].id === 4);
+  run = advance(advance(run, true, []), true, []); // q2 juste, le rattrapage juste
+  assert.equal(currentStep(run).kind, "pause");
+  run = advance(run, true, []); // la pause ne se note pas
+  assert.equal(currentStep(run).id, 3);
+  run = advance(run, false, [], rng(1)); // après la pause : à la fin, comme avant
+  assert.equal(run.queue.at(-1).root, 3);
+  assert.deepEqual(Object.keys(run.first).map(Number).sort(), [0, 1, 3]);
+});
+
+test("demi-point : first reste vrai, demis garde la question ; 14,5 donne 14, 11,5 donne 12, 15 reste le sans-faute", () => {
+  const joue = (n, justes, demis) => {
+    let run = createRun(file(...Array.from({ length: n }, (_, i) => q(i))));
+    for (let i = 0; i < n; i++) run = advance(run, i < justes, [], rng(1), i < demis);
+    return run;
+  };
+  const r = joue(15, 15, 1);
+  assert.deepEqual([r.first[0], r.demis], [true, [0]]);
+  assert.deepEqual(pointsDe(r), { points: 14.5, total: 15 });
+  assert.deepEqual(runScore(r), { good: 14, total: 15 });
+  assert.deepEqual(runScore(joue(15, 12, 1)), { good: 12, total: 15 }); // 11,5 → 12
+  assert.deepEqual(runScore(joue(15, 15, 0)), { good: 15, total: 15 });
+  assert.deepEqual(runScore(joue(15, 10, 3)), { good: 9, total: 15 });  // 8,5 → 9
+  assert.deepEqual([arrondi(14.5, 15), arrondi(11.5, 15), arrondi(15, 15), arrondi(0, 15), arrondi(2.5, 3)], [14, 12, 15, 0, 2]);
+  // un demi sur un rattrapage, ou sur une réponse fausse : rien
+  let run = createRun(file(q(1), q(2)));
+  run = advance(run, false, [], rng(1), true); run = advance(run, true, [], rng(1), true); run = advance(run, true, [], rng(1), true);
+  assert.deepEqual([run.first[0], run.first[1], run.demis], [false, true, [1]]);
+  assert.ok(JSON.stringify(run).includes('"demis"'), "gardé dans la sauvegarde");
+});
+
+test("acompte et reste : 7 sur 7 à la pause → 5 unités ; fin 15/15 → reste 5 ; fin 7/15 → reste 0 ; sans acompte → tout", () => {
+  let run = createRun(file(...Array.from({ length: 7 }, (_, i) => q(i)), { kind: "pause" }, ...Array.from({ length: 8 }, (_, i) => q(7 + i))));
+  for (let i = 0; i < 7; i++) run = advance(run, true, []);
+  assert.equal(ACOMPTE_MAX, 5);
+  assert.equal(acompte(run), 5); // round(10 × 7 / 15) = 5
+  run = { ...run, acompte: acompte(run) };
+  const fin = ok => { let r = advance(run, true, []); for (let i = 0; i < 8; i++) r = advance(r, ok, []); return r; };
+  assert.equal(resteDu(fin(true)), 5);
+  assert.equal(resteDu(fin(false)), 0);
+  assert.equal(resteDu({ ...fin(true), acompte: undefined }), 10);
+  let peu = createRun(file(...Array.from({ length: 7 }, (_, i) => q(i)), { kind: "pause" }));
+  for (let i = 0; i < 7; i++) peu = advance(peu, i < 3, []);
+  assert.equal(acompte(peu), 4); // round(10 × 3 / 7) = 4 : jamais plus de ce qu'on a gagné
+});
+
+test("pratique : le compte par sorte de ce qui est fait, parler compris, rattrapages exclus", () => {
+  let run = createRun(file(q(1), { kind: "say", item: CASA }, ecouteOf(CASA, ESTAR.items), dicteeOf(CASA), { kind: "pause" }));
+  run = advance(run, false, ESTAR.items, rng(1)); run = advance(run, true, []); run = advance(run, true, []); run = advance(run, true, []);
+  assert.equal(currentStep(run).retry, true); run = advance(run, true, []);
+  assert.equal(currentStep(run).kind, "pause");
+  assert.deepEqual(pratique(run), { sens: 1, parler: 1, ecouter: 1, ecrire: 1 });
+});
+
+test("runFits : pause et les trois sortes passent ; un ancien déroulé sans elles passe encore", () => {
+  const neuf = createRun(file(ecouteOf(CASA, ESTAR.items), trouOf(CASA, ESTAR.items), { kind: "pause" }, dicteeOf(CASA)));
+  assert.ok(runFits(JSON.parse(JSON.stringify(neuf)), ES));
+  const ancien = createRun(buildSession(ES, ESTAR, new Set(), rng(1)).filter(s => !["pause", "ecoute", "trou", "dictee"].includes(s.kind)));
+  assert.ok(runFits(JSON.parse(JSON.stringify(ancien)), ES));
+  assert.ok(!runFits(JSON.parse(JSON.stringify(createRun(file({ kind: "trou", item: { t: "nulle part", tr: "x" }, mot: "nulle", pos: 0, choices: [] })))), ES));
+});
+
+test("explainMiss et errorSteps connaissent les trois sortes", () => {
+  const e = explainMiss(ecouteOf(CASA, ESTAR.items), ESTAR.items[0].tr, ES);
+  assert.equal(e.answer, CASA.tr); assert.deepEqual(e.means, [CASA.t, CASA.tr]);
+  const t = trouOf(CASA, ESTAR.items, rng(1)), m = explainMiss(t, t.choices.find(c => c !== t.mot), ES);
+  assert.equal(m.answer, CASA.t); assert.deepEqual(m.means, [CASA.t, CASA.tr]); assert.equal(m.rule, ESTAR.explain);
+  const d = explainMiss(dicteeOf(CASA), "estoy casa", ES);
+  assert.equal(d.answer, CASA.t); assert.deepEqual(d.diff.missing, ["en"]); assert.equal(d.rule, ESTAR.explain);
+  const [bien, cansado] = ESTAR.items; // une phrase une seule fois : trois phrases différentes
+  let run = createRun(file(ecouteOf(bien, ESTAR.items), trouOf(cansado, ESTAR.items, rng(1)), dicteeOf(CASA)));
+  for (let i = 0; i < 6; i++) run = advance(run, false, ESTAR.items, rng(1));
+  const errs = errorSteps(run, ESTAR.items, rng(2));
+  assert.deepEqual(errs.map(s => s.kind), ["qcm", "trou", "dictee"]);
+});

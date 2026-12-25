@@ -6,7 +6,7 @@
 //    (ancienne leçon : on connaît sa note, pas ses erreurs) ; at : date (ms).
 //  La mémoire des phrases (memoire.js) dit QUAND revoir une phrase ; ici, si une leçon est sue. Pur, testé.
 // ============================================================
-import { PASS_SCORE, exerciseOf, isGraded, scoreOn10, stepItems, visibleLessons } from "./course.js";
+import { PASS_SCORE, exerciseOf, isGraded, scoreOn10, sorteDe, stepItems, visibleLessons } from "./course.js";
 import { phraseKey } from "./voice.js";
 import { rowOf } from "./memoire.js";
 
@@ -23,8 +23,6 @@ export function noteDe({ good, total }) {
 }
 
 // ---------- Le nom d'un exercice, et l'exercice d'un nom ----------
-const sorteDe = step => step.kind === "tiles" ? (step.native ? "traduire" : "construire")
-  : step.kind === "qcm" ? (step.reverse ? "dire" : "sens") : step.kind === "pairs" ? "paires" : "grammaire";
 export const exoDe = step => `${sorteDe(step)}:${step.kind === "drill" ? phraseKey(step.drill.q) : stepItems(step).map(i => phraseKey(i.t)).sort().join(",")}`; // triées : des paires se remélangent
 const lire = exo => { const [sorte, cles] = exo.split(":"); return { sorte, cles: cles.split(",") }; };
 const estPhrase = (item, cle) => [item.t, ...(item.was || [])].some(t => phraseKey(t) === cle); // même corrigée depuis
