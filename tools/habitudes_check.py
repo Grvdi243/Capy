@@ -35,7 +35,7 @@ with sync_playwright() as p:
     c = b.new_context(viewport={"width": W, "height": H}, locale="fr-FR", has_touch=True, device_scale_factor=2)
     triche = lambda nom, v=None: c.request.post(f"{APP}/__triche/agir/{nom}", data={"valeur": v}).json()
     triche("recommencer"); triche("lecons", D["total"] - 1); triche("jauge", {"nom": "ventre", "valeur": 50})
-    c.add_init_script("""if (!localStorage.pret) { localStorage.pret = 1; localStorage.voice_muted = 1; localStorage.speech_off_until = Date.now() + 9e6;
+    c.add_init_script("""if (!localStorage.pret) { localStorage.pret = 1; localStorage.notify = '0'; localStorage.voice_muted = 1; localStorage.speech_off_until = Date.now() + 9e6;
         localStorage.quiz_espagnol_lesson = JSON.stringify({ id: %s, at: Date.now(), run: %s }) }
       document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important }'; document.head.append(s) })""" % (json.dumps(D["id"]), json.dumps(D["run"])))
     pg = c.new_page(); erreurs = []; appels = []

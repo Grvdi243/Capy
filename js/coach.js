@@ -5,7 +5,7 @@
 //    seance  : sa séance du jour, à travailler / à ne pas oublier / plus facile ;
 //    erosion : ce qu'une leçon perd quand on ne la revoit plus. Affichée, jamais enregistrée.
 // ============================================================
-import { REVIEW_PHRASES, buildReview, canTile, canTileTr, exerciseOf, peutCompleter, peutEcouter, peutEcrire, reviewLessons, sayItemOf, shuffle, stepItems } from "./course.js";
+import { FORCE, REVIEW_PHRASES, buildReview, composeRevision, reviewLessons, shuffle } from "./course.js";
 import { DAY, memKey, reviewLens, rowOf } from "./memoire.js";
 import { FRAGILE, exercicesDe, sortesDe } from "./notes.js";
 
@@ -40,7 +40,6 @@ export function profil(course, courseKey, lessons, memory, now) {
 
 // ---------- Sa séance du jour ----------
 const PARTS = { travail: 5, oublier: 4, facile: 4 };
-const CONSTRUCTIONS = 7; // au-delà, la séance devient pénible
 const DUR = { sens: 0, ecouter: 0, traduire: 1, dire: 2, completer: 2, construire: 3, ecrire: 3 };
 // Toutes les sortes d'exercice notées (tests/sortes.test.mjs vérifie que chacune est connue ici)
 export const SORTES_CONNUES = new Set([...Object.keys(DUR), "paires", "grammaire"]);
@@ -74,36 +73,24 @@ export function seance(course, courseKey, passed, notes, memory, now, rnd = Math
   prends("travail", file.travail, choix.travail.length + manque());
   prends("facile", tri(fiches, f => -lens.urgency(f.item)), choix.facile.length + manque());
 
-  let constructions = 0;
-  const pose = (f, sorte) => {
-    if (sorte === "ecrire" && (!peutEcrire(f.item) || constructions >= CONSTRUCTIONS)) sorte = "construire";
-    if (sorte === "construire" && (!canTile(f.item) || constructions >= CONSTRUCTIONS)) sorte = "dire";
-    if (sorte === "ecouter" && !peutEcouter(f.item)) sorte = "sens";
-    if (sorte === "completer" && !peutCompleter(f.item, f.l.items)) sorte = "dire";
-    if (sorte === "traduire" && !canTileTr(f.item)) sorte = "sens";
-    if (sorte === "construire" || sorte === "ecrire") constructions++;
-    return { sorte, step: exerciseOf(sorte, { items: [f.item], lessonItems: f.l.items }, pool, rnd) };
-  };
-  const pool = lessons.flatMap(l => l.items);
   const pire = f => {
     const e = f.erreurs.filter(s => s !== "phrase").map(s => (s === "paires" ? "sens" : s)); // on ne refait pas des paires seul
     if (e.length) return tri(e, s => -DUR[s])[0];
     const vus = [...new Set(f.reponses.map(r => r.x))].map(x => ({ x, ...score(f.reponses.filter(r => r.x === x), now) }));
     return vus.length ? SORTE[tri(vus, v => v.s)[0].x] : "dire";
   };
-  const travail = choix.travail.map(f => pose(f, pire(f)));
-  // Écouter, compléter et écrire se mêlent aux autres (leçon en deux moitiés, 25/12/2026)
-  const oublier = choix.oublier.map((f, i) => pose(f, (f.row?.l ?? 0) >= 2 ? (i % 2 ? "ecrire" : "construire") : ["sens", "ecouter", "dire", "completer"][i % 4]));
-  const facile = choix.facile.map((f, i) => pose(f, ["sens", "traduire", "ecouter", "dire", "completer"][i % 5]).step);
-  // La grammaire : ses transformations ratées (2 au plus), sinon une au hasard
-  const ratees = exercicesDe(course, lessons.flatMap(l => (notes[l.id]?.e ?? []).filter(e => e.startsWith("grammaire:"))).slice(0, 2), rnd);
-  const drills = shuffle(lessons.flatMap(l => l.drills || []), rnd).slice(0, 1).map(drill => exerciseOf("grammaire", { drill }, pool, rnd));
-  // Doux au début et à la fin, le plus dur au milieu
-  const milieu = tri([...oublier, ...travail], p => DUR[p.sorte]).map(p => p.step);
-  const steps = [...facile.slice(0, 2), ...milieu, ...(ratees.length ? ratees : drills), ...facile.slice(2)];
-  const say = sayItemOf(steps.flatMap(stepItems), rnd);
-  if (say) steps.unshift({ kind: "say", item: say });
-  return { steps: steps.map((s, id) => ({ ...s, id })), mix: { travail: travail.length, oublier: oublier.length, facile: facile.length } };
+  // Ce que chaque phrase demande : celle qui résiste, son pire exercice ; celle qu'on oublie, la construire ; une facile, la reconnaître
+  const demande = new Map([
+    ...choix.travail.map(f => { const sorte = pire(f); return [f.item, { sorte, force: FORCE[sorte] }]; }),
+    ...choix.oublier.map(f => [f.item, { force: (f.row?.l ?? 0) >= 2 ? 3 : 2 }]),
+    ...choix.facile.map(f => [f.item, { force: 1 }]),
+  ]);
+  // La grammaire : une transformation ratée d'abord, sinon une au hasard
+  const ratees = exercicesDe(course, shuffle(lessons.flatMap(l => (notes[l.id]?.e ?? []).filter(e => e.startsWith("grammaire:"))), rnd).slice(0, 1), rnd).map(s => s.drill);
+  const drills = [...ratees, ...shuffle(lessons.flatMap(l => l.drills || []), rnd)];
+  // La même forme qu'une leçon : deux moitiés, une pause, tout mêlé (js/course.js composeRevision)
+  const steps = composeRevision(course, passed, { choisies: [...demande.keys()], veut: it => demande.get(it), lens, drills }, rnd);
+  return { steps, mix: { travail: choix.travail.length, oublier: choix.oublier.length, facile: choix.facile.length } };
 }
 
 // ---------- Ce qui s'efface ----------

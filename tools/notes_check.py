@@ -75,9 +75,8 @@ with sync_playwright() as p:
         print("TOUT EST BON" if not fautes else f"{fautes} défaut(s)"); sys.exit(bool(fautes))
     accueil(); carnet(); t = texte()
     chapitre = lambda i: pg.locator("button[class*=_titre_]").nth(i)
-    verifie("un seul bouton, qui dit quoi", t.startswith("Carnet Réviser 13 phrases choisies pour toi") and "Refaire" not in t, t[:300])
-    verifie("les points sont expliqués", "solide fragile à revoir" in t.split("Les bases")[0], t[:200])
-    verifie("un seul chapitre : ouvert, avec sa leçon la plus faible", chapitre(0).get_attribute("aria-expanded") == "true" and "Les bases" in chapitre(0).inner_text() and chapitre(0).get_by_label("à revoir").count() == 1)
+    verifie("un seul bouton, qui dit quoi", t.startswith("Carnet 6 sur 25 Réviser 13 phrases choisies pour toi") and "Refaire" not in t, t[:300])
+    verifie("un seul chapitre : ouvert, avec sa leçon la plus faible", chapitre(0).get_attribute("aria-expanded") == "true" and "Les bases" in chapitre(0).inner_text() and "1 à revoir" in nu(chapitre(0).inner_text()))
     verifie("solide à 15", "solide, 15/15" in ligne(0), ligne(0))
     verifie("fragile à 11, à revoir à 8", "fragile, 11/15" in ligne(3) and "à revoir, 8/15" in ligne(4), ligne(3) + ligne(4))
     verifie("la leçon en cours y est, à 10", "fragile, 10/15" in ligne(6), ligne(6)); photo("carnet")
@@ -101,9 +100,9 @@ with sync_playwright() as p:
         lecon(0); verifie("et sa page le dit", "à rafraîchir" in texte(), texte()[:200])
         accueil(); carnet(); bouton("^Réviser").click(); pg.locator("[class*=_step_]").wait_for(); verifie("la révision s'ouvre", True)
     if a.chapitres:
-        # Deux chapitres : fermés en arrivant, un seul ouvert à la fois, retrouvé au retour d'une leçon
+        # Deux chapitres : ouvert sur celui où l'on est, un seul ouvert à la fois, retrouvé au retour d'une leçon
         ouverts = lambda: [chapitre(i).get_attribute("aria-expanded") for i in range(chapitre(0).page.locator("button[class*=_titre_]").count())]
-        triche("lecons", 25); accueil(); carnet(); verifie("deux chapitres, fermés", ouverts() == ["false", "false"] and not pg.locator("button[class*=_ligne_]").first.is_visible(), ouverts()); photo("chapitres")
+        triche("lecons", 25); accueil(); carnet(); pg.wait_for_timeout(7500); verifie("deux chapitres, ouvert sur le sien", ouverts() == ["false", "true"] and not pg.locator("button[class*=_ligne_]").first.is_visible(), ouverts()); photo("chapitres")
         chapitre(0).click(); pg.wait_for_timeout(700); verifie("le premier se déroule", ouverts() == ["true", "false"] and pg.locator("button[class*=_ligne_]").first.is_visible(), ouverts()); photo("chapitre-1")
         chapitre(1).scroll_into_view_if_needed(); chapitre(1).click(); pg.wait_for_timeout(1200)
         haut = pg.evaluate("() => { const l = document.querySelector('[class*=_liste_]').getBoundingClientRect(), c = document.querySelectorAll('section[class*=_chapitre_]')[1].getBoundingClientRect(); return [c.top - l.top, l.height - (c.bottom - l.top)] }")
@@ -111,8 +110,8 @@ with sync_playwright() as p:
         derniere = pg.locator("button[class*=_ligne_]").last; derniere.scroll_into_view_if_needed(); place = lambda: pg.evaluate("document.querySelector('[class*=_liste_]').scrollTop"); avant = place()
         derniere.click(); pg.locator("[class*=_feuillet_]").wait_for(); pg.wait_for_timeout(600); bouton("^Retour").click(); chapitre(0).wait_for(); pg.wait_for_timeout(700)
         verifie("au retour d'une leçon, tout est resté en place", ouverts() == ["false", "true"] and abs(place() - avant) < 2, (ouverts(), avant, place()))
-        bouton("^Retour").click(); pg.locator("button[class*=_lesson_]").wait_for(); pg.wait_for_timeout(700); carnet(); verifie("rouvert depuis l'accueil : fermés", ouverts() == ["false", "false"], ouverts())
-        pg.keyboard.press("Tab"); pg.keyboard.press("Tab"); pg.keyboard.press("Tab"); foc = pg.evaluate("document.activeElement.className"); verifie("au clavier, on ne tombe pas dans un chapitre fermé", "_ligne_" not in foc, foc)
+        bouton("^Retour").click(); pg.locator("button[class*=_lesson_]").wait_for(); pg.wait_for_timeout(700); carnet(); verifie("rouvert depuis l'accueil : sur le sien", ouverts() == ["false", "true"], ouverts())
+        pg.keyboard.press("Tab"); pg.keyboard.press("Tab"); pg.keyboard.press("Tab"); foc = pg.evaluate("getComputedStyle(document.activeElement).visibility"); verifie("au clavier, on ne tombe pas dans un chapitre fermé", foc == "visible", foc)
     verifie("aucune erreur dans la page", not erreurs, erreurs)
     b.close()
 print("TOUT EST BON" if not fautes else f"{fautes} défaut(s)"); sys.exit(bool(fautes))

@@ -31,7 +31,7 @@ test("profil : point fort, point faible et la leçon où il pèse ; rien sans as
   assert.deepEqual(Co.profil(course, "espagnol", L, { ...mem(a, fois(9, "s2")), ...g }, NOW), { fort: "comprendre", faible: "transformer", ou: L[1].id });
 });
 
-test("séance : les erreurs avec leur exercice, les phrases échues, des faciles aux deux bouts, chacune une seule fois", () => {
+test("séance : les erreurs avec leur exercice, les phrases échues, chacune une seule fois, dans la forme d'une leçon", () => {
   const passed = new Set(L.slice(0, 5).map(l => l.id)), rate = L[1].items.find(canTile);
   let m = {};
   for (const l of L.slice(0, 5)) for (const i of l.items) m = { ...m, ...mem(i, fois(2, "s2")) };
@@ -39,7 +39,7 @@ test("séance : les erreurs avec leur exercice, les phrases échues, des faciles
   const exo = exoDe({ kind: "tiles", item: rate });
   const { steps, mix } = Co.seance(course, "espagnol", passed, { [L[1].id]: note(14, [exo]) }, m, NOW, () => .3);
   const notes = steps.filter(isGraded), phrases = notes.flatMap(stepItems).map(i => i.t);
-  assert.equal(new Set(phrases).size, phrases.length); assert.equal(phrases.length, 13);
+  assert.equal(new Set(phrases).size, phrases.length); assert.ok(phrases.length >= 13); assert.equal(notes.length, 15); assert.equal(steps.filter(s => s.kind === "pause").length, 1);
   assert.ok(notes.map(exoDe).includes(exo));
   assert.equal(mix.travail, 1); assert.equal(mix.travail + mix.oublier + mix.facile, 13);
   assert.ok(phrases.filter(t => L[3].items.some(i => i.t === t)).length >= 9); // les échues d'abord, dans tous les tiers

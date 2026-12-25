@@ -91,8 +91,8 @@ export function createSpring({ shore, far, span, halo }) {
   spill.renderOrder = 1;
   root.add(spill);
 
-  // Nappes de vapeur debout, de plus en plus hautes vers le fond
-  for (const [z, height, power, seed] of [[-15.5, 6, 1.15, 3], [-11.2, 4.8, 1.1, 11], [-7.3, 3.2, .95, 23]]) {
+  // Nappes de vapeur debout, de plus en plus hautes vers le fond ; la dernière derrière les cabanes (js/voisins.js), pour ne pas les ternir
+  for (const [z, height, power, seed] of [[-21.6, 6.6, 1.15, 3], [-11.2, 4.8, 1.1, 11], [-7.3, 3.2, .95, 23]]) {
     const steam = veil(46, height, shared, `
       uniform float power, seed;
       void main(){

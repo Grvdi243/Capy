@@ -15,6 +15,8 @@ Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ord
 
 ✅ **Capy tracking** : où passe leur temps (en ligne depuis le 25/12/2026, logiciel à part, jamais dans l'app) : suivi d'usage avec accord ; le tableau de bord vit dans son propre dépôt privé. PostHog : à revoir quand il y aura du monde.
 
+✅ **Le chemin des leçons** (en ligne depuis le 25/12/2026) : dans le carnet, une fleur par leçon (sa note), l'animal sur celle en cours, un verrou sur le chapitre suivant.
+
 ✅ **Anglais** (en ligne le 23/12/2026, `040_anglais.sql`) : troisième langue, choisie à l'inscription, 25 leçons avec scènes et voix américaines. Suite possible : changer de langue avec un compte existant (la progression est déjà gardée par leçon).
 
 ✅ **Android** (en ligne depuis le 23/12/2026) : « Installer Capy » dans le menu, touche Retour, badge des notifications. Reste : essai sur un vrai téléphone Android (fluidité de la 3D, clavier, barre de gestes, micro, notifications). Pas de Play Store (Glady).

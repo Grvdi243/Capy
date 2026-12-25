@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Chemin des leçons</title>
+<meta name="claude:search" content="Démo jouable d'un chemin de leçons pour une application de langues, en deux versions : dans le carnet, ou sur sa propre page. Chaque leçon réussie laisse une fleur dont les pétales montrent la note ; un chat attend sur la leçon en cours et saute à la suivante. Proche du parcours de leçons de Duolingo, une carte de progression.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="chemin.css">
+</head>
+<body>
+<div class="reglages">
+  <div class="choix" role="group" aria-label="Version">
+    <button type="button" id="v-carnet" data-v="carnet" aria-pressed="true">Dans le carnet</button>
+    <button type="button" id="v-page" data-v="page" aria-pressed="false">Page à part</button>
+  </div>
+  <select id="moment" aria-label="Aller à un moment du parcours">
+    <option value="" hidden>Aller à…</option>
+    <option value="1">Au début</option>
+    <option value="10">Fin chap. 1</option>
+    <option value="14" selected>Au milieu</option>
+    <option value="ratee">Leçon ratée</option>
+    <option value="mois">+ 1 mois</option>
+    <option value="24">Dernière leçon</option>
+  </select>
+</div>
+<main class="ecran" id="ecran" data-v="carnet">
+  <header class="tete">
+    <button type="button" class="rond" id="retour" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="titre">Carnet</h1>
+    <span class="compte" id="compte"></span>
+  </header>
+  <button type="button" class="reviser" id="reviser"><span>Réviser<small>13 phrases choisies pour toi</small></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  <div class="defile" id="defile"><div class="contenu" id="contenu"></div></div>
+  <button type="button" class="ici" id="ici" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Où j'en suis</button>
+  <p class="mot" id="mot" role="status"></p>
+  <div class="voile" id="voile" hidden></div>
+  <section class="fiche" id="fiche" role="dialog" aria-modal="true" aria-labelledby="fiche-titre" hidden></section>
+</main>
+<script type="module" src="chemin.js"></script>
+</body>
+</html>

@@ -57,7 +57,7 @@ with sync_playwright() as p:
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-{nom}.png"))
     def accueil(garde=None):  # garde : un déroulé quitté en cours, posé sur l'appareil
         pg.goto(f"{APP}/Capy/manifest.json")
-        pg.evaluate("g => { localStorage.removeItem('quiz_espagnol_review'); localStorage.removeItem('quiz_espagnol_lesson'); if (g) localStorage.setItem(g[0], JSON.stringify({ ...g[1], at: Date.now() })) }", garde)
+        pg.evaluate("g => { localStorage.removeItem('quiz_espagnol_review'); localStorage.removeItem('quiz_espagnol_refaite'); localStorage.removeItem('quiz_espagnol_lesson'); if (g) localStorage.setItem(g[0], JSON.stringify({ ...g[1], at: Date.now() })) }", garde)
         pg.goto(f"{APP}/Capy/", wait_until="commit"); pg.locator("[class*=_socle_]").wait_for(timeout=60000); pose(900)
     def carnet(): bouton("^Carnet").click(); pg.locator("button[class*=_titre_]").first.wait_for(); pose(600)
     def lecon(i): pg.locator("button[class*=_ligne_]").nth(i).click(); pg.locator("[class*=_feuillet_]").wait_for(); pose(600)
@@ -99,7 +99,7 @@ with sync_playwright() as p:
     def reprise():
         accueil(["quiz_espagnol_review", D["revision"]]); carnet(); t = texte(); photo("carnet-reprise")
         verifie("révision quittée en cours : le bouton le dit", "Reprendre" in t and "question 3 sur 5" in t, t[:120])
-        accueil(["quiz_espagnol_review", D["relue"]]); carnet(); lecon(1); t = texte(); photo("lecon-reprise")
+        accueil(["quiz_espagnol_refaite", D["relue"]]); carnet(); lecon(1); t = texte(); photo("lecon-reprise")
         verifie("leçon refaite, quittée en cours : le bouton le dit", "Reprendre" in t and "question 3 sur 5" in t, t[-160:])
     def ratee():
         accueil(["quiz_espagnol_lesson", D["presque"]]); pg.locator("button[class*=_lesson_]").click(); repond(1); pose(1800); photo("fin-ratee")

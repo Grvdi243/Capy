@@ -132,7 +132,7 @@ test("une farce se joue à plusieurs : la vue s'élargit", () => {
   assert.ok(passe(c, { ampleur: 1 }, 0, 1).fov > passe(c, {}, 1, 1).fov + 8);
 });
 
-test("dehors, elle ne lève pas les yeux vers le bout du terrain, mais voit l'animal partout", () => {
+test("elle ne lève pas les yeux plus haut que l'horizon, mais voit l'animal partout", () => {
   for (const lieu of ["chien", "capybara"]) for (const format of [.55, 1.78]) for (const nom of ["droite", "gauche"]) {
     const de = placeDe(lieu, nom), s = Math.sign(de.x);
     for (const p of [{ x: -5 * s, y: .7, z: 3 }, { x: -5 * s, y: .7, z: -6 }, { x: 4 * s, y: .7, z: -6 }, PET]) {

@@ -6,7 +6,7 @@
 //    (ancienne leçon : on connaît sa note, pas ses erreurs) ; at : date (ms).
 //  La mémoire des phrases (memoire.js) dit QUAND revoir une phrase ; ici, si une leçon est sue. Pur, testé.
 // ============================================================
-import { PASS_SCORE, exerciseOf, isGraded, runScore, scoreOn10, sorteDe, stepItems, visibleLessons } from "./course.js";
+import { FORCE, PASS_SCORE, exerciseOf, isGraded, runScore, scoreOn10, sorteDe, stepItems, visibleLessons } from "./course.js";
 import { phraseKey } from "./voice.js";
 import { rowOf } from "./memoire.js";
 
@@ -62,7 +62,6 @@ export function apresSeance(run, at) {
   return { n: noteDe(runScore(run)), e: [...new Set(notes.filter(s => !run.first[s.id] || moitie.has(s.id)).map(exoDe))], t, at };
 }
 
-const FORCE = { phrase: 1, sens: 1, traduire: 1, ecouter: 1, dire: 2, completer: 2, construire: 3, ecrire: 3 };
 // Une réponse hors d'une leçon entière (révision, erreurs refaites) : premier essai seulement.
 // demi : juste avec une petite faute (dictée) : ni rattrapée, ni ratée, rien ne bouge
 export function apresReponse(notes, course, step, ok, at, demi = false) {

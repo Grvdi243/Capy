@@ -1,59 +1,45 @@
-# Suivi : « la rencontre », l'animal qui ne parle que la langue qu'on apprend
+# Suivi : la même leçon pour tout le monde, prête, l'essai de Glady attendu
 
 Écrit le 25/12/2026 au soir, pour continuer dans une nouvelle conversation.
 
 ## Où travailler
-`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\animal-parle`, branche `animal-parle` (partie de `premiers-pas`), dossier `design/animal-parle/`. `public/models/compagnons` est une jonction : jamais de `rm -rf`. **Rien n'est poussé, rien n'est dans l'app**, aucune conception n'est écrite.
+**`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`**, branche `maquettes-reussite`. `node_modules` et `public/models/compagnons` y sont des jonctions : jamais de `rm -rf`.
+`origin/main` = `7375ede`. **Rien de ce chantier n'est poussé ni en ligne.**
 
-## Ce que Glady demande
-Que l'app semble voulue ; de l'émotion dès le premier écran ; s'attacher à son animal en quelques secondes ; avoir envie d'un autre exercice ; y penser hors de l'app ; que ça dure plus d'une semaine.
+## Déjà en ligne
+La leçon en deux moitiés : migration 053, puis l'app (`7375ede`), le 25/12/2026 au soir. Capy tracking connaît les nouveaux exercices (commit `eb0d28e` là-bas, pas poussé).
 
-## Ce qui est décidé
-- **L'animal ne parle que la langue apprise, on apprend pour le comprendre.** L'idée inverse (lui apprendre à parler) est écartée : Glady a relevé qu'on ne peut pas enseigner une langue qu'on ne parle pas.
-- La démo : « j'ai beaucoup aimé ».
-- La seconde version : « c'est parfait » (25/12/2026), **sauf la voix** : la « petite » (+4 demi-tons) « sonne trop robotique ». Il veut une voix propre, qui sonne enfant. Puis, après avoir entendu les trois voix d'enfant : « pitcher légèrement ». Deux crans, +1 et +2 demi-tons, en lisant un peu plus vite, **jamais ralenti ensuite** (ce recollage faisait le robot).
-- **C'est lui qui demande un nom** ; on l'écrit ; il dit comment il s'appelle ; puis il demande notre prénom en retour.
-- Il a trouvé que ça ressemble à Duolingo : la différence doit se sentir. Proposé par Claude, pas contredit : il ne joue jamais au professeur, chaque leçon change ce qu'on comprend de lui, jamais de reproche ni de série perdue.
-
-## Où en est la démo
-Page privée : https://claude.ai/artifact/3imuHAvNMGdUT8mGDwcj5Z (identifiant `1607717e-6fd1-4709-a142-238fdb94d408`). Elle montre la seconde version avec les voix choisies depuis le 25/12/2026 au soir.
-
-**Voix choisies par Glady** : Teddy en espagnol, Leo en lingala et en anglais, toutes au cran « Plus aiguë » (+2 demi-tons, `CHOIX` et `DEMI_TONS` de `voix.py`). Page qui a servi à comparer : https://claude.ai/artifact/HvWWS1hu122kWWWLL2PmCT (identifiant `890ad2ae-5a0e-4542-8a1a-a0ea684d6668`).
-
-Fait dans la seconde version :
-- « Dame un nombre » / « Pesa ngai kombo » / « Give me a name » → on écrit dans sa bulle, en haut, hors du clavier → « ¡Me llamo Filou! » → « ¿Cómo te llamas? » → « ¡Hola, Glady! » → la phrase secrète. Le message du lendemain porte le prénom.
-- Un prénom tapé n'a pas de voix : il s'allume sur le petit cri du renard.
-- Bulles larges tenues dans l'écran ; film en pause derrière l'écran verrouillé et la page de fin.
+## Le chantier
+Demande de Glady : « je veux qu'il ait la même chose que tout le monde », dans les révisions comme en refaisant une leçon. Une version allégée pour qui a tout fini : **il a dit non**.
+- **« Refaire la leçon »** = exactement la leçon d'un nouveau compte : cartes « Nouveau », dialogue, 7 exercices, pause, 8 exercices. Gardée 7 jours dans sa propre case.
+- **« Réviser »** = la même forme : 7 exercices, pause, 8 exercices, tous mêlés. Seule différence, choix de Claude, dite à Glady le 25/12/2026 : ni cartes « Nouveau » ni dialogue.
+- Une leçon refaite commencée avant cette version ne se reprend pas ; une révision commencée le jour même se finit dans l'ancienne forme.
+- `CLAUDE.md` et la conception sont à jour.
 
 ## Vérifié
-- Seconde version jouée en entier, « rien à signaler » : Chromium 402 x 874 (espagnol) et 390 x 664 (lingala, avec fautes et prénoms longs), WebKit 402 x 874 (anglais), seul.
-- Voix réécoutées par Scribe : les 9 phrases des noms à 10/10, « Dame un nombre » refaite. Mémoire stable sous WebKit pendant 100 s.
-- Relecture du lingala par l'expert : « Kombo na ngai Filou », « Kombo na yo nani ? », « Mbote, Glady ! », « Nazali na nzala, Glady… » justes d'après les leçons relues.
-- Après la pause du film ajoutée à la fin : WebKit 402 x 874 (anglais, juste) et Chromium 402 x 874 (anglais, calme) joués en entier, « rien à signaler ». WebKit s'était arrêté deux fois avant, avec d'autres contrôles en même temps ; pas revu depuis, cause pas prouvée.
-
-- Avec les voix choisies : Chromium 402 x 874 (espagnol, juste) et 390 x 664 (anglais, fautes), WebKit 390 x 664 (lingala, juste), « rien à signaler ». « I'm full » de Leo refait une fois après ces contrôles (seul ce son change), bien reconnu.
-
-## Pas vérifié
-- Le son à l'oreille, la fluidité et le clavier sur un vrai iPhone. Sous WebKit de Windows, le film gardé en mémoire est refusé : la page le lit alors à son adresse.
-
-## Validé par Glady (26/12/2026)
-« C'est parfait comme ça. Tout est bien dit, tout est bien prononcé, les voix sont belles. »
-- **Sa langue** (dit dans l'autre session, 25/12) : à l'inscription, « La conversation », il parle français ; une fois à la maison, seulement la langue apprise.
-- **Le placement** (sa demande) : rien ne déborde de l'écran, rien n'est trop petit ni perdu dans le vide. À vérifier pour chaque bulle : petit et grand iPhone, Safari avec ses barres, texte agrandi, phrase la plus longue des trois langues.
+- `tsc`, `oxlint`, 622 tests, `npm run build`, `check_lessons`, 28 tests SQL (erreurs, notes, mémoire, révisions).
+- À l'écran : `moities` en leçon refaite (WebKit, petit Android) et en révision (iPhone SE sous WebKit, lingala réseau coupé) ; `notes_check` ; `habitudes_check --partie suite` ; `enchainements_check` carnet et leçon ; `defilement_check --quoi lecon` sur iPhone SE et petit Android.
+- L'échec noté avant venait des outils, pas de l'app : la fiche des notifications apparaît un instant pendant que l'accueil s'en va, et l'outil attendait son bouton. `fleur_check` et `habitudes_check` la coupent maintenant.
+  `defilement_check` a reçu un faux micro (sans lui, WebKit cachait celui des cartes « Nouveau ») et laisse la pause à `fleur_check`.
 
 ## À faire
-1. Glady choisit comment l'amener dans l'app (proposé le 26/12 : la maison d'abord, puis les notifications, puis les leçons).
-2. Conception écrite dans `docs/superpowers/specs/`, relue par `devils-advocate`, son accord, plan, puis code. Partir d'`origin/main` à jour (le chemin des leçons et les voisins y sont).
+1. Essai de Glady : `TRICHE_CACHE=node_modules/.vite-essai-moities-2 npx vite --config design/accueil/essai.config.mjs --port 5348 --strictPort`, puis `http://<adresse du PC>:5348/Capy/`.
+2. Mise en ligne : seulement avec son oui pour ce chantier. L'app seule, pas de migration. `git fetch` et fusion d'`origin/main` juste avant.
 
-Constats pour la conception :
-- Presque tout ce qu'il a à dire existe déjà dans les leçons relues : faim, soif, sommeil, malade, « viens ici », « aide-moi », « je t'aime ». Sans phrase exacte : le câlin, la pluie, les guêpes.
-- Glady avait retiré la bulle d'humeur de l'accueil (24/12, « inutile », les jauges la disent) : une bulle n'y revient que s'il parle, puis s'en va.
-- Aujourd'hui il parle français dans les notifications (`supabase/functions/notify/messages.js`) et à la fin des leçons.
-- Un besoin ne doit jamais être raté faute de comprendre : un toucher donne le sens, les jauges restent en français.
-- Restent à régler : les neuf autres animaux (voix), et le partage avec l'inscription.
+## En attente de Glady
+- Son avis sur iPhone : le clavier gêne-t-il à l'écrit, la voix part-elle seule, la longueur d'une moitié lui va-t-elle ?
+- Supabase → Authentication → Email : longueur minimale du mot de passe à 8 (`securite_check` signale que 7 passe encore).
+- Voix de lingala à écouter (ntuku, ntaba, nkama) ; quatre leçons de lingala à relire. Ensuite, `ETAPES.md` : conversation à voix haute, troisième chapitre.
 
-## Une autre session travaille sur le même sujet
-« Onboarding et test de niveau » reprend cette rencontre dans l'inscription (`.worktrees/premiers-pas/design/connaitre`, son `suivi.md`), avec le film et les voix du commit `5048245`. Cette session s'est fermée ; le message (voix, noms, question ci-dessus) est parti le 25/12/2026 à celle qui semble la suivre, « Maquettes de l'inscription », pas encore lu ni répondu. Répartition proposée : elle `design/connaitre/`, ici `design/animal-parle/`, rien dans l'app avant le choix de Glady.
+## Limites connues
+- Un toucher sur l'accueil juste à la fin de l'arrivée (l'interface est touchable avant d'être visible) : la fiche des notifications peut clignoter sur l'accueil qui s'efface. Vu sur un processeur très ralenti ; sans suite, pas corrigé.
+- Erreurs et demi-point refaits en partie : le carnet peut afficher un point de plus que la fleur (13 contre 12). Tout refait, les deux disent 15.
+- Sept leçons ont trop peu de phrases à construire (les nombres…) : la même construction peut y revenir deux fois.
+- Téléphone couché : l'explication de « Les jours et l'heure » défile de 21 px (ancien).
 
-## Fabriquer
-Mode d'emploi dans `CLAUDE.md` (`design/animal-parle/`). Après un changement de page : `bash paquet.sh`. Phrases ou voix : `node phrases.mjs <chemin du .env principal>` (ne fabrique que les voix absentes de `voix/source/`), puis `node voix.mjs <.env principal>`, `python voix.py`, `bash paquet.sh`. Page pour comparer les voix : `python ecoute.py` → `paquet-voix/`. Film (seulement s'il change) : serveur sur 5341, ouvert par `localhost` et pas `127.0.0.1`. Les morceaux `film/*.mkv` sont hors git.
+## Pièges
+- **Le serveur de triche ne voit pas les modifications dans cette copie** : le relancer avant tout contrôle.
+- Deux contrôles à la fois : `TRICHE_CACHE=node_modules/.vite-triche-1 npm run triche -- --port 5333 --strictPort`, et la même chose avec `-2` et 5334. Pas à nous : 5188 (Glady), 5290, et 5347 (ancien serveur de cette copie).
+- `defilement_check` en deux fois, une minute chacune : `--cartes 0-11`, puis `--cartes 12-40` (une partie ne peut pas commencer par la carte du micro, la 10 ou la 11 : sa fiche couvre l'écran).
+- Sous WebKit ici, aucun son : sans la fausse voix des outils, les exercices à l'oreille cèdent leur place.
+- `securite_check` depuis cette copie : `node tools/securite_check.mjs C:/Users/Grvdi/Documents/Projets_Perso/Capy/.env`.

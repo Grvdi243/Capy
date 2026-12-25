@@ -1,6 +1,7 @@
 // Petites règles d'affichage, alignées avec le SQL
 import type { Animal, Duel, GameState, Pet, Species } from './types'
 import type { Lang, Texts } from './i18n'
+import type { Bete } from '../components/moteurFleur'
 import { FOOD, itemName } from '../../js/catalog.js'
 import { platsDe } from '../../js/plats.js'
 import { animalDe, mangeFruits } from '../../js/compagnons.js'
@@ -46,3 +47,7 @@ export function giftText(d: Duel, t: Texts, lang: Lang, mySpecies: string | unde
     : `${r.qty > 1 ? `${r.qty} × ` : ''}${itemName(r.item, species, lang)}`
   return r.mine ? t.duelGift(what) : t.duelTheirGift(partner, what)
 }
+
+// Un animal tel que le montre la petite scène 3D de la leçon et du chemin (js/scene-fleur.js)
+export const bete = (p: Pet | null | undefined, tenue: string[]): Bete | null =>
+  p ? { species: p.species, look: p.look, age: ageOf(p), tenue, malade: Boolean(p.illness) } : null
