@@ -62,7 +62,6 @@ interface Props {
   icone?: LucideIcon
   titre?: string
   onglets?: ReactNode   // à la place de l'icône et du titre : de vrais onglets, qui changent la page (carnet)
-  coin?: ReactNode      // second onglet, à droite (série, « on réessaie »)
   encore?: string | null // dans une leçon, sous la consigne : « encore un essai », « on réessaie »
   secoue?: boolean      // réponse ratée : la carte dit non
   pile?: number         // cartes qui restent dessous (2 au plus se voient)
@@ -71,7 +70,7 @@ interface Props {
   className?: string
   children: ReactNode
 }
-export function Carte({ icone: Icone, titre, onglets, coin, encore, secoue, pile = 2, haute = false, retourne = false, className, children }: Props) {
+export function Carte({ icone: Icone, titre, onglets, encore, secoue, pile = 2, haute = false, retourne = false, className, children }: Props) {
   const calme = useReducedMotion()
   const simple = useContext(Simple)
   const [deDos, setDeDos] = useState(retourne && !calme)
@@ -81,7 +80,6 @@ export function Carte({ icone: Icone, titre, onglets, coin, encore, secoue, pile
       {!simple && pile > 0 && <motion.span aria-hidden className={s.dessous} variants={dessous(haute ? .5 : 1.5)} />}
       {!simple && <motion.div className={s.onglets} variants={onglet}>
         {onglets ?? <p className={s.onglet}>{Icone && <Icone size={17} strokeWidth={2.5} aria-hidden />} {titre}</p>}
-        {coin}
       </motion.div>}
       <motion.div
         className={cx(s.pivot, deDos && s.pivote)}
@@ -92,7 +90,7 @@ export function Carte({ icone: Icone, titre, onglets, coin, encore, secoue, pile
         onUpdate={v => { if (deDos && Number(v.rotateY) < 90) setDeDos(false) }}
       >
         <div className={s.face} data-face={simple ? '' : undefined}>
-          {simple && titre && <p className={s.consigne} role="status">{titre}{encore && <b key={encore}>{encore}</b>}</p>}
+          {simple && titre && <p className={s.consigne} role="status"><span>{fr(titre)}</span>{encore && <b key={encore}>{fr(encore)}</b>}</p>}
           {children}
         </div>
         {deDos && (
@@ -117,14 +115,6 @@ export function Phrase({ children }: { children: string }) {
   const simple = useContext(Simple)
   return <p className={cx(s.phrase, children.length > 34 ? s.longue : children.length > 20 ? s.moyenne : children.length <= 12 && s.courte)}>{simple ? <Dits>{children}</Dits> : fr(children)}</p>
 }
-export function Coin({ icone: Icone, ton, children }: { icone: LucideIcon; ton: 'serie' | 'encore'; children: ReactNode }) {
-  return (
-    <motion.span className={cx(s.coin, s[ton])} initial={{ scale: .4 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 15 }}>
-      <Icone size={15} strokeWidth={2.75} aria-hidden /> {children}
-    </motion.span>
-  )
-}
-
 /** Écouter : au toucher, des ronds partent du bouton comme des ondes. */
 export function Ecouter({ label, onPlay }: { label: string; onPlay: () => void }) {
   const [n, setN] = useState(0)

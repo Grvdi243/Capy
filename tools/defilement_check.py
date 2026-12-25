@@ -30,13 +30,14 @@ a = ap.parse_args()
 MOTEUR, W, H, HAUT, BAS = ECRANS[a.ecran]
 APP = f"http://127.0.0.1:{a.port}"
 
-# Les deux cartes les plus longues de chaque sorte, prises dans toutes les leçons
+# Les deux cartes les plus longues de chaque sorte, prises dans toutes les leçons ; vingt tirages, car les mots en trop changent à chaque fois
 DEROULE = """
 import * as C from './js/course.js'; import { COURSES } from './js/lessons.js';
 const course = COURSES[process.argv[1]], ls = C.visibleLessons(course), avant = n => new Set(ls.slice(0, n).map(l => l.id)), sortes = {};
+const nom = s => s.item?.t ?? s.prompt ?? long(s);
 const long = s => JSON.stringify([s.prompt, s.answer, s.choices, s.tiles, s.item?.t, s.item?.tr, s.pairs]).length;
-for (const s of ls.flatMap((l, i) => C.buildSession(course, l, avant(i)))) (sortes[s.kind + (s.native ?? '') + (s.reverse ?? '')] ??= []).push(s);
-const file = Object.values(sortes).flatMap(v => v.sort((x, y) => long(y) - long(x)).filter((s, i, t) => t.findIndex(x => long(x) === long(s)) === i).slice(0, 2));
+for (let n = 0; n < 20; n++) for (const s of ls.flatMap((l, i) => C.buildSession(course, l, avant(i)))) (sortes[s.kind + (s.native ?? '') + (s.reverse ?? '')] ??= []).push(s);
+const file = Object.values(sortes).flatMap(v => v.sort((x, y) => long(y) - long(x)).filter((s, i, t) => t.findIndex(x => nom(x) === nom(s)) === i).slice(0, 2));
 console.log(JSON.stringify({ id: ls.at(-1).id, total: ls.length, run: C.createRun(file.map((s, i) => ({ ...s, id: 1000 + i }))) }));
 """
 D = json.loads(subprocess.run(["node", "--input-type=module", "-e", DEROULE, a.langue], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
@@ -122,7 +123,7 @@ with sync_playwright() as p:
                 mots = pg.locator("[class*=_slot_]")
                 for j in range(mots.count()): mots.nth(j).locator("button").click()
                 pg.wait_for_timeout(350); controle(nom + " tout posé")
-                bouton("^Vérifier").click(); pg.wait_for_timeout(850); bouton("^Vérifier").click(); suite(); controle(nom + " correction")
+                bouton("^Vérifier").click(); pg.wait_for_timeout(850); controle(nom + " encore un essai"); bouton("^Vérifier").click(); suite(); controle(nom + " correction")
                 bouton("^Continuer").click()
         if rates: etape("rattrapage"); suite(); controle("rattrapage")
     elif a.quoi == "explications":  # chaque leçon, avec et sans « Recommencer »

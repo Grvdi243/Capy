@@ -103,7 +103,7 @@ La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export *
 - `Fleur` : `fete({ justes, n, grande }): Promise<void>` ; grande à 8/10 ou plus, douce sinon (ni éclats ni jingle).
 - Erreurs refaites avec leur fleur : note, verdict, son et fête viennent de `fleur.justes.length / fleur.n` ; `good` / `total` restent ceux des erreurs pour `finir` et les pièces.
 - `EndScreen`, de haut en bas : note et « La dernière fois / Aujourd'hui » (leçon entière déjà notée), verdict, « Tu sais maintenant dire », pièces et prononciation, boutons actuels.
-- [ ] Refaire ses erreurs colore les trous et affiche la note de la leçon (14/15) ; contrôles de hauteur sur la fin. Commit.
+- [x] Refaire ses erreurs colore les trous et affiche la note de la leçon (14/15) ; contrôles de hauteur sur la fin. Commit.
 
 ### 10. Finitions
 - [ ] Trois thèmes, clair et sombre, mouvements réduits, mémoire sur 10 leçons, iPad et ordinateur ; `CLAUDE.md` (parcours, structure, règle de la rosace), `FUTUR_FEATURES.md`, `suivi.md`. Puis Glady décide de la mise en ligne.

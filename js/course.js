@@ -422,7 +422,7 @@ export const payOf = (score, short = false) => (short ? Math.min(10, score.good)
 // Mon animal vient féliciter toutes les 3 bonnes réponses d'affilée (demande de Glady, 24/12/2026), avec le carillon riche
 export const cheerDue = streak => streak > 0 && streak % 3 === 0;
 
-// L'animal de l'autre vient narguer (pur spectacle, src/components/Taunt.tsx) :
+// L'animal de l'autre vient narguer (pur spectacle, js/scene-fleur.js) :
 // wrong = erreurs de la leçon jusqu'ici, last = nombre d'erreurs à son dernier passage (0 = jamais).
 // Toujours à la 2e erreur (qu'on découvre la blague), puis au plus toutes les 2 erreurs, 60 % de chance.
 export function tauntDue(wrong, last, rnd = Math.random) {

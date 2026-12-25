@@ -59,7 +59,7 @@ const DRAW = {
     c.stroke();
   },
   bang(c) { glyph(c, "!", COLORS.tomato); },
-  haha(c) { // il se moque : « HA HA » de biais (l'animal de l'autre, js/taunt.js)
+  haha(c) { // il se moque : « HA HA » de biais (l'animal de l'autre)
     c.font = police(40); c.textAlign = "center"; c.textBaseline = "middle";
     c.lineWidth = 7; c.strokeStyle = INK; c.lineJoin = "round"; c.fillStyle = COLORS.tomato;
     for (const [x, y, r] of [[46, 46, -0.25], [80, 76, 0.18]]) {

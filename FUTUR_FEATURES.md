@@ -74,7 +74,7 @@ Depuis Espionner, agir sur l'animal de l'autre « à la Monopoly Go », mais le 
 - ✅ Étape 4 : le mot doux, qui arrive comme une **lettre manuscrite dans une enveloppe** (on touche pour ouvrir, rabat qui se soulève, papier crème, écriture à la main, signée).
 - ✅ Lettres en avion (en ligne depuis le 24/12/2026, remplacent le mot doux ; migration 041 ; aucune notification pour l'instant, demande de Glady) : la feuille se plie, vole de chez soi jusque chez l'autre, attend par terre ; boîte à lettres pour les relire.
 - Étape 5 : bruitages (farce, cadeau, enveloppe), documentation.
-- ✅ L'animal de l'autre vient **narguer** pendant une leçon quand on se trompe (17/12/2026) : il surgit dans un coin, rit ou remue le derrière, puis repart. Il éclate de rire (4 rires découpés dans « Bruitage Rire funny #08 ») ou lâche un « fahhh ». Plus tard peut-être : le voir aussi pendant le duel.
+- ✅ L'animal de l'autre vient **narguer** pendant une leçon quand on se trompe (17/12/2026 ; depuis la leçon dans la fleur, à côté du mien, qui se vexe) : il surgit, rit ou remue le derrière, puis repart. Il éclate de rire (4 rires découpés dans « Bruitage Rire funny #08 ») ou lâche un « fahhh ». Plus tard peut-être : le voir aussi pendant le duel.
 - Plus tard (reporté le 16/12/2026) : **Cacher un jouet** (un jouet disparaît jusqu'à un mini-quiz) et **Réparer à sa place** (réparer le bazar de l'autre).
 
 ## 🚨 Urgences (en cours, conçu le 18/12/2026)
@@ -181,7 +181,7 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 
 ## 11. 🧠 Apprentissage plus riche
 **Habitudes : donner envie de revenir** (24/12/2026, d'après les six fiches de `psycology of Application/`, spec `docs/superpowers/specs/2026-12-24-habitudes-lecon-design.md`) :
-- ✅ Étape 1, la leçon (en ligne depuis le 24/12/2026) : reprise en un toucher, « Juste 3 phrases », erreurs à revoir, résultat jamais perdu, mon animal qui félicite toutes les 3 bonnes réponses.
+- ✅ Étape 1, la leçon (en ligne depuis le 24/12/2026) : reprise en un toucher, erreurs à revoir, résultat jamais perdu, carillon toutes les 3 bonnes réponses.
 - Étape 2, les phrases maîtrisées ou à revoir : faite par le carnet ci-dessous. Reste la trace du jour (« Aujourd'hui : 3 phrases revues »).
 - Étape 3, les rappels (avec l'étape 2 d'« Apprendre pour de bon ») : une heure choisie, une vraie question, et le toucher ouvre l'exercice. À corriger aussi : le rappel du soir ignore les révisions du jour (`claim_pushes` ne regarde que `lesson_progress`).
 
@@ -194,6 +194,7 @@ Conception : `docs/superpowers/specs/2026-12-21-sante-maladies-design.md`.
 - Étape 3, à venir : **sans aide** (écrire la phrase de tête, marque « sans aide » dans le carnet, essai du clavier sur un vrai iPhone ; la récompense pour l'animal se décide avec Glady).
 - À part, demandés par Glady le 24/12/2026 et laissés à une autre session : **l'interface en anglais** et **un vrai choix de langue** (une icône qu'on touche, puis on choisit dans une liste, au lieu des seuls boutons FR / ES).
 
+- **Fait, pas encore en ligne : la leçon dans la fleur** (25/12/2026, branche `maquettes-reussite`, spec `docs/superpowers/specs/2026-12-25-lecon-dans-la-fleur-design.md`) : chaque bonne réponse devient un pétale, mon animal est au centre, la fin rejoue la fleur, compare à la dernière fois et laisse remplir ses trous. Avant la mise en ligne : l'essai de Glady sur iPhone (chaleur, fluidité, voix). Ensuite : « Écouter et écrire » (`ETAPES.md`).
 - ✅ Leçon en escalier façon Duolingo (17/12/2026) : cartes « Nouveau », reconnaître, comment dit-on, associer les paires, construire dans sa langue puis dans la langue apprise, erreurs qui reviennent à la fin.
 - ✅ Cartes d'exercices refaites (23/12/2026) : un vrai paquet de cartes, une couleur par langue, retournement, tampon, éclats, étiquettes qui volent. Aperçu : `design/apercu-cartes.html`.
 - **Fait, pas encore en ligne (24/12/2026, branche `accueil-propositions`)** : accueil « La pièce entière » (la scène remplit l'écran, un seul bandeau, leçon du jour qui se calme) et palette Falaise. Avant la mise en ligne : 10 min sur l'iPhone de Glady (chaleur, fluidité : la scène affiche environ 2,3 fois plus de points).

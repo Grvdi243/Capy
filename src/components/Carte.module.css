@@ -27,15 +27,12 @@
 
 /* Onglets : ils dépassent de derrière la carte */
 .onglets { position: absolute; z-index: -1; left: 18px; right: 18px; top: -33px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
-.onglet, .coin {
+.onglet {
   display: inline-flex; align-items: center; gap: 7px; height: 48px; padding: 0 14px 14px;
   border: var(--border); border-radius: var(--radius-onglet); font-weight: 800; white-space: nowrap;
 }
 .onglet { background: var(--sun); color: var(--on-sun); font-size: 1rem; }
 .onglet svg { flex: none; }
-.coin { height: 43px; padding: 0 11px 13px; font-size: .88rem; transform-origin: 50% 100%; }
-.serie { background: var(--tomato-soft); color: var(--tomato-texte); }
-.encore { background: var(--card); color: var(--ink); }
 
 /* Recto : couleur = langue. Une couture claire court le long du bord. */
 .recto {
@@ -98,6 +95,9 @@
 .simple .face[data-fantome] { min-height: 0; background: none; }
 .consigne { font-weight: 700; line-height: 1.3; color: var(--ink-soft); }
 .consigne b { display: block; font-size: .92rem; color: var(--tomato-texte); }
+/* Plus de place, même sans la fleur (ajuste.ts) : « encore un essai » remplace la consigne, « Vérifier » reste visible */
+:global([data-nu]) .consigne:has(b) span { display: none; }
+:global([data-nu]) .consigne b { font-size: .85rem; }
 .simple .recto { flex: none; flex-flow: row wrap; gap: 4px 10px; padding: 0; background: none; color: var(--forest-texte); }
 .simple .recto::before { content: none; }
 .simple .verso { width: 100%; padding: 0; gap: 8px; background: none; }
