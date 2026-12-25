@@ -9,6 +9,7 @@ import { createFlock } from "./oiseaux.js";
 import { moodOf } from "./ambiances.js";
 import { eau, eclairer, matiere, relief, teintesSalon, NETTETE_RASANTE } from "./matieres.js";
 import { createSpring } from "./source.js";
+import { createVoisins } from "./voisins.js";
 import { brins, doux, hauteurPre, profondeur, RACCORD, rive, RIVE } from "./lisieres.js";
 
 // Couleurs alignées avec src/styles/global.css
@@ -691,13 +692,17 @@ function landscape(g, sp) {
   g.userData.setSalon = teintes.choisir;
   g.userData.wind = time;
   g.userData.foliage = foliage;
-  g.userData.dispose = () => own.forEach(m => m.dispose());
+  const halo = canvasTexture("halo", 128, 128, haloRond, false);
+  const voisins = import.meta.env?.DEV && globalThis.__sansVoisins ? null : createVoisins(sp, { murs: solid, feuillage: foliage, halo }); // les maisons au loin
+  if (voisins) { own.push(...voisins.lit); g.add(scenery(voisins.root)); g.userData.voisins = voisins; }
+  g.userData.dispose = () => { own.forEach(m => m.dispose()); voisins?.dispose(); };
   const loads = [
     surface(g, sp, floor, extension, skin, grass),
     volume(g, "lieux/"+sp, solid, true),
     volume(g, "paysages/"+(wood ? "chien" : sp), foliage),
   ];
   if (grass) loads.push(pre(g, grass));
+  if (voisins) loads.push(voisins.load);
   if (wood) {
     const walls = relief(sp, teintes, true); // murs et lambris prennent les couleurs choisies (AMBIANCES_SALON)
     own.push(walls);
@@ -856,6 +861,13 @@ function sunbeams(g) {
   return tick;
 }
 
+// Un rond de lumière qui s'efface vers le bord (méduses, fenêtres allumées)
+function haloRond(c, w) {
+  const r = c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);
+  r.addColorStop(0, "#ffffffcc"); r.addColorStop(.35, "#ffffff44"); r.addColorStop(1, "#ffffff00");
+  c.fillStyle = r; c.fillRect(0,0,w,w);
+}
+
 const BUILD = {
   chat(g) {
     for (const x of [-6.31, -2.12, 2.12, 6.31]) {
@@ -923,11 +935,7 @@ const BUILD = {
     wet.material = matiere("capybara", 1.1, { map: tex("wetSand", 16, 64), transparent: true, depthWrite: false, roughness: .16 });
     const palm = palmTree();
     const jump = riverJump(g);
-    const spring = createSpring({ shore: SHORE, far, span: SPAN, halo: canvasTexture("halo", 128, 128, (c,w) => {
-      const r = c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);
-      r.addColorStop(0, "#ffffffcc"); r.addColorStop(.35, "#ffffff44"); r.addColorStop(1, "#ffffff00");
-      c.fillStyle = r; c.fillRect(0,0,w,w);
-    }, false) });
+    const spring = createSpring({ shore: SHORE, far, span: SPAN, halo: canvasTexture("halo", 128, 128, haloRond, false) });
     g.add(spring.root);
     g.userData.spring = spring;
     g.userData.shelter = PALM;
@@ -1029,6 +1037,7 @@ export function createRoom(species) {
     shadows.material.opacity = .14 + .026*Math.sin(1.37*t);
     animate(t);
     g.userData.fenetres?.tick(t);
+    g.userData.voisins?.tick(t);
     const proie = g.userData.proie;
     if (proie) {
       proie.la = proie.obj.visible && !g.userData.night && !proie.cachee;
@@ -1046,6 +1055,7 @@ export function createRoom(species) {
     for (const o of g.userData.daylight ?? []) o.visible = !night;
     g.userData.exterior(night);
     g.userData.spring?.setNight(night);
+    g.userData.voisins?.setNight(night);
     moonlight.visible = night && sp !== "chien";
     if (sp === "chien" && night) swarm ??= fireflies(g);
     if (swarm) swarm.lights.visible = night;
