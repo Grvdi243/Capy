@@ -1,6 +1,6 @@
-# Suivi : la leçon en deux moitiés, construite, à relire puis à essayer
+# Suivi : la leçon en deux moitiés, relue, à essayer par Glady
 
-Écrit le 25/12/2026 au soir, pour continuer dans une nouvelle conversation. **Tout est construit et enregistré sur la branche. Rien n'est en ligne, rien n'est poussé.**
+Écrit le 25/12/2026 au soir, pour continuer dans une nouvelle conversation. **Relecture finale faite dans la session suivante (commit `fb6d291`).** Tout est construit et enregistré sur la branche. Rien n'est en ligne, rien n'est poussé.**
 Glady a arrêté la session ici pour passer la main. Il avait donné son accord sur la conception et demandé de construire.
 
 ## Où travailler
@@ -28,11 +28,13 @@ Glady a arrêté la session ici pour passer la main. Il avait donné son accord 
 - **Pas vérifié** : un vrai iPhone (le clavier surtout, et la voix qui part seule), un vrai Android, l'anglais à l'écran, le thème Corail, l'aperçu des cartes ouvert dans un navigateur.
 
 ## À faire, dans l'ordre
-1. **Relecture finale par un œil neuf** : lancée, puis arrêtée sans résultat quand Glady a mis fin à la session. À refaire. Partir de `git diff f3ad8d3 2a5ea15` (le chantier seul, avant la seconde fusion).
-   Chercher de vrais bugs : pièces payées deux fois ou jamais, note différente entre fleur, fin, carnet et serveur, exercice remplacé pendant la fête, leçon d'avant la mise à jour, dictée trop sévère ou
-   trop souple dans les trois langues, 053 face aux 044, 046 et 047. Corriger ce qui est réel, test d'abord.
-2. **Lien d'essai pour Glady** : `TRICHE_CACHE=node_modules/.vite-essai-moities npx vite --config design/accueil/essai.config.mjs --port 5347`, puis `http://<adresse du PC>:5347/Capy/`.
-   Le port 5290 est pris par un autre serveur, qui n'est pas à nous : ne pas l'arrêter. Lui demander si **le clavier gêne sur son iPhone** et si la longueur d'une moitié lui va.
+1. **Relecture finale : faite.** Quatre défauts corrigés, test d'abord : « Lentement » coupé 6 s après l'arrivée d'un exercice à l'oreille ; dialogue
+   ralenti après « Lentement » ; une expression que Safari d'avant 16.4 refuse ; la même construction deux fois dans une leçon sur quatre.
+   Pièces, notes, 053 et reprise : relues, et balayées sur toutes les leçons des trois langues, rien à corriger. Rejoués ensuite : `tsc`, 625 tests, 29 fichiers SQL,
+   `check_lessons`, build, `fleur_check` (ecrire es/en/lingala/WebKit, moities es/en/WebKit/lingala hors réseau, lecon, lent, fin), `notes_check`, `enchainements_check`,
+   `habitudes_check` lecon, `defilement_check` cartes 2 à 7. Pas rejoués : `usage_check`, `memoire_check`.
+2. **Lien d'essai donné à Glady** : port **5348** (`TRICHE_CACHE=node_modules/.vite-essai-moities-2 npx vite --config design/accueil/essai.config.mjs --port 5348`), puis `http://<adresse du PC>:5348/Capy/`.
+   Le 5347 est un ancien serveur de cette copie, sans ces corrections ; le 5290 n'est pas à nous. **On attend son avis** : le clavier gêne-t-il sur son iPhone, la longueur d'une moitié lui va-t-elle ?
 3. **Mise en ligne, seulement avec son oui** : fusionner `origin/main` et comparer les migrations de la base juste avant, appliquer **la 053 d'abord**, l'app ensuite.
 4. Après la mise en ligne : nommer `ecoute`, `trou`, `dictee` et `pause` dans Capy tracking (dépôt à part, `ACTIVITES`), passer « construite, pas encore en ligne » à « en ligne » dans `CLAUDE.md`, `FUTUR_FEATURES.md`, `ETAPES.md`.
 

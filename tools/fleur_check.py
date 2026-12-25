@@ -146,6 +146,10 @@ with sync_playwright() as p:
     if a.partie == "ecrire":
         ouvre(); nouvelle(); photo("ecoute"); tient("écouter"); s = Q[0]
         verifie("la phrase à écouter n'est pas écrite", nu(s["item"]["t"]) not in nu(pg.locator("main").first.inner_text()))
+        if a.moteur == "chromium":  # réécouter au ralenti plus de six secondes après l'arrivée : rien ne coupe la voix
+            pg.evaluate("(() => { window.__arrets = []; const joue = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.addEventListener('pause', () => window.__arrets.push(this.ended), { once: true }); return joue.apply(this, arguments) } })()")
+            for _ in range(6): bouton("^Lentement").click(); pg.wait_for_timeout(900)
+            bouton("^Lentement").click(); pg.wait_for_timeout(5000); arrets = pg.evaluate("window.__arrets"); verifie("« Lentement » va jusqu'au bout", arrets and arrets[-1], arrets)
         choix(s["answer"]); pg.wait_for_timeout(700); photo("ecoute-juste"); verifie("juste : la phrase apparaît", nu(s["item"]["t"]) in nu(pg.locator("[class*=_step_]").first.inner_text()))
         nouvelle(); photo("trou"); tient("compléter"); verifie("la voix ne donne pas le mot", not [x for x in pg.evaluate("(() => { const e = window.__j.findLastIndex(x => x.exercice); return window.__j.slice(e) })()") if "voix" in x])
         choix(Q[1]["answer"]); pg.wait_for_timeout(700); photo("trou-juste")
