@@ -1,6 +1,6 @@
 # Suivi : la leçon dans la fleur
 
-Mis à jour le 25/12/2026 au soir (fin de leçon construite), pour continuer dans une nouvelle conversation. À lire dans cet ordre : `CLAUDE.md`, ce fichier, le plan
+Mis à jour le 25/12/2026 dans la nuit (étape 10 terminée, relue, `main` intégrée), pour continuer dans une nouvelle conversation. À lire dans cet ordre : `CLAUDE.md`, ce fichier, le plan
 `docs/superpowers/plans/2026-12-25-lecon-dans-la-fleur.md` (étape 10), puis la conception
 `docs/superpowers/specs/2026-12-25-lecon-dans-la-fleur-design.md` (l'encadré du haut remplace ce qui parle d'inondation et de couleurs).
 
@@ -13,9 +13,8 @@ comprises (or, ciel, pêche : « la couleur, on n'y touche pas »). Démo : http
 - **L'exercice** est dans l'app depuis 1a96bc4 (étapes 5 à 8).
 - **La fin de leçon et « Refaire mes erreurs »** (étape 9) y sont depuis 99ddee9, construites et contrôlées sur ordinateur. **Glady ne les a pas encore vues.**
 
-**Il n'a encore rien dit de son essai sur iPhone** : http://192.168.129.2:5348/Capy/ (même Wi-Fi, PC allumé). Ce serveur montre encore l'**ancienne** fin : le relancer
-(commande plus bas) avant de lui redonner le lien. Questions posées, sans réponse : est-ce que ça chauffe, est-ce fluide quand le pétale vole, est-ce que la voix part seule
-et que les mots s'allument en même temps qu'elle. À ajouter : la fin lui plaît-elle ?
+**Il n'a encore rien dit de son essai sur iPhone** : http://192.168.129.2:5348/Capy/ (même Wi-Fi, PC allumé), à jour (exercice et fin). Questions posées, sans réponse : est-ce
+que ça chauffe, est-ce fluide quand le pétale vole, est-ce que la voix part seule et que les mots s'allument en même temps qu'elle, la fin lui plaît-elle.
 
 ## La fin de leçon, telle qu'elle est faite
 - **La fête** : la fleur se referme et se rejoue part après part, de plus en plus vite, un grand chiffre compte dessous, puis « Encore 2 pétales à ouvrir ».
@@ -33,15 +32,10 @@ et que les mots s'allument en même temps qu'elle. À ajouter : la fin lui plaî
   d'Android pendant la fête de la dernière question termine la leçon, comme la croix (pas essayé sur Android).
 
 ## La suite, dans l'ordre
-1. Relancer le serveur du Wi-Fi, donner le lien à Glady, écouter son avis (exercice **et** fin). Si ça peine : la fleur est dans `js/fleur-vue.js` (`finesse` : points par
-   pixel ; 60 images par seconde en mouvement, 30 au repos).
-2. **Étape 10**, finitions :
-   - contrôles qui restent (liste plus bas) ;
-   - `CLAUDE.md` : décrit encore l'ancienne leçon et l'ancienne fin (cartes en paquet, animal qui vient dans un coin, `js/taunt.js` et `Taunt.tsx` supprimés, note dans la
-     rosace, règle de la rosace), et ne dit rien de `Seance.tsx`, de la fin, de `tools/silence.py` ni des options des outils ;
-   - `FUTUR_FEATURES.md` ; cocher l'étape 9 dans le plan.
-3. Relecture d'ensemble de la branche, puis fusionner `origin/main`, tout recontrôler, et demander à Glady son accord pour la mise en ligne. Un envoi sur `main` publie l'app.
-4. Ensuite : « Écouter et écrire », voir la fin de ce fichier.
+1. L'avis de Glady sur iPhone. Si ça peine : la fleur est dans `js/fleur-vue.js` (`finesse` : points par pixel ; 60 images par seconde en mouvement, 30 au repos).
+2. Son accord pour la mise en ligne, **puis seulement** pousser : `origin/main` est déjà fusionnée ici (refaire `git fetch` et comparer juste avant). Aucune migration. Un envoi
+   sur `main` publie l'app.
+3. Ensuite : « Écouter et écrire », voir la fin de ce fichier.
 
 ## Ce que veut Glady (décidé)
 - **Toujours charger cinetic** (skill `cinetic:cinetic-studio`, module installé pour tous les projets) pour tout mouvement, animation, transition ou film. C'est un outil
@@ -65,19 +59,19 @@ et que les mots s'allument en même temps qu'elle. À ajouter : la fin lui plaî
 - `<CartesSimples>` autour de l'exercice : carte blanche, sans paquet ni onglet. L'explication et le carnet ne changent pas.
 
 ## Vérifié (sur ordinateur seulement)
-Après la fin de leçon (99ddee9 ; le code de l'app n'a pas bougé depuis) :
-- types ; 581 tests, passés avant les dernières retouches (`enchaine.ts`, `Screen deja`, textes) : **à relancer**, avec `npm run build` et `check_lessons`, pas refaits ;
-- `fleur_check.py --partie fin` : notes 6, 7, 8, 11, 12, 13, 14, 15 ; iPhone SE, 15, Safari, petit Android (texte 130 %), iPad, couché ; Rose, Corail, sombre ; WebKit ; mouvements
-  réduits ; erreurs refaites en espagnol et en anglais ; vidéo regardée image par image. `--partie lecon` aussi ;
-- `notes_check.py`, `habitudes_check.py` (lecon et suite), `enchainements_check.py` (lecon et carnet) ;
-- `defilement_check.py` : lingala sur iPhone SE et anglais sur petit Android, cartes 1 à 9 ; `fleur_check --partie vues` sur iPad et couché, sans défaut.
+- types, 584 tests, construction, `check_lessons` ; tous les parcours (`fleur_check` lecon, quitter, vues, dire, lent, fin ; `notes_check` ; `habitudes_check` ; `enchainements_check`) ;
+- la fin avec les dix compagnons, un animal malade, sans réseau ; « À toi de dire » ; iPad et téléphone couché regardés image par image ;
+- hauteur : cartes 10 à 18, lingala sur iPhone SE et anglais sur petit Android en texte agrandi ;
+- mémoire sous WebKit : dix leçons, +199 Mo (limite 500).
 
-**Pas fait :**
-- captures de l'exercice sur iPad et couché prises mais **pas regardées** (Glady a arrêté là) : `--partie vues --ecran ipad|couche` ;
-- `defilement_check` cartes 10 à 17, lingala (SE) et anglais (petit Android, 130 %) : interrompu, aucun résultat ;
-- `memoire_check.py --quoi lecon` depuis la nouvelle fin (avant : dix leçons, +160 Mo, limite 500) ; cet outil quitte les leçons sans aller jusqu'à la fin ;
-- les dix compagnons à la fin (seul le chat gris a été vu), un animal malade, une fin sans réseau **à l'œil** (`habitudes_check` la joue), la carte « À toi de dire » ;
-- le son de la fin, jamais écouté. **Rien n'a jamais été mesuré sur un vrai iPhone.**
+**Trouvé et corrigé pendant l'étape 10** : après une erreur sur une longue phrase (petit Android, texte agrandi), « Vérifier » sortait de l'écran ; « ! » seul à la ligne ; le grand
+chiffre passait par-dessus la fiche. Par la relecture : réseau faible (jusqu'à 6,8 s d'attente, maintenant 1,5 s au plus pour une voix qui ne part pas), une voix mise en pause par un
+appel ralentissait toutes les questions, le livre à la dernière réponse perdait la fin, des images non rendues sous Safari.
+
+**Connu, laissé tel quel** : app tuée pendant la fête de la toute dernière réponse : la dernière question est reposée. iOS retire le contexte 3D : l'animal disparaît jusqu'à la fin de la
+séance, la leçon continue.
+
+**Pas fait :** le son de la fin, jamais écouté. **Rien n'a jamais été mesuré sur un vrai iPhone.**
 
 ## Pièges
 - Dans les outils : attendre 1 s après l'arrivée d'un exercice (les mots roulent, l'ancien texte est encore là). Playwright attend qu'un bouton soit immobile avant de toucher.
@@ -99,8 +93,6 @@ Après la fin de leçon (99ddee9 ; le code de l'app n'a pas bougé depuis) :
 
 ## Git
 - Poussée sur GitHub jusqu'à d5ce877 seulement, à la demande de Glady ; **le reste n'est qu'ici**. Ne rien pousser sans son oui.
-- `origin/main` a deux enregistrements absents d'ici, dfc29de et 90a5bc2 (la voix « tango » et le carnet de lingala). Les mêmes corrections sont déjà ici sous d'autres
-  numéros : regarder les différences au moment de fusionner.
 - La correction de mémoire (`memoire-scenes`, déjà dans cette branche) pourrait partir seule, avant la fleur : proposé, pas de réponse.
 - **Une autre session enregistre sur cette même branche** (`design/ecouter-ecrire/`, `ETAPES.md`, ce fichier) : regarder `git log` avant de commencer, enregistrer fichier par fichier.
 

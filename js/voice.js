@@ -100,13 +100,13 @@ export function setMuted(muted) {
 let seq = 0;
 let afterEnd = null;
 let onStop = null; // prévient la séquence arrêtée (la bulle ne reste pas surlignée)
-let parle = null; // la voix en cours : { fin (promesse), finie() } ; une voix remplacée finit, la suivante prend sa place
+let parle = null; // la voix en cours : { fin, depart (promesses), finie(), part(), partie } ; une voix remplacée finit, la suivante prend sa place
 // Qui veut savoir quelle voix part (son fichier) ou se tait (null) : les mots qui s'allument (src/components/Dits.tsx)
 const oreilles = new Set();
 /** @param {(url: string | null) => void} f @returns {() => void} */
 export function onVoix(f) { oreilles.add(f); return () => { oreilles.delete(f); }; }
 const annonce = url => { for (const f of oreilles) f(url); };
-function commence() { let finie; const fin = new Promise(ok => { finie = ok; }); parle = { fin, finie }; }
+function commence() { let finie, part; const fin = new Promise(ok => { finie = ok; }), depart = new Promise(ok => { part = ok; }); parle = { fin, finie, depart, part, partie: false }; }
 function termine() { const p = parle; parle = null; p?.finie(); }
 function cancel() {
   seq++; afterEnd = null; termine(); annonce(null);
@@ -118,6 +118,7 @@ function getPlayer() {
     player = new Audio();
     // La musique d'ambiance baisse pendant qu'une voix parle
     player.addEventListener("play", () => { if (parle) duckMusic(true); }); // le silence de debloqueVoix ne compte pas
+    player.addEventListener("playing", () => { if (parle) { parle.partie = true; parle.part(); } });
     player.addEventListener("ended", () => {
       if (!player.ended) return; // la fin d'une voix déjà remplacée, arrivée en retard
       const next = afterEnd;
@@ -143,12 +144,22 @@ function play(url, { force = false } = {}) {
   p.play().catch(() => { if (my === seq) termine(); }); // fichier absent ou lecture refusée : silence, l'exercice continue
 }
 
-/** Tenue quand plus aucune voix ne parle (finie, arrêtée, coupée, en échec), ou au bout de max ms : la question suivante l'attend. */
-export async function voiceEnd({ max = 6000 } = {}) {
-  let trop = false, minuterie;
-  const assez = new Promise(ok => { minuterie = setTimeout(() => { trop = true; ok(); }, max); });
-  while (parle && !trop) await Promise.race([parle.fin, assez]);
-  clearTimeout(minuterie);
+/**
+ * Tenue quand plus aucune voix ne parle (finie, arrêtée, coupée, en échec) : la question suivante l'attend. Pas partie au bout de
+ * depart ms (réseau faible), ou encore là au bout de max ms (un appel l'a mise en pause) : elle est arrêtée, on n'attend plus.
+ */
+export async function voiceEnd({ max = 6000, depart = 1500 } = {}) {
+  let trop = false; const minuteries = [];
+  const dans = (ms, f) => new Promise(ok => { minuteries.push(setTimeout(() => { f?.(); ok(); }, ms)); });
+  const assez = dans(max, () => { trop = true; });
+  while (parle && !trop) {
+    const p = parle;
+    if (p.partie) { await Promise.race([p.fin, assez]); continue; }
+    await Promise.race([p.fin, p.depart, assez, dans(depart)]);
+    if (parle === p && !p.partie) break;
+  }
+  if (parle) stopVoice();
+  minuteries.forEach(clearTimeout);
 }
 
 // iPhone : un lecteur qui n'a jamais joué dans un toucher peut refuser une voix qui part seule. À appeler dans le toucher

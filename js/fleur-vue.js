@@ -64,7 +64,8 @@ export function creeFleurVue(canvas, { teintes, calme = false, place = () => {} 
   const cam = { x: { v: 0, d: 0, but: 0 }, y: { v: 0, d: 0, but: 0 }, t: { v: 0, d: 0, but: 0 } }, serre = { v: 1, d: 0, but: 1 }; let raide = 9;
   const P = DESSIN.map((o, c) => Array.from({ length: o.nb }, (_, i) => ({ c, i, a: TAU * (i + (c % 2 ? .5 : 0)) / o.nb, etat: "vide", o: 0, vo: 0, an: 0, va: 0, att: 0, col: 0, trou: 0, trouBut: 0 })));
   const tours = DESSIN.map(() => 0);
-  const prepare = () => { const r = min(3, max(1, d * cam.t.but / 660 * 1.15)); if (images.length && r <= res * 1.2) return; res = r; images = DESSIN.map((o, c) => Object.fromEntries(["on", "vide", "rate", "clair"].map(s => [s, image(o, s, teintes.couronnes[c], teintes, res)]))); };
+  const rends = () => { for (const im of images) for (const c of Object.values(im)) c.width = c.height = 0; images = []; }; // Safari ne rend la mémoire d'un canvas qu'à ce prix
+  const prepare = () => { const r = min(3, max(1, d * cam.t.but / 660 * 1.15)); if (images.length && r <= res * 1.2) return; res = r; rends(); images = DESSIN.map((o, c) => Object.fromEntries(["on", "vide", "rate", "clair"].map(s => [s, image(o, s, teintes.couronnes[c], teintes, res)]))); };
   const mesure = () => { const l = canvas.clientWidth, h = canvas.clientHeight; if (!l || !h || (l === L && h === H)) return; L = l; H = h; d = finesse(l, h); canvas.width = Math.round(l * d); canvas.height = Math.round(h * d); reveille(); };
   const ro = new ResizeObserver(mesure); ro.observe(canvas);
   const ressort = (s, w, z, h) => { s.d += (w * w * (s.but - s.v) - 2 * z * w * s.d) * h; s.v += s.d * h; };
@@ -176,7 +177,7 @@ export function creeFleurVue(canvas, { teintes, calme = false, place = () => {} 
     /** Elle se ramasse, puis éclot d'un coup en tournant : une couronne est complète. */
     async eclot(force = 1) { if (calme) return; reveille(4.5); serre.but = 1 - .2 * force; await new Promise(ok => { setTimeout(ok, 210); }); serre.but = 1; vite = 5 + 9 * force; ondes.push({ x: 0, y: 0, f: 1.1 * force, v: 620, t: 0 }); },
     get x() { return cam.x.v; }, get y() { return cam.y.v; }, get t() { return cam.t.v; },
-    dispose() { fini = true; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", visible); for (const im of images) for (const c of Object.values(im)) c.width = c.height = 0; images = []; canvas.width = canvas.height = 0; }, // Safari ne rend la mémoire d'un canvas qu'à ce prix
+    dispose() { fini = true; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", visible); rends(); canvas.width = canvas.height = 0; },
   };
 }
 

@@ -11,8 +11,9 @@ export function createFx() {
   toile.setAttribute("aria-hidden", "true");
   document.body.append(toile);
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches, r = (a, b) => a + Math.random() * (b - a);
-  let vifs = [], actif = false, avant = 0;
+  let vifs = [], actif = false, avant = 0, fini = false;
   function image(n) {
+    if (fini) return; // rendue : ne pas lui redonner sa taille
     const dt = Math.min(.04, (n - avant) / 1000 || .016); avant = n;
     const w = innerWidth, h = innerHeight; if (toile.width !== Math.round(w * dpr)) { toile.width = Math.round(w * dpr); toile.height = Math.round(h * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
@@ -42,5 +43,5 @@ export function createFx() {
     reveille();
   }
   function reveille() { if (!actif) { actif = true; avant = performance.now(); requestAnimationFrame(image); } }
-  return { burst, anneau, dispose() { vifs = []; toile.remove(); } };
+  return { burst, anneau, dispose() { fini = true; vifs = []; toile.width = toile.height = 0; toile.remove(); } };
 }

@@ -186,14 +186,16 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee, origine, 
   useEffect(() => () => { tour.current++; clearTimeout(auto.current); stopVoice() }, [])
 
   const ex = currentStep(run) as Step | null
+  const phraseDe = (t: string) => (course.lessons as { items: TileItem[] }[]).flatMap(l => l.items).find(i => i.t === t)
   // Suivi d'usage : la leçon et sa taille, puis chaque exercice (js/usage.js ne retient que sa place et sa sorte)
   const taille = run.queue.length, place = run.pos, sorte = ex?.kind
   useEffect(() => { suisSeance(entiere || null, taille) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (sorte) suisExercice(place, sorte) }, [place, sorte])
   useEffect(() => {
     if (!ex) return
-    if (ex.kind === 'new' && canTile(ex.item)) warm(phraseUrls(learning, ex.item.t))
-    if (ex.kind === 'tiles' && !ex.native) warm(phraseUrls(learning, ex.item.t))
+    // La voix de cette question, ou de sa réponse, est prête avant qu'on y touche : la suite l'attend (réseau faible)
+    const entendue = ex.kind === 'new' || ex.kind === 'qcm' ? ex.item : ex.kind === 'tiles' ? (ex.native ? ex.source : ex.item) : ex.kind === 'drill' ? phraseDe(ex.answer) : null
+    if (entendue && hasVoice(entendue)) warm(phraseUrls(learning, entendue.t))
     // Une scène qui n'est plus montrable (repassée à non relue) : sautée, la leçon continue
     // eslint-disable-next-line react/set-state-in-effect -- rare (scène retirée d'une leçon reprise), sauter tout de suite
     if (ex.kind === 'scene' && !sceneFor(course, ex.lesson)) setRun(r => advance(r, true, pool) as Run)
@@ -209,6 +211,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee, origine, 
   if ((!lesson && !review) || !ex) return null
 
   const finish = (done: Run) => {
+    fini.current = null // une seule fois
     suisFini()
     if (saveId) clearRun(learning, saveId)
     const { good, total } = runScore(done)
@@ -297,7 +300,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee, origine, 
     if (c !== ex.answer) setWrongPicks(w => [...w, c])
     // La bonne réponse, si elle est dans la langue apprise, se fait entendre (dans le toucher : iPhone)
     else if (ex.kind === 'drill' || ex.reverse) {
-      const dite = ex.kind === 'qcm' ? ex.item : (course.lessons as { items: TileItem[] }[]).flatMap(l => l.items).find(i => i.t === c)
+      const dite = ex.kind === 'qcm' ? ex.item : phraseDe(c)
       if (dite && hasVoice(dite)) speak(learning, dite)
     }
     answer(c === ex.answer, c, missed)
@@ -344,7 +347,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee, origine, 
         <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
           <motion.span className={s.barFill} initial={false} animate={{ x: `${Math.max(4, progress * 100) - 100}%` }} transition={{ type: 'spring', stiffness: 160, damping: 22 }} />
         </div>
-        {!review && <IconButton label={t.explain} onClick={() => setView({ kind: 'lesson', from })}><BookOpen size={20} strokeWidth={2.5} /></IconButton>}
+        {!review && <IconButton label={t.explain} onClick={() => { if (fini.current) fini.current(); else setView({ kind: 'lesson', from }) }}><BookOpen size={20} strokeWidth={2.5} /></IconButton>}
         <IconButton label={muted ? t.unmute : t.mute} onClick={toggleMute}>
           {muted ? <VolumeX size={20} strokeWidth={2.5} /> : <Volume2 size={20} strokeWidth={2.5} />}
         </IconButton>

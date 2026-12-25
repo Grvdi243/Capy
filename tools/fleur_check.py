@@ -1,9 +1,10 @@
 # La leçon dans la fleur, jouée dans la vraie app (partie de test). Défaut si une part ne dit pas la note, si une question arrive
 # avant la fin de la voix + 0,6 s, si une réponse se perd en quittant, si la voix parle près du micro, ou si la leçon se bloque.
-#   npm run triche -- --port 5333, puis : python tools/fleur_check.py --port 5333 --partie lecon|quitter|vues|dire|fin [--ecran se] [--captures <dossier>]
+#   npm run triche -- --port 5333, puis : python tools/fleur_check.py --port 5333 --partie lecon|quitter|vues|dire|lent|fin [--ecran se] [--captures <dossier>]
 # fin : la dernière question d'une leçon de 15, la fête et la fiche ; --note 13, --avant (une note de la dernière fois : 10), --refaire
 # (remplir les trous, la note devient 15), --film (une vidéo dans --captures, 25 images par seconde), --passe (toucher pour passer la fête),
 # --animal renard-roux, --malade : qui est au centre de la fleur ; --hors : le réseau coupé à la dernière réponse. dire : la carte « À toi de dire ».
+# lent : les voix n'arrivent jamais (réseau faible), la leçon avance quand même ; le livre, à la dernière réponse, termine la leçon.
 # Le rythme se mesure sous Chromium seulement (le WebKit de Windows n'a pas de son). Environ une minute par partie, l'une après l'autre
 # sur un même serveur : la partie de test est partagée.
 import argparse, json, pathlib, re, subprocess, sys
@@ -15,7 +16,7 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 ECRANS = {"iphone15": (393, 759), "se": (375, 647), "safari": (390, 664), "android-petit": (360, 640), "couche": (844, 390), "ipad": (768, 1024)}
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", default="5188"); ap.add_argument("--ecran", choices=list(ECRANS), default="safari"); ap.add_argument("--captures")
-ap.add_argument("--partie", choices=["lecon", "quitter", "vues", "dire", "fin"], default="lecon"); ap.add_argument("--moteur", choices=["webkit", "chromium"], default="chromium")
+ap.add_argument("--partie", choices=["lecon", "quitter", "vues", "dire", "lent", "fin"], default="lecon"); ap.add_argument("--moteur", choices=["webkit", "chromium"], default="chromium")
 ap.add_argument("--calme", action="store_true", help="mouvements réduits"); ap.add_argument("--theme"); ap.add_argument("--sombre", action="store_true")
 ap.add_argument("--note", type=int, default=13); ap.add_argument("--avant", action="store_true"); ap.add_argument("--refaire", action="store_true"); ap.add_argument("--film", action="store_true")
 ap.add_argument("--passe", action="store_true"); ap.add_argument("--langue", choices=["espagnol", "lingala", "anglais"], default="espagnol"); ap.add_argument("--texte", type=int, default=100); ap.add_argument("--animal", help="ex. renard-roux"); ap.add_argument("--malade", action="store_true"); ap.add_argument("--hors", action="store_true")
@@ -39,6 +40,7 @@ const run = C.createRun(file); run.pos = file.length - 1; for (const s of file.s
 console.log(JSON.stringify({ id: l.id, total: 7, run }));
 """, a.langue, str(a.note)], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 if a.partie == "dire": D["run"]["queue"].insert(0, {"kind": "say", "item": max((s["item"] for s in D["run"]["queue"] if s["kind"] == "tiles" and not s.get("native")), key=lambda x: len(x["t"])), "id": 900})
+if a.partie == "lent": D["run"]["queue"] = [s for s in D["run"]["queue"] if s["kind"] == "qcm" and s["reverse"]][:2]
 Q = D["run"]["queue"]
 nu = lambda t: re.sub(r"\s+", " ", t).strip()
 fautes = 0
@@ -80,7 +82,7 @@ with sync_playwright() as p:
         s = Q[i]; return s["item"]["t"] if s["kind"] == "new" else s.get("prompt") or "Associe les paires"
     def arrive(i):
         pg.wait_for_function("t => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !document.querySelector('[data-roule]') && s[0].textContent.replace(/\\s+/g, ' ').includes(t) }", arg=nu(titre(i))[:24], timeout=12000); pg.wait_for_timeout(420)
-    def choix(t): pg.locator("[class*=_choice_]").nth(next(i for i, x in enumerate(pg.locator("[class*=_choice_]").all_inner_texts()) if nu(x) == nu(t))).click()
+    def choix(t): pg.locator("[class*=_choice_]", has_text=re.compile(r"\s".join(map(re.escape, nu(t).split())))).first.wait_for(); pg.locator("[class*=_choice_]").nth(next(i for i, x in enumerate(pg.locator("[class*=_choice_]").all_inner_texts()) if nu(x) == nu(t))).click()
     def mots(phrase):
         for m in re.findall(r"[^\s/¿?¡!.,;:]+[^\s/]*", phrase): pg.locator("[class*=_slot_] button").filter(has_text=re.compile(rf"^{re.escape(m.strip('¿?¡!.,;:'))}$", re.I)).first.click(); pg.wait_for_timeout(60)
         bouton("^Vérifier").click()
@@ -147,6 +149,10 @@ with sync_playwright() as p:
                 ici = nu(pg.locator("[class*=_phrase_]").first.inner_text()); s = next(x for x in Q if nu(x.get("prompt", "")) == ici)
                 choix(s["answer"]) if s["kind"] != "tiles" else mots(s["item"]["t"]); parts += 1; pg.wait_for_timeout(1100)
             f, note = joue("refait"); verifie("tous les trous sont remplis : la note de la leçon", (f["pleines"], f["vides"], note) == (T, 0, f"{T}/{T}"), (f, note)); verifie("ses erreurs se refont une seule fois", bouton("^Refaire").count() == 0)
+    elif a.partie == "lent":
+        pg.route(re.compile(r"/audio/(?!sfx|musique).*\.mp3"), lambda r: None); ouvre(); arrive(0); t0 = pg.evaluate("performance.now()"); repond(0); arrive(1)
+        d = pg.evaluate("performance.now()") - t0; verifie(f"la suite n'attend pas une voix qui n'arrive pas : {d / 1000:.1f} s", d < 5500)
+        repond(1); pg.wait_for_timeout(300); bouton("^Revoir l.explication").click(); pg.locator("[data-note]").wait_for(); verifie("le livre, pendant la dernière fête, termine la leçon", "2/2" in nu(pg.locator("[data-note]").inner_text()).replace(" ", ""))
     elif a.partie == "dire":
         ouvre(); pg.locator("[class*=_mic_]").first.wait_for(); pg.wait_for_timeout(1500); photo("dire"); f = pg.evaluate(FLEUR); verifie("elle ne compte pas dans la fleur", f["n"] == len([x for x in Q if x["kind"] not in ("new", "say")]), f)
         verifie("aucune voix ne part toute seule", not [x for x in pg.evaluate("window.__j") if "voix" in x])

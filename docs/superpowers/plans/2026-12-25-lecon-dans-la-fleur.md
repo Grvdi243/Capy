@@ -106,4 +106,4 @@ La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export *
 - [x] Refaire ses erreurs colore les trous et affiche la note de la leçon (14/15) ; contrôles de hauteur sur la fin. Commit.
 
 ### 10. Finitions
-- [ ] Trois thèmes, clair et sombre, mouvements réduits, mémoire sur 10 leçons, iPad et ordinateur ; `CLAUDE.md` (parcours, structure, règle de la rosace), `FUTUR_FEATURES.md`, `suivi.md`. Puis Glady décide de la mise en ligne.
+- [x] Trois thèmes, clair et sombre, mouvements réduits, mémoire sur 10 leçons, iPad et ordinateur ; `CLAUDE.md` (parcours, structure, règle de la rosace), `FUTUR_FEATURES.md`, `suivi.md`. Puis Glady décide de la mise en ligne.
