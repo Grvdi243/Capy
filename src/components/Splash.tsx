@@ -46,10 +46,11 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
             transition={{ backgroundColor: { delay: .55, duration: .45 } }}
             exit={{ opacity: 0, transition: { duration: still ? .45 : .01 } }}>
             {/* Le mot grandit en progression géométrique : on avance à vitesse constante, un léger élan au départ.
-                will-change : une couche composée, pour ne pas redessiner le tracé à chaque image */}
-            <motion.svg viewBox={VIEWBOX} role="img" aria-label="Capy" style={{ transformOrigin: '39% 56%', willChange: 'transform' }}
-              animate={zoom ? { scale: [1, 1.5, 3, 7, 16, 40] } : { scale: 1 }}
-              transition={{ scale: { duration: ZOOM_S, ease: 'linear', times: [0, .26, .46, .65, .83, 1] } }}>
+                C'est sa taille (height) qui change, pas un transform : le tracé est redessiné net à chaque image
+                (agrandi par transform, il restait une petite image étirée, floue) */}
+            <motion.svg viewBox={VIEWBOX} role="img" aria-label="Capy"
+              animate={zoom ? { height: ['1.9rem', '2.85rem', '5.7rem', '13.3rem', '30.4rem', '76rem'] } : { height: '1.9rem' }}
+              transition={{ height: { duration: ZOOM_S, ease: 'linear', times: [0, .26, .46, .65, .83, 1] } }}>
               {LETTERS.map(l => <path key={l.id} d={l.d} fill="currentColor" fillRule="evenodd" />)}
             </motion.svg>
           </motion.div>
