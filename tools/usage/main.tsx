@@ -10,7 +10,8 @@ import '../../src/styles/global.css'
 import { CapyLogo } from '../../src/components/Logo'
 import { duree, ECRANS, GOUTS, resume } from './analyse.mjs'
 import { Bloc, Portrait, type Bilan, type Blocage, type Donnees, type Gout, type Ignore, type Personne, type Plait, type Resume } from './commun'
-import { Chemins, Exercices, Icone, Lecons, Moments, Presence, Rangs, Visites, type Visite } from './graphiques'
+import { Chemins, Exercices, Icone, Lecons, Presence, Rangs, Visites, type Visite } from './graphiques'
+import { Moments } from './ciel'
 import s from './usage.module.css'
 
 const adresse = new URLSearchParams(location.search), DEMO = adresse.has('demo')

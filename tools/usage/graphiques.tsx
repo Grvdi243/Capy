@@ -1,8 +1,8 @@
 // Les graphiques de Capy tracking : une seule idée chacun, une seule couleur, le plus important en pêche ; le chiffre est
 // écrit à côté, jamais à deviner. Les trois couleurs des familles (analyse.mjs) ne servent qu'au pas à pas d'une visite.
 import { type CSSProperties, type ReactNode, useState } from 'react'
-import { Armchair, BookOpen, Bomb, ChevronDown, Eye, Flag as Fanion, GraduationCap, House, LogIn, LogOut, Moon, NotebookText, PawPrint, Repeat, Store, Sun, Swords, UserPlus, type LucideIcon } from 'lucide-react'
-import { ACTIVITES, activiteDe, duree, ECRANS, FAMILLES, GOUTS, MOMENTS, SORTES } from './analyse.mjs'
+import { Armchair, BookOpen, Bomb, ChevronDown, Eye, Flag as Fanion, GraduationCap, House, LogIn, LogOut, NotebookText, PawPrint, Repeat, Store, Swords, UserPlus, type LucideIcon } from 'lucide-react'
+import { ACTIVITES, activiteDe, duree, ECRANS, FAMILLES, GOUTS, SORTES } from './analyse.mjs'
 import { Flag } from '../../src/components/Flag'
 import { Bloc, langueDe, nomLecon, Portrait, type Gout, type Personne, type Resume } from './commun'
 import s from './usage.module.css'
@@ -66,30 +66,6 @@ export function Presence({ r, parId, onVoir }: { r: Resume; parId: Map<string, P
           <p className={s.lecture} role="status">{vu || 'Touche une perle pour voir ce qui a été fait'}</p>
         </>
       )}
-    </Bloc>
-  )
-}
-
-// À quel moment : la course du soleil, de minuit à minuit. Le jour au-dessus de l'horizon, la nuit dessous ; une perle par
-// tranche de trois heures.
-const soleil = (h: number) => 50 + Math.cos((h / 24) * 2 * Math.PI) * 31 // hauteur, en % : l'horizon à 50, franchi à 6 h et à 18 h
-const place = (h: number) => 3 + (h / 24) * 94 // une marge aux deux bouts, pour que la dernière perle tienne
-const COURSE = Array.from({ length: 49 }, (_, i) => `${i ? 'L' : 'M'}${place(i / 2).toFixed(1)} ${soleil(i / 2).toFixed(1)}`).join('')
-export function Moments({ r }: { r: Resume }) {
-  const { l, tranches, heure: h } = r.moments as { l: { id: keyof typeof MOMENTS; visites: number }[]; tranches: { de: number; visites: number }[]; heure: number | null }
-  const haut = Math.max(...l.map(x => x.visites)), top = l.filter(x => x.visites === haut), max = Math.max(1, ...tranches.map(x => x.visites))
-  const memeMoment = h !== null && top[0].id === Object.keys(MOMENTS)[Math.floor(h / 6)]
-  return (
-    <Bloc titre="À quel moment" sous={top.length === 1 ? `Surtout ${MOMENTS[top[0].id].replace(/^L/, 'l')}${memeMoment ? `, vers ${h} h` : ''}` : 'Quand Capy s\'ouvre'}>
-      <div className={s.ciel}>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={COURSE} /></svg>
-        <ol>{tranches.map(x => {
-          const dit = `De ${x.de} h à ${x.de + 3} h : ${x.visites ? `${x.visites} visite${x.visites > 1 ? 's' : ''}` : 'aucune visite'}`
-          return <li key={x.de} title={dit} aria-label={dit} data-vide={!x.visites || undefined} data-nuit={x.de < 6 || x.de >= 18 || undefined} data-top={x.visites === max || undefined} style={{ left: `${place(x.de + 1.5)}%`, top: `${soleil(x.de + 1.5)}%`, '--t': Math.max(.42, Math.sqrt(x.visites / max)) } as CSSProperties}>{x.visites || ''}</li>
-        })}</ol>
-      </div>
-      <p className={s.heures} aria-hidden><span><Moon size={15} strokeWidth={2.5} /> minuit</span><span>6 h</span><span><Sun size={15} strokeWidth={2.5} /> midi</span><span>18 h</span><span>minuit</span></p>
-      <p className={s.lecture}>Dans chaque perle, les visites de trois heures</p>
     </Bloc>
   )
 }

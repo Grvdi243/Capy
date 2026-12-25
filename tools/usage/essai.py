@@ -52,6 +52,18 @@ with sync_playwright() as p:
     ok, vu = justes(pg); verifie("30 jours : la taille des perles dit vrai", ok, vu)
     perle.click(); pg.wait_for_timeout(300); verifie("toucher une perle : les visites de ce jour", pg.locator("dialog[open] h3").count() == 1); bouton("Fermer").click(); pg.wait_for_timeout(200)
     pg.locator("#chemins ul button").first.click(); pg.wait_for_timeout(200); verifie("toucher une bulle la met au centre", pg.locator("#chemins select").input_value() != "home" and pg.locator("#chemins li").count() >= 1)
+    # Le ciel : la journée d'arrivée finie, toutes les perles sont là ; à midi le soleil, la nuit la lune, un seul à la fois
+    ciel, curseur = pg.locator("#moments"), pg.locator("#moments input"); ciel.scroll_into_view_if_needed(); pg.wait_for_timeout(6000)
+    verifie("la journée passée, toutes les perles sont là", ciel.locator("li[data-la]").count() == 8)
+    def astres(h):
+        curseur.fill(str(h)); pg.wait_for_timeout(1100)
+        return ciel.evaluate("""b => [...b.querySelectorAll('svg[viewBox^="-50"]')].map(e => { const a = e.getBoundingClientRect(), c = e.parentElement.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top)) / a.height * 100) })""")
+    m = {h: astres(h) for h in (1, 6, 12, 22.5)}
+    verifie("midi : le soleil ; la nuit : la lune ; à 6 h, la moitié de chacun", m[12] == [100, 0] and m[1][0] == 0 and m[1][1] == 100 and m[22.5][0] == 0 and abs(m[6][0] - 50) <= 3 and abs(m[6][1] - 50) <= 3, m)
+    tailles = ciel.evaluate("""b => [Math.max(...[...b.querySelectorAll('li')].map(e => e.getBoundingClientRect().width)), b.querySelector('svg[viewBox^="-50"] circle[r="29"]').getBoundingClientRect().width]""")
+    verifie("aucune perle ne cache le soleil ni la lune", tailles[1] >= tailles[0] + 10, tailles)
+    verifie("il dit les visites du moment montré", "De 21 h à minuit" in ciel.inner_text())
+    pg.wait_for_timeout(6000); verifie("puis il revient à l'heure qu'il est", "à ton heure" in ciel.inner_text())
     pg.locator("#lecons button[aria-label^='Arrêt']").first.click(); pg.wait_for_timeout(300); verifie("un point de leçon ouvre sa visite", pg.locator("dialog[open] [aria-expanded]").count() >= 1); bouton("Fermer").click(); pg.wait_for_timeout(200)
     bouton("Voir le tableau").click(); verifie("les perles en tableau", pg.locator("table tbody tr").count() > 5)
     for nom, l, h, q in [("30 jours, telephone", 390, 844, "?demo=1&jours=30"), ("90 jours", 1440, 900, "?demo=1&jours=90"), ("tablette", 1024, 768, "?demo=1&jours=30"), ("telephone", 390, 844, "?demo=1"), ("telephone, une personne", 390, 844, "?demo=1&qui=demo-c")]:

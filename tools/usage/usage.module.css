@@ -99,11 +99,17 @@
 .lecture { margin-top: 12px; min-height: 1.5em; text-align: center; font-weight: 600; color: var(--ink-soft); }
 
 /* À quel moment : le jour au-dessus de l'horizon, la nuit dessous */
-.ciel { position: relative; flex: 1; min-height: 216px; border-radius: 18px; overflow: hidden; background: linear-gradient(#cfe3f3, #e6eef6 26%, #fce3d6 50%, #244c78 50%, #18365a); }
-.ciel svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ciel path { fill: none; stroke: #8fb0d6; stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.ciel ol { list-style: none; margin: 0; padding: 0; } .ciel li { position: absolute; display: grid; place-items: center; width: calc(46px * var(--t)); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; background: var(--forest); color: #fff; font: 400 calc(.72rem + .5rem * var(--t)) / 1 var(--font-display); box-shadow: 0 3px 10px #18365a40; transition: scale .35s var(--ease-out), opacity .35s var(--ease-out); }
+.ciel { position: relative; container-type: size; flex: 1; min-height: 264px; border-radius: 18px; overflow: hidden; }
+.jour, .nuit { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; } .jour { top: 0; background: linear-gradient(#a9d3ef, #d9ebf7 75%, #f3efe9); } .nuit { bottom: 0; background: linear-gradient(#244c78, #142d4c); }
+.jour i, .nuit i { position: absolute; inset: 0; } .jour [data-aube] { background: linear-gradient(#b9cfe6, #f6c1a8 62%, #f2a27c); opacity: var(--aube); } .jour [data-nuit] { background: linear-gradient(#35587f, #7d96b8 80%, #a9b4c9); opacity: var(--nuit); } .nuit [data-jour] { background: linear-gradient(#4a7cae, #2a5583); opacity: calc((1 - var(--nuit)) * .75); }
+.astre { position: absolute; left: 0; top: 0; width: 104px; height: 104px; margin: -52px; /* plus large que la plus grosse perle : elle se pose dedans sans la cacher */ opacity: var(--bord); translate: calc(var(--x) * 1cqw) calc(var(--y) * 1cqh); will-change: translate; } .nuit .astre { top: -50cqh; }
+.rayons { animation: tourne 48s linear infinite; }
+.ciel > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ciel > svg path { fill: none; stroke: #ffffffb3; stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ciel input { position: absolute; left: 8%; top: 0; width: 84%; height: 100%; margin: 0; opacity: 0; cursor: grab; touch-action: pan-y; appearance: none; } .ciel input:active { cursor: grabbing; } .ciel input::-webkit-slider-thumb { appearance: none; width: 2px; height: 100%; } .ciel:has(input:focus-visible) { outline: 3px solid var(--forest); outline-offset: 2px; }
+.ciel ol { list-style: none; margin: 0; padding: 0; } .ciel li { position: absolute; display: grid; place-items: center; width: calc(40px * var(--t)); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; background: var(--forest); color: #fff; font: 400 calc(.72rem + .5rem * var(--t)) / 1 var(--font-display); box-shadow: 0 0 0 2px #ffffff8c, 0 3px 10px #18365a40; scale: .3; opacity: 0; transition: scale .4s var(--spring), opacity .2s; }
+.ciel li[data-la] { scale: 1; opacity: 1; }
 .ciel li[data-nuit] { background: #fff; color: var(--ink); } .ciel li[data-top]:not([data-vide]) { background: var(--sun); color: var(--on-sun); }
-.ciel li[data-vide] { width: 9px; background: #8fb0d6; box-shadow: none; }
+.ciel li[data-vide] { width: 9px; background: #fff; box-shadow: 0 0 0 2px #18365a1f; }
 .heures { display: flex; justify-content: space-between; padding: 0 2px; margin-top: 8px; font-size: .84rem; font-weight: 600; color: var(--ink-soft); } .heures span { display: inline-flex; align-items: center; gap: 4px; }
 .defile { overflow: auto; max-height: 300px; } .table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92rem; }
 .table th, .table td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--paper-deep); font-weight: 500; } .table th:first-child { text-align: left; font-weight: 700; } .table thead th { position: sticky; top: 0; background: var(--card); color: var(--ink-soft); font-weight: 700; vertical-align: bottom; }
@@ -150,9 +156,9 @@
 .videBoutons { display: flex; gap: 10px; margin-top: 10px; } .videBoutons > * { display: grid; place-items: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 99px; font-weight: 700; text-decoration: none; background: var(--card); color: var(--forest); box-shadow: var(--shadow); } .videBoutons button { background: var(--forest); color: var(--on-accent); }
 
 @media (hover: hover) and (pointer: fine) { .page .recharge:hover { box-shadow: var(--lift); } .page .gensListe button:hover, .page .lignes button:hover { background: var(--paper); } .gensListe button:hover > svg:last-child, .lignes button:hover > svg { translate: 3px; } .page .qui button:not([aria-pressed="true"]):hover, .page .details:hover { background: var(--mint); } }
-@starting-style { .rangs i { clip-path: inset(0 100% 0 0 round 13px); } .collier button i, .chemins li i, .ciel li, .chrono { scale: .5; opacity: 0; } }
+@starting-style { .rangs i { clip-path: inset(0 100% 0 0 round 13px); } .collier button i, .chemins li i, .chrono { scale: .5; opacity: 0; } }
 @media (hover: hover) and (pointer: fine) { .collier button:hover i { background: var(--forest); } .chemins button:hover i { background: var(--forest); color: var(--on-accent); } }
-@media (prefers-reduced-motion: reduce) { .rangs i, .collier button i, .chemins li i, .ciel li, .chrono { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rangs i, .collier button i, .chemins li i, .ciel li, .chrono { transition: none; } .rayons { animation: none; } }
 @media (max-width: 860px) {
   .reponse, .reponse:has(.medaillon) { grid-template-columns: 1fr; } .reponse:has(.medaillon) { grid-template-columns: 1fr 150px; } .reponse:has(.medaillon) > div:last-child { grid-column: 1 / -1; } .medaillon { width: 150px; height: 150px; }
   .deux { grid-template-columns: 1fr; } .grille > :nth-child(n) { grid-column: 1 / -1; }
