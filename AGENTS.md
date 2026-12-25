@@ -2,7 +2,9 @@
 
 Quand Glady dit « pousse », envoyer le travail demandé sur `origin/main` en préservant les commits déjà en ligne. Ne créer aucune branche distante sans demande explicite. Cet envoi déclenche la publication sur GitHub Pages.
 
-## Les quatre mouvements Cinetic retenus le 25/12/2026
+## Navigation et mouvements Cinetic du 25/12/2026
+
+Toutes les pages utilisent `Screen` dans `src/components/ui.tsx`. À l’aller, la nouvelle page entre de la droite sur un tiers de la largeur (160 px au maximum), avec un léger agrandissement sur 420 ms. Le retour inverse le sens. Conserver la sortie courte (120 ms) et le mode `wait` pour libérer la scène précédente avant de monter la suivante. En mouvement réduit, garder le fondu seul. La tuile du jour conserve son passage synchronisé. Les étapes internes à la séance gardent leur fleur. Le contrôle `tools/cinetic_check.py` vérifie les sens aller et retour et le recentrage des pages.
 
 Sur l’accueil, Glady a choisi « La tresse » (option 3). Quatre cœurs partent en décalé du geste vers Amour en 1 050 ms, pour une seule caresse comptée. Le halo et le remplissage durent 462 ms et commencent à 588 ms ou à la confirmation du gain si elle arrive plus tard. Garder les durées dans `src/lib/mouvement.ts`. En visite, la scène 3D garde ses propres cœurs.
 

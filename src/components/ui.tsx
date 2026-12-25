@@ -17,13 +17,20 @@ import s from './ui.module.css'
 
 export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
 
-// Un écran : en avançant, il entre par la droite et sort par la gauche ; en revenant, l'inverse (navDir)
+// Le nouvel écran est déjà lisible en entrant. La sortie reste courte car AnimatePresence
+// attend la libération de la scène précédente avant de monter la suivante.
+const course = () => Math.min(160, Math.round(window.innerWidth / 3))
 const slide = {
-  enter: (dir: number) => ({ opacity: 0, x: 28 * dir }),
-  center: { opacity: 1, x: 0, transition: { duration: .24, ease: EASE_OUT } },
+  enter: (dir: number) => ({
+    opacity: dir ? .62 : 0, x: course() * dir, scale: dir ? .965 : 1,
+  }),
+  center: (dir: number) => ({
+    opacity: 1, x: 0, scale: 1,
+    transition: { duration: dir ? .42 : .16, ease: [.22, .72, .2, 1] as const, opacity: { duration: .16 } },
+  }),
   exit: (dir: number | 'tuile') => dir === 'tuile'
-    ? { opacity: 0, x: 0, transition: { delay: .33, duration: .13 } }
-    : { opacity: 0, x: -28 * dir, transition: { duration: .12, ease: EASE_OUT } },
+    ? { opacity: 0, x: 0, scale: 1, transition: { delay: .33, duration: .13 } }
+    : { opacity: 0, x: -course() * dir * .4, scale: dir ? .95 : 1, transition: { duration: .12, ease: EASE_OUT } },
 }
 // palmes : motif signature dans un coin, sur les pages calmes seulement (jamais derrière un exercice)
 // deja : il prend la suite d'un autre au même endroit (la leçon et sa fin), sans arriver en glissant
