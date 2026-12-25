@@ -47,7 +47,8 @@
   const animal = new THREE.Group(); animal.rotation.order = 'YXZ'; animal.add(modele); scene.add(ombre(animal))
   const ombreAnimal = tache(1.5 * K), HAUT = COMPAGNONS[look].tall * T0
   // La gamelle rouge des « Gamelles » de la boutique, seule et vidée : on ôte l'eau, les croquettes, et on lui met un fond creux
-  const BOL = { x: +(Q.get('bx') ?? -.36), z: +(Q.get('bz') ?? .42) }, sol = groundAt(piece, 0, 0), bol = new THREE.Group()
+  const [EX, EZ, EQ, TRISTE] = COMPAGNONS[look].famille === 'lemur' ? [-.13, .13, .09, 1.7] : [0, 0, 0, 1] // assis, le lémur ouvre les bras : sa gamelle est plus loin, et il s'avance d'autant pour manger (EQ : sa queue ne touche pas le bol). TRISTE : à peine triste, sa paupière resterait dans l'œil, tout mouchetée
+  const BOL = { x: +(Q.get('bx') ?? -.36 + EX), z: +(Q.get('bz') ?? .42 + EZ) }, sol = groundAt(piece, 0, 0), bol = new THREE.Group()
   const RB = .235, HB = await (async () => {
     const g = await placeModel('deco/chien-gamelles.glb', { width: .98 }); g.updateMatrixWorld(true)
     const v = new THREE.Vector3(), box = new THREE.Box3().setFromObject(g), moitie = (box.min.x + box.max.x) / 2, rouge = new THREE.Box3(), morceaux = []
@@ -75,7 +76,7 @@
     joie: [0, 8, 1], triste: [0, 6, 1], choc: [0, 12, 1], cligne: [0, 12, 1], y: [0, 15, .95], e: [1, 13, .5], queue: [.3, 5, 1], rq: [1, 6, 1], mache: [0, 7, 1], pen: [0, 7, 1], d: [5.6, 2.8, 1], cx: [0, 3, 1], cy: [.5, 3, 1] }, VITE = { d: 5.6, cx: 5.6, cy: 5.6 }
   const A = { x: 0, z: 0, cap: .3, sit: 1, lie: 0, sleep: 0, yaw: 0, pitch: -.06, roll: 0, joie: 0, triste: 0, choc: 0, cligne: 0, y: 0, e: 1, queue: .3, rq: 1, mache: 0, pen: 0, d: 5.6, cx: 0, cy: .5 }
   const D = { ...A, sit: 0, lie: 1, sleep: 1, cap: .62, pitch: 0, queue: 0, d: 4.6, cx: -.05, cy: .36 }
-  const B = { ...A, sit: 0, x: .24, z: 0, cap: -.62, yaw: .42, pitch: -.02, cx: .04, triste: .45, queue: .1 }
+  const B = { ...A, sit: 0, x: .24 + EX + EQ, z: EZ, cap: -.62, yaw: .42, pitch: -.02, cx: .04, triste: .45, queue: .1 }
   const C = { ...A, joie: 1, roll: .16, pitch: -.14, cap: .1, d: 4.9, cy: .52, queue: .5 }
   const seg = (de, dur, cles, plusVif = {}) => { const c = Object.fromEntries(Object.entries(VIF).map(([n, [, v, a]]) => [n, [de[n], plusVif[n] ?? v, a]])); const f = ressorts(c, cles.map(([t, o]) => [t * NERF, o]), dur * NERF); return [dur, f] }
   const boucle = (de, dur, plus) => [dur, () => de, plus, true]
@@ -92,11 +93,11 @@
     parle: [...seg(A, 2, [[0, { cap: .12 }], [1.3, { cap: .3 }]]), parle(.05, 1.6)],
     doute: seg(A, 1.9, [[.04, { roll: .32, pitch: -.12, yaw: .1, cap: .16 }], [1.15, { roll: 0, pitch: -.06, yaw: 0, cap: .3 }]]),
     joie: seg(A, 3.1, [.05, .75].flatMap(d => [[d, { e: .84, pitch: .1 }], [d + .14, { e: 1.08, y: .24, joie: 1, pitch: -.26, roll: d ? .12 : -.12, cap: .1, queue: .9 }], [d + .34, { y: 0 }], [d + .44, { e: .93 }], [d + .54, { e: 1 }]]).sort((a, b) => a[0] - b[0]).concat([[1.75, { joie: 0, roll: 0, pitch: -.06, cap: .3, queue: .3 }]])),
-    gamelle: seg(A, 4, [[0, { yaw: -.4 }], [.35, { sit: 0, cap: -1.05, yaw: 0 }], [.6, { x: .24, z: 0, cx: .04 }], [1.35, { cap: -.85, pitch: .75, triste: .3, queue: .1 }], [2.35, { pitch: .1 }], [2.5, { cap: -.62, yaw: .42, pitch: -.02, triste: .45 }]]),
+    gamelle: seg(A, 4, [[0, { yaw: -.4 }], [.35, { sit: 0, cap: -1.05, yaw: 0 }], [.6, { x: .24 + EX + EQ, z: EZ, cx: .04 }], [1.35, { cap: -.85, pitch: .75, triste: .3, queue: .1 }], [2.35, { pitch: .1 }], [2.5, { cap: -.62, yaw: .42, pitch: -.02, triste: .45 }]]),
     faim: boucle(B, 4, t => { const k = clocheDe(t, 1.3, 2.7, .45); return { breath: .02 * onde(.5, t), tail: .12 * onde(.5, t), pitch: .55 * k, yaw: -.42 * k, cap: -.12 * k, roll: .03 * onde(.25, t) } }),
     ditfaim: [...seg(B, 2.4, [[0, { triste: .2 }], [1.5, { triste: .45 }]]), parle(.05, 1.8)],
     non: seg(B, 2.6, [[.05, { roll: .28, yaw: .5 }], [.85, { roll: 0, yaw: -.05, pitch: .6 }], [1.75, { yaw: .42, pitch: -.02 }]]),
-    mange: [...seg(B, 7.6, [[0, { triste: 0, choc: .5, yaw: .1, pitch: .2 }], [.25, { choc: 0, cap: -.86, yaw: 0, x: .13, z: .06, queue: .7 }], [.5, { pitch: 1.05, mache: 1, pen: 1 }], [2.3, { mache: 0, pitch: .2, yaw: .35, pen: 0 }], [2.75, { pitch: 1.05, mache: 1, yaw: 0, pen: 1 }], [4.3, { mache: 0, pitch: -.1, yaw: .4, pen: 0 }],
+    mange: [...seg(B, 7.6, [[0, { triste: 0, choc: .5, yaw: .1, pitch: .2 }], [.25, { choc: 0, cap: -.86, yaw: 0, x: .13 + EX, z: .06 + EZ, queue: .7 }], [.5, { pitch: 1.05, mache: 1, pen: 1 }], [2.3, { mache: 0, pitch: .2, yaw: .35, pen: 0 }], [2.75, { pitch: 1.05, mache: 1, yaw: 0, pen: 1 }], [4.3, { mache: 0, pitch: -.1, yaw: .4, pen: 0 }],
       [4.7, { cap: .7, x: 0, z: 0, cx: 0, yaw: 0 }], [5.4, { cap: .3, sit: 1, pitch: -.06 }], [5.75, { joie: .9, roll: .12 }], [6.6, { joie: 0, roll: 0, queue: .3 }]]), null, false, t => 1 - doux((t - .7) / 3.4)],
     vacalin: seg(A, 1.2, [[0, C]], VITE),
     calin: boucle(C, 2.4, t => ({ roll: .07 * onde(1 / 1.2, t), tail: .45 * onde(1 / .8, t), breath: .03 * onde(1 / 1.2, t), cap: .05 * onde(1 / 2.4, t), pitch: .03 * onde(1 / 1.2, t) })),
@@ -118,7 +119,7 @@
     const e = (s.e ?? 1) * (o.e ?? 1), y = s.y + (o.y ?? 0)
     rig.pose({ vitesse: vx, walk: min(1, vx / 1.2), sit: max(0, s.sit), lie: max(0, s.lie), sleep: max(0, s.sleep), headYaw: s.yaw + (o.yaw ?? 0), headPitch: min(PLONGE, s.pitch) + (o.pitch ?? 0) + .1 * mache, // le caneton n'a presque pas de cou : il ne traverse pas sa gamelle
       headRoll: s.roll + (o.roll ?? 0),
-      breath: (o.breath ?? .02 * onde(.6, t) * gele), tail: queue + (o.tail ?? 0), joie: s.joie, triste: s.triste, choc: s.choc, cligne: s.cligne })
+      breath: (o.breath ?? .02 * onde(.6, t) * gele), tail: queue + (o.tail ?? 0), joie: s.joie, triste: s.triste * TRISTE, choc: s.choc, cligne: s.cligne })
     animal.position.set(s.x, groundAt(piece, s.x, s.z) + max(0, y) * HAUT, s.z); animal.rotation.set(+(Q.get('pen') ?? .22) * s.pen * PENCHE, s.cap + (o.cap ?? 0), (s.roll + (o.roll ?? 0)) * .15 * max(0, s.sit))
     animal.scale.set(T0 / Math.sqrt(e), T0 * e, T0 / Math.sqrt(e))
     ombreAnimal.position.set(s.x, sol + .02, s.z); ombreAnimal.scale.setScalar(1 - max(0, y) * .8)

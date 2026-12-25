@@ -1,6 +1,6 @@
 # Suivi : « La conversation », avec l'animal qu'on choisit
 
-Écrit le 26/12/2026, à l'arrêt demandé par Glady. **Rien n'est dans l'app, rien n'est poussé, cette maquette n'est pas encore en page privée.**
+Mis à jour le 26/12/2026. **La maquette est prête : page privée https://claude.ai/artifact/KFU867zso1xYHKCMzckXUo (slug `93c99f91-af87-4d7f-b917-0f98b6f1a58c`). L'avis de Glady est attendu. Rien n'est dans l'app, rien n'est poussé.**
 Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/conversation/`. Les cinq maquettes d'avant restent intactes dans `../connaitre/` (leur suivi : `../connaitre/suivi.md` ; page privée https://claude.ai/artifact/WYW1g3TRKRVFyLHZVheZt7).
 
 **Pour reprendre** : lire ce fichier, puis continuer à « Reste à faire ».
@@ -22,29 +22,16 @@ Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/conversation/`. 
 6. **À la maison** : sa bulle est dans la langue apprise (la toucher donne le sens et le fait répéter) ; ce qu'il faut savoir est écrit en français dans un bandeau bleu en haut (`.guide`), jamais dans sa bulle. À la fin, la phrase non traduite.
 
 ## Où ça en est
-- **Code écrit** : `choix.js` (choix et réveil), `commun.js` (déroulé, films, exercices), `decor.js`, `visite.js` (maison), `textes.js`, `conversation.css`, `app.js`, `controle.py`.
-- **Essayé une seule fois** : le renard, Chromium, 390 × 664, espagnol. Les captures sont bonnes du choix jusqu'au premier exercice, puis le contrôle a été arrêté. **La suite du test, le plan et toute la nouvelle visite de la maison n'ont jamais été joués.**
-- **Scènes des cinq animaux** regardées en photos (`photos.py`) : bonnes. Seul défaut, le caneton traversait sa gamelle : corrigé (`PLONGE`, `PENCHE` dans `film-rencontre.html`).
-- **Films** : deux par animal (`film.py`), hors git.
-
-| | essai (il pose ses questions) | rencontre (il dort, sa maison) |
-|---|---|---|
-| renard roux | déjà là (`../premiers-pas`) | déjà là (`../animal-parle`) |
-| chat gris | **fait** | à tourner |
-| caneton | **fait** | à tourner |
-| alpaga noir | à tourner | à tourner |
-| lémur roux | à tourner | à tourner |
+- **Code** : `choix.js` (choix et réveil), `commun.js` (déroulé, films, exercices), `decor.js`, `visite.js` (maison), `textes.js`, `conversation.css`, `app.js`, `controle.py`.
+- **Films** : les deux de chaque animal sont tournés (`film.py`), hors git (`film/*.mp4`) ; ceux du renard viennent de `../premiers-pas` et `../animal-parle`. `serre.py` allège un film trop lourd (l'original reste en `.grand.mp4`). La page pèse environ 59 Mo (64 au plus par envoi).
+- **Corrigé le 26/12/2026** : flèches du choix à droite du titre (elles couvraient l'œil), panneau de même hauteur pour les cinq, bandeau sous les jauges, « Passer » en haut (il cachait la gamelle), « Et dis-moi » au lieu de « Dernière question », bras et queue du lémur hors de sa gamelle, sa paupière mouchetée quand il a l'air triste (`TRISTE` dans `film-rencontre.html`).
+- **Contrôles** (`controle.py`, deux moitiés à lancer ensemble, environ une minute chacune) : les cinq, inscription et maison, sous Chromium ; sous le moteur de Safari, l'inscription de l'alpaga et les maisons du chat et du caneton. Trois langues, avec fautes, sans faute, débutant, mouvements réduits, phrase déjà connue ; 390 × 664, 390 × 844 et 375 × 667. Jamais essayé sur un vrai iPhone.
 
 ## Reste à faire
-1. **Finir les films.** Depuis `.worktrees/premiers-pas` : `npx vite --port 5351 --config tools/vite-apercu.config.mjs`, puis `python design/conversation/film.py rencontre chat-gris`, et ainsi de suite. Un « essai » prend une minute, une « rencontre » plus de trois (jamais menée au bout). Deux films en même temps au plus : l'ordinateur a peu de mémoire libre.
-2. **L'image de secours a le mauvais nom** : `film.py` enregistre `<look>-debout-0.webp`, `-30`, `-60` et `-84`, la page attend `<look>-debout.webp`. Garder celle où il a les yeux ouverts, la renommer, effacer les autres.
-3. `film.py` mesure aussi où est sa tête (`<look>.json`), pour placer sa bulle et le toucher. Sans ce fichier, `donnees.mjs` prend les mesures du renard et écrit « pas encore tourné ». Vérifier ces mesures sur les captures.
-4. **Écran du choix** : sur un petit téléphone, la flèche de droite passe sur l'œil du renard. La déplacer.
-5. `bash paquet.sh`, puis `python controle.py <dossier> <look> chromium|webkit 390x664 Espagnol juste|fautes|debut|calme|fort` : les cinq animaux, les deux moteurs, les trois langues. **Regarder les captures**, surtout la maison (bandeau, bulle et jauges à 664 de haut) et le salon du chat.
-6. Peser la page : 64 Mo au plus par envoi. Le film « essai » du caneton fait déjà 5 Mo (l'eau bouge). Trop lourd : l'envoyer en deux fois, ou serrer le film.
-7. Mettre `paquet/` dans une **nouvelle** page privée, donner le lien à Glady, attendre son avis.
-8. Ajouter une ligne sur ce dossier dans `CLAUDE.md`, à côté de `design/connaitre/`.
-9. Après son accord seulement : conception écrite (relue par l'agent `devils-advocate`), plan, puis code.
+1. **Avoir l'avis de Glady** sur la page privée.
+2. Après son accord seulement : conception écrite (relue par l'agent `devils-advocate`), plan, puis code.
+
+**Republier après un changement** : `bash paquet.sh`, puis `publish_files` sur la même page, avec les seuls fichiers changés.
 
 ## Pour la conception (déjà regardé dans l'app en ligne)
 - Aujourd'hui : prénom, langue, compte (`Auth.tsx`), puis choix de l'animal (`Choose.tsx`), et tout le monde commence à la leçon 1. Seuls les nouveaux inscrits verront le nouveau déroulé.
@@ -53,3 +40,4 @@ Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/conversation/`. 
 - Âge minimum : 13 ans, comme le dit déjà `confidentialite.html`. Proposé à Glady, pas encore confirmé (`WAY_TO_STORE.md`).
 - La branche est en retard sur `origin/main` (14 commits le 25/12/2026) : fusionner avant de coder.
 - La session « Suivi.md du worktree animal-parle » garde `design/animal-parle/` (seconde version, commit 3b9f737 : l'animal demande lui-même son nom, dans la langue apprise). Elle ne touche pas à cette branche.
+- « Choisie pour toi, juste après » : la leçon choisie selon la raison peut être loin (leçon 25 quand on commence à la 7). La conception doit dire si elle vient vraiment juste après, sinon changer la phrase.
