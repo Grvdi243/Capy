@@ -36,10 +36,21 @@ Fait dans la seconde version :
 ## Pas vérifié
 - Le son à l'oreille, la fluidité et le clavier sur un vrai iPhone. Sous WebKit de Windows, le film gardé en mémoire est refusé : la page le lit alors à son adresse.
 
+## Validé par Glady (26/12/2026)
+« C'est parfait comme ça. Tout est bien dit, tout est bien prononcé, les voix sont belles. »
+- **Sa langue** (dit dans l'autre session, 25/12) : à l'inscription, « La conversation », il parle français ; une fois à la maison, seulement la langue apprise.
+- **Le placement** (sa demande) : rien ne déborde de l'écran, rien n'est trop petit ni perdu dans le vide. À vérifier pour chaque bulle : petit et grand iPhone, Safari avec ses barres, texte agrandi, phrase la plus longue des trois langues.
+
 ## À faire
-1. Glady essaie la rencontre avec ces voix sur son iPhone. À lui demander : « donne-moi un nom » en lingala, est-ce « Pesa ngai kombo », « Kombo na ngai nani ? » ou autre chose ?
-2. À trancher par Glady : l'animal ne parle que la langue apprise (ici), ou français avec quelques mots de la langue (les cinq maquettes de `design/connaitre`) ?
-3. S'il valide : conception écrite, plan, puis code. À régler : où il parle dans l'app, les notifications, le lien avec les leçons, les neuf autres animaux. Aujourd'hui il parle français (fin de leçon, notifications, urgences) ; un besoin ne doit jamais être raté faute de comprendre.
+1. Glady choisit comment l'amener dans l'app (proposé le 26/12 : la maison d'abord, puis les notifications, puis les leçons).
+2. Conception écrite dans `docs/superpowers/specs/`, relue par `devils-advocate`, son accord, plan, puis code. Partir d'`origin/main` à jour (le chemin des leçons et les voisins y sont).
+
+Constats pour la conception :
+- Presque tout ce qu'il a à dire existe déjà dans les leçons relues : faim, soif, sommeil, malade, « viens ici », « aide-moi », « je t'aime ». Sans phrase exacte : le câlin, la pluie, les guêpes.
+- Glady avait retiré la bulle d'humeur de l'accueil (24/12, « inutile », les jauges la disent) : une bulle n'y revient que s'il parle, puis s'en va.
+- Aujourd'hui il parle français dans les notifications (`supabase/functions/notify/messages.js`) et à la fin des leçons.
+- Un besoin ne doit jamais être raté faute de comprendre : un toucher donne le sens, les jauges restent en français.
+- Restent à régler : les neuf autres animaux (voix), et le partage avec l'inscription.
 
 ## Une autre session travaille sur le même sujet
 « Onboarding et test de niveau » reprend cette rencontre dans l'inscription (`.worktrees/premiers-pas/design/connaitre`, son `suivi.md`), avec le film et les voix du commit `5048245`. Cette session s'est fermée ; le message (voix, noms, question ci-dessus) est parti le 25/12/2026 à celle qui semble la suivre, « Maquettes de l'inscription », pas encore lu ni répondu. Répartition proposée : elle `design/connaitre/`, ici `design/animal-parle/`, rien dans l'app avant le choix de Glady.
