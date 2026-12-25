@@ -20,6 +20,7 @@ Avec Blender 4.5, lancer depuis la racine `blender -b --factory-startup --python
 
 - `sols` produit les modules en relief dans public/models/sols/.
 - `paysages` produit les reliefs extérieurs dans public/models/paysages/. Le salon donne sur la prairie.
+- **Aucune ligne entre deux sols** (demande de Glady, 25/12/2026), même en dézoomant, en Aménager ou pendant la plongée de l’arrivée. Prairie et salon : `paysages` exporte aussi pre.glb, le pré du fond, qui reçoit la matière de la pelouse et part de la même couleur et de la même hauteur (`pelouse` de tools/sols_blender.py) ; ses brins sont semés par js/rooms.js (`semer`) et se raréfient. `hauteurPre` et `sentier` de js/lisieres.js répètent `meadow_height` et `trail` : changer les deux. Lagune : la rive serpente (`rive`, et `RIVE_GLSL` pour la carte graphique), le sable descend sous l’eau, transparente au bord ; tout calque posé sur la rive passe par `longeLaRive`. Jamais de touffes ni de fleurs en rangée. Test : tests/lisieres.test.mjs.
 - `salon` produit chat.glb, battant.glb et charpente.glb dans public/models/paysages/. Les deux fenêtres du milieu s’ouvrent vers le jardin (`g.userData.fenetres.ouvre(-1 | 1, oui)` de js/rooms.js) ; fermées, elles se voient comme avant. La charpente se masque en mode Aménager.
 - `objets` produit les dix articles de la migration 026 dans public/models/deco/ et leurs vignettes dans public/shop/.
 

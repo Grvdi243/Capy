@@ -4,6 +4,7 @@
 //    1 enduit et pierre, .8 bois couché, .6 bois debout, .4 tissu, .2 laque, céramique ou feuille vernie.
 import * as THREE from "three";
 import { woodGrain } from "./vegetation.js";
+import { RIVE_GLSL } from "./lisieres.js";
 
 // Netteté des sols vus de biais : au-delà de 4, aucune différence visible.
 export const NETTETE_RASANTE = 4;
@@ -172,7 +173,19 @@ export function eau(map, sp) {
   const waves = vagues().clone();
   waves.repeat.set(30, 5);
   waves.needsUpdate = true;
-  return matiere(sp, .8, { map, color: 0x8fe6e2, roughness: .09, normalMap: waves, normalScale: new THREE.Vector2(.5, .5) });
+  const m = matiere(sp, .8, { map, color: 0x8fe6e2, roughness: .09, normalMap: waves, normalScale: new THREE.Vector2(.5, .5), transparent: true });
+  // Au bord, on voit le sable à travers ; l'eau prend sa couleur avec la profondeur : pas de ligne entre les deux
+  m.customProgramCacheKey = () => "eau";
+  m.onBeforeCompile = shader => {
+    shader.vertexShader = "varying vec2 auSol;\n" + shader.vertexShader.replace("#include <begin_vertex>",
+      "#include <begin_vertex>\nauSol = (modelMatrix * vec4(position,1.)).xz;");
+    shader.fragmentShader = `varying vec2 auSol;\n${RIVE_GLSL}\n` + shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+      float large = rive(auSol.x) - auSol.y;
+      diffuseColor.rgb = mix(diffuseColor.rgb*.55 + vec3(.40,.55,.47), diffuseColor.rgb, smoothstep(0.,3.4,large));
+      diffuseColor.a = smoothstep(0.,.35,large) * mix(.3, 1., smoothstep(0.,4.2,large));
+    `);
+  };
+  return m;
 }
 
 // ---------- Les ambiances du salon : rideaux, murs, lambris ----------

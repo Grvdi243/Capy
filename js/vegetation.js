@@ -132,13 +132,15 @@ export function windMaterial(m, time, lawn = false) {
   m.customProgramCacheKey = () => lawn ? "herbe" : "feuillage";
   m.onBeforeCompile = shader => {
     shader.uniforms.breezeTime = time;
-    shader.vertexShader = "uniform float breezeTime;\n" + shader.vertexShader.replace(
+    // pousse : hauteur au-dessus de son propre sol. Un relief (pousse = 0) ne bouge pas, ses brins oui.
+    shader.vertexShader = "uniform float breezeTime;\n" + (lawn ? "attribute float pousse; varying vec2 auSol;\n" : "") + shader.vertexShader.replace(
       "#include <begin_vertex>", `
       #include <begin_vertex>
       vec3 p = (modelMatrix * vec4(position,1.)).xyz;
+      ${lawn ? "auSol = p.xz;" : ""}
       float gust = sin(1.9*breezeTime - 1.18*p.x + .81*p.z + sin(.74*p.z + breezeTime));
       float flutter = sin(4.6*breezeTime - 3.2*p.x - 1.8*p.z + p.y);
-      float weight = ${lawn ? "max(0.,p.y)*.65" : "step(.001,uv.x)*.14*clamp((.495-mod(uv.y,.5))/.49,0.,1.)"};
+      float weight = ${lawn ? "max(0.,pousse)*.65" : "step(.001,uv.x)*.14*clamp((.495-mod(uv.y,.5))/.49,0.,1.)"};
       transformed.x += weight*(gust+.28*flutter);
       transformed.y -= weight*.21*gust*gust;
       transformed.z += weight*.24*flutter;
@@ -147,9 +149,14 @@ export function windMaterial(m, time, lawn = false) {
     // Les brins gardent leur volume mais regardent le ciel : la pelouse prend la lumière d'un seul tenant.
     if (lawn) shader.vertexShader = shader.vertexShader.replace("#include <beginnormal_vertex>",
       "#include <beginnormal_vertex>\n objectNormal = normalize(objectNormal*sign(objectNormal.y+.0001)*.8 + vec3(0.,.75,0.));");
+    if (lawn) shader.fragmentShader = "varying vec2 auSol;\n" + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", lawn ? `
-      vec3 strokes = texture2D(map, vMapUv).rgb;
+      // Peinte selon la place dans la pièce, pas dalle par dalle : aucun raccord
+      vec3 strokes = texture2D(map, auSol/8. + vec2(.5,.825)).rgb;
       diffuseColor.rgb *= clamp(.47 + strokes * vec3(1.44,.89,2.95), .57, 1.43);
+      // De larges nuances qui passent d'un sol à l'autre : ni limite, ni motif de dalle qui se répète, même vu de haut
+      float nuance = sin(.23*auSol.x + 1.7*sin(.11*auSol.y)) * sin(.19*auSol.y - .8 + 1.3*sin(.13*auSol.x));
+      diffuseColor.rgb *= 1. + vec3(.13,.09,.06) * nuance;
     ` : `
       if (vMapUv.x > .001) diffuseColor *= texture2D(map, vMapUv);
     `).replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>

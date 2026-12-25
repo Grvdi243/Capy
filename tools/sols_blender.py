@@ -58,13 +58,16 @@ def sand():
         mesh(pts, rings+[range(3*n,4*n)], color)
 
 
+def pelouse(x, y):
+    """Hauteur et couleur de la pelouse. Le pré du fond (paysages_blender.py) la prolonge : même formule des deux côtés."""
+    u, v = x*tau/8, y*tau/8
+    k = sin(u-2*v)*cos(v+.64*sin(3*u)) + .3*sin(5*u+4*v)
+    return -.018+.012*k, tint("95bb51", .95+.05*k)
+
+
 def lawn():
     rnd = Random(257)
-    def field(x, y):
-        u, v = x*tau/8, y*tau/8
-        k = sin(u-2*v)*cos(v+.64*sin(3*u)) + .3*sin(5*u+4*v)
-        return -.018+.012*k, tint("95bb51", .95+.11*k)
-    terrain(28, field)
+    terrain(28, pelouse)
     # Chaque pousse est courbée dans son propre plan, sombre à la racine.
     for i in range(620):
         x, y = rnd.uniform(.06,7.94), rnd.uniform(.06,7.94)

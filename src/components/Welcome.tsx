@@ -7,7 +7,7 @@ import { cx } from './ui'
 import s from './Welcome.module.css'
 
 export const portrait = (look: string) => `${import.meta.env.BASE_URL}compagnons/${look}.webp`
-const film = (ext: 'mp4' | 'webp') => `${import.meta.env.BASE_URL}film/connexion.${ext}?v=2` // film refait : changer v, sinon l'ancien reste en mémoire
+const film = (ext: 'mp4' | 'webp') => `${import.meta.env.BASE_URL}film/connexion.${ext}?v=3` // film refait : changer v, sinon l'ancien reste en mémoire
 
 // video : le film, prêté à la bulle qui se cale dessus (Salut.tsx)
 export function Welcome({ className, video, children }: { className?: string; video: RefObject<HTMLVideoElement | null>; children?: ReactNode }) {
