@@ -1,61 +1,30 @@
 // Les graphiques du tableau de bord d'usage. Trois familles, trois couleurs (analyse.mjs) ; chaque barre porte son chiffre,
 // une bulle précise au survol et au clavier.
 import { type CSSProperties, type ReactNode, useState } from 'react'
-import { Armchair, BookOpen, Bomb, ChevronDown, Eye, Flag as Fanion, GraduationCap, House, LogIn, LogOut, NotebookText, PawPrint, Repeat, Store, Swords, UserPlus, X, type LucideIcon } from 'lucide-react'
-import { ACTIVITES, activiteDe, duree, ECRANS, FAMILLES, SORTES } from './analyse.mjs'
+import { Armchair, BookOpen, Bomb, ChevronDown, Eye, Flag as Fanion, GraduationCap, House, LogIn, LogOut, NotebookText, PawPrint, Repeat, Store, Swords, UserPlus, type LucideIcon } from 'lucide-react'
+import { ACTIVITES, activiteDe, duree, ECRANS, FAMILLES, GOUTS, SORTES } from './analyse.mjs'
 import { Flag } from '../../src/components/Flag'
-import { Bloc, langueDe, nomLecon, Portrait, type Filtre, type Personne, type Resume } from './commun'
+import { Bloc, langueDe, nomLecon, Portrait, type Gout, type Personne, type Resume } from './commun'
 import s from './usage.module.css'
 
 type F = keyof typeof FAMILLES
 type A = keyof typeof ACTIVITES
 type E = keyof typeof ECRANS
 const ORDRE: F[] = ['lui', 'apprendre', 'ensemble', 'accueil']
-const ICONES: Record<string, LucideIcon> = { animal: PawPrint, home: House, shop: Store, amenager: Armchair, lecon: GraduationCap, lesson: BookOpen, quiz: GraduationCap, review: Repeat, end: Fanion, savoir: NotebookText, duel: Bomb, games: Swords, spy: Eye, invite: UserPlus, debut: LogIn, fin: LogOut }
+const ICONES: Record<string, LucideIcon> = { animal: PawPrint, home: House, shop: Store, amenager: Armchair, lecon: GraduationCap, revision: Repeat, boutique: Store, lesson: BookOpen, quiz: GraduationCap, review: Repeat, end: Fanion, savoir: NotebookText, duel: Bomb, games: Swords, spy: Eye, invite: UserPlus, debut: LogIn, fin: LogOut }
 const coul = (f: F) => ({ '--c': FAMILLES[f].couleur }) as CSSProperties
 const familleDe = (e: string): F => (e === 'debut' || e === 'fin' ? 'accueil' : ACTIVITES[activiteDe(e) as A].famille as F)
 const jourDe = (j: string, o: Intl.DateTimeFormatOptions) => new Date(`${j}T12:00:00Z`).toLocaleDateString('fr-FR', { ...o, timeZone: 'UTC' })
 export const jourLong = (j: string) => jourDe(j, { weekday: 'long', day: 'numeric', month: 'long' })
 const heure = (ms: number, tz?: string) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz })
-const Icone = ({ e, size = 17 }: { e: string; size?: number }) => { const I = ICONES[e] ?? House; return <I size={size} strokeWidth={2.5} aria-hidden /> }
+export const Icone = ({ e, size = 17 }: { e: string; size?: number }) => { const I = ICONES[e] ?? House; return <I size={size} strokeWidth={2.5} aria-hidden /> }
 
 const Legende = () => <ul className={s.legende}>{ORDRE.map(f => <li key={f} style={coul(f)}>{FAMILLES[f].nom}</li>)}</ul>
-
-/** La barre des familles : en tout petit sur une carte. */
-export function Part({ familles, largeur = 1 }: { familles: Record<string, number>; largeur?: number }) {
-  const total = ORDRE.reduce((n, f) => n + familles[f], 0)
-  return (
-    <span className={s.part} role="img" aria-label={total ? ORDRE.filter(f => familles[f]).map(f => `${FAMILLES[f].nom} : ${duree(familles[f])}`).join(', ') : 'Rien'}>
-      {total > 0 && <span style={{ width: `${Math.max(8, largeur * 100)}%` }}>{ORDRE.filter(f => familles[f] > 0).map(f => <i key={f} style={{ ...coul(f), flexGrow: familles[f] }} />)}</span>}
-    </span>
-  )
-}
-
-export function Repartition({ c }: { c: Resume['chiffres'] }) {
-  const act = c.act as Record<A, number>, fam = c.familles as Record<F, number>, max = Math.max(1, ...Object.values(act))
-  return (
-    <div className={s.repartition}>
-      {ORDRE.map(f => {
-        const lignes = (Object.keys(ACTIVITES) as A[]).filter(k => ACTIVITES[k].famille === f && act[k] > 0).sort((a, b) => act[b] - act[a])
-        return (
-          <div key={f} style={coul(f)}>
-            <h3><span>{FAMILLES[f].nom}</span><b>{duree(fam[f])}</b><em>{Math.round((fam[f] / Math.max(1, c.actif)) * 100)} %</em></h3>
-            {f !== 'accueil' && lignes.map(k => (
-              <p key={k} className={s.barre}><span><Icone e={k} /> {ACTIVITES[k].nom}</span><i><u style={{ width: `${(act[k] / max) * 100}%` }} /></i><b>{duree(act[k])}</b></p>
-            ))}
-            {f === 'accueil' && lignes.length > 0 && <p className={s.barre}><span><Icone e="home" /> Regarde la pièce</span><i><u style={{ width: `${(act.home / max) * 100}%` }} /></i><b>{duree(act.home)}</b></p>}
-            {!lignes.length && <p className={s.jamais}>Pas une fois</p>}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
 
 // Des graduations rondes, en minutes (ou en heures)
 const pas = (max: number) => [60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400, 28_800].find(p => max / p <= 4) ?? 57_600
 
-export function Jours({ r, choisi, onJour }: { r: Resume; choisi?: string; onJour: (j: string) => void }) {
+export function Jours({ r, onJour }: { r: Resume; onJour: (j: string) => void }) {
   const [table, setTable] = useState(false), [vu, setVu] = useState<number | null>(null)
   const l = r.calendrier, max = Math.max(60, ...l.map((d: { actif: number }) => d.actif)), p = pas(max), haut = Math.ceil(max / p) * p
   const chaque = l.length <= 7 ? 1 : l.length <= 30 ? 5 : 15, d = vu === null ? null : l[vu]
@@ -71,7 +40,7 @@ export function Jours({ r, choisi, onJour }: { r: Resume; choisi?: string; onJou
             <div className={s.regles} aria-hidden>{Array.from({ length: haut / p + 1 }, (_, i) => <span key={i} style={{ bottom: `${(i * p / haut) * 100}%` }}><em>{i ? duree(i * p) : '0'}</em></span>)}</div>
             <div className={s.colonnes} data-serre={l.length > 30 || undefined}>
               {l.map((x: Resume['calendrier'][number], i: number) => (
-                <button key={x.jour} disabled={!x.visites} aria-pressed={choisi === x.jour} aria-label={`${jourLong(x.jour)} : ${x.visites ? `${duree(x.actif)}, ${x.visites} visite${x.visites > 1 ? 's' : ''}` : 'pas de visite'}`}
+                <button key={x.jour} disabled={!x.visites} aria-label={`${jourLong(x.jour)} : ${x.visites ? `${duree(x.actif)}, ${x.visites} visite${x.visites > 1 ? 's' : ''}` : 'pas de visite'}`}
                   onPointerEnter={() => setVu(i)} onFocus={() => setVu(i)} onBlur={() => setVu(null)} onClick={() => onJour(x.jour)}>
                   <span style={{ height: `${(x.actif / haut) * 100}%` }}>{[...ORDRE].reverse().filter(f => x.familles[f] > 0).map(f => <i key={f} style={{ ...coul(f), flexGrow: x.familles[f] }} />)}</span>
                   {(l.length - 1 - i) % chaque === 0 && <em>{l.length <= 7 ? <><span>{jourDe(x.jour, { weekday: 'short' })}</span> {Number(x.jour.slice(8))}</> : jourDe(x.jour, { day: 'numeric', month: 'short' })}</em>}
@@ -99,8 +68,8 @@ export function Heures({ r }: { r: Resume }) {
 
 // Et après ? Un écran au milieu, d'où l'on vient à gauche, où l'on va à droite ; toucher un écran le met au milieu
 export function Chemins({ r, ecran, onEcran }: { r: Resume; ecran: string; onEcran: (e: string) => void }) {
-  const che = r.chemins as Record<string, { avant: Record<string, number>; apres: Record<string, number>; fois: number; secondes: number; vite: number }>
-  const ici = che[ecran] ? ecran : 'home', o = che[ici] ?? { avant: {}, apres: {}, fois: 0, secondes: 0, vite: 0 }
+  const che = r.chemins as Record<string, { avant: Record<string, number>; apres: Record<string, number>; fois: number; secondes: number }>
+  const ici = che[ecran] ? ecran : 'home', o = che[ici] ?? { avant: {}, apres: {}, fois: 0, secondes: 0 }
   const cote = (l: Record<string, number>, titre: string) => {
     const total = Object.values(l).reduce((a, b) => a + b, 0)
     return (
@@ -172,9 +141,9 @@ export function Exercices({ r }: { r: Resume }) {
   )
 }
 
-type Visite = Resume['visites'][number]
+export type Visite = Resume['visites'][number]
 type Etape = { e: string; t: number; a: number; p: number; m?: number; g?: Record<string, number>; l?: string | null; n?: number; fini?: boolean; rc?: number; x?: { i: number; r?: number }[] }
-// L'accueil prend la couleur de ce qu'on y a surtout fait
+// Pas à pas, l'accueil prend la couleur de ce qu'on y a surtout fait
 const teinte = (e: Etape): F => (e.e === 'home' && e.a && (e.m ?? 0) * 2 >= e.a ? 'lui' : familleDe(e.e))
 const GESTES: Record<string, [string, string]> = { caresse: ['caresse', 'caresses'], nourrir: ['repas', 'repas'], soigner: ['soin', 'soins'] }
 function detail(e: Etape): ReactNode {
@@ -193,7 +162,7 @@ function UneVisite({ v, p, seule, ouverte }: { v: Visite; p?: Personne; seule: b
     <li className={s.visite}>
       <button aria-expanded={on} onClick={() => setOn(!on)}>
         <span className={s.quand}>{!seule && p && <Portrait p={p} />}<span><b>{heure(v.at, v.tz)}</b>{!seule && <em>{p?.nom}</em>}</span></span>
-        <span className={s.ruban} role="img" aria-label={etapes.map(e => ECRANS[e.e as E]).join(', ')}>{etapes.map((e, i) => <i key={i} title={`${ECRANS[e.e as E] ?? e.e} : ${duree(e.a)}`} style={{ ...coul(teinte(e)), flexGrow: Math.max(1, e.a) }} />)}</span>
+        <span className={s.recit}>{(v.recit as Gout[]).length ? (v.recit as Gout[]).map((g, i) => <span key={i}><Icone e={g} size={16} /> {GOUTS[g].nom}</span>) : 'Seulement l\'accueil, sans rien toucher'}</span>
         <span className={s.long}>{duree(v.actif)}</span><ChevronDown size={18} strokeWidth={2.75} aria-hidden />
       </button>
       {on && <ol className={s.pas}>
@@ -205,19 +174,17 @@ function UneVisite({ v, p, seule, ouverte }: { v: Visite; p?: Personne; seule: b
   )
 }
 
-export function Visites({ r, parId, seule, filtre, onTout, titreJour }: { r: Resume; parId: Map<string, Personne>; seule: boolean; filtre: Filtre; onTout: () => void; titreJour: string }) {
-  const [n, setN] = useState(8)
-  const l = (r.visites as Visite[]).filter(v => (!filtre.jour || v.jour === filtre.jour) && (!filtre.lentes || (v.ouverture ?? 0) > 6000) && (!filtre.visites || filtre.visites.includes(v.id)))
-  const dit = filtre.jour ? titreJour : filtre.lentes ? 'Ouvertures lentes' : filtre.visites ? (filtre.visites.length > 1 ? `${filtre.visites.length} visites` : 'Une seule visite') : ''
+/** Des visites à lire : chacune en quelques mots, puis pas à pas si on la touche. */
+export function Visites({ l, parId, seule }: { l: Visite[]; parId: Map<string, Personne>; seule: boolean }) {
+  const [n, setN] = useState(12)
   return (
-    <Bloc id="visites" large titre="Les visites, une par une" sous="Touche une visite pour la lire pas à pas" outil={dit && <button className={s.outil} onClick={onTout}>{dit} <X size={15} strokeWidth={3} aria-label="Tout montrer" /></button>}>
-      <Legende />
+    <>
       <ul className={s.visites}>
         {l.slice(0, n).map((v, i) => (
-          <li key={v.id}>{(i === 0 || l[i - 1].jour !== v.jour) && <h3>{jourLong(v.jour)}</h3>}<ul><UneVisite key={`${v.id}${filtre.visites ?? ''}`} v={v} p={parId.get(v.qui)} seule={seule} ouverte={filtre.visites?.[0] === v.id} /></ul></li>
+          <li key={v.id}>{(i === 0 || l[i - 1].jour !== v.jour) && <h3>{jourLong(v.jour)}</h3>}<ul><UneVisite v={v} p={parId.get(v.qui)} seule={seule} ouverte={l.length === 1} /></ul></li>
         ))}
       </ul>
       {l.length > n && <button className={s.plus} onClick={() => setN(n + 12)}>Voir plus ({l.length - n})</button>}
-    </Bloc>
+    </>
   )
 }

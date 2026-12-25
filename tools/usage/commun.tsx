@@ -5,14 +5,17 @@ import { COULEURS, animalDe, lookDe } from '../../js/compagnons.js'
 import { visibleLessons } from '../../js/course.js'
 import { COURSES } from '../../js/lessons.js'
 import type { Learning } from '../../src/lib/types'
-import type { resume } from './analyse.mjs'
+import type { GOUTS, resume } from './analyse.mjs'
 import s from './usage.module.css'
 
-export interface Personne { id: string; nom: string; langue: string; tz: string; look: string | null; espece: string | null }
-export interface Bilan extends Personne { actif: number; visites: number; familles: Record<string, number>; derniere: number | null }
-export type Resume = Omit<ReturnType<typeof resume>, 'personnes'> & { personnes: Bilan[] }
+export interface Personne { id: string; nom: string; langue: string; tz: string; look: string | null; espece: string | null; seul?: boolean }
+export type Gout = keyof typeof GOUTS
+export interface Plait { id: Gout; secondes: number; visites: number; sur: number; part: number }
+export interface Ignore { id: Gout; pourquoi: 'seul' | 'avant' | 'vite' | 'jamais'; at?: number; fois?: number }
+export interface Blocage { quoi: 'absent' | 'ouverture' | 'relance' | 'vite' | 'sortie'; id?: string; fois: number; sur?: number; jours?: number; secondes?: number; gens: string[]; visites: string[] }
+export interface Bilan extends Personne { actif: number; visites: number; gouts: Plait[]; ignore: Ignore[] | null; derniere: number | null }
+export type Resume = Omit<ReturnType<typeof resume>, 'personnes' | 'gouts' | 'bloque'> & { personnes: Bilan[]; gouts: Plait[]; bloque: Blocage[] }
 export interface Donnees { personnes: Personne[]; visites: object[]; sans_reponse: number; refus: number; demo?: boolean }
-export interface Filtre { jour?: string; lentes?: boolean; visites?: string[] }
 
 const LECONS = new Map<string, { titre: string; langue: Learning }>()
 for (const [langue, c] of Object.entries(COURSES as Record<string, unknown>)) for (const l of visibleLessons(c) as { id: string; title: string }[]) LECONS.set(l.id, { titre: l.title, langue: langue as Learning })

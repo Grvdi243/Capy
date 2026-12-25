@@ -22,6 +22,17 @@ export const ACTIVITES = {
   invite: { nom: "Inviter quelqu'un", famille: "ensemble" },
   home: { nom: "Accueil, sans le toucher", famille: "accueil" },
 };
+// Ce qu'on peut aimer dans Capy, en six choses : la réponse à « qu'est-ce qui l'intéresse le plus ? »
+// (nom : un titre ; dit : dans une phrase ; Aménager s'ouvre depuis la boutique)
+export const GOUTS = {
+  animal: { nom: "Son animal", dit: "son animal", de: ["animal"] },
+  lecon: { nom: "Les leçons", dit: "les leçons", de: ["lecon"] },
+  revision: { nom: "Les révisions", dit: "les révisions", de: ["review", "savoir"] },
+  boutique: { nom: "La boutique", dit: "la boutique", de: ["shop", "amenager"] },
+  duel: { nom: "Les duels", dit: "les duels", de: ["duel"] },
+  spy: { nom: "Espionner", dit: "l'espionnage", de: ["spy"] },
+};
+const GOUT_DE = Object.fromEntries(Object.entries(GOUTS).flatMap(([g, { de }]) => de.map(a => [a, g])));
 const DE = { lesson: "lecon", quiz: "lecon", end: "lecon", games: "duel" };
 export const activiteDe = e => DE[e] ?? (ACTIVITES[e] ? e : "home");
 // Les écrans, pour les chemins et le pas à pas
@@ -31,7 +42,7 @@ export const SORTES = { new: "Carte « Nouveau »", qcm: "Question à choix", ti
 const NOTEES = new Set(["qcm", "tiles", "pairs", "drill"]);
 export const FAMILLE_ECRAN = e => ACTIVITES[activiteDe(e)].famille;
 
-const JOUR = 86_400_000, VITE = 5, LENT = 6000, ABANDON = 7 * JOUR;
+const JOUR = 86_400_000, VITE = 5, LENT = 6000, ABANDON = 7 * JOUR, ABSENT = 3, ASSEZ = 3;
 const somme = (l, f) => l.reduce((n, x) => n + f(x), 0);
 const mediane = l => { if (!l.length) return null; const t = [...l].sort((a, b) => a - b), m = t.length >> 1; return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
 
@@ -59,12 +70,17 @@ function repartit(etapes) {
 }
 const parFamille = act => { const f = Object.fromEntries(Object.keys(FAMILLES).map(k => [k, 0])); for (const [k, v] of Object.entries(act)) f[ACTIVITES[k].famille] += v; return f; };
 
+/** Les secondes de chaque goût. */
+const parGout = act => { const g = Object.fromEntries(Object.keys(GOUTS).map(k => [k, 0])); for (const [a, k] of Object.entries(GOUT_DE)) g[k] += act[a]; return g; };
+/** La visite en quelques mots : ce qu'on y a fait, dans l'ordre, sans les passages par l'accueil. */
+const recit = etapes => etapes.map(e => GOUT_DE[e.e === "home" ? (e.m ? "animal" : "home") : activiteDe(e.e)]).filter(Boolean).filter((g, i, l) => g !== l[i - 1]);
+
 /** Une ligne de la base → une visite prête à lire. */
 export function lisVisite(l) {
   const at = typeof l.at === "number" ? l.at : Date.parse(l.at), info = l.info ?? {};
   const etapes = (Array.isArray(info.etapes) ? info.etapes : []).filter(e => e && typeof e.e === "string").map(e => ({ ...e, a: Number(e.a) || 0, p: Number(e.p) || 0, t: Number(e.t) || 0 }));
   const act = repartit(etapes);
-  return { id: `${l.user_id}/${l.id}`, qui: l.user_id, at, ...chezElle(at, l.tz ?? undefined), etapes, act, familles: parFamille(act),
+  return { id: `${l.user_id}/${l.id}`, qui: l.user_id, at, ...chezElle(at, l.tz ?? undefined), etapes, act, familles: parFamille(act), gouts: parGout(act), recit: recit(etapes),
     actif: somme(etapes, e => e.a), pose: somme(etapes, e => e.p), ouverture: typeof info.ouverture === "number" ? info.ouverture : null, telephone: info.telephone ?? null, tz: l.tz ?? undefined };
 }
 
@@ -103,43 +119,78 @@ function exercices(visites) {
   return Object.values(r).map(({ s, ...o }) => ({ ...o, notee: NOTEES.has(o.sorte), secondes: mediane(s), part: o.faits ? o.rates / o.faits : 0 })).sort((a, b) => b.secondes - a.secondes);
 }
 
-/** D'où l'on vient et où l'on va : { ecran: { avant: {x: n}, apres: {x: n}, fois, secondes, vite } }. */
+/** D'où l'on vient et où l'on va : { ecran: { avant: {x: n}, apres: {x: n}, fois, secondes } }. */
 function chemins(visites) {
-  const r = {}, note = (e, sens, vers) => { const o = (r[e] ??= { avant: {}, apres: {}, fois: 0, secondes: 0, vite: 0 }); if (sens) o[sens][vers] = (o[sens][vers] ?? 0) + 1; return o; };
+  const r = {}, note = (e, sens, vers) => { const o = (r[e] ??= { avant: {}, apres: {}, fois: 0, secondes: 0 }); if (sens) o[sens][vers] = (o[sens][vers] ?? 0) + 1; return o; };
   for (const v of visites) {
     const c = chemin(v);
     c.forEach((e, i) => {
       const o = note(e.e); o.fois++; o.secondes += e.a;
       note(e.e, "avant", i ? c[i - 1].e : "debut"); note(e.e, "apres", i < c.length - 1 ? c[i + 1].e : "fin");
-      // Ouvert par erreur, ou rien trouvé : quelques secondes, puis retour là d'où l'on venait
-      if (i && i < c.length - 1 && e.e !== "home" && e.e !== "end" && !e.fini && e.a + e.p < VITE && c[i + 1].e === c[i - 1].e) o.vite++;
     });
   }
   return r;
 }
 
-/** Ce qui coince, du plus gênant au moins gênant. Une seule fois ne prouve rien : deux au moins. */
-function aRegarder({ visites, lec, exo, che }) {
-  const l = [];
-  for (const x of lec) if (x.sorties.length >= 2) {
-    const places = x.sorties.map(s => s.place).sort((a, b) => a - b);
-    l.push({ quoi: "lecon", id: x.id, fois: x.sorties.length, places, enPlan: x.enPlan.length, poids: 100 + x.sorties.length * 10 + x.enPlan.length * 15 });
+/** Ce qui plaît le plus, dans l'ordre : moitié temps passé, moitié visites où l'on y revient (sans cela, une longue leçon gagnerait toujours). */
+function gouts(visites) {
+  const total = somme(visites, v => somme(Object.values(v.gouts), x => x));
+  return Object.keys(GOUTS).map(id => {
+    const l = visites.filter(v => v.gouts[id] >= VITE), secondes = somme(l, v => v.gouts[id]);
+    return { id, secondes, visites: l.length, sur: visites.length, part: l.length ? (secondes / total + l.length / visites.length) / 2 : 0 };
+  }).filter(g => g.visites).sort((a, b) => b.part - a.part);
+}
+
+/** Ce qui ne prend pas chez une personne, et ce qu'on sait du pourquoi. null : trop peu de visites pour le dire. */
+function ignore(p, dans, toutes) {
+  if (toutes.length < ASSEZ) return null;
+  const sait = id => {
+    if (dans.some(v => v.gouts[id] >= VITE)) return null;
+    if (p.seul && (id === "duel" || id === "spy")) return { pourquoi: "seul" };
+    const avant = toutes.filter(v => v.gouts[id] >= VITE).at(-1);
+    if (avant) return { pourquoi: "avant", at: avant.at };
+    const ouvert = toutes.filter(v => v.etapes.some(e => GOUT_DE[activiteDe(e.e)] === id)).length;
+    return ouvert ? { pourquoi: "vite", fois: ouvert } : { pourquoi: "jamais" };
+  };
+  const ordre = { vite: 0, avant: 1, jamais: 2, seul: 3 };
+  return Object.keys(GOUTS).map(id => ({ id, ...sait(id) })).filter(x => x.pourquoi).sort((a, b) => ordre[a.pourquoi] - ordre[b.pourquoi]);
+}
+
+/** Où ça bloque dans l'application, du plus gênant au moins gênant. Jamais les leçons : une leçon difficile n'est pas un défaut de Capy.
+ *  Une seule fois ne prouve rien : deux au moins, sauf quelqu'un qui ne vient plus. */
+function bloque({ visites, toutes, maintenant }) {
+  const l = [], note = (quoi, vs, plus) => l.push({ quoi, fois: vs.length, gens: [...new Set(vs.map(v => v.qui))], visites: [...new Set(vs.map(v => v.id))].reverse(), ...plus });
+  for (const qui of new Set(toutes.map(v => v.qui))) {
+    const d = toutes.filter(v => v.qui === qui).at(-1), jours = Math.round((Date.parse(chezElle(maintenant, d.tz).jour) - Date.parse(d.jour)) / JOUR); // en jours du calendrier, chez elle
+    if (jours >= ABSENT) note("absent", [d], { jours, id: d.etapes.at(-1).e, poids: 200 + jours });
   }
-  const ouvertures = visites.map(v => v.ouverture).filter(o => o !== null), lentes = ouvertures.filter(o => o > LENT);
-  if (lentes.length >= 2) l.push({ quoi: "ouverture", fois: lentes.length, sur: ouvertures.length, secondes: Math.round(mediane(lentes) / 1000), poids: 90 * lentes.length / ouvertures.length + lentes.length });
-  for (const x of exo) if (x.notee && x.faits >= 10 && x.part >= .5) l.push({ quoi: "exercice", id: x.sorte, part: x.part, faits: x.faits, poids: 60 + x.part * 50 });
-  for (const [e, o] of Object.entries(che)) if (o.vite >= 2) l.push({ quoi: "vite", id: e, fois: o.vite, sur: o.fois, poids: 40 * o.vite / o.fois + o.vite * 3 });
+  const mesurees = visites.filter(v => v.ouverture !== null), lentes = mesurees.filter(v => v.ouverture > LENT);
+  if (lentes.length >= 2) note("ouverture", lentes, { sur: mesurees.length, secondes: Math.round(mediane(lentes.map(v => v.ouverture)) / 1000), poids: 90 * lentes.length / mesurees.length + lentes.length });
+  const relances = visites.flatMap(v => v.etapes.filter(e => e.rc).map(() => v));
+  if (relances.length >= 2) note("relance", relances, { poids: 50 + relances.length * 5 });
+  const vus = {}, vites = {}, sorties = {}, met = (o, e, v) => (o[e] ??= []).push(v);
+  for (const v of visites) {
+    const c = chemin(v);
+    c.forEach((e, i) => {
+      if (e.e === "home" || GOUT_DE[activiteDe(e.e)] === "lecon" || e.e === "review") return;
+      met(vus, e.e, v);
+      // Ouvert par erreur, ou rien trouvé : quelques secondes, puis retour là d'où l'on venait
+      if (i && i < c.length - 1 && e.a + e.p < VITE && c[i + 1].e === c[i - 1].e) met(vites, e.e, v);
+      if (i === c.length - 1) met(sorties, e.e, v);
+    });
+  }
+  for (const [e, vs] of Object.entries(vites)) if (vs.length >= 2) note("vite", vs, { id: e, sur: vus[e].length, poids: 60 * vs.length / vus[e].length + vs.length * 3 });
+  for (const [e, vs] of Object.entries(sorties)) if (vs.length >= 2 && vs.length * 2 >= vus[e].length) note("sortie", vs, { id: e, sur: vus[e].length, poids: 40 * vs.length / vus[e].length + vs.length * 3 });
   return l.sort((a, b) => b.poids - a.poids);
 }
 
-function chiffres(visites, jours) {
-  const act = repartit(visites.flatMap(v => v.etapes)), actif = somme(visites, v => v.actif);
-  return { actif, pose: somme(visites, v => v.pose), visites: visites.length, parVisite: visites.length ? actif / visites.length : null, joursActifs: new Set(visites.map(v => v.jour)).size, jours,
-    act, familles: parFamille(act), ouverture: mediane(visites.map(v => v.ouverture).filter(o => o !== null)) };
+function chiffres(visites) {
+  const act = repartit(visites.flatMap(v => v.etapes));
+  return { actif: somme(visites, v => v.actif), visites: visites.length, act, familles: parFamille(act) };
 }
 
 /**
- * @param {{ personnes: object[], visites: object[] }} donnees  personnes : { id, nom, look, espece, langue, tz } ; visites : lignes de app_visits
+ * @param {{ personnes: object[], visites: object[] }} donnees  personnes : { id, nom, look, espece, langue, tz, seul } ; visites : lignes de app_visits
  * @param {{ qui: string | null, jours: number, maintenant: number, masques?: Set<string> }} o  qui : null = tout le monde
  */
 export function resume({ personnes, visites }, { qui = null, jours, maintenant, masques = new Set() }) {
@@ -147,18 +198,19 @@ export function resume({ personnes, visites }, { qui = null, jours, maintenant, 
   const toutes = visites.filter(v => !masques.has(v.user_id) && tz[v.user_id] !== undefined).map(v => lisVisite({ ...v, tz: tz[v.user_id] })).filter(v => v.etapes.length).sort((a, b) => a.at - b.at);
   // Des jours entiers, chez chacun : « 7 jours » = aujourd'hui et les six d'avant
   const debutDe = v => plusJours(chezElle(maintenant, v.tz).jour, 1 - jours);
-  const dans = toutes.filter(v => v.jour >= debutDe(v)), avant = toutes.filter(v => v.jour < debutDe(v) && v.jour >= plusJours(debutDe(v), -jours));
+  const dans = toutes.filter(v => v.jour >= debutDe(v));
   const de = l => l.filter(v => qui === null || v.qui === qui), ici = de(dans);
 
   const aujourdhui = chezElle(maintenant, qui ? tz[qui] : undefined).jour;
   const calendrier = Array.from({ length: jours }, (_, i) => { const jour = plusJours(aujourdhui, 1 - jours + i), l = ici.filter(v => v.jour === jour); return { jour, actif: somme(l, v => v.actif), visites: l.length, familles: parFamille(repartit(l.flatMap(v => v.etapes))) }; });
   const heures = Array.from({ length: 24 }, (_, h) => ({ heure: h, visites: ici.filter(v => v.heure === h).length }));
-  const lec = lecons(ici, maintenant), exo = exercices(ici), che = chemins(ici), c = chiffres(ici, jours), k = chiffres(de(avant), jours);
   return {
-    personnes: personnes.filter(p => !masques.has(p.id)).map(p => { const l = dans.filter(v => v.qui === p.id), x = chiffres(l, jours); return { ...p, actif: x.actif, visites: x.visites, familles: x.familles, derniere: toutes.filter(v => v.qui === p.id).at(-1)?.at ?? null }; }).sort((a, b) => b.actif - a.actif),
-    tous: chiffres(dans, jours), chiffres: c,
-    avant: jours < 90 && k.visites ? k : null, // 90 jours : ce qui précède est déjà effacé
-    calendrier, heures, lecons: lec, exercices: exo, chemins: che, aRegarder: aRegarder({ visites: ici, lec, exo, che }), visites: [...ici].reverse(),
+    personnes: personnes.filter(p => !masques.has(p.id)).map(p => {
+      const l = dans.filter(v => v.qui === p.id), t = toutes.filter(v => v.qui === p.id);
+      return { ...p, actif: somme(l, v => v.actif), visites: l.length, gouts: gouts(l), ignore: ignore(p, l, t), derniere: t.at(-1)?.at ?? null };
+    }).sort((a, b) => b.actif - a.actif),
+    chiffres: chiffres(ici), gouts: gouts(ici), bloque: bloque({ visites: ici, toutes: de(toutes), maintenant }),
+    calendrier, heures, lecons: lecons(ici, maintenant), exercices: exercices(ici), chemins: chemins(ici), visites: [...ici].reverse(), toutes: de(toutes).reverse(),
   };
 }
 

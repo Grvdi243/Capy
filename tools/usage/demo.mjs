@@ -9,13 +9,13 @@ export function exemple(maintenant) {
   const entre = (a, b) => Math.round(a + h() * (b - a)), tire = l => l[Math.floor(h() * l.length)];
   const personnes = [
     { id: "demo-a", nom: "Aline", langue: "espagnol", look: "renard-roux", espece: "chien", tz: "Europe/Brussels", gout: { lui: .75, lecon: .45, revue: .15, autre: .5 }, venues: .9, heures: [7, 8, 12, 20, 21, 22] },
-    { id: "demo-b", nom: "Bastien", langue: "lingala", look: "chat-gris", espece: "chat", tz: "Europe/Brussels", gout: { lui: .35, lecon: .85, revue: .6, autre: .2 }, venues: .7, heures: [12, 18, 19, 21] },
+    { id: "demo-b", nom: "Bastien", langue: "lingala", look: "chat-gris", espece: "chat", tz: "Europe/Brussels", gout: { lui: .35, lecon: .85, revue: .6, autre: 0 }, venues: .7, parti: 4, heures: [12, 18, 19, 21] },
     { id: "demo-c", nom: "Chloé", langue: "anglais", look: "caneton", espece: "capybara", tz: "Europe/Brussels", gout: { lui: .6, lecon: .2, revue: .05, autre: .85 }, venues: .5, heures: [16, 17, 22, 23] },
   ];
   const visites = []; let n = 0;
   for (const p of personnes) {
     const lecons = visibleLessons(COURSES[p.langue]).map(l => l.id); let ou = 0;
-    for (let d = 45; d >= 0; d--) for (let k = 0; k < (h() < p.venues ? entre(1, 3) : 0); k++) {
+    for (let d = 45; d >= (p.parti ?? 0); d--) for (let k = 0; k < (h() < p.venues ? entre(1, 3) : 0); k++) {
       const etapes = []; let t = 0;
       const pas = (e, a, plus = {}) => { etapes.push({ e, t, a, p: plus.p ?? 0, ...plus }); t += a + (plus.p ?? 0); };
       const chez = () => { const a = entre(15, 90), m = h() < p.gout.lui ? Math.round(a * (.5 + h() * .5)) : 0; pas("home", a, { m, ...(m && { g: { caresse: entre(1, 6), ...(h() < .5 && { nourrir: 1 }) } }) }); };
@@ -36,5 +36,5 @@ export function exemple(maintenant) {
       if (jour.getTime() < maintenant - 600_000) visites.push({ user_id: p.id, id: `d${++n}`, at: jour.getTime(), info: { telephone: "iPhone", ouverture: h() < .14 ? entre(6200, 9800) : entre(2300, 4600), etapes } });
     }
   }
-  return { personnes: personnes.map(({ gout, venues, heures, ...p }) => p), visites, sans_reponse: 1, refus: 0, demo: true }; // eslint-disable-line no-unused-vars
+  return { personnes: personnes.map(({ gout, venues, heures, parti, ...p }) => p), visites, sans_reponse: 1, refus: 0, demo: true }; // eslint-disable-line no-unused-vars
 }

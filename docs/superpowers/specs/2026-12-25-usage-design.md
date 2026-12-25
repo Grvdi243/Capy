@@ -34,6 +34,15 @@ Une ligne par **visite** (`app_visits`), identifiant choisi par l'app : renvoyé
 - Page de confidentialité : « pas de suivi » disparaît, une ligne dit ce qui est noté, si on dit oui.
 
 ## Le tableau de bord
+
+**Refait le 25/12/2026, le jour même** : Glady trouvait la première version trop chargée (« je vais avoir les yeux partout »). Il veut savoir qui fait quoi, ce qui intéresse le plus chacun, ce qu'il ne fait pas, et pourquoi on bloque à tel endroit de l'application. Les leçons passent au second plan : « c'est les difficultés de chacun ». Ce qui est à l'écran :
+1. **Ce qui plaît le plus**, en grand, puis le classement de six choses (son animal, leçons, révisions, boutique, duels, Espionner). Moitié temps passé, moitié visites où l'on y revient ; une ouverture de moins de 5 s ne compte pas.
+2. Tout le monde : **Qui fait quoi**, une ligne par personne. Une personne : **Ce qui ne prend pas**, avec ce qu'on sait du pourquoi (jamais ouvert, refermé aussitôt, abandonné, ou seul : pas de duel possible ; rien avant trois visites), et ses trois dernières visites en quelques mots.
+3. **Où ça bloque**, trois lignes au plus : ne vient plus depuis 3 jours, ouverture de plus de 6 s, Capy relancée en pleine visite, écran refermé aussitôt, écran d'où l'on ferme Capy. Toucher une ligne ouvre les visites en cause.
+
+Jour par jour, chemins, heures, leçons et exercices restent derrière « Plus de détails ». Capy voit ce que les gens font, pas ce qu'ils pensent : chaque pourquoi est une question.
+
+La suite de cette partie décrit la première version ; accord, couleurs et règles de calcul restent valables.
 `npm run usage` → http://127.0.0.1:5190/Capy/tools/usage/ : sur l'ordinateur de Glady seulement, jamais construit avec l'app. Il lit la base en **lecture seule** par la CLI Supabase déjà connectée. `?demo=1` : données inventées, dit en toutes lettres sur la page.
 
 De haut en bas, la réponse d'abord :

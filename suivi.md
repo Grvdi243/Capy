@@ -23,7 +23,7 @@ Décisions prises avec lui :
 |---|---|
 | Base : `supabase/migrations/050_usage.sql` (recopiée dans `schema.sql`), `supabase/cron/usage_purge.sql` | Écrit, **pas appliqué en ligne** |
 | App : chronomètre `js/usage.js`, `src/lib/usage.ts`, fiche `UsageSheet`, « Aider Capy » au menu, page de confidentialité | Écrit, **pas en ligne** |
-| Tableau de bord : `npm run usage`, dossier `tools/usage/` | Fini, marche avec l'exemple inventé |
+| Tableau de bord : `npm run usage`, dossier `tools/usage/` | Refait plus simple le 25/12/2026 à sa demande (trois réponses, le reste derrière « Plus de détails », leçons au second plan) ; marche avec l'exemple inventé, à lui faire valider |
 
 Rien n'est poussé, tout est enregistré dans git sur la branche (dernier commit de code : 505c8a0, à jour avec
 `origin/main` le 25/12/2026).

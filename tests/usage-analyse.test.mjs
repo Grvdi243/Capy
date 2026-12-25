@@ -1,7 +1,7 @@
 // Les réponses du tableau de bord d'usage (tools/usage/analyse.mjs), sur des visites écrites à la main
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACTIVITES, chezElle, duree, ECRANS, FAMILLES, lisVisite, resume, SORTES } from "../tools/usage/analyse.mjs";
+import { ACTIVITES, chezElle, duree, ECRANS, FAMILLES, GOUTS, lisVisite, resume, SORTES } from "../tools/usage/analyse.mjs";
 
 const MIDI = Date.parse("2026-12-25T12:00:00Z"), H = 3_600_000, J = 24 * H;
 const ANA = { id: "ana", nom: "Ana", tz: "Europe/Brussels" }, BO = { id: "bo", nom: "Bo", tz: "America/Guayaquil" };
@@ -27,14 +27,12 @@ test("une personne ou tout le monde ; un compte masqué ou inconnu ne compte nul
   assert.deepEqual(fais(l, { qui: "bo" }).personnes.map(p => [p.nom, p.actif]), [["Ana", 50], ["Bo", 20]], "les cartes restent les mêmes, qui que l'on regarde");
 });
 
-test("7 jours = aujourd'hui et les six d'avant, et la période d'avant à part ; 90 jours : rien à comparer", () => {
+test("7 jours = aujourd'hui et les six d'avant", () => {
   const l = [v("ana", H, [["home", 10]]), v("ana", 6 * J, [["home", 20]]), v("ana", 7 * J, [["home", 40]]), v("ana", 13 * J, [["home", 80]]), v("ana", 14 * J, [["home", 160]])];
   const r = fais(l);
-  assert.deepEqual([r.chiffres.actif, r.avant.actif, r.chiffres.joursActifs], [30, 120, 2]);
+  assert.deepEqual([r.chiffres.actif, r.chiffres.visites], [30, 2]);
   assert.deepEqual([r.calendrier.length, r.calendrier[0].jour, r.calendrier.at(-1).jour, r.calendrier.at(-1).actif], [7, "2026-12-19", "2026-12-25", 10]);
   assert.equal(r.calendrier.reduce((t, d) => t + d.actif, 0), r.chiffres.actif);
-  assert.equal(fais(l, { jours: 90 }).avant, null);
-  assert.equal(fais([l[0]]).avant, null, "rien avant : pas de « + 100 % »");
 });
 
 test("le jour et l'heure sont ceux de la personne", () => {
@@ -54,32 +52,60 @@ test("laissée en plan : personne n'y est revenu ; perdue après 7 jours", () =>
   assert.deepEqual(r.lecons[0].enPlan.map(p => [p.qui, p.place, p.perdue]), [["ana", 9, true], ["bo", 2, false]]);
 });
 
-test("à regarder : deux fois au moins, le plus gênant d'abord", () => {
+test("ce qui plaît le plus : le temps passé, mais aussi les visites où l'on y revient", () => {
+  // Une seule longue leçon ne bat pas l'animal retrouvé à chaque visite
+  const l = [v("ana", 5 * H, [["home", 60, { m: 60 }], quiz("a", 9, true, {}), ["home", 60, { m: 60 }]]), ...[4, 3, 2, 1].map(i => v("ana", i * H, [["home", 40, { m: 40 }], ["shop", 10], ["savoir", 2], ["home", 5]]))];
+  const { gouts } = fais(l);
+  assert.deepEqual(gouts.map(g => [g.id, g.visites, g.sur, g.secondes]), [["animal", 5, 5, 280], ["boutique", 4, 5, 40], ["lecon", 1, 5, 60]], "le carnet ouvert 2 secondes ne compte pas");
+  assert.ok(gouts.every(g => g.part > 0 && g.part <= 1));
+});
+
+test("ce qui ne prend pas : jamais ouvert, refermé aussitôt, abandonné, ou personne avec qui jouer", () => {
+  const plein = (i, plus = []) => v("ana", i * H, [["home", 30, { m: 20 }], quiz("a", 9, true), ...plus, ["home", 5]]);
+  const l = [plein(1, [["shop", 2]]), plein(2, [["shop", 3]]), plein(3), v("ana", 20 * J, [["home", 5], ["spy", 50], ["home", 5]])];
+  const de = p => Object.fromEntries(resume({ personnes: [{ ...ANA, ...p }], visites: l }, { jours: 7, maintenant: MIDI }).personnes[0].ignore.map(x => [x.id, x.pourquoi]));
+  assert.deepEqual(de({}), { boutique: "vite", spy: "avant", revision: "jamais", duel: "jamais" });
+  assert.deepEqual(de({ seul: true }), { boutique: "vite", spy: "seul", revision: "jamais", duel: "seul" });
+  assert.equal(fais([plein(1), plein(2)]).personnes[0].ignore, null, "deux visites : trop tôt pour le dire");
+});
+
+test("où ça bloque : dans l'application, jamais dans une leçon ; deux fois au moins", () => {
   const sort = i => v("ana", i * H, [["home", 5], quiz("a", 9, false), ["home", 5]]);
-  assert.deepEqual(fais([sort(1)]).aRegarder, []);
-  const vite = i => v("ana", i * H, [["home", 5], ["savoir", 2], ["home", 5]], { ouverture: 9000 });
-  const r = fais([sort(1), sort(2), vite(3), vite(4)]);
-  assert.deepEqual(r.aRegarder.map(x => [x.quoi, x.id, x.fois]), [["lecon", "a", 2], ["ouverture", undefined, 2], ["vite", "savoir", 2]]);
-  assert.deepEqual([r.aRegarder[0].places, r.aRegarder[1].secondes], [[9, 9], 9]);
+  assert.deepEqual(fais([sort(1), sort(2), sort(3)]).bloque, [], "une leçon difficile n'est pas un défaut de l'application");
+  const vite = (qui, i) => v(qui, i * H, [["home", 5], ["savoir", 2], ["home", 5]], { ouverture: 9000 });
+  assert.deepEqual(fais([vite("ana", 1)]).bloque, []);
+  const { bloque } = fais([vite("ana", 1), vite("bo", 2)]);
+  assert.deepEqual(bloque.map(x => [x.quoi, x.id, x.fois, x.sur, [...x.gens].sort(), x.visites.length]), [["ouverture", undefined, 2, 2, ["ana", "bo"], 2], ["vite", "savoir", 2, 2, ["ana", "bo"], 2]]);
+  assert.equal(bloque[0].secondes, 9);
 });
 
 test("« quitté trop vite » : seulement un retour sur ses pas, jamais un écran qu'on traverse", () => {
   const l = i => v("ana", i * H, [["home", 5], ["lesson", 2], quiz("a", 1, true), ["end", 2], ["home", 5], ["shop", 3, { p: 60 }], ["home", 1]]);
-  const r = fais([l(1), l(2), l(3)]);
-  assert.deepEqual(r.aRegarder.filter(x => x.quoi === "vite"), []);
+  assert.deepEqual(fais([l(1), l(2), l(3)]).bloque, []);
 });
 
-test("les exercices : le temps du milieu, la part de ratés ; raté une fois sur deux à partir de dix", () => {
+test("où ça bloque : fermer Capy depuis un écran, la rouvrir en pleine visite, ne plus venir", () => {
+  const boutique = i => v("ana", i * H, [["home", 5], ["shop", 30]]);
+  assert.deepEqual(fais([boutique(1), boutique(2)]).bloque.map(x => [x.quoi, x.id, x.fois, x.sur]), [["sortie", "shop", 2, 2]]);
+  const rouvre = i => v("ana", i * H, [["home", 5], ["home", 5, { rc: 1 }]]);
+  assert.deepEqual(fais([rouvre(1), rouvre(2)]).bloque.map(x => [x.quoi, x.fois]), [["relance", 2]]);
+  const parti = [v("bo", 9 * J, [["home", 5]]), v("bo", 8 * J, [["home", 5], ["games", 9]])];
+  const [x] = fais(parti).bloque; // même hors de la période : c'est justement ce qu'il faut voir
+  assert.deepEqual([x.quoi, x.gens, x.jours, x.id], ["absent", ["bo"], 8, "games"]);
+  assert.deepEqual(x.visites, [fais(parti).toutes[0].id]);
+  assert.deepEqual(fais([v("bo", 2 * J, [["home", 5]])]).bloque, []);
+});
+
+test("les exercices : le temps du milieu, la part de ratés ; rien de tout ça ne va dans « où ça bloque »", () => {
   const x = (k, s, r) => ({ i: 0, k, s, ...(r && { r }) });
   const l = [v("ana", H, [["review", 60, { l: null, n: 11, fini: true, x: [...Array(6).fill(x("tiles", 10, 2)), ...Array(4).fill(x("tiles", 20)), x("new", 500)] }]])];
   const r = fais(l), t = r.exercices.find(e => e.sorte === "tiles");
   assert.deepEqual([t.faits, t.rates, t.part, t.secondes], [10, 6, .6, 10]);
-  assert.deepEqual(r.aRegarder.map(a => [a.quoi, a.id]), [["exercice", "tiles"]]);
 });
 
 test("les chemins : d'où l'on vient, où l'on va ; recharger n'est pas partir", () => {
   const r = fais([v("ana", H, [["home", 5], ["home", 5, { rc: 1 }], ["shop", 9], ["home", 4]]), v("bo", H, [["home", 5]])]);
-  assert.deepEqual(r.chemins.home, { avant: { debut: 2, shop: 1 }, apres: { shop: 1, fin: 2 }, fois: 3, secondes: 14, vite: 0 });
+  assert.deepEqual(r.chemins.home, { avant: { debut: 2, shop: 1 }, apres: { shop: 1, fin: 2 }, fois: 3, secondes: 14 });
   assert.deepEqual(r.chemins.shop.avant, { home: 1 });
 });
 
@@ -87,7 +113,7 @@ test("rien du tout, ou des lignes abîmées : des zéros, pas de panne", () => {
   const r = fais([{ user_id: "ana", id: "x", at: MIDI, info: null }, { user_id: "ana", id: "y", at: MIDI, info: { etapes: [null, { e: "nouveau", a: "3" }] } }]);
   assert.equal(r.chiffres.actif, 3); assert.equal(r.visites.length, 1);
   const rien = fais([]);
-  assert.deepEqual([rien.chiffres.visites, rien.chiffres.parVisite, rien.aRegarder, rien.personnes.length], [0, null, [], 2]);
+  assert.deepEqual([rien.chiffres.visites, rien.gouts, rien.bloque, rien.personnes.length], [0, [], [], 2]);
 });
 
 test("tout écran suivi a un nom, une famille ; toute sorte d'exercice aussi", async () => {
@@ -95,6 +121,13 @@ test("tout écran suivi a un nom, une famille ; toute sorte d'exercice aussi", a
   const lib = readFileSync(new URL("../src/lib/usage.ts", import.meta.url), "utf8"), suivis = lib.match(/SUIVIS = new Set\(\[([^\]]+)/)[1].match(/\w+/g);
   for (const e of suivis) { assert.ok(ECRANS[e], e); assert.ok(FAMILLES[ACTIVITES[Object.keys(lisVisite({ user_id: "a", id: "b", at: 0, info: { etapes: [{ e, a: 1 }] } }).act).find(k => lisVisite({ user_id: "a", id: "b", at: 0, info: { etapes: [{ e, a: 1 }] } }).act[k])].famille], e); }
   for (const k of ["new", "qcm", "tiles", "pairs", "drill", "scene", "say"]) assert.ok(SORTES[k]);
+});
+
+test("une visite se raconte en quelques mots, sans les passages par l'accueil", () => {
+  const de = (...e) => lisVisite(v("ana", H, e)).recit;
+  assert.deepEqual(de(["home", 9, { m: 5 }], ["home", 5], ["lesson", 5], quiz("a", 3, true), ["end", 4], ["home", 3], ["savoir", 9], ["review", 30]), ["animal", "lecon", "revision"]);
+  assert.deepEqual(de(["home", 9]), []);
+  for (const g of ["animal", "lecon", "revision", "boutique", "duel", "spy"]) assert.ok(GOUTS[g].nom);
 });
 
 test("les durées se lisent d'un coup d'œil", () => {
