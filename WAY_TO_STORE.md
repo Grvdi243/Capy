@@ -38,7 +38,7 @@ Découverts le 23/12/2026. Le détail est dans les étapes.
 - [ ] (G) Relire les 11 leçons de lingala.
 - [ ] (G) Trouver un relecteur à l'aise en néerlandais et un en anglais.
 - [ ] (G+C) Chapitre 1 en néerlandais et en anglais. La suite seulement pour la langue où les gens reviennent.
-- [ ] (C) Un petit relevé d'usage, tiré de la base : qui revient après 1, 7 et 21 jours, et à quelle leçon on s'arrête. Sans outil de suivi externe.
+- [ ] (C) Un petit relevé d'usage, tiré de la base : qui revient après 1, 7 et 21 jours, et à quelle leçon on s'arrête. Sans outil de suivi externe. *Le 25/12/2026 : un suivi d'usage maison, avec accord (`npm run usage`), dit le temps passé, les chemins et où l'on s'arrête. À déclarer dans les fiches des stores.*
 - [ ] (G) Inviter 10 à 15 personnes, dont au moins 5 qui ne sont pas des proches. Les testeurs Android serviront aussi à l'étape 5.
 
 **Objectif pour continuer** (seuils choisis par nous, à ajuster) : sur 10 personnes invitées, au moins 3 ouvrent encore Capy après 3 semaines sans qu'on le leur rappelle.

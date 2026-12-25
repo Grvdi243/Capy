@@ -116,6 +116,15 @@
 .drawer[data-serre='3'] .medal { width: 60px; height: 60px; }
 .drawer[data-serre='3'] .hello { font-size: 1.2rem; }
 .drawer[data-serre='3'] .link { min-height: 40px; }
+/* Avec « Aider Capy », une ligne de plus : les curseurs et les thèmes cèdent un peu */
+.drawer[data-serre='3'] .rowHead { min-height: 38px; }
+.drawer[data-serre='3'] .slider { margin-block: 4px; }
+.drawer[data-serre='3'] .themeCard { height: 26px; }
+/* Et avec « Installer Capy » en plus (petit Android) : l'état de l'animal s'efface, les jauges de l'accueil le disent */
+.drawer[data-serre='3']:has([data-install]) .petName { display: none; }
+.drawer[data-serre='3']:has([data-install]) .row { padding-block: 1px; }
+.drawer[data-serre='3']:has([data-install]) .link { min-height: 36px; }
+.drawer[data-serre='3'] .link { min-height: 38px; }
 .drawer[data-serre] .pied { padding: 0 4px 0 12px; }
 .drawer[data-serre='3'] .pied button { min-height: 36px; font-size: min(.82rem, 3.65vw); }
 .drawer[data-serre='3'] .rename { padding-inline: 10px; font-size: .82rem; white-space: nowrap; }

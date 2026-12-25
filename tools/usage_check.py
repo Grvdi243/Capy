@@ -1,9 +1,10 @@
 # Le suivi d'usage dans la vraie app (partie de test) : rien avant le oui, le chemin noté, la page rechargée, l'arrêt.
 #   npm run triche -- --port 5321, puis : python tools/usage_check.py --port 5321 [--ecran se] [--captures <dossier>] [--moteur chromium]
-import argparse, json, pathlib, re, sys
+import argparse, json, pathlib, re, subprocess, sys
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
+RACINE = pathlib.Path(__file__).resolve().parent.parent
 ECRANS = {"iphone15": (393, 759), "se": (375, 647), "android-petit": (360, 640), "ordinateur": (1366, 768)}
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", default="5188"); ap.add_argument("--ecran", choices=list(ECRANS), default="iphone15")
@@ -65,6 +66,13 @@ with sync_playwright() as p:
     q = [e for e in etapes if e["e"] == "quiz"]
     verifie("la leçon, ses exercices, pas finie", all(e["l"] and e["n"] > 10 and e["x"] and not e["fini"] for e in q) and q[1]["x"][0]["i"] >= 2, q)
     verifie("l'ouverture d'avant l'accord n'est pas mesurée", "ouverture" not in envois[-1]["p_info"])
+
+    # Et le tableau de bord la lit : mêmes secondes, une leçon laissée en route une seule fois
+    lu = json.loads(subprocess.run(["node", "--input-type=module", "-e", """
+import { resume } from './tools/usage/analyse.mjs'; import { readFileSync } from 'node:fs';
+const v = JSON.parse(readFileSync(0, 'utf8')), r = resume({ personnes: [{ id: 'x', nom: 'X', tz: 'Europe/Brussels' }], visites: [{ user_id: 'x', id: v.p_id, at: Date.now() - v.p_age * 1000, info: v.p_info }] }, { jours: 7, maintenant: Date.now() });
+console.log(JSON.stringify({ actif: r.chiffres.actif, act: r.chiffres.act, sorties: r.lecons.map(l => l.sorties.length) }))"""], input=json.dumps(envois[-1]), cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    verifie("le tableau de bord lit la même chose", lu["actif"] == sum(e["a"] for e in etapes) and lu["sorties"] == [1] and lu["act"]["animal"] > 0 and lu["act"]["shop"] > 0 and lu["act"]["lecon"] > 0, lu)
 
     # Page rechargée : la même visite
     avant = envois[-1]["p_id"]; accueil(); pg.wait_for_timeout(2500); cache(True); cache(False)

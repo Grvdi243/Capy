@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "triche": "vite --config tools/triche/vite.config.mjs",
+    "usage": "vite --config tools/usage/vite.config.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.mjs",

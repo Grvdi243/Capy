@@ -109,6 +109,6 @@ test("ce que dit la fiche est vrai : 90 jours, prénom, et la page de confidenti
   const sql = lis("supabase/migrations/050_usage.sql"), page = lis("confidentialite.html"), textes = lis("src/lib/i18n.ts");
   assert.match(sql, /interval '90 days'/);
   assert.match(textes, /usagePoints: \[[^\]]*90 jours/); assert.match(textes, /usagePoints: \[[^\]]*prénom/); assert.match(textes, /usagePoints: \[[^\]]*90 días/);
-  assert.match(page, /si tu dis oui/); assert.match(page, /90 jours/); assert.match(page, /M'aider à m'améliorer/);
+  assert.match(page, /si tu dis oui/); assert.match(page, /90 jours/); assert.match(page, /Aider Capy/);
   assert.doesNotMatch(page, /pas de suivi/);
 });

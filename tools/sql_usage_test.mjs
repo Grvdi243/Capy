@@ -17,7 +17,7 @@ const vieillis = () => db.exec("update public.profiles set usage_since = now() -
 
 before(async () => {
   await db.exec(`create role anon; create role authenticated; create role service_role;
-    create schema auth; create table auth.users (id uuid primary key);
+    create schema auth; create table auth.users (id uuid primary key, email text);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     create schema realtime; create table realtime.messages (topic text, extension text);
     create function realtime.topic() returns text language sql as $$ select '' $$;`);
@@ -102,4 +102,14 @@ test("personne ne lit ni n'écrit la table ; les fonctions sont réservées aux 
     assert.equal(await un(`select has_function_privilege('authenticated', 'public.${f}', 'execute')`), true, f);
   }
   assert.equal(await un("select relrowsecurity from pg_class where relname = 'app_visits'"), true);
+});
+
+test("ce que lit le tableau de bord : qui a dit oui, sans les comptes d'essai ; des autres, un nombre", async () => {
+  await db.exec("update public.profiles set active_at = now()");
+  await accord(A, true); await envoie(A, V1, 1, 0, { etapes: [{ e: "home", t: 0, a: 5, p: 0 }] });
+  const d = await un(lis("../tools/usage/question.sql"));
+  assert.deepEqual([d.personnes.map(p => [p.nom, p.langue, p.tz]), d.visites.length, d.sans_reponse, d.refus], [[["Ana", "espagnol", "Europe/Brussels"]], 1, 1, 0]);
+  assert.equal(JSON.stringify(d).includes("Bo\""), false);
+  await db.query("update auth.users set email = 'essai@example.com' where id = $1", [A]);
+  assert.deepEqual((await un(lis("../tools/usage/question.sql"))).personnes, []);
 });

@@ -212,7 +212,7 @@ const fr = {
   notifyAsk: "Je peux t'appeler ?", notifyYes: 'Oui, appelle-moi',
   notifyWhy: (pet: string) => `${pet} te prévient quand il a faim, quand il s'ennuie ou quand il a besoin d'aide.`,
   // Le suivi d'usage (src/components/UsageSheet.tsx) : tout doit être vrai (confidentialite.html, migration 050)
-  usage: "M'aider à m'améliorer", usageOn: "Accepter que Capy note ce que tu ouvres", usageOff: 'Arrêter et tout effacer',
+  usage: 'Aider Capy', usageOn: "Accepter que Capy note ce que tu ouvres", usageOff: 'Arrêter et tout effacer',
   usageAsk: "Tu m'aides à m'améliorer ?",
   usageWhy: "Si tu dis oui, je note les écrans que tu ouvres, le temps que tu y passes et les exercices où tu bloques.",
   usagePoints: ["Jamais tes lettres, ta voix ni ce que tu écris.", "L'équipe de Capy le voit avec ton prénom.", 'Tout s\'efface au bout de 90 jours, ou dès que tu dis non dans le menu.'],
@@ -530,7 +530,7 @@ const es: Texts = {
   notifyUnsupported: 'No disponibles en este navegador.',
   notifyAsk: '¿Puedo llamarte?', notifyYes: 'Sí, llámame',
   notifyWhy: (pet: string) => `${pet} te avisa cuando tiene hambre, cuando se aburre o cuando necesita ayuda.`,
-  usage: 'Ayudarme a mejorar', usageOn: 'Aceptar que Capy anote lo que abres', usageOff: 'Parar y borrarlo todo',
+  usage: 'Ayudar a Capy', usageOn: 'Aceptar que Capy anote lo que abres', usageOff: 'Parar y borrarlo todo',
   usageAsk: '¿Me ayudas a mejorar?',
   usageWhy: 'Si dices que sí, anoto las pantallas que abres, el tiempo que pasas en ellas y los ejercicios que te cuestan.',
   usagePoints: ['Nunca tus cartas, tu voz ni lo que escribes.', 'El equipo de Capy lo ve con tu nombre.', 'Todo se borra a los 90 días, o en cuanto digas que no en el menú.'],
