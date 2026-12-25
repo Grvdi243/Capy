@@ -31,7 +31,22 @@ const slotOf = (id: string) => (CATALOG as Record<string, { slot?: string }>)[id
 const DEV_KIT: ShopItem | null = import.meta.env.DEV && new URLSearchParams(location.search).has('maladie')
   ? { id: CURE_KIT, kind: 'care', price: 15, need_lessons: 0, max_qty: 3 } : null
 
-interface Actions { buy: (id: string) => Promise<unknown>; use: (id: string, on: boolean) => Promise<unknown> }
+interface Actions { buy: (id: string, recu?: () => void) => Promise<unknown>; use: (id: string, on: boolean) => Promise<unknown> }
+
+function souleve(ligne: HTMLElement) {
+  if (!ligne.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  ligne.querySelector(`.${s.foodIcon} > *`)?.animate([
+    { transform: 'none', easing: 'cubic-bezier(.2,.8,.2,1)' },
+    { transform: 'translateY(-10px) rotate(-13deg) scale(1.18)', offset: .36, easing: 'cubic-bezier(.36,0,.2,1)' },
+    { transform: 'none' },
+  ], { duration: 770 })
+  ligne.querySelector(`.${s.gain}`)?.animate([
+    { opacity: 0, transform: 'translateY(4px)' },
+    { opacity: 1, transform: 'translateY(0)', offset: .23 },
+    { opacity: 1, transform: 'translateY(-4px)', offset: .65 },
+    { opacity: 0, transform: 'translateY(-14px)' },
+  ], { delay: 120, duration: 650 })
+}
 
 function ItemButton({ item, name, st, act }: { item: ShopItem; name: string; st: GameState; act: Actions }) {
   const { t } = useApp()
@@ -57,7 +72,10 @@ function ItemButton({ item, name, st, act }: { item: ShopItem; name: string; st:
     return <span className={cx(s.tag, s.owned)}><Check size={16} strokeWidth={3} aria-hidden /> {item.max_qty > 1 ? t.full : t.owned}</span>
   }
   return (
-    <button className={s.buy} disabled={status === 'poor' || busy} aria-busy={busy || undefined} onClick={() => run(act.buy(item.id))}
+    <button className={s.buy} disabled={status === 'poor' || busy} aria-busy={busy || undefined} onClick={e => {
+      const ligne = e.currentTarget.parentElement!
+      run(act.buy(item.id, item.kind === 'food' ? () => souleve(ligne) : undefined))
+    }}
       aria-label={`${t.buy} ${name} : ${item.price} ${t.coins}`}>
       <CoinIcon size={13} /> {item.price}
     </button>
@@ -69,7 +87,12 @@ export function ShopScreen({ start = 'food' }: { start?: ShopTab }) {
   const { retour } = useProvenance()
   const st = state!
   const act: Actions = {
-    buy: id => api.buy(id).then(next => { playSfx('buy'); route(next); toast(t.bought(itemName(id, st.my_pet ? eatsAs(st.my_pet) : 'chat', lang))) }, fail),
+    buy: (id, recu) => api.buy(id).then(next => {
+      playSfx('buy')
+      route(next)
+      recu?.()
+      toast(t.bought(itemName(id, st.my_pet ? eatsAs(st.my_pet) : 'chat', lang)))
+    }, fail),
     use: (id, on) => api.useItem(id, on).then(route, fail),
   }
   // Aménager : la pièce s'ouvre, meubles à déplacer. Rien à y mettre encore : on le dit
@@ -115,7 +138,7 @@ export function Shop({ st, act, onBack, onArrange, first = 'food' }: { st: GameS
   }
   // Acheter, mettre ou enlever pour de vrai : la cabine suit, sans perdre le reste de l'essayage
   const suit = (id: string, on: boolean) => { if (essai && slotOf(id)) essaie(id, on) }
-  const actions: Actions = { buy: id => act.buy(id).then(() => suit(id, true)), use: (id, on) => act.use(id, on).then(() => suit(id, on)) }
+  const actions: Actions = { buy: (id, recu) => act.buy(id, recu).then(() => suit(id, true)), use: (id, on) => act.use(id, on).then(() => suit(id, on)) }
 
   return (
     <Screen className={cx(wearing && look && s.essayage)}>
@@ -159,7 +182,9 @@ export function Shop({ st, act, onBack, onArrange, first = 'food' }: { st: GameS
         <span className={s.foodIcon}>{img ? <img src={`${import.meta.env.BASE_URL}${img}`} alt="" width={56} height={56} /> : <FoodIcon eats={eats} />}</span>
         <span className={s.body}>
           <span className={s.name}>{nameOf(item.id)}</span>
-          <span className={s.sub}>{item.kind === 'care' ? t.kitSub : t.foodGain(gainDe(item.id))} ·&nbsp;{qtyOf(item.id)}&nbsp;/&nbsp;{item.max_qty}</span>
+          <span className={s.sub}>{item.kind === 'care' ? t.kitSub : t.foodGain(gainDe(item.id))} ·&nbsp;{qtyOf(item.id)}&nbsp;/&nbsp;{item.max_qty}
+            {item.kind === 'food' && <b className={s.gain} aria-hidden>+1</b>}
+          </span>
         </span>
         <ItemButton item={item} name={nameOf(item.id)} st={st} act={actions} />
       </div>

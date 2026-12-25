@@ -69,7 +69,8 @@
 .onglet[aria-selected='true'] { height: 48px; background: var(--sun); color: var(--on-sun); }
 .onglet::before { content: ''; position: absolute; inset: -12px -5px 0; } /* le bas est caché par la page : il se touche aussi au-dessus */
 /* Ce qui défile s'arrête aux coins arrondis de la page */
-.cadre { flex: 1; min-height: 0; display: flex; border-radius: calc(var(--radius-l) - 2px); overflow: hidden; }
+.cadre { position: relative; flex: 1; min-height: 0; display: flex; border-radius: calc(var(--radius-l) - 2px); overflow: hidden; }
+.ouverture { position: absolute; inset: 0; overflow: clip; background: var(--card); }
 .panneau { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 .panneau > .legende { flex: none; padding: 6px 14px; border-bottom: 2px solid var(--paper-rule); }
