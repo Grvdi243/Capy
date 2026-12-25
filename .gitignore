@@ -37,3 +37,8 @@ design/premiers-pas/paquet/
 
 # Les cinq maquettes « faire connaissance » (design/connaitre/paquet.sh)
 design/connaitre/paquet/
+# Démo de la rencontre (design/animal-parle/paquet.sh)
+design/animal-parle/paquet/
+design/animal-parle/film/*.mkv
+design/animal-parle/film/*.log
+design/animal-parle/film/liste.*
