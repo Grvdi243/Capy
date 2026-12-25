@@ -31,12 +31,12 @@
 
 /* Juste : une vague passe d'un mot à l'autre. Raté : les mots tremblent */
 .good .face { background: var(--forest); color: var(--on-accent); animation: vague .45s var(--ease-out) backwards; }
-.bad .face, .retry .face { background: var(--tomato-soft); color: var(--tomato-deep); border-color: var(--tomato-deep); animation: tremble .4s; }
+.bad .face, .retry .face { background: var(--tomato-soft); color: var(--tomato-texte); border-color: var(--tomato-texte); animation: tremble .4s; }
 @keyframes vague { 45% { transform: translateY(-11px) rotate(-3deg); } }
 @keyframes tremble { 20%, 60% { transform: translateX(-4px) rotate(-2deg); } 40%, 80% { transform: translateX(4px) rotate(2deg); } }
 
 .solution {
-  text-align: center; font-family: var(--font-display); font-size: 1.15rem; color: var(--forest);
+  text-align: center; font-family: var(--font-display); font-size: 1.15rem; color: var(--forest-texte);
   padding: 8px 12px; border-radius: var(--radius-s); background: var(--mint);
 }
 /* Longue phrase sur un petit écran (src/lib/ajuste.ts) : étiquettes et lignes un peu plus basses, « Vérifier » reste visible */

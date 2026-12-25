@@ -1,21 +1,21 @@
 /* La carte « À toi de dire » (Carte.tsx) au milieu, « Suivant » en bas de l'écran (.step de Lesson.module.css) */
 .next { margin-top: auto; }
 .wide { width: 100%; }
-.meaning { font-weight: 700; font-size: 1.25rem; line-height: 1.25; color: var(--contrast); text-align: center; text-wrap: balance; }
+.meaning { font-weight: 700; font-size: 1.25rem; line-height: 1.25; color: var(--contrast-texte); text-align: center; text-wrap: balance; }
 
 .panel { display: grid; gap: 6px; justify-items: center; width: 100%; margin-top: 2px; padding-top: 12px; border-top: 2px dashed var(--paper-rule); }
 .result { display: grid; gap: 6px; justify-items: center; width: 100%; }
 .verdict { font-weight: 800; font-size: 1.1rem; text-align: center; }
 .verdict b { display: inline-block; margin-right: 6px; padding: 0 8px; border: var(--border); border-radius: 99px; }
-.good { background: var(--mint); color: var(--forest); }
-.bad { background: var(--tomato-soft); color: var(--tomato-deep); }
+.good { background: var(--mint); color: var(--forest-texte); }
+.bad { background: var(--tomato-soft); color: var(--tomato-texte); }
 .words { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .words span { padding: 1px 8px; border: var(--border); border-radius: var(--radius-s); font-weight: 800; }
-.ok { background: var(--mint); color: var(--forest); }
-.ko { background: var(--tomato-soft); color: var(--tomato-deep); text-decoration: underline wavy var(--tomato); text-underline-offset: 3px; }
+.ok { background: var(--mint); color: var(--forest-texte); }
+.ko { background: var(--tomato-soft); color: var(--tomato-texte); text-decoration: underline wavy var(--tomato); text-underline-offset: 3px; }
 .heard { font-size: .9rem; font-weight: 600; color: var(--ink-soft); text-align: center; }
 
-.msg { font-weight: 700; color: var(--tomato-deep); text-align: center; }
+.msg { font-weight: 700; color: var(--tomato-texte); text-align: center; }
 .micZone { display: grid; justify-items: center; gap: 4px; }
 .mic {
   display: grid; place-items: center; width: 64px; height: 64px; border: var(--border); border-radius: 50%;
@@ -30,7 +30,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 .hint { font-weight: 800; color: var(--ink-soft); text-align: center; }
 .approx { font-size: .85rem; font-weight: 600; color: var(--ink-soft); text-align: center; }
-.savoirPlus { padding: 0; border: 0; background: none; color: var(--forest); font: inherit; font-weight: 800; }
+.savoirPlus { padding: 0; border: 0; background: none; color: var(--forest-texte); font: inherit; font-weight: 800; }
 .cant {
   justify-self: center; padding: 4px 8px; border: 0; background: none; color: var(--ink-soft);
   font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;

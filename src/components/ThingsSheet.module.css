@@ -15,4 +15,4 @@
 .thing[aria-pressed='false'] img { filter: grayscale(.85) opacity(.6); }
 .name { display: grid; place-items: center; min-height: 2.3em; max-width: 100%; font-weight: 800; font-size: .84rem; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
 .state { display: inline-flex; align-items: center; gap: 3px; font-size: .78rem; font-weight: 800; color: var(--ink-soft); }
-.thing[aria-pressed='true'] .state { color: var(--forest-deep); }
+.thing[aria-pressed='true'] .state { color: var(--forest-texte); }

@@ -12,7 +12,7 @@ import { installer, useLigneInstaller } from '../lib/installer'
 import { coupeUsage, useAccords } from '../lib/usage'
 import { useRetour } from '../lib/retour'
 import { ajuste } from '../lib/ajuste'
-import { getTheme, setTheme, THEMES } from '../lib/theme'
+import { APPARENCES, getApparence, getTheme, setApparence, setTheme, THEMES } from '../lib/theme'
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume } from '../../js/music.js'
 import { playSfx, setSfxEnabled, setSfxVolume, sfxEnabled, sfxVolume } from '../../js/sfx.js'
 import { FICHE } from '../../js/retour.js'
@@ -145,12 +145,21 @@ function InstallRow() {
   )
 }
 
-// Thème de couleur : trois petites cartes (l'encre au-dessus, le papier dessous, data-swatch dans global.css)
+// Clair, sombre ou comme le téléphone, puis le thème de couleur : trois petites cartes (l'encre au-dessus, le papier dessous, data-swatch dans global.css)
 function ThemeRow() {
   const { t } = useApp()
   const [theme, setCurrent] = useState(getTheme)
+  const [apparence, setMode] = useState(getApparence)
+  const modes = (
+    <div className={s.modes} role="group" aria-label={t.apparence}>
+      {APPARENCES.map(a => (
+        <button key={a} type="button" aria-pressed={apparence === a} aria-label={a === 'auto' ? t.apparenceAuto : undefined}
+          onClick={() => { if (a === apparence) return; playSfx('tap'); setApparence(a); setMode(a) }}>{t.apparences[a]}</button>
+      ))}
+    </div>
+  )
   return (
-    <Row icon={Palette} label={t.theme}>
+    <Row icon={Palette} label={t.theme} end={modes}>
       <div className={s.themes} role="group" aria-label={t.theme}>
         {THEMES.map(id => (
           <button key={id} type="button" aria-pressed={theme === id} className={s.theme}

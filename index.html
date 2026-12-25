@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Capy</title>
 
-    <!-- Thème posé avant le premier affichage : l'ouverture a tout de suite la bonne couleur -->
-    <script>try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+    <!-- Le fond de la page avant les styles : sombre si le téléphone l'est, pas d'éclair blanc -->
+    <meta name="color-scheme" content="light dark" />
+    <!-- Thème, clair ou sombre (js/apparence.js), posé avant le premier affichage : l'ouverture a tout de suite la bonne couleur -->
+    <script>try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; var a = localStorage.getItem('apparence'); if (a === 'sombre' || a !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.mode = 'sombre' } catch (e) {}</script>
 
     <!-- L'ancienne page, ressortie de la mémoire de l'appareil, réclame un fichier qui n'est plus en ligne : écran blanc. On la reprend du réseau, une fois (js/version.js) -->
     <script>

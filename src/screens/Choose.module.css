@@ -38,7 +38,7 @@
   transition: background .2s, transform .1s var(--ease-out), box-shadow .1s var(--ease-out);
 }
 .twin:active { transform: scale(.97); }
-.twin[aria-checked='true'] { background: var(--mint); outline: 3px solid var(--forest); outline-offset: -4px; }
+.twin[aria-checked='true'] { background: var(--mint); outline: 3px solid var(--forest-texte); outline-offset: -4px; }
 .face { flex: none; width: 46px; height: 46px; border-radius: 50%; border: var(--border); overflow: hidden; background: color-mix(in srgb, var(--fond) 30%, var(--card)); transition: background .2s; }
 .twin[aria-checked='true'] .face { background: var(--fond); }
 .face img { width: 100%; height: 100%; object-fit: contain; display: block; }

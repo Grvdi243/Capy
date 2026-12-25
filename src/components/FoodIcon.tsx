@@ -5,7 +5,7 @@ import type { Species } from '../lib/types'
 function KibbleIcon() {
   return (
     <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden>
-      <g stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round">
+      <g stroke="var(--contour)" strokeWidth="3" strokeLinejoin="round">
         <circle cx="22" cy="30" r="7" fill="#b7793f" />
         <circle cx="34" cy="26" r="7" fill="#9a6a3c" />
         <circle cx="45" cy="31" r="7" fill="#b7793f" />
@@ -20,11 +20,11 @@ function KibbleIcon() {
 function FruitIcon() {
   return (
     <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden>
-      <g stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round">
+      <g stroke="var(--contour)" strokeWidth="3" strokeLinejoin="round">
         <path d="M8 26a24 24 0 0 0 48 0Z" fill="var(--forest)" />
         <path d="M13 26a19 19 0 0 0 38 0Z" fill="var(--tomato)" />
       </g>
-      {[[22, 32], [32, 37], [42, 32], [27, 40], [37, 40]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2" fill="var(--ink)" />)}
+      {[[22, 32], [32, 37], [42, 32], [27, 40], [37, 40]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2" fill="var(--contour)" />)}
     </svg>
   )
 }

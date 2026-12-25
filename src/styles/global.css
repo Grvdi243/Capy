@@ -4,6 +4,7 @@
    Toutes les couleurs, ombres et rayons passent par ces variables.
    ============================================================ */
 :root {
+  color-scheme: light;      /* champs, ascenseurs : les nôtres, même si le téléphone est en sombre */
   --paper: #f7f6f3;
   --paper-deep: #e4e6ea;
   --paper-rule: #ccd2da;    /* lignes du papier à lettres, contour des champs */
@@ -28,6 +29,15 @@
   --on-accent: #ffffff;      /* texte posé sur un fond coloré (forest, tomato, rose) */
   --voile-clair: #ffffff1f;       /* rosace en filigrane sur une tuile, quelle que soit sa couleur */
   --voile-sombre: #0000002b;
+  /* La même couleur, en texte ou en trait sur le papier : identique en clair, éclaircie en sombre */
+  --forest-texte: var(--forest);
+  --contrast-texte: var(--contrast);
+  --tomato-texte: var(--tomato-deep);
+  --contour: var(--ink);            /* le contour des dessins (bombe, flacon…) : toujours foncé */
+  --sur-carte: var(--card);       /* ce qui se touche, posé sur une carte (les paires) */
+  --curseur: var(--card);         /* le bouton rond d'un interrupteur éteint */
+  --voile-fond: #1c2a2266;        /* derrière une fiche ou le menu */
+  --ombre: var(--ink);            /* la couleur des ombres : toujours foncée */
   --contrast: #a74c32;         /* fond foncé à texte clair (tuile Espionner, français des cartes) : brique */
   --on-sun: var(--ink);           /* texte posé sur la moutarde : toujours foncé */
   /* L'état d'une phrase dans le carnet : la pastille se remplit aussi (vide, demie, pleine), jamais la couleur seule */
@@ -40,9 +50,9 @@
   /* Sans contour ni ombre décalée (Glady, 24/12/2026) : une surface se détache par sa couleur et une ombre douce */
   --border: 0 solid transparent;
   --champ: 1.5px solid var(--paper-rule);   /* ce qu'on remplit garde un trait, sinon on ne le voit plus */
-  --shadow: 0 2px 9px color-mix(in srgb, var(--ink) 15%, transparent);
-  --shadow-lg: 0 5px 20px color-mix(in srgb, var(--ink) 17%, transparent);
-  --lift: 0 6px 16px color-mix(in srgb, var(--ink) 22%, transparent);
+  --shadow: 0 2px 9px color-mix(in srgb, var(--ombre) 15%, transparent);
+  --shadow-lg: 0 5px 20px color-mix(in srgb, var(--ombre) 17%, transparent);
+  --lift: 0 6px 16px color-mix(in srgb, var(--ombre) 22%, transparent);
   --shadow-scene: 0 2px 9px #1c2a2247;  /* ce qui est posé sur une scène 3D (PetStage) */
   --focus-ring: 0 0 0 4px var(--sun);
   --stripe: repeating-linear-gradient(115deg, var(--tomato) 0 12px, var(--card) 12px 19px, var(--forest) 19px 31px, var(--card) 31px 38px);
@@ -99,6 +109,81 @@
   --etat-solide: var(--contrast); /* sinon trop proche de « à revoir » */
 }
 
+/* ============================================================
+   Mode sombre (Glady, 25/12/2026) : comme le téléphone, ou choisi dans le menu (src/lib/theme.ts pose
+   html[data-mode="sombre"]). Chaque thème garde ses couleurs : le papier et les cartes foncent, l'encre s'éclaircit,
+   les fonds vifs restent assez foncés pour un texte blanc, et leur variante « texte » s'éclaircit.
+   Un nouveau thème = son bloc clair, puis son bloc sombre ici. Les pastilles du menu suivent.
+   ============================================================ */
+:root[data-mode="sombre"] {
+  color-scheme: dark;
+  --paper: #111a27;
+  --paper-deep: #26364b;
+  --paper-rule: #3b4d65;
+  --card: #1b2738;
+  --ink: #eef2f7;
+  --ink-soft: #abb8ca;
+  --forest: #3a6aa3;
+  --forest-deep: #2a5285;
+  --forest-texte: #9fc4ef;
+  --mint: #24395a;
+  --contrast-texte: #f3a78f;
+  --tomato: #d8465d;
+  --tomato-deep: #ab2b48;
+  --tomato-texte: #ffa3b1;
+  --tomato-soft: #451c29;
+  --sun-soft: #37353f;
+  --on-sun: #1a2c44;
+  --contour: #0c1522;
+  --sur-carte: var(--paper-deep);
+  --curseur: var(--ink-soft);
+  --voile-fond: #03070d99;
+  --ombre: #000000;
+  --etat-revoir: #ee6a7f;
+  --etat-solide: #6ea4df;
+  --shadow: 0 2px 9px #00000059;
+  --shadow-lg: 0 5px 20px #0000006b;
+  --lift: 0 6px 16px #00000080;
+  --gleam: #ffffff2b;
+}
+:root[data-mode="sombre"][data-theme="rose"] {
+  --paper: #21121a;
+  --paper-deep: #432433;
+  --paper-rule: #633a4d;
+  --card: #301b27;
+  --ink: #fbeff3;
+  --ink-soft: #d3b3c0;
+  --forest: #bf386d;
+  --forest-deep: #8f2550;
+  --forest-texte: #ffa3c3;
+  --mint: #4f2239;
+  --contrast: #2b7294; --contrast-texte: #8fcde8;
+  --tomato: #d8452b; --tomato-deep: #ad3820; --tomato-texte: #ffa892; --tomato-soft: #4c2119;
+  --sun-soft: #45302f; --on-sun: #321a24; --contour: #180b12;
+  --etat-revoir: #f2694f; --etat-solide: #ff8db5;
+  --dos-clair: var(--forest-texte); --dos-logo: var(--paper); --dos-filet: var(--forest-texte);
+}
+:root[data-mode="sombre"][data-theme="corail"] {
+  --paper: #1b1618;
+  --paper-deep: #392c2d;
+  --paper-rule: #58464a;
+  --card: #292123;
+  --ink: #f9f0ed;
+  --ink-soft: #ccb8b4;
+  --forest: #b84a32;
+  --forest-deep: #86331f;
+  --forest-texte: #ffab93;
+  --mint: #4b2b26;
+  --contrast: #2f5f96; --contrast-texte: #9fc4ef;
+  --sun-soft: #413132; --contour: #120d0f;
+  --etat-solide: #6ea4df;
+  --dos-clair: var(--forest-deep); --dos-logo: var(--ink); --dos-filet: var(--forest-deep);
+}
+/* :not(:root) : tools/icons.mjs et les tests ne lisent que les blocs clairs, les icônes ne changent pas la nuit */
+[data-mode="sombre"] [data-swatch="carnet"]:not(:root) { --paper: #111a27; --forest: #3a6aa3; }
+[data-mode="sombre"] [data-swatch="rose"]:not(:root) { --paper: #21121a; --forest: #bf386d; }
+[data-mode="sombre"] [data-swatch="corail"]:not(:root) { --paper: #1b1618; --forest: #b84a32; }
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* téléphone couché : Safari ne grossit pas le texte de lui-même */
 /* Format téléphone : la page elle-même ne défile jamais (ni rebond iOS) ;
@@ -125,6 +210,8 @@ body {
   -webkit-user-select: none;
   overscroll-behavior: none;
 }
+/* Sombre : sans fond à lui, body laisserait le grain se poser tel quel sur la page, qui blanchit */
+:root[data-mode="sombre"] body { background-color: var(--paper); }
 /* Grain de papier, posé au-dessus de tout sans gêner les gestes */
 body::after {
   content: '';
@@ -141,7 +228,7 @@ body::after {
     content: ''; position: fixed; pointer-events: none; z-index: -1;
     width: min(27vw, 390px); aspect-ratio: 3/4;
     mask: url('./palmes.svg') center / contain no-repeat;
-    background: var(--forest); opacity: .13;
+    background: var(--forest-texte); opacity: .13;
   }
   #root::before { left: 0; bottom: 0; }
   #root::after { right: 0; top: 0; rotate: 180deg; }
@@ -151,7 +238,7 @@ body::after {
 .splash {
   position: fixed; inset: 0 0 auto 0; z-index: 90; height: var(--app-h, 100%);
   display: grid; place-items: center;
-  background: var(--paper); color: var(--forest);
+  background: var(--paper); color: var(--forest-texte);
 }
 .splash svg { height: 1.9rem; width: auto; } /* même taille que .brand */
 

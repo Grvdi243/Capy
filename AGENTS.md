@@ -2,7 +2,7 @@
 
 Pour les maquettes, galeries et aperçus visuels, donner à Glady un lien direct cliquable en tête de réponse. Vérifier que la page s’ouvre et préciser si le lien fonctionne uniquement sur son ordinateur.
 
-Lire CLAUDE.md pour le parcours et les contraintes produit. Capy est une application d’apprentissage des langues ouverte à toutes les combinaisons linguistiques. Les langues de test ne définissent ni son identité visuelle ni la géographie du village. Dans le parcours envisagé, chaque leçon correspond à un bâtiment à débloquer avec son animal. Conserver le grain et les trois thèmes. Depuis le 24/12/2026 : ni contour encre ni ombre décalée. Aucun emoji dans l’interface.
+Lire CLAUDE.md pour le parcours et les contraintes produit. Capy est une application d’apprentissage des langues ouverte à toutes les combinaisons linguistiques. Les langues de test ne définissent ni son identité visuelle ni la géographie du village. Dans le parcours envisagé, chaque leçon correspond à un bâtiment à débloquer avec son animal. Conserver le grain et les trois thèmes, chacun en clair et en sombre (l’app suit le téléphone). Depuis le 24/12/2026 : ni contour encre ni ombre décalée. Aucun emoji dans l’interface.
 
 Étude du 24/12/2026 : Glady a choisi **Falaise**, passée dans l’app (`src/styles/global.css`). Ouvrir `design/nuances/index.html` directement pour comparer Falaise, Nectar et Sillage au thème Carnet sur 32 vues. Les captures WebP proviennent de la partie locale de test, avec des états simulés. Les trois propositions retirent les cadres noirs, les ombres décalées et le duo moutarde et vert de l’interface. Les décors 3D gardent leurs couleurs.
 

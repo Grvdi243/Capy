@@ -4,7 +4,7 @@
 
 /* ---------- Explication ---------- */
 .kicker { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink-soft); font-size: .9rem; }
-.title { font-size: 2.1rem; line-height: 1.08; color: var(--forest); }
+.title { font-size: 2.1rem; line-height: 1.08; color: var(--forest-texte); }
 .lecture { display: grid; gap: 26px; }
 .words { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px 10px; padding-block: 18px; }
 .wordBox { display: grid; justify-items: center; gap: 7px; }
@@ -13,7 +13,7 @@
   border: var(--border); border-radius: var(--radius-s); background: var(--paper);
   font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; line-height: 1.1;
 }
-.wordBox small { font-size: .95rem; line-height: 1.2; font-weight: 700; color: var(--contrast); text-align: center; }
+.wordBox small { font-size: .95rem; line-height: 1.2; font-weight: 700; color: var(--contrast-texte); text-align: center; }
 .word b { font-weight: 400; }
 /* Un mot qui a sa voix est un autocollant : il se touche. Un morceau muet est imprimé, à plat. */
 .wordVoice { background: var(--sun-soft); box-shadow: var(--shadow); transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out); }
@@ -28,7 +28,7 @@
 .question { flex: 1 0 auto; max-height: 334px; }
 .compact { padding-block: 20px; }
 .sheet { position: relative; padding: 0; overflow: visible; }
-.meaning { font-weight: 700; font-size: 1.3rem; line-height: 1.25; color: var(--contrast); text-align: center; text-wrap: balance; }
+.meaning { font-weight: 700; font-size: 1.3rem; line-height: 1.25; color: var(--contrast-texte); text-align: center; text-wrap: balance; }
 
 /* ---------- Réponses ---------- */
 .choices { display: grid; gap: 12px; margin-block: auto; }
@@ -42,9 +42,9 @@
 .mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 .choices .choiceGood { color: var(--on-accent); }
 .choiceGood::before { clip-path: circle(150% at 29px 50%); }
-.choiceGood .mark { border-color: var(--card); color: var(--forest); }
-.choices .choiceBad { opacity: 1; background: var(--tomato-soft); color: var(--tomato-deep); border-color: var(--tomato-deep); box-shadow: none; animation: shake .4s; }
-.choiceBad .mark { border-color: var(--tomato-deep); background: var(--tomato-deep); color: var(--card); }
+.choiceGood .mark { border-color: var(--card); color: var(--forest-texte); }
+.choices .choiceBad { opacity: 1; background: var(--tomato-soft); color: var(--tomato-texte); border-color: var(--tomato-texte); box-shadow: none; animation: shake .4s; }
+.choiceBad .mark { border-color: var(--tomato-texte); background: var(--tomato-deep); color: var(--on-accent); }
 .choiceBad .mark + span { text-decoration: line-through; text-decoration-thickness: 2px; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
@@ -55,7 +55,7 @@
   border-top: var(--border); font-weight: 800; font-size: 1.08rem;
   display: flex; align-items: center; gap: 12px;
 }
-.feedbackBad { background: var(--tomato-soft); color: var(--tomato-deep); }
+.feedbackBad { background: var(--tomato-soft); color: var(--tomato-texte); }
 .tryAgain {
   padding: 5px 16px; border-radius: 99px;
   background: var(--sun-soft); color: var(--ink); font-weight: 800; font-size: .95rem;
@@ -69,10 +69,10 @@
   border-top: var(--border); background: var(--card);
   border-radius: var(--radius-l) var(--radius-l) 0 0;
 }
-.corrTitle { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.35rem; color: var(--tomato-deep); }
-.corrTitle span { display: grid; place-items: center; width: 32px; height: 32px; border: var(--border); border-radius: 50%; background: var(--tomato); color: var(--card); }
+.corrTitle { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.35rem; color: var(--tomato-texte); }
+.corrTitle span { display: grid; place-items: center; width: 32px; height: 32px; border: var(--border); border-radius: 50%; background: var(--tomato); color: var(--on-accent); }
 .corrGiven { font-weight: 700; color: var(--ink-soft); }
-.corrGiven del { color: var(--tomato-deep); text-decoration-thickness: 2px; }
+.corrGiven del { color: var(--tomato-texte); text-decoration-thickness: 2px; }
 /* La bonne réponse : verte, comme une réponse juste */
 .corrAnswer {
   display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px;

@@ -23,7 +23,7 @@
 .chapitre { border: var(--border); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
 .chapitre h2 { font-size: 1.15rem; line-height: 1.2; }
 .titre, .ligne { display: flex; align-items: center; width: 100%; border: 0; background: none; text-align: left; color: var(--ink); transition: background-color .12s; }
-.titre { gap: 12px; min-height: 50px; padding: 5px 13px 5px 10px; font: inherit; color: var(--forest); }
+.titre { gap: 12px; min-height: 50px; padding: 5px 13px 5px 10px; font: inherit; color: var(--forest-texte); }
 .titre > svg { flex: none; color: var(--ink); }
 .titre > svg:last-child { transition: rotate .22s var(--ease-out); }
 .titre[aria-expanded='true'] > svg:last-child { rotate: 180deg; }
@@ -83,7 +83,7 @@
 .grammaire > :first-child p { font-size: 1.8rem; line-height: 1.15; }
 .grammaire > .regle { flex: none; }
 .regle { display: flex; gap: 12px; padding: 13px 18px 14px 16px; border-top: var(--border); background: var(--sun-soft); font-size: 1.05rem; line-height: 1.5; }
-.regle > svg { flex: none; margin-top: 2px; color: var(--tomato-deep); }
+.regle > svg { flex: none; margin-top: 2px; color: var(--tomato-texte); }
 
 @media (min-width: 700px) { .liste { margin-inline: -24px; padding-inline: 24px; } }
 @media (max-height: 720px) {

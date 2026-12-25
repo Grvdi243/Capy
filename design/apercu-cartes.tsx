@@ -76,7 +76,7 @@ function Page() {
     state: { me: { learning, coins: 40 }, my_pet: { name: 'Biscuit', hunger: 60 }, partner_pet: { species: 'chat', look: 'chat-gris' } },
     view, navDir: 1, lang: 'fr', t: TEXTS.fr, passed: view?.kind === 'end' ? new Set([lessons[0].id]) : before,
     setView: (v: View | null | ((c: View | null) => View | null)) => setView(c => (typeof v === 'function' ? v(c) : v)),
-    setProgress: nothing, route: nothing, fail: nothing, toast: nothing, notify: nothing,
+    memory: {}, notes: {}, noteMemory: nothing, syncMemory: nothing, noteSeance: nothing, noteReponse: nothing, noteReview: nothing, finir: nothing, setProgress: nothing, route: nothing, fail: nothing, toast: nothing, notify: nothing,
   } as unknown as AppValue
   return (
     <Ctx.Provider value={value}>

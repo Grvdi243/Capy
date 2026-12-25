@@ -2,12 +2,12 @@
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
 .card {
   position: relative; min-height: 60px; padding: 8px 10px; text-align: center;
-  border: var(--border); border-radius: var(--radius-s); background: var(--card); box-shadow: var(--shadow);
-  font-weight: 700; font-size: 1rem; line-height: 1.2; color: var(--contrast); overflow-wrap: anywhere; text-wrap: balance;
+  border: var(--border); border-radius: var(--radius-s); background: var(--sur-carte); box-shadow: var(--shadow);
+  font-weight: 700; font-size: 1rem; line-height: 1.2; color: var(--contrast-texte); overflow-wrap: anywhere; text-wrap: balance;
   transition: translate .15s var(--ease-out), box-shadow .15s var(--ease-out), background-color .2s;
 }
 .card:active { scale: .97; box-shadow: none; }
-.target { font-family: var(--font-display); font-weight: 400; font-size: 1.12rem; color: var(--forest); }
+.target { font-family: var(--font-display); font-weight: 400; font-size: 1.12rem; color: var(--forest-texte); }
 /* Choisie : elle se soulève, en attendant sa moitié */
 .selected { background: var(--sun); color: var(--on-sun); translate: -2px -3px; box-shadow: var(--lift); }
 .done { background: var(--mint); color: var(--ink); scale: .97; box-shadow: none; }
@@ -15,5 +15,5 @@
   position: absolute; top: -9px; right: -7px; width: 22px; height: 22px; display: grid; place-items: center;
   border: var(--border); border-radius: 50%; background: var(--forest); color: var(--on-accent);
 }
-.wrong { background: var(--tomato-soft); color: var(--tomato-deep); }
+.wrong { background: var(--tomato-soft); color: var(--tomato-texte); }
 @media (max-height: 720px) { .grid { gap: 9px; } .card { min-height: 54px; } .target { font-size: 1.05rem; } }
