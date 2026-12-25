@@ -1,6 +1,6 @@
 # La leçon dans la fleur, jouée dans la vraie app (partie de test). Défaut si une part ne dit pas la note, si une question arrive
 # avant la fin de la voix + 0,6 s, si une réponse se perd en quittant, si la voix parle près du micro, ou si la leçon se bloque.
-#   npm run triche -- --port 5333, puis : python tools/fleur_check.py --port 5333 --partie lecon|quitter [--ecran se] [--captures <dossier>]
+#   npm run triche -- --port 5333, puis : python tools/fleur_check.py --port 5333 --partie lecon|quitter|vues [--ecran se] [--captures <dossier>]
 # Le rythme se mesure sous Chromium seulement (le WebKit de Windows n'a pas de son). Environ une minute par partie, l'une après l'autre
 # sur un même serveur : la partie de test est partagée.
 import argparse, json, pathlib, re, subprocess, sys
@@ -11,7 +11,7 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 ECRANS = {"iphone15": (393, 759), "se": (375, 647), "safari": (390, 664), "android-petit": (360, 640), "couche": (844, 390), "ipad": (768, 1024)}
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", default="5188"); ap.add_argument("--ecran", choices=list(ECRANS), default="safari"); ap.add_argument("--captures")
-ap.add_argument("--partie", choices=["lecon", "quitter"], default="lecon"); ap.add_argument("--moteur", choices=["webkit", "chromium"], default="chromium")
+ap.add_argument("--partie", choices=["lecon", "quitter", "vues"], default="lecon"); ap.add_argument("--moteur", choices=["webkit", "chromium"], default="chromium")
 ap.add_argument("--calme", action="store_true", help="mouvements réduits"); ap.add_argument("--theme"); ap.add_argument("--sombre", action="store_true")
 a = ap.parse_args()
 APP = f"http://127.0.0.1:{a.port}"; W, H = ECRANS[a.ecran]
@@ -102,6 +102,10 @@ with sync_playwright() as p:
                 attente = J[f]["t"] - v[-1]["fin"]; verifie(f"silence après la voix : {attente / 1000:.2f} s", attente >= 600)
             elif v and v[-1]["fin"] is None and clic[-1]["clic"] != "Continuer": verifie("voix finie avant la suite", False, v)
         if a.moteur == "chromium": verifie(f"voix entendues : {entendues}", entendues >= 5)
+    elif a.partie == "vues":  # une demi-minute : de quoi regarder un thème, un écran, un moteur
+        ouvre(); arrive(0); pg.wait_for_timeout(700); photo("nouveau"); repond(0); arrive(1); photo("question")
+        repond(1); pg.wait_for_timeout(260); photo("inonde"); pg.wait_for_timeout(650); photo("juste"); arrive(2)
+        repond(2, False); pg.wait_for_timeout(500); photo("rate"); repond(2, False); pg.wait_for_timeout(850); photo("moquerie"); pg.wait_for_timeout(1300); photo("correction")
     else:
         ouvre(); arrive(0); pg.wait_for_timeout(200)
         # Le micro touché avant le départ de la voix : elle ne part plus

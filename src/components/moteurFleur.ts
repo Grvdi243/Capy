@@ -173,7 +173,7 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
       rosace = document.createElement('div'); rosace.className = s.rosace; rosace.innerHTML = ROSACE
       const boite = document.createElement('div'); boite.className = s.animaux
       toile.append(rosace, boite)
-      fx = createFx(); scene = createSceneFleur(boite, { moi, autre })
+      fx = calme ? null : createFx(); scene = createSceneFleur(boite, { moi, autre })
       void scene.pret.then((ok: boolean) => { if (ok) boite.dataset.pret = ''; appel = window.setTimeout(() => { void scene?.appelle() }, 1200) }) // le mien d'abord ; l'autre ne sert qu'à la 2e erreur
       dessine(); cale(0)
       const ro = new ResizeObserver(() => cale(0)); ro.observe(toile)

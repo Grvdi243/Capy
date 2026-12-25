@@ -1,12 +1,13 @@
 // La vraie app sur une partie de test, ouverte au Wi-Fi pour l'essayer sur un téléphone :
 //   npx vite --config design/accueil/essai.config.mjs   puis http://<adresse du PC>:5290/Capy/
+//   Un second essai en même temps : --port 5346, avec son propre TRICHE_CACHE
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, mergeConfig } from 'vite'
 import triche from '../../tools/triche/vite.config.mjs'
 const racine = fileURLToPath(new URL('../../', import.meta.url))
 export default defineConfig({
-  ...mergeConfig(triche, { root: racine, cacheDir: 'node_modules/.vite-essai-accueil' }),
+  ...mergeConfig(triche, { root: racine, cacheDir: process.env.TRICHE_CACHE || 'node_modules/.vite-essai-accueil' }),
   // Copie de travail : ses modules et ses compagnons sont ceux du dossier principal
   server: { ...triche.server, host: '0.0.0.0', port: 5290, watch: null, fs: { allow: [racine, realpathSync(racine + 'node_modules'), realpathSync(racine + 'public/models/compagnons')] } },
 })
