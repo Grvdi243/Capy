@@ -10,7 +10,7 @@ const NOTES = [15, 14, 13, 15, 11, 14, 12, 15, 13, 9, 14, 15, 13, 11, 14, 12, 15
 const NOMS = { 1: 'Les bases', 2: 'Tous les jours' }, CHAPITRES = [...new Set(LECONS.map(l => l.chapitre))], N = LECONS.length
 const leconsDe = c => LECONS.map((l, i) => i).filter(i => LECONS[i].chapitre === c)
 const etat = n => (n >= 12 ? 'solide' : n >= 10 ? 'fragile' : 'à revoir')
-let version = 'carnet', n = 14, ouvert = 2, occupe = false, dispo = null, els = null, chat = null
+let version = 'carnet', n = 10, ouvert = 1, occupe = false, dispo = null, els = null, chat = null
 
 // ---------- La fleur : 5 pétales au centre, 10 autour, remplis du centre au bord ----------
 const petale = (b, l, w) => `M0 ${-b}C${w} ${-b - l * .2} ${w} ${-b - l * .85} 0 ${-b - l}C${-w} ${-b - l * .85} ${-w} ${-b - l * .2} 0 ${-b}Z`
@@ -21,6 +21,9 @@ function fleur(sorte, note = 0, ouvre = false) {
   const dedans = Array.from({ length: 5 }, (_, i) => p(i, i * 72, PETIT, '#ffcf70')).join('')
   return `<svg viewBox="-50 -50 100 100" class="f-${sorte}" aria-hidden="true"><circle class="disque" r="48"/><circle class="anneau" r="50"/><g class="fleur${ouvre ? ' ouvre' : ''}">${dehors}${dedans}</g><circle class="coeur" r="5"/></svg>`
 }
+// Le verrou d'un chapitre pas encore ouvert : l'anse se lève, il s'en va, le numéro du chapitre prend sa place
+const CADENAS = '<svg class="cadenas" viewBox="0 0 40 40" aria-hidden="true"><circle class="fond" r="20" cx="20" cy="20"/><path class="anse" d="M14.2 19v-4.2a5.8 5.8 0 0 1 11.6 0V19"/><rect class="corps" x="10.5" y="18" width="19" height="14" rx="4.2"/><path class="serrure" d="M20 23.4a1.9 1.9 0 0 1 1 3.5v1.9h-2v-1.9a1.9 1.9 0 0 1 1-3.5Z"/></svg>'
+const ferme = c => leconsDe(c)[0] > n
 const sorteDe = i => (i < n ? 'faite' : i === n ? 'encours' : 'avenir')
 
 // ---------- Où va chaque chose, pour une leçon en cours donnée ----------
@@ -56,7 +59,7 @@ function construis() {
   $('titre').textContent = version === 'page' ? 'Chemin' : 'Carnet'
   contenu.innerHTML = (version === 'page' ? '<svg class="pays" aria-hidden="true"></svg>' : '') + CHAPITRES.map(c => `<section class="chapitre" data-c="${c}">
     <svg class="trace" aria-hidden="true"><path class="t-base"/><path class="t-fait"/><path class="t-fait t-bout" pathLength="1"/></svg>
-    <${version === 'page' ? 'div' : 'button type="button"'} class="entete"><span class="no">${c}</span><h2>${NOMS[c]}</h2><b></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></${version === 'page' ? 'div' : 'button'}>
+    <${version === 'page' ? 'div' : 'button type="button"'} class="entete"><span class="no"><i>${c}</i>${CADENAS}</span><h2>${NOMS[c]}<small></small></h2><b></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></${version === 'page' ? 'div' : 'button'}>
     <div class="bouquet"></div>${leconsDe(c).map(i => `<button type="button" class="lecon" data-i="${i}"><span class="med"></span><span class="txt"></span></button>`).join('')}</section>`).join('') + '<p class="arrivee"></p>'
   els = { S: [...contenu.querySelectorAll('.chapitre')], L: [...contenu.querySelectorAll('.lecon')], fin: contenu.querySelector('.arrivee') }
   if (chat) contenu.append(chat.el)
@@ -67,12 +70,13 @@ function habille(i, ouvre) {
   const b = els.L[i], s = sorteDe(i), note = NOTES[i]
   b.className = `lecon ${s}`; b.firstElementChild.innerHTML = fleur(s, note, ouvre)
   b.lastElementChild.innerHTML = `${fr(LECONS[i].titre)}${s === 'encours' ? '<small>Commencer</small>' : s === 'faite' && note < 12 ? `<small class="${note < 10 ? 'revoir' : ''}">${etat(note)}</small>` : ''}`
-  b.setAttribute('aria-label', `${LECONS[i].titre}, ${s === 'faite' ? `${etat(note)}, ${note} sur 15` : s === 'encours' ? 'leçon en cours' : 'à venir'}`)
+  b.setAttribute('aria-label', `${LECONS[i].titre}, ${ferme(LECONS[i].chapitre) ? 'chapitre fermé' : s === 'faite' ? `${etat(note)}, ${note} sur 15` : s === 'encours' ? 'leçon en cours' : 'à venir'}`)
 }
 function entetes() {
   els.S.forEach((e, j) => {
     const c = CHAPITRES[j], ids = leconsDe(c), faites = ids.filter(i => i < n).length
-    e.querySelector('.entete b').textContent = `${faites}\u00a0/\u00a0${ids.length}`
+    e.classList.toggle('verrou', ferme(c)); e.querySelector('h2 small').textContent = ferme(c) ? fr(`S’ouvre après « ${NOMS[c - 1]} »`) : ''
+    e.querySelector('.entete b').textContent = ferme(c) ? '' : `${faites}\u00a0/\u00a0${ids.length}`
     e.querySelector('.bouquet').innerHTML = ids.map(i => fleur(i < n ? 'faite' : 'avenir', NOTES[i])).join('')
     if (version !== 'page') e.querySelector('.entete').setAttribute('aria-expanded', c === ouvert)
   })
@@ -87,7 +91,7 @@ function pose(d, bout = 1) {
   d.S.forEach((s, j) => {
     const e = els.S[j], ids = leconsDe(s.c), t = e.querySelector('.trace')
     e.style.height = `${s.h}px`; e.style.transform = `translateY(${s.top}px)`
-    if (!page) { e.querySelector('.bouquet').style.opacity = 1 - s.o; e.querySelector('.entete svg').style.transform = `rotate(${180 * s.o}deg)`; t.style.opacity = s.o }
+    if (!page) { e.querySelector('.bouquet').style.opacity = 1 - s.o; e.querySelector('.entete > svg').style.transform = `rotate(${180 * s.o}deg)`; t.style.opacity = s.o }
     const P = ids.map(i => { const q = s.noeuds[i]; return { i, x: q.x, y: q.y + q.h / 2 } })
     if (page) { P.unshift({ i: ids[0] - .5, x: d.L / 2, y: s.h - 40 }); if (j < d.S.length - 1) P.push({ i: ids.at(-1) + .5, x: d.L / 2, y: -40 }) }
     const seg = P.slice(1).map((p, k) => ({ d: trait(P[k], p), but: p.i })), dernier = seg.filter(q => q.but <= n + .01)
@@ -149,7 +153,7 @@ async function reussie() {
   habille(i, true); joue('good', { volume: .5 }); chat?.joue('fier'); chat?.el && (chat.el.style.zIndex = 2)
   await attends(1250)
   const suite = n < N && LECONS[n].chapitre !== LECONS[i].chapitre
-  if (suite || n === N) { joue('lesson_win', { volume: .5 }); chat?.joue('danse'); if (n < N) dis(`Chapitre ${LECONS[i].chapitre} terminé : ${NOMS[LECONS[i].chapitre]}`); await attends(2300) }
+  if (suite || n === N) { joue('lesson_win', { volume: .5 }); chat?.joue('danse'); if (n < N) dis(`Chapitre ${LECONS[i].chapitre} terminé : ${NOMS[LECONS[i].chapitre]}`); await attends(900); if (suite) { entetes(); els.S[CHAPITRES.indexOf(LECONS[n].chapitre)].classList.add('libere'); joue('tile', { volume: .8 }) } await attends(1500) }
   if (n < N) { ouvert = LECONS[n].chapitre; habille(n) }
   entetes()
   const apres = dispose(), p = place(avant, i), h0 = defile.scrollTop, h1 = vise(apres, n)
@@ -216,6 +220,6 @@ $('retour').onclick = () => dis('Dans l\u2019app, on revient à l\u2019accueil.'
 defile.addEventListener('scroll', repere, { passive: true })
 let large = 0; new ResizeObserver(() => { if (contenu.clientWidth && contenu.clientWidth !== large) { large = contenu.clientWidth; if (dispo && !occupe) { const h = defile.scrollTop; construis(); defile.scrollTop = h } } }).observe(defile)
 
-montre(); prepare(['tap', 'good', 'lesson_win', 'zip'])
+montre(); prepare(['tap', 'tile', 'good', 'lesson_win', 'zip'])
 chargeAnimal('chat-gris').then(() => { chat = creeRenard('chat-gris'); contenu.append(chat.el); poseChat(dispo) }).catch(() => {}) // sans lui, le chemin marche
 window.__chemin = { reussie, etat: () => ({ n, occupe, version, ouvert }) }

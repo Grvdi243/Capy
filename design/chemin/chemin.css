@@ -47,6 +47,18 @@ h1, h2 { font-family: Gabarito, 'Trebuchet MS', sans-serif; font-weight: 800; li
 .entete:focus-visible, .lecon:focus-visible { outline-offset: -4px; }
 .no { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--mint); font-weight: 800; }
 .entete h2 { flex: 1; font-size: 1.2rem; color: var(--forest-texte); }
+/* Le verrou : la même pastille bleue que les fleurs, sur une carte éteinte */
+.no { position: relative; } .no i { font-style: normal; } .entete h2 small { display: block; font: 600 .9rem/1.2 'Reddit Sans', sans-serif; color: var(--ink-soft); }
+.cadenas { position: absolute; left: 50%; top: 50%; width: 42px !important; height: 42px !important; translate: -50% -50%; opacity: 0; stroke: none !important; overflow: visible; }
+.cadenas .fond { fill: #2a5b90; } .cadenas .corps { fill: #ffcf70; } .cadenas .serrure { fill: #18365a; } .cadenas .anse { fill: none; stroke: #ffe9c2; stroke-width: 3.2; transform-origin: 25.8px 19px; }
+.verrou .cadenas { opacity: 1; } .verrou .no { background: none; } .verrou .no i { opacity: 0; } .verrou .entete { gap: 17px; padding-left: 16px; }
+.chapitre, .entete, .no { transition: background-color .4s, box-shadow .4s; }
+.verrou.chapitre { background: color-mix(in srgb, var(--card) 45%, var(--paper-deep)); box-shadow: none; }
+.verrou .entete h2 { color: var(--ink-soft); }
+.libere .cadenas { animation: part .95s var(--ease) both; } .libere .anse { animation: leve .95s var(--ease) both; } .libere .no i { animation: vient .4s .62s var(--ressort) both; }
+@keyframes leve { 0%, 12% { transform: none; } 40%, 100% { transform: translateY(-3.5px) rotate(24deg); } }
+@keyframes part { 0% { opacity: 1; scale: 1; } 14% { scale: .88; } 40% { scale: 1.16; } 62% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: .5; } }
+@keyframes vient { from { opacity: 0; scale: .3; } }
 .entete b { font-variant-numeric: tabular-nums; color: var(--ink-soft); font-weight: 700; }
 .entete svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.75; stroke-linecap: round; stroke-linejoin: round; }
 .bouquet { position: absolute; left: 11px; right: 11px; top: 52px; display: flex; gap: 2px; pointer-events: none; }
@@ -91,8 +103,9 @@ h1, h2 { font-family: Gabarito, 'Trebuchet MS', sans-serif; font-weight: 800; li
 .ecran[data-v=page] .compte { font-size: 1rem; }
 .ecran[data-v=page] .reviser { display: none; }
 .ecran[data-v=page] .chapitre { left: 0; right: 0; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
-.ecran[data-v=page] .bouquet, .ecran[data-v=page] .entete svg { display: none; }
+.ecran[data-v=page] .bouquet, .ecran[data-v=page] .entete > svg { display: none; }
 .ecran[data-v=page] .entete { inset: auto 24px 0; width: auto; height: 58px; border-radius: 18px; background: #fff; box-shadow: var(--shadow); cursor: default; }
+.ecran[data-v=page] .verrou .entete { background: #ffffffd9; box-shadow: none; } .ecran[data-v=page] .verrou .no { background: none; }
 .ecran[data-v=page] .no { background: #dfe8f4; }
 .ecran[data-v=page] .t-base { stroke: #ffffffb0; stroke-width: 6; stroke-dasharray: .1 15; } .ecran[data-v=page] .t-fait { stroke: #fbc6a6; stroke-width: 13; }
 .ecran[data-v=page] .txt { width: max-content; padding: 7px 12px; border-radius: 13px; background: #fff; box-shadow: var(--shadow); font-size: 1rem; }
