@@ -20,8 +20,7 @@ W, H = ECRANS[a.ecran]
 D = json.loads(subprocess.run(["node", "--input-type=module", "-e", """
 import * as C from './js/course.js'; import { COURSES } from './js/lessons.js';
 const course = COURSES.espagnol, ls = C.visibleLessons(course);
-const qcms = (l, passed, n) => { const vus = new Set(), out = []; for (let i = 0; i < 60 && out.length < n; i++) for (const s of C.buildSession(course, l, passed))
-  if (out.length < n && s.kind === 'qcm' && !s.reverse && !vus.has(s.item.t) && l.items.some(x => x.t === s.item.t)) { vus.add(s.item.t); out.push(s) } return out.map((s, id) => ({ ...s, id })) };
+const qcms = (l, passed, n) => l.items.slice(0, n).map((it, id) => ({ ...C.exerciseOf('sens', { items: [it] }, C.sessionPool(course, l, passed)), id }));
 const passed = new Set(ls.slice(0, 6).map(x => x.id));
 console.log(JSON.stringify({ noms: ls.map(l => l.title), tout: Object.fromEntries(ls.flatMap(x => x.items).map(i => [i.t, i.tr])),
   presque: { id: ls[6].id, run: { ...C.createRun(qcms(ls[6], passed, 5)), pos: 4, first: { 0: false, 1: false, 2: true, 3: true } } },

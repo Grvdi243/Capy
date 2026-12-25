@@ -28,9 +28,9 @@ APP = f"http://127.0.0.1:{a.port}"; W, H = ECRANS[a.ecran]
 # Huit exercices notés de toutes les sortes, avec une carte « Nouveau » ; toutes les phrases d'une même leçon
 D = json.loads(subprocess.run(["node", "--input-type=module", "-e", """
 import * as C from './js/course.js'; import { COURSES } from './js/lessons.js';
-const course = COURSES.espagnol, ls = C.visibleLessons(course), l = ls.at(-1), passed = new Set(ls.slice(0, -1).map(x => x.id)), pris = {}, veut = { new: 1, 'qcm-': 2, 'qcm+': 2, 'tiles+': 1, pairs: 1, drill: 1, 'tiles-': 1 };
-for (let i = 0; i < 30; i++) for (const s of C.buildSession(course, l, passed)) { const k = s.kind + (s.kind === 'qcm' ? (s.reverse ? '+' : '-') : s.kind === 'tiles' ? (s.native ? '+' : '-') : ''); if ((pris[k] ??= []).length < (veut[k] ?? 0) && !pris[k].some(x => JSON.stringify(x.item ?? x.kind) === JSON.stringify(s.item ?? s.kind))) pris[k].push(s) }
-const file = Object.keys(veut).flatMap(k => pris[k] ?? []).map((s, id) => ({ ...s, id }));
+const course = COURSES.espagnol, ls = C.visibleLessons(course), l = ls.at(-1), passed = new Set(ls.slice(0, -1).map(x => x.id)), pool = C.sessionPool(course, l, passed);
+const de = (sorte, items) => C.exerciseOf(sorte, { items, lessonItems: l.items, drill: l.drills[0] }, pool), mots = l.items.filter(C.canTile), fr = l.items.filter(C.canTileTr), [a, b, c, d] = l.items;
+const file = [{ kind: 'new', item: mots[0] }, de('sens', [a]), de('sens', [b]), de('dire', [c]), de('dire', [d]), de('traduire', [fr.at(-1)]), de('paires', l.items.slice(0, 5)), de('grammaire'), de('construire', [mots.at(-1)])].map((s, id) => ({ ...s, id }));
 console.log(JSON.stringify({ id: l.id, total: ls.length, run: C.createRun(file) }));
 """], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 if a.partie == "fin":  # la 7e leçon, 14 questions déjà faites ; la dernière est un choix, les ratées aussi si possible (faciles à refaire)
@@ -38,7 +38,7 @@ if a.partie == "fin":  # la 7e leçon, 14 questions déjà faites ; la dernière
 import * as C from './js/course.js'; import { COURSES } from './js/lessons.js';
 const [langue, note] = process.argv.slice(1), course = COURSES[langue], ls = C.visibleLessons(course), l = ls[6], passed = new Set(ls.slice(0, 6).map(x => x.id));
 const q = C.buildSession(course, l, passed).filter(C.isGraded), d = q.findLastIndex(s => s.kind === 'qcm'), file = [...q.slice(0, d), ...q.slice(d + 1), q[d]].map((s, id) => ({ ...s, id }));
-const facile = file.slice(0, -1).sort((a, b) => (a.kind === 'pairs') - (b.kind === 'pairs') || (a.kind === 'tiles') - (b.kind === 'tiles')), rates = facile.slice(0, file.length - note).map(s => s.id);
+const rang = s => ['drill', 'qcm', 'tiles'].indexOf(s.kind) + 1 || 9, facile = file.slice(0, -1).sort((a, b) => rang(a) - rang(b)), rates = facile.slice(0, file.length - note).map(s => s.id);
 const run = C.createRun(file); run.pos = file.length - 1; for (const s of file.slice(0, -1)) run.first[s.id] = !rates.includes(s.id);
 console.log(JSON.stringify({ id: l.id, total: 7, run }));
 """, a.langue, str(a.note)], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
@@ -73,7 +73,7 @@ ECOUTE = """(() => { const J = window.__j = [], P = HTMLMediaElement.prototype, 
   addEventListener('click', e => { const b = e.target.closest?.('button'); if (b) J.push({ clic: b.textContent.slice(0, 30), t: t() }) }, true);
   new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(n => { if (typeof n.className === 'string' && /_step_/.test(n.className)) J.push({ exercice: 1, t: t() }) }))).observe(document, { childList: true, subtree: true }) })()"""
 # Le WebKit de Windows ne lit aucun son : la voix y « joue » 0,6 s, sinon les exercices à l'oreille cèdent leur place
-FAUSSE_VOIX = """(() => { const P = HTMLMediaElement.prototype; let fin = 0; P.play = function () { clearTimeout(fin); setTimeout(() => this.dispatchEvent(new Event('playing')), 30);
+FAUSSE_VOIX = """(() => { const P = HTMLMediaElement.prototype, ecoute = P.addEventListener; P.addEventListener = function (t, ...r) { if (t !== 'error') ecoute.call(this, t, ...r) }; let fin = 0; P.play = function () { clearTimeout(fin); setTimeout(() => this.dispatchEvent(new Event('playing')), 30);
   fin = setTimeout(() => { Object.defineProperty(this, 'ended', { value: true, configurable: true }); this.dispatchEvent(new Event('ended')) }, 600); return Promise.resolve() } })()"""
 FLEUR = """() => { const d = document.querySelector('[class*=_nuit_]').dataset; return { n: +d.parts, pleines: +d.justes, vides: +d.vides, demis: +d.demis } }"""  # moteurFleur.ts dis()
 

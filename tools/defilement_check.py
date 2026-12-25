@@ -46,7 +46,7 @@ if a.cartes:
 
 PERMIS = r"lines|lignes|list|liste" + ("|drawer|grammaire" if a.ecran == "couche" else "") + ("|grammaire" if a.texte != "100" else "")
 # Une fausse voix (WebKit n'a pas de son ici) : sans elle, les exercices à l'oreille cèdent leur place et ne seraient jamais mesurés
-FAUSSE_VOIX = """(() => { const P = HTMLMediaElement.prototype; let fin = 0; P.play = function () { clearTimeout(fin); setTimeout(() => this.dispatchEvent(new Event('playing')), 30);
+FAUSSE_VOIX = """(() => { const P = HTMLMediaElement.prototype, ecoute = P.addEventListener; P.addEventListener = function (t, ...r) { if (t !== 'error') ecoute.call(this, t, ...r) }; let fin = 0; P.play = function () { clearTimeout(fin); setTimeout(() => this.dispatchEvent(new Event('playing')), 30);
   fin = setTimeout(() => { Object.defineProperty(this, 'ended', { value: true, configurable: true }); this.dispatchEvent(new Event('ended')) }, 200); return Promise.resolve() } })()"""
 MOUCHARD = """permis => { const vus = window.__vus = {}; window.__etape = '';
   const nom = e => (e.className?.baseVal ?? e.className ?? '').toString() || e.tagName, ok = new RegExp('(^|[_ ])(' + permis + ')_');

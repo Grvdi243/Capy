@@ -20,8 +20,7 @@ W, H = ECRANS[a.ecran]
 D = json.loads(subprocess.run(["node", "--input-type=module", "-e", """
 import * as C from './js/course.js'; import { COURSES } from './js/lessons.js';
 const course = COURSES.espagnol, ls = C.visibleLessons(course), l = ls.at(-1), passed = new Set(ls.slice(0, -1).map(x => x.id));
-const qcms = (l, passed, n) => { const vus = new Set(), out = []; for (let i = 0; i < 40 && out.length < n; i++) for (const s of C.buildSession(course, l, passed))
-  if (out.length < n && s.kind === 'qcm' && !s.reverse && !vus.has(s.item.t) && vus.add(s.item.t) && l.items.some(x => x.t === s.item.t)) out.push(s); return out.map((s, id) => ({ ...s, id })) };
+const qcms = (l, passed, n) => l.items.slice(0, n).map((it, id) => ({ ...C.exerciseOf('sens', { items: [it] }, C.sessionPool(course, l, passed)), id }));
 const q = qcms(l, passed, 4), avant = ls.at(-2), presque = { ...C.createRun(qcms(avant, new Set(ls.slice(0, -2).map(x => x.id)), 5)), pos: 4, first: { 0: false, 1: true, 2: true, 3: true } };
 console.log(JSON.stringify({ presque: { id: avant.id, run: presque }, id: l.id, total: ls.length, tout: Object.fromEntries(ls.flatMap(x => x.items).map(i => [i.t, i.tr])), run: { ...C.createRun(q), pos: 1, first: { 0: false } } }));
 """], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
@@ -108,9 +107,11 @@ with sync_playwright() as p:
         verifie("quatre bonnes réponses sur cinq : 8 sur 10", (r["good"], r["total"], r["paie"]) == (4, 5, 8), r)
         # Comme si une minute avait passé depuis la fermeture de l'app
         pg.evaluate("localStorage.resultats = JSON.stringify(JSON.parse(localStorage.resultats).map(r => ({ ...r, at: r.at - 60000 })))")
-        pg.unroute("**/rpc/feed"); pg.unroute("**/rpc/complete_lesson"); avant = pieces(); ouvre()
+        pg.unroute("**/rpc/feed"); pg.unroute("**/rpc/complete_lesson"); avant = pieces()
+        # Le message ne reste que 4 s, parfois déjà parti quand l'accueil est posé : on le note au passage
+        c.add_init_script("document.addEventListener('DOMContentLoaded', () => new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(n => { if (/bien arrivé/.test(n.textContent)) window.__dit = 1 }))).observe(document.body, { childList: true, subtree: true }))"); ouvre()
         verifie("envoyé à l'ouverture suivante", pieces() == avant + 2 * r["paie"] and pg.evaluate("localStorage.resultats") == "[]", pieces() - avant)
-        verifie("et l'app le dit", pg.get_by_text("bien arrivé").count() == 1)
+        verifie("et l'app le dit", pg.evaluate("window.__dit === 1"))
         triche("lecons", D["total"]); ouvre(); triche("memoire", 3); ouvre()
         verifie("tout réussi : Réviser", "Réviser" in nu(carte.inner_text()), carte.inner_text()); photo("a-jour")
         carte.click(); pret(); pg.wait_for_timeout(700)  # « À toi de dire » se saute d'elle-même (micro coupé) : deux cartes se croisent
