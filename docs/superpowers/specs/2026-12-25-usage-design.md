@@ -1,4 +1,4 @@
-# Où passe leur temps : le suivi d'usage de Capy
+# Capy tracking : le suivi d'usage de Capy
 
 Demande de Glady (25/12/2026) : savoir si on passe son temps avec son animal, dans les exercices, en révision ou ailleurs, par où on passe, et où l'on perd du temps, « un truc du style PostHog ». Puis : un joli tableau de bord détaillé, dans la charte actuelle, « mais surtout très pratique et assez intuitif ». Accord donné sur la conception résumée ici.
 

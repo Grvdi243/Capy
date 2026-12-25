@@ -13,7 +13,7 @@ Capy n'est plus une app pour deux : un vrai produit, App Store à terme. Par ord
 4. **Relecture du contenu** : outil pour relecteurs (valider / refuser phrases et mots) + correction plus souple des réponses de l'élève.
 5. Plus tard : anti-triche côté serveur (duel, réparations), vrai service d'envoi d'emails (domaine), autres langues, modèle économique (freemium ou achat unique, à trancher).
 
-✅ **Où passe leur temps** (25/12/2026, branche `suivi-usage`, pas encore en ligne) : suivi d'usage avec accord et tableau de bord sur l'ordinateur (`npm run usage`). PostHog : à revoir quand il y aura du monde.
+✅ **Capy tracking** : où passe leur temps (25/12/2026, branche `suivi-usage`, pas encore en ligne) : suivi d'usage avec accord et tableau de bord sur l'ordinateur (`npm run usage`). PostHog : à revoir quand il y aura du monde.
 
 ✅ **Anglais** (en ligne le 23/12/2026, `040_anglais.sql`) : troisième langue, choisie à l'inscription, 25 leçons avec scènes et voix américaines. Suite possible : changer de langue avec un compte existant (la progression est déjà gardée par leçon).
 

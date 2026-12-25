@@ -1,4 +1,4 @@
-// Où passe leur temps : le tableau de bord (npm run usage). La réponse d'abord, puis ce qui coince, puis le détail.
+// Capy tracking : où passe leur temps, le tableau de bord (npm run usage). La réponse d'abord, puis ce qui coince, puis le détail.
 // Tous les chiffres viennent de analyse.mjs ; ici, seulement leur mise en page, dans la charte de Capy.
 import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -99,8 +99,7 @@ function Page({ d, onRecharge, encours }: { d: Donnees; onRecharge: () => void; 
   return (
     <div className={s.page}>
       <header className={s.tete}>
-        <CapyLogo className={s.logo} />
-        <h1>Où passe leur temps</h1>
+        <h1><CapyLogo className={s.logo} /> tracking</h1>
         <div className={s.periode} role="group" aria-label="Période">
           {PERIODES.map(j => <button key={j} aria-pressed={jours === j} onClick={() => { setJours(j); setFiltre({}) }}>{j} jours</button>)}
         </div>

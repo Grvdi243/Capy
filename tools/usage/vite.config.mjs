@@ -1,4 +1,4 @@
-// `npm run usage` : où passe leur temps, sur cet ordinateur seulement (http://127.0.0.1:5190/Capy/tools/usage/).
+// `npm run usage` : Capy tracking, sur cet ordinateur seulement (http://127.0.0.1:5190/Capy/tools/usage/).
 // Lit la base en lecture seule par la CLI Supabase déjà connectée : aucune clé ici, et rien de tout ça dans l'app construite.
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -35,7 +35,7 @@ const donnees = {
     });
     server.httpServer?.once("listening", () => setTimeout(() => {
       const base = `http://127.0.0.1:${server.config.server.port}/Capy/tools/usage/`;
-      server.config.logger.info(`\n  Où passe leur temps : ${base}\n  Avec un exemple     : ${base}?demo=1\n`);
+      server.config.logger.info(`\n  Capy tracking   : ${base}\n  Avec un exemple : ${base}?demo=1\n`);
     }, 50));
   },
 };

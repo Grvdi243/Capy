@@ -9,7 +9,8 @@
 
 .tete { display: flex; align-items: center; gap: 16px; }
 .logo { height: 30px; width: auto; color: var(--forest); }
-.tete h1 { font-size: 1.5rem; color: var(--ink); margin-right: auto; padding-left: 16px; border-left: 2px solid var(--paper-rule); line-height: 1.2; }
+/* « Capy tracking » : le logo fait le premier mot, « tracking » se pose sur sa ligne */
+.tete h1 { display: flex; align-items: center; gap: 9px; font-size: 1.75rem; color: var(--forest); margin-right: auto; line-height: 1; }
 .periode { display: flex; padding: 4px; gap: 2px; border-radius: 99px; background: var(--paper-deep); }
 .page .periode button { min-height: 38px; padding: 0 16px; border-radius: 99px; font-weight: 700; color: var(--ink-soft); }
 .page .periode button[aria-pressed="true"] { background: var(--card); color: var(--forest); box-shadow: var(--shadow); }
@@ -145,7 +146,7 @@
   .haut { grid-template-columns: 1fr; } .grille > :nth-child(n) { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
-  .page { padding: 14px 14px 40px; gap: 14px; } .tete { flex-wrap: wrap; gap: 12px; } .tete h1 { font-size: 1.15rem; padding-left: 12px; } .periode { order: 3; flex: 1; } .page .periode button { flex: 1; padding: 0 6px; text-align: center; } .recharge { order: 3; }
+  .page { padding: 14px 14px 40px; gap: 14px; } .tete { flex-wrap: wrap; gap: 12px; } .tete h1 { font-size: 1.6rem; } .periode { order: 3; flex: 1 0 100%; } .page .periode button { flex: 1; padding: 0 6px; text-align: center; }
   .gens { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 172px; overflow-x: auto; margin: 0 -14px; padding: 4px 14px 10px; scrollbar-width: none; }
   .reponse { grid-template-columns: 1fr; } .reponseTexte { padding: 22px 20px 20px; } .medaillon { display: none; } .chiffres { grid-template-columns: 1fr 1fr; }
   .pile > :nth-child(n + 2) { display: none; } .colonnes em > span { display: block; } .colonnes em { line-height: 1.15; text-align: center; } .jours { padding-bottom: 36px; } .regles, .colonnes { bottom: 36px; }

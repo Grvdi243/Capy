@@ -1,6 +1,6 @@
-# Suivi : « Où passe leur temps » (suivi d'usage et tableau de bord)
+# Suivi : Capy tracking (suivi d'usage et tableau de bord ; nom choisi par Glady)
 
-Écrit le 25/12/2026 pour reprendre dans une nouvelle conversation. Lire `CLAUDE.md` (« Où passe leur temps »), puis ce
+Écrit le 25/12/2026 pour reprendre dans une nouvelle conversation. Lire `CLAUDE.md` (« Capy tracking »), puis ce
 fichier, puis `docs/superpowers/specs/2026-12-25-usage-design.md`.
 
 **Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\suivi-usage`, branche `suivi-usage`.**
@@ -44,11 +44,11 @@ Rien n'est poussé, tout est enregistré dans git sur la branche (dernier commit
 - Tableau (`essai.py`) : tous les gestes, et rien ne dépasse sur ordinateur, tablette et téléphone.
 - Menu sur petit Android (360 × 640), après l'avoir resserré : tient en taille normale avec « Installer Capy », et à
   130 % sans. Avec les deux à 115 %, il défile de 9 px (8 px avant cette ligne).
+- Refait en entier le 25/12/2026 après le nom « Capy tracking » (en-tête du tableau) et le menu resserré : tout bon, et la
+  fiche en espagnol tient sans défiler sur iPhone 15 et SE.
 
 ## Pas vérifié
-- Un vrai iPhone ; la fiche en espagnol à l'écran.
-- `usage_check.py` en entier depuis le dernier changement du menu (nom « Aider Capy » et espacements) : seul le menu a
-  été remesuré.
+- Un vrai iPhone.
 - `usage_purge.sql` : jamais exécuté, pg_cron n'existe pas dans la base de test.
 - Le tableau avec la vraie base : elle répond aujourd'hui « la migration 050 est à appliquer », ce qui est normal.
 
