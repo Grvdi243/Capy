@@ -44,13 +44,15 @@ Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/connaitre/`. La 
 - Fleur : les mots d'une phrase s'envolent séparés ; en mouvements réduits, plus d'étiquette dans le coin.
 - Vignettes de la page de choix : tirées des captures (`img/`).
 
+## Décidé par Glady (25/12/2026)
+1. **« La conversation »** (n° 1) : « super bien ». Les quatre autres restent ici pour mémoire.
+2. **Sa langue** : le renard pose ses questions en français pendant l'inscription ; une fois à la maison, il ne parle plus que la langue apprise.
+3. **Les réponses** (raison, âge, niveau) adaptent Capy, et Glady les voit, seulement pour les personnes qui ont accepté le suivi. À écrire dans la page de confidentialité.
+
 ## Reste à faire
-1. **Le choix de Glady.** Republier après un changement : `bash paquet.sh`, puis `publish_files` sur le même slug.
-2. Après son choix seulement : conception écrite, plan, puis code.
+Conception écrite, accord de Glady, plan, puis code.
 
 ## Questions ouvertes
-- **Posée, sans réponse** : les réponses (raison, âge) servent-elles seulement à adapter Capy, ou Glady veut-il aussi les voir ? Proposé : les deux, mais il ne verrait que celles des gens qui ont accepté le suivi. À écrire dans la page de confidentialité.
-- **À lui dire** : dans ces maquettes l'animal parle français, avec quelques mots de la langue. La démo « la rencontre » le fait parler **seulement la langue apprise**, décision de Glady pour cette démo-là (seconde version : branche `animal-parle`, commit 3b9f737, où il demande lui-même son nom et le prénom). À trancher pour l'inscription.
 - L'âge minimum (13 ans dans la maquette) vient de `WAY_TO_STORE.md` ; il n'est pas validé.
 - Dans la vraie app, la personne choisit son animal parmi cinq : c'est lui qui devrait accueillir. La place de ce choix n'est pas décidée (absent des maquettes).
 
