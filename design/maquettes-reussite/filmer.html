@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Filme le renard dans ses attitudes (fond transparent) pour les maquettes : python design/maquettes-reussite/filmer.py -->
+<html lang="fr"><head><meta charset="UTF-8" /><title>Filmer</title><style>body{margin:0;background:#7c93aa}</style></head><body>
+<script type="module">
+  // L'horloge du squelette est tenue à la main : chaque image tombe pile, la boucle se referme
+  let horloge = 1000; performance.now = () => horloge
+  const THREE = await import('three')
+  const { COMPAGNONS } = await import('../../js/compagnons.js')
+  const { animalPath, placeModel } = await import('../../js/models3d.js')
+  const { rigAnimal } = await import('../../js/rig.js')
+  const look = new URLSearchParams(location.search).get('look') ?? 'renard-roux', c = COMPAGNONS[look], T = 400
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  r.setPixelRatio(1); r.setSize(T, T); document.body.append(r.domElement)
+  const s = new THREE.Scene()
+  s.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.55)); const l = new THREE.DirectionalLight(0xffffff, 1.75); l.position.set(-3, 5, 5); s.add(l)
+  const m = await placeModel(animalPath(c.species, look), { height: c.tall }), rig = rigAnimal(m, c.species, look), g = new THREE.Group(); g.add(m); s.add(g)
+  const H = m.userData.box.max.y, cam = new THREE.PerspectiveCamera(24, 1, .1, 50)
+  cam.position.set(0, H * .8, H * 3.35); cam.lookAt(0, H * .6, 0)
+  const { sin, cos, PI, abs, max } = Math, TAU = 2 * PI
+  // k va de 0 à 1 sur la boucle ; [images, images par seconde, (k) => pose, saut y, cap, roulis, écrasement]
+  const F = {
+    repos: [20, 10, k => ({ p: { sit: 1, breath: .015 * sin(TAU * k), tail: .35 * sin(TAU * k), headYaw: .1 * sin(TAU * k), headPitch: -.06, headRoll: .05 * sin(TAU * k) }, cap: .3 })],
+    ecoute: [16, 10, k => ({ p: { sit: 1, headRoll: .26 + .03 * sin(TAU * k), headPitch: -.12, headYaw: .12, tail: .3 * sin(TAU * k) }, cap: .15 })],
+    note: [16, 12, k => ({ p: { sit: 1, headPitch: .42 + .06 * sin(2 * TAU * k), headYaw: .16 * sin(TAU * k), tail: .25 * sin(TAU * k) }, cap: .45 })],
+    fier: [16, 12, k => ({ p: { sit: 1, headPitch: -.2, headYaw: .1 * sin(TAU * k), tail: .9 * sin(2 * TAU * k), joie: .0 }, cap: .35 })],
+    saut: [16, 16, k => { const u = k < .18 || k > .82 ? 0 : sin(PI * (k - .18) / .64); return { p: { joie: 1, headPitch: -.2, tail: .8 * sin(2 * TAU * k), walk: u * .5, phase: 5 }, y: u * .2 * H, cap: .3, z: .1 * sin(TAU * k), e: k < .18 ? 1 - .13 * sin(PI * k / .18) : k > .82 ? 1 - .15 * sin(PI * (k - .82) / .18) : 1 + .07 * u } }],
+    danse: [24, 15, k => ({ p: { joie: .5 + .5 * sin(TAU * k), headRoll: .24 * sin(2 * TAU * k), headPitch: -.1, tail: .9 * sin(2 * TAU * k), walk: .55, phase: 2 * TAU * k }, y: .12 * abs(sin(2 * TAU * k)), cap: .75 * sin(TAU * k), z: .13 * sin(2 * TAU * k) })],
+    court: [14, 18, k => ({ p: { walk: 1.18, phase: TAU * k, tail: .3 * sin(TAU * k), headPitch: -.05 }, y: .06 * abs(sin(TAU * k)), cap: 1.35 })],
+    desole: [14, 9, k => ({ p: { sit: 1, triste: .75, headPitch: .16 + .03 * sin(TAU * k), headRoll: .12, tail: .1 * sin(TAU * k) }, cap: .3 })],
+  }
+  const image = (nom, k) => {
+    const { p, y = 0, cap = 0, z = 0, e = 1 } = F[nom][2](k)
+    g.position.y = y + (rig.lift?.(p, 0) ?? 0) * 0; g.rotation.set(0, cap, z); g.scale.set(1 / Math.sqrt(e), e, 1 / Math.sqrt(e)); rig.pose(p)
+  }
+  window.filme = async nom => {
+    const [n, fps] = F[nom], cols = 6, k = document.createElement('canvas'); k.width = cols * T; k.height = Math.ceil(n / cols) * T
+    const x = k.getContext('2d')
+    for (let i = 0; i < 3 * n; i++) image(nom, (i % n) / n), horloge += 1000 / fps, i % 5 || r.render(s, cam) // mise en place
+    for (let i = 0; i < n; i++) { image(nom, i / n); horloge += 1000 / fps; r.render(s, cam); x.drawImage(r.domElement, (i % cols) * T, Math.floor(i / cols) * T) }
+    return { n, fps, cols, url: k.toDataURL('image/webp', .86) }
+  }
+  for (let i = 0; i < 20; i++) { image('repos', 0); horloge += 50; r.render(s, cam); await new Promise(o => setTimeout(o, 30)) }
+  window.noms = Object.keys(F); document.title = 'Prêt'
+</script></body></html>

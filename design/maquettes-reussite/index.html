@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Capy : cinq façons de fêter une réussite</title>
+<meta name="claude:search" content="Cinq maquettes jouables pour une application de langues, à essayer au téléphone : un renard accueille la personne avec quatre questions, montre un plan, puis une mini-leçon d'espagnol de six exercices se termine par une fête. Les cinq univers : carnet, rosace, falaise, concert, théâtre. Comparaison d'écrans d'accueil et de réussite.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="galerie" id="galerie">
+  <header><h1>Cinq façons de fêter une réussite</h1><p>Même accueil, même mini-leçon, cinq ambiances. Mets le son, et trompe-toi une fois exprès : l’erreur compte aussi.</p></header>
+  <div class="cinq" id="cinq"></div>
+  <p class="mot-fin">Au premier essai, « la dernière fois » vaut 4 sur 6 pour l’exemple. Ensuite, c’est ta vraie note. Les vibrations marchent sur Android ; sur iPhone, seulement jusqu’à iOS 26.4.</p>
+</main>
+<div class="ecran" id="ecran" hidden></div>
+<script type="module">
+import { SCENES } from './scenes.js'
+import { lance } from './moteur.js'
+import { chargeRenard } from './animal.js'
+import { reveille } from './sons.js'
+const galerie = document.getElementById('galerie'), ecran = document.getElementById('ecran'), HAUT = { bureau: '-198%', falaise: '-6%', kiosque: '-149%', theatre: '-146%' }
+const petale = (n, d, c) => Array.from({ length: n }, (_, i) => `<path d="${d}" fill="${c}" transform="rotate(${360 / n * i})"/>`).join('')
+const ROSACE = `<svg class="rosace" viewBox="-330 -330 660 660" aria-hidden="true">${petale(24, 'M0-288 C22-296 26-318 0-328 C-26-318-22-296 0-288Z', '#ffd0b3')}${petale(20, 'M0-206 C24-226 24-252 0-270 C-24-252-24-226 0-206Z', '#ff8f52')}${petale(20, 'M0-180 L15-203 L0-226 L-15-203Z', '#fff')}${petale(14, 'M0-104 C20-122 20-142 0-158 C-20-142-20-122 0-104Z', '#ffb35c')}<circle r="96" fill="#fff"/></svg>`
+let position = 0
+async function ouvre(scene, depart) {
+  reveille(); position = scrollY; galerie.hidden = true; ecran.hidden = false
+  await lance(ecran, scene, depart, () => { ecran.hidden = true; ecran.innerHTML = ''; galerie.hidden = false; scrollTo(0, position) })
+}
+for (const s of SCENES) {
+  const a = document.createElement('article'); a.className = 'fiche'; a.id = `fiche-${s.id}`
+  a.innerHTML = `<button class="vignette" aria-label="Jouer ${s.nom}">${s.image ? `<img src="img/${s.image}.webp" alt="" style="--dy:${HAUT[s.image]}">` : ROSACE}<i class="bete"></i></button><div class="texte"><h2>${s.nom}</h2><p>${s.phrase}</p><p class="force" aria-label="Intensité ${s.force} sur 5">${[1, 2, 3, 4, 5].map(i => `<i ${i <= s.force ? 'data-plein' : ''}></i>`).join('')}<span>${s.sens}</span></p><button class="grand">Jouer depuis l’accueil</button><div class="direct"><button>La leçon</button><button>La fête</button></div></div>`
+  const [vignette, tout, lecon, fete] = a.querySelectorAll('button')
+  vignette.onclick = tout.onclick = () => ouvre(s, 'accueil'); lecon.onclick = () => ouvre(s, 'lecon'); fete.onclick = () => ouvre(s, 'fin')
+  document.getElementById('cinq').append(a)
+}
+chargeRenard()
+window.ouvre = (id, depart) => ouvre(SCENES.find(s => s.id === id), depart)
+</script>
+</body>
+</html>
