@@ -1,6 +1,6 @@
 # Trois étapes pour mieux apprendre avec Capy
 
-Écrit le 25/12/2026. Coche au fur et à mesure. Rien n'est commencé.
+Écrit le 25/12/2026. Coche au fur et à mesure. Étape 1 : une démo est prête à essayer, rien n'est encore dans l'app.
 
 Aujourd'hui, dans une leçon, on **reconnaît** des phrases plus qu'on ne s'en **sert**. Ces trois étapes changent ça.
 
@@ -12,6 +12,8 @@ Aucun exercice noté ne se fait aujourd'hui à l'oreille ni au clavier.
 - [ ] Écrire ce qu'on entend, sans être puni pour un accent oublié
 
 Ça marche dans les trois langues, avec les voix qu'on a déjà.
+
+Démo (25/12/2026) : https://claude.ai/artifact/CE2NRQzTuNT6Y7rs26XZ23. On attend ton avis.
 
 ## 2. Une vraie conversation
 À la fin d'une leçon, un personnage te parle (Gabriela ou Andrés en espagnol). Tu réponds à voix haute avec ce que tu viens

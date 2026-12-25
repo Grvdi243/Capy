@@ -85,4 +85,9 @@ plan validé, avancer seul et ne le solliciter que pour l'important. **Ne jamais
 sessions travaillent en parallèle : comparer à `origin/main` avant toute fusion.
 
 ## Ensuite, après la leçon
-Voir `ETAPES.md`, écrit par une autre session à la demande de Glady : écouter et écrire, une vraie conversation, plus de leçons.
+Voir `ETAPES.md` : écouter et écrire, une vraie conversation, plus de leçons.
+
+**Étape 1, démo faite le 25/12/2026, avis de Glady attendu** : https://claude.ai/artifact/CE2NRQzTuNT6Y7rs26XZ23 (sources `design/ecouter-ecrire/`, à part de l'app). Puis : conception courte,
+plan, construction, **après** la fin de la leçon dans la fleur (mêmes fichiers : `js/course.js`, `Lesson.tsx`). Choix à lui confirmer : pour écrire, la carte passe
+en haut et la fleur dessous (le clavier la couvre, rien ne bouge) ; accents montrés mais pardonnés. À prévoir dans l'app : une sortie « je ne peux pas
+écouter maintenant », et la mémoire des phrases (sortes d'exercice, traces du coach). La démo est en Menthe discret, couleur pas encore choisie.
