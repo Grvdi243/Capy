@@ -1,11 +1,11 @@
 // Une leçon (ou une révision) quittée en cours reprend là où on s'était arrêté.
 // Le déroulé (file d'exercices, position, premiers essais) est gardé sur cet appareil
 // (localStorage) à chaque exercice ; la note et les pièces restent calculées à la fin par le serveur.
-// id = id de la leçon, ou 'review' / 'review:<leçon>' (une seule révision gardée) ; un déroulé trop vieux (7 jours ;
-// une révision : la veille), fini ou dont le contenu a changé est ignoré.
+// id = id de la leçon, 'review' (la révision) ou 'review:<leçon>' (une leçon refaite), une place pour chacune des trois ; un déroulé
+// trop vieux (7 jours ; une révision : la veille), fini ou dont le contenu a changé est ignoré.
 import { runFits, runFresh } from '../../js/course.js'
 
-const key = (learning: string, id: string) => `quiz_${learning}_${id.startsWith('review') ? 'review' : 'lesson'}`
+const key = (learning: string, id: string) => `quiz_${learning}_${id === 'review' ? 'review' : id.startsWith('review:') ? 'refaite' : 'lesson'}`
 interface Saved<R> { id: string; at: number; run: R }
 
 export function loadRun<R>(learning: string, id: string, course: unknown): R | null {

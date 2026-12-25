@@ -1,59 +1,62 @@
-# Suivi : la leçon en deux moitiés, en ligne depuis le 25/12/2026, avis de Glady sur iPhone attendu
+# Suivi : la même leçon pour tout le monde, construite, contrôles à finir
 
-Écrit le 25/12/2026 au soir, pour continuer dans une nouvelle conversation. **Relecture finale faite dans la session suivante (commit `fb6d291`).** En ligne : 053 appliquée, puis l'app (`7375ede`), avec son accord.
-Glady a arrêté la session ici pour passer la main. Il avait donné son accord sur la conception et demandé de construire.
+Écrit le 25/12/2026 à 21 h 15, pour continuer dans une nouvelle conversation. Glady a arrêté la session pendant les derniers contrôles à l'écran.
 
 ## Où travailler
-**`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`**, branche `maquettes-reussite`, dernier commit de code `d6715c3` : `origin/main` y est fusionné
-(sans conflit, avec l'arrivée dans l'app et les lieux sans couture). `node_modules` et `public/models/compagnons` y sont des jonctions : jamais de `rm -rf`.
+**`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`**, branche `maquettes-reussite`. `node_modules` et `public/models/compagnons` y sont des jonctions : jamais de `rm -rf`.
+`origin/main` = `7375ede` ; la branche a en plus un commit de suivi et le chantier ci-dessous. **Rien de ce chantier n'est poussé ni en ligne.**
 
-À lire : `CLAUDE.md` (« La leçon en deux moitiés », « Le demi-point », la 053), la conception `docs/superpowers/specs/2026-12-25-lecon-deux-moities-design.md`, le plan
-`docs/superpowers/plans/2026-12-25-lecon-deux-moities.md` (tâches 1 à 12 faites, sauf la relecture finale et le lien d'essai), `docs/SUIVI-FLEUR.md` (la fleur).
+## Déjà en ligne
+La leçon en deux moitiés : migration 053 appliquée, puis l'app (`7375ede`), le 25/12/2026 au soir, avec son accord (« Pousse »). Vérifié ensuite : version servie, notifications de 21 h (200).
+Capy tracking connaît les nouveaux exercices (logiciel mis à jour sur son PC, commit `eb0d28e` là-bas, pas poussé).
 
-## Ce qui a été fait dans cette session
-- **Les trois exercices dans la leçon** (`Lesson.tsx`, `Oreille.tsx`) : écouter, compléter, écrire. La dictée est en haut, la fleur dessous ; le cadre 3D des animaux descend avec elle
-  (`descend` de `moteurFleur.ts`, `descente` de `js/scene-fleur.js`). Impossible d'écouter : exercice remplacé avant le premier essai (`remplace`).
-- **La pause** (`Pause`, `arrivePause`) : 10 pièces au plus tout de suite, le reste à la fin, « Finir plus tard ». `payes` dans `context.tsx` = pièces reçues par envoi ; `run.recu` les garde sur l'appareil.
-- **« Refaire la leçon »** = `buildSession` sur cette leçon ; `buildReview` fait écouter une phrase à reconnaître sur deux.
-- **Oubli de la logique corrigé** : un demi-point figure maintenant dans « Refaire mes erreurs » (`apresSeance`, `placesDe`), comme le dit la conception ; sinon une leçon à 14 ne pouvait plus arriver à 15.
-- `js/voice.js` : une voix remplacée avant d'avoir commencé ne compte plus comme une panne.
-- Outils : `fleur_check.py --partie ecrire|moities [--entier] [--hors]`, `defilement_check.py` connaît les nouvelles cartes ; `fleur_check`, `habitudes_check` et `enchainements_check` composent leurs leçons d'essai
-  avec `exerciseOf`. `CLAUDE.md`, `ETAPES.md`, `FUTUR_FEATURES.md`, `design/apercu-cartes.tsx` à jour.
+## La demande en cours
+Glady, après avoir comparé son compte de tous les jours et un nouveau compte : « je veux qu'il ait la même chose que tout le monde », dans les révisions comme quand on refait une leçon entière.
+J'avais proposé une version sans cartes « Nouveau » ni dialogue pour qui a tout fini : **il a dit non**. Il n'y a donc plus de version à part.
+
+## Ce qui est fait
+- **« Refaire la leçon »** = exactement la leçon d'un nouveau compte : cartes « Nouveau », dialogue, 7 exercices, pause, 8 exercices.
+- **« Réviser »** = la même forme : 7 exercices, pause, 8 exercices, les mêmes sortes, jamais deux fois de suite la même. Avant : 11 à 14 d'affilée, « compléter » absent d'environ 8 révisions sur 10.
+  Le coach choisit toujours les phrases ; une phrase ratée revient avec son pire exercice s'il a une place.
+- **Seule différence, mon choix, pas encore dit à Glady comme tel** : pas de cartes « Nouveau » ni de dialogue dans « Réviser » (la carte donnerait la réponse, et les phrases viennent de plusieurs leçons). À lui dire.
+- Code : `compose` (moteur commun), `composeRevision`, `buildReview`, `FORCE` dans `js/course.js` ; `seance` dans `js/coach.js` ; `js/notes.js` importe `FORCE`.
+- Une leçon refaite se garde 7 jours, dans sa propre case (`quiz_<langue>_refaite`, `src/lib/quizSave.ts`) : elle n'écrase plus la révision en cours. La révision reste « le jour même ». Une leçon refaite commencée
+  avant cette version ne se reprend donc pas.
+- Une révision déjà commencée le même jour, avant la mise à jour, se finit dans l'ancienne forme.
+- Outils : `fleur_check.py --partie moities --vue refaite|revision` (depuis le carnet) ; `enchainements_check.py` suit la nouvelle case.
 
 ## Vérifié
-- **Après la fusion** : `tsc`, 619 tests, `fleur_check` parties `ecrire` et `moities` (Chromium, 390 × 664).
-- **Avant la fusion seulement** : `npm run build`, `check_lessons`, 45 tests SQL (053 comprise) ; une leçon entière de lingala jouée exercice par exercice (+10 à la pause, +20 au total, réussie) ; `fleur_check`
-  `lecon`, `quitter`, `lent`, `dire`, `fin` ; réseau coupé à la pause ; mouvements réduits ; WebKit avec une fausse voix ; sombre (Falaise et Rose) ; iPhone SE, petit Android texte 130, téléphone couché ;
-  `habitudes_check`, `enchainements_check` (carnet, lecon), `notes_check`, `usage_check`, `memoire_check`.
-- **Pas vérifié** : un vrai iPhone (le clavier surtout, et la voix qui part seule), un vrai Android, l'anglais à l'écran, le thème Corail, l'aperçu des cartes ouvert dans un navigateur.
+- `tsc`, `oxlint`, 622 tests (dont : refaite = nouvelle sur toutes les leçons ; révision bien mêlée dans les trois langues).
+- À l'écran, Chromium : `moities` pour les trois vues en espagnol (pause, +10, « question 8 sur 15 », +20, 11 contrôles chacune) ; révision en anglais (11) ; `enchainements_check` carnet (11).
+- Un joueur qui a tout fini touche « Refaire la leçon » : 11 cartes, 1 dialogue, 1 pause ; puis « Réviser » : 1 pause, tout mêlé.
+
+## Pas vérifié
+- **`moities --vue refaite --moteur webkit` a échoué** : le carnet ne s'ouvre pas, bloqué par une fiche à bouton « Plus tard » sur l'accueil. Cause pas cherchée ; piste : l'outil ne pose pas `localStorage.notify = '0'`
+  comme le font `notes_check.py` et `enchainements_check.py`. À rejouer seul avant de conclure.
+- Interrompus sans résultat : `notes_check`, `habitudes_check --partie suite`, révision en lingala `--hors`.
+- Pas relancés sur ce chantier : `npm run build`, `check_lessons`, `defilement_check`, tests SQL (aucun changement de base ici).
 
 ## À faire, dans l'ordre
-1. **Relecture finale : faite.** Quatre défauts corrigés, test d'abord : « Lentement » coupé 6 s après l'arrivée d'un exercice à l'oreille ; dialogue
-   ralenti après « Lentement » ; une expression que Safari d'avant 16.4 refuse ; la même construction deux fois dans une leçon sur quatre.
-   Pièces, notes, 053 et reprise : relues, et balayées sur toutes les leçons des trois langues, rien à corriger. Rejoués ensuite : `tsc`, 625 tests, 29 fichiers SQL,
-   `check_lessons`, build, `fleur_check` (ecrire es/en/lingala/WebKit, moities es/en/WebKit/lingala hors réseau, lecon, lent, fin), `notes_check`, `enchainements_check`,
-   `habitudes_check` lecon, `defilement_check` cartes 2 à 7. Pas rejoués : `usage_check`, `memoire_check`.
-2. **Lien d'essai donné à Glady** : port **5348** (`TRICHE_CACHE=node_modules/.vite-essai-moities-2 npx vite --config design/accueil/essai.config.mjs --port 5348`), puis `http://<adresse du PC>:5348/Capy/`.
-   Le 5347 est un ancien serveur de cette copie, sans ces corrections ; le 5290 n'est pas à nous. **On attend son avis** : le clavier gêne-t-il sur son iPhone, la longueur d'une moitié lui va-t-elle ?
-3. **Mise en ligne : faite** le 25/12/2026 au soir.
-4. **Capy tracking : fait** (quatre noms, logiciel mis à jour sur son PC ; enregistré là-bas, pas poussé).
-5. Reste : son avis sur iPhone (clavier, voix qui part seule, longueur d'une moitié).
+1. Finir les contrôles ci-dessus (relancer les serveurs, voir Pièges).
+2. Mettre à jour `CLAUDE.md`, qui décrit encore l'ancienne règle : la révision dans le Parcours (« ~11 exercices… 5 constructions au plus »), `seance` dans « Le coach », « Déroulé » dans « La leçon en deux moitiés »
+   (« sans cartes Nouveau, ni scène, ni pause »), la ligne `js/course.js` ; et la conception `docs/superpowers/specs/2026-12-25-lecon-deux-moities-design.md` (« Refaire la leçon », « Révision : pas de pause »).
+3. Donner un lien d'essai à Glady (je lui ai dit qu'il l'essaierait avant la mise en ligne) :
+   `TRICHE_CACHE=node_modules/.vite-essai-moities-2 npx vite --config design/accueil/essai.config.mjs --port 5348 --strictPort`, puis `http://<adresse du PC>:5348/Capy/` (ce soir : 192.168.129.2).
+4. Mise en ligne : seulement avec son oui pour ce chantier. L'app seule, pas de migration. `git fetch` et fusion d'`origin/main` juste avant.
 
-## Choix faits sans demander à Glady
-- Après un demi-point, la question suivante attend 2,3 s au lieu de 0,8 s : le temps de lire ce qui manquait (`REPOS_LU`).
-- Pendant « Je ne peux pas écouter maintenant » (15 min), aucune voix ne part toute seule ; les boutons d'écoute marchent.
-- « Finir plus tard » n'est pas souligné (il n'aime pas ça) ; « Terminer », plus ancien, l'est encore.
-- Les choix des tâches 1 à 8 sont dans le registre `.superpowers/sdd/2026-12-25-lecon-deux-moities/progress.md` (hors git) ; il s'arrête à la tâche 8, ce fichier prend la suite.
+## En attente de Glady
+- Son avis sur iPhone : le clavier gêne-t-il à l'écrit, la voix part-elle seule, la longueur d'une moitié lui va-t-elle ?
+- Supabase → Authentication → Email : longueur minimale du mot de passe à 8 (`securite_check` signale que 7 passe encore).
+- Voix de lingala à écouter (ntuku, ntaba, nkama) ; quatre leçons de lingala à relire. Ensuite, `ETAPES.md` : conversation à voix haute, troisième chapitre.
 
 ## Limites connues
-- Erreurs et demi-point refaits en partie : le carnet peut afficher un point de plus que la fleur (13 contre 12), car il ne sait pas laquelle des erreurs était un demi. Tout refait, les deux disent 15.
-- Téléphone couché : l'explication de la leçon « Les jours et l'heure » défile de 21 px. Cet écran n'a pas été touché par ce chantier.
+- Erreurs et demi-point refaits en partie : le carnet peut afficher un point de plus que la fleur (13 contre 12). Tout refait, les deux disent 15.
+- Sept leçons ont trop peu de phrases à construire (les nombres…) : la même construction peut y revenir deux fois.
+- Téléphone couché : l'explication de « Les jours et l'heure » défile de 21 px (ancien).
 
 ## Pièges
-- **Le serveur de triche ne voit pas les modifications dans cette copie** : le relancer avant tout contrôle, sinon on contrôle l'ancienne version (c'est arrivé).
-- Deux contrôles à la fois : un serveur chacun, `npm run triche -- --port 5333` et `TRICHE_CACHE=node_modules/.vite-triche-2 npm run triche -- --port 5334`. Jamais le 5188 de Glady. Mes deux serveurs sont arrêtés.
-- Un contrôle qui échoue quand l'ordinateur est chargé : le rejouer seul avant de chercher un bug.
+- **Le serveur de triche ne voit pas les modifications dans cette copie** : le relancer avant tout contrôle.
+- Deux contrôles à la fois : `TRICHE_CACHE=node_modules/.vite-triche-1 npm run triche -- --port 5333 --strictPort`, et la même chose avec `-2` et 5334. Mes serveurs sont arrêtés. Pas à nous : 5188 (Glady), 5290, et 5347 (ancien serveur de cette copie).
+- Un contrôle qui échoue quand l'ordinateur est chargé : le rejouer seul (`notes_check` ce soir : passé seul).
 - Sous WebKit ici, aucun son : sans la fausse voix des outils, les exercices à l'oreille cèdent leur place.
-
-## Aussi en attente (inchangé)
-Voix de lingala à écouter par Glady (ntuku, ntaba, nkama) ; quatre leçons de lingala à relire ; `ETAPES.md` ensuite : conversation à voix haute, troisième chapitre.
+- `securite_check` depuis cette copie : `node tools/securite_check.mjs C:/Users/Grvdi/Documents/Projets_Perso/Capy/.env`.
