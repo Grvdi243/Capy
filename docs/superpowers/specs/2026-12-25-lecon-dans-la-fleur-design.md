@@ -1,0 +1,92 @@
+# La leçon dans la fleur
+
+Demande de Glady (25/12/2026), après avoir essayé Duolingo et Praktika. Statut : **conception à valider**, rien n'est dans l'app.
+Référence à l'écran : la démo https://claude.ai/artifact/MhtX2v4zeMFQHt8MgYnYHX (`design/maquettes-reussite/lecon.html`), validée
+par lui (« C'est bon »). En cas de doute, la démo a raison.
+
+## Pourquoi
+Il veut sentir qu'il réussit, avec de la couleur, du son, du mouvement, et avoir envie de faire mieux la fois d'après. Ce qui l'a
+pris : **à chaque bonne réponse, la fleur se colore**. C'est le cœur ; aucun compromis ne doit l'affaiblir.
+
+## Ce qu'on fait
+Le même écran sert aux leçons, aux révisions et aux erreurs refaites (`QuizScreen`), et à leur fin (`EndScreen`).
+
+1. **L'écran.** Fond nuit bleu (couleur du thème), la fleur en haut, son animal au centre avec son âge et ses habits, l'exercice en
+   dessous. La fleur a une part par question notée, réparties sur 6 couronnes.
+2. **Bonne réponse du premier coup.** La couleur part du doigt, couvre l'écran, se retire dans la fleur et colore sa part ; l'animal
+   saute de joie. Dernière part d'une couronne sans trou : grande fête (fleur qui accélère, éclats, son plus riche).
+3. **Erreur.** La part reste en contour vide. Celui de l'autre vient parfois se moquer, le sien se vexe.
+4. **Le rythme.** La question suivante attend la fin de l'animation **et** de la voix, puis 0,8 s.
+5. **La fin.** La fleur se rejoue part après part jusqu'à la note, grande fête, puis « La dernière fois / Aujourd'hui » et les boutons
+   d'aujourd'hui. « Refaire mes erreurs » rouvre la même fleur avec ses trous à remplir.
+
+## Règles
+- **Une part = le premier essai**, comme la note : la fleur ne dit jamais autre chose que le score. Réussie au deuxième essai, ou
+  revenue en fin de leçon : la part reste vide, « Refaire mes erreurs » la remplit.
+- **N questions, 6 couronnes** : parts réparties le plus également possible, les couronnes du centre servies d'abord (15 → 3, 3, 3,
+  2, 2, 2 ; 11 → 2, 2, 2, 2, 2, 1). Moins de 6 questions : autant de couronnes que de questions, le reste de la fleur en filigrane.
+- **Ni notés ni colorés** : cartes « Nouveau », scène, « À toi de dire ».
+- **Leçon reprise** : la fleur revient avec ses parts et ses trous (`run.first`), sans rejouer d'animation.
+- **Moquerie** : la règle actuelle (`tauntDue`, dès la 2e erreur puis de temps en temps), pas à chaque erreur comme dans la démo.
+  Seul, ou autre malade : personne ne vient. Quand personne ne vient, son animal est simplement désolé, sans se vexer.
+- **Son animal malade** : il reste au centre, couché, sans saut ni colère. La fleur et la fête restent.
+- **Il ne vient plus féliciter dans un coin** toutes les 3 réponses : il est au centre. La série de 3 garde son carillon.
+- **La voix part seule** sur une phrase de la langue apprise (0,48 s après l'arrivée), si la voix n'est pas coupée. Jamais pendant une
+  moquerie en cours.
+- **Mouvements réduits** : pas d'inondation, pas de rotation, l'animal ne bouge pas ; la part se colore en fondu.
+- **Aucun écran ne défile.** La fleur cède la place : elle rétrécit et remonte quand l'exercice est haut (paires, étiquettes sur
+  2 lignes, scène, correction, texte agrandi), sans descendre sous une taille où l'animal se reconnaît (88 px).
+- Vibrations sur Android (`navigator.vibrate`), rien sur iPhone.
+
+## Ce qui ne change pas
+Contenu, notes, pièces, xp, mémoire des phrases, deux essais, correction expliquée, reprise, envoi hors ligne. Aucune migration.
+
+## Pas dans cette étape
+- L'accueil où l'animal pose ses questions et montre un plan (étape suivante, avec une migration et la page de confidentialité).
+- La page d'explication, le carnet, les duels : inchangés.
+- Écouter et écrire, conversation à voix haute.
+
+## Approches
+| | Pour | Contre |
+|---|---|---|
+| **1. Une scène 3D transparente posée sur une fleur en SVG** (retenue) | vrais animaux, âge, habits, mouvement à 60 images par seconde ; un seul contexte 3D, comme aujourd'hui avec `js/taunt.js` | la 3D tourne toute la leçon et plus seulement 3 s |
+| 2. Des films, comme la démo | aucun contexte 3D | impossible avec 200 habits, 4 âges et 10 animaux ; 4 à 6 Mo par animal |
+| 3. Tout en 3D, fleur comprise | effets de lumière | la fleur validée est un dessin plat ; plus lourd sans rien apporter |
+
+## Comment
+- **`js/fleur.js`** (pur, testé) : `couronnes(n)`, place de la question `i`, couronne entière ou non.
+- **`js/mouvement.js`** (pur, testé) : celui de la démo, déplacé ; `NERF` = 1,32 validé. Le passage d'une attitude à l'autre, un
+  fondu d'images dans la démo, devient ici un mélange des commandes du squelette sur 0,13 s : jamais une pose posée d'un coup.
+- **`js/scene-fleur.js`** : remplace `js/taunt.js`. Un cadre transparent sur la zone de la fleur, les deux animaux dedans ;
+  `coeur(attitude)`, `moque()`, `place({ x, y, taille })`, `dispose()`. 30 images par seconde au repos, 60 en mouvement, arrêt quand
+  l'app passe en arrière-plan. L'autre animal est chargé après le premier exercice, pour ne pas retarder l'arrivée.
+- **`js/squelette.js`** : nouvelle commande `fache` (paupières inclinées de 0,55 vers le nez).
+- **`src/components/Fleur.tsx`** : le SVG, l'inondation, les éclats ; `src/components/Taunt.tsx` disparaît.
+- **`js/voice.js`** : `voiceEnd()`, promesse tenue à la fin de la voix, à son arrêt, en cas d'échec, ou après 6 s.
+- **`Lesson.tsx`** : `answer` attend `Promise.all([animation, voiceEnd()])` puis 0,8 s, au lieu des délais de 950, 1 800 et 2 100 ms.
+  Quitter ou répondre annule l'attente.
+- **Les cartes** : celles de la démo, posées sur le fond nuit (une carte blanche, la consigne en haut, les réponses dessous). Le
+  paquet, l'onglet, l'envol et le tampon s'en vont pendant l'exercice : l'inondation les remplace. La carte « Nouveau » **garde** son
+  dos par thème et son retournement (validés le 25/12/2026).
+- **Couleurs** : variables `--fleur-*` par thème dans `global.css` (Falaise = celles de la démo), les mêmes en clair et en sombre.
+  Contrastes vérifiés par `tests/palette.test.mjs`.
+
+## Risques
+- **Mémoire et chaleur sur iPhone** : préalable, la branche `memoire-scenes` (fermer une scène rend sa mémoire) doit être en ligne.
+  Mesurer avant et après avec `tools/memoire_check.py`, 10 leçons de suite.
+- **Fluidité de la fleur** : 146 formes qui tournent, plus l'inondation. Si un vrai iPhone peine, dessiner la fleur dans un canvas.
+- **Contradiction avec une règle du projet** : « la rosace, jamais derrière un exercice ». Ici elle est au-dessus, jamais derrière un
+  texte à lire ; la règle est à préciser dans `CLAUDE.md`.
+
+## Étapes
+1. Règles pures et tests (`fleur.js`, `mouvement.js`, `voiceEnd`).
+2. La scène des deux animaux et `fache`, sur une page d'aperçu sans compte.
+3. L'exercice dans la fleur, tous les types, toutes les tailles d'écran.
+4. La fin de leçon et « Refaire mes erreurs ».
+5. Thèmes, mode sombre, mouvements réduits, mémoire, `CLAUDE.md`. Puis Glady essaie en local, et décide de la mise en ligne.
+
+## Vérifier
+`npm test`, `npx tsc -b`, `npx oxlint src`, `tools/check_lessons.mjs`, `npm run build` ; dans la vraie app (`npm run triche`) :
+`tools/defilement_check.py` (iPhone SE, iPhone 15, petit Android, texte à 130 %), le rythme (mesure de `rythme.py` branchée sur
+l'app : jamais une question avant la fin de la voix + 0,6 s), `tools/memoire_check.py`. Jamais essayé sur un vrai iPhone avant Glady :
+le dire.
