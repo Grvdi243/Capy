@@ -16,9 +16,9 @@ Que l'app semble voulue ; de l'émotion dès le premier écran ; s'attacher à s
 - Il a trouvé que ça ressemble à Duolingo : la différence doit se sentir. Proposé par Claude, pas contredit : il ne joue jamais au professeur, chaque leçon change ce qu'on comprend de lui, jamais de reproche ni de série perdue.
 
 ## Où en est la démo
-Page privée : https://claude.ai/artifact/3imuHAvNMGdUT8mGDwcj5Z (identifiant `1607717e-6fd1-4709-a142-238fdb94d408`). **Elle montre la seconde version depuis le 25/12/2026 au soir** (version `1798237546-4a28`). Elle a encore l'ancienne voix.
+Page privée : https://claude.ai/artifact/3imuHAvNMGdUT8mGDwcj5Z (identifiant `1607717e-6fd1-4709-a142-238fdb94d408`). Elle montre la seconde version avec les voix choisies depuis le 25/12/2026 au soir.
 
-**Trois voix d'enfant à choisir** (Leo, Teddy, Mishi ; voix de la bibliothèque ElevenLabs ; naturelle, un peu aiguë, plus aiguë) : https://claude.ai/artifact/HvWWS1hu122kWWWLL2PmCT (identifiant `890ad2ae-5a0e-4542-8a1a-a0ea684d6668`). Son choix est attendu.
+**Voix choisies par Glady** : Teddy en espagnol, Leo en lingala et en anglais, toutes au cran « Plus aiguë » (+2 demi-tons, `CHOIX` et `DEMI_TONS` de `voix.py`). Page qui a servi à comparer : https://claude.ai/artifact/HvWWS1hu122kWWWLL2PmCT (identifiant `890ad2ae-5a0e-4542-8a1a-a0ea684d6668`).
 
 Fait dans la seconde version :
 - « Dame un nombre » / « Pesa ngai kombo » / « Give me a name » → on écrit dans sa bulle, en haut, hors du clavier → « ¡Me llamo Filou! » → « ¿Cómo te llamas? » → « ¡Hola, Glady! » → la phrase secrète. Le message du lendemain porte le prénom.
@@ -31,12 +31,13 @@ Fait dans la seconde version :
 - Relecture du lingala par l'expert : « Kombo na ngai Filou », « Kombo na yo nani ? », « Mbote, Glady ! », « Nazali na nzala, Glady… » justes d'après les leçons relues.
 - Après la pause du film ajoutée à la fin : WebKit 402 x 874 (anglais, juste) et Chromium 402 x 874 (anglais, calme) joués en entier, « rien à signaler ». WebKit s'était arrêté deux fois avant, avec d'autres contrôles en même temps ; pas revu depuis, cause pas prouvée.
 
+- Avec les voix choisies : Chromium 402 x 874 (espagnol, juste) et 390 x 664 (anglais, fautes), WebKit 390 x 664 (lingala, juste), « rien à signaler ». « I'm full » de Leo refait une fois après ces contrôles (seul ce son change), bien reconnu.
+
 ## Pas vérifié
 - Le son à l'oreille, la fluidité et le clavier sur un vrai iPhone. Sous WebKit de Windows, le film gardé en mémoire est refusé : la page le lit alors à son adresse.
 
 ## À faire
-1. Glady choisit une voix ; puis `python voix.py <voix> <0|1|2>`, `bash paquet.sh`, un contrôle WebKit et un Chromium, et mettre la page de la rencontre à jour (`son.json`).
-1 bis. À lui demander : « donne-moi un nom » en lingala, est-ce « Pesa ngai kombo », « Kombo na ngai nani ? » ou autre chose ?
+1. Glady essaie la rencontre avec ces voix sur son iPhone. À lui demander : « donne-moi un nom » en lingala, est-ce « Pesa ngai kombo », « Kombo na ngai nani ? » ou autre chose ?
 2. À trancher par Glady : l'animal ne parle que la langue apprise (ici), ou français avec quelques mots de la langue (les cinq maquettes de `design/connaitre`) ?
 3. S'il valide : conception écrite, plan, puis code. À régler : où il parle dans l'app, les notifications, le lien avec les leçons, les neuf autres animaux. Aujourd'hui il parle français (fin de leçon, notifications, urgences) ; un besoin ne doit jamais être raté faute de comprendre.
 
@@ -44,4 +45,4 @@ Fait dans la seconde version :
 « Onboarding et test de niveau » reprend cette rencontre dans l'inscription (`.worktrees/premiers-pas/design/connaitre`, son `suivi.md`), avec le film et les voix du commit `5048245`. Cette session s'est fermée ; le message (voix, noms, question ci-dessus) est parti le 25/12/2026 à celle qui semble la suivre, « Maquettes de l'inscription », pas encore lu ni répondu. Répartition proposée : elle `design/connaitre/`, ici `design/animal-parle/`, rien dans l'app avant le choix de Glady.
 
 ## Fabriquer
-Mode d'emploi dans `CLAUDE.md` (`design/animal-parle/`). Après un changement de page : `bash paquet.sh`. Phrases ou voix : `node phrases.mjs <chemin du .env principal>` (ne fabrique que les voix absentes de `voix/source/`), puis `node voix.mjs <.env principal>`, `python voix.py <voix choisie> <demi-tons>`, `bash paquet.sh`. Page pour comparer les voix : `python ecoute.py` → `paquet-voix/`. Film (seulement s'il change) : serveur sur 5341, ouvert par `localhost` et pas `127.0.0.1`. Les morceaux `film/*.mkv` sont hors git.
+Mode d'emploi dans `CLAUDE.md` (`design/animal-parle/`). Après un changement de page : `bash paquet.sh`. Phrases ou voix : `node phrases.mjs <chemin du .env principal>` (ne fabrique que les voix absentes de `voix/source/`), puis `node voix.mjs <.env principal>`, `python voix.py`, `bash paquet.sh`. Page pour comparer les voix : `python ecoute.py` → `paquet-voix/`. Film (seulement s'il change) : serveur sur 5341, ouvert par `localhost` et pas `127.0.0.1`. Les morceaux `film/*.mkv` sont hors git.

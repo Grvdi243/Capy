@@ -1,5 +1,5 @@
 // La voix du bébé : de vraies voix d'enfant (jouées par des adultes), brutes ici : la légère hausse se fait dans voix.py. (`pitch_shift_semitones` d'ElevenLabs est refusé pour la parole, réservé au chant.)
-// node voix.mjs <chemin du .env principal> [voix…] → voix/essais/<voix>/<langue>-<n>.mp3 (hors git ; ne refait que ce qui manque), puis python voix.py <voix> <demi-tons> (la voix choisie) ou python ecoute.py (la page pour comparer)
+// node voix.mjs <chemin du .env principal> [voix…] → voix/essais/<voix>/<langue>-<n>.mp3 (hors git ; ne refait que ce qui manque), puis python voix.py (les voix choisies) ou python ecoute.py (la page pour comparer)
 // Une voix lit elle-même dans sa langue ; dans les autres, elle reprend la prononciation des leçons (Matilda, Abi, Abigail) avec son timbre : aucun accent étranger.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 const VOIX = {
