@@ -23,6 +23,7 @@ export type MoteurFleur = ReturnType<typeof creeMoteur>
 
 const VEINE = `<svg viewBox="-32 -32 64 64" aria-hidden="true">${[0, 90, 180, 270].map(a => `<path d="M7 24V13q0-6 6-6h11" transform="rotate(${a})"/>`).join('')}</svg>`
 const MIN = 282  // plus petite, on ne reconnaîtrait plus l'animal (88 px)
+const SOL = .7     // le cadre 3D des animaux s'arrête là (.animaux de Fleur.module.css) : plus bas, celui de l'autre serait coupé
 const REMPLI = 230 // ms : la couleur remplit la réponse sous le doigt (.choiceGood), avant de s'en décoller
 
 const attends = (ms: number) => new Promise<void>(ok => { window.setTimeout(ok, ms) })
@@ -43,6 +44,8 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
   const lis = (nom: string) => getComputedStyle(document.documentElement).getPropertyValue(`--fleur-${nom}`).trim()
   const couleurs = () => [1, 2, 3, 4, 5, 6].map(c => lis(String(c)))
   const L = () => racine?.clientWidth ?? 0, H = () => racine?.clientHeight ?? 0
+  /** Où se pose l'animal de l'autre : juste au-dessus de l'exercice. */
+  const sol = () => (cadre ? Math.min(cadre.y + cadre.h, H() * SOL - 4) : 0)
   const ici = () => ({ x: vue?.x ?? 0, y: vue?.y ?? 0, t: vue?.t ?? 0 })
 
   /** Le ciel suit les bonnes réponses : de la nuit au petit matin. Ce que la fleur montre se lit aussi dans la page (tools/fleur_check.py). */
@@ -57,12 +60,12 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
     if (!racine) return
     racine.toggleAttribute('data-sans', !cadre && !grand) // la conversation, un téléphone couché : pas de fleur
     if (grand) vue?.camera({ x: L() / 2, y: H() * grand.y, t: Math.min(L() * 1.12, H() * .75) * grand.z }, { net, w: 6.5 })
-    else if (cadre) vue?.camera({ x: L() / 2, y: cadre.y + cadre.h * .42, t: Math.min(L() * 1.12, Math.max(MIN, cadre.h * 2.03)) }, { net })
+    else if (cadre) vue?.camera({ x: L() / 2, y: cadre.y + cadre.h * .5, t: Math.min(L() * 1.12, Math.max(MIN, cadre.h * 2.03)) }, { net })
   }
   /** L'animal suit la fleur, image par image. */
   const suit = ({ x, y, t }: { x: number; y: number; t: number }) => {
     const r = t * COEUR
-    scene?.place({ x, y: y + r * 1.02, taille: r * 2.3, autre: { y: (cadre?.y ?? 0) + (cadre?.h ?? 0), taille: Math.min(L() * .34, (cadre?.h ?? 0) * .62) } })
+    scene?.place({ x, y: y + r * 1.02, taille: r * 2.3, autre: { y: sol(), taille: Math.min(L() * .34, (cadre?.h ?? 0) * .62) } })
   }
 
   // ---------- Bonne réponse ----------
@@ -132,7 +135,7 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
     playSfx('zip', { volume: .6 }); rire = tauntSound(rire); playSfx(rire, { delay: .24 })
     window.setTimeout(() => { if (racine) void vexe(c) }, 130)
     const taille = Math.min(L() * .34, cadre!.h * .62)
-    window.setTimeout(() => { const b = bulle(s.haha, 'HA HA', L() / 2 + c * L() * .335 - c * 22, cadre ? cadre.y + cadre.h - taille * .98 - 20 : 0, 1500 / NERF); if (b) b.dataset.cote = String(c) }, 380)
+    window.setTimeout(() => { const b = bulle(s.haha, 'HA HA', L() / 2 + c * L() * .335 - c * 22, cadre ? sol() - taille * .98 - 20 : 0, 1500 / NERF); if (b) b.dataset.cote = String(c) }, 380)
   }
 
   // ---------- La fin ----------

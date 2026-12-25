@@ -15,7 +15,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 ECRANS = {  # moteur, largeur, hauteur, encoche, barre du bas
     "safari": ("webkit", 390, 664, 0, 0), "se": ("webkit", 375, 667, 20, 0), "mini": ("webkit", 375, 812, 50, 34),
-    "iphone15": ("webkit", 393, 852, 59, 34), "max": ("webkit", 430, 932, 59, 34), "couche": ("webkit", 844, 390, 0, 21),
+    "iphone15": ("webkit", 393, 852, 59, 34), "pro": ("webkit", 402, 874, 59, 34), "ipad": ("webkit", 768, 1024, 24, 20), "max": ("webkit", 430, 932, 59, 34), "couche": ("webkit", 844, 390, 0, 21),
     "android-petit": ("chromium", 360, 640, 0, 0), "android": ("chromium", 412, 823, 24, 24), "android-boutons": ("chromium", 412, 915, 24, 48),
 }
 ap = argparse.ArgumentParser()

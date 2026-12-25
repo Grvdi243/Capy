@@ -60,7 +60,8 @@ function joue(etape: HTMLElement, avant: Photo | null) {
     const a = avant!.carte!, b = boite(carte, r), marge = parseFloat(getComputedStyle(carte).marginBottom) || 0
     a.copie.dataset.fantome = ''; delete a.copie.dataset.face; roule(f, a.copie)
     const cadre = (y: number, h: number) => ({ transform: `translateY(${y}px)`, height: `${h}px`, marginBottom: `${marge + b.h - h}px` })
-    if (Math.abs(a.b.y - b.y) > .5 || Math.abs(a.b.h - b.h) > .5) carte.animate([cadre(a.b.y - b.y, a.b.h), cadre(0, b.h)], ROULE)
+    const y = a.b.y - b.y + ecart // l'exercice est posé en bas : plus haut ou plus court, il ne commence pas au même endroit
+    if (Math.abs(y) > .5 || Math.abs(a.b.h - b.h) > .5) carte.animate([cadre(y, a.b.h), cadre(0, b.h)], ROULE)
   } else if (carte) monte(carte, 0)
   if (memes) boutons.forEach((b, i) => roule(b, avant!.mots[i]!, 50 + i * 34))
   else {
