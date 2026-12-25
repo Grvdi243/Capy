@@ -82,7 +82,7 @@ with sync_playwright() as p:
         pg.wait_for_function("t => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !document.querySelector('[data-roule]') && s[0].textContent.replace(/\\s+/g, ' ').includes(t) }", arg=nu(titre(i))[:24], timeout=12000); pg.wait_for_timeout(420)
     def choix(t): pg.locator("[class*=_choice_]").nth(next(i for i, x in enumerate(pg.locator("[class*=_choice_]").all_inner_texts()) if nu(x) == nu(t))).click()
     def mots(phrase):
-        for m in re.findall(r"[^\s/]+", phrase): pg.locator("[class*=_slot_] button").filter(has_text=re.compile(rf"^{re.escape(m.strip('¿?¡!.,;:'))}$", re.I)).first.click(); pg.wait_for_timeout(60)
+        for m in re.findall(r"[^\s/¿?¡!.,;:]+[^\s/]*", phrase): pg.locator("[class*=_slot_] button").filter(has_text=re.compile(rf"^{re.escape(m.strip('¿?¡!.,;:'))}$", re.I)).first.click(); pg.wait_for_timeout(60)
         bouton("^Vérifier").click()
     def repond(i, juste=True):
         s = Q[i]; k = s["kind"]

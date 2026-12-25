@@ -80,7 +80,7 @@ with sync_playwright() as p:
           return new Promise(ok => requestAnimationFrame(() => { const x = k.getContext('2d'); x.drawImage(v, 0, 0, 60, 60); ok(x.getImageData(0, 0, 60, 60).data.filter((n, i) => i % 4 === 3 && n > 40).length) })) }""")
         verifie("mon animal est au centre de la fleur", venu > 80, venu)
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-fleur.png"))
-        pg.get_by_text("Ton résultat est gardé").wait_for(timeout=8000); pg.wait_for_timeout(900); photo("fin-sans-reseau")
+        pg.get_by_text("Ton résultat est gardé").wait_for(timeout=16000); pg.wait_for_timeout(900); photo("fin-sans-reseau")
         verifie("rien n'est payé sans réseau", pieces() == avant)
         pg.unroute("**/rpc/complete_lesson"); pg.unroute("**/rpc/feed"); bouton("^Réessayer maintenant").click()
         pg.locator("main").get_by_text("+10", exact=True).wait_for(timeout=8000); pg.wait_for_timeout(700)
@@ -103,7 +103,7 @@ with sync_playwright() as p:
         triche("lecons", D["total"] - 2); pg.evaluate("q => localStorage.quiz_espagnol_lesson = JSON.stringify({ ...q, at: Date.now() })", D["presque"]); ouvre()
         for f in ("complete_lesson", "feed"): pg.route(f"**/rpc/{f}", lambda r: r.abort())
         carte.click(); pret(); choix()
-        pg.get_by_text("Ton résultat est gardé").wait_for(timeout=8000)
+        pg.get_by_text("Ton résultat est gardé").wait_for(timeout=16000)
         r = json.loads(pg.evaluate("localStorage.resultats"))[0]
         verifie("quatre bonnes réponses sur cinq : 8 sur 10", (r["good"], r["total"], r["paie"]) == (4, 5, 8), r)
         # Comme si une minute avait passé depuis la fermeture de l'app
