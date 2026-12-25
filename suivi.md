@@ -103,5 +103,5 @@ Voir `ETAPES.md` : écouter et écrire, une vraie conversation, plus de leçons.
 plan, construction, **après** la fin de la leçon dans la fleur (mêmes fichiers : `js/course.js`, `Lesson.tsx`). Pour écrire, la carte passe
 en haut et la fleur dessous (le clavier la couvre, rien ne bouge) ; petite faute (mots collés, accent, apostrophe, lettre) = **un demi-point**, sa demande.
 À régler dans la conception : comment un demi-point entre dans la note sur 15 (`js/notes.js`, 12 = réussie), les pièces et « Refaire mes erreurs ».
-Voix : 51221e2 (Mbayo dit « tango ») est à part, il peut aller seul sur `main` avec son accord ; Glady doit encore l'écouter, avec ntuku, ntaba et nkama. À prévoir dans l'app : une sortie « je ne peux pas
-écouter maintenant », et la mémoire des phrases (sortes d'exercice, traces du coach). La démo est en Menthe discret, couleur pas encore choisie.
+Voix : « tango » validé à l'oreille par Glady ; branche `voix-tango` (partie d'`origin/main`, testée), à mettre sur `main` avec son oui. Reste à écouter : ntuku, ntaba, nkama. À prévoir dans l'app : une sortie « je ne peux pas
+écouter maintenant », et la mémoire des phrases (sortes d'exercice, traces du coach). La démo est restée en Menthe : dans l'app, prendre la fleur or, ciel, pêche (Glady : « la couleur, on n'y touche pas ») et son pétale qui vole.
