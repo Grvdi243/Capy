@@ -38,7 +38,7 @@ Fait dans la seconde version :
 3. S'il valide : conception écrite, plan, puis code. À régler : où il parle dans l'app, les notifications, le lien avec les leçons, les neuf autres animaux. Aujourd'hui il parle français (fin de leçon, notifications, urgences) ; un besoin ne doit jamais être raté faute de comprendre.
 
 ## Une autre session travaille sur le même sujet
-« Onboarding et test de niveau » reprend cette rencontre dans l'inscription (`.worktrees/premiers-pas/design/connaitre`, son `suivi.md`), avec le film et les voix du commit `5048245`. Prévenue le 25/12/2026 des changements (voix, noms) et de la question ci-dessus ; répartition proposée : elle `design/connaitre/`, ici `design/animal-parle/`, rien dans l'app avant le choix de Glady.
+« Onboarding et test de niveau » reprend cette rencontre dans l'inscription (`.worktrees/premiers-pas/design/connaitre`, son `suivi.md`), avec le film et les voix du commit `5048245`. Cette session s'est fermée ; le message (voix, noms, question ci-dessus) est parti le 25/12/2026 à celle qui semble la suivre, « Maquettes de l'inscription », pas encore lu ni répondu. Répartition proposée : elle `design/connaitre/`, ici `design/animal-parle/`, rien dans l'app avant le choix de Glady.
 
 ## Fabriquer
 Mode d'emploi dans `CLAUDE.md` (`design/animal-parle/`). Après un changement de page : `bash paquet.sh`. Phrases ou voix : `node phrases.mjs <chemin du .env principal>` (ne fabrique que les voix absentes de `voix/source/`), puis `python voix.py`, puis `bash paquet.sh`. Film (seulement s'il change) : serveur sur 5341, ouvert par `localhost` et pas `127.0.0.1`. Les morceaux `film/*.mkv` sont hors git.
