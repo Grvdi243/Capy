@@ -18,9 +18,16 @@ export const bus = () => sortie
 export function silence(v) { coupe = v; if (sortie) sortie.gain.value = v ? 0 : 1 }
 export const muet = () => coupe
 
+// Tous les sons d'une page en un seul fichier (donnees-lecon.mjs) ; sans lui, un fichier par son
+let paquet = null
+export const paquetSons = url => { paquet = fetch(url).then(r => r.json()).catch(() => null) }
+async function octets(nom) {
+  const p = (await paquet)?.[nom]; if (!p) return fetch(`son/${nom}${nom === 'thump' ? '.wav' : '.mp3'}`).then(r => r.arrayBuffer())
+  const b = Uint8Array.from(atob(p), c => c.charCodeAt(0)).buffer; window.__noms?.set(b, nom); return b // __noms : la mesure du rythme
+}
 async function charge(nom) {
   if (!ctx) return null
-  if (!banque.has(nom)) banque.set(nom, fetch(`son/${nom}${nom === 'thump' ? '.wav' : '.mp3'}`).then(r => r.arrayBuffer()).then(b => new Promise((ok, non) => ctx.decodeAudioData(b, ok, non))).catch(() => null))
+  if (!banque.has(nom)) banque.set(nom, octets(nom).then(b => new Promise((ok, non) => ctx.decodeAudioData(b, ok, non))).catch(() => null))
   return banque.get(nom)
 }
 export const prepare = noms => noms.forEach(charge)

@@ -11,7 +11,22 @@ branche : ne pas y travailler. **Rien n'a été changé dans l'app** : il n'exis
 1. ~~Ralentir l'enchaînement des questions dans la maquette~~ : fait et mesuré le 25/12/2026, page privée à jour.
 2. ~~Son avis sur le nouveau rythme~~ : « oui, c'est bien » (25/12/2026). Il précise : c'est l'enchaînement des questions qu'il fallait
    ralentir, **pas la rosace** ; son animation doit garder sa vitesse (elle n'a pas été touchée). Réglage : `REPOS` de `moteur.js`.
-3. Une fois le rythme validé : questions ouvertes, conception écrite, son accord, plan, puis seulement le code de l'app.
+3. **Attendre son avis sur la démo de la vraie leçon** (ci-dessous). Il l'a demandée le 25/12/2026 : « pour les autres animaux, je
+   préfère que tu me montres avant de faire la conception ».
+4. Ensuite seulement : conception écrite, son accord, plan, puis le code de l'app.
+
+## La démo de la vraie leçon (25/12/2026)
+Page privée : https://claude.ai/artifact/MhtX2v4zeMFQHt8MgYnYHX (slug `a7ac45e1-edab-4c67-acd0-aed11e0b19f2`) ; en local, `lecon.html`.
+On choisit l'animal au centre et celui qui se moque (les dix compagnons), puis on joue la vraie leçon « estar » : 15 questions
+notées, 4 cartes « Nouveau », 6 couronnes en 3, 3, 3, 2, 2 et 2 parts. Une question = une part ; ratée au premier essai, elle reste
+en contour vide, et « Refaire mes erreurs » la remplit. Couronne entière = grande fête.
+- **Choix de Claude, à valider** : la moquerie vient à chaque erreur (dans l'app : dès la 2e, puis pas toujours) ; mon animal la
+  regarde, vexé ; il ne vient plus féliciter dans un coin ; la voix part toute seule sur les phrases espagnoles.
+- **Pas dans la démo** : la scène, le micro, la question ratée deux fois qui revient à la fin de la leçon dans l'app (à trancher :
+  remplit-elle sa part ?), les trois thèmes et le mode sombre, l'âge et les habits de l'animal.
+- **Refaire** : `python filmer-tous.py` (15 s, images hors git), `node donnees-lecon.mjs`, `bash paquet.sh`, puis `publish_files`.
+- **Contrôler** (à lancer en parallèle, ~60 s) : `python controle-lecon.py <dossier> --pages`, `--jusqua 9`, `--depuis 9`.
+- `origin/main` a avancé depuis la création de cette branche (mode sombre, mémoire des scènes) : fusionner avant de coder.
 
 ## Ce que veut Glady
 Il a essayé Duolingo et Praktika et trouve Capy « loin d'être bon ». Ses raisons, dans ses mots :
@@ -95,7 +110,7 @@ cours, qui s'ouvre en entier toutes les 2 ou 3 bonnes réponses avec une fête p
 **À trancher avec lui, une question à la fois** :
 - Veut-il aussi les notes du renard et le plan tels que dans la maquette ? Il n'en a rien dit.
 - Les comptes déjà créés : l'animal leur pose-t-il ses questions une fois ?
-- Que devient l'animal de l'autre qui vient narguer, à côté de la rosace ?
+- L'animal de l'autre vient-il se moquer devant la fleur ? Montré dans la démo, son avis est attendu.
 
 ## À savoir avant de toucher à l'app
 - **Leçon** : `src/screens/Lesson.tsx` (`answer`, `EndScreen`). Son délai actuel après une bonne réponse est de 950 ms, 1 800 ms

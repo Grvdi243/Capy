@@ -1,0 +1,19 @@
+/* Une vraie leçon dans la fleur : ce qui s'ajoute à style.css (écran « rosace ») */
+.petale{fill:#cfe2f7;opacity:.14;transform-box:fill-box;transform-origin:center;transition:opacity .25s}.petale[data-on]{fill:var(--c);opacity:1}
+.couronne{opacity:1!important}.petale[data-rate]{fill:#ffffff1f;stroke:#fff;stroke-width:2.5;opacity:.62}
+.moqueur{z-index:4}.haha{position:absolute;left:0;top:0;z-index:7;background:#fff;color:var(--encre);font:800 21px/1 Gabarito;padding:10px 14px;border-radius:18px;box-shadow:0 4px 14px #0a1a2c55;pointer-events:none}
+.haha::after{content:'';position:absolute;bottom:-5px;width:14px;height:14px;background:inherit;border-radius:3px;transform:rotate(45deg)}.haha[data-cote='1']::after{right:16px}.haha[data-cote='-1']::after{left:16px}
+.barre{flex:1;height:12px;border-radius:99px;background:#ffffff40;overflow:hidden}.barre i{display:block;height:100%;border-radius:inherit;background:var(--accent);transform-origin:0 50%;transition:transform .4s var(--sortie)}
+/* Choisir ses animaux */
+.fleche{position:absolute;top:22.5%;margin-top:-26px;width:52px;height:52px;border-radius:50%;background:#fff;color:var(--bleu);display:grid;place-items:center;z-index:6;box-shadow:0 3px 12px #0a1a2c44;transition:transform .14s var(--sortie)}.fleche:active,.petite:active{transform:scale(.93)}.fleche svg,.petite svg{width:24px;height:24px}.fleche.g{left:14px}.fleche.d{right:14px}
+[data-phase=choix] .haut{display:none}[data-phase=choix] .zone{gap:12px}
+.qui{text-align:center;color:#fff;margin:auto 0}.qui h1{font-size:clamp(32px,9vw,40px)}.qui p{margin-top:6px;color:#d6e4f3;font-weight:600}
+.se-moque{background:#fff;border-radius:22px;padding:11px 10px;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;box-shadow:0 5px 18px #0a1a2c33}.se-moque b{display:block;font:800 21px/1.15 Gabarito;color:var(--bleu)}.se-moque span{font-size:14.5px;font-weight:600;color:var(--doux)}
+.petite{width:48px;height:48px;border-radius:50%;background:#edf1f6;color:var(--bleu);display:grid;place-items:center;transition:transform .14s var(--sortie)}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* Exercices de la vraie leçon */
+.sens{font-weight:700;font-size:19px;color:var(--doux)}.paires{display:grid;grid-template-columns:1fr 1fr;gap:7px}.paires button{min-height:48px;border-radius:14px;background:#fff;font-weight:700;font-size:15.5px;line-height:1.15;padding:5px 8px;box-shadow:0 2px 8px #0a1a2c2b;transition:transform .14s var(--sortie),background-color .18s,opacity .25s}.paires button:active{transform:scale(.97)}
+.paires [data-choisi]{background:var(--peche)}.paires [data-etat=juste]{opacity:.62}.pour-paires{min-height:0;padding:9px 18px}
+.correction{justify-items:start;text-align:left;gap:8px}.correction h2{font-size:27px;color:var(--bleu)}.correction del{color:#9c2440}.correction .regle{background:#fff3ea;border-radius:14px;padding:9px 13px;font-size:15px;line-height:1.35}.ligne-voix{display:flex;align-items:center;gap:12px}
+.fin .cases{gap:2px!important}.fin .cases i{border-radius:4px!important}
+@media(max-height:720px){.paires button{min-height:43px;font-size:15px}.paires{gap:5px}.qui p{font-size:15px}.fleche{top:22.5%}}

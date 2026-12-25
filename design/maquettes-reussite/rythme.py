@@ -7,10 +7,10 @@ sys.stdout.reconfigure(encoding="utf-8")
 ap = argparse.ArgumentParser(); ap.add_argument("id"); ap.add_argument("--moteur", default="chromium"); ap.add_argument("--attente", type=int, default=1500); ap.add_argument("--muet", action="store_true")
 ap.add_argument("--url", default="http://127.0.0.1:5313/Capy/design/maquettes-reussite/index.html"); a = ap.parse_args()
 BON = {"Je suis à la maison", "enfermo", "Où es-tu ?", "Soy", "Muy bien, ¿y tú?"}; nu = lambda t: t.replace("\u00a0", " ").strip()
-ECOUTE = """(() => { const J = window.__j = [], noms = new WeakMap(), A = Response.prototype.arrayBuffer, B = window.AudioContext || window.webkitAudioContext, D = B?.prototype.decodeAudioData, S = B && AudioBufferSourceNode.prototype, go = S?.start, stop = S?.stop, t = () => performance.now()
+ECOUTE = """(() => { const J = window.__j = [], noms = window.__noms = new WeakMap(), A = Response.prototype.arrayBuffer, B = window.AudioContext || window.webkitAudioContext, D = B?.prototype.decodeAudioData, S = B && AudioBufferSourceNode.prototype, go = S?.start, stop = S?.stop, t = () => performance.now()
   if (B) { Response.prototype.arrayBuffer = async function () { const b = await A.call(this); noms.set(b, this.url.split('/').pop().replace(/\\..*/, '')); return b }
   B.prototype.decodeAudioData = function (b, ok, non) { const n = noms.get(b); return D.call(this, b, x => { noms.set(x, n); ok(x) }, non) }
-  S.start = function (...a) { const n = this.buffer && noms.get(this.buffer); if (n && /^[vm]-/.test(n)) { this.__v = { nom: n, t: t(), fin: t() + this.buffer.duration * 1000 }; J.push(this.__v) } return go.apply(this, a) }
+  S.start = function (...a) { const n = this.buffer && noms.get(this.buffer); if (n && /^[vml]-/.test(n)) { this.__v = { nom: n, t: t(), fin: t() + this.buffer.duration * 1000 }; J.push(this.__v) } return go.apply(this, a) }
   S.stop = function (...a) { if (this.__v && !a.length && t() < this.__v.fin - 60) { this.__v.coupe = Math.round(this.__v.fin - t()); this.__v.fin = t() } return stop.apply(this, a) } } else window.__sourd = 1
   addEventListener('click', e => { const b = e.target.closest('.zone button'); b && J.push({ clic: b.textContent, t: t() }) }, true)
   new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(n => n.classList?.contains('carte') && J.push({ carte: n.dataset.type, t: t() })))).observe(document, { childList: true, subtree: true })

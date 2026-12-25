@@ -8,7 +8,7 @@
   const { COMPAGNONS } = await import('../../js/compagnons.js')
   const { animalPath, placeModel } = await import('../../js/models3d.js')
   const { rigAnimal } = await import('../../js/rig.js')
-  const look = new URLSearchParams(location.search).get('look') ?? 'renard-roux', c = COMPAGNONS[look], T = 400
+  const q = new URLSearchParams(location.search), look = q.get('look') ?? 'renard-roux', c = COMPAGNONS[look], T = +(q.get('t') ?? 400)
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
   r.setPixelRatio(1); r.setSize(T, T); document.body.append(r.domElement)
   const s = new THREE.Scene()
@@ -26,6 +26,9 @@
     saut: [16, 16, k => { const u = k < .18 || k > .82 ? 0 : sin(PI * (k - .18) / .64); return { p: { joie: 1, headPitch: -.2, tail: .8 * sin(2 * TAU * k), walk: u * .5, phase: 5 }, y: u * .2 * H, cap: .3, z: .1 * sin(TAU * k), e: k < .18 ? 1 - .13 * sin(PI * k / .18) : k > .82 ? 1 - .15 * sin(PI * (k - .82) / .18) : 1 + .07 * u } }],
     danse: [24, 15, k => ({ p: { joie: .5 + .5 * sin(TAU * k), headRoll: .24 * sin(2 * TAU * k), headPitch: -.1, tail: .9 * sin(2 * TAU * k), walk: .55, phase: 2 * TAU * k }, y: .12 * abs(sin(2 * TAU * k)), cap: .75 * sin(TAU * k), z: .13 * sin(2 * TAU * k) })],
     court: [14, 18, k => ({ p: { walk: 1.18, phase: TAU * k, tail: .3 * sin(TAU * k), headPitch: -.05 }, y: .06 * abs(sin(TAU * k)), cap: 1.35 })],
+    vexe: [14, 9, k => ({ p: { sit: 1, triste: .4, headYaw: .8 + .04 * sin(TAU * k), headPitch: .04, headRoll: -.08, tail: .7 * sin(TAU * k) }, cap: .3 })], // il regarde celui qui se moque
+    rire: [12, 16, k => ({ p: { sit: 1, headPitch: -.3 + .14 * sin(2 * TAU * k), tail: .6 * sin(2 * TAU * k) }, y: .07 * abs(sin(2 * TAU * k)), cap: .35, z: .08 * sin(TAU * k) })], // comme js/taunt.js
+    dos: [12, 15, k => ({ p: { tail: .9 * sin(2 * TAU * k), headYaw: .95 }, cap: PI, z: .17 * sin(TAU * k) })],
     desole: [14, 9, k => ({ p: { sit: 1, triste: .75, headPitch: .16 + .03 * sin(TAU * k), headRoll: .12, tail: .1 * sin(TAU * k) }, cap: .3 })],
   }
   const image = (nom, k) => {

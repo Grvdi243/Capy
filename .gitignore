@@ -23,3 +23,7 @@ design/voix/brut/
 
 # Site de relecture construit (tools/build_relecture.mjs)
 design/relecture/build/
+
+# Planches des dix compagnons (design/maquettes-reussite/filmer-tous.py)
+design/maquettes-reussite/img/animaux/
+design/maquettes-reussite/paquet/
