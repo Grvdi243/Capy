@@ -253,9 +253,18 @@ body::after {
 .splash {
   position: fixed; inset: 0 0 auto 0; z-index: 90; height: var(--app-h, 100%);
   display: grid; place-items: center;
-  background: var(--paper); color: var(--forest-texte);
+  color: var(--forest-texte); /* le papier est dessiné par Splash.tsx (percé du trou du « a » à l'arrivée) */
 }
 .splash svg { height: 1.9rem; width: auto; } /* même taille que .brand */
+.splash .mot { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* L'arrivée : les nuages qu'on traverse entre le trou du « a » et le lieu de l'animal (Splash.tsx) : derrière le mot */
+.nuages { position: fixed; inset: 0; z-index: 89; pointer-events: none; overflow: hidden; background: linear-gradient(#b7d4ee, #d9eaf7); } /* le ciel, derrière les nuages */
+.nuages i, .nuages b { position: absolute; will-change: transform, opacity; }
+.nuages i { background: center / 100% 100% no-repeat; } /* la texture (src/lib/nuage.ts) : cotonneuse, effilochée */
+.nuages b { inset: 0; background: #f2f8fd; }
+/* la nuit : ciel marine, nuées gris-bleu (texture), passage dans une brume bleutée */
+.nuages[data-nuit] { background: linear-gradient(#17233d, #2b3d60); }
+.nuages[data-nuit] b { background: #8d9fbd; }
 
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }

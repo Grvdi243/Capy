@@ -50,6 +50,7 @@ import { PageHead } from './Games'
 import { COULEURS, lookDe } from '../../js/compagnons.js'
 import { AMBIANCES_SALON } from '../../js/matieres.js'
 import s from './Home.module.css'
+import { arrivee } from '../lib/arrivee'
 
 // L'animal de l'autre a besoin d'attention : pastille sur la tuile caméra
 const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'happy'
@@ -170,6 +171,17 @@ export function HomeScreen() {
   const partner = state!.partner?.name ?? ''
   useEffect(() => { freeBombSound(); freeRopeSound() }, []) // revenu des duels : leurs sons sont rendus
   const stage = useRef<PetStageHandle>(null)
+  // L'arrivée (src/lib/arrivee.ts) : au lancement, la pièce se charge sous l'ouverture ; quand elle s'efface, la caméra
+  // plonge du ciel. Pendant la descente, seule la pièce se voit ; l'interface apparaît dans le dernier tiers
+  // (« arrivee » : cachée ; « pose » : elle apparaît en fondu ; puis rien)
+  const [plongee] = useState(() => arrivee.enCours)
+  useEffect(() => { if (plongee) return arrivee.onEntre(() => stage.current?.plonger()) }, [plongee])
+  const [entree, setEntree] = useState<'arrivee' | 'pose' | null>(plongee ? 'arrivee' : null)
+  useEffect(() => {
+    if (entree !== 'arrivee') return
+    return arrivee.onEntre(() => { setTimeout(() => setEntree('pose'), 650); setTimeout(() => setEntree(null), 1400) })
+  }, [entree])
+  const pose = entree !== 'arrivee'
   const foods = reserveOf(state!)
   const food = foods.reduce((n, f) => n + f.qty, 0)
   const [picking, setPicking] = useState(false) // la fiche « Que veux-tu donner à… »
@@ -358,8 +370,8 @@ export function HomeScreen() {
   const go = (v: View) => { playSfx('tap'); setView(v) }
 
   return (
-    <Screen className={cx(s.piece, editing && s.amenage)}>
-      <PetStage ref={stage} mien className={s.scene} zoom={1.35} marges={marges} species={p.species} look={p.look} salon={salon} mood={p} age={age} ageVu={ageVu} feter={feter} onEtape={onEtape} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={kits > 0 && !curing ? onCure : undefined}>
+    <Screen className={cx(s.piece, editing && s.amenage, entree === 'arrivee' && s.arrivee, entree === 'pose' && s.pose)}>
+      <PetStage ref={stage} mien className={s.scene} zoom={1.35} marges={marges} species={p.species} look={p.look} salon={salon} mood={p} age={age} ageVu={ageVu} feter={feter} onEtape={onEtape} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} plongee={plongee} onCamera={plongee ? e => { if (e.type === 'prete') arrivee.prete() } : undefined} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={kits > 0 && !curing ? onCure : undefined}>
         <Avions stage={stage} lettres={courrier.nonLues} de={courrier.de} onTouche={courrier.ouvrir} onPose={courrier.onPose} />
         {etape > 0 && <Eclats force />}
       </PetStage>
@@ -449,13 +461,13 @@ export function HomeScreen() {
       )}
 
       {/* L'urgence passe avant tout : nommer l'animal et « Pendant ton absence » attendent */}
-      <NamePetSheet open={naming && !ev && !editing} pet={p} onClose={closeNaming} />
-      <FeedSheet open={picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
+      <NamePetSheet open={pose && naming && !ev && !editing} pet={p} onClose={closeNaming} />
+      <FeedSheet open={pose && picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
       <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} onStopped={setStoppedBy} />
-      <ThingsSheet open={editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
-      <NewsSheet open={!naming && !repairing && !editing && !ev && !courrier.lit} />
-      <NotifySheet open={asking && !naming && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} petName={petName} onClose={() => setAsking(false)} />
-      <UsageSheet open={demande && calme && passed.size > 0 && aDemander(accords) && !naming && !asking && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} onClose={() => setDemande(false)} />
+      <ThingsSheet open={pose && editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
+      <NewsSheet open={pose && !naming && !repairing && !editing && !ev && !courrier.lit} />
+      <NotifySheet open={pose && asking && !naming && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} petName={petName} onClose={() => setAsking(false)} />
+      <UsageSheet open={pose && demande && calme && passed.size > 0 && aDemander(accords) && !naming && !asking && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} onClose={() => setDemande(false)} />
       {courrier.fiches}
       <span ref={coeurs} className={s.heart} aria-hidden>
         <i />

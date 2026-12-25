@@ -2,6 +2,7 @@
 // la nuit, l'eau s'illumine et des méduses en sortent pour flotter au-dessus de la rive.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RIVE_GLSL } from "./lisieres.js";
 
 const NOISE = `
   float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
@@ -24,7 +25,7 @@ const VERTEX = `
 function veil(width, height, shared, fragment, own = {}) {
   return new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.ShaderMaterial({
     uniforms: { ...shared, ...own }, vertexShader: VERTEX, transparent: true, depthWrite: false,
-    fragmentShader: `uniform float t, night; varying vec2 p; varying vec2 v; varying float face; ${NOISE} ${fragment}`,
+    fragmentShader: `uniform float t, night; varying vec2 p; varying vec2 v; varying float face; ${NOISE} ${RIVE_GLSL} ${fragment}`,
   }));
 }
 
@@ -56,8 +57,7 @@ export function createSpring({ shore, far, span, halo }) {
 
   const shine = veil(span, depth, shared, `
     void main(){
-      float d = (1.-v.y)*${depth.toFixed(2)}; d = ${depth.toFixed(2)} - d; // 0 : fond
-      float near = ${depth.toFixed(2)} - d;                                  // 0 : rive
+      float near = rive(p.x) - (${(far + depth/2).toFixed(3)} - p.y); // 0 : rive, puis les mètres vers le large
       vec2 q = p*vec2(.55,1.5);
       float swell = fbm(q+vec2(t*.09,-t*.13));
       float lace = 1.-smoothstep(.0,.055,abs(fbm(q*1.7+swell*1.6+vec2(-t*.06,t*.05))-.5));
@@ -71,7 +71,7 @@ export function createSpring({ shore, far, span, halo }) {
       float edge = exp(-near*1.5)*(.65+.35*sin(t*1.3+p.x*1.7+3.*swell));
       vec3 glow = mix(vec3(.02,.42,.95),vec3(.25,1.,.98),clamp(lace*swell*1.8+edge+ring,0.,1.));
       float nightA = .26 + .75*lace*swell + .7*edge + .8*ring;
-      gl_FragColor = vec4(mix(day,glow,night), min(.92,mix(dayA,nightA,night))*smoothstep(0.,.12,v.y));
+      gl_FragColor = vec4(mix(day,glow,night), min(.92,mix(dayA,nightA,night))*smoothstep(0.,mix(1.8,.12,night),near)*smoothstep(0.,.12,1.-v.y));
       #include <colorspace_fragment>
     }`);
   shine.rotation.x = -Math.PI/2;
@@ -79,14 +79,15 @@ export function createSpring({ shore, far, span, halo }) {
   root.add(shine);
 
   // La lueur de l'eau déborde sur le sable
-  const spill = veil(span, 3.4, shared, `
+  const spill = veil(span, 5.4, shared, `
     void main(){
-      float a = pow(max(0.,v.y),2.2)*(.42+.1*sin(t*1.3+p.x*.8));
+      float sec = (${(shore + .7).toFixed(3)} - p.y) - rive(p.x); // les mètres depuis la rive, vers nous
+      float a = pow(max(0.,1.-sec/3.4),2.2)*smoothstep(-.15,.05,sec)*(.42+.1*sin(t*1.3+p.x*.8));
       gl_FragColor = vec4(.12,.78,1.,a*night);
       #include <colorspace_fragment>
     }`);
   spill.rotation.x = -Math.PI/2;
-  spill.position.set(0, .006, shore + 1.7);
+  spill.position.set(0, .006, shore + .7);
   spill.renderOrder = 1;
   root.add(spill);
 

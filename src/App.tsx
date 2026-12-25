@@ -1,5 +1,6 @@
 // Aiguillage : l'écran se déduit de l'état serveur, une « vue » peut passer par-dessus l'accueil
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { arrivee } from './lib/arrivee'
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { AppProvider, useApp, type View } from './app/context'
 import { useRetour } from './lib/retour'
@@ -22,9 +23,21 @@ import { BombScreen, DuelScreen } from './screens/Duel'
 function Screens() {
   const { t, toast, screen, view, setView, navDir, toastMsg, state } = useApp()
   const [entered, setEntered] = useState(false) // l'ouverture est finie : les écrans peuvent se monter
-  const enter = useCallback(() => { setEntered(true); if (adieu()) toast(t.deleted) }, [t, toast]) // le compte vient d'être supprimé
+  // L'arrivée : le mot posé, l'accueil se charge sous l'ouverture ; le papier ne s'efface qu'une fois la pièce 3D prête
+  // (8 s au plus), et la caméra plonge alors du ciel (src/lib/arrivee.ts)
+  const [written, setWritten] = useState(false)
+  const [piece, setPiece] = useState(arrivee.piecePrete)
+  useEffect(() => arrivee.onPrete(() => setPiece(true)), [])
+  useEffect(() => {
+    if (!written || screen !== 'home' || piece) return
+    const id = setTimeout(() => setPiece(true), 8000)
+    return () => clearTimeout(id)
+  }, [written, screen, piece])
+  const onWritten = useCallback(() => setWritten(true), [])
+  const enter = useCallback(() => { setEntered(true); arrivee.entre(); if (adieu()) toast(t.deleted) }, [t, toast]) // le compte vient d'être supprimé
   const sens = useReducedMotion() ? 0 : navDir
-  const home = entered && screen === 'home'
+  const home = (entered || written) && screen === 'home'
+  const ready = screen !== 'loading' && (screen !== 'home' || piece || entered)
   const depuisTuile = home && view?.kind === 'lesson' && view.depart
   const linked = Boolean(state?.partner_pet)
   // Retour (Android) : l'écran d'avant. En duel, c'est l'écran de jeu qui répond (il demande d'abord)
@@ -54,7 +67,7 @@ function Screens() {
           : <DuelScreen key={`duel-${view.duel.id}`} duel={view.duel} />)}
       </AnimatePresence>
       <AnimatePresence>{toastMsg && <Toast key="toast" message={toastMsg} />}</AnimatePresence>
-      <Splash ready={screen !== 'loading'} onDone={enter} />
+      <Splash ready={ready} onDone={enter} onWritten={onWritten} />
     </>
   )
 }

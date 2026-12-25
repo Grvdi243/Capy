@@ -10,6 +10,7 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from formes_blender import faces, finish, marguerite, mesh, palette, verts
+from sols_blender import pelouse
 
 
 # x = droite, d = distance vers le fond (z négatif dans Three), h = hauteur.
@@ -104,14 +105,38 @@ def hills():
         surface(rows)
 
 
+RACCORD = 8.7   # là où s'arrêtent les dalles de pelouse (LAND.chien.far de js/rooms.js)
+
+
+def doux(a,b,t):
+    t = min(1, max(0, (t-a)/(b-a)))
+    return t*t*(3-2*t)
+
+
+# Le relief part de la pelouse sans pli. Même formule dans js/lisieres.js, qui y pose les brins d'herbe.
 def meadow_height(x,d):
-    k = min(1, max(0, (d-8.7)/3))
+    k = doux(RACCORD,RACCORD+4.5,d)
     return k*(.17+.27*sin(.39*x+d*.6)+.14*sin(x*.75-d*.6)
               +min(1,abs(x/6))*(.48+.38*cos(.83*x+d*.5)))
 
 
 def trail(d):
     return 2.45*sin(.71*d-.8) + .64*cos(1.5*d)
+
+
+# Le pré a la matière de la pelouse, dont la texture multiplie les couleurs (windMaterial de js/vegetation.js).
+# Ces parts moyennes sont compensées ici, pour que la couleur écrite soit celle qu'on voit au loin.
+HERBE = (.70, .73, .47)
+
+
+def sous_herbe(color):
+    out = []
+    for v,k in zip(bytes.fromhex(color),HERBE):
+        c = v/255
+        c = c/12.92 if c <= .04045 else ((c+.055)/1.055)**2.4
+        c = min(1, c/k)
+        out.append(round(255*(12.92*c if c <= .0031308 else 1.055*c**(1/2.4)-.055)))
+    return bytes(out).hex()
 
 
 def shade_ground(start, stop, roots):
@@ -128,13 +153,12 @@ def shade_ground(start, stop, roots):
             palette[i] = blend(palette[i], "254f41", shade)
 
 
-def meadow():
-    rng = Random(865)
+def pre_rows(rng):
+    """Le pré du fond : au raccord, c'est la pelouse (même hauteur, même couleur) ; il prend ses teintes peu à peu."""
     rows = []
-    roots = []
     # Le sentier est découpé dans le relief pour suivre chaque ondulation.
     for j in range(33):
-        d = 8.7+j*.55 if j else 8.3   # passe sous la pelouse : aucun jour au raccord
+        d = RACCORD+j*.55 if j else 8.3   # passe sous la pelouse : aucun jour au raccord
         x0 = trail(d)
         w = .14+.43*exp(-.15*(d-8.7))
         row = []
@@ -143,15 +167,39 @@ def meadow():
             r = abs(i)
             off = (0,w*.85,w+.1)[r] if r<3 else w+.1+.485*(r-2)+.78*max(0,r-21)**1.27
             x = x0+sign*off
-            h = meadow_height(x,d) - (0 if j else .07)
+            sol, herbe = pelouse(x+4, RACCORD-d)
+            pres = 1-doux(RACCORD,RACCORD+4.5,d)
+            h = meadow_height(x,d) + sol*pres - (0 if j else .05)
+            # Le passage n'est pas une ligne : il ondule de plusieurs mètres selon l'endroit.
+            flou = 2.1*sin(.47*x+1.3)+1.2*sin(1.13*x-.6*d)
+            loin = doux(9.6,21,d+flou*doux(RACCORD,12,d))
             tint = .46 + .25*sin(.9*x-.87*d)+.18*cos(.73*x+d*.42)+.11*rng.random()
-            color = blend("649755","e5db68",tint)
+            color = blend("649755","c9cf66",tint)
+            color = blend(herbe,sous_herbe(blend(color,"7ab098",(d-13)*.064)),loin)
             if r < 2:
-                color = blend(color, "f3cc8e" if r==0 else "dfb776", min(j/4, (32-j)/11))
-            row.append((x,d,h,blend(color,"7ab098",(d-13)*.064)))
+                color = blend(color, sous_herbe("f3cc8e" if r==0 else "dfb776"), min(doux(RACCORD+.3,13,d), (32-j)/11))
+            row.append((x,d,h,color))
         rows.append(row)
-    surface(rows)
-    soil_end = len(verts)
+    return rows
+
+
+def pre():
+    """Exporté à part (pre.glb) : la prairie et le salon lui donnent la matière de la pelouse."""
+    surface(PRE["rows"])
+    shade_ground(0,len(verts),PRE["roots"])
+    for i in range(len(palette)):   # l'ombre des feuillages reste à l'écart du raccord
+        if -verts[i][1] <= RACCORD:
+            palette[i] = PRE["bord"][i]
+
+
+PRE = {}
+
+
+def meadow():
+    rng = Random(865)
+    rows = pre_rows(rng)
+    roots = []
+    PRE.update(rows=rows, roots=roots, bord=[c for row in rows for *_,c in row])
     # Le trajet doit être lisible entre les bosquets du premier plan.
     for x,d,size in [(-4.65,11.8,3.48),(4.85,12.6,3.92),(3.5,15,2.53),
                      (-6.7,15.2,2.3),(-10,16,3),(10.9,11.55,3.2),
@@ -174,7 +222,8 @@ def meadow():
         for i in range(3):
             spray(x,d,meadow_height(x,d)-.04,scale*3.6,scale*2,i*1.05,scale*.86,1,tone)
     for j in range(240):
-        x,d = rng.uniform(-13,13),rng.uniform(8.88,13.9)
+        # Les fleurs se font attendre : rares au bord de la pelouse, nombreuses plus loin
+        x,d = rng.uniform(-14,14),RACCORD+.4+6.2*rng.random()**.62
         if abs(x-trail(d))<.64:
             continue
         h = meadow_height(x,d)-.02
@@ -183,7 +232,6 @@ def meadow():
         if j%3==0:
             s = size*.28
             mound(x,d,h+size*.74,s,s,s,"ffb43d",rng.choice(["fffac8","ffc28e","fffefd"]),4)
-    shade_ground(0,soil_end,roots)
     copse(rng)
     undergrowth()
 
@@ -192,7 +240,7 @@ def undergrowth():
     """Au bord du pré : grandes marguerites, trèfles et quelques champignons des bois."""
     rnd = Random(412)
     for i in range(17):
-        x, d = -8.4+i*1.05+rnd.uniform(-.3,.3), rnd.uniform(8.95,10.2)
+        x, d = -8.4+i*1.05+rnd.uniform(-.6,.6), rnd.uniform(9.1,13.2)
         if abs(x-trail(d)) < .8:
             continue
         h = meadow_height(x,d)-.02
@@ -336,11 +384,12 @@ def build():
     bpy.context.preferences.filepaths.save_version = 0
     out = ROOT / "public" / "models" / "paysages"
     out.mkdir(exist_ok=True)
-    for species,draw,offset in [("chien",meadow,-47),("capybara",lagoon,47)]:
+    for species,draw,offset in [("chien",meadow,-47),("pre",pre,-47),("capybara",lagoon,47)]:
         collection = bpy.data.collections.new("COL_" + species)
         bpy.context.scene.collection.children.link(collection)
         draw()
-        hills()
+        if species != "pre":
+            hills()
         obj = finish("SM_Paysage_" + species, 0)
         uv = obj.data.uv_layers.new(name="Feuillage")
         for loop in obj.data.loops:

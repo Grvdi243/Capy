@@ -1,12 +1,14 @@
 """Blender 4.5 : un fond de scène par animal, dans le repère de js/rooms.js."""
 from math import cos, sin, tau, pi
 from pathlib import Path
+from random import Random
 import sys
 import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import BOIS, ENDUIT, LAQUE, LUEUR, TISSU, adoucir, box, finish, grande_feuille, lathe, marguerite, matiere, mesh, oval, panel, penombre
+from formes_blender import BOIS, ENDUIT, LAQUE, LUEUR, TISSU, adoucir, box, finish, grande_feuille, lathe, marguerite, matiere, mesh, oval, panel, penombre, verts
+from paysages_blender import meadow_height, trail
 
 
 def rushes(x, y, height, bank=False, colors=("63875a", "98af51", "aec465", "80994b", "c6cd74")):
@@ -164,16 +166,24 @@ def premier_plan(rives=False):
 
 def garden():
     premier_plan()
-    for j in range(44):
-        x = (j-21.5)*.44 + .1*sin(j)
-        y = -7.06 + .37*cos(j*2.2)
-        h = .32+.17*cos(j*.68) + .23*(x/9)**2
-        rushes(x,y,h)
-        if j%3:
-            oval(x,y,h*.66,.073,.065,.063,("ffe7b0","f5aa5b","f79388")[j%3],6)
+    # Des bouquets épars de part et d'autre du raccord avec le pré, jamais en rangée : une rangée dessine une limite.
+    rnd = Random(73)
+    verts_tendres = ("7fae4a","8fbf55","9cc75e","86b54e","b0d272")
+    for k in range(15):
+        cx, cy = -10.6+k*1.52+rnd.uniform(-.7,.7), -rnd.uniform(6.9,11.2)
+        for j in range(rnd.randint(1,4)):
+            x, y = cx+rnd.gauss(0,.42), min(-6.5, cy+rnd.gauss(0,.4))
+            if abs(x-trail(-y)) < .7 and y < -8.7:
+                continue
+            h, sol = rnd.uniform(.2,.44), meadow_height(x,-y)
+            start = len(verts)
+            rushes(x,y,h,False,verts_tendres)
+            if j%2:
+                oval(x,y,h*.66,.06,.054,.052,("ffe7b0","f5aa5b","f79388")[(j+k)%3],6)
+            verts[start:] = [(a,b,c+sol) for a,b,c in verts[start:]]
     for sign in (-1,1):
-        for j in range(18):
-            rushes(sign*(8.92+.19*cos(j)), j*.65-6, .48+.26*sin(j*1.8))
+        for j in range(13):
+            rushes(sign*rnd.uniform(8.6,13.5), rnd.uniform(-6,5.5), rnd.uniform(.22,.5),False,verts_tendres)
 
 
 def build():

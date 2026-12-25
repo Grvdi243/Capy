@@ -112,6 +112,7 @@ export async function placeModel(path, size) {
 export function precharger(species, look, objets = []) {
   const lieu = species === "chat" ? "chien" : species; // le salon donne sur la prairie
   const salon = species === "chat" ? ["paysages/chat.glb", "paysages/charpente.glb"] : [];
+  if (lieu === "chien") salon.push("paysages/pre.glb");
   return Promise.allSettled([animalPath(species, look), `sols/${species}.glb`, `lieux/${species}.glb`, `paysages/${lieu}.glb`, ...salon, ...objets].map(load));
 }
 

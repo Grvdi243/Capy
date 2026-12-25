@@ -9,6 +9,7 @@ import { createFlock } from "./oiseaux.js";
 import { moodOf } from "./ambiances.js";
 import { eau, eclairer, matiere, relief, teintesSalon, NETTETE_RASANTE } from "./matieres.js";
 import { createSpring } from "./source.js";
+import { brins, doux, hauteurPre, profondeur, RACCORD, rive, RIVE } from "./lisieres.js";
 
 // Couleurs alignées avec src/styles/global.css
 const INK = "#1c2a22", CARD = "#fffaf0";
@@ -358,10 +359,10 @@ function painting(key, rx = 1, ry = 1) {
   return paintings.get(key);
 }
 
-const SHORE = -6.24;
+const SHORE = RIVE;
 const LAND = {
   chat: { ground: "parquet", far: BACK_Z, night: 0x8f96d6 },
-  chien: { ground: "herbe", far: -8.7, night: 0x596fba },
+  chien: { ground: "herbe", far: -RACCORD, night: 0x596fba },
   capybara: { ground: "sable", far: SHORE, night: 0x4f86b8 },
 };
 
@@ -437,6 +438,115 @@ function materialFor(ground) {
 
 // Un seul exemplaire en mémoire GPU, répété par modules visibles. Les coordonnées
 // des pattes et des achats restent sur le plan de contact, jamais sur une pousse.
+// Hauteur de chaque point au-dessus de son propre sol : le vent ne prend que les brins (windMaterial de js/vegetation.js)
+function enherber(geo, pousse = () => 0) {
+  const n = geo.attributes.position.count;
+  geo.setAttribute("pousse", new THREE.BufferAttribute(Float32Array.from({ length: n }, (_, i) => pousse(i)), 1));
+  return geo;
+}
+const AVANT_LES_FEUILLES = -1; // le sol d'abord : dessiné après, il laissait voir la page au bord des feuilles (points clairs)
+
+// La pelouse tout autour, au-delà des dalles : même matière, sans brins. Près du salon, elle descend du pré au pied de la maison.
+function pelouseAutour(g, grass, maison) {
+  const geo = new THREE.PlaneGeometry(SPAN, DEPTH, 1, 60).rotateX(-Math.PI/2).translate(0, 0, DEPTH/2 - RACCORD);
+  const pos = geo.attributes.position, colors = new Float32Array(pos.count*4).fill(1), vert = new THREE.Color("#95bb51").multiplyScalar(.9);
+  for (let i=0; i<pos.count; i++) {
+    pos.setY(i, maison ? -.03 - .42*doux(-RACCORD, -3, pos.getZ(i)) : -.06);
+    vert.toArray(colors, 4*i);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(colors, 4));
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(enherber(geo), grass);
+  m.renderOrder = AVANT_LES_FEUILLES;
+  m.receiveShadow = true;
+  g.add(scenery(m));
+}
+
+// Le pré du fond (tools/paysages_blender.py, `pre`) prolonge la pelouse : même matière, même couleur au raccord.
+async function pre(g, grass) {
+  const model = await cloneModel("paysages/pre.glb");
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    if (!o.geometry.attributes.pousse) enherber(o.geometry);
+    o.material = grass;
+    o.renderOrder = AVANT_LES_FEUILLES;
+    o.receiveShadow = true;
+  });
+  g.add(scenery(model));
+}
+
+// Les brins des dalles continuent dans le pré, posés sur son relief, de plus en plus rares. Tirés de la dalle déjà chargée.
+let brinsDuPre = null;
+function semer(dalle) {
+  if (brinsDuPre) return brinsDuPre;
+  const { position, normal, color } = dalle.attributes, index = dalle.index.array, n = position.count;
+  // Chaque brin est un morceau à part ; le plus grand morceau est le sol
+  const chef = Int32Array.from({ length: n }, (_, i) => i);
+  const tete = i => { while (chef[i] !== i) i = chef[i] = chef[chef[i]]; return i; };
+  for (let i=0; i<index.length; i+=3) { chef[tete(index[i+1])] = tete(index[i]); chef[tete(index[i+2])] = tete(index[i]); }
+  const taille = new Int32Array(n), pied = new Int32Array(n).fill(-1);
+  for (let i=0; i<n; i++) { const c = tete(i); taille[c]++; if (pied[c] < 0 || position.getY(i) < position.getY(pied[c])) pied[c] = i; }
+  let sol = 0;
+  for (let i=0; i<n; i++) if (taille[i] > taille[sol]) sol = i;
+  const rnd = seeded(41), P = [], N = [], C = [], H = [], I = [];
+  for (let rang=1; rang<=2; rang++) for (let col=-2; col<=2; col++) {
+    const dx = 8*col, dz = -RACCORD - 8*rang, garde = new Map(), place = new Map();
+    for (let i=0; i<n; i++) {
+      const c = tete(i);
+      if (c === sol) continue;
+      if (!garde.has(c)) {
+        const x = position.getX(pied[c]) + dx, d = -(position.getZ(pied[c]) + dz);
+        garde.set(c, rnd() < brins(x, d) ? hauteurPre(x, d) : null);
+      }
+      const h = garde.get(c);
+      if (h === null) continue;
+      place.set(i, P.length/3);
+      P.push(position.getX(i)+dx, position.getY(i)+h, position.getZ(i)+dz);
+      N.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+      C.push(color.getX(i), color.getY(i), color.getZ(i), 1);
+      H.push(position.getY(i));
+    }
+    for (let i=0; i<index.length; i+=3) if (place.has(index[i])) I.push(place.get(index[i]), place.get(index[i+1]), place.get(index[i+2]));
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(C, 4));
+  geo.setIndex(I);
+  brinsDuPre = enherber(geo, i => H[i]);
+  return brinsDuPre;
+}
+
+// Le sable continue sous l'eau, en pente douce : la rive est là où l'eau le recouvre.
+function plage(g, skin) {
+  const w = 72, d = 9, geo = new THREE.PlaneGeometry(w, d, 180, 45).rotateX(-Math.PI/2).translate(0, 0, SHORE - d/2);
+  const pos = geo.attributes.position, uv = geo.attributes.uv, colors = new Float32Array(pos.count*4).fill(1), c = new THREE.Color();
+  for (let i=0; i<pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), u = (x+4)*Math.PI/4, v = (z-SHORE)*Math.PI/4;
+    // Les mêmes dunes que les dalles de sable (`sand` de tools/sols_blender.py)
+    const dune = .5 + .5*Math.sin(u + 1.1*Math.sin(v) + .4)*Math.cos(v - .5*Math.sin(u));
+    pos.setY(i, -.045 + .04*dune - profondeur(rive(x) - z));
+    const k = .945 + .07*dune;
+    c.setRGB(Math.min(1, k), .847*k, .761*k, THREE.SRGBColorSpace).toArray(colors, 4*i);
+    uv.setXY(i, x/8 + .5, (z-SHORE)/8);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(colors, 4));
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, skin);
+  m.receiveShadow = true;
+  g.add(scenery(m));
+}
+
+// Un calque au sol qui suit la rive (écume, sable mouillé, lune) : son bord du fond est à `recul` mètres de l'eau.
+function longeLaRive(m, largeur, recul = 0, tout = true) {
+  m.geometry.dispose();
+  m.geometry = new THREE.PlaneGeometry(SPAN, largeur, 420, 1);
+  const pos = m.geometry.attributes.position;
+  for (let i=0; i<pos.count; i++) if (tout || pos.getY(i) > 0) pos.setY(i, pos.getY(i) - (rive(pos.getX(i)) - SHORE));
+  m.position.z = SHORE + recul + largeur/2;
+  return m;
+}
+
 async function surface(g, sp, floor, extension, skin, grass) {
   const { far } = LAND[sp];
   const model = await cloneModel(`sols/${sp}.glb`);
@@ -446,12 +556,20 @@ async function surface(g, sp, floor, extension, skin, grass) {
     if (!o.isMesh) return;
     o.material = skin;
     o.receiveShadow = true;
-    const geo = o.geometry;
+    const geo = o.geometry, pos = geo.attributes.position;
+    if (sp === "chien") {
+      if (!geo.attributes.pousse) enherber(geo, i => pos.getY(i));
+      o.renderOrder = AVANT_LES_FEUILLES;
+      const suite = new THREE.Mesh(semer(geo), grass);
+      suite.receiveShadow = true;
+      suite.renderOrder = AVANT_LES_FEUILLES;
+      suite.userData.shared = true;
+      g.add(scenery(suite));
+      return;
+    }
     if (geo.attributes.uv) return;
-    const pos = geo.attributes.position;
     const uv = new THREE.Float32BufferAttribute(new Float32Array(pos.count*2),2);
-    const span = grass ? SPAN : w, depth = grass ? DEPTH : d;
-    for (let i=0; i<pos.count; i++) uv.setXY(i,pos.getX(i)/span+.5,pos.getZ(i)/depth);
+    for (let i=0; i<pos.count; i++) uv.setXY(i,pos.getX(i)/w+.5,pos.getZ(i)/d);
     geo.setAttribute("uv", uv);
   });
   const across = wood ? 1 : 3;
@@ -540,10 +658,12 @@ function landscape(g, sp) {
   floor.rotation.x = -Math.PI/2;
   floor.position.z = far + DEPTH/2;
   g.add(floor);
-  const base = plane(SPAN, DEPTH, painting(wood ? "herbe" : ground, SPAN/8, DEPTH/8));
-  base.rotation.x = -Math.PI/2;
-  base.position.set(0,wood ? -.45 : -.06,far + DEPTH/2 - (wood ? 3 : 0));
-  g.add(scenery(base));
+  const base = sp === "capybara" ? plane(SPAN, DEPTH, painting(ground, SPAN/8, DEPTH/8)) : null; // ailleurs : pelouseAutour
+  if (base) {
+    base.rotation.x = -Math.PI/2;
+    base.position.set(0, -.06, far + DEPTH/2);
+    g.add(scenery(base));
+  }
   if (wood) {
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(19,.51,13.56),
       new THREE.MeshLambertMaterial({ color: "#b08c6a" }));
@@ -563,9 +683,10 @@ function landscape(g, sp) {
   atlas.flipY = false; // même convention UV que le GLB
   const both = { vertexColors: true, side: THREE.DoubleSide };
   const foliage = windMaterial(matiere(sp, .35, { ...both, map: atlas, bumpMap: atlas, bumpScale: 2.4, roughness: .52 }),time);
-  const grass = sp === "chien" ? windMaterial(matiere(sp, .2, { ...both, map: floor.material.map, roughness: .62 }),time,true) : null;
-  const skin = grass ?? materialFor(ground), teintes = teintesSalon(), solid = relief(sp, teintes);
-  const own = [foliage, skin, solid];
+  const grass = base ? null : windMaterial(matiere(sp, .2, { ...both, map: painting("herbe", SPAN/8, DEPTH/8), roughness: .62 }),time,true);
+  const skin = sp === "chien" ? grass : materialFor(ground), teintes = teintesSalon(), solid = relief(sp, teintes);
+  const own = [...new Set([foliage, skin, solid, grass])].filter(Boolean);
+  if (grass) pelouseAutour(g, grass, wood); else plage(g, skin);
   g.userData.lit = own;
   g.userData.setSalon = teintes.choisir;
   g.userData.wind = time;
@@ -576,6 +697,7 @@ function landscape(g, sp) {
     volume(g, "lieux/"+sp, solid, true),
     volume(g, "paysages/"+(wood ? "chien" : sp), foliage),
   ];
+  if (grass) loads.push(pre(g, grass));
   if (wood) {
     const walls = relief(sp, teintes, true); // murs et lambris prennent les couleurs choisies (AMBIANCES_SALON)
     own.push(walls);
@@ -588,7 +710,7 @@ function landscape(g, sp) {
     if (guide) guide.visible = open;
   };
   g.userData.exterior = night => {
-    base.material.color.setHex(night ? 0x5f7396 : 0xffffff);
+    base?.material.color.setHex(night ? 0x5f7396 : 0xffffff);
     // La lumière de la nuit fait l'essentiel ; ici, seulement une pointe de bleu.
     grass?.color.setHex(night ? 0x9db0d8 : 0xe2e2e2);
     foliage.color.setHex(night ? 0x9db2e0 : 0xffffff);
@@ -789,8 +911,11 @@ const BUILD = {
     const water = new THREE.Mesh(new THREE.PlaneGeometry(SPAN, depth+.4), eau(painting("eau", SPAN/6, 3), "capybara"));
     water.rotation.x = -Math.PI/2;
     water.position.set(0, -.024, far+depth/2);
+    water.renderOrder = -2; // transparente au bord : avant les calques posés dessus
     const foam = decal(tiled(tex("foam", 256, 32), SPAN/3.6, 1), SPAN, .41, 0, SHORE, { opacity: .86 });
     const wet = decal(tex("wetSand", 16, 64), SPAN, 1.5, 0, SHORE+.75);
+    longeLaRive(foam, .41, -.205);
+    longeLaRive(wet, 1.5);
     for (const sign of [-1, 1]) {
       g.add(decal(contactShadow(), 6.5, 2.45, sign*6.28, -7.91, { opacity: .37, y: -.012 }));
     }
@@ -872,6 +997,7 @@ export function createRoom(species) {
   const lightSky = sky(g, sp);
   const moonlight = decal(null, sp === "chat" ? 18.52 : SPAN, DEPTH, 0, DEPTH/2 + LAND[sp].far,
     { y: .0005, opacity: sp === "chat" ? .19 : .46 });
+  if (sp === "capybara") longeLaRive(moonlight, DEPTH, 0, false);
   moonlight.material.color.setHex(sp === "chat" ? 0x4a4a92 : 0x223f79);
   moonlight.renderOrder = -1;
   moonlight.visible = false;

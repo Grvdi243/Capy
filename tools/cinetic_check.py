@@ -25,6 +25,13 @@ with sync_playwright() as p:
       });
       // Garder une trace même si une image très lente dépasse la durée du geste.
       window.effets = [];
+      // Relever la position au montage, avant la première image du glissement.
+      window.entrees = [];
+      new MutationObserver(changements => {
+        for (const c of changements) for (const e of c.addedNodes) {
+          if (e.nodeName === 'MAIN') entrees.push(new DOMMatrixReadOnly(getComputedStyle(e).transform).m41);
+        }
+      }).observe(document, {childList:true, subtree:true});
       window.caresse = [];
       window.fetes = [];
       document.addEventListener('animationstart', e => {
@@ -78,6 +85,15 @@ with sync_playwright() as p:
     def photo(nom):
         if a.captures:
             pg.screenshot(path=a.captures / f"{nom}.png")
+
+    def passage(nom, sens):
+        x, largeur = pg.evaluate("[entrees.at(-1), innerWidth]")
+        assert x is not None and (x == 0 if a.calme else x * sens >= largeur / 4), (nom, x)
+        pg.wait_for_timeout(500)
+        assert pg.locator("#root main").count() == 1
+        assert pg.locator("#root main").evaluate("""el => getComputedStyle(el).transform === 'none'
+          && Math.abs(el.getBoundingClientRect().left) < 1""")
+        print("OK", nom, x, flush=True)
 
     def controle(nom, duree):
         pg.wait_for_timeout(160)
@@ -162,6 +178,7 @@ with sync_playwright() as p:
     pg.locator("[class*=_coinsBtn_]").click()
     achat = pg.get_by_role("button", name=re.compile("^Acheter Sardines"))
     achat.wait_for()
+    passage("accueil vers boutique", 1)
     # La ligne reste, le bouton d'achat disparaît quand la réserve est pleine.
     sardines = pg.locator("[class*=_foodCard_]").filter(has_text="Sardines")
     reserve = sardines.inner_text()
@@ -176,8 +193,9 @@ with sync_playwright() as p:
           - el.querySelector('[class*=_gain_]').getBoundingClientRect().right""")
         assert marge > 0, marge
         print("OK réserve pleine", marge, "px")
-    pg.reload()
+    pg.get_by_role("button", name="Retour", exact=True).click()
     tuile.wait_for()
+    passage("boutique vers accueil", -1)
     pg.wait_for_timeout(900)
     texte = tuile.locator("[class*=_lessonTitle_]").inner_text()
     tuile.click()
@@ -190,8 +208,12 @@ with sync_playwright() as p:
     triche("notes")
     pg.reload()
     pg.get_by_role("button", name=re.compile("^Carnet")).click(timeout=30000)
-    pg.locator("button[class*=_ligne_]").nth(3).click()
+    ligne = pg.locator("button[class*=_ligne_]").nth(3)
+    ligne.wait_for()
+    passage("accueil vers carnet", 1)
+    ligne.click()
     pg.wait_for_timeout(650)
+    passage("carnet vers fiche", 1)
     grammaire = pg.get_by_role("tab", name="Grammaire")
     phrases = pg.get_by_role("tab", name="Phrases")
     grammaire.click()
