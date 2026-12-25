@@ -253,20 +253,19 @@ body::after {
 .splash {
   position: fixed; inset: 0 0 auto 0; z-index: 90; height: var(--app-h, 100%);
   display: grid; place-items: center;
-  background: var(--paper); color: var(--forest-texte);
+  color: var(--forest-texte); /* DÉMO : le papier est dans le SVG (rect percé du trou du « a ») */
 }
 .splash svg { height: 1.9rem; width: auto; } /* même taille que .brand */
-/* DÉMO : le nuage qu'on traverse entre les lettres et le lieu de l'animal (Splash.tsx) */
-.nuage {
-  position: fixed; inset: -12%; z-index: 91; pointer-events: none;
+.splash .mot { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* DÉMO : les nuages qu'on traverse entre le trou du « a » et le lieu de l'animal (Splash.tsx) : derrière le mot */
+.nuages { position: fixed; inset: 0; z-index: 89; pointer-events: none; overflow: hidden; }
+.nuages i, .nuages b { position: absolute; will-change: transform, opacity; }
+.nuages i {
+  border-radius: 50%;
   background:
-    radial-gradient(ellipse 42% 34% at 28% 38%, #fff 0%, rgba(255,255,255,.92) 45%, rgba(255,255,255,0) 100%),
-    radial-gradient(ellipse 48% 36% at 72% 58%, #f7fbff 0%, rgba(247,251,255,.9) 40%, rgba(247,251,255,0) 100%),
-    radial-gradient(ellipse 38% 40% at 50% 80%, #fff 0%, rgba(255,255,255,.85) 40%, rgba(255,255,255,0) 100%),
-    radial-gradient(ellipse 36% 30% at 55% 18%, #fff 0%, rgba(255,255,255,.85) 40%, rgba(255,255,255,0) 100%),
-    rgba(238, 246, 252, .96);
-  will-change: opacity, transform; /* pas de filter: blur : un flou plein écran qui bouge coûtait des images entières */
+    radial-gradient(ellipse at 42% 38%, #fff 0%, rgba(255,255,255,.95) 28%, rgba(248,252,255,.75) 50%, rgba(236,245,252,.35) 66%, rgba(230,241,250,0) 72%);
 }
+.nuages b { inset: 0; background: #f2f8fd; }
 
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
