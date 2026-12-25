@@ -3,6 +3,7 @@
 # Connecté au compte de test A, passe par l'accueil, une leçon, le carnet, la boutique et les duels.
 import argparse, pathlib, re, sys
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 sys.stdout.reconfigure(encoding="utf-8")
 ap = argparse.ArgumentParser()
 ap.add_argument("--moteur", choices=["chromium", "webkit"], default="chromium"); ap.add_argument("--env", default=".env")

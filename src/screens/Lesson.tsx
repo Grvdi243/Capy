@@ -1,14 +1,14 @@
 // Leçon (explication), quiz en escalier (~15 exercices notés, js/course.js) et fin de quiz.
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { motion, MotionConfig } from 'motion/react'
 import { BookOpen, Check, Lightbulb, Mic, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
-import { useApp, useProvenance } from '../app/context'
+import { useApp, useProvenance, type FleurFinie } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
 import { fixOf, notesOf, reviewLens } from '../../js/memoire.js'
 import { seance } from '../../js/coach.js'
-import { apresSeance, etatDe, exercicesDe, SOLIDE, SUR } from '../../js/notes.js'
+import { apresSeance, etatDe, exercicesDe, exoDe, SOLIDE, SUR } from '../../js/notes.js'
 import type { MemoryNote } from '../lib/types'
 import { fr } from '../lib/typo'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
@@ -16,19 +16,20 @@ import { nouvelId } from '../lib/resultats'
 import { hasVoice, speak } from '../lib/voix'
 import { suisExercice, suisFini, suisRate, suisSeance } from '../lib/usage'
 import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, stopVoice, voiceEnd, warm } from '../../js/voice.js'
-import { etat, partsDe, place as placeFleur } from '../../js/fleur.js'
+import { bilan, etat, partsDe, place as placeFleur, placesDe } from '../../js/fleur.js'
 import { deuxNotes } from '../../js/fleur-son.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
 import { LignePhrase, Pastille, type Etat } from '../components/LignePhrase'
 import { Tiles, type TileItem } from '../components/Tiles'
-import { Carte, CartesSimples, Eclats, Ecouter, ETAPE, Phrase, Recto, Suite, Verso } from '../components/Carte'
+import { Carte, CartesSimples, Ecouter, ETAPE, Phrase, Recto, Suite, Verso } from '../components/Carte'
 import { Dits } from '../components/Dits'
 import { PlaceFleur, useFleur } from '../components/Fleur'
-import { vibre, type Point } from '../components/moteurFleur'
-import { Pagne } from '../components/Pagne'
+import { vibre, type Bilan, type Point } from '../components/moteurFleur'
 import { useEnchaine } from '../lib/enchaine'
+import { useRetour } from '../lib/retour'
+import { ECRAN } from '../../js/retour.js'
 import { Pairs } from '../components/Pairs'
 import { Scene, type SceneData } from '../components/Scene'
 import { Say, SayPanel } from '../components/Say'
@@ -134,14 +135,15 @@ type Step =
 // speech : meilleure note de prononciation par carte « À toi de dire » (id de l'étape → sur 10)
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
 
-/** Un exercice à l'écran ; il prend la suite du précédent sans que la carte bouge (src/lib/enchaine.ts). */
-function Etape({ couleur, onClickCapture, children }: { couleur?: string; onClickCapture: (e: MouseEvent<HTMLElement>) => void; children: ReactNode }) {
+/** Un exercice à l'écran (ou la fin de la leçon) ; il prend la suite du précédent sans que la carte bouge (src/lib/enchaine.ts). */
+function Etape({ couleur, onClickCapture, children }: { couleur?: string; onClickCapture?: (e: MouseEvent<HTMLElement>) => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useEnchaine(ref)
   return <div ref={ref} className={s.step} style={couleur ? { '--juste': couleur } as CSSProperties : undefined} onClickCapture={onClickCapture}>{children}</div>
 }
 
-export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string }) {
+// origine : la fleur de la leçon dont on refait les erreurs, ses trous à remplir ; avant : la note de la fois d'avant (EndScreen)
+export function QuizScreen({ review = false, reviewOf, erreurs, notee, origine, avant, deja }: { review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string; origine?: FleurFinie; avant?: number; deja?: boolean }) {
   const { t, passed, setView, finir, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview } = useApp()
   const { from, retour } = useProvenance()
   const { learning, course, lesson } = useLesson()
@@ -175,10 +177,12 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   const doigt = useRef<Point>({ x: 0, y: 0 }) // où on a touché, et la réponse qui s'envolera : le bouton, ou la phrase construite
   const source = useRef<HTMLElement | null>(null)
   const attendu = useRef(-1) // la carte « Nouveau » dont on a déjà touché « Suivant »
-  const fini = useRef<Run | null>(null) // la dernière réponse est donnée, on attend sa fête : quitter maintenant termine la leçon
+  const fini = useRef<(() => void) | null>(null) // la dernière réponse est donnée, on attend sa fête : quitter maintenant termine la leçon
   const wrong = useRef({ count: 0, lastTaunt: 0 })
   const notee1 = useRef<MemoryNote[]>([]) // les notes du premier essai en cours
-  useEffect(() => { fleur.montre(etat(run)) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- à l'ouverture, ou leçon reprise
+  useEffect(() => { fleur.montre(etat(run, origine)) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- à l'ouverture, ou leçon reprise
+  const quitter = () => { if (fini.current) fini.current(); else retour() }
+  useRetour(true, quitter, ECRAN) // Retour d'Android : comme la croix
   useEffect(() => () => { tour.current++; clearTimeout(auto.current); stopVoice() }, [])
 
   const ex = currentStep(run) as Step | null
@@ -217,10 +221,14 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     if (review && !reviewOf && !short) noteReview() // la révision du jour est faite ; une leçon relue ou ses erreurs refaites ne comptent pas
     syncMemory() // les réponses partent au serveur ; la fin, la leçon et les pièces ne l'attendent pas
     const rid = nouvelId(), lessonId = review ? '' : lesson!.id
+    // La note de la dernière fois se lit avant d'être remplacée ; une ancienne leçon jamais refaite n'en a pas de vraie (t vide)
+    const derniere = !entiere ? avant : notes[entiere] && Object.keys(notes[entiere].t).length ? notes[entiere].n : undefined
     if (entiere) noteSeance(entiere, done) // le niveau de la leçon (js/notes.js)
     // Ses erreurs se revoient une seule fois par séance. Leçon entière : exactement celles qui manquent pour arriver à 15
     const aRevoir = erreurs ? [] : entiere ? exercicesDe(course, apresSeance(done, 0).e) : errorSteps(done, pool)
-    setView({ kind: 'end', rid, good, total, lessonId, review, speech, erreurs: aRevoir, notee: entiere || notee, refait: Boolean(erreurs), from })
+    // La fleur, telle qu'on la laisse ; ses trous savent quelle erreur les remplit, si on la refait tout de suite
+    const bouquet = { ...etat(done, origine), places: entiere ? placesDe(done, aRevoir, exoDe) : undefined }
+    setView({ kind: 'end', rid, good, total, lessonId, review, speech, erreurs: aRevoir, notee: entiere || notee, refait: Boolean(erreurs), fleur: bouquet, avant: derniere, from })
     void finir({ id: rid, lesson: lessonId, good, total, paie: payOf({ good, total }, short), erreurs: Boolean(erreurs) })
   }
   const suivant = (after: Run) => {
@@ -244,7 +252,6 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     await voiceEnd()
     if (moi === tour.current) next(true)
   }
-  const quitter = () => { if (fini.current) finish(fini.current); else retour() }
 
   // Ce qu'on vient de répondre, noté dans la mémoire des phrases dès le premier essai ; réussi au deuxième, la trace le dit
   const note = (ok: boolean) => { notee1.current = notesOf(ex, ok, learning, memory, Date.now()) as MemoryNote[]; noteMemory(notee1.current) }
@@ -259,13 +266,13 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     if (premier && ex.kind !== 'pairs') note(ok)
     if (premier && !entiere) noteReponse(ex, ok)
     if (missed && ok) noteMemory(fixOf(notee1.current) as MemoryNote[])
-    const jamais = run.first[ex.root ?? ex.id] === undefined, parts = partsDe(run, ex) as number[] // un rattrapage ne colore rien
+    const jamais = run.first[ex.root ?? ex.id] === undefined, parts = partsDe(run, ex, origine) as number[] // un rattrapage ne colore rien
     if (ok) {
       const serie = cheerDue(streak + 1)
       setStreak(n => n + 1); setFeedback({ ok: true })
       // Gardée tout de suite : quitter pendant la fête ne la perd pas, et la même question ne revient pas
       const after = advance(run, true, pool) as Run
-      if (runDone(after)) fini.current = after
+      if (runDone(after)) fini.current = () => finish(after)
       else if (saveId) saveRun(learning, saveId, after)
       if (serie) playSfx('streak') // toutes les 3 d'affilée
       if (jamais) { void enchaine(after, fleur.juste(parts, source.current, doigt.current)); return }
@@ -311,7 +318,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   const sayScore = (n: number) => setRun(r => ({ ...r, speech: { ...r.speech, [ex.id]: Math.max(n, r.speech?.[ex.id] ?? 0) } }))
   const progress = run.pos / run.queue.length
   // La réponse juste prend la couleur de la part qu'elle va ouvrir
-  const part = placeFleur(etat(run).n, (partsDe(run, ex) as number[])[0] ?? -1), couleur = part ? `var(--fleur-${part.c + 1})` : undefined
+  const part = placeFleur(etat(run, origine).n, (partsDe(run, ex, origine) as number[])[0] ?? -1), couleur = part ? `var(--fleur-${part.c + 1})` : undefined
   // La phrase de la langue apprise affichée en question (pour le bouton « écouter »)
   const spoken: TileItem | null = ex.kind === 'new' ? ex.item
     : ex.kind === 'tiles' ? (ex.native ? ex.source ?? null : ex.item)
@@ -331,7 +338,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     clearTimeout(auto.current) // on touche quelque chose (une réponse, le micro) : la voix ne part plus seule
   }
   return (
-    <Screen className={s.dansLaFleur}><MotionConfig reducedMotion="user"><CartesSimples>
+    <Screen className={s.dansLaFleur} deja={deja}><MotionConfig reducedMotion="user"><CartesSimples>
       <div className={s.head}>
         <IconButton label={t.quit} onClick={quitter}><X size={22} strokeWidth={2.75} /></IconButton>
         <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
@@ -467,24 +474,40 @@ function Correction({ miss, learning, spoken, dite, onNext }: { miss: Miss; lear
 }
 
 // ---------------- Fin du quiz ----------------
-export function EndScreen({ good, total, lessonId, review = false, coins, speech, settled: answered = false, hors = false, erreurs = [], notee, refait = false }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean }) {
+// D'abord la fête : la fleur se rejoue part après part jusqu'à la note (moteurFleur.ts finale ; un toucher la passe). Puis la fiche :
+// ce que dit l'animal, la dernière fois et aujourd'hui, ce qu'on sait dire, ce qu'on a gagné, la suite.
+// Erreurs refaites : la fleur, la note et la fête sont celles de la leçon ; good et total restent ceux des erreurs, pour les pièces.
+export function EndScreen({ good, total, lessonId, review = false, coins, speech, settled: answered = false, hors = false, erreurs = [], notee, refait = false, fleur, avant }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean; fleur: FleurFinie; avant?: number }) {
   const { t, passed, notes, setView, renvoyer } = useApp()
   const { from, retour } = useProvenance()
   const { learning, course } = useLesson()
+  const moteur = useFleur()
   const on10 = scoreOn10({ good, total }) // comme le serveur : réussie à 8/10
   // Le verdict n'est connu qu'au retour du serveur (complete_lesson) ; révision : rien à attendre. C'est la vue qui le dit :
   // comparer la progression à celle du montage le ratait quand le serveur répondait avant l'arrivée de l'écran
   const settled = review || answered
   const ok = review ? on10 >= 8 : passed.has(lessonId)
-  // Bruitage du verdict, une fois connu ; puis les pièces gagnées
+  const { n } = fleur, justes = fleur.justes.length, quoi = bilan(n, justes) as Bilan
+  const mieux = avant !== undefined && justes > avant && quoi !== 'entiere'
+  const [fete, setFete] = useState(true)
+  const moment = useRef<HTMLDivElement>(null), compteur = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { // avant l'affichage : la fleur ne s'éteint pas d'un écran à l'autre
+    let la = true
+    void moteur.finale(fleur, {
+      compte: k => {
+        const b = compteur.current; if (!b) return
+        b.textContent = String(k); b.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' })
+      },
+      annonce: () => { if (moment.current) moment.current.dataset.dit = quoi },
+    }).then(() => { if (la) setFete(false) })
+    // Un toucher passe la fête ; pas celui qui vient de finir l'exercice
+    const passe = () => moteur.passe(), id = window.setTimeout(() => window.addEventListener('pointerdown', passe), 500)
+    return () => { la = false; clearTimeout(id); window.removeEventListener('pointerdown', passe) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Le bruit des pièces seulement si le serveur en a vraiment donné, une fois la fiche là
   useEffect(() => {
-    if (!settled) return
-    playSfx(ok ? 'lesson_win' : 'lesson_fail')
-  }, [settled]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Le bruit des pièces seulement si le serveur en a vraiment donné
-  useEffect(() => {
-    if (coins) playSfx('coins', { delay: 1.2 })
-  }, [coins])
+    if (coins && !fete) playSfx('coins', { delay: .5 })
+  }, [coins, fete])
   const next = isUpToDate(course, passed) ? null : currentLesson(course, passed) // tout réussi : pas de « Prochaine »
   // La suite, une fois le verdict connu : leçon suivante, ou réessayer ; et nourrir son animal s'il a un creux
   const niveau = notee ? notes[notee] : undefined
@@ -492,83 +515,88 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
   // Solide sur l'appareil, le serveur va le confirmer : on ne propose pas de refaire ce qui vient d'être réussi
   const passee = notee ? passed.has(notee) || (niveau?.n ?? 0) >= SOLIDE : ok
   // Les erreurs d'une ancienne leçon refaites depuis le carnet : la leçon en cours n'en est pas la suite
-  const visibles = visibleLessons(course) as { id: string }[]
-  const suivante = next && !passed.has(next.id) && (!refait || visibles[visibles.findIndex(l => l.id === notee) + 1]?.id === next.id)
+  const visibles = visibleLessons(course) as { id: string; title: string }[]
+  const apres = visibles[visibles.findIndex(l => l.id === notee) + 1]
+  const suivante = next && !passed.has(next.id) && (!refait || apres?.id === next.id)
   const onward = hors ? { label: t.resend, go: () => void renvoyer() } : !suite ? null
     : !passee ? { label: t.tryLesson, go: () => setView({ kind: 'quiz', from }) }
     : suivante ? { label: t.nextLesson, go: () => setView({ kind: 'lesson' }) } : null
-  const corriger = erreurs.length > 0 ? { label: <><RotateCcw size={20} strokeWidth={2.5} aria-hidden /> {t.fixErrors(erreurs.length)}</>, go: () => setView({ kind: 'quiz', review: true, erreurs, notee, from }) } : null
+  // Juste après la leçon, ses erreurs remplissent les trous de la même fleur
+  const corriger = erreurs.length > 0 ? { label: <><RotateCcw size={20} strokeWidth={2.5} aria-hidden /> {t.fixErrors(erreurs.length)}</>, go: () => setView({ kind: 'quiz', review: true, erreurs, notee, fleur: fleur.places && fleur, avant, from }) } : null
   // Pas réussie : « refais tes erreurs », c'est donc le premier bouton ; toute la leçon vient après
   const erreursDabord = Boolean(corriger && onward && !hors && !passee)
   const premier = erreursDabord ? corriger : onward, second = erreursDabord ? onward : corriger
-  const ringColor = on10 >= 8 ? 'var(--mint)' : on10 >= 5 ? 'var(--sun-soft)' : 'var(--tomato-soft)'
   // Leçon réussie : on montre ce qu'on sait dire, avant de parler de pièces
   const done = settled && ok && !review ? course.lessons.find((l: { id: string }) => l.id === lessonId) : undefined
   const acquis: TileItem[] = done ? showcase(done) : []
-  const verdict = hors ? <p key="hors" className={s.verdict} role="status">{t.offlineResult}</p> : settled && (
-    <motion.p key="verdict" className={s.verdict} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-      {review ? (good < total ? t.reviewDone : t.reviewClean) : ok ? t.passed(next && next.id !== lessonId ? next.title : undefined) : t.retry}
-    </motion.p>
+  const memeFleur = refait && n > total // ses erreurs refaites dans la fleur de la leçon : le verdict est celui de la leçon
+  const verdict = hors ? t.offlineResult : !settled ? null
+    : memeFleur ? (passee ? t.passed : t.needMore)
+    : review ? (good < total ? t.reviewDone : t.reviewClean) : ok ? t.passed : t.retry
+  const prochaine = !hors && settled && (memeFleur ? passee && suivante : !review && ok && next && next.id !== lessonId) ? next!.title as string : null
+  const parole = mieux ? t.endSaysBetter : quoi === 'encourage' && justes ? t.endSaysSome(justes) : t.endSays[quoi]
+  // Une case par question, à la couleur de sa part ; la dernière fois, on ne connaît que le nombre
+  const rang = (nom: string, combien: number, pleine: (i: number) => boolean, moi: boolean) => (
+    <div className={cx(s.rang, moi && s.rangMoi)} role="img" aria-label={`${nom} : ${combien} ${t.outOf(n)}`}>
+      <b>{nom}</b>
+      <span className={s.cases}>{Array.from({ length: n }, (_, i) => <i key={i} data-plein={pleine(i) ? '' : undefined} style={{ '--c': `var(--fleur-${placeFleur(n, i)!.c + 1})`, '--i': i } as CSSProperties} />)}</span>
+      <em>{combien}</em>
+    </div>
   )
   return (
-    <Screen palmes="haut" className={cx(acquis.length > 0 && s.fete)}>
-      <Spacer />
-      <div className={s.score}>
-        <motion.div
-          className={s.scorePagne}
-          initial={{ scale: .3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 140, damping: 15, delay: .15 }}
-        >
-          <Pagne clair={ringColor} sombre={on10 >= 8 ? 'var(--forest)' : 'var(--sun)'} />
-        </motion.div>
-        <motion.div
-          className={s.scoreRing} style={{ background: ringColor }}
-          initial={{ scale: .4, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 16 }}
-        >
-          <span>{good}<small>/{total}</small></span>
-        </motion.div>
-        {settled && ok && <Eclats force />}
-      </div>
-      {acquis.length > 0 && (
-        <MotionConfig key="acquis" reducedMotion="user">
-          {verdict}
-          <motion.div {...ETAPE}>
-            <Carte icone={Check} titre={t.nowYouSay} pile={0}>
-              <Verso className={s.acquis}>
-                <ul>
-                  {acquis.map(it => <LignePhrase key={it.t} learning={learning} item={it} />)}
-                </ul>
-              </Verso>
-            </Carte>
-          </motion.div>
-        </MotionConfig>
+    <Screen className={cx(s.dansLaFleur, s.fin)} deja>
+      {!fete && <PlaceFleur grande />}
+      {fete ? (
+        <Etape key="fete">
+          <div ref={moment} className={s.moment} aria-hidden>
+            <p className={s.chiffre}><b ref={compteur}>0</b> <span>{t.outOf(n)}</span></p>
+            <p className={s.annonce}><span>{fr(quoi === 'encourage' ? t.petalsOpen(justes) : t.petalsLeft(n - justes))}</span></p>
+          </div>
+        </Etape>
+      ) : (
+        <Etape key="fin">
+          <div className={s.fiche}>
+            <div className={s.bilan}>
+              <p className={s.note} data-note aria-label={`${justes} ${t.outOf(n)}`}>{justes}<small>/{n}</small></p>
+              <h1 className={s.parole}>{fr(parole)}</h1>
+            </div>
+            {avant !== undefined && n === SUR && (
+              <div className={s.compare}>
+                {rang(t.lastTime, avant, i => i < avant, false)}
+                {rang(t.todayRow, justes, i => fleur.justes.includes(i), true)}
+              </div>
+            )}
+            {acquis.length > 0 && (
+              <div className={s.acquis}>
+                <h2>{t.nowYouSay}</h2>
+                <ul>{acquis.map(it => <LignePhrase key={it.t} learning={learning} item={it} />)}</ul>
+              </div>
+            )}
+            <div className={s.rewards}>
+              {verdict && <p className={s.verdict} role="status">{fr(verdict)}{prochaine && <span> {fr(t.nextIs(prochaine))}</span>}</p>}
+              {good === 0 ? (
+                <span className={s.reward}><CoinIcon size={16} /> {t.fed(0)}</span>
+              ) : coins === undefined ? (
+                !hors && <span className={s.reward}><CoinIcon size={16} /> …</span>
+              ) : coins > 0 ? (
+                <span className={s.reward}><i className={s.piece}><CoinIcon size={13} /></i> +{coins}</span>
+              ) : (
+                <span className={s.reward}><CoinIcon size={16} /> {t.coinsCapped}</span>
+              )}
+              {speech !== undefined && <span className={s.reward}><Mic size={18} strokeWidth={2.5} aria-hidden /> {t.speechScore(speech)}</span>}
+            </div>
+            {niveau && !hors && refait && !memeFleur && ( /* erreurs refaites depuis le carnet : la note de la fleur n'est pas celle de la leçon */
+              <p className={s.niveau}><Pastille etat={etatDe(niveau.n) as Etat} /> {fr(t.lessonLevel(t.stateNames[etatDe(niveau.n) as Etat], niveau.n, SUR))}</p>
+            )}
+            <div className={s.actions}>
+              {premier && <Button onClick={premier.go}>{premier.label}</Button>}
+              {second && <Button variant="secondary" onClick={second.go}>{second.label}</Button>}
+              {/* Une vraie fin : on s'arrête quand on veut, sans qu'une suite se lance toute seule */}
+              <Button variant={premier ? 'ghost' : 'primary'} onClick={retour}>{!premier && <Check size={20} strokeWidth={2.75} aria-hidden />} {t.finish}</Button>
+            </div>
+          </div>
+        </Etape>
       )}
-      <div key="rewards" className={s.rewards}>
-        {good === 0 ? (
-          <span className={s.reward}><CoinIcon size={16} /> {t.fed(0)}</span>
-        ) : coins === undefined ? (
-          !hors && <span className={s.reward}><CoinIcon size={16} /> …</span>
-        ) : coins > 0 ? (
-          <span className={s.reward}><CoinIcon size={16} /> +{coins}</span>
-        ) : (
-          <span className={s.reward}><CoinIcon size={16} /> {t.coinsCapped}</span>
-        )}
-        {speech !== undefined && <span className={s.reward}><Mic size={18} strokeWidth={2.5} aria-hidden /> {t.speechScore(speech)}</span>}
-      </div>
-      {niveau && !hors && acquis.length === 0 && ( /* leçon réussie : la note est dans le rond */
-        <p key="niveau" className={s.niveau}><Pastille etat={etatDe(niveau.n) as Etat} /> {fr(t.lessonLevel(t.stateNames[etatDe(niveau.n) as Etat], niveau.n, SUR))}</p>
-      )}
-      {acquis.length === 0 && verdict}
-      <Spacer />
-      <div className={s.actions}>
-      {premier && <Button onClick={premier.go}>{premier.label}</Button>}
-      {second && (
-        <Button variant="secondary" onClick={second.go}>{second.label}</Button>
-      )}
-      {/* Une vraie fin : on s'arrête quand on veut, sans qu'une suite se lance toute seule */}
-      <Button variant={premier ? 'ghost' : 'primary'} onClick={retour}>{!premier && <Check size={20} strokeWidth={2.75} aria-hidden />} {t.finish}</Button>
-      </div>
     </Screen>
   )
 }

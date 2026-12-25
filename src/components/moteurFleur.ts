@@ -2,13 +2,14 @@
 // le ciel s'éclaircit, l'animal au centre réagit et celui de l'autre passe se moquer (js/scene-fleur.js). Démo validée par Glady le
 // 25/12/2026 : design/maquettes-reussite/cinetic.html ; durées, tailles et couleurs viennent d'elle.
 // creeMoteur({ moi, autre }) → poignée ; monte(toile, dessus) la branche à la page, demonte() rend tout.
-import { place, pleine } from '../../js/fleur.js'
+import { bilan, place, pleine } from '../../js/fleur.js'
 import { accord, souffle } from '../../js/fleur-son.js'
 import { COEUR, creeFleurVue, creeVol } from '../../js/fleur-vue.js'
 import { createFx } from '../../js/fx.js'
 import { NERF, ressorts } from '../../js/mouvement.js'
 import { createSceneFleur } from '../../js/scene-fleur.js'
 import { playSfx } from '../../js/sfx.js'
+import { animalDe } from '../../js/compagnons.js'
 import { tauntSound } from '../../js/course.js'
 import type { Species } from '../lib/types'
 import s from './Fleur.module.css'
@@ -17,6 +18,7 @@ export interface Bete { species: Species; look?: string | null; tenue: string[];
 export interface EtatFleur { n: number; justes: number[]; ratees: number[] }
 export interface Point { x: number; y: number }
 export interface Cadre { y: number; h: number } // la place laissée à la fleur : son haut et sa hauteur (px, dans l'écran)
+export type Bilan = 'entiere' | 'reussie' | 'presque' | 'encourage' // ce que vaut la fin (js/fleur.js)
 export type MoteurFleur = ReturnType<typeof creeMoteur>
 
 const VEINE = `<svg viewBox="-32 -32 64 64" aria-hidden="true">${[0, 90, 180, 270].map(a => `<path d="M7 24V13q0-6 6-6h11" transform="rotate(${a})"/>`).join('')}</svg>`
@@ -35,10 +37,12 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
   let scene: ReturnType<typeof createSceneFleur> | null = null, fx: ReturnType<typeof createFx> | null = null
   let etat: EtatFleur = { n: 0, justes: [], ratees: [] }, cadre: Cadre | null = null
   let humeur = 0, cote = -1, rire = '', dosAvant = false, appel = 0
+  let grand: { y: number; z: number } | null = null, quittee = -1e4 // pendant la fête, la fleur prend tout l'écran ; quand l'écran d'avant a rendu sa place
+  let fete = 0, passe: (() => void) | null = null
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
   const lis = (nom: string) => getComputedStyle(document.documentElement).getPropertyValue(`--fleur-${nom}`).trim()
   const couleurs = () => [1, 2, 3, 4, 5, 6].map(c => lis(String(c)))
-  const L = () => racine?.clientWidth ?? 0
+  const L = () => racine?.clientWidth ?? 0, H = () => racine?.clientHeight ?? 0
   const ici = () => ({ x: vue?.x ?? 0, y: vue?.y ?? 0, t: vue?.t ?? 0 })
 
   /** Le ciel suit les bonnes réponses : de la nuit au petit matin. Ce que la fleur montre se lit aussi dans la page (tools/fleur_check.py). */
@@ -51,8 +55,9 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
   // ---------- Sa place ----------
   function cale(net = false) {
     if (!racine) return
-    racine.toggleAttribute('data-sans', !cadre) // la conversation, un téléphone couché : pas de fleur
-    if (cadre) vue?.camera({ x: L() / 2, y: cadre.y + cadre.h * .42, t: Math.min(L() * 1.12, Math.max(MIN, cadre.h * 2.03)) }, { net })
+    racine.toggleAttribute('data-sans', !cadre && !grand) // la conversation, un téléphone couché : pas de fleur
+    if (grand) vue?.camera({ x: L() / 2, y: H() * grand.y, t: Math.min(L() * 1.12, H() * .75) * grand.z }, { net, w: 6.5 })
+    else if (cadre) vue?.camera({ x: L() / 2, y: cadre.y + cadre.h * .42, t: Math.min(L() * 1.12, Math.max(MIN, cadre.h * 2.03)) }, { net })
   }
   /** L'animal suit la fleur, image par image. */
   const suit = ({ x, y, t }: { x: number; y: number; t: number }) => {
@@ -130,7 +135,52 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
     window.setTimeout(() => { const b = bulle(s.haha, 'HA HA', L() / 2 + c * L() * .335 - c * 22, cadre ? cadre.y + cadre.h - taille * .98 - 20 : 0, 1500 / NERF); if (b) b.dataset.cote = String(c) }, 380)
   }
 
+  // ---------- La fin ----------
+  /**
+   * La fleur se referme et se rejoue part après part, de plus en plus vite, jusqu'à la note ; puis la fête qu'elle mérite (js/fleur.js
+   * bilan) : le grand jour se lève si c'est réussi, sinon la nuit reste douce. compte(k) : une part de plus ; annonce() : tout est rejoué.
+   * Tenue à la fin, ou dès qu'on touche l'écran (passe).
+   */
+  async function finale(e: EtatFleur, { compte, annonce }: { compte: (k: number) => void; annonce: () => void }): Promise<void> {
+    const moi_ = ++fete, encore = () => moi_ === fete && Boolean(racine), quoi = bilan(e.n, e.justes.length) as Bilan, reussie = quoi === 'entiere' || quoi === 'reussie'
+    const couche = L() > H() && H() <= 500 // téléphone couché : pas de fleur (Fleur.module.css)
+    let presse = calme || couche // la note tout de suite
+    const touche = new Promise<void>(ok => { passe = () => { presse = true; ok() } }), pause = (ms: number) => (presse ? Promise.resolve() : Promise.race([attends(ms), touche]))
+    calmeTout(); dessus?.querySelectorAll(`.${s.haha}`).forEach(x => x.remove())
+    if (!couche) grand = { y: .37, z: .94 }
+    etat = { n: e.n, justes: [], ratees: [] }; vue?.vide(e.n); cale(); dis(); scene?.coeur('ecoute', 'ecoute', 1)
+    await pause(700); if (!encore()) return
+    for (let i = 0, k = 0; i < e.n; i++) {
+      const temps = 250 * .925 ** i, juste = e.justes.includes(i)
+      if (juste) { etat = { ...etat, justes: [...etat.justes, i] }; vue?.ouvre(i); compte(++k); if (!presse) { accord(i, e.n, .075); vibre(14); if (i % 3 === 2) vue?.onde(undefined, undefined, .7) } }
+      else { etat = { ...etat, ratees: [...etat.ratees, i] }; vue?.rate(i) }
+      dis(); await pause(juste ? temps : temps * .7); if (!encore()) return
+    }
+    await pause(320); if (!encore()) return
+    annonce()
+    if (reussie) {
+      if (!presse) { souffle(); await vue?.eclot(1); if (!encore()) return }
+      const parfait = quoi === 'entiere', c = [...couleurs(), '#ffffff']
+      if (grand) { grand = { y: .36, z: 1.32 }; cale() }
+      racine!.dataset.aube = ''
+      scene?.coeur('saut', parfait ? 'danse' : 'fier', 1); playSfx('lesson_win'); vibre([60, 40, 110])
+      eclate(ici(), parfait ? 110 : 60, parfait ? 860 : 640, c)
+      if (parfait) for (const x of [.15, .5, .85]) fx?.burst(L() * x, -24, { n: 36, forme: 'petale', couleurs: c, v: [30, 260], vie: [1.8, 3.4], poids: 130, frein: .5, t: [5, 10], angle: Math.PI / 2, ouvre: 1.1 })
+      await pause(parfait ? 3000 : 2300)
+    } else if (quoi === 'presque') {
+      scene?.coeur('saut', 'fier', 1); accord(Math.round(e.n / 2), e.n, .1); vue?.onde(); eclate(ici(), 22, 380, [...couleurs()])
+      await pause(1700)
+    } else { // il encourage : il nous écoute, la tête penchée
+      playSfx('lesson_fail', { volume: .7 }); if (moi && !moi.malade) playSfx(`hello_${animalDe(moi)}`, { volume: .6, delay: .9 })
+      await pause(1700)
+    }
+    passe = null
+  }
+
   return {
+    finale,
+    /** On touche l'écran pendant la fin : elle arrive tout de suite. */
+    passe() { passe?.() },
     monte(toile: HTMLElement, au: HTMLElement) {
       racine = toile; dessus = au
       const fleur = document.createElement('canvas'), boite = document.createElement('div'), envol = document.createElement('canvas')
@@ -142,14 +192,14 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
       vue.montre(etat); dis(); cale(true)
       const ro = new ResizeObserver(() => cale(true)); ro.observe(toile)
       return () => {
-        ro.disconnect(); clearTimeout(appel); humeur++
+        ro.disconnect(); clearTimeout(appel); humeur++; fete++; passe = null
         const [a, b, c, d] = [scene, fx, vue, vol]
         racine = dessus = scene = fx = vue = vol = null
         a?.dispose(); b?.dispose(); c?.dispose(); d?.dispose(); toile.replaceChildren(); au.replaceChildren()
       }
     },
     /** La fleur telle qu'elle est, sans animation. */
-    montre(e: EtatFleur) { etat = e; vue?.montre(e); dis() },
+    montre(e: EtatFleur) { fete++; grand = null; if (racine) delete racine.dataset.aube; etat = e; vue?.montre(e); dis() },
     juste, erreur,
     /** Il oublie sa colère : c'est finalement juste. */
     calme() { calmeTout(); scene?.coeur('fier', 'repos', 1) },
@@ -162,6 +212,11 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
     },
     /** Une nouvelle question : il se repose, sauf s'il est encore en train de se vexer. */
     question() { if (!dessus?.querySelector(`.${s.veine}, .${s.haha}`)) scene?.coeur('repos', 'repos', 1) },
-    cadre(c: Cadre | null) { if (c?.y === cadre?.y && c?.h === cadre?.h) return; const avant = cadre; cadre = c; cale(!avant) },
+    cadre(c: Cadre | null) {
+      if (!grand && c?.y === cadre?.y && c?.h === cadre?.h) return
+      const glisse = Boolean(grand || cadre) || performance.now() - quittee < 100 // d'un écran à l'autre, elle va à sa nouvelle place
+      if (cadre && !c) quittee = performance.now()
+      grand = null; cadre = c; cale(!glisse)
+    },
   }
 }

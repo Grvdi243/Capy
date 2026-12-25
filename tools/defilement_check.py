@@ -9,6 +9,7 @@
 # et la grammaire d'une leçon du carnet couché ou en texte agrandi.
 import argparse, json, pathlib, re, subprocess, sys
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 sys.stdout.reconfigure(encoding="utf-8")
 RACINE = pathlib.Path(__file__).resolve().parent.parent

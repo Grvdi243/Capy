@@ -154,6 +154,8 @@ export function creeFleurVue(canvas, { teintes, calme = false, place = () => {} 
       for (const i of ratees) for (const q of de(i)) Object.assign(q, { etat: "rate", trou: 1, trouBut: 1 });
       reveille();
     },
+    /** Tout se referme, en douceur : la fin va la rejouer part après part. */
+    vide(total) { n = total; tousVides(); reveille(); },
     /** Le pétale de cette part où la couleur va se poser : le plus bas qu'on voit bien, du côté du doigt. ou() suit la rotation. */
     cible(i, cote, { haut = 0, bas = H, gauche = 0, droite = L } = {}) {
       const qs = de(i); if (!qs.length) return null;

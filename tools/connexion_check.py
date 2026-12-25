@@ -3,6 +3,7 @@
 #   python tools/connexion_check.py [dossier des captures]   (npm run dev lancé ; python -m playwright install webkit)
 import sys
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 out = sys.argv[1] if len(sys.argv) > 1 else None
 SIZES = [(402, 874), (390, 664), (375, 667), (320, 664), (768, 1024), (844, 390), (1366, 768)]

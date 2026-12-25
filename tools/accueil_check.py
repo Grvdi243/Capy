@@ -5,6 +5,7 @@
 # partie que l'écran laisse voir, un seul bandeau.
 import argparse, pathlib, re, sys
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 sys.stdout.reconfigure(encoding="utf-8")
 ECRANS = {  # largeur, hauteur, encoche, barre du bas

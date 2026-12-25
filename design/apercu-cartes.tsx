@@ -26,6 +26,9 @@ const long = q.has('long')
 const course = COURSES[learning]
 const lessons = visibleLessons(course) as Lesson[]
 const all = lessons.flatMap(l => l.items)
+// ?carte=end&note=13&avant=11 : la fin de leçon
+const NOTE = Number(q.get('note') ?? 13), rang = Array.from({ length: 15 }, (_, i) => i), trous = rang.filter(i => i % 4 === 3).concat(rang.filter(i => i % 4 !== 3)).slice(0, 15 - NOTE)
+const FIN: View = { kind: 'end', rid: 'apercu', good: NOTE, total: 15, lessonId: lessons[0].id, coins: 18, settled: true, fleur: { n: 15, justes: rang.filter(i => !trous.includes(i)), ratees: trous }, avant: q.has('avant') ? Number(q.get('avant')) : undefined }
 // ?lecon=N : la Ne leçon est celle en cours (écran d'explication)
 const before = new Set(lessons.slice(0, Number(q.get('lecon') ?? 1) - 1).map(l => l.id))
 const by = (k: 't' | 'tr', list: Item[]) => (long ? [...list].sort((a, b) => b[k].length - a[k].length) : list)
@@ -66,11 +69,11 @@ const NAMES: Record<string, string> = {
 function Page() {
   const [carte, setCarte] = useState(q.get('carte') ?? 'new')
   const [n, setN] = useState(0)
-  const start: View = carte === 'lesson' ? { kind: 'lesson' } : carte === 'end' ? { kind: 'end', good: 13, total: 15, lessonId: lessons[0].id, coins: 18, settled: true } : { kind: 'quiz' }
+  const start: View = carte === 'lesson' ? { kind: 'lesson' } : carte === 'end' ? FIN : { kind: 'quiz' }
   const [view, setView] = useState<View | null>(start)
   const go = (c: string) => {
     prepare(c); setCarte(c); setN(x => x + 1)
-    setView(c === 'lesson' ? { kind: 'lesson' } : c === 'end' ? { kind: 'end', good: 13, total: 15, lessonId: lessons[0].id, coins: 18, settled: true } : { kind: 'quiz' })
+    setView(c === 'lesson' ? { kind: 'lesson' } : c === 'end' ? FIN : { kind: 'quiz' })
   }
   const nothing = () => {}
   const value = {

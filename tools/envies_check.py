@@ -6,6 +6,7 @@
 import argparse, math, sys, time
 sys.stdout.reconfigure(encoding="utf-8")
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--envie", default="hunt", choices=["hunt", "zoom", "explore", "greet", "offer"])

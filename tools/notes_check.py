@@ -3,6 +3,7 @@
 #   npm run triche -- --port 5297, puis : python tools/notes_check.py --port 5297 [--ecran se] [--captures <dossier>]
 import argparse, json, pathlib, re, subprocess, sys
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 sys.stdout.reconfigure(encoding="utf-8")
 RACINE = pathlib.Path(__file__).resolve().parent.parent
@@ -56,7 +57,7 @@ with sync_playwright() as p:
             pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu && s[0].querySelector('[class*=_choice_]') })()"); pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(1000)
             q = nu(pg.locator("[class*=_phrase_]").first.inner_text()); bonne = nu(next(v for k, v in D["tout"].items() if nu(k) == q))
             tous = pg.locator("[class*=_choice_]"); tous.nth([nu(x) for x in tous.all_inner_texts()].index(bonne)).click()  # la suivante attend la fête
-        pg.locator("[class*=_scoreRing_]").wait_for(); pg.wait_for_timeout(1500)
+        pg.locator("[data-note]").wait_for(); pg.wait_for_timeout(1500)
     ligne = lambda i: nu(pg.locator("button[class*=_ligne_]").nth(i).get_attribute("aria-label"))  # « Saluer. Niveau de la leçon : solide, 15/15 »
 
     if a.anciens:

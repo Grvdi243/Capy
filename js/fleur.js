@@ -4,7 +4,7 @@
 //  dessinée par src/components/Fleur.tsx. Un exercice = son rang parmi les notés, sans les rattrapages.
 //  « Refaire mes erreurs » ramène la fleur de la leçon : { n, justes, places }, places[i] = les parts de la ie erreur.
 // ============================================================
-import { isGraded } from "./course.js";
+import { PASS_SCORE, isGraded, scoreOn10 } from "./course.js";
 
 export const COURONNES = 6;
 
@@ -50,6 +50,14 @@ export function pleine(n, c, justes) {
   if (!parts[c]) return false;
   const debut = parts.slice(0, c).reduce((a, b) => a + b, 0);
   return Array.from({ length: parts[c] }, (_, p) => debut + p).every(i => justes.includes(i));
+}
+
+/** Ce que vaut la fin d'une séance (règle de Glady, 25/12/2026). Sans faute, il danse ; réussie (8/10, comme au serveur) ou presque
+ *  (dès 2/3), il est fier ; en dessous il encourage à faire mieux, attentif, ni triste ni en fête. */
+export function bilan(n, bonnes) {
+  if (n && bonnes >= n) return "entiere";
+  if (scoreOn10({ good: bonnes, total: n }) >= PASS_SCORE) return "reussie";
+  return bonnes * 3 >= n * 2 ? "presque" : "encourage";
 }
 
 /** Pour chaque erreur à refaire, ses parts dans la fleur de la leçon. nom(step) : le nom d'un exercice (js/notes.js exoDe). */

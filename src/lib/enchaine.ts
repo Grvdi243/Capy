@@ -5,8 +5,9 @@ import { useLayoutEffect, type RefObject } from 'react'
 
 const ROULE = { duration: 560, easing: 'cubic-bezier(.65,0,.15,1)' }, ARRIVE = 'cubic-bezier(.16,1,.3,1)', SORT = 'cubic-bezier(.7,0,.84,0)'
 interface Boite { x: number; y: number; l: number; h: number }
-interface Photo { etape: HTMLElement; carte: { copie: HTMLElement; entiere: HTMLElement; b: Boite } | null; mots: (HTMLElement | undefined)[]; reste: { copie: HTMLElement; b: Boite }[] }
+interface Photo { etape: HTMLElement; haut: number; carte: { copie: HTMLElement; entiere: HTMLElement; b: Boite } | null; mots: (HTMLElement | undefined)[]; reste: { copie: HTMLElement; b: Boite }[]; avant?: Photo | null }
 let photo: Photo | null = null
+const joues = new WeakSet<HTMLElement>() // une arrivée ne se joue qu'une fois : en développement, React monte tout deux fois
 
 const boite = (e: Element, r: DOMRect): Boite => { const b = e.getBoundingClientRect(); return { x: b.left - r.left, y: b.top - r.top, l: b.width, h: b.height } }
 const copie = (e: Element) => { const c = e.cloneNode(true) as HTMLElement; c.setAttribute('aria-hidden', 'true'); c.inert = true; c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); return c }
@@ -22,7 +23,7 @@ const reponses = (etape: HTMLElement) => [...etape.querySelectorAll<HTMLElement>
 function prends(etape: HTMLElement): Photo {
   const r = etape.getBoundingClientRect(), { carte, autres } = morceaux(etape), f = face(etape)
   return {
-    etape, carte: carte && f ? { copie: copie(f), entiere: copie(carte), b: boite(carte, r) } : null,
+    etape, haut: r.top, carte: carte && f ? { copie: copie(f), entiere: copie(carte), b: boite(carte, r) } : null,
     mots: reponses(etape).map(b => { const m = b.querySelector('[data-mots]'); return m ? copie(m) : undefined }),
     reste: autres.filter(e => e.offsetHeight).map(e => ({ copie: copie(e), b: boite(e, r) })),
   }
@@ -46,12 +47,15 @@ function joue(etape: HTMLElement, avant: Photo | null) {
   // Ce qui s'en va tombe
   const partent = [...(memes ? [] : avant?.reste ?? [])]
   if (avant?.carte && !reste) partent.push({ copie: avant.carte.entiere, b: avant.carte.b })
+  const ecart = avant ? avant.haut - r.top : 0 // la fin n'a pas la même place que l'exercice : ce qui tombe part d'où il était
   partent.forEach(({ copie: c, b }, i) => {
-    Object.assign(c.style, { position: 'absolute', left: `${b.x}px`, top: `${b.y}px`, width: `${b.l}px`, height: `${b.h}px`, margin: '0', pointerEvents: 'none', zIndex: '0' })
+    Object.assign(c.style, { position: 'absolute', left: `${b.x}px`, top: `${b.y + ecart}px`, width: `${b.l}px`, height: `${b.h}px`, margin: '0', pointerEvents: 'none', zIndex: '0' })
     etape.append(c)
-    c.animate([{ transform: 'none' }, { transform: `translateY(${bas - b.y + 20}px)` }], { duration: 260, delay: i * 18, easing: SORT, fill: 'both' }).finished.then(() => c.remove(), () => c.remove())
+    c.animate([{ transform: 'none' }, { transform: `translateY(${bas - b.y - ecart + 20}px)` }], { duration: 260, delay: i * 18, easing: SORT, fill: 'both' }).finished.then(() => c.remove(), () => c.remove())
   })
-  const monte = (e: HTMLElement, rang: number) => e.animate([{ transform: `translateY(${bas * .45 + rang * 26}px)` }, { transform: 'none' }], { duration: 760, delay: (partent.length ? 110 : 0) + Math.min(rang, 5) * 30, easing: ARRIVE, fill: 'backwards' })
+  // La fiche de fin est haute : elle part de sous l'écran, sinon elle apparaîtrait d'un coup
+  const saut = (e: HTMLElement) => (e.offsetHeight > bas * .6 ? bas - (e.getBoundingClientRect().top - r.top) : 0)
+  const monte = (e: HTMLElement, rang: number) => e.animate([{ transform: `translateY(${Math.max(bas * .45 + rang * 26, saut(e))}px)` }, { transform: 'none' }], { duration: 760, delay: (partent.length ? 110 : 0) + Math.min(rang, 5) * 30, easing: ARRIVE, fill: 'backwards' })
   if (reste) {
     const a = avant!.carte!, b = boite(carte, r), marge = parseFloat(getComputedStyle(carte).marginBottom) || 0
     a.copie.dataset.fantome = ''; delete a.copie.dataset.face; roule(f, a.copie)
@@ -68,14 +72,14 @@ function joue(etape: HTMLElement, avant: Photo | null) {
 /** À poser sur l'exercice (une clé par exercice). */
 export function useEnchaine(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
-    const etape = ref.current!, avant = photo?.etape === etape ? null : photo
+    const etape = ref.current!, avant = photo?.etape === etape ? photo.avant ?? null : photo
     let parti = false
     photo = null
     // Après ajuste.ts, prévenu par le même changement : la place mesurée est la bonne. Toujours avant l'affichage
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) queueMicrotask(() => { if (!parti) joue(etape, avant) })
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) queueMicrotask(() => { if (parti || joues.has(etape)) return; joues.add(etape); joue(etape, avant) })
     return () => {
       parti = true
-      const p = photo = prends(etape)
+      const p = photo = { ...prends(etape), avant: joues.has(etape) ? null : avant }
       window.setTimeout(() => { if (photo === p) photo = null }, 400) // on quitte la leçon : rien à enchaîner
     }
   }, [ref])

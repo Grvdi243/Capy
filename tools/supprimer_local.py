@@ -4,6 +4,7 @@
 # Mauvais mot de passe, puis le bon ; l'appareil est nettoyé, l'autre joueur garde tout, un second appareil revient à la connexion.
 import argparse, base64, json, pathlib, re, time, urllib.error, urllib.request
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--app", default="5311"); ap.add_argument("--base", default="5312"); ap.add_argument("--out", default=".")

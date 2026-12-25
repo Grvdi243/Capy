@@ -3,6 +3,7 @@
 # Glady écrit depuis Espionner, Christina la voit arriver, la touche, la lit, la retrouve dans sa boîte.
 import argparse, base64, json, pathlib, re, sys, time, urllib.error, urllib.request
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 sys.stdout.reconfigure(encoding="utf-8")
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", default="."); ap.add_argument("--taille", default="390x844"); ap.add_argument("--moteur", default="chromium", choices=["chromium", "webkit"])

@@ -11,6 +11,9 @@
 @media (display-mode: standalone), (display-mode: fullscreen) {
   :global(html):has(.nuit) { background: linear-gradient(var(--fleur-nuit), var(--fleur-nuit)) var(--fleur-fond); }
 }
+/* Réussie : le grand jour se lève, sur toute la page */
+.nuit::before { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--fleur-aube-1), var(--fleur-aube-2) 42%, var(--fleur-aube-3) 72%, var(--fleur-aube-4)); opacity: 0; transition: opacity 1.3s; }
+.nuit[data-aube]::before { opacity: 1; }
 .fleur, .envol { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .fleur { transition: opacity .3s; }
 .animaux { position: absolute; inset: 0 0 auto; height: 58%; opacity: 0; transition: opacity .3s; }
@@ -39,6 +42,12 @@
 :global([data-serre='3']) > .place { height: 133px; }
 @media (max-height: 720px) { .place { height: 190px; } }
 @media (min-height: 800px) and (min-width: 700px) { .place { height: 280px; } }
+.grande.grande { height: 236px; margin-top: 0; }
+:global([data-serre='1']) > .grande.grande { height: 196px; }
+:global([data-serre='2']) > .grande.grande { height: 164px; }
+:global([data-serre='3']) > .grande.grande { height: 138px; }
+/* À la fin, elle prend tout ce que la fiche laisse */
+.grande.grande { flex: 1 0 auto; }
 /* Elle cède toute sa place plutôt que de faire défiler l'exercice ; téléphone couché : la barre de progression suffit */
 :global([data-nu]) > .place { display: none; }
 @media (orientation: landscape) and (max-height: 500px) { .place { display: none; } }

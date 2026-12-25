@@ -4,6 +4,7 @@
 #   python tools/accueil_gestes.py [--gestes soin,rideau] [--ecran petit] [--moteur webkit] [--captures <dossier>] [--port 5291]
 import argparse, pathlib, sys
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 sys.stdout.reconfigure(encoding="utf-8")
 ECRANS = {"grand": (390, 844), "petit": (375, 667), "couche": (844, 390)}

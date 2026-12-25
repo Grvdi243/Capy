@@ -1,18 +1,23 @@
 # La leçon dans la fleur, jouée dans la vraie app (partie de test). Défaut si une part ne dit pas la note, si une question arrive
 # avant la fin de la voix + 0,6 s, si une réponse se perd en quittant, si la voix parle près du micro, ou si la leçon se bloque.
-#   npm run triche -- --port 5333, puis : python tools/fleur_check.py --port 5333 --partie lecon|quitter|vues [--ecran se] [--captures <dossier>]
+#   npm run triche -- --port 5333, puis : python tools/fleur_check.py --port 5333 --partie lecon|quitter|vues|fin [--ecran se] [--captures <dossier>]
+# fin : la dernière question d'une leçon de 15, la fête et la fiche ; --note 13, --avant (une note de la dernière fois : 10), --refaire
+# (remplir les trous, la note devient 15), --film (une vidéo dans --captures, 25 images par seconde), --passe (toucher pour passer la fête).
 # Le rythme se mesure sous Chromium seulement (le WebKit de Windows n'a pas de son). Environ une minute par partie, l'une après l'autre
 # sur un même serveur : la partie de test est partagée.
 import argparse, json, pathlib, re, subprocess, sys
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 sys.stdout.reconfigure(encoding="utf-8")
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 ECRANS = {"iphone15": (393, 759), "se": (375, 647), "safari": (390, 664), "android-petit": (360, 640), "couche": (844, 390), "ipad": (768, 1024)}
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", default="5188"); ap.add_argument("--ecran", choices=list(ECRANS), default="safari"); ap.add_argument("--captures")
-ap.add_argument("--partie", choices=["lecon", "quitter", "vues"], default="lecon"); ap.add_argument("--moteur", choices=["webkit", "chromium"], default="chromium")
+ap.add_argument("--partie", choices=["lecon", "quitter", "vues", "fin"], default="lecon"); ap.add_argument("--moteur", choices=["webkit", "chromium"], default="chromium")
 ap.add_argument("--calme", action="store_true", help="mouvements réduits"); ap.add_argument("--theme"); ap.add_argument("--sombre", action="store_true")
+ap.add_argument("--note", type=int, default=13); ap.add_argument("--avant", action="store_true"); ap.add_argument("--refaire", action="store_true"); ap.add_argument("--film", action="store_true")
+ap.add_argument("--passe", action="store_true"); ap.add_argument("--langue", choices=["espagnol", "lingala", "anglais"], default="espagnol"); ap.add_argument("--texte", type=int, default=100)
 a = ap.parse_args()
 APP = f"http://127.0.0.1:{a.port}"; W, H = ECRANS[a.ecran]
 # Huit exercices notés de toutes les sortes, avec une carte « Nouveau » ; toutes les phrases d'une même leçon
@@ -23,6 +28,15 @@ for (let i = 0; i < 30; i++) for (const s of C.buildSession(course, l, passed)) 
 const file = Object.keys(veut).flatMap(k => pris[k] ?? []).map((s, id) => ({ ...s, id }));
 console.log(JSON.stringify({ id: l.id, total: ls.length, run: C.createRun(file) }));
 """], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+if a.partie == "fin":  # la 7e leçon, 14 questions déjà faites ; la dernière est un choix, les ratées aussi si possible (faciles à refaire)
+    D = json.loads(subprocess.run(["node", "--input-type=module", "-e", """
+import * as C from './js/course.js'; import { COURSES } from './js/lessons.js';
+const [langue, note] = process.argv.slice(1), course = COURSES[langue], ls = C.visibleLessons(course), l = ls[6], passed = new Set(ls.slice(0, 6).map(x => x.id));
+const q = C.buildSession(course, l, passed).filter(C.isGraded), d = q.findLastIndex(s => s.kind === 'qcm'), file = [...q.slice(0, d), ...q.slice(d + 1), q[d]].map((s, id) => ({ ...s, id }));
+const facile = file.slice(0, -1).sort((a, b) => (a.kind === 'pairs') - (b.kind === 'pairs') || (a.kind === 'tiles') - (b.kind === 'tiles')), rates = facile.slice(0, file.length - note).map(s => s.id);
+const run = C.createRun(file); run.pos = file.length - 1; for (const s of file.slice(0, -1)) run.first[s.id] = !rates.includes(s.id);
+console.log(JSON.stringify({ id: l.id, total: 7, run }));
+""", a.langue, str(a.note)], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 Q = D["run"]["queue"]
 nu = lambda t: re.sub(r"\s+", " ", t).strip()
 fautes = 0
@@ -39,12 +53,16 @@ FLEUR = """() => { const d = document.querySelector('[class*=_nuit_]').dataset; 
 
 with sync_playwright() as p:
     b = p.webkit.launch() if a.moteur == "webkit" else p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--autoplay-policy=no-user-gesture-required"])
-    c = b.new_context(viewport={"width": W, "height": H}, locale="fr-FR", has_touch=True, device_scale_factor=2, reduced_motion="reduce" if a.calme else "no-preference", color_scheme="dark" if a.sombre else "light")
+    c = b.new_context(viewport={"width": W, "height": H}, locale="fr-FR", has_touch=True, device_scale_factor=2, reduced_motion="reduce" if a.calme else "no-preference", color_scheme="dark" if a.sombre else "light", **({"record_video_dir": a.captures, "record_video_size": {"width": W, "height": H}} if a.film else {}))
     triche = lambda nom, v=None: c.request.post(f"{APP}/__triche/agir/{nom}", data={"valeur": v})
-    triche("recommencer"); triche("lecons", D["total"] - 1)
+    triche("recommencer")
+    if a.langue != "espagnol": triche("langue", a.langue)
+    triche("lecons", D["total"] - 1)
+    if a.avant: triche("notes")
     c.add_init_script(ECOUTE); c.add_init_script("""if (!localStorage.pret) { localStorage.pret = 1; localStorage.music = 'off'; localStorage.speech_ok = 1; %s
-        localStorage.quiz_espagnol_lesson = JSON.stringify({ id: %s, at: Date.now(), run: %s }) }
-      document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important }'; document.head.append(s) })""" % (f"localStorage.theme = '{a.theme}';" if a.theme else "", json.dumps(D["id"]), json.dumps(D["run"])))
+        localStorage.quiz_%s_lesson = JSON.stringify({ id: %s, at: Date.now(), run: %s }) }
+      document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important }'; document.head.append(s) })""" % (f"localStorage.theme = '{a.theme}';" if a.theme else "", a.langue, json.dumps(D["id"]), json.dumps(D["run"])))
+    if a.texte != 100: c.add_init_script("document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '%s%%' })" % a.texte)
     pg = c.new_page(); erreurs = []; pg.on("pageerror", lambda e: erreurs.append(str(e))); pg.set_default_timeout(12000)
     bouton = lambda nom: pg.get_by_role("button", name=re.compile(nom)).first
     pg.add_locator_handler(bouton("^Plus tard"), lambda x: x.click())
@@ -102,6 +120,29 @@ with sync_playwright() as p:
                 attente = J[f]["t"] - v[-1]["fin"]; verifie(f"silence après la voix : {attente / 1000:.2f} s", attente >= 600)
             elif v and v[-1]["fin"] is None and clic[-1]["clic"] != "Continuer": verifie("voix finie avant la suite", False, v)
         if a.moteur == "chromium": verifie(f"voix entendues : {entendues}", entendues >= 5)
+    elif a.partie == "fin":
+        T = len(Q); ouvre(); arrive(T - 1); photo("derniere"); t0 = pg.evaluate("performance.now()"); repond(T - 1)
+        fiche = pg.locator("[class*=_fiche_]")
+        def joue(nom):  # la fête, image par image si demandé, puis la fiche
+            sans = a.calme or a.ecran == "couche"  # mouvements réduits, téléphone couché : la fiche tout de suite
+            if not sans: pg.locator("[class*=_moment_]").wait_for()
+            if a.film or sans: fiche.wait_for(timeout=15000)
+            elif a.passe: pg.wait_for_timeout(900); pg.mouse.click(W / 2, H / 2)
+            else: pg.wait_for_timeout(3300); photo(f"{nom}-compte"); pg.wait_for_timeout(1500); photo(f"{nom}-fete")
+            fiche.wait_for(); pg.wait_for_timeout(120); photo(f"{nom}-arrive"); pg.wait_for_timeout(1500); photo(f"{nom}-fiche")
+            d = pg.evaluate("() => { const m = document.querySelector('main'); return { defile: m.dataset.defile ?? null, serre: m.dataset.serre ?? 0, nu: m.dataset.nu ?? null, hors: [...m.querySelectorAll('button')].filter(b => b.offsetHeight && b.getBoundingClientRect().bottom > innerHeight + 1).map(b => b.textContent) } }")
+            verifie(f"{nom} : tout tient (cran {d['serre']})", d["defile"] is None and not d["hors"], d); verifie(f"{nom} : la fleur reste", d["nu"] is None or a.ecran == "couche", d)
+            f = pg.evaluate(FLEUR); print("      ", nu(fiche.inner_text())[:420]); return f, nu(pg.locator("[data-note]").inner_text()).replace(" ", "")
+        f, note = joue("fin"); verifie("la note est celle de la fleur", (f["pleines"], f["vides"], note) == (a.note, T - a.note, f"{a.note}/{T}"), (f, note))
+        verifie("la dernière fois et aujourd'hui", fiche.get_by_role("img", name=re.compile("La dernière fois")).count() == int(a.avant))
+        if a.refaire:
+            bouton("^Refaire").click(); parts = a.note
+            for i in range(T - a.note):
+                pg.wait_for_function("n => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !document.querySelector('[data-roule]') && +document.querySelector('[class*=_nuit_]').dataset.justes === n && !s[0].dataset.vu && s[0].querySelector('button') }", arg=parts); pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(900)
+                if i == 0: photo("trous"); f = pg.evaluate(FLEUR); verifie("la même fleur, avec ses trous", (f["n"], f["pleines"], f["vides"]) == (T, a.note, T - a.note), f)
+                ici = nu(pg.locator("[class*=_phrase_]").first.inner_text()); s = next(x for x in Q if nu(x.get("prompt", "")) == ici)
+                choix(s["answer"]) if s["kind"] != "tiles" else mots(s["item"]["t"]); parts += 1; pg.wait_for_timeout(1100)
+            f, note = joue("refait"); verifie("tous les trous sont remplis : la note de la leçon", (f["pleines"], f["vides"], note) == (T, 0, f"{T}/{T}"), (f, note)); verifie("ses erreurs se refont une seule fois", bouton("^Refaire").count() == 0)
     elif a.partie == "vues":  # une demi-minute : de quoi regarder un thème, un écran, un moteur
         ouvre(); arrive(0); pg.wait_for_timeout(700); photo("nouveau"); repond(0); arrive(1); photo("question")
         repond(1); pg.wait_for_timeout(420); photo("vol"); pg.wait_for_timeout(900); photo("juste"); arrive(2)
@@ -129,5 +170,5 @@ with sync_playwright() as p:
         verifie("voix introuvable : la leçon continue", pg.evaluate("performance.now()") - t < 7000, pg.evaluate("performance.now()") - t)
         bouton("^Couper").click(); repond(4); arrive(5); verifie("voix coupée : la leçon continue", True)
     d = pg.evaluate("() => { const m = document.querySelector('main'); return m?.dataset.defile ?? null }"); verifie("rien ne défile", d is None, d)
-    verifie("aucune erreur dans la page", not erreurs, erreurs[:3]); b.close()
+    verifie("aucune erreur dans la page", not erreurs, erreurs[:3]); c.close(); b.close()
 sys.exit(f"{fautes} défaut(s)" if fautes else 0)

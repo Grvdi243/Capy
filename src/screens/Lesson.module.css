@@ -24,8 +24,6 @@
 /* ---------- L'exercice, dans la fleur (Fleur.tsx) ---------- */
 .seance { height: 100%; }
 .seance > main { position: relative; z-index: 1; }
-/* La fin de leçon est encore sur le papier : la nuit s'efface */
-.seance[data-fin] > :first-child { opacity: 0; }
 .dansLaFleur {
   --bouton: var(--fleur-1); --sur-bouton: var(--fleur-encre); /* le bouton principal */
   --juste: var(--fleur-1); --sur-juste: var(--fleur-encre);   /* une bonne réponse */
@@ -70,60 +68,62 @@
 .credit { text-align: center; font-size: .75rem; color: #ffffffb8; }
 
 /* ---------- Fin de leçon ---------- */
-.score { position: relative; isolation: isolate; display: grid; place-items: center; gap: 6px; margin-block: 75px 60px; }
-/* La rosace s'ouvre derrière la note ; les marges de .score lui laissent sa place, rien n'est écrit dessus */
-.scorePagne { position: absolute; z-index: -1; inset: 0; margin: auto; width: 320px; height: 320px; top: -75px; bottom: -75px; left: -50%; right: -50%; }
-.scorePagne svg { top: 50%; width: 100%; }
-.scorePagne svg > g { animation-duration: 40s; }
-.scorePagne svg > g:nth-child(even) { animation-duration: 60s; }
-.scoreRing {
-  width: 170px; height: 170px; border-radius: 50%; display: grid; place-items: center;
-  border: var(--border); box-shadow: var(--shadow-lg);
-  font-family: var(--font-display); font-size: 3.4rem; line-height: 1;
-}
-.scoreRing small { font-size: 1.4rem; color: var(--ink-soft); }
-.rewards { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.reward {
-  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px;
-  border: var(--border); background: var(--card); box-shadow: var(--shadow); font-weight: 800;
-}
-.niveau { display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 700; line-height: 1.3; color: var(--ink-soft); text-align: center; }
-.verdict { text-align: center; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.25; }
-/* Ce qu'on peut faire ensuite : revoir ses erreurs, nourrir son animal ; côte à côte s'il y a les deux */
-.actions { display: grid; gap: 14px; }
-.muted { text-align: center; color: var(--ink-soft); font-weight: 700; }
-/* Leçon réussie : les phrases apprises prennent la place, la note et sa rosace se serrent (cran par cran, ajuste.ts).
-   Cran 1, puis 2 : la rosace et les marges d'abord, les 3 phrases restent ; cran 3 (petits écrans, texte agrandi) :
-   2 phrases sans leur sens, plus de rosace. Écran bas : 2 phrases d'office, sans leur sens dès le cran 2 */
-.fete .acquis { align-items: stretch; padding: 2px 0; }
+/* La fête : la note compte les pétales qui s'ouvrent, au-dessous de la fleur ; au grand jour, elle passe à l'encre */
+.moment { margin-bottom: 5dvh; text-align: center; color: #fff; }
+.moment[data-dit='entiere'], .moment[data-dit='reussie'] { color: var(--fleur-encre); transition: color .22s .5s; }
+.chiffre { display: flex; justify-content: center; align-items: baseline; gap: 10px; font-family: var(--font-display); font-size: 1.55rem; }
+.chiffre b { display: inline-block; font-size: clamp(6.2rem, 33vw, 9.6rem); line-height: .95; font-variant-numeric: tabular-nums; }
+.annonce { overflow: hidden; padding-bottom: .12em; font-family: var(--font-display); font-size: clamp(1.6rem, 7.6vw, 2.2rem); line-height: 1.15; text-wrap: balance; }
+.annonce span { display: block; transform: translateY(115%); }
+.moment[data-dit] .annonce span { transform: none; transition: transform .9s cubic-bezier(.16, 1, .3, 1); }
+/* La fiche, posée en bas ; la fleur prend le reste (Fleur.module.css .grande) */
+.fin > .step:has(> .fiche) { flex: 0 0 auto; }
+.fiche { display: grid; gap: 14px; padding: 18px 18px 10px; border-radius: 26px; background: var(--card); box-shadow: 0 10px 34px #0a1a2c4d; }
+.bilan { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.note { flex: none; font-family: var(--font-display); font-size: 3.5rem; line-height: .9; color: var(--forest-texte); font-variant-numeric: tabular-nums; }
+.note small { font-size: 1.35rem; color: var(--ink-soft); }
+.parole { font-size: 1.3rem; line-height: 1.15; text-wrap: balance; color: var(--ink); }
+.compare { display: grid; gap: 8px; }
+.rang { display: grid; grid-template-columns: 7.1em 1fr 1.5em; align-items: center; gap: 9px; font-size: .92rem; line-height: 1.15; }
+.rang b { font-weight: 600; color: var(--ink-soft); }
+.rang em { font: 800 1.25rem/1 var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
+.cases { display: flex; gap: 2.5px; height: 12px; }
+.cases i { flex: 1; border-radius: 4px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.cases i[data-plein] { background: color-mix(in srgb, var(--ink) 30%, transparent); }
+.rangMoi b { font-weight: 800; color: var(--ink); }
+.rangMoi .cases { height: 22px; }
+.rangMoi .cases i { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 30%, transparent); }
+.rangMoi .cases i[data-plein] { background: var(--c); box-shadow: none; transform-origin: 50% 100%; animation: pousseCase .62s calc(.42s + var(--i) * 26ms) cubic-bezier(.16, 1, .3, 1) backwards; }
+@keyframes pousseCase { from { transform: scaleY(0); } }
+.verdict { text-align: center; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.acquis h2 { font-size: 1.05rem; color: var(--ink-soft); }
 .acquis ul { list-style: none; margin: 0; padding: 0; }
-.fete[data-serre] { --anneau: 104px; --note: 2.2rem; --sur: 1.05rem; --rosace: 164px; --marge: 30px; }
-.fete[data-serre] .score { margin-block: var(--marge); }
-.fete[data-serre] .scoreRing { width: var(--anneau); height: var(--anneau); font-size: var(--note); }
-.fete[data-serre] .scoreRing small { font-size: var(--sur); }
-.fete[data-serre] .scorePagne { width: var(--rosace); height: var(--rosace); top: calc(-1 * var(--marge)); bottom: calc(-1 * var(--marge)); }
-.fete[data-serre] li { min-height: 54px; padding-block: 5px; }
-.fete[data-serre] .verdict { font-size: 1.15rem; }
-.fete[data-serre='2'] { --anneau: 80px; --note: 1.7rem; --sur: .9rem; --rosace: 112px; --marge: 16px; gap: 8px; }
-.fete[data-serre='2'] .reward { padding-block: 4px; }
-.fete[data-serre='2'] .actions button { min-height: 46px; padding-block: 7px; }
-/* Écran bas : la rosace reste, en petit, et les boutons se tassent : le sens des phrases tient souvent encore */
-@media (max-height: 720px) {
-  .fete li:nth-child(n+3), .fete[data-serre='2'] li small { display: none; }
-  .fete[data-serre] { --anneau: 80px; --note: 1.7rem; --sur: .9rem; --rosace: 112px; --marge: 16px; gap: 8px; }
-  .fete[data-serre] .reward { padding-block: 4px; }
-  .fete[data-serre] .actions button { min-height: 46px; padding-block: 7px; }
-}
-/* Dernier cran : sans la rosace */
-.fete[data-serre='3'] { --anneau: 66px; --note: 1.45rem; --sur: .85rem; --marge: 4px; gap: 7px; }
-.fete[data-serre='3'] .scorePagne, .fete[data-serre='3'] li:nth-child(n+3), .fete[data-serre='3'] li small { display: none; }
-.fete[data-serre='3'] .scoreRing { box-shadow: var(--shadow); }
-.fete[data-serre='3'] .verdict { font-size: 1rem; }
-.fete[data-serre='3'] li { min-height: 46px; padding-block: 3px; }
-.fete[data-serre='3'] li b { font-size: 1rem; }
-.fete[data-serre='3'] li button { width: 40px; height: 40px; }
-.fete[data-serre='3'] .reward { padding-block: 3px; }
-.fete[data-serre='3'] .actions button { min-height: 46px; padding-block: 7px; }
+.rewards { display: flex; align-items: center; justify-content: center; gap: 6px 10px; flex-wrap: wrap; }
+.reward { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: 99px; background: color-mix(in srgb, var(--forest-texte) 10%, var(--card)); font-weight: 800; }
+.piece { display: grid; place-items: center; width: 22px; height: 22px; margin: -2px -1px -2px -6px; border-radius: 50%; background: var(--sun); color: var(--on-sun); }
+.niveau { display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 700; line-height: 1.3; color: var(--ink-soft); text-align: center; }
+.actions { display: grid; gap: 8px; }
+.fiche .actions button:nth-child(2):not(:last-child) { background: color-mix(in srgb, var(--forest-texte) 12%, var(--card)); box-shadow: none; }
+/* Trop haut : la fiche se tasse, puis montre moins de phrases ; la fleur cède en dernier (ajuste.ts) */
+.fin[data-serre] .fiche { gap: 10px; padding: 14px 16px 6px; }
+.fin[data-serre] .note { font-size: 2.9rem; }
+.fin[data-serre] .parole { font-size: 1.15rem; }
+.fin[data-serre] li { min-height: 50px; padding-block: 3px; }
+.fin[data-serre] li:nth-child(n+3) { display: none; }
+.fin[data-serre] .verdict span { display: none; } /* « Prochaine : … » : son bouton est juste dessous */
+.fin[data-serre] .actions { gap: 5px; }
+.fin[data-serre] .actions button { min-height: 46px; padding-block: 6px; }
+.fin:is([data-serre='2'], [data-serre='3']) .fiche { gap: 7px; padding: 11px 14px 4px; }
+.fin:is([data-serre='2'], [data-serre='3']) li small { display: none; }
+.fin:is([data-serre='2'], [data-serre='3']) li { min-height: 44px; padding-block: 0; }
+.fin:is([data-serre='2'], [data-serre='3']) .reward { padding-block: 3px; }
+.fin[data-serre='3'] li:nth-child(n+2) { display: none; }
+.fin[data-serre='3'] .note { font-size: 2.3rem; }
+.fin[data-serre='3'] .parole { font-size: 1rem; }
+.fin[data-serre='3'] .verdict, .fin[data-serre='3'] .rang { font-size: .86rem; }
+.fin[data-serre='3'] .cases { height: 9px; }
+.fin[data-serre='3'] .rangMoi .cases { height: 14px; }
+.fin[data-serre='3'] .actions button { min-height: 44px; padding-block: 4px; }
 
 /* ---------- Quiz en escalier ---------- */
 /* Barre de progression continue (la file s'allonge quand une erreur revient) */
@@ -166,16 +166,13 @@
 [data-serre='3'] .wordBox { gap: 2px; }
 [data-serre='3'] .wordBox small { font-size: .85rem; }
 [data-serre='3'] .explain { gap: 9px; font-size: .92rem; line-height: 1.32; }
-/* Écran bas : titres et cercle du score resserrés */
+/* Écran bas : tout se resserre un peu */
 @media (max-height: 720px) {
   .compact { flex-direction: row; padding-block: 16px; }
   .step { gap: 9px; }
   .choices { gap: 7px; }
   .choices .choice { min-height: 48px; padding-block: 7px; }
   .meaning { font-size: 1.08rem; }
-  .score { margin-block: 46px 44px; }
-  .scoreRing { width: 136px; height: 136px; font-size: 2.8rem; }
-  .scorePagne { width: 256px; height: 256px; top: -60px; bottom: -60px; }
 }
 /* Téléphone couché : réponses sur deux colonnes, tout tient */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -183,15 +180,8 @@
   .compact { flex-direction: column; }
   .choices { grid-template-columns: 1fr 1fr; }
 }
-/* Téléphone couché : la note et sa rosace en petit */
-@media (max-height: 500px) {
-  /* Fin de leçon : tous les boutons sur une ligne */
-  .actions { grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; }
-  .score { margin-block: 28px 26px; }
-  .scoreRing { width: 90px; height: 90px; font-size: 2rem; }
-  .scoreRing small { font-size: 1rem; }
-  .scorePagne { width: 170px; height: 170px; top: -40px; bottom: -40px; }
-}
+/* Téléphone couché, fin de leçon : tous les boutons sur une ligne */
+@media (max-height: 500px) { .actions { grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; } }
 
 /* Associer les paires : la consigne seule, posée sur le ciel */
 .pourPaires.pourPaires > div, .pourPaires.pourPaires > div > div { background: none; box-shadow: none; }

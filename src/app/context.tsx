@@ -28,14 +28,18 @@ import { directionOf, precedente } from '../../js/nav.js'
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
 export type ShopTab = ShopItem['kind']
 // from : la page d'où l'on vient (rien : l'accueil) ; Retour, la croix et « Terminer » y ramènent (js/nav.js, useProvenance)
+/** La fleur d'une séance finie ; places : pour chaque erreur à refaire, ses parts (js/fleur.js placesDe). */
+export interface FleurFinie { n: number; justes: number[]; ratees: number[]; places?: number[][] }
 export type View =
   | { kind: 'lesson'; from?: View }
   // review : révision des leçons réussies (reviewOf : une seule ; erreurs : des exercices ratés à refaire, notee : leur leçon)
-  | { kind: 'quiz'; review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string; from?: View }
+  // fleur, avant : ces erreurs viennent d'être faites, on retrouve la fleur de la leçon, ses trous et la note d'avant
+  | { kind: 'quiz'; review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string; fleur?: FleurFinie; avant?: number; from?: View }
   // coins : pièces vraiment reçues (réponse du serveur), absent tant qu'on ne la connaît pas
   // rid : ce résultat, dans la file d'envoi ; settled : le serveur a répondu, le verdict est connu ; hors : pas de réseau, il est gardé
   // notee : la leçon dont on montre le niveau ; refait : on vient de refaire ses erreurs
-  | { kind: 'end'; rid: string; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean; from?: View }
+  // fleur : celle qu'on vient de remplir ; avant : la note de la dernière fois (leçon entière déjà notée)
+  | { kind: 'end'; rid: string; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean; fleur: FleurFinie; avant?: number; from?: View }
   | { kind: 'duel'; duel: Duel }
   | { kind: 'games' }
   | { kind: 'spy'; write?: boolean; from?: View }   // write : une feuille est déjà sortie, pour lui écrire

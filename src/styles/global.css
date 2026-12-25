@@ -50,6 +50,7 @@
   /* La leçon dans la fleur (Fleur.tsx) : le même ciel en clair et en sombre. Du centre au bord, la nuit puis
      le petit matin (--fleur-matin-*, à la dernière bonne réponse) ; une couleur par couronne, celle que prend la réponse juste */
   --fleur-fond: #2a5b90; --fleur-nuit: #18365a; --fleur-bord: #10253f; --fleur-encre: #1a2c44;
+  --fleur-aube-1: #5fa6de; --fleur-aube-2: #a9d4f1; --fleur-aube-3: #ffe3bf; --fleur-aube-4: #fbc6a6;
   --fleur-matin-1: #69abe0; --fleur-matin-2: #3873ab; --fleur-matin-3: #295c92;
   --fleur-1: #ffcf70; --fleur-2: #ffe39b; --fleur-3: #8ccaf8; --fleur-4: #f8bda0; --fleur-5: #ffd98a; --fleur-6: #b5defd;
 
@@ -98,6 +99,7 @@
   --tomato: #d8452b; --tomato-deep: #a5301c; --tomato-soft: #fddfd5; --sun: #f6b93b; --sun-soft: #ffefc8;
   --dos-fond: var(--card); --dos-clair: var(--mint); --dos-logo: var(--forest); --dos-filet: var(--forest);
   --fleur-fond: #96305f; --fleur-nuit: #5a1638; --fleur-bord: #3e0e26; --fleur-encre: #3a1024;
+  --fleur-aube-1: #e88bb0; --fleur-aube-2: #f7c3d6; --fleur-aube-3: #ffe6d2; --fleur-aube-4: #ffcbb8;
   --fleur-matin-1: #d9719b; --fleur-matin-2: #a53f70; --fleur-matin-3: #842c56;
   --fleur-1: #ffcf70; --fleur-2: #ffe39b; --fleur-3: #ffb0c6; --fleur-4: #ffc9ad; --fleur-5: #ffd98a; --fleur-6: #ffdbe6;
   --rose: #e0608b; --contrast: #225f7d; --health: #3f9b7c; --health-light: #74c2a4; --health-deep: #2f7a5e;
@@ -116,6 +118,7 @@
   --contrast: #244c78;
   --dos-fond: var(--sun); --dos-clair: var(--card); --dos-logo: var(--forest); --dos-filet: var(--card);
   --fleur-fond: #a04430; --fleur-nuit: #66231a; --fleur-bord: #45160f; --fleur-encre: #3a1710;
+  --fleur-aube-1: #ee9d80; --fleur-aube-2: #f9cbb3; --fleur-aube-3: #ffe9cf; --fleur-aube-4: #fcd0ae;
   --fleur-matin-1: #e28a6e; --fleur-matin-2: #b04c36; --fleur-matin-3: #8f3b28;
   --fleur-1: #ffcf70; --fleur-2: #ffe39b; --fleur-3: #a3d0f7; --fleur-4: #ffc6ae; --fleur-5: #ffd98a; --fleur-6: #fbe3d5;
   --etat-solide: var(--contrast); /* sinon trop proche de « à revoir » */

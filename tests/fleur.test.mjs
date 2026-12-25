@@ -1,8 +1,8 @@
 // La fleur de la leçon (js/fleur.js) : une part par question notée, colorée au premier essai seulement
 import test from "node:test";
 import assert from "node:assert/strict";
-import { couronnes, etat, partDe, partsDe, place, placesDe, pleine } from "../js/fleur.js";
-import { advance, createRun, noteFirst, runScore } from "../js/course.js";
+import { bilan, couronnes, etat, partDe, partsDe, place, placesDe, pleine } from "../js/fleur.js";
+import { advance, createRun, noteFirst, runScore, scoreOn10 } from "../js/course.js";
 
 const item = n => ({ t: `frase ${n}`, tr: `phrase ${n}` });
 const qcm = n => ({ kind: "qcm", reverse: false, prompt: item(n).t, answer: item(n).tr, choices: [], item: item(n) });
@@ -77,4 +77,13 @@ test("sans fleur d'origine : une part par exercice", () => {
   assert.deepEqual(partsDe(run, run.queue[3]), [1]);
   assert.deepEqual(partsDe(run, run.queue[0]), []);
   assert.deepEqual(etat(run), { n: 3, justes: [], ratees: [] });
+});
+
+test("la fin : sans faute, réussie, presque, sinon il encourage", () => {
+  assert.equal(bilan(15, 15), "entiere");
+  assert.equal(bilan(1, 1), "entiere");
+  for (const k of [12, 13, 14]) assert.equal(bilan(15, k), "reussie"); // 12 sur 15 : 8/10, comme au serveur
+  for (const k of [10, 11]) assert.equal(bilan(15, k), "presque"); // dès 2/3
+  for (const k of [0, 5, 9]) assert.equal(bilan(15, k), "encourage");
+  for (let n = 1; n <= 20; n++) for (let k = 0; k < n; k++) assert.equal(bilan(n, k) === "reussie", scoreOn10({ good: k, total: n }) >= 8, `${k}/${n}`);
 });

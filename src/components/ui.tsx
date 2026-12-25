@@ -24,11 +24,12 @@ const slide = {
   exit: (dir: number) => ({ opacity: 0, x: -28 * dir, transition: { duration: .12, ease: EASE_OUT } }), // il laisse vite la place
 }
 // palmes : motif signature dans un coin, sur les pages calmes seulement (jamais derrière un exercice)
-export function Screen({ children, className, palmes }: { children: ReactNode; className?: string; palmes?: 'haut' | 'bas' }) {
+// deja : il prend la suite d'un autre au même endroit (la leçon et sa fin), sans arriver en glissant
+export function Screen({ children, className, palmes, deja }: { children: ReactNode; className?: string; palmes?: 'haut' | 'bas'; deja?: boolean }) {
   const { navDir } = useApp()
   const calme = useReducedMotion() // mouvements réduits : un fondu, sans glisser (App.tsx fait pareil pour la sortie)
   return (
-    <motion.main ref={ajuste} className={cx(s.screen, className)} data-palmes={palmes} custom={calme ? 0 : navDir} variants={slide} initial="enter" animate="center" exit="exit">
+    <motion.main ref={ajuste} className={cx(s.screen, className)} data-palmes={palmes} custom={calme ? 0 : navDir} variants={slide} initial={deja ? 'center' : 'enter'} animate="center" exit="exit">
       {children}
     </motion.main>
   )

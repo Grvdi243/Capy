@@ -4,6 +4,7 @@
 # partagée : pour les lancer ensemble, un serveur chacune (TRICHE_CACHE et port à elle, --bypass-lock).
 import argparse, json, pathlib, re, subprocess, sys, time
 from playwright.sync_api import sync_playwright, TimeoutError as Trop
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 sys.stdout.reconfigure(encoding="utf-8")
 RACINE = pathlib.Path(__file__).resolve().parent.parent
@@ -50,7 +51,7 @@ with sync_playwright() as p:
         pose()
         if pg.locator("[class*=_socle_]").count(): return "accueil"
         if pg.locator("[class*=_feuillet_]").count(): return "leçon du carnet"
-        if pg.locator("[class*=_scoreRing_]").count(): return "fin"
+        if pg.locator("[data-note]").count(): return "fin"
         if pg.locator("[class*=_step_]").count(): return "exercice"
         h = ecran().locator("h1"); return nu(h.first.inner_text()) if h.count() else "?"
     def photo(nom):
@@ -66,7 +67,7 @@ with sync_playwright() as p:
             pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu && s[0].querySelector('[class*=_choice_]') })()"); pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pose(1000)
             q = nu(pg.locator("[class*=_phrase_]").first.inner_text()); bonne = nu(next(v for k, v in D["tout"].items() if nu(k) == q))
             tous = pg.locator("[class*=_choice_]"); tous.nth([nu(x) for x in tous.all_inner_texts()].index(bonne)).click()  # la suivante attend la fête
-        pg.locator("[class*=_scoreRing_]").wait_for()
+        pg.locator("[data-note]").wait_for()
     def essaie(nom, fn):
         try: fn()
         except Trop as e: verifie(nom, False, "bloqué : " + str(e).splitlines()[0])

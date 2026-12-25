@@ -5,6 +5,7 @@
 # est partagée, et Vite refuse un second serveur pour le même dossier.
 import argparse, json, pathlib, re, subprocess, sys
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 sys.stdout.reconfigure(encoding="utf-8")
 RACINE = pathlib.Path(__file__).resolve().parent.parent

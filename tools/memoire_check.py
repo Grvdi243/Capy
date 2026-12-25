@@ -5,6 +5,7 @@
 import argparse, re, sys
 import psutil
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 sys.stdout.reconfigure(encoding="utf-8")
 ap = argparse.ArgumentParser(); ap.add_argument("--port", default="5321"); ap.add_argument("--quoi", choices=["espionner", "lecon"], default="espionner"); a = ap.parse_args()

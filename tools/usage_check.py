@@ -2,6 +2,7 @@
 #   npm run triche -- --port 5321, puis : python tools/usage_check.py --port 5321 [--ecran se] [--captures <dossier>] [--moteur chromium]
 import argparse, json, pathlib, re, sys
 from playwright.sync_api import sync_playwright
+import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 sys.stdout.reconfigure(encoding="utf-8")
 RACINE = pathlib.Path(__file__).resolve().parent.parent

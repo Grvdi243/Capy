@@ -18,13 +18,14 @@ const betes = (st: GameState) => ({ moi: bete(st.my_pet, myTenue(st)), autre: st
 
 export function SeanceScreen({ view }: { view: Extract<View, { kind: 'quiz' | 'end' }> }) {
   const { state } = useApp()
+  const [premiere] = useState(view) // on arrive par elle ; les suivantes s'enchaînent sur place
   const [eux] = useState(() => betes(state!)) // figés : la leçon payée change l'xp, donc l'âge
   return (
-    <motion.div className={s.seance} data-fin={view.kind === 'end' ? '' : undefined} exit={{ opacity: 0, transition: { duration: .12 } }}>
+    <motion.div className={s.seance} exit={{ opacity: 0, transition: { duration: .12 } }}>
       <Fleur {...eux}>
         {view.kind === 'quiz'
-          ? <QuizScreen key={view.review ? `review${view.reviewOf ?? ''}` : 'quiz'} review={view.review} reviewOf={view.reviewOf} erreurs={view.erreurs} notee={view.notee} />
-          : <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} coins={view.coins} speech={view.speech} settled={view.settled} hors={view.hors} erreurs={view.erreurs} notee={view.notee} refait={view.refait} />}
+          ? <QuizScreen key={view.review ? `review${view.reviewOf ?? ''}` : 'quiz'} review={view.review} reviewOf={view.reviewOf} erreurs={view.erreurs} notee={view.notee} origine={view.fleur} avant={view.avant} deja={view !== premiere} />
+          : <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} coins={view.coins} speech={view.speech} settled={view.settled} hors={view.hors} erreurs={view.erreurs} notee={view.notee} refait={view.refait} fleur={view.fleur} avant={view.avant} />}
       </Fleur>
     </motion.div>
   )
