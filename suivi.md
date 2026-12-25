@@ -101,6 +101,11 @@ séance, la leçon continue.
 Réponses en français, courtes, sans termes techniques. Il juge en essayant : lui donner un lien. Capy est une application, pas « un jeu ». Une fois un plan validé, avancer
 seul et ne le solliciter que pour l'important. **Ne jamais pousser ni toucher à la base en ligne sans son oui explicite.**
 
+## Longueur de la leçon : choix de Glady attendu (25/12/2026)
+Il trouve 15 exercices peut-être trop longs et veut que chaque jour mêle écouter, compléter, écrire, parler. Démo des trois propositions : https://claude.ai/artifact/CXMJgAnc1HCwic4RT7RYW3 (sources `design/duree-lecon/`).
+Claude recommande **les deux moitiés** : une pause au milieu, fleur à moitié ouverte, la note reste sur 15. Mélange proposé (15) : écouter 3, construire 3, compléter 2, écrire 2, paires 2, retrouver 1,
+traduire 1, grammaire 1, plus une carte « À toi de dire » par moitié, hors note. Demi-point : note arrondie en sa faveur, 15 réservé au sans-faute. Après son choix : conception courte, plan, construction.
+
 ## Ensuite : écouter et écrire
 Voir `ETAPES.md` : écouter et écrire, une vraie conversation, plus de leçons. **Étape 1, démo validée le 25/12/2026 (« c'est parfait »)** :
 https://claude.ai/artifact/CE2NRQzTuNT6Y7rs26XZ23 (sources `design/ecouter-ecrire/`). Reste une conception courte, un plan, puis la construction, **après** la fin de la

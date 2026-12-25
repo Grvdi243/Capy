@@ -1,0 +1,34 @@
+/* Trois longueurs de leçon : ce qui s'ajoute à ../maquettes-reussite/cinetic.css */
+.passe{min-height:44px;padding:0 14px;border-radius:99px;background:#ffffff24;color:#fff;font-weight:600;font-size:15px;flex:none;transition:transform .14s var(--arrive)}.passe:active{transform:scale(.95)}
+[data-phase=pause] .passe,[data-phase=fin] .haut,[data-phase=accueil] .haut{opacity:0;pointer-events:none}
+.zone>*{flex-shrink:0}.zone .carte,.zone .titre{margin:auto 0 0}.choix>.lien{background:none;box-shadow:none;color:#fff}
+/* Écouter */
+.ecoute{display:grid;grid-template-columns:1fr auto;gap:8px;width:100%}.grand-hp,.lent{border-radius:99px;transition:transform .14s var(--arrive),background-color .2s}.ecoute button:active{transform:scale(.97)}
+.grand-hp{height:58px;background:var(--bleu);color:#fff;display:flex;align-items:center;justify-content:center;gap:12px}.grand-hp svg{width:26px;height:26px;flex:none}.lent{min-width:106px;padding:0 15px;background:#e6eef7;color:var(--bleu);font-weight:700}.lent[data-joue]{background:#c9dcf0}
+.barres-son{display:flex;align-items:center;gap:3px;height:30px}.barres-son i{width:4px;height:100%;border-radius:9px;background:#fff;transform:scaleY(.25)}.barres-son i:nth-child(3n){transform:scaleY(.55)}.barres-son i:nth-child(4n+1){transform:scaleY(.38)}
+[data-joue] .barres-son i{animation:onde .42s ease-in-out infinite alternate}[data-joue] .barres-son i:nth-child(2n){animation-delay:-.2s}[data-joue] .barres-son i:nth-child(3n){animation-delay:-.33s}@keyframes onde{to{transform:scaleY(1)}}
+.pas{min-height:44px;margin:-8px 0 -12px;padding:0 12px;color:var(--doux);font-weight:600;font-size:15px}.pas:active{opacity:.6}
+/* Compléter */
+.trou{display:inline-block;min-width:92px;text-align:center;border-bottom:4px solid #9db6d2;line-height:1.05}.trou[data-plein]{min-width:0;border-color:var(--part)}
+/* Écrire : la carte en haut, la fleur dessous. Le clavier couvre la fleur, rien d'autre ne bouge */
+[data-haut] .zone{inset:calc(58px + env(safe-area-inset-top)) 0 auto;padding-top:6px;justify-content:flex-start}[data-haut] .zone .carte{margin:0}[data-haut] .carte{gap:9px}
+.saisie{display:grid;gap:9px;width:100%}.saisie input{width:100%;height:54px;border:2px solid #9db6d2;border-radius:16px;background:#fff;color:var(--encre);font:700 23px Gabarito;text-align:center;padding:0 12px;outline:0;user-select:text;-webkit-user-select:text;-webkit-appearance:none;appearance:none;transition:border-color .18s}
+.saisie input::placeholder{color:#66758c;font:500 17px 'Reddit Sans'}.saisie input:focus{border-color:var(--bleu)}.saisie input[data-etat=faux]{border-color:#d2546c}.saisie .grand{min-height:50px;box-shadow:none}.saisie .grand:disabled{background:#e6eef7;color:#5c6b82}
+.reconnu{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font:700 23px/1.1 Gabarito;border-radius:14px}.reconnu[hidden]{display:none}.reconnu span{padding:6px 12px;border-radius:12px;background:#fff0cf}.reconnu [data-mot=faux]{background:#fbdfe4;color:#9c2440;min-width:52px;text-align:center}.reconnu [data-mot=espace],.reconnu [data-mot=frappe]{background:#fbd3bf}.reconnu mark{background:none;color:#a33a1c}
+.demi{display:inline-block;margin-left:8px;background:#ffe39b;color:var(--encre);border-radius:99px;padding:1px 10px;font-weight:800;font-size:15px}
+/* Parler */
+.note{color:var(--doux);font-size:15px;text-align:center}
+/* La petite scène : tout l'écran, on touche une bulle pour l'écouter et la lire */
+[data-nu] .zone{inset:calc(58px + env(safe-area-inset-top)) 0 0}[data-nu] .zone .carte{margin:auto 0}[data-nu] .carte{justify-items:stretch;gap:8px}.ou{font-weight:600;color:var(--doux);margin-bottom:4px}
+.replique{display:flex;align-items:center;gap:11px;text-align:left;min-height:52px;max-width:88%;padding:8px 16px 8px 9px;border-radius:20px 20px 20px 6px;background:#e6eef7;color:var(--bleu);justify-self:start;transition:transform .14s var(--arrive)}.replique:active{transform:scale(.98)}.replique[data-cote=d]{justify-self:end;background:#fde4d7;border-radius:20px 20px 6px 20px}
+.hp{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}.hp svg{width:20px;height:20px}.texte{font-weight:700}.texte b{display:block;font:700 19px/1.2 Gabarito}.texte small{font-size:14.5px;font-weight:500;color:var(--encre)}
+/* Pause, accueil, fin */
+.fin{justify-items:center}.fin .actions{width:100%;display:grid;gap:4px}.fin .grand{box-shadow:none}.temps{color:var(--doux);font-weight:600}
+.faits{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.faits li{background:#e6eef7;color:var(--bleu);border-radius:99px;padding:4px 12px;font-size:15px;font-weight:600}.faits b{font:700 16px Gabarito}
+/* Choisir une proposition */
+[data-phase=choix] .zone{top:32%}[data-phase=choix] .qui{margin:0 0 4px}.qui h1{font-size:clamp(30px,8.4vw,37px)}
+.plans{display:grid;gap:9px}.plan{background:#fff;border-radius:20px;padding:12px 16px 13px;text-align:left;display:grid;gap:8px;box-shadow:0 6px 18px #07182e45;transition:transform .16s var(--arrive)}.plan:active{transform:scale(.98)}
+.tete{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tete b{font:700 20px/1.1 Gabarito;color:var(--bleu)}.tete em{font-style:normal;font-weight:700;font-size:15px;white-space:nowrap}.plan small{font-size:14.5px;font-weight:500;color:var(--doux)}
+.traits{display:flex;gap:2.5px;height:15px}.traits i{width:calc((100% - 72px)/28);height:100%;border-radius:3px;background:var(--bleu)}.traits i[data-k=lit]{background:#bccde0}.traits i[data-k=pause]{width:14px;background:none}
+@media(max-height:720px){[data-phase=choix] .zone{top:27%}.plan{padding:9px 14px 10px;gap:6px}.plans{gap:7px}.grand-hp{height:50px}.saisie input{height:50px}.saisie .grand{min-height:46px}.pas{margin:-6px 0 -10px}.replique{min-height:48px;padding-block:6px}}
+@media(max-width:350px){.barres-son i:nth-child(n+9){display:none}.lent{min-width:0}}

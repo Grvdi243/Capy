@@ -15,6 +15,8 @@ Aucun exercice noté ne se fait aujourd'hui à l'oreille ni au clavier.
 
 Démo (25/12/2026) : https://claude.ai/artifact/CE2NRQzTuNT6Y7rs26XZ23. Ton avis : « c'est parfait », sauf les petites fautes (mots collés, accents…), qui valent maintenant un demi-point.
 
+Longueur et mélange (25/12/2026) : tu trouves 15 exercices peut-être trop longs et tu veux varier chaque jour. Une leçon fait aujourd'hui 26 à 28 cartes en tout. Trois propositions jouables : en deux moitiés (13 + 15 cartes), plus courte (22), longue sans pause (28) : https://claude.ai/artifact/CXMJgAnc1HCwic4RT7RYW3. **Ton choix est attendu.**
+
 ## 2. Une vraie conversation
 À la fin d'une leçon, un personnage te parle (Gabriela ou Andrés en espagnol). Tu réponds à voix haute avec ce que tu viens
 d'apprendre, et la suite dépend de ta réponse.
