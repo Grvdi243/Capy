@@ -70,7 +70,7 @@
 }
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn:disabled { opacity: .45; cursor: default; }
-.primary { background: var(--forest); color: var(--on-accent); }
+.primary { background: var(--bouton, var(--forest)); color: var(--sur-bouton, var(--on-accent)); } /* --bouton : la leçon, dans la fleur */
 .secondary { background: var(--card); color: var(--ink); }
 .accent { background: var(--sun); color: var(--on-sun); }
 .danger { background: var(--tomato); color: var(--on-accent); } /* action qu'on ne défait pas (se délier) */

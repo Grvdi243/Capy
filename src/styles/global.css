@@ -47,6 +47,11 @@
   /* Le dos des cartes d'exercice (Carte.tsx) : un par thème (Glady, 25/12/2026). Fond, rosace, logo, filet */
   --dos-fond: var(--forest-deep); --dos-clair: var(--sun); --dos-sombre: var(--forest); --dos-logo: var(--forest-deep); --dos-filet: var(--sun);
 
+  /* La leçon dans la fleur (Fleur.tsx) : toujours la nuit, la même en clair et en sombre. Fond du centre au bord, une couleur par
+     couronne, pétales pas encore gagnés (--fleur-vide), anneau autour de l'animal */
+  --fleur-fond: #2f649b; --fleur-nuit: #18365a; --fleur-bord: #122a48; --fleur-vide: #cfe2f7; --fleur-anneau: #f6c1a8; --fleur-encre: #1a2c44;
+  --fleur-1: #ff8f52; --fleur-2: #ffd0b3; --fleur-3: #e2543f; --fleur-4: #ffb35c; --fleur-5: #ffffff; --fleur-6: #f77f6e;
+
   /* Sans contour ni ombre décalée (Glady, 24/12/2026) : une surface se détache par sa couleur et une ombre douce */
   --border: 0 solid transparent;
   --champ: 1.5px solid var(--paper-rule);   /* ce qu'on remplit garde un trait, sinon on ne le voit plus */
@@ -91,6 +96,8 @@
   /* Les accents d'avant Falaise : ce thème ne change pas de couleurs */
   --tomato: #d8452b; --tomato-deep: #a5301c; --tomato-soft: #fddfd5; --sun: #f6b93b; --sun-soft: #ffefc8;
   --dos-fond: var(--card); --dos-clair: var(--mint); --dos-logo: var(--forest); --dos-filet: var(--forest);
+  --fleur-fond: #a3346a; --fleur-nuit: #5a1638; --fleur-bord: #421029; --fleur-vide: #ffdfe9; --fleur-anneau: #ffd98a; --fleur-encre: #3a1024;
+  --fleur-1: #ffc24d; --fleur-2: #ffe0e6; --fleur-3: #ff7d6b; --fleur-4: #ffd98a; --fleur-5: #ffffff; --fleur-6: #ff9ec0;
   --rose: #e0608b; --contrast: #225f7d; --health: #3f9b7c; --health-light: #74c2a4; --health-deep: #2f7a5e;
 }
 
@@ -106,6 +113,8 @@
   --mint: #fbe0d5;
   --contrast: #244c78;
   --dos-fond: var(--sun); --dos-clair: var(--card); --dos-logo: var(--forest); --dos-filet: var(--card);
+  --fleur-fond: #ad4a34; --fleur-nuit: #66231a; --fleur-bord: #4b1912; --fleur-vide: #ffdccf; --fleur-anneau: #ffd0b3; --fleur-encre: #3a1710;
+  --fleur-1: #ffb35c; --fleur-2: #ffd9c2; --fleur-3: #8dbcf0; --fleur-4: #ffe39a; --fleur-5: #ffffff; --fleur-6: #ff9a78;
   --etat-solide: var(--contrast); /* sinon trop proche de « à revoir » */
 }
 

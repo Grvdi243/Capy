@@ -10,7 +10,6 @@ import { sayPhrase, sayWord } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { fr } from '../lib/typo'
 import { cx } from './ui'
-import { Eclats } from './Carte'
 import s from './Pairs.module.css'
 
 interface Pair { id: number; t: string; tr: string }
@@ -59,7 +58,6 @@ export function Pairs({ pairs, left, right, voice, onDone }: { pairs: Pair[]; le
       >
         {fr(side === 'left' ? p.t : p.tr)}
         {matched.has(id) && <span className={s.check}><Check size={13} strokeWidth={4} aria-hidden /></span>}
-        {matched.has(id) && side === 'left' && <Eclats />}
       </motion.button>
     )
   }

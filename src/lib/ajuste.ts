@@ -1,6 +1,7 @@
 // Un écran tient sans défiler. On mesure sa mise en page (offsetTop / offsetHeight : ni les animations, ni les
 // décors en position absolue ne comptent). Trop haut : il se resserre (data-serre="1", "2" puis "3" ; les règles sont dans les
-// CSS des écrans). Toujours trop haut : alors seulement il défile (data-defile).
+// CSS des écrans). Toujours trop haut : un décor (data-decor : la fleur de la leçon) cède sa place (data-nu), et alors seulement
+// il défile (data-defile).
 // Une règle @media ne suffit pas : elle ne voit ni l'encoche ni la barre du bas (93 px sur un iPhone 15), ni la longueur du texte.
 
 const CRANS = 3
@@ -22,9 +23,12 @@ export function ajuste(ecran: HTMLElement | null) {
   // neuf : autre contenu ou autre taille d'écran, on repart de la version confortable.
   // Sinon on ne fait que resserrer : rien ne regrandit sous le doigt au milieu d'un exercice.
   const mesure = (neuf: boolean) => {
-    if (neuf) { delete ecran.dataset.serre; delete ecran.dataset.defile }
+    if (neuf) { delete ecran.dataset.serre; delete ecran.dataset.nu; delete ecran.dataset.defile }
     for (let n = Number(ecran.dataset.serre ?? 0); deborde(ecran); ) {
-      if (n === CRANS) { ecran.dataset.defile = ''; return }
+      if (n === CRANS) {
+        if (ecran.dataset.nu === undefined && ecran.querySelector('[data-decor]')) { ecran.dataset.nu = ''; continue }
+        ecran.dataset.defile = ''; return
+      }
       ecran.dataset.serre = String(++n)
     }
     delete ecran.dataset.defile

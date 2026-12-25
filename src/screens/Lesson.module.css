@@ -19,73 +19,44 @@
 .wordVoice { background: var(--sun-soft); box-shadow: var(--shadow); transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out); }
 .wordVoice:active { transform: scale(.97); }
 .explain { display: flex; gap: 12px; padding: 0 6px; font-size: 1.08rem; line-height: 1.55; }
-.explain svg, .corrRule svg { flex: none; margin-top: 2px; color: var(--tomato); }
+.explain svg { flex: none; margin-top: 2px; color: var(--tomato); }
 
-/* L'exercice remplit l'écran : la carte (ce qu'on lit) prend la place libre, dessous ce qu'on touche, sous le pouce.
-   Une bonne réponse se voit sur la carte (tampon) : plus de bandeau par-dessus les réponses. */
-.step { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; gap: 26px; }
-.step > .action { margin-top: auto; display: grid; }
-.question { flex: 1 0 auto; max-height: 334px; }
+/* ---------- L'exercice, dans la fleur (Fleur.tsx) ---------- */
+.seance { height: 100%; }
+.seance > main { position: relative; z-index: 1; }
+/* La fin de leçon est encore sur le papier : la nuit s'efface */
+.seance[data-fin] > :first-child { opacity: 0; }
+.dansLaFleur {
+  --bouton: var(--fleur-1); --sur-bouton: var(--fleur-encre); /* le bouton principal */
+  --juste: var(--fleur-1); --sur-juste: var(--fleur-encre);   /* une bonne réponse */
+}
+.dansLaFleur { --shadow: 0 2px 8px #0a1a2c33; }
+/* La carte (ce qu'on lit) prend la place libre, dessous ce qu'on touche, sous le pouce */
+.step { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+.step > section { margin-block: auto; }
+.step > .action { display: grid; }
 .compact { padding-block: 20px; }
-.sheet { position: relative; padding: 0; overflow: visible; }
-.meaning { font-weight: 700; font-size: 1.3rem; line-height: 1.25; color: var(--contrast-texte); text-align: center; text-wrap: balance; }
+.meaning { font-weight: 700; font-size: 1.2rem; line-height: 1.25; color: var(--ink-soft); text-align: center; text-wrap: balance; }
 
-/* ---------- Réponses ---------- */
-.choices { display: grid; gap: 12px; margin-block: auto; }
+.choices { display: grid; gap: 8px; }
 .choiceBox { position: relative; display: grid; }
-.choices .choice { overflow: hidden; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), background-color .2s, opacity .2s, color .1s .13s; /* le texte s'éclaircit quand la couleur l'atteint */ justify-content: flex-start; gap: 14px; padding: 12px 18px 12px 14px; text-align: left; font-weight: 700; font-size: 1.12rem; line-height: 1.25; }
-.choice > span { position: relative; }
-/* La réponse se colore depuis sa pastille */
-.choice::before { content: ''; position: absolute; inset: 0; background: var(--forest); clip-path: circle(0 at 29px 50%); transition: clip-path .38s var(--ease-out); }
-.mark { flex: none; width: 28px; height: 28px; border: 2px solid var(--paper-rule); border-radius: 50%; background: var(--card); }
-.choice:active .mark { border-color: var(--ink); }
-.mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
-.choices .choiceGood { color: var(--on-accent); }
-.choiceGood::before { clip-path: circle(150% at 29px 50%); }
-.choiceGood .mark { border-color: var(--card); color: var(--forest-texte); }
-.choices .choiceBad { opacity: 1; background: var(--tomato-soft); color: var(--tomato-texte); border-color: var(--tomato-texte); box-shadow: none; animation: shake .4s; }
-.choiceBad .mark { border-color: var(--tomato-texte); background: var(--tomato-deep); color: var(--on-accent); }
-.choiceBad .mark + span { text-decoration: line-through; text-decoration-thickness: 2px; }
-@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.choices .choice { min-height: 52px; padding: 9px 18px; font-weight: 700; font-size: 1.08rem; line-height: 1.25; }
+.choices .choice:disabled:not(.choiceBad) { opacity: .45; }
+.choices .choiceGood { background: var(--juste); color: var(--sur-juste); box-shadow: 0 0 0 3px #fff; animation: claque .34s var(--spring); }
+.choices .choiceBad { opacity: 1; background: var(--tomato-soft); color: var(--tomato-texte); text-decoration: line-through; text-decoration-thickness: 2px; animation: shake .28s; }
+@keyframes claque { 0% { transform: scale(.95); } 55% { transform: scale(1.045); } 100% { transform: none; } }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(5px); } }
 
-/* Bandeau en bas : des paires à refaire */
-.feedback {
-  position: fixed; left: 0; right: 0; bottom: calc(100% - var(--app-h, 100%)); z-index: 30;
-  padding: 18px 22px calc(env(safe-area-inset-bottom) + 20px);
-  border-top: var(--border); font-weight: 800; font-size: 1.08rem;
-  display: flex; align-items: center; gap: 12px;
-}
-.feedbackBad { background: var(--tomato-soft); color: var(--tomato-texte); }
-.tryAgain {
-  padding: 5px 16px; border-radius: 99px;
-  background: var(--sun-soft); color: var(--ink); font-weight: 800; font-size: .95rem;
-}
-
-/* Correction après deux essais ratés : fiche en bas, la bonne réponse et pourquoi */
-.correction {
-  position: fixed; left: 0; right: 0; bottom: calc(100% - var(--app-h, 100%)); z-index: 30;
-  max-height: calc(100% - env(safe-area-inset-top) - 10px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 12px;
-  padding: 18px 20px calc(env(safe-area-inset-bottom) + 18px);
-  border-top: var(--border); background: var(--card);
-  border-radius: var(--radius-l) var(--radius-l) 0 0;
-}
-.corrTitle { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.35rem; color: var(--tomato-texte); }
-.corrTitle span { display: grid; place-items: center; width: 32px; height: 32px; border: var(--border); border-radius: 50%; background: var(--tomato); color: var(--on-accent); }
-.corrGiven { font-weight: 700; color: var(--ink-soft); }
+/* La correction, après deux essais ratés : la bonne réponse et pourquoi, à la place de l'exercice */
+.corr { display: grid; justify-items: start; gap: 8px; width: 100%; text-align: left; }
+.corrTitle { font-weight: 700; color: var(--ink-soft); }
+.corrAnswer { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.corrAnswer p { font-family: var(--font-display); font-size: 1.65rem; line-height: 1.15; color: var(--forest-texte); overflow-wrap: anywhere; }
 .corrGiven del { color: var(--tomato-texte); text-decoration-thickness: 2px; }
-/* La bonne réponse : verte, comme une réponse juste */
-.corrAnswer {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px;
-  border: var(--border); border-radius: var(--radius-m); background: var(--forest); color: var(--on-accent);
-}
-.corrAnswer p { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.2; overflow-wrap: anywhere; }
-.corrList { display: grid; gap: 4px; margin: 0; padding-left: 20px; font-weight: 700; line-height: 1.4; }
+.corrList { display: grid; gap: 2px; margin: 0; padding-left: 20px; font-weight: 600; line-height: 1.35; }
 .corrList:empty { display: none; }
-.corrRule { display: flex; gap: 10px; padding: 12px 14px; line-height: 1.45; background: var(--sun-soft); border-radius: var(--radius-m); }
-.corrRule b { display: block; font-size: .9rem; }
-/* Correction très longue : « Continuer » reste sous le pouce */
-.correction > :last-child { position: sticky; bottom: 0; }
-.credit { text-align: center; font-size: .75rem; color: var(--ink-soft); }
+.corrRule { padding: 9px 13px; line-height: 1.38; font-size: .97rem; background: var(--sun-soft); border-radius: var(--radius-m); }
+.credit { text-align: center; font-size: .75rem; color: #ffffffb8; }
 
 /* ---------- Fin de leçon ---------- */
 .score { position: relative; isolation: isolate; display: grid; place-items: center; gap: 6px; margin-block: 75px 60px; }
@@ -145,18 +116,8 @@
 
 /* ---------- Quiz en escalier ---------- */
 /* Barre de progression continue (la file s'allonge quand une erreur revient) */
-.bar { flex: 1; height: 16px; border: var(--border); border-radius: 99px; background: var(--card); overflow: hidden; }
-.barFill {
-  display: block; height: 100%;
-  background: repeating-linear-gradient(115deg, transparent 0 9px, var(--gleam) 9px 13px), var(--forest);
-}
-/* Grand écran : le bandeau et la fiche de correction restent dans la colonne de l'écran */
-@media (min-width: 700px) {
-  .feedback, .correction {
-    max-width: 640px; margin: 0 auto;
-    border: var(--border); border-bottom: 0; border-radius: var(--radius-l) var(--radius-l) 0 0;
-  }
-}
+.bar { flex: 1; height: 12px; border-radius: 99px; background: #ffffff40; overflow: hidden; }
+.barFill { display: block; height: 100%; border-radius: 99px; background: var(--fleur-1); }
 /* Explication trop haute pour l'écran : elle se resserre cran par cran (src/lib/ajuste.ts), le bouton reste visible ; les exercices (.step) aussi.
    1 : la carte seulement, le texte garde sa taille ; 2 : tout, un peu ; 3 : petits écrans */
 [data-serre] .title { font-size: 1.8rem; }
@@ -164,13 +125,17 @@
 [data-serre] .lecture .compact { flex-direction: row; padding-block: 16px; }
 [data-serre] .lecture .compact p { font-size: 1.55rem; }
 [data-serre] .words { padding-block: 14px; }
-[data-serre] .step { gap: 10px; }
-[data-serre] .step .compact { padding-block: 11px; }
+[data-serre] .step { gap: 9px; }
+[data-serre] .choices { gap: 7px; }
+[data-serre] .choices .choice { min-height: 48px; padding-block: 7px; }
+[data-serre] .corr { gap: 6px; }
+[data-serre] .corrAnswer p { font-size: 1.4rem; }
+[data-serre] .credit { display: none; }
 [data-serre='3'] .step { gap: 7px; }
-[data-serre='3'] .step .compact { padding-block: 8px; }
-[data-serre='3'] .step .compact p { font-size: 1.2rem; }
-[data-serre='3'] .choices { gap: 7px; }
-[data-serre='3'] .choices .choice { min-height: 46px; padding-block: 7px; }
+[data-serre='3'] .choices { gap: 6px; }
+[data-serre='3'] .choices .choice { min-height: 44px; padding-block: 5px; font-size: 1rem; }
+[data-serre='3'] .corr { gap: 4px; font-size: .95rem; }
+[data-serre='3'] .corrRule { padding: 6px 10px; font-size: .9rem; line-height: 1.3; }
 [data-serre] .restart { margin-block: -10px; }
 :is([data-serre='2'], [data-serre='3']) .lecture { gap: 15px; }
 :is([data-serre='2'], [data-serre='3']) .words { padding-block: 13px; gap: 9px 8px; }
@@ -188,13 +153,11 @@
 [data-serre='3'] .explain { gap: 9px; font-size: .92rem; line-height: 1.32; }
 /* Écran bas : titres et cercle du score resserrés */
 @media (max-height: 720px) {
-  .step { gap: 16px; }
   .compact { flex-direction: row; padding-block: 16px; }
-  .choices { gap: 9px; }
-  .meaning { font-size: 1.15rem; }
-  .correction { gap: 9px; padding-top: 14px; }
-  .corrAnswer { padding-block: 10px; }
-  .corrAnswer p { font-size: 1.35rem; }
+  .step { gap: 9px; }
+  .choices { gap: 7px; }
+  .choices .choice { min-height: 48px; padding-block: 7px; }
+  .meaning { font-size: 1.08rem; }
   .score { margin-block: 46px 44px; }
   .scoreRing { width: 136px; height: 136px; font-size: 2.8rem; }
   .scorePagne { width: 256px; height: 256px; top: -60px; bottom: -60px; }
@@ -202,7 +165,6 @@
 /* Téléphone couché : réponses sur deux colonnes, tout tient */
 @media (orientation: landscape) and (max-height: 500px) {
   .step { gap: 12px; }
-  .question { max-height: none; }
   .compact { flex-direction: column; }
   .choices { grid-template-columns: 1fr 1fr; }
 }
@@ -215,3 +177,5 @@
   .scoreRing small { font-size: 1rem; }
   .scorePagne { width: 170px; height: 170px; top: -40px; bottom: -40px; }
 }
+
+.pourPaires > div > div { min-height: 0; padding-block: 9px; }

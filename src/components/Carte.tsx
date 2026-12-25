@@ -4,10 +4,13 @@
 // français ; <Verso> : le papier, dessous (sens, lignes d'écriture, micro).
 // Mouvements : la carte se pose, « Nouveau » se retourne (le dos change avec le thème) ; juste, elle s'envole ; ratée, elle
 // repart sous le paquet (elle reviendra à la fin). Ils suivent les variantes ENTRE / LA / SORT de l'écran.
-import { useState, type CSSProperties, type ReactNode } from 'react'
-import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
-import { Check, Volume2, type LucideIcon } from 'lucide-react'
+// Pendant une leçon (<CartesSimples>, dans la fleur) : une carte blanche, sa consigne en haut, sans paquet ni onglet ; c'est la
+// couleur de la fleur qui fête la réponse. « Nouveau » garde son dos et son retournement.
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react'
+import { motion, useReducedMotion, type Variants } from 'motion/react'
+import { Volume2, type LucideIcon } from 'lucide-react'
 import { fr } from '../lib/typo'
+import { EASE_OUT } from '../lib/mouvement'
 import { CapyLogo } from './Logo'
 import { Pagne } from './Pagne'
 import { IconButton, cx } from './ui'
@@ -22,6 +25,13 @@ export const etape: Variants = {
 }
 // Le fondu seulement à la fin : on voit la carte partir
 const part = { duration: SORTIE, ease: [.5, 0, .8, .4] as const, opacity: { delay: SORTIE - .12, duration: .12 } }
+
+/** Dans la fleur : l'exercice monte en place, l'ancien s'efface vite. */
+export const etapeSimple: Variants = { entre: {}, la: {}, sort: { opacity: 0, y: -10, pointerEvents: 'none', transition: { duration: .12, pointerEvents: { duration: 0 } } } }
+const simpleDevant: Variants = { entre: { opacity: 0, y: 22 }, la: { opacity: 1, y: 0, transition: { duration: .3, ease: EASE_OUT } }, sort: {} }
+const simpleSuite: Variants = { entre: { opacity: 0, y: 22 }, la: (i: number) => ({ opacity: 1, y: 0, transition: { delay: .045 * i, duration: .3, ease: EASE_OUT } }), sort: {} }
+const Simple = createContext(false)
+export const CartesSimples = ({ children }: { children: ReactNode }) => <Simple.Provider value={true}>{children}</Simple.Provider>
 
 const devant: Variants = {
   // Elle prend la place de celle du dessous, qui était déjà là
@@ -48,7 +58,8 @@ const suite: Variants = {
   sort: { opacity: 0, y: 10, transition: { duration: .16 } },
 }
 export function Suite({ rang = 0, className, children }: { rang?: number; className?: string; children: ReactNode }) {
-  return <motion.div className={className} variants={suite} custom={rang}>{children}</motion.div>
+  const simple = useContext(Simple)
+  return <motion.div className={className} variants={simple ? simpleSuite : suite} custom={rang}>{children}</motion.div>
 }
 
 interface Props {
@@ -56,8 +67,7 @@ interface Props {
   titre?: string
   onglets?: ReactNode   // à la place de l'icône et du titre : de vrais onglets, qui changent la page (carnet)
   coin?: ReactNode      // second onglet, à droite (série, « on réessaie »)
-  note?: ReactNode      // pastille à cheval sur le bas de la carte (« encore un essai »)
-  tampon?: string | null // réponse juste : coup de tampon sur la carte
+  encore?: string | null // dans une leçon, sous la consigne : « encore un essai », « on réessaie »
   secoue?: boolean      // réponse ratée : la carte dit non
   pile?: number         // cartes qui restent dessous (2 au plus se voient)
   haute?: boolean       // carte presque aussi haute que l'écran : le paquet penche moins, il ne déborde pas sur les côtés
@@ -65,17 +75,18 @@ interface Props {
   className?: string
   children: ReactNode
 }
-export function Carte({ icone: Icone, titre, onglets, coin, note, tampon, secoue, pile = 2, haute = false, retourne = false, className, children }: Props) {
+export function Carte({ icone: Icone, titre, onglets, coin, encore, secoue, pile = 2, haute = false, retourne = false, className, children }: Props) {
   const calme = useReducedMotion()
+  const simple = useContext(Simple)
   const [deDos, setDeDos] = useState(retourne && !calme)
   return (
-    <motion.section className={cx(s.carte, className)} variants={devant}>
-      {pile > 1 && <motion.span aria-hidden className={cx(s.dessous, s.fond)} variants={dessous(haute ? -.7 : -2.2)} />}
-      {pile > 0 && <motion.span aria-hidden className={s.dessous} variants={dessous(haute ? .5 : 1.5)} />}
-      <motion.div className={s.onglets} variants={onglet}>
+    <motion.section className={cx(s.carte, simple && s.simple, className)} variants={simple ? simpleDevant : devant}>
+      {!simple && pile > 1 && <motion.span aria-hidden className={cx(s.dessous, s.fond)} variants={dessous(haute ? -.7 : -2.2)} />}
+      {!simple && pile > 0 && <motion.span aria-hidden className={s.dessous} variants={dessous(haute ? .5 : 1.5)} />}
+      {!simple && <motion.div className={s.onglets} variants={onglet}>
         {onglets ?? <p className={s.onglet}>{Icone && <Icone size={17} strokeWidth={2.5} aria-hidden />} {titre}</p>}
         {coin}
-      </motion.div>
+      </motion.div>}
       <motion.div
         className={cx(s.pivot, deDos && s.pivote)}
         initial={deDos ? { rotateY: 180 } : false}
@@ -84,7 +95,10 @@ export function Carte({ icone: Icone, titre, onglets, coin, note, tampon, secoue
         // Le dos s'en va quand la carte est de profil : compter sur backface-visibility le laissait voir à l'envers sous WebKit
         onUpdate={v => { if (deDos && Number(v.rotateY) < 90) setDeDos(false) }}
       >
-        <div className={s.face}>{children}</div>
+        <div className={s.face}>
+          {simple && titre && <p className={s.consigne} role="status">{titre}{encore && <b key={encore}>{encore}</b>}</p>}
+          {children}
+        </div>
         {deDos && (
           <div className={s.dos} aria-hidden>
             <div className={s.filet}><Pagne clair="var(--dos-clair)" sombre="var(--dos-sombre)" /></div>
@@ -92,16 +106,6 @@ export function Carte({ icone: Icone, titre, onglets, coin, note, tampon, secoue
           </div>
         )}
       </motion.div>
-      {note && <div className={s.note}>{note}</div>}
-      <AnimatePresence>
-        {tampon && (
-          <motion.p key="tampon" className={s.tampon} role="status"
-            initial={{ opacity: 0, scale: 2.1, rotate: 4 }} animate={{ opacity: 1, scale: 1, rotate: -9 }}
-            transition={{ type: 'spring', stiffness: 620, damping: 26 }}>
-            <Check size={20} strokeWidth={3.5} aria-hidden /> {tampon}
-          </motion.p>
-        )}
-      </AnimatePresence>
     </motion.section>
   )
 }

@@ -15,7 +15,8 @@ import { HomeScreen, SpyScreen } from './screens/Home'
 import { GamesScreen } from './screens/Games'
 import { SavoirScreen } from './screens/Savoir'
 import { ShopScreen } from './screens/Shop'
-import { EndScreen, LessonScreen, QuizScreen } from './screens/Lesson'
+import { LessonScreen } from './screens/Lesson'
+import { SeanceScreen } from './screens/Seance'
 import { BombScreen, DuelScreen } from './screens/Duel'
 
 function Screens() {
@@ -41,8 +42,7 @@ function Screens() {
         {entered && screen === 'choose' && <ChooseScreen key="choose" />}
         {home && (!view || view.kind === 'amenager') && <HomeScreen key="home" />}
         {home && view?.kind === 'lesson' && <LessonScreen key="lesson" />}
-        {home && view?.kind === 'quiz' && <QuizScreen key={view.review ? `review${view.reviewOf ?? ''}` : 'quiz'} review={view.review} reviewOf={view.reviewOf} erreurs={view.erreurs} notee={view.notee} />}
-        {home && view?.kind === 'end' && <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} coins={view.coins} speech={view.speech} settled={view.settled} hors={view.hors} erreurs={view.erreurs} notee={view.notee} refait={view.refait} />}
+        {home && (view?.kind === 'quiz' || view?.kind === 'end') && <SeanceScreen key="seance" view={view} />}
         {home && linked && view?.kind === 'games' && <GamesScreen key="games" />}
         {home && linked && view?.kind === 'spy' && <SpyScreen key="spy" />}
         {home && view?.kind === 'savoir' && <SavoirScreen key={`savoir${view.lesson ?? ''}`} lesson={view.lesson} chapitre={view.chapitre} top={view.top} />}

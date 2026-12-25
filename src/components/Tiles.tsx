@@ -64,7 +64,7 @@ export function Tiles({ item, words, locked, onAnswer, voice, showSolution = tru
     </motion.button>
   )
   const line = (
-    <div className={cx(s.line, cadre && s.cahier, result && s[result])} aria-live="polite">
+    <div className={cx(s.line, cadre && s.cahier, result && s[result])} data-long={words.join(' ').length > 34 ? '' : undefined} aria-live="polite">
       {placed.map((i, rang) => tile(i, () => remove(i), s.placed, rang))}
     </div>
   )

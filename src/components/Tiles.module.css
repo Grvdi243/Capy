@@ -1,7 +1,8 @@
 .wrap { display: grid; gap: 16px; }
 /* Dans une leçon : les mots au milieu, « Vérifier » en bas de l'écran */
-.fill { flex: 1; display: flex; flex-direction: column; }
-.fill .pool { margin-block: auto; }
+.fill { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+.fill > section { margin-block: auto; }
+.fill .pool { gap: 8px; margin-block: 2px; }
 
 /* Ligne d'écriture du cahier : les mots se posent dessus */
 .line {
@@ -9,13 +10,10 @@
   display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px;
   background: repeating-linear-gradient(180deg, transparent 0 51px, var(--paper-rule) 51px 53px);
 }
-/* Dans la carte : une page de cahier, avec sa marge rouge */
-.cahier {
-  width: 100%; min-height: 126px; padding: 9px 12px 9px 36px; row-gap: 10px; border-radius: 0 0 22px 22px;
-  background:
-    linear-gradient(var(--tomato), var(--tomato)) 24px 0 / 2px 100% no-repeat,
-    repeating-linear-gradient(180deg, transparent 0 56px, var(--paper-rule) 56px 58px);
-}
+/* Dans la carte d'une leçon : une ligne où poser les mots, deux d'avance pour une longue phrase (la carte ne grandit pas sous le doigt) */
+.cahier { width: 100%; min-height: 58px; padding: 0 0 7px; gap: 6px; justify-content: center; align-content: center; background: none; border-bottom: 2.5px solid var(--paper-rule); }
+.cahier[data-long] { min-height: 108px; }
+.cahier .face { min-height: 44px; background: var(--paper-deep); box-shadow: none; }
 
 .pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .check { display: grid; }
@@ -23,6 +21,7 @@
 .slot > * { grid-area: 1 / 1; }
 .trace, .face { min-height: 48px; padding: 8px 14px; display: grid; place-items: center; font-size: 1.12rem; font-weight: 700; border: var(--border); border-radius: var(--radius-s); }
 .trace { color: transparent; border: 2px dashed var(--paper-rule); }
+.fill .trace { border-color: #ffffff52; }
 
 .tile { display: block; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink); }
 .face { background: var(--card); box-shadow: var(--shadow); transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out), background-color .2s, color .2s; }
@@ -30,7 +29,7 @@
 .placed .face { background: var(--sun-soft); }
 
 /* Juste : une vague passe d'un mot à l'autre. Raté : les mots tremblent */
-.good .face { background: var(--forest); color: var(--on-accent); animation: vague .45s var(--ease-out) backwards; }
+.good .face { background: var(--juste, var(--forest)); color: var(--sur-juste, var(--on-accent)); animation: vague .45s var(--ease-out) backwards; }
 .bad .face, .retry .face { background: var(--tomato-soft); color: var(--tomato-texte); border-color: var(--tomato-texte); animation: tremble .4s; }
 @keyframes vague { 45% { transform: translateY(-11px) rotate(-3deg); } }
 @keyframes tremble { 20%, 60% { transform: translateX(-4px) rotate(-2deg); } 40%, 80% { transform: translateX(4px) rotate(2deg); } }
@@ -44,10 +43,8 @@
 [data-serre] .fill .pool { gap: 8px; }
 [data-serre] .fill :is(.trace, .face) { min-height: 42px; padding: 5px 12px; font-size: 1.05rem; }
 [data-serre] .fill .cahier {
-  min-height: 108px; row-gap: 8px;
-  background:
-    linear-gradient(var(--tomato), var(--tomato)) 24px 0 / 2px 100% no-repeat,
-    repeating-linear-gradient(180deg, transparent 0 48px, var(--paper-rule) 48px 50px);
+  min-height: 48px; gap: 5px; padding-bottom: 5px;
 }
-@media (max-height: 720px) { .cahier { min-height: 120px; } .fill { gap: 12px; } }
-@media (orientation: landscape) and (max-height: 500px) { .cahier { flex: 1; border-radius: 0 22px 22px 0; } .fill { gap: 10px; } }
+[data-serre] .fill .cahier[data-long] { min-height: 92px; }
+@media (max-height: 720px) { .fill { gap: 9px; } }
+@media (orientation: landscape) and (max-height: 500px) { .fill { gap: 10px; } }

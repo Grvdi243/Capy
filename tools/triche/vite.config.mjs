@@ -1,5 +1,6 @@
 // `npm run triche` : Capy sur l'ordinateur, avec une partie de test et la petite fenêtre « Triche ».
 // Configuration à part : ni `npm run dev` ni l'app en ligne n'en contiennent une ligne.
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, mergeConfig } from "vite";
 import base from "../../vite.config.ts";
@@ -36,6 +37,7 @@ export default defineConfig(mergeConfig(base, {
   optimizeDeps: { entries: ["index.html"] }, // sinon Vite fouille toutes les pages du dossier, .worktrees compris
   server: {
     host: "127.0.0.1", port: 5188, strictPort: true, // autre port = autres réglages mémorisés que la vraie app
+    fs: { allow: [".", realpathSync("node_modules")] }, // dans une copie de .worktrees/, node_modules est un lien : sans cela, pas de polices
     watch: { ignored: ["**/.worktrees/**", "**/HF-Skills/**", "**/dist/**"] },
   },
 }));

@@ -51,15 +51,6 @@
 .longue { font-size: 1.55rem; line-height: 1.2; }
 .verso { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 18px 18px; border-top: var(--border); background: var(--card); }
 
-/* « Encore un essai » : posé sur le bord, rien ne bouge autour */
-.note { position: absolute; z-index: 2; left: 0; right: 0; bottom: -17px; display: grid; justify-items: center; pointer-events: none; }
-/* Le tampon d'une bonne réponse */
-.tampon {
-  position: absolute; z-index: 3; right: 14px; bottom: -14px; display: inline-flex; align-items: center; gap: 7px; padding: 7px 15px;
-  border: 3px solid currentColor; border-radius: 12px; outline: 3px solid var(--card); background: var(--card); color: var(--forest-texte);
-  font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15;
-}
-
 .ecouter { position: relative; display: grid; place-items: center; flex: none; }
 .ecouter button { width: 54px; height: 54px; background: var(--sun); color: var(--on-sun); }
 .ondes, .ondes i { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
@@ -97,3 +88,23 @@
   .recto:has(+ .verso) { border-radius: 22px 0 0 22px; }
   .recto + .verso { flex: 1; justify-content: center; border-top: 0; border-left: var(--border); border-radius: 0 22px 22px 0; }
 }
+
+/* ---------- Dans la fleur (une leçon) : une seule carte claire, la consigne en haut ---------- */
+.simple { margin-top: 0; }
+.simple .pivot { box-shadow: 0 6px 22px #0a1a2c3d; }
+.simple .face { align-items: center; justify-content: center; gap: 9px; min-height: 108px; padding: 13px 18px 15px; text-align: center; }
+.consigne { font-weight: 700; line-height: 1.3; color: var(--ink-soft); }
+.consigne b { display: block; font-size: .92rem; color: var(--tomato-texte); }
+.simple .recto { flex: none; flex-flow: row wrap; gap: 4px 10px; padding: 0; background: none; color: var(--forest-texte); }
+.simple .recto::before { content: none; }
+.simple .verso { width: 100%; padding: 0; gap: 8px; background: none; }
+.simple .phrase { font-size: 2rem; }
+.simple .moyenne { font-size: 1.75rem; }
+.simple .longue { font-size: 1.45rem; }
+.simple .ecouter button { width: 44px; height: 44px; box-shadow: none; }
+:global([data-serre]) .simple .face { min-height: 0; padding: 10px 16px 12px; gap: 6px; }
+:global([data-serre='3']) .simple .face { padding: 7px 14px 9px; gap: 4px; }
+:global([data-serre='3']) .simple .phrase { font-size: 1.4rem; }
+:global([data-serre='3']) .simple .longue { font-size: 1.2rem; }
+@media (max-height: 720px) { .simple .phrase { font-size: 1.7rem; } .simple .moyenne { font-size: 1.5rem; } .simple .longue { font-size: 1.3rem; } }
+@media (orientation: landscape) and (max-height: 500px) { .simple .face:has(> .recto + .verso) { flex-direction: column; } .simple .recto + .verso { border-left: 0; } }

@@ -1,95 +1,86 @@
 # Suivi : la leçon dans la fleur
 
-Mis à jour le 25/12/2026 pour qu'une nouvelle conversation reprenne le travail. À lire dans cet ordre : `CLAUDE.md`, ce fichier,
-puis la conception `docs/superpowers/specs/2026-12-25-lecon-dans-la-fleur-design.md`.
+Mis à jour le 25/12/2026 (après-midi) pour qu'une nouvelle conversation reprenne le travail. À lire dans cet ordre : `CLAUDE.md`,
+ce fichier, le plan `docs/superpowers/plans/2026-12-25-lecon-dans-la-fleur.md`, puis la conception
+`docs/superpowers/specs/2026-12-25-lecon-dans-la-fleur-design.md`.
 
-**Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`, branche
-`maquettes-reussite`** (jamais poussée ; `origin/main` du 25/12/2026, commit 82976e3, y est fusionnée). Le dossier principal `Capy`
-est sur une vieille branche : ne pas y travailler. **Aucune ligne de l'app n'a changé** : il existe une démo et une conception.
+**Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`, branche `maquettes-reussite`**
+(jamais poussée ; au début de cette séance, rien de nouveau dans `origin/main`). Le dossier principal `Capy` est sur une vieille
+branche : ne pas y travailler. **Rien n'est en ligne.**
 
 ## Où on en est
-- Glady a validé la démo (« C'est bon »), puis la conception (« go »), le 25/12/2026.
-- Je lui avais annoncé la suite : préparer le plan et commencer le code sur la branche, sans rien mettre en ligne.
-- **Le plan n'est pas écrit.** Il a interrompu à ce moment-là pour demander ce fichier.
+L'exercice dans la fleur **se joue en entier dans la vraie app** (partie de test) : fleur, couleur qui part du doigt, deux animaux,
+moquerie, colère, nouvelles cartes, rythme. Glady m'a arrêté pendant les contrôles pour demander ce fichier : **il n'a encore rien vu**.
+
+| Étape du plan | État |
+|---|---|
+| 0. `memoire-scenes` fusionnée (`js/rendu.js`) | fait |
+| 1. `js/fleur.js`, 2. `js/mouvement.js`, 3. `voiceEnd` / `debloqueVoix` | fait, testé |
+| 4. `js/scene-fleur.js`, regard fâché | fait ; 7 compagnons sur 10 regardés sous Chromium ou WebKit (manquent renard-roux au repos, alpaga-noir debout, cygne) |
+| 5. `Fleur.tsx`, `moteurFleur.ts`, `fleur-son.js`, couleurs `--fleur-*` | écrit ; thèmes Rose et Corail jamais regardés |
+| 6. `Seance.tsx`, hauteurs | écrit ; **hauteurs pas encore vérifiées** (iPhone SE, petit Android, texte à 130 %) |
+| 7. L'exercice (`Lesson.tsx`, cartes simples) | écrit et joué ; ancienne moquerie supprimée |
+| 8. Outils, puis essai de Glady | `tools/fleur_check.py` écrit ; les autres à adapter |
+| 9. Fin et « Refaire mes erreurs », 10. finitions | pas commencé (la fin est encore l'ancien écran, sur papier) |
+
+Les étapes 5 à 7 sont dans le dernier commit de la branche, marqué « en cours ».
+
+## Vérifié, et pas vérifié
+- **Vu** (390 × 664, Chromium) : une leçon de 8 questions de toutes les sortes ; à chaque question la fleur dit la note ; un
+  rattrapage ne colore rien ; captures conformes à la démo.
+- **`fleur_check.py --partie quitter` : tout passe** (rien dans le micro, réponse gardée en quittant, reprise, premier essai raté = trou,
+  voix introuvable ou coupée, rien ne défile, aucune erreur).
+- **Pas de résultat** : `--partie lecon` jusqu'au bout. Le premier passage a planté dans le script, juste après la fin de la leçon
+  (deux `main` dans la page, corrigé depuis) : **la note finale et le silence de 0,6 s après la voix n'ont donc pas été mesurés**. Le second,
+  en iPhone SE, a été interrompu.
+- **Pas relancés depuis les étapes 5 à 7** : `npm test` en entier, `npx tsc -b` après la suppression de `Taunt`, `check_lessons`, `npm run build`.
+- **Jamais essayé** : un vrai iPhone ; l'exercice sous WebKit ; mode sombre, mouvements réduits, téléphone couché, iPad.
 
 ## La suite
-1. Écrire le plan dans `docs/superpowers/plans/2026-12-25-lecon-dans-la-fleur.md` (skill `superpowers:writing-plans`), en suivant
-   les 5 étapes de la conception.
-2. Étape 1 : règles pures et tests (`js/fleur.js`, `js/mouvement.js`, `voiceEnd` dans `js/voice.js`).
-3. Étape 2 : la scène des deux animaux (`js/scene-fleur.js`, remplace `js/taunt.js`) et la commande `fache` de `js/squelette.js`, sur
-   une page d'aperçu sans compte ; hauteurs essayées aussitôt (iPhone SE, texte à 130 %).
-4. Étape 3 : l'exercice dans la fleur (`Lesson.tsx`). **Glady l'essaie sur son iPhone avant la suite.**
-5. Étapes 4 et 5 : la fin de leçon et « Refaire mes erreurs », puis thèmes, mode sombre, mouvements réduits, mémoire, `CLAUDE.md`.
+1. Relancer ce qui n'a pas de résultat (ci-dessus), en parallèle sur les deux serveurs.
+2. Regarder de près deux corrections faites juste avant l'arrêt, jamais vues : les polices (servies maintenant par
+   `tools/triche/vite.config.mjs`) et l'ombre en trop sous « Je ne peux pas parler maintenant » (`.dansLaFleur { --shadow }`).
+3. Adapter les outils : `defilement_check.py` (délai fixe de 950 ms ; la correction n'est plus un `role=dialog` ; plus de pastille ni de coche dans
+   les réponses), `habitudes_check.py` (cherche `_taunt_` et la fête à la 3e bonne réponse), `design/apercu-cartes.tsx` (`QuizScreen` doit
+   être dans `<Fleur>`, sinon il plante), `memoire_check.py` (10 leçons de suite), `design/accueil/captures.py` (parle de `taunt`).
+4. **Donner à Glady un lien pour son iPhone (chaleur, fluidité, voix) et attendre son avis avant l'étape 9**, comme prévu dans la conception.
+5. Étapes 9 et 10 du plan, puis `CLAUDE.md` (toujours pas mis à jour : `js/taunt.js`, cartes, règle de la rosace).
 
-**Préalable à la mise en ligne** : la branche `memoire-scenes` (commit f489fbf, `js/rendu.js` : fermer une scène 3D rend sa mémoire)
-n'est que locale, pas dans `origin/main`. Elle touche `js/taunt.js`, que l'étape 2 remplace : reprendre `js/rendu.js`.
+## Comment c'est fait
+- `App.tsx` : une seule clé `seance` pour les vues `quiz` et `end` → `SeanceScreen` (reçoit `view` en propriété, animaux figés à l'ouverture)
+  → `<Fleur>` (fond de nuit, rosace, scène 3D, bulles) → `QuizScreen` ou `EndScreen`.
+- `useFleur()` : `montre`, `juste(parts, doigt)` (promesse tenue à la fin de la fête), `ratee`, `erreur(moquerie)`, `calme`, `question`, `cadre`.
+- `<PlaceFleur />` réserve la hauteur dans l'écran ; crans de `ajuste.ts`, puis `data-nu` : la fleur disparaît plutôt que de faire défiler.
+- `Lesson.tsx` : `answer` enregistre tout de suite, `enchaine` attend la fête et la voix puis `REPOS` = 800 ms ; `tour` annule tout en quittant.
+- `<CartesSimples>` autour de l'exercice : `Carte` devient blanche, sans paquet ni onglet. Ailleurs (explication, carnet), rien ne change.
 
-## Ce que veut Glady
-Après Duolingo et Praktika, il trouve Capy « loin d'être bon » : pas assez de sens (vue, son, toucher), on n'est pas reçu, on ne sent
-pas que Capy prend soin de notre apprentissage, pas de « vrai sentiment de réussite » ni d'« envie de faire mieux la prochaine fois ».
-Du casino, le spectacle seulement.
-
-## Décidé par Glady
-- **La rosace**, choisie parmi cinq maquettes (« mes yeux étaient hypnotisés ») : à chaque bonne réponse, la fleur se colore. Elle
-  garde sa vitesse.
-- **Le rythme** : la question suivante attend la fin de l'animation et de la voix, puis 0,8 s de silence.
-- **6 grandes couronnes remplies petit à petit**, pas une couronne par question.
-- **Les animaux dans la fleur, la moquerie de l'autre et l'animal vexé** : regard noir, il grossit, veine de colère, « Pfff ! ».
-- **Les mouvements** : d'abord « trop dur, trop sec, trop mécanique », puis « un peu trop adouci », puis « C'est bon » avec `NERF` = 1,32
-  (haut de `mouvement.js`). Jamais une pose posée d'un coup.
-- **La conception et ses trois différences** avec la démo ou l'app actuelle :
-  1. la moquerie vient à partir de la 2e erreur, puis de temps en temps (`tauntDue`), pas à chaque erreur ;
-  2. les cartes d'exercice deviennent celles de la démo ; la carte « Nouveau » garde son dos et son retournement ;
-  3. pas de fleur pendant la scène à deux voix ni sur un téléphone couché.
-
-## Choix de Claude, écrits dans la conception
-- Une part = le premier essai, comme la note ; réussie au deuxième essai, la part reste vide.
-- Sous 8/10, la fête de fin est douce.
-- La voix part seule sur les phrases de la langue apprise, jamais près du micro.
-- La scène de l'accueil reste gardée pendant la leçon ; la fermer (`libererScene`) si la mesure de mémoire l'exige.
-
-## Pièges trouvés dans le code (relecture du 25/12/2026)
-- `Taunt.tsx` recrée la scène quand l'âge change, or le paiement change l'xp : figer les deux animaux à l'ouverture.
-- `QuizScreen` et `EndScreen` se remplacent (`App.tsx`) : la fleur et les animaux doivent vivre au-dessus des deux.
+## Pièges
+- Dans un aperçu, `createSceneFleur` a besoin de `place(…)` avant de dessiner. Aperçu : `/Capy/design/apercu-fleur.html?moi=chat-gris&autre=renard-roux`.
+- « Refaire mes erreurs » : `placesDe` (`js/fleur.js`) existe et est testé, mais n'est pas branché ; `partsDe(run, ex)` et `etat(run)` sont appelés sans
+  la fleur d'origine. Note, verdict et son de la fin devront venir de la fleur, `good` / `total` restant ceux des erreurs pour les pièces.
 - `noteSeance` remplace la note avant l'écran de fin : lire « la dernière fois » avant.
-- « Refaire mes erreurs » renumérote les questions : passer `fleur: { n, justes, places }` dans la vue.
-- Une bonne réponse n'est enregistrée qu'à la question suivante : appeler `noteFirst(run, ok)` dès la réponse.
-- `ajuste.ts` ne voit pas ce qui est en position absolue ou fixe : réserver la hauteur de la fleur dans la page.
-- `tools/memoire_check.py` ne mesure qu'accueil ↔ Espionner, `tools/defilement_check.py` compte sur le délai de 950 ms : à adapter.
+- Une bonne réponse à la toute dernière question, quittée par la touche Retour d'Android (pas par la croix) : elle sera reposée. Pas traité.
+- `node_modules` et `public/models/compagnons` sont ici des jonctions vers `.worktrees/suivi-usage`. Ne jamais effacer ce dossier avec
+  `rm -rf` : retirer d'abord les jonctions (`cmd /c rmdir`).
+- Le WebKit de Playwright sous Windows n'a pas de son : le rythme ne se mesure que sous Chromium.
 
-## La démo validée
-Page privée : https://claude.ai/artifact/MhtX2v4zeMFQHt8MgYnYHX (slug `a7ac45e1-edab-4c67-acd0-aed11e0b19f2`). En local :
-`npx vite --port 5313 --host 0.0.0.0 --config tools/vite-apercu.config.mjs` depuis la racine de la copie (un serveur tournait déjà sur
-5313), puis `/Capy/design/maquettes-reussite/lecon.html`.
+## Serveurs lancés pendant cette séance
+5331 (aperçus), 5333 et 5334 (parties de test, `npm run triche -- --port …`, chacune avec son `TRICHE_CACHE`). Ils s'arrêtent seuls au bout de quelques
+heures. Ils n'écoutent que cet ordinateur : pour l'iPhone, voir `design/accueil/essai.config.mjs` (Wi-Fi). Les autres ports sont à d'autres sessions.
 
-| Fichier (`design/maquettes-reussite/`) | Rôle |
-|---|---|
-| `lecon.html`, `lecon.js`, `lecon.css` | la démo : choix des animaux, leçon « estar » de 15 questions, moquerie, fête, fin |
-| `mouvement.js` | les ressorts, vexé, moquerie, saut, boucles ; à reprendre dans l'app |
-| `filmer-fluide.html`, `filmer-tous.py` | filme les dix compagnons (30 s) ; images hors git, dans `img/animaux/` |
-| `donnees-lecon.mjs`, `paquet.sh` | la vraie leçon et ses voix ; la démo emballée dans `paquet/` (hors git) pour la page privée |
-| `controle-lecon.py` | joue tout ; à lancer en parallèle : `<dossier> --pages`, `--jusqua 9`, `--depuis 9` (~60 s) |
-| `rythme.py`, `mesure-fluide.py` | silence avant chaque question (cinq maquettes) ; images figées et à-coups |
-
-Les cinq premières maquettes : https://claude.ai/artifact/MqacM7NeLfDe7TyBSohztL (`index.html`, `moteur.js`, `scenes.js`).
-
-**Vérifié** : la démo jouée en entier sans défaut sous Chromium et WebKit, en 390 × 664 et 360 × 640. **Jamais vérifié** : un vrai
-iPhone. Le WebKit de Playwright sous Windows n'a aucun son : les voix ne se mesurent que sous Chromium.
-
-## Ensuite, après la leçon
-- **L'accueil** : son animal pose quatre questions (pourquoi, niveau, ce qui fait peur, moment du rappel) et montre un plan. Glady n'a
-  encore rien dit des notes et du plan de la maquette. Il faudra une migration (la dernière est la 052), une ligne dans
-  `confidentialite.html`, et décider pour les comptes déjà créés.
-- Écouter et écrire (`docs/superpowers/specs/2026-12-24-apprendre-design.md`), puis une vraie conversation à voix haute. Proposés,
-  pas validés.
-
-## À savoir
-- **`node_modules` et `public/models/compagnons`** sont ici des jonctions vers `.worktrees/suivi-usage`. Ne jamais effacer ce dossier
-  avec `rm -rf`, qui pourrait vider l'original : retirer d'abord les jonctions (`cmd /c rmdir`).
-- Les images des compagnons viennent de modèles sous licence : jamais les modèles eux-mêmes dans git ou sur une page.
+## Ce que veut Glady (décidé)
+- **La rosace** : à chaque bonne réponse, la fleur se colore ; elle garde sa vitesse ; 6 couronnes remplies petit à petit.
+- **Le rythme** : la question suivante attend la fin de l'animation et de la voix, puis 0,8 s.
+- **Les mouvements** : `NERF` = 1,32, « C'est bon ». Jamais une pose posée d'un coup.
+- La moquerie dès la 2e erreur puis de temps en temps ; les cartes de la démo, « Nouveau » garde son dos ; pas de fleur pendant la scène à deux
+  voix ni sur un téléphone couché.
+- La démo validée : https://claude.ai/artifact/MhtX2v4zeMFQHt8MgYnYHX (en local, `design/maquettes-reussite/lecon.html`).
 
 ## Travailler avec Glady
-Réponses en français, courtes, sans termes techniques. Il juge en essayant : lui donner un lien, et **montrer une démo avant toute
-conception**. Capy est une application, pas « un jeu ». Une fois un plan validé, avancer seul et ne le solliciter que pour
-l'important. Ne jamais pousser ni toucher à la base en ligne sans son oui explicite. D'autres sessions travaillent en parallèle :
-comparer à `origin/main` avant toute fusion.
+Réponses en français, courtes, sans termes techniques. Il juge en essayant : lui donner un lien. Capy est une application, pas « un jeu ». Une fois un
+plan validé, avancer seul et ne le solliciter que pour l'important. **Ne jamais pousser ni toucher à la base en ligne sans son oui explicite.** D'autres
+sessions travaillent en parallèle : comparer à `origin/main` avant toute fusion.
+
+## Ensuite, après la leçon
+L'accueil où l'animal pose quatre questions et montre un plan (migration et page de confidentialité à prévoir), puis écouter et écrire, puis une
+conversation à voix haute. Proposés, pas validés.

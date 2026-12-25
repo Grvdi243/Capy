@@ -1,0 +1,47 @@
+/* La leçon dans la fleur : la nuit, la rosace, les deux animaux. Tout est derrière l'exercice, sauf les bulles */
+.nuit {
+  position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(circle at 50% 24%, var(--fleur-fond), var(--fleur-nuit) 62%, var(--fleur-bord));
+}
+/* App installée sur iPhone (iOS 26) : le voile du haut prend la couleur de html (comme Welcome.module.css) */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :global(html):has(.nuit) { background: linear-gradient(var(--fleur-nuit), var(--fleur-nuit)) var(--fleur-fond); }
+}
+.rosace { position: absolute; left: 0; top: 0; width: min(112vw, 640px); aspect-ratio: 1; will-change: transform; transition: opacity .3s; }
+.rosace svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tourne { transform-origin: 0 0; animation: tourne 40s linear infinite; }
+.rosace[data-vite] .tourne { animation-duration: 5s !important; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+.petale { fill: var(--fleur-vide); opacity: .14; transform-box: fill-box; transform-origin: center; transition: opacity .25s, fill .25s; }
+.petale[data-rate] { fill: #ffffff1f; stroke: #fff; stroke-width: 2.5; opacity: .62; }
+.petale[data-on] { fill: var(--c); opacity: 1; }
+.animaux { position: absolute; inset: 0 0 auto; height: 58%; opacity: 0; transition: opacity .3s; }
+.animaux[data-pret] { opacity: 1; }
+.animaux canvas { display: block; width: 100%; height: 100%; }
+.nuit[data-sans] :is(.rosace, .animaux) { opacity: 0; }
+.flot { position: absolute; border-radius: 50%; will-change: transform; }
+
+/* Les bulles, par-dessus l'exercice, sans jamais prendre un toucher */
+.dessus { position: fixed; inset: 0; z-index: 21; pointer-events: none; overflow: hidden; }
+.haha {
+  position: absolute; left: 0; top: 0; padding: 10px 14px; border-radius: 18px; white-space: nowrap;
+  background: #fff; color: var(--fleur-encre); box-shadow: 0 4px 14px #0a1a2c55; font: 800 21px/1 var(--font-display);
+}
+.haha::after { content: ''; position: absolute; bottom: -5px; width: 14px; height: 14px; border-radius: 3px; background: inherit; transform: rotate(45deg); }
+.haha[data-cote='1']::after { right: 16px; }
+.haha[data-cote='-1']::after { left: 16px; }
+.veine { position: absolute; left: 0; top: 0; width: 42px; height: 42px; padding: 7px; border-radius: 50%; background: #fff; color: #d8402f; box-shadow: 0 3px 10px #0a1a2c44; }
+.veine svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; animation: bat .46s ease-in-out infinite; }
+@keyframes bat { 50% { transform: scale(1.18); } }
+
+/* La place qu'elle prend dans l'écran d'exercice (ajuste.ts la mesure, il ne voit pas ce qui flotte). Pas de transition : il
+   lirait une hauteur en route. L'animal suit : 0,66 fois cette hauteur, jamais moins de 88 px */
+.place { height: 208px; margin-top: -10px; }
+:global([data-serre='1']) > .place { height: 180px; }
+:global([data-serre='2']) > .place { height: 154px; }
+:global([data-serre='3']) > .place { height: 133px; }
+@media (max-height: 720px) { .place { height: 190px; } }
+@media (min-height: 800px) and (min-width: 700px) { .place { height: 280px; } }
+/* Elle cède toute sa place plutôt que de faire défiler l'exercice ; téléphone couché : la barre de progression suffit */
+:global([data-nu]) > .place { display: none; }
+@media (orientation: landscape) and (max-height: 500px) { .place { display: none; } }

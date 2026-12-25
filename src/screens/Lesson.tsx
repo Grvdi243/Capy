@@ -2,7 +2,7 @@
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { BadgePlus, BookOpen, Check, Flame, Languages, Lightbulb, Link2, MessageCircleQuestion, MessagesSquare, Mic, RotateCcw, Shuffle, SquarePen, Volume2, VolumeX, X } from 'lucide-react'
+import { BookOpen, Check, Lightbulb, Mic, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp, useProvenance } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
 import { advance, breakdownItem, buildReview, buildSession, canTile, cheerDue, sceneFor, createRun, errorSteps, currentLesson, currentStep, explainMiss, isUpToDate, lessonPlace, normalize, noteFirst, payOf, reviewPool, runDone, runScore, scoreOn10, sessionPool, showcase, tauntDue, tileWords, visibleLessons } from '../../js/course.js'
@@ -10,26 +10,28 @@ import { fixOf, notesOf, reviewLens } from '../../js/memoire.js'
 import { seance } from '../../js/coach.js'
 import { apresSeance, etatDe, exercicesDe, SOLIDE, SUR } from '../../js/notes.js'
 import type { MemoryNote } from '../lib/types'
-import { ageOf, myTenue, partnerTenue } from '../lib/game'
 import { fr } from '../lib/typo'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { nouvelId } from '../lib/resultats'
 import { hasVoice, speak } from '../lib/voix'
 import { suisExercice, suisFini, suisRate, suisSeance } from '../lib/usage'
-import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
+import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, stopVoice, voiceEnd, warm } from '../../js/voice.js'
+import { etat, partsDe } from '../../js/fleur.js'
+import { deuxNotes } from '../../js/fleur-son.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
 import { LignePhrase, Pastille, type Etat } from '../components/LignePhrase'
 import { Tiles, type TileItem } from '../components/Tiles'
-import { Carte, Coin, Eclats, Ecouter, ETAPE, etape, Phrase, Recto, Suite, Verso } from '../components/Carte'
+import { Carte, CartesSimples, Eclats, Ecouter, ETAPE, etapeSimple, Phrase, Recto, Suite, Verso } from '../components/Carte'
+import { PlaceFleur, useFleur } from '../components/Fleur'
+import { vibre, type Point } from '../components/moteurFleur'
 import { Pagne } from '../components/Pagne'
 import { Pairs } from '../components/Pairs'
 import { Scene, type SceneData } from '../components/Scene'
 import { Say, SayPanel } from '../components/Say'
 import { canSpeak } from '../lib/speech'
 import { SPEECH_COURSES } from '../../js/speech.js'
-import { Taunt, type TauntHandle } from '../components/Taunt'
 import s from './Lesson.module.css'
 
 function useLesson() {
@@ -113,25 +115,28 @@ export function LessonScreen() {
 // construire dans sa langue → transformer → construire dans la langue apprise. Deux essais par
 // exercice (QCM : le mauvais choix reste rouge ; étiquettes : les mots restent, à corriger), puis la
 // correction expliquée (explainMiss) ; raté deux fois, l'exercice revient une fois à la fin.
-// La note ne compte que le premier essai. Le déroulé est gardé à chaque exercice (quizSave) :
+// La note ne compte que le premier essai. Le déroulé est gardé à chaque réponse (quizSave) :
 // une leçon quittée reprend là où on s'était arrêté.
+// Tout se joue dans la fleur (src/screens/Seance.tsx) : juste du premier coup, la part de la question se colore. La question
+// suivante attend la fin de l'animation ET de la voix, puis un petit silence.
+const REPOS = 800 // ce silence (ms), dosé par Glady
+const attends = (ms: number) => new Promise<void>(ok => { window.setTimeout(ok, ms) })
 type Step =
-  | { id: number; retry?: boolean; kind: 'new'; item: TileItem }
-  | { id: number; retry?: boolean; kind: 'qcm'; reverse: boolean; prompt: string; answer: string; choices: string[]; item: TileItem }
-  | { id: number; retry?: boolean; kind: 'drill'; prompt: string; answer: string; choices: string[] }
-  | { id: number; retry?: boolean; kind: 'tiles'; native: boolean; prompt: string; item: TileItem; source?: TileItem; tiles: string[] }
-  | { id: number; retry?: boolean; kind: 'pairs'; pairs: { id: number; t: string; tr: string }[]; left: number[]; right: number[] }
-  | { id: number; retry?: boolean; kind: 'scene'; lesson: string } // la scène est relue au moment de l'afficher (sceneFor)
-  | { id: number; retry?: boolean; kind: 'say'; item: TileItem } // prononciation, non notée (src/components/Say.tsx)
+  | { id: number; retry?: boolean; root?: number; kind: 'new'; item: TileItem }
+  | { id: number; retry?: boolean; root?: number; kind: 'qcm'; reverse: boolean; prompt: string; answer: string; choices: string[]; item: TileItem }
+  | { id: number; retry?: boolean; root?: number; kind: 'drill'; prompt: string; answer: string; choices: string[] }
+  | { id: number; retry?: boolean; root?: number; kind: 'tiles'; native: boolean; prompt: string; item: TileItem; source?: TileItem; tiles: string[] }
+  | { id: number; retry?: boolean; root?: number; kind: 'pairs'; pairs: { id: number; t: string; tr: string }[]; left: number[]; right: number[] }
+  | { id: number; retry?: boolean; root?: number; kind: 'scene'; lesson: string } // la scène est relue au moment de l'afficher (sceneFor)
+  | { id: number; retry?: boolean; root?: number; kind: 'say'; item: TileItem } // prononciation, non notée (src/components/Say.tsx)
 // speech : meilleure note de prononciation par carte « À toi de dire » (id de l'étape → sur 10)
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
 
 export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string }) {
-  const { t, state, passed, setView, finir, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview } = useApp()
+  const { t, passed, setView, finir, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview } = useApp()
   const { from, retour } = useProvenance()
   const { learning, course, lesson } = useLesson()
-  const rival = state?.partner_pet?.illness ? undefined : state?.partner_pet // son animal vient narguer quand on se trompe (pas s'il est malade)
-  const mine = state?.my_pet?.illness ? undefined : state?.my_pet // le mien vient féliciter toutes les 3 bonnes réponses d'affilée
+  const fleur = useFleur()
   // Révision : les leçons réussies (ou celle choisie), les phrases à revoir d'abord (mémoire des phrases)
   const scope = useMemo(() => (reviewOf && passed.has(reviewOf) ? new Set([reviewOf]) : passed), []) // eslint-disable-line react-hooks/exhaustive-deps
   const pool = useMemo(() => (review && !erreurs ? reviewPool(course, scope) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -148,7 +153,6 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   const entiere = !review ? lesson?.id ?? '' : reviewOf && !short ? reviewOf : ''
   const [streak, setStreak] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
-  const [won, setWon] = useState(true) // comment la carte s'en va : juste, elle s'envole ; ratée, elle repart sous le paquet
   const [feedback, setFeedback] = useState<{ ok: boolean } | null>(null)
   const [missed, setMissed] = useState(false)            // 1er essai raté : il en reste un
   const [wrongPicks, setWrongPicks] = useState<string[]>([]) // QCM : les choix déjà ratés
@@ -157,11 +161,15 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   useEffect(() => { if (saveId && (run.pos > 0 || Object.keys(run.first).length)) saveRun(learning, saveId, run) }, [run, learning, saveId])
   const [muted, setMutedState] = useState(isMuted())
   const [, setSpeechTick] = useState(0) // « Je ne peux pas parler maintenant » : réafficher sans le micro
-  const timer = useRef<number | undefined>(undefined)
-  const taunt = useRef<TauntHandle>(null)
+  const tour = useRef(0)               // une attente en cours ne vaut que pour son tour : quitter ou avancer l'annule
+  const auto = useRef<number | undefined>(undefined) // la voix qui va partir seule
+  const doigt = useRef<Point>({ x: 0, y: 0 }) // le dernier bouton touché : la couleur part de là
+  const attendu = useRef(-1) // la carte « Nouveau » dont on a déjà touché « Suivant »
+  const fini = useRef<Run | null>(null) // la dernière réponse est donnée, on attend sa fête : quitter maintenant termine la leçon
   const wrong = useRef({ count: 0, lastTaunt: 0 })
   const notee1 = useRef<MemoryNote[]>([]) // les notes du premier essai en cours
-  useEffect(() => () => { clearTimeout(timer.current) }, [])
+  useEffect(() => { fleur.montre(etat(run)) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- à l'ouverture, ou leçon reprise
+  useEffect(() => () => { tour.current++; clearTimeout(auto.current); stopVoice() }, [])
 
   const ex = currentStep(run) as Step | null
   // Suivi d'usage : la leçon et sa taille, puis chaque exercice (js/usage.js ne retient que sa place et sa sorte)
@@ -178,6 +186,11 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     // Prononciation impossible ici (langue sans carte, pas de micro, refusé, quota, « je ne peux pas parler ») : sautée
     // eslint-disable-next-line react/set-state-in-effect -- comme la scène : sauter tout de suite
     if (ex.kind === 'say' && !canSpeak(learning, SPEECH_COURSES)) setRun(r => (runDone(advance(r, true, pool)) ? r : advance(r, true, pool) as Run))
+    // La voix part seule sur une phrase à comprendre, jamais sur une phrase à retrouver (elle donnerait la réponse), ni près du micro
+    const dite = ex.kind === 'new' || (ex.kind === 'qcm' && !ex.reverse) ? ex.item : ex.kind === 'tiles' && ex.native ? ex.source : null
+    if (dite && hasVoice(dite)) auto.current = window.setTimeout(() => speak(learning, dite), 600) // l'ancien exercice s'efface (0,12 s), puis 0,48 s
+    fleur.question()
+    return () => clearTimeout(auto.current)
   }, [ex, learning]) // eslint-disable-line react-hooks/exhaustive-deps
   if ((!lesson && !review) || !ex) return null
 
@@ -200,55 +213,75 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     setView({ kind: 'end', rid, good, total, lessonId, review, speech, erreurs: aRevoir, notee: entiere || notee, refait: Boolean(erreurs), from })
     void finir({ id: rid, lesson: lessonId, good, total, paie: payOf({ good, total }, short), erreurs: Boolean(erreurs) })
   }
-  const next = (ok: boolean) => {
-    const after = advance(run, ok, pool) as Run
+  const suivant = (after: Run) => {
+    tour.current++
     if (runDone(after)) return finish(after)
-    setWon(ok); setRun(after); setPicked(null); setFeedback(null); setMissed(false); setWrongPicks([]); setCorrection(null)
+    setRun(after); setPicked(null); setFeedback(null); setMissed(false); setWrongPicks([]); setCorrection(null)
   }
+  const next = (ok: boolean) => suivant(advance(run, ok, pool) as Run)
+  // La suite : quand la fête et la voix sont finies, puis un petit silence
+  const enchaine = async (after: Run, fete: Promise<unknown>) => {
+    const moi = ++tour.current
+    await Promise.all([fete, voiceEnd()])
+    if (moi === tour.current) await attends(REPOS)
+    if (moi === tour.current) suivant(after)
+  }
+  // Une carte « Nouveau » : on laisse la voix finir sa phrase ; retoucher « Suivant » n'attend pas
+  const apresNouveau = async () => {
+    if (attendu.current === ex.id) stopVoice()
+    attendu.current = ex.id
+    const moi = ++tour.current
+    await voiceEnd()
+    if (moi === tour.current) next(true)
+  }
+  const quitter = () => { if (fini.current) finish(fini.current); else retour() }
 
   // Ce qu'on vient de répondre, noté dans la mémoire des phrases dès le premier essai ; réussi au deuxième, la trace le dit
   const note = (ok: boolean) => { notee1.current = notesOf(ex, ok, learning, memory, Date.now()) as MemoryNote[]; noteMemory(notee1.current) }
   // Une réponse. final : plus d'essai après celui-ci (2e essai, ou associer les paires) ;
-  // given : ce qu'on a répondu (pour la correction) ; slow : le temps d'entendre la phrase relue.
-  const answer = (ok: boolean, given: string, final: boolean, slow = false) => {
+  // given : ce qu'on a répondu (pour la correction). La fleur ne se colore qu'au tout premier essai, comme la note.
+  const answer = (ok: boolean, given: string, final: boolean) => {
     if (feedback || correction) return
+    clearTimeout(auto.current)
     // Mémoire des phrases : le premier essai seulement (run.first : déjà raté avant de quitter la leçon).
     // Les paires se notent à part : leur `ok` tolère une erreur, la mémoire non
     const premier = !missed && run.first[ex.id] === undefined
     if (premier && ex.kind !== 'pairs') note(ok)
     if (premier && !entiere) noteReponse(ex, ok)
     if (missed && ok) noteMemory(fixOf(notee1.current) as MemoryNote[])
-    if (ok) setStreak(n => n + 1); else setStreak(0)
-    // L'animal de l'autre vient narguer (à la 2e erreur, puis de temps en temps : js/course.js tauntDue)
-    if (!ok) {
-      suisRate()
-      const w = wrong.current
-      w.count += 1
-      if (tauntDue(w.count, w.lastTaunt)) {
-        w.lastTaunt = w.count
-        taunt.current?.nargue() // tout de suite : une demi-seconde après, on est déjà passé à autre chose
-      }
+    const jamais = run.first[ex.root ?? ex.id] === undefined, parts = partsDe(run, ex) as number[] // un rattrapage ne colore rien
+    if (ok) {
+      const serie = cheerDue(streak + 1)
+      setStreak(n => n + 1); setFeedback({ ok: true })
+      // Gardée tout de suite : quitter pendant la fête ne la perd pas, et la même question ne revient pas
+      const after = advance(run, true, pool) as Run
+      if (runDone(after)) fini.current = after
+      else if (saveId) saveRun(learning, saveId, after)
+      if (serie) playSfx('streak') // toutes les 3 d'affilée
+      if (jamais) { void enchaine(after, fleur.juste(parts, doigt.current)); return }
+      deuxNotes(); fleur.calme(); void enchaine(after, attends(700))
+      return
     }
-    // Bruitage : carillon (un plus riche toutes les 3 bonnes réponses d'affilée), ou deux notes graves
-    playSfx(ok ? (cheerDue(streak + 1) ? 'streak' : 'good') : 'bad')
-    if (ok) { // étiquettes : le temps d'entendre la phrase relue ; la fête : le temps de la voir
-      setFeedback({ ok: true })
-      const party = cheerDue(streak + 1) && Boolean(taunt.current?.felicite())
-      timer.current = window.setTimeout(() => next(true), party ? 2100 : slow ? 1800 : 950)
-    } else if (!final && !missed) { // encore un essai ; le 1er raté compte déjà dans la note
-      setMissed(true)
-      setRun(noteFirst(run, false) as Run)
-    } else if (ex.kind === 'pairs') { // les paires se corrigent sur place : bandeau, puis la suite
-      setFeedback({ ok: false })
-      timer.current = window.setTimeout(() => next(false), 1600)
-    } else {
-      setCorrection(explainMiss(ex, given, course) as Miss) // « Continuer » passe à la suite
-    }
+    setStreak(0); suisRate(); vibre([20, 40, 20]); playSfx('bad', { volume: .8 })
+    // L'animal de l'autre vient se moquer (à la 2e erreur, puis de temps en temps : js/course.js tauntDue)
+    const w = wrong.current, moque = tauntDue(w.count += 1, w.lastTaunt)
+    if (moque) w.lastTaunt = w.count
+    fleur.ratee(parts); fleur.erreur(moque)
+    const rate = noteFirst(run, false) as Run // compte déjà dans la note, même si on quitte ici
+    setRun(rate)
+    if (!final && !missed) setMissed(true) // encore un essai
+    else if (ex.kind === 'pairs') { setFeedback({ ok: false }); void enchaine(advance(rate, false, pool) as Run, attends(1600)) } // corrigées sur place
+    else setCorrection(explainMiss(ex, given, course) as Miss) // « Continuer » passe à la suite
   }
   const pick = (c: string) => {
     if (feedback || correction || (ex.kind !== 'qcm' && ex.kind !== 'drill')) return
     setPicked(c)
     if (c !== ex.answer) setWrongPicks(w => [...w, c])
+    // La bonne réponse, si elle est dans la langue apprise, se fait entendre (dans le toucher : iPhone)
+    else if (ex.kind === 'drill' || ex.reverse) {
+      const dite = ex.kind === 'qcm' ? ex.item : (course.lessons as { items: TileItem[] }[]).flatMap(l => l.items).find(i => i.t === c)
+      if (dite && hasVoice(dite)) speak(learning, dite)
+    }
     answer(c === ex.answer, c, missed)
   }
 
@@ -257,15 +290,10 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     : ex.kind === 'pairs' ? t.pairsLabel
     : ex.kind === 'tiles' ? (ex.native ? t.translateTiles : t.build)
     : ex.kind === 'drill' ? t.transform : ex.kind === 'qcm' ? (ex.reverse ? t.howSay : t.whatMeans) : ''
-  const icon = { new: BadgePlus, qcm: ex.kind === 'qcm' && ex.reverse ? Languages : MessageCircleQuestion, drill: Shuffle, tiles: SquarePen, pairs: Link2, scene: MessagesSquare, say: Mic }[ex.kind]
-  const third = cheerDue(streak) // le carillon plus riche va avec plus d'éclats
-  // Ce que toutes les cartes notées ont en commun : consigne, série, essais, tampon
+  // Ce que toutes les cartes ont en commun : la consigne, où on en est de ses essais, la carte qui dit non
   const card = {
-    icone: icon, titre: title.replace(/\s*:$/, ''), pile: run.queue.length - run.pos - 1,
-    coin: ex.retry ? <Coin icone={RotateCcw} ton="encore">{t.retryTag}</Coin>
-      : !missed && streak >= 2 && ex.kind !== 'new' ? <Coin key={streak} icone={Flame} ton="serie">{t.streak(streak)}</Coin> : null,
-    note: missed && !correction && !feedback ? <span className={s.tryAgain} role="status">{t.tryAgain}</span> : null,
-    tampon: feedback?.ok ? t.good : null, secoue: (missed && !feedback) || Boolean(correction),
+    titre: title.replace(/\s*:$/, ''), secoue: missed && !feedback,
+    encore: feedback && !feedback.ok ? t.pairsAgain : missed && !feedback ? t.tryAgain : ex.retry && !feedback ? t.retryTag : null,
   }
   const toggleMute = () => { setMuted(!muted); setMutedState(!muted) }
   // Prononciation : la meilleure note de l'étape en cours (carte « Nouveau » ou « À toi de dire »)
@@ -279,10 +307,15 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   const answerItem = ex.kind === 'tiles' && !ex.native ? ex.item : ex.kind === 'qcm' && ex.reverse ? ex.item : null
   const correctionVoice = answerItem && correction?.answer === answerItem.t && hasVoice(answerItem) ? answerItem : null
 
+  const ici = (e: { target: EventTarget }) => {
+    const b = (e.target as Element).closest?.('button')?.getBoundingClientRect()
+    if (b) doigt.current = { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+    clearTimeout(auto.current) // on touche quelque chose (une réponse, le micro) : la voix ne part plus seule
+  }
   return (
-    <Screen><MotionConfig reducedMotion="user">
+    <Screen className={s.dansLaFleur}><MotionConfig reducedMotion="user"><CartesSimples>
       <div className={s.head}>
-        <IconButton label={t.quit} onClick={retour}><X size={22} strokeWidth={2.75} /></IconButton>
+        <IconButton label={t.quit} onClick={quitter}><X size={22} strokeWidth={2.75} /></IconButton>
         <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
           <motion.span className={s.barFill} initial={false} animate={{ x: `${Math.max(4, progress * 100) - 100}%` }} transition={{ type: 'spring', stiffness: 160, damping: 22 }} />
         </div>
@@ -292,16 +325,18 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
         </IconButton>
       </div>
 
-      <AnimatePresence mode="popLayout" custom={won}>
-        <motion.div key={ex.id} className={s.step} variants={etape} {...ETAPE}>
-          {ex.kind === 'say' ? (
+      {ex.kind !== 'scene' && <PlaceFleur />}
+      <AnimatePresence mode="wait">
+        <motion.div key={correction ? `c${ex.id}` : ex.id} className={s.step} variants={etapeSimple} {...ETAPE} onClickCapture={ici}>
+          {correction ? (
+            <Correction miss={correction} learning={learning} spoken={correctionVoice} dite={ex.kind === 'tiles'} onNext={() => next(false)} />
+          ) : ex.kind === 'say' ? (
             <Say item={ex.item} learning={learning} onNext={() => next(true)} onScore={sayScore} />
           ) : ex.kind === 'scene' ? (scene && (
             <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={muted} onNext={() => next(true)}
               labels={{ badge: t.sceneBadge, next: t.next, showText: t.sceneShowText, hideText: t.sceneHideText }} />
           )) : ex.kind === 'new' ? (
             <>
-              <Spacer />
               <Carte {...card} retourne>
                 <Recto ton="appris">
                   <Phrase>{ex.item.t}</Phrase>
@@ -316,36 +351,32 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
                   )}
                 </Verso>
               </Carte>
-              <Spacer />
-              <Suite rang={4} className={s.action}><Button onClick={() => next(true)}>{t.next}</Button></Suite>
+              <Suite rang={1} className={s.action}><Button onClick={() => { void apresNouveau() }}>{t.next}</Button></Suite>
             </>
           ) : ex.kind === 'pairs' ? (
             // Une erreur de paire est permise ; au-delà, l'exercice revient à la fin
             <>
-            <Spacer />
-            <Carte {...card}>
-              <Verso><Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning} onDone={m => { note(m === 0); answer(m <= 1, '', true) }} /></Verso>
-            </Carte>
-            <Spacer />
+              <Carte {...card} className={s.pourPaires}>{null}</Carte>
+              <Suite rang={1}><Pairs pairs={ex.pairs} left={ex.left} right={ex.right} voice={learning} onDone={m => { note(m === 0); answer(m <= 1, '', true) }} /></Suite>
             </>
           ) : ex.kind === 'tiles' ? (
             <>
-              <Tiles fill item={ex.item} words={ex.tiles} locked={Boolean(feedback || correction)} voice={ex.native ? undefined : learning} showSolution={false}
-                tries={2} onAnswer={(ok, built, final) => answer(ok, built, final, !ex.native)}
+              <Tiles fill item={ex.item} words={ex.tiles} locked={Boolean(feedback)} voice={ex.native ? undefined : learning} showSolution={false}
+                tries={2} onAnswer={answer}
                 cadre={line => (
                   <Carte {...card}>
                     <Recto ton={ex.native ? 'appris' : 'connu'} className={s.compact}>
                       <Phrase>{ex.prompt}</Phrase>
                       {spoken && hasVoice(spoken) && <Ecouter label={t.listen} onPlay={() => speak(learning, spoken)} />}
                     </Recto>
-                    <Verso className={s.sheet}>{line}{feedback?.ok && <Eclats force={third} />}</Verso>
+                    <Verso>{line}</Verso>
                   </Carte>
                 )} />
-              {!ex.native && <Suite rang={5} className={s.credit}>Voix : ElevenLabs</Suite>}
+              {!ex.native && <Suite rang={3} className={s.credit}>Voix : ElevenLabs</Suite>}
             </>
           ) : (
             <>
-              <Carte {...card} className={s.question}>
+              <Carte {...card}>
                 <Recto ton={ex.kind === 'qcm' && !ex.reverse ? 'appris' : 'connu'}>
                   <Phrase>{ex.prompt}</Phrase>
                   {spoken && hasVoice(spoken) && <Ecouter label={t.listen} onPlay={() => speak(learning, spoken)} />}
@@ -353,19 +384,13 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
               </Carte>
               <div className={s.choices}>
                 {ex.choices.map((c, i) => {
-                  const done = Boolean(feedback || correction), good = done && c === ex.answer, bad = wrongPicks.includes(c)
+                  const good = Boolean(feedback) && c === ex.answer, bad = wrongPicks.includes(c)
                   return (
                     <Suite key={c} rang={i + 1} className={s.choiceBox}>
                       <Button variant="secondary" className={cx(s.choice, good && s.choiceGood, bad && s.choiceBad)}
-                        onClick={() => pick(c)} disabled={bad || (done && !good && picked !== c)}>
-                        <span className={s.mark} aria-hidden>
-                          {(good || bad) && (
-                            <svg viewBox="0 0 24 24"><motion.path d={good ? 'M5 12.5 10 17.5 19 7' : 'M7 7 17 17M17 7 7 17'} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: .28, delay: .08 }} /></svg>
-                          )}
-                        </span>
-                        <span>{fr(c)}</span>
+                        onClick={() => pick(c)} disabled={bad || (Boolean(feedback) && picked !== c)}>
+                        {fr(c)}
                       </Button>
-                      {feedback?.ok && picked === c && <Eclats force={third} />}
                     </Suite>
                   )
                 })}
@@ -374,25 +399,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
           )}
         </motion.div>
       </AnimatePresence>
-
-      <AnimatePresence>
-        {feedback && !feedback.ok && (
-          <motion.div
-            className={cx(s.feedback, s.feedbackBad)}
-            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            role="status"
-          >
-            <RotateCcw size={22} strokeWidth={3} aria-hidden /> {t.pairsAgain}
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {correction && <Correction miss={correction} learning={learning} spoken={correctionVoice} onNext={() => next(false)} />}
-      </AnimatePresence>
-      {(rival || mine) && <Taunt ref={taunt} autre={rival ? { species: rival.species, look: rival.look, age: ageOf(rival), tenue: partnerTenue(state!) } : null}
-        moi={mine ? { species: mine.species, look: mine.look, age: ageOf(mine), tenue: myTenue(state!) } : null} />}
-    </MotionConfig></Screen>
+    </CartesSimples></MotionConfig></Screen>
   )
 }
 
@@ -406,33 +413,39 @@ interface Miss {
   diff: { missing: string[]; extra: string[]; order: boolean } | null
   rule: string | null
 }
-function Correction({ miss, learning, spoken, onNext }: { miss: Miss; learning: string; spoken: TileItem | null; onNext: () => void }) {
+// dite : la phrase vient déjà d'être relue (étiquettes)
+function Correction({ miss, learning, spoken, dite, onNext }: { miss: Miss; learning: string; spoken: TileItem | null; dite: boolean; onNext: () => void }) {
   const { t } = useApp()
   const { answer, given, means, other, diff, rule } = miss
   // QCM : le mauvais choix était un sens (« ça se dit ») ou une phrase apprise (« ça veut dire »)
   const otherLine = other && (other.says === given ? t.otherMeans(given, other.means) : t.otherSays(given, other.says))
+  useEffect(() => {
+    if (!spoken || dite) return
+    const id = window.setTimeout(() => speak(learning, spoken), 400)
+    return () => clearTimeout(id)
+  }, [spoken, dite, learning])
   return (
-    <motion.div
-      className={s.correction} role="dialog" aria-label={t.correction}
-      initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-    >
-      <p className={s.corrTitle}><span><X size={18} strokeWidth={3.5} aria-hidden /></span> {t.correction}</p>
-      {given && <p className={s.corrGiven}>{fr(t.yourAnswer)} <del>{fr(given)}</del></p>}
-      <motion.div className={s.corrAnswer} initial={{ opacity: 0, scale: .92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: .16, type: 'spring', stiffness: 380, damping: 20 }}>
-        <p>{answer}</p>
-        {spoken && <Ecouter label={t.listen} onPlay={() => speak(learning, spoken)} />}
-      </motion.div>
-      <ul className={s.corrList}>
-        {diff?.missing.length ? <li>{t.missing(diff.missing.join(', '))}</li> : null}
-        {diff?.extra.length ? <li>{t.extra(diff.extra.join(', '))}</li> : null}
-        {diff?.order && <li>{t.wrongOrder}</li>}
-        {otherLine && <li>{fr(otherLine)}</li>}
-        {means && <li>{fr(t.means(means[0], means[1]))}</li>}
-      </ul>
-      {rule && <div className={s.corrRule}><Lightbulb size={22} strokeWidth={2.25} aria-hidden /><p><b>{t.rule}</b>{fr(rule)}</p></div>}
-      <Button onClick={onNext}>{t.goOn}</Button>
-    </motion.div>
+    <>
+      <Carte className={s.correction}>
+        <div className={s.corr} role="region" aria-label={t.correction} aria-live="polite">
+          <p className={s.corrTitle}>{t.correction}</p>
+          <div className={s.corrAnswer}>
+            <p>{fr(answer)}</p>
+            {spoken && <Ecouter label={t.listen} onPlay={() => speak(learning, spoken)} />}
+          </div>
+          {given && <p className={s.corrGiven}>{fr(t.yourAnswer)} <del>{fr(given)}</del></p>}
+          <ul className={s.corrList}>
+            {diff?.missing.length ? <li>{t.missing(diff.missing.join(', '))}</li> : null}
+            {diff?.extra.length ? <li>{t.extra(diff.extra.join(', '))}</li> : null}
+            {diff?.order && <li>{t.wrongOrder}</li>}
+            {otherLine && <li>{fr(otherLine)}</li>}
+            {means && <li>{fr(t.means(means[0], means[1]))}</li>}
+          </ul>
+          {rule && <p className={s.corrRule}>{fr(rule)}</p>}
+        </div>
+      </Carte>
+      <Suite rang={1} className={s.action}><Button onClick={onNext}>{t.goOn}</Button></Suite>
+    </>
   )
 }
 
