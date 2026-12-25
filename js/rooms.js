@@ -693,7 +693,7 @@ function landscape(g, sp) {
   g.userData.wind = time;
   g.userData.foliage = foliage;
   const halo = canvasTexture("halo", 128, 128, haloRond, false);
-  const voisins = import.meta.env?.DEV && globalThis.__sansVoisins ? null : createVoisins(sp, { murs: solid, halo }); // les maisons au loin
+  const voisins = import.meta.env?.DEV && globalThis.__sansVoisins ? null : createVoisins(sp, { murs: solid, feuillage: foliage, halo }); // les maisons au loin
   if (voisins) { own.push(...voisins.lit); g.add(scenery(voisins.root)); g.userData.voisins = voisins; }
   g.userData.dispose = () => { own.forEach(m => m.dispose()); voisins?.dispose(); };
   const loads = [

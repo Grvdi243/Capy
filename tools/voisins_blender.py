@@ -24,6 +24,11 @@ HAMEAU = [
     dict(x=3.6, d=20.4, a=-1.15, l=2.2, p=3.1, h=1.65, toit=1.5, mur="e6eef0", tuile="b9573f", volet="4a7a5a", chem=1),
     dict(x=-7.9, d=18.2, a=.95, l=2.2, p=2.8, h=1.7, toit=1.5, mur="fff4e6", tuile="c9734f", volet="4a6f9a", chem=0),
     dict(x=8.3, d=17.0, a=-.7, l=2.2, p=2.7, h=1.7, toit=1.5, mur="f4d9d0", tuile="55808f", volet="d08a3c", chem=-1),
+    # Sur les côtés : seule la caméra d'Espionner, qui regarde de biais, les voit (loin : moins de détails)
+    dict(x=-14.2, d=20.6, a=.75, l=2.2, p=2.9, h=1.7, toit=1.5, mur="f6dccb", tuile="4f7f92", volet="c9553f", chem=1, loin=1),
+    dict(x=-17.6, d=8.6, a=1.25, l=2.2, p=2.7, h=1.7, toit=1.5, mur="fff4e6", tuile="d9694c", volet="3f7f86", chem=-1, loin=1),
+    dict(x=14.6, d=19.6, a=-.8, l=2.2, p=2.9, h=1.7, toit=1.5, mur="fff4e6", tuile="d9694c", volet="4a7a5a", chem=-1, loin=1),
+    dict(x=17.8, d=7.8, a=-1.3, l=2.2, p=2.7, h=1.7, toit=1.5, mur="e6eef0", tuile="4f7f92", volet="c9553f", chem=1, loin=1),
 ]
 MOULIN = dict(x=-.9, d=25.2, r=1.7)
 CABANES = [
@@ -31,13 +36,20 @@ CABANES = [
     dict(x=.95, d=18.0, a=-.32, l=1.8, p=2.0, h=1.4, toit=1.2, mur="4fb0b8", tuile="c98a4f", volet="fff6e6", chem=1),
     dict(x=-4.7, d=20.6, a=.5, l=1.9, p=2.2, h=1.5, toit=1.2, mur="f08f73", tuile="3f8a80", volet="fff6e6", chem=0),
     dict(x=4.1, d=20.4, a=-.45, l=2.0, p=2.2, h=1.5, toit=1.25, mur="fff1dc", tuile="d1583f", volet="3f7f9a", chem=1),
-    dict(x=9.6, d=20.8, a=-.6, l=1.9, p=2.2, h=1.5, toit=1.2, mur="cfe3e0", tuile="c9915f", volet="d9694c", chem=0),
+    dict(x=9.9, d=21.4, a=-.6, l=1.9, p=2.2, h=1.5, toit=1.2, mur="cfe3e0", tuile="c9915f", volet="d9694c", chem=0),
+    dict(x=-10.3, d=21.6, a=.6, l=1.9, p=2.2, h=1.5, toit=1.2, mur="4fb0b8", tuile="c98a4f", volet="fff6e6", chem=1, loin=1),
+    dict(x=-16.2, d=21.2, a=.8, l=1.9, p=2.2, h=1.5, toit=1.2, mur="ffd9a8", tuile="d1583f", volet="2f8f9a", chem=0, loin=1),
+    dict(x=15.6, d=21.1, a=-.8, l=1.9, p=2.2, h=1.5, toit=1.2, mur="f08f73", tuile="3f8a80", volet="fff6e6", chem=1, loin=1),
+    dict(x=-17.4, d=1.6, a=1.3, l=1.9, p=2.2, h=1.5, toit=1.2, mur="fff1dc", tuile="d1583f", volet="3f7f9a", chem=1, loin=1),
+    dict(x=17.6, d=.8, a=-1.35, l=1.9, p=2.2, h=1.5, toit=1.2, mur="4fb0b8", tuile="c98a4f", volet="fff6e6", chem=0, loin=1),
 ]
 PIERRE = ("b9b2ad", "a8a29f", "c9c1b8", "9d9896")
 
 
-def degage(x, d, marge=0):
-    """Vrai si cette place du pré est prise par une maison, un jardin ou le moulin."""
+def degage(x, d, marge=0, lagune=False):
+    """Vrai si cette place est prise par une maison, un jardin ou le moulin."""
+    if lagune:
+        return any(((x-m["x"])**2+(d-m["d"])**2)**.5 < 1.6+marge for m in CABANES)
     return any(((x-m["x"])**2+(d-m["d"])**2)**.5 < 1.85+marge for m in HAMEAU) or \
         ((x-MOULIN["x"])**2+(d-MOULIN["d"])**2)**.5 < MOULIN["r"]+marge
 
@@ -71,7 +83,7 @@ def sur(cote, demi_l, demi_p, dessin):
         verts[i] = (a, b-demi_p, c) if not cote else (cote*(demi_l-b), cote*a, c)
 
 
-def toit(l, p, h, haut, couleur, rnd):
+def toit(l, p, h, haut, couleur, rnd, loin=False):
     """Deux pans qui se relèvent au bord, un faîte un peu creusé, des tuiles rondes posées une à une."""
     demi, avant = l/2+.30, p/2+.26
     def z(u, v):
@@ -85,7 +97,7 @@ def toit(l, p, h, haut, couleur, rnd):
                 a, b = i/4, (i+1)/4
                 beam(s*demi*a, z(a, v)-.03, s*demi*b*1.01, z(b, v)-.03, v, .11, .07, "f3e6d6")
     matiere(LAQUE)
-    rangs, cols = 8, max(7, round(2*avant/.25))
+    rangs, cols = (5, 7) if loin else (8, max(7, round(2*avant/.25)))
     pas = 2*avant/cols
     for s in (-1, 1):
         for j in range(rangs, 0, -1):
@@ -97,16 +109,16 @@ def toit(l, p, h, haut, couleur, rnd):
                     continue
                 m, w = (gauche+droite)/2, (droite-gauche)/2
                 teinte = tint(couleur, rnd.uniform(.86, 1.1))
-                bord = [(-1, .74), (-.62, .94), (0, 1), (.62, .94), (1, .74)]
+                bord = [(-1, .74), (0, 1), (1, .74)] if loin else [(-1, .74), (-.62, .94), (0, 1), (.62, .94), (1, .74)]
                 pts = [(s*demi*u0, m-w, z(u0, m)+.012), (s*demi*u0, m+w, z(u0, m)+.012)]
                 for e, t in reversed(bord):
                     u = u0+(u1-u0)*t
                     pts.append((s*demi*u, m+e*w, z(min(1, u), m)+.075-.02*abs(e)))
                 n = len(pts)
                 bas = [(a, b, c-.055) for a, b, c in pts[2:]]
-                mesh(pts+bas, [tuple(range(n)), *((2+i, 3+i, n+1+i, n+i) for i in range(4))], teinte)
-                palette[-5:] = [tint(teinte, .72)]*5
-    n = 9
+                mesh(pts+bas, [tuple(range(n)), *((2+i, 3+i, n+1+i, n+i) for i in range(n-3))], teinte)
+                palette[-len(bas):] = [tint(teinte, .72)]*len(bas)
+    n = 5 if loin else 9
     for k in range(n):   # le faîte
         v = -avant+(k+.5)*2*avant/n
         oval(0, v, z(0, v)+.045, .095, avant/n*1.12, .075, tint(couleur, .92+.1*(k % 2)), 8)
@@ -165,7 +177,7 @@ def maison(c, z0, rnd, pilotis=False, nom="maison"):
             for s in (-1, 1):
                 box(s*(demi+.012), 0, zz, .025, p, .02, tint(c["mur"], .82))
     else:         # soubassement de pierres
-        for k in range(18):
+        for k in range(0 if c.get("loin") else 18):
             t = rnd.random()
             cote = k % 3
             x, y = (-demi+l*((k//3+.5)/6), p/2) if cote == 0 else ((demi if cote == 1 else -demi), -p/2+p*((k//3+.5)/6))
@@ -193,7 +205,7 @@ def maison(c, z0, rnd, pilotis=False, nom="maison"):
         box(px, .22, .03, .84, .36, .08, "c9c1b8")
     sur(0, demi, p/2, facade)
     for mur, x, z, w, hh, ronde in baies:
-        sur(mur, demi, p/2, lambda: fenetre(x, z, w, hh, None if ronde else c["volet"], None if ronde else fleurs, rnd, ronde))
+        sur(mur, demi, p/2, lambda: fenetre(x, z, w, hh, None if ronde else c["volet"], None if ronde or c.get("loin") else fleurs, rnd, ronde))
         sur(mur, demi, p/2, lambda: croisee(x, z, w, hh, ronde))
     if c["chem"]:
         x, y = c["chem"]*l*.24, -p*.18
@@ -215,7 +227,7 @@ def maison(c, z0, rnd, pilotis=False, nom="maison"):
                 box(s*(l/2+.2), y, .2, .05, .05, .42, "f3e6d6")
             box(s*(l/2+.2), p/2+.28, .4, .05, .5, .04, "f3e6d6")
     ferme(nom, m, sol=not pilotis)
-    toit(l, p, h, c["toit"], c["tuile"], rnd)
+    toit(l, p, h, c["toit"], c["tuile"], rnd, bool(c.get("loin")))
     obj = finish(nom+"-toit", 0)
     obj.data.shade_smooth()
     obj.data.set_sharp_from_angle(angle=.6)
@@ -384,7 +396,7 @@ def hameau():
     linge(-6.6, -5.0, 19.2, meadow_height(-5.8, 19.2), ("fff9ef", "f2a48f", "8fc3cc"))
     linge(2.35, 3.95, 16.7, meadow_height(3.1, 16.7), ("fff9ef", "8fc3cc", "f2c26b"))
     ferme("jardins", Matrix(), 0, False)
-    return [moulin(colline(MOULIN["x"], MOULIN["d"])-.1)]
+    return [moulin(colline(MOULIN["x"], MOULIN["d"])-.1), cotes(False)]
 
 
 def colline(x, d):
@@ -402,11 +414,89 @@ def rive_du_fond(x, d):
 def cabanes():
     rnd = Random(31)
     for i, c in enumerate(CABANES):
-        maison(c, .5 if c["d"] < 19 else rive_du_fond(c["x"], c["d"])+.3, rnd, True, f"cabane{i}")
+        maison(c, .5 if 6 < c["d"] < 19 else .32 if c["d"] < 6 else rive_du_fond(c["x"], c["d"])+.3, rnd, True, f"cabane{i}")
     ponton([(-1.35, 15.35), (-.55, 17.0), (-.15, 19.6)])
     ponton([(-.5, 17.3), (.15, 17.0)])
     ferme("pontons", Matrix(), 0, False)
-    return [barque()]
+    return [barque(), cotes(True)]
+
+
+def cotes(lagune):
+    """Le paysage se referme sur les côtés : des collines, des arbres, des buissons. La caméra d'Espionner (js/cameras.js)
+    y regarde de biais ; sans eux, on voyait la fin du terrain. Même matière que les feuillages de paysages_blender.py."""
+    import paysages_blender as pays
+    rnd = Random(58)
+    pied, haut = ("e6cfb4", "a9bf8c") if lagune else ("86ad58", "8fb668")
+    def bord(d):   # où commence la colline
+        return 24.5+1.5*sin(d*.31+1)+.8*sin(d*.77)
+    for s in (-1, 1):
+        for j in (1, 0):
+            rows = []
+            for t in range(9):
+                u, row = t/8, []
+                for i in range(-20, 47):
+                    d = i*.92
+                    x = bord(d)-24.5+24+j*10+16*u+1.1*sin(d*.31+j)
+                    pics = 2.7+3.1*j+(.75+.35*j)*cos(.33*d+j+s)+.4*sin(.74*d+2*s)+.12*sin(1.9*d+j)
+                    pics *= 1-pays.doux(24, 41, d)   # elle s'éteint derrière la chaîne du fond : pas de bord coupé
+                    base, tip = (("5e9886", "9fbe9c"), ("8ab3ae", "bdd4c5"))[j]
+                    c = pays.blend(base, tip, .15+.7*sin(pi*u)+.1*sin(d*.82))
+                    if not j:
+                        c = pays.blend(pays.blend(pied, haut, u*7), c, (u-.06)*4.2)
+                    row.append((s*x, d, -.36+pics*sin(pi*u)**1.37, c))
+                rows.append(row)
+            pays.surface(rows)
+    def pose(dessin, d, h=0):
+        """Dessiné à d = 16 (la lumière des feuilles y est réglée), puis amené à sa place."""
+        start = len(verts)
+        dessin()
+        for i in range(start, len(verts)):
+            a, b, c = verts[i]
+            verts[i] = (a, b+d-16, c+h)
+    sol = (lambda x, d: 0) if lagune else pays.meadow_height
+    for s in (-1, 1):
+        n = 0
+        while n < 20:   # des arbres clairsemés, jamais en rangée
+            x, d = s*rnd.uniform(12.2, 23.5), rnd.uniform(-11, 15.5)
+            if degage(x, d, 1.1, lagune) or (lagune and 5 < d) or (abs(x) < 16 and d < -1):
+                if not lagune or d <= 5:
+                    continue
+                n += 1
+                continue
+            n += 1
+            if lagune:
+                taille, penche = rnd.uniform(1.5, 2.9), rnd.uniform(-.7, .7)
+                pose(lambda: pays.palm(x, 16, -.1, taille, penche), d)
+            else:
+                taille = rnd.uniform(1.9, 3.3)
+                pose(lambda: pays.tree(rnd, x, 16, taille), d, sol(x, d)-pays.meadow_height(x, 16))
+        for k in range(46):   # des buissons, serrés au pied de la colline pour fondre un sol dans l'autre
+            serre = k < 30
+            d = -15+k*1.35 if serre else rnd.uniform(-4, 15)
+            x = s*(bord(d)+rnd.uniform(.2, 2.2) if serre else rnd.uniform(11.5, 22))
+            if degage(x, d, .3, lagune) or (lagune and not serre and d > 5):
+                continue
+            g = rnd.uniform(.5, .85) if serre else rnd.uniform(.16, .4)
+            ton = rnd.choice(("acc480", "a9c59e", "c0d795"))
+            h = sol(x, d) if abs(x) < 24 else .1
+            for i in range(3):
+                pose(lambda: pays.spray(x, 16, -.06, g*3.6, g*2, i*1.05, g*.86, 2 if lagune and not serre else 1, ton), d, h)
+            if lagune and k % 3 == 0:   # quelques rochers
+                r = rnd.uniform(.25, .6)
+                pays.mound(x-s*.9, d+.4, .08, r, r*.8, r*.7, "a08d8a", "ecdccf", 10)
+        if not lagune:
+            for k in range(90):   # et des fleurs dans l'herbe
+                x, d, g = s*rnd.uniform(10.5, 22), rnd.uniform(-5, 14), rnd.uniform(.12, .28)
+                if not degage(x, d, .2):
+                    pose(lambda: pays.spray(x, 16, -.02, g*3.8, g*1.6, k*1.3, g*.55, 3), d, sol(x, d))
+    obj = finish("Cotes", 0)
+    uv = obj.data.uv_layers.new(name="Feuillage")
+    for loop in obj.data.loops:
+        uv.data[loop.index].uv = pays.foliage_uv.get(loop.vertex_index, (0, 0))
+    obj.data.shade_smooth()
+    obj.data.normals_split_custom_set_from_vertices([pays.foliage_normal.get(v.index, v.normal) for v in obj.data.vertices])
+    pays.foliage_uv.clear(); pays.foliage_normal.clear()
+    return obj
 
 
 def build():
@@ -425,7 +515,7 @@ def build():
             o.data.calc_loop_triangles()
             print(lieu, o.name, len(o.data.loop_triangles), "triangles", flush=True)
             total += len(o.data.loop_triangles)
-        assert total <= 40_000, total
+        assert total <= 76_000, total
         bpy.ops.object.select_all(action="SELECT")
         bpy.ops.export_scene.gltf(filepath=str(sortie / (lieu+".glb")), use_selection=True, export_format="GLB",
                                   export_vertex_color="ACTIVE", export_materials="NONE",

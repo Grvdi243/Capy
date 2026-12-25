@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Les voisins au loin (js/voisins.js), au format de l'accueil, sans compte.
      npx vite --host --config tools/vite-apercu.config.mjs → /Capy/design/apercu-voisins.html
-     ?lieu=chien|chat|capybara &nuit=1 &avant=1 (sans les voisins) &look=… &nu=1 (sans les boutons) -->
+     ?lieu=chien|chat|capybara &vue=espion &nuit=1 &avant=1 (sans les voisins) &look=… &nu=1 (sans les boutons) -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -22,6 +22,7 @@
 <body>
   <div id="scene"></div>
   <nav>
+    <div role="group" aria-label="Vue" data-cle="vue"><button data-v="chez">Chez moi</button><button data-v="espion">Espionner</button></div>
     <div role="group" aria-label="Lieu" data-cle="lieu"><button data-v="chien">Prairie</button><button data-v="capybara">Lagune</button><button data-v="chat">Salon</button></div>
     <div role="group" aria-label="Moment" data-cle="nuit"><button data-v="0">Jour</button><button data-v="1">Nuit</button></div>
     <div role="group" aria-label="Comparer" data-cle="avant"><button data-v="1">Avant</button><button data-v="0">Après</button></div>
@@ -29,14 +30,15 @@
   <script type="module">
     import { createAnimal } from '../js/animals.js'
     const q = new URLSearchParams(location.search)
-    const etat = { lieu: q.get('lieu') ?? 'chien', nuit: q.get('nuit') ?? '0', avant: q.get('avant') ?? '0' }
+    const etat = { lieu: q.get('lieu') ?? 'chien', nuit: q.get('nuit') ?? '0', avant: q.get('avant') ?? '0', vue: q.get('vue') ?? 'chez' }
     if (q.has('nu')) document.body.className = 'nu'
     let scene = null
     const ouvre = () => {
       scene?.dispose()
       window.__sansVoisins = etat.avant === '1'
-      scene = window.scene = createAnimal(document.querySelector('#scene'), { species: etat.lieu, look: q.get('look'), zoom: 1.35, roam: true,
-        marges: { haut: 130, bas: 190, cotes: 0 }, nightAt: () => etat.nuit === '1', onStroke: () => {} })
+      const espion = etat.vue === 'espion'
+      scene = window.scene = createAnimal(document.querySelector('#scene'), { cachee: espion, stranger: espion, species: etat.lieu, look: q.get('look'), zoom: espion ? 1 : 1.35, roam: !espion,
+        marges: espion ? null : { haut: 130, bas: 190, cotes: 0 }, nightAt: () => etat.nuit === '1', onStroke: () => {} })
       scene.setMood({ hunger: 90, love: 90 })
       for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', String(etat[b.parentElement.dataset.cle] === b.dataset.v))
       const p = new URLSearchParams(location.search)

@@ -391,7 +391,9 @@ def lagoon():
         palm(x+inward*r*.45,d,.38,r*.65,.6*inward)
         palm(x-inward*r*.19,d-.12,.51,r*.82,-.37*inward)
     for x in (-7.7,-8.7,3.2,5.6,9.2,-12,14):
-        palm(x,20.2,.23,rng.uniform(1,2.15),rng.uniform(-.75,.75))
+        taille, penche = rng.uniform(1,2.15), rng.uniform(-.75,.75)
+        if not degage(x,20.2,.5,True):   # jamais à travers une cabane
+            palm(x,20.2,.23,taille,penche)
 
 
 def build():

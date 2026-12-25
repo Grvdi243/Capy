@@ -53,9 +53,9 @@ function fumees(sources) {
 
 /**
  * @param {string} sp le lieu ("chien" | "chat" | "capybara")
- * @param {{ murs: THREE.Material, halo: THREE.Texture }} o murs : la matière `relief` du lieu ; halo : un rond de lumière qui s'efface
+ * @param {{ murs: THREE.Material, feuillage: THREE.Material, halo: THREE.Texture }} o murs : la matière `relief` du lieu ; feuillage : celle des arbres (collines et arbres des côtés) ; halo : un rond de lumière qui s'efface
  */
-export function createVoisins(sp, { murs, halo }) {
+export function createVoisins(sp, { murs, feuillage, halo }) {
   const lieu = sp === "capybara" ? "capybara" : "chien", { fumees: cheminees, lueurs } = PLACES[lieu];
   const root = new THREE.Group();
   const jour = matiere(sp, 1.1, { color: 0x9cc6d8, roughness: .2, side: THREE.DoubleSide });
@@ -76,7 +76,7 @@ export function createVoisins(sp, { murs, halo }) {
   if (lieu === "capybara") {
     const plan = new THREE.PlaneGeometry(1.1, 5).rotateX(-Math.PI / 2);
     for (const [x, , z] of lueurs) {
-      if (z < -18.6) continue; // au-delà, c'est la plage du fond
+      if (z < -18.6 || z > -9) continue; // ailleurs, c'est du sable
       const m = new THREE.Mesh(plan, nappe);
       m.position.set(x, .02, z + 2.6);
       m.renderOrder = 1; // par-dessus l'eau et sa lueur
@@ -93,6 +93,7 @@ export function createVoisins(sp, { murs, halo }) {
       if (!o.isMesh) return;
       o.raycast = () => {};
       if (o.name.startsWith("Vitres")) vitres = o;
+      else if (o.name.startsWith("Cotes")) { o.material = feuillage; o.receiveShadow = true; }
       else {
         o.material = murs;
         o.receiveShadow = false;
