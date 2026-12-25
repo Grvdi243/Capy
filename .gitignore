@@ -42,3 +42,6 @@ design/animal-parle/paquet/
 design/animal-parle/film/*.mkv
 design/animal-parle/film/*.log
 design/animal-parle/film/liste.*
+# « La conversation » aux cinq animaux (design/conversation) : films refaits par film.py, page par paquet.sh
+design/conversation/paquet/
+design/conversation/film/*.mp4

@@ -1,0 +1,138 @@
+<!doctype html>
+<!-- La rencontre, pour chacun des cinq animaux (?look=chat-gris), chez lui : repris de ../animal-parle/film-rencontre.html. Plein écran de téléphone, vraie 3D de l'app.
+     Des morceaux qui se suivent sans couture (film.py) : chacun part de la pose où un autre s'arrête (D il dort, A assis, B devant sa gamelle, C caressé). -->
+<html lang="fr"><head><meta charset="UTF-8" /><title>Film de la rencontre</title>
+<style>body { margin: 0; background: #222; } canvas { display: block; height: 100vh; margin: auto; }</style></head><body>
+<script>
+  // Horloge et hasard du film : le même tournage donne toujours les mêmes images
+  window.T = 0; let graine = 7
+  performance.now = () => window.T * 1000
+  Math.random = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647 }
+</script>
+<script type="module">
+  import * as THREE from 'three'
+  import { moodOf } from '../../js/ambiances.js'
+  import { COMPAGNONS } from '../../js/compagnons.js'
+  import { tailleA } from '../../js/croissance.js'
+  import { animalPath, groundAt, placeModel } from '../../js/models3d.js'
+  import { rigAnimal } from '../../js/rig.js'
+  import { contactShadow, createRoom } from '../../js/rooms.js'
+  import { NERF, ressorts } from '../../js/mouvement.js'
+  const Q = new URLSearchParams(location.search), nuit = Q.has('nuit')
+  const W = +(Q.get('l') ?? 1200), H = W * 2.16, { PI, sin, cos, min, max, abs } = Math, TAU = 2 * PI
+  const look = Q.get('look') ?? 'renard-roux', lieu = COMPAGNONS[look].species, K = COMPAGNONS[look].tall / 1.6
+  const PLAT = { chat: 'chat-croquettes', renard: 'renard-baies', alpaga: 'alpaga-pommes', lemur: 'lemur-figues', canard: 'canard-petits-pois' }[COMPAGNONS[look].famille]
+  const doux = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k) }
+
+  // ----- Le décor et la lumière de l'app (js/animals.js) -----
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+  r.setSize(W, H, false); document.body.append(r.domElement)
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap
+  const scene = new THREE.Scene(), m = moodOf(lieu, nuit)
+  const camera = new THREE.PerspectiveCamera(36, W / H, .5, 220)
+  scene.fog = new THREE.Fog(m.fog, 7.6 + m.haze[0], 7.6 + m.haze[1])
+  scene.add(new THREE.HemisphereLight(m.ambient, m.ground, m.ambientPower ?? 1.55))
+  const soleil = new THREE.DirectionalLight(m.sun, m.power); soleil.position.set(-10, 12.5, 10); soleil.castShadow = true
+  soleil.shadow.mapSize.set(2048, 2048); Object.assign(soleil.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 36 })
+  soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .025; scene.add(soleil)
+  const contre = new THREE.DirectionalLight(m.rim, 1.35); contre.position.set(2, 2, -5); scene.add(contre)
+  const piece = createRoom(lieu); piece.userData.setNight(nuit); scene.add(piece)
+  const ombre = o => { o.traverse(x => { if (x.isMesh && !x.userData.pelage && !x.material.transparent) x.castShadow = true }); return o }
+  const tache = taille => { const o = new THREE.Mesh(new THREE.PlaneGeometry(taille, taille), new THREE.MeshBasicMaterial({ map: contactShadow(), transparent: true, opacity: .39, depthWrite: false })); o.rotation.x = -PI / 2; o.renderOrder = 3; scene.add(o); return o }
+
+  // ----- Les acteurs : le bébé, sa gamelle, les fruits des bois -----
+  const T0 = tailleA(0)
+  const modele = await placeModel(animalPath(lieu, look), { height: COMPAGNONS[look].tall }), rig = rigAnimal(modele, lieu, look)
+  rig.grandir(0)
+  const animal = new THREE.Group(); animal.rotation.order = 'YXZ'; animal.add(modele); scene.add(ombre(animal))
+  const ombreAnimal = tache(1.5 * K), HAUT = COMPAGNONS[look].tall * T0
+  // La gamelle rouge des « Gamelles » de la boutique, seule et vidée : on ôte l'eau, les croquettes, et on lui met un fond creux
+  const BOL = { x: +(Q.get('bx') ?? -.36), z: +(Q.get('bz') ?? .42) }, sol = groundAt(piece, 0, 0), bol = new THREE.Group()
+  const RB = .235, HB = await (async () => {
+    const g = await placeModel('deco/chien-gamelles.glb', { width: .98 }); g.updateMatrixWorld(true)
+    const v = new THREE.Vector3(), box = new THREE.Box3().setFromObject(g), moitie = (box.min.x + box.max.x) / 2, rouge = new THREE.Box3(), morceaux = []
+    g.traverse(o => { if (!o.isMesh) return; const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld), P = geo.attributes.position, garde = []
+      for (let i = 0; i < P.count; i += 3) { const cx = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3; if (cx < moitie) for (let k = 0; k < 3; k++) { garde.push(i + k); rouge.expandByPoint(v.fromBufferAttribute(P, i + k)) } }
+      morceaux.push([geo, o.material, garde]) })
+    const c = rouge.getCenter(new THREE.Vector3()), t = rouge.getSize(new THREE.Vector3()), R = t.x / 2, k = RB / R
+    for (const [geo, mat, garde] of morceaux) {
+      const P = geo.attributes.position, reste = []
+      for (let i = 0; i < garde.length; i += 3) { const q = garde.slice(i, i + 3), x = q.reduce((s, j) => s + P.getX(j) - c.x, 0) / 3, z = q.reduce((s, j) => s + P.getZ(j) - c.z, 0) / 3, y = q.reduce((s, j) => s + P.getY(j) - rouge.min.y, 0) / 3
+        if (!(Math.hypot(x, z) < .69 * R && y > .3 * t.y)) reste.push(...q) }
+      geo.setIndex(reste); geo.translate(-c.x, -rouge.min.y, -c.z); geo.scale(k, k, k); bol.add(new THREE.Mesh(geo, mat))
+    }
+    const h = t.y * k, creux = [[0, .3], [.3, .3], [.5, .34], [.62, .48], [.7, .74], [.74, .93]].map(([x, y]) => new THREE.Vector2(x * RB, y * h)) // le fond creux
+    const fond = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(creux).getPoints(24), 48), new THREE.MeshStandardMaterial({ color: '#a3262b', roughness: .55, side: THREE.DoubleSide })); fond.receiveShadow = true; bol.add(fond)
+    return h })()
+  bol.position.set(BOL.x, groundAt(piece, BOL.x, BOL.z) - .01, BOL.z); bol.rotation.y = +(Q.get('bol') ?? .5); scene.add(ombre(bol))
+  const ombreBol = tache(.75); ombreBol.position.set(BOL.x, sol + .015, BOL.z)
+  const baies = await placeModel(`plats/${PLAT}.glb`, { width: +(Q.get('pw') ?? .33) }), plat = new THREE.Group(); plat.add(baies); plat.position.y = HB * +(Q.get('py') ?? .5); bol.add(ombre(plat))
+  await piece.userData.prete
+
+  // ----- Le jeu : des ressorts, jamais une pose posée d'un coup. Les instants sont en vraies secondes -----
+  //         départ, vivacité, amorti
+  const VIF = { x: [0, 4.2, 1], z: [0, 4.2, 1], cap: [.3, 6, .9], sit: [1, 7, 1], lie: [0, 5, 1], sleep: [0, 4, 1], yaw: [0, 8, .8], pitch: [-.06, 8, .78], roll: [0, 6.5, .65],
+    joie: [0, 8, 1], triste: [0, 6, 1], choc: [0, 12, 1], cligne: [0, 12, 1], y: [0, 15, .95], e: [1, 13, .5], queue: [.3, 5, 1], rq: [1, 6, 1], mache: [0, 7, 1], pen: [0, 7, 1], d: [5.6, 2.8, 1], cx: [0, 3, 1], cy: [.5, 3, 1] }, VITE = { d: 5.6, cx: 5.6, cy: 5.6 }
+  const A = { x: 0, z: 0, cap: .3, sit: 1, lie: 0, sleep: 0, yaw: 0, pitch: -.06, roll: 0, joie: 0, triste: 0, choc: 0, cligne: 0, y: 0, e: 1, queue: .3, rq: 1, mache: 0, pen: 0, d: 5.6, cx: 0, cy: .5 }
+  const D = { ...A, sit: 0, lie: 1, sleep: 1, cap: .62, pitch: 0, queue: 0, d: 4.6, cx: -.05, cy: .36 }
+  const B = { ...A, sit: 0, x: .24, z: 0, cap: -.62, yaw: .42, pitch: -.02, cx: .04, triste: .45, queue: .1 }
+  const C = { ...A, joie: 1, roll: .16, pitch: -.14, cap: .1, d: 4.9, cy: .52, queue: .5 }
+  const seg = (de, dur, cles, plusVif = {}) => { const c = Object.fromEntries(Object.entries(VIF).map(([n, [, v, a]]) => [n, [de[n], plusVif[n] ?? v, a]])); const f = ressorts(c, cles.map(([t, o]) => [t * NERF, o]), dur * NERF); return [dur, f] }
+  const boucle = (de, dur, plus) => [dur, () => de, plus, true]
+  const onde = (f, t, d = 0) => sin(TAU * (f * t + d)), clocheDe = (t, a, b, f = .2) => doux((t - a) / f) * (1 - doux((t - b + f) / f))
+  // Il parle : le museau se lève, de petits élans, comme on lance une phrase
+  const parle = (a, b) => t => { const k = clocheDe(t, a, b, .2), u = t - a; return { y: .03 * abs(onde(1.2, u)) * k, e: 1 + .03 * onde(2.4, u) * k, pitch: (-.18 - .08 * abs(onde(1.2, u))) * k, roll: .1 * onde(.6, u) * k, tail: .5 * onde(1.7, t) * k } }
+  const vit = (dur, n) => t => { const k = t / dur; return { breath: .022 * onde(n, k), tail: .3 * onde(n, k) + .12 * onde(n + 1, k), yaw: .07 * onde(1, k), pitch: .02 * onde(n, k), roll: .04 * onde(1, k) } }
+  const P = 11 / 3
+  const MORCEAUX = {
+    dort: boucle(D, 4, t => ({ breath: .05 * onde(.25, t), e: 1 + .022 * onde(.25, t) })),
+    reveil: [...seg(D, 4.6, [[.35, { roll: .1 }], [.6, { sleep: .55, roll: -.05 }], [1.05, { sleep: 0, pitch: .12, cligne: .55, cap: .5, d: 4.9, cy: .42 }], [1.45, { cligne: .95 }], [1.65, { cligne: 0, yaw: -.35 }], [2.0, { pitch: -.1, yaw: 0, cap: .3, choc: .85, e: 1.05, d: 5.6, cx: 0, cy: .5 }],
+      [2.4, { lie: 0, sit: 1, queue: .3 }], [2.65, { choc: 0, e: 1 }], [2.8, { roll: .3, pitch: -.16 }], [3.75, { roll: 0, pitch: -.06 }]])],
+    attend: boucle(A, P, vit(P, 2)),
+    parle: [...seg(A, 2, [[0, { cap: .12 }], [1.3, { cap: .3 }]]), parle(.05, 1.6)],
+    doute: seg(A, 1.9, [[.04, { roll: .32, pitch: -.12, yaw: .1, cap: .16 }], [1.15, { roll: 0, pitch: -.06, yaw: 0, cap: .3 }]]),
+    joie: seg(A, 3.1, [.05, .75].flatMap(d => [[d, { e: .84, pitch: .1 }], [d + .14, { e: 1.08, y: .24, joie: 1, pitch: -.26, roll: d ? .12 : -.12, cap: .1, queue: .9 }], [d + .34, { y: 0 }], [d + .44, { e: .93 }], [d + .54, { e: 1 }]]).sort((a, b) => a[0] - b[0]).concat([[1.75, { joie: 0, roll: 0, pitch: -.06, cap: .3, queue: .3 }]])),
+    gamelle: seg(A, 4, [[0, { yaw: -.4 }], [.35, { sit: 0, cap: -1.05, yaw: 0 }], [.6, { x: .24, z: 0, cx: .04 }], [1.35, { cap: -.85, pitch: .75, triste: .3, queue: .1 }], [2.35, { pitch: .1 }], [2.5, { cap: -.62, yaw: .42, pitch: -.02, triste: .45 }]]),
+    faim: boucle(B, 4, t => { const k = clocheDe(t, 1.3, 2.7, .45); return { breath: .02 * onde(.5, t), tail: .12 * onde(.5, t), pitch: .55 * k, yaw: -.42 * k, cap: -.12 * k, roll: .03 * onde(.25, t) } }),
+    ditfaim: [...seg(B, 2.4, [[0, { triste: .2 }], [1.5, { triste: .45 }]]), parle(.05, 1.8)],
+    non: seg(B, 2.6, [[.05, { roll: .28, yaw: .5 }], [.85, { roll: 0, yaw: -.05, pitch: .6 }], [1.75, { yaw: .42, pitch: -.02 }]]),
+    mange: [...seg(B, 7.6, [[0, { triste: 0, choc: .5, yaw: .1, pitch: .2 }], [.25, { choc: 0, cap: -.86, yaw: 0, x: .13, z: .06, queue: .7 }], [.5, { pitch: 1.05, mache: 1, pen: 1 }], [2.3, { mache: 0, pitch: .2, yaw: .35, pen: 0 }], [2.75, { pitch: 1.05, mache: 1, yaw: 0, pen: 1 }], [4.3, { mache: 0, pitch: -.1, yaw: .4, pen: 0 }],
+      [4.7, { cap: .7, x: 0, z: 0, cx: 0, yaw: 0 }], [5.4, { cap: .3, sit: 1, pitch: -.06 }], [5.75, { joie: .9, roll: .12 }], [6.6, { joie: 0, roll: 0, queue: .3 }]]), null, false, t => 1 - doux((t - .7) / 3.4)],
+    vacalin: seg(A, 1.2, [[0, C]], VITE),
+    calin: boucle(C, 2.4, t => ({ roll: .07 * onde(1 / 1.2, t), tail: .45 * onde(1 / .8, t), breath: .03 * onde(1 / 1.2, t), cap: .05 * onde(1 / 2.4, t), pitch: .03 * onde(1 / 1.2, t) })),
+    fincalin: seg(C, 1.7, [[0, A]], VITE),
+    danse: [...seg(A, 4.4, [[0, { sit: 0, e: .9 }], [.15, { e: 1, joie: .9, queue: .9 }], [3, { sit: 1, joie: 0, queue: .3 }]]), t => { const k = clocheDe(t, .15, 3.4, .35); return { y: .12 * k * (1 - cos(TAU * 2.2 * t)) / 2, cap: .55 * onde(.55, t) * k, roll: .16 * onde(1.1, t) * k, tail: .6 * onde(2.2, t) * k, e: 1 - .035 * cos(TAU * 2.2 * t) * k } }],
+    tendre: [...seg(A, 4.6, [[0, { d: 4.6, cy: .56, cap: .05 }], [.5, { roll: .2, pitch: -.12 }], [2.5, { cligne: .95 }], [2.85, { cligne: 0 }], [3.05, { roll: 0, pitch: -.06, cap: .3, d: 5.6, cy: .5 }]], VITE), parle(.9, 2.2)],
+  }
+  const direction = new THREE.Vector3(0, +(Q.get('h') ?? 1.35), 6).normalize(), cible = new THREE.Vector3()
+  const PLONGE = lieu === 'capybara' ? .42 : 9, PENCHE = lieu === 'capybara' ? .5 : 1
+  let avant = null
+  function jouer(nom, t) {
+    const [dur, f, plus, tourne, reste] = MORCEAUX[nom], s = f(min(t, dur)), o = plus?.(t) ?? {}, dt = 1 / 30
+    window.T += dt
+    piece.userData.tick?.(0); piece.userData.wind.value = 0
+    piece.traverse(x => { if (x.name === 'oiseaux' || x.userData.flutter) x.visible = false })
+    const vx = avant && avant.nom === nom ? Math.hypot(s.x - avant.x, s.z - avant.z) / dt / T0 : 0; avant = { nom, x: s.x, z: s.z }
+    const gele = clocheDe(t, 0, dur, .3) // un morceau commence et finit immobile : sa queue ne saute pas
+    const queue = tourne ? 0 : s.queue * onde(1, t) * gele, mache = s.mache * onde(3.4, t)
+    const e = (s.e ?? 1) * (o.e ?? 1), y = s.y + (o.y ?? 0)
+    rig.pose({ vitesse: vx, walk: min(1, vx / 1.2), sit: max(0, s.sit), lie: max(0, s.lie), sleep: max(0, s.sleep), headYaw: s.yaw + (o.yaw ?? 0), headPitch: min(PLONGE, s.pitch) + (o.pitch ?? 0) + .1 * mache, // le caneton n'a presque pas de cou : il ne traverse pas sa gamelle
+      headRoll: s.roll + (o.roll ?? 0),
+      breath: (o.breath ?? .02 * onde(.6, t) * gele), tail: queue + (o.tail ?? 0), joie: s.joie, triste: s.triste, choc: s.choc, cligne: s.cligne })
+    animal.position.set(s.x, groundAt(piece, s.x, s.z) + max(0, y) * HAUT, s.z); animal.rotation.set(+(Q.get('pen') ?? .22) * s.pen * PENCHE, s.cap + (o.cap ?? 0), (s.roll + (o.roll ?? 0)) * .15 * max(0, s.sit))
+    animal.scale.set(T0 / Math.sqrt(e), T0 * e, T0 / Math.sqrt(e))
+    ombreAnimal.position.set(s.x, sol + .02, s.z); ombreAnimal.scale.setScalar(1 - max(0, y) * .8)
+    const p = reste ? reste(t) : 0; plat.visible = p > .02; plat.scale.setScalar(max(.01, p > .98 ? doux(t / .2 + .4) : .35 + .65 * p))
+    cible.set(s.cx, sol + s.cy * K, 0); camera.position.copy(cible).addScaledVector(direction, s.d * K); camera.lookAt(cible)
+    r.render(scene, camera)
+  }
+  window.MORCEAUX = Object.fromEntries(Object.entries(MORCEAUX).map(([n, [d, , , b]]) => [n, [d, !!b]]))
+  window.image = (nom, t, q = .97) => { jouer(nom, t); return r.domElement.toDataURL('image/jpeg', q) }
+  // Où est sa tête (part de l'image), pour poser les bulles et suivre le doigt
+  window.tete = () => { const b = new THREE.Box3().setFromObject(animal), c = b.getCenter(new THREE.Vector3()).project(camera), h = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y, c.z && (b.min.z + b.max.z) / 2).project(camera); return { x: (c.x + 1) / 2, haut: (1 - h.y) / 2, milieu: (1 - c.y) / 2 } }
+  window.sansLui = () => { animal.visible = false; const o = [ombreAnimal.visible]; ombreAnimal.visible = false; r.render(scene, camera); animal.visible = ombreAnimal.visible = true; return r.domElement.toDataURL('image/jpeg', .97) } // pour mesurer où est sa tête
+  window.bolEcran = () => { const v = new THREE.Vector3(); plat.getWorldPosition(v).project(camera); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 } }
+  for (let i = 0; i < 45; i++) jouer(Q.get('debut') ?? 'dort', 0)
+  document.title = 'Prêt'
+  if (!Q.has('tournage')) { let n = Q.get('debut') ?? 'dort', t = 0; setInterval(() => { jouer(n, t); t += 1 / 30; if (t > MORCEAUX[n][0]) t = 0 }, 33) }
+</script></body></html>

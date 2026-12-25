@@ -1,6 +1,6 @@
 # Suivi : l'inscription qui fait connaissance (cinq maquettes)
 
-Mis à jour le 25/12/2026, dans la nuit. **Les cinq sont prêtes et contrôlées ; page privée : https://claude.ai/artifact/WYW1g3TRKRVFyLHZVheZt7** (slug `ef3ef501-09b6-4d2f-91e6-c6b8676deadc`). **On attend le choix de Glady.** Rien n'est dans l'app, rien n'est poussé.
+Mis à jour le 25/12/2026, dans la nuit. **Les cinq sont prêtes et contrôlées ; page privée : https://claude.ai/artifact/WYW1g3TRKRVFyLHZVheZt7** (slug `ef3ef501-09b6-4d2f-91e6-c6b8676deadc`). **Glady a choisi « La conversation » : la suite est dans `../conversation/suivi.md`.** Rien n'est dans l'app, rien n'est poussé.
 Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/connaitre/`. La branche `animal-parle` y est réunie (commit 5048245).
 
 ## Ce que Glady a demandé (ses mots, dans l'ordre)
@@ -50,7 +50,7 @@ Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/connaitre/`. La 
 3. **Les réponses** (raison, âge, niveau) adaptent Capy, et Glady les voit, seulement pour les personnes qui ont accepté le suivi. À écrire dans la page de confidentialité.
 
 ## Reste à faire
-Conception écrite, accord de Glady, plan, puis code.
+Voir `../conversation/suivi.md`.
 
 ## Questions ouvertes
 - L'âge minimum (13 ans dans la maquette) vient de `WAY_TO_STORE.md` ; il n'est pas validé.
@@ -60,3 +60,6 @@ Conception écrite, accord de Glady, plan, puis code.
 - Les leçons s'arrêtent au niveau débutant (25, 25 et 20) : le test place, mais quelqu'un à l'aise aura vite fini.
 - Une leçon « sautée » ne doit donner ni pièces ni jouets : dans la base, les jouets s'ouvrent selon le nombre de leçons réussies.
 - La session « Attachement à l'animal et fidélisation » a été prévenue que son film et ses voix sont repris ici ; pas de réponse reçue.
+
+## Suite (26/12/2026) : « La conversation » avec les cinq animaux
+Glady : on choisit son animal **d'abord**, et c'est lui qui dort, se réveille, reçoit son nom et pose les questions (« l'attachement va au bon animal, sinon ça ne sert à rien »). Dans la maquette : **tous les animaux, une seule version chacun**. L'email aussi est demandé **par l'animal** (« Je ne voudrais pas t'oublier… »), pas par un formulaire. Montrer la maquette avant la conception.
