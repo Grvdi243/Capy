@@ -5,7 +5,7 @@ Mis à jour le 25/12/2026 dans la nuit (étape 10 terminée, relue, `main` inté
 `docs/superpowers/specs/2026-12-25-lecon-dans-la-fleur-design.md` (l'encadré du haut remplace ce qui parle d'inondation et de couleurs).
 
 **Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`** (attention à la barre avant `.worktrees`), branche
-`maquettes-reussite`. Le dossier principal `Capy` est sur une vieille branche : ne pas y travailler. **Rien de la fleur n'est en ligne.**
+`maquettes-reussite`. Le dossier principal `Capy` est sur une vieille branche : ne pas y travailler. **La fleur est en ligne depuis le 25/12/2026** (63b0d1a, « pousse » de Glady ; vérifiée sur le site avec le compte de test).
 
 ## Où on en est
 Glady a demandé de « tout refaire » avec cinetic. La nouvelle mise en scène, **« ta réponse devient un pétale »**, est **validée** (« C'est bon ça »), couleurs
@@ -33,8 +33,7 @@ que ça chauffe, est-ce fluide quand le pétale vole, est-ce que la voix part se
 
 ## La suite, dans l'ordre
 1. L'avis de Glady sur iPhone. Si ça peine : la fleur est dans `js/fleur-vue.js` (`finesse` : points par pixel ; 60 images par seconde en mouvement, 30 au repos).
-2. Son accord pour la mise en ligne, **puis seulement** pousser : `origin/main` est déjà fusionnée ici (refaire `git fetch` et comparer juste avant). Aucune migration. Un envoi
-   sur `main` publie l'app.
+2. Regarder `app_stops` dans quelques jours (arrêts brutaux sur iPhone : la correction de mémoire est partie avec la fleur).
 3. Ensuite : « Écouter et écrire », voir la fin de ce fichier.
 
 ## Ce que veut Glady (décidé)
@@ -92,8 +91,7 @@ séance, la leçon continue.
 - La démo : `bash design/maquettes-reussite/paquet-cinetic.sh` prépare la page à publier, `controle-cinetic.py` la joue.
 
 ## Git
-- Poussée sur GitHub jusqu'à d5ce877 seulement, à la demande de Glady ; **le reste n'est qu'ici**. Ne rien pousser sans son oui.
-- La correction de mémoire (`memoire-scenes`, déjà dans cette branche) pourrait partir seule, avant la fleur : proposé, pas de réponse.
+- `main` est à jour avec cette branche au 25/12/2026. Ne rien pousser de plus sans son oui.
 - **Une autre session enregistre sur cette même branche** (`design/ecouter-ecrire/`, `ETAPES.md`, ce fichier) : regarder `git log` avant de commencer, enregistrer fichier par fichier.
 
 ## Travailler avec Glady
