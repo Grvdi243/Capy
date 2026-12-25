@@ -52,6 +52,9 @@ before(async () => {
   const heures = readFileSync(ROOT + "migrations/036_heures_notifications.sql", "utf8");
   await db.exec(heures);
   await db.exec(heures); // relançable
+  const ouverte = readFileSync(ROOT + "migrations/052_farce_app_ouverte.sql", "utf8");
+  await db.exec(ouverte);
+  await db.exec(ouverte); // relançable
   await db.exec("create or replace function public._event_chance() returns real language sql immutable as $$ select 0::real $$");
   await as(A, "select public.register('Glady', 'espagnol')");
   await as(B, "select public.register('Christina', 'lingala')");
@@ -158,11 +161,18 @@ test("036 : la fonction interne des heures n'est pas appelable par les utilisate
   assert.equal(await one("select has_function_privilege('authenticated', 'public._push_night(timestamp)', 'execute')"), false);
 });
 
-test("app ouverte : elle attend ; app fermée depuis plus de 6 min : elle part", async () => {
+test("app ouverte (en pleine révision, rien ne s'affiche) : elle part tout de suite, une seule fois", async () => {
   await prank();
   await db.query(`update public.profiles set active_at = $1 where user_id = '${A}'`, [at(12)]);
-  assert.equal(await claimPrank(at(12, 5)), null);
-  assert.deepEqual(await tick(at(12, 15)), ["prank"]);
+  assert.equal((await claimPrank(at(12, 1)))?.kind, "prank");
+  assert.deepEqual(await tick(at(12, 15)), []); // pas de doublon au passage suivant
+});
+
+test("app ouverte : les autres rappels continuent d'attendre", async () => {
+  await db.query(`update public.pets set hunger = 30, hunger_at = $1 where owner_id = '${A}'`, [at(12)]);
+  await db.query(`update public.profiles set active_at = $1 where user_id = '${A}'`, [at(12)]);
+  assert.deepEqual(await tick(at(12, 15)), []);
+  assert.deepEqual(await tick(at(12, 45)), ["hungry"]);
 });
 
 test("farce déjà vue ou rangée : rien", async () => {
