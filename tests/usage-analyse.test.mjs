@@ -31,8 +31,24 @@ test("7 jours = aujourd'hui et les six d'avant", () => {
   const l = [v("ana", H, [["home", 10]]), v("ana", 6 * J, [["home", 20]]), v("ana", 7 * J, [["home", 40]]), v("ana", 13 * J, [["home", 80]]), v("ana", 14 * J, [["home", 160]])];
   const r = fais(l);
   assert.deepEqual([r.chiffres.actif, r.chiffres.visites], [30, 2]);
-  assert.deepEqual([r.calendrier.length, r.calendrier[0].jour, r.calendrier.at(-1).jour, r.calendrier.at(-1).actif], [7, "2026-12-19", "2026-12-25", 10]);
-  assert.equal(r.calendrier.reduce((t, d) => t + d.actif, 0), r.chiffres.actif);
+  const [ana] = r.presence.lignes;
+  assert.deepEqual([ana.cases.length, ana.cases[0].de, ana.cases.at(-1).a, ana.cases.map(x => x.secondes)], [7, "2026-12-19", "2026-12-25", [20, 0, 0, 0, 0, 0, 10]]);
+});
+
+test("qui vient, et quand : une perle par jour, par semaine sur 90 jours, rien de perdu", () => {
+  const l = [v("ana", H, [["home", 10]]), v("ana", 2 * H, [["home", 5]]), v("ana", 40 * J, [["home", 20]]), v("bo", 3 * J, [["home", 40]])];
+  const { presence: p } = fais(l, { jours: 90 });
+  assert.deepEqual([p.large, p.max, p.lignes.map(x => x.cases.length)], [7, 40, [13, 13]]);
+  assert.deepEqual(p.lignes.map(x => x.cases.reduce((n, y) => n + y.secondes, 0)), [35, 40]);
+  assert.equal(p.lignes[0].cases.at(-1).visites.length, 2);
+  assert.deepEqual(fais(l, { qui: "bo" }).presence.lignes.map(x => x.qui), ["bo"]);
+});
+
+test("à quel moment : quatre moments, et l'heure seulement si elle se détache", () => {
+  const { moments: m } = fais([v("ana", 0, [["home", 5]]), v("ana", J, [["home", 5]]), v("ana", 6 * H, [["home", 5]])]);
+  assert.deepEqual([m.l.map(x => [x.id, x.visites]), m.heure], [[["nuit", 0], ["matin", 1], ["aprem", 2], ["soir", 0]], 13]);
+  assert.deepEqual(m.tranches.map(x => [x.de, x.visites]), [[0, 0], [3, 0], [6, 1], [9, 0], [12, 2], [15, 0], [18, 0], [21, 0]]);
+  assert.equal(fais([v("ana", 0, [["home", 5]])]).moments.heure, null);
 });
 
 test("le jour et l'heure sont ceux de la personne", () => {
@@ -103,10 +119,10 @@ test("les exercices : le temps du milieu, la part de ratés ; rien de tout ça n
   assert.deepEqual([t.faits, t.rates, t.part, t.secondes], [10, 6, .6, 10]);
 });
 
-test("les chemins : d'où l'on vient, où l'on va ; recharger n'est pas partir", () => {
+test("les chemins : où l'on va ; recharger n'est pas partir", () => {
   const r = fais([v("ana", H, [["home", 5], ["home", 5, { rc: 1 }], ["shop", 9], ["home", 4]]), v("bo", H, [["home", 5]])]);
-  assert.deepEqual(r.chemins.home, { avant: { debut: 2, shop: 1 }, apres: { shop: 1, fin: 2 }, fois: 3, secondes: 14 });
-  assert.deepEqual(r.chemins.shop.avant, { home: 1 });
+  assert.deepEqual(r.chemins.home, { apres: { shop: 1, fin: 2 }, fois: 3, secondes: 14 });
+  assert.deepEqual(r.chemins.shop.apres, { home: 1 });
 });
 
 test("rien du tout, ou des lignes abîmées : des zéros, pas de panne", () => {

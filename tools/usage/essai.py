@@ -1,5 +1,5 @@
 # Le tableau de bord d'usage, essayé pour de vrai sur l'exemple : npm run usage, puis python tools/usage/essai.py [--captures <dossier>]
-import argparse, pathlib, sys
+import argparse, pathlib, re, sys
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -40,16 +40,32 @@ with sync_playwright() as p:
     bouton("30 jours").click(); pg.wait_for_timeout(300); verifie("30 jours", "jours=30" in pg.url)
     bouton("Plus de détails").click(); pg.wait_for_timeout(400); photo(pg, "details", True)
     verifie("le reste, seulement si on le demande", pg.locator("#lecons").count() == 1 and pg.locator("#chemins").count() == 1)
-    jour = pg.locator("button[aria-label*='visite']:not([disabled])[aria-label*='décembre']").last; jour.scroll_into_view_if_needed(); jour.hover()
-    verifie("la bulle du jour", pg.locator("[role=status]").inner_text().count("min") >= 1)
-    jour.click(); pg.wait_for_timeout(300); verifie("toucher un jour : ses visites seulement", pg.locator("dialog[open] h3").count() == 1); bouton("Fermer").click(); pg.wait_for_timeout(200)
-    pg.locator("#chemins ul button").first.click(); pg.wait_for_timeout(200); verifie("les chemins suivent le fil", pg.locator("#chemins select").input_value() != "home")
+    perle = pg.locator("button[aria-label*='décembre']").last; perle.scroll_into_view_if_needed(); perle.hover()
+    verifie("une perle dit qui, quand, combien", "décembre" in pg.locator("[role=status]").inner_text() and "visite" in pg.locator("[role=status]").inner_text())
+    def justes(x):  # la surface d'une perle suit le temps passé (les toutes petites gardent une taille visible)
+        l = x.evaluate("() => [...document.querySelectorAll('button[aria-label*=\"visite\"] > i')].map(i => [i.offsetWidth, i.parentElement.getAttribute('aria-label')])")
+        def sec(t):
+            t = t.split(" : ")[1]; h = re.match(r"(\d+) h(?: (\d+))?", t); m = re.match(r"(\d+) (min|s)", t)
+            return int(h[1]) * 3600 + int(h[2] or 0) * 60 if h else int(m[1]) * (60 if m[2] == "min" else 1)
+        l = [(w, sec(t)) for w, t in l]; w0, s0 = max(l, key=lambda v: v[1])
+        return len(l) > 3 and all(abs(w - max(.16, (s / s0) ** .5) * w0) <= max(3, w0 * .06) for w, s in l), l[:6]
+    ok, vu = justes(pg); verifie("30 jours : la taille des perles dit vrai", ok, vu)
+    perle.click(); pg.wait_for_timeout(300); verifie("toucher une perle : les visites de ce jour", pg.locator("dialog[open] h3").count() == 1); bouton("Fermer").click(); pg.wait_for_timeout(200)
+    pg.locator("#chemins ul button").first.click(); pg.wait_for_timeout(200); verifie("toucher une bulle la met au centre", pg.locator("#chemins select").input_value() != "home" and pg.locator("#chemins li").count() >= 1)
     pg.locator("#lecons button[aria-label^='Arrêt']").first.click(); pg.wait_for_timeout(300); verifie("un point de leçon ouvre sa visite", pg.locator("dialog[open] [aria-expanded]").count() >= 1); bouton("Fermer").click(); pg.wait_for_timeout(200)
-    bouton("Voir le tableau").click(); verifie("le tableau des jours", pg.locator("table tbody tr").count() > 5)
-    for nom, l, h, q in [("90 jours", 1440, 900, "?demo=1&jours=90"), ("tablette", 1024, 768, "?demo=1&jours=30"), ("telephone", 390, 844, "?demo=1"), ("telephone, une personne", 390, 844, "?demo=1&qui=demo-c")]:
-        x = page(l, h, q); x.get_by_role("button", name="Plus de détails").click(); x.wait_for_timeout(300); r = x.evaluate("""() => ({ large: document.documentElement.scrollWidth - innerWidth,
-          coupes: [...document.querySelectorAll('main *, section *, nav b')].filter(e => e.children.length === 0 && e.textContent.trim() && !e.closest('label, svg, #lecons button') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent).slice(0, 5) })""")
-        verifie(f"{nom} : rien ne dépasse", r["large"] <= 0 and not r["coupes"], r); photo(x, nom.replace(" ", ""), True); x.close()
+    bouton("Voir le tableau").click(); verifie("les perles en tableau", pg.locator("table tbody tr").count() > 5)
+    for nom, l, h, q in [("30 jours, telephone", 390, 844, "?demo=1&jours=30"), ("90 jours", 1440, 900, "?demo=1&jours=90"), ("tablette", 1024, 768, "?demo=1&jours=30"), ("telephone", 390, 844, "?demo=1"), ("telephone, une personne", 390, 844, "?demo=1&qui=demo-c")]:
+        x = page(l, h, q); x.get_by_role("button", name="Plus de détails").click(); x.wait_for_timeout(900); ok, vu = justes(x); verifie(f"{nom} : la taille des perles dit vrai", ok, vu); r = x.evaluate("""() => ({ large: document.documentElement.scrollWidth - innerWidth,
+          coupes: [...document.querySelectorAll('main *, section *, nav b')].filter(e => e.children.length === 0 && e.textContent.trim() && !e.closest('label, svg, [data-dates], #lecons button') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent).slice(0, 5) })""")
+        verifie(f"{nom} : rien ne dépasse", r["large"] <= 0 and not r["coupes"], r); 
+        # Dans « Et après ? », chaque bulle, son nom et le centre restent lisibles : rien ne se touche ni ne sort du bloc
+        for e in ["home", "quiz", "savoir"]:
+            x.locator("#chemins select").select_option(e); x.wait_for_timeout(500)
+            t = x.locator("#chemins").evaluate("""b => { const c = b.getBoundingClientRect(), l = [...b.querySelectorAll('li > *')].map(e => { const k = [...e.children].map(o => o.getBoundingClientRect()); return [Math.min(...k.map(o => o.left)), Math.min(...k.map(o => o.top)), Math.max(...k.map(o => o.right)), Math.max(...k.map(o => o.bottom)), e.textContent] });
+              for (const o of [b.querySelector('label'), b.querySelector('label').previousSibling]) { const r = o.getBoundingClientRect(); l.push([r.left, r.top, r.right, r.bottom, 'centre']) }
+              const f = []; l.forEach((a, i) => { if (a[0] < c.left || a[2] > c.right || a[1] < c.top || a[3] > c.bottom) f.push(a[4] + ' sort'); l.slice(i + 1).forEach(d => { if (a[4] !== d[4] && a[0] < d[2] - 1 && d[0] < a[2] - 1 && a[1] < d[3] - 1 && d[1] < a[3] - 1) f.push(a[4] + ' touche ' + d[4]) }) }); return f }""")
+            verifie(f"{nom} : les bulles autour de « {e} » ne se touchent pas", not t, t)
+        photo(x, nom.replace(" ", ""), True); x.close()
     verifie("sans JSON, les données sont refusées", pg.request.get(f"http://127.0.0.1:{a.port}/__usage").status == 405)
     verifie("aucune erreur dans la page", not erreurs, erreurs); b.close()
 print("TOUT EST BON" if not fautes else f"{fautes} défaut(s)"); sys.exit(bool(fautes))

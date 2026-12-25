@@ -36,11 +36,7 @@
 .reponseTexte p { font-size: 1.08rem; color: #dbe5f2; }
 .reponseTexte h2 { margin: 2px 0 6px; font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.02; color: var(--sun); text-wrap: balance; }
 .reponseTexte .faits { margin-top: 20px; font-size: .95rem; color: #b9c9de; }
-.rangs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.regle { margin-top: 12px; padding-left: 32px; font-size: .85rem; color: #b9c9de; }
-.rangs li { display: grid; grid-template-columns: 22px 1fr auto auto; align-items: center; gap: 3px 10px; }
-.rangs b { font-weight: 700; } .rangs li:first-child b, .rangs li:first-child svg { color: var(--sun); } .rangs span { font-size: .9rem; color: #dbe5f2; white-space: nowrap; } .rangs span:last-child { min-width: 104px; text-align: right; color: #b9c9de; }
-.rangs i { grid-column: 2 / -1; grid-row: 2; height: 6px; border-radius: 3px; background: #ffffff1f; } .rangs u { display: block; height: 100%; border-radius: 3px; background: #9db8d9; } .rangs li:first-child u { background: var(--sun); }
+.regle { margin-top: 12px; font-size: .85rem; color: #b9c9de; }
 .medaillon { position: relative; width: 170px; height: 170px; border-radius: 50%; }
 .medaillon .rosace { width: 124%; top: 50%; opacity: .7; }
 .medaillon img { position: absolute; inset: -4% 0 auto; width: 100%; height: 98%; object-fit: contain; object-position: bottom; }
@@ -79,55 +75,62 @@
 @media (prefers-reduced-motion: reduce) { @starting-style { .fiche[open] { opacity: 0; transform: none; } } }
 
 .grille { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
-.grille > * { grid-column: span 6; } .grille > :first-child, .grille > :nth-child(2), .grille > :last-child { grid-column: 1 / -1; }
+.grille > * { grid-column: span 5; } .grille > :first-child { grid-column: 1 / -1; } .grille > :nth-child(2), .grille > :nth-child(4) { grid-column: span 7; }
 
-.legende { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 14px; padding: 0; list-style: none; font-size: .88rem; font-weight: 600; color: var(--ink-soft); }
-.legende li::before, .puce::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 3px; background: var(--c); }
+/* Le classement, sur le bleu profond : la première barre en pêche. Il se remplit une fois, en arrivant. */
+.rangs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rangs li { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 14px; }
+.rangs div { position: relative; height: 42px; border-radius: 13px; background: #ffffff12; }
+.rangs i { position: absolute; inset: 0; background: #44719f; clip-path: inset(0 calc(100% - var(--p)) 0 0 round 13px); transition: clip-path .5s var(--ease-out); } .rangs li:first-child i { background: var(--sun); }
+.rangs div b { position: relative; display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 14px; font-weight: 700; white-space: nowrap; } .rangs li:first-child div b { color: var(--on-sun); }
+.rangs p { font-size: .86rem; line-height: 1.2; color: #b9c9de; white-space: nowrap; } .rangs p b { display: block; font-size: 1.05rem; color: #fff; }
 
-.barre { display: grid; grid-template-columns: 160px 1fr 62px; align-items: center; gap: 10px; min-height: 30px; }
-.barre > span { display: flex; align-items: center; gap: 8px; } .barre svg { flex: none; color: var(--ink-soft); }
-.barre i { height: 14px; } .barre u { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--c); transition: width .5s var(--ease-out); }
-.barre b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Qui vient, et quand */
+.colliers { display: grid; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.collier { position: relative; display: grid; grid-template-columns: 56px repeat(var(--n), minmax(var(--mini), 1fr)); align-items: center; min-width: calc(56px + var(--n) * var(--mini)); }
+.collier:not([data-dates])::before { content: ''; position: absolute; left: 44px; right: 0; top: calc(50% - var(--bas, 0px) / 2); height: 2px; border-radius: 1px; background: var(--paper-deep); }
+.attache { position: sticky; left: 0; z-index: 2; display: flex; align-self: stretch; align-items: center; background: linear-gradient(90deg, var(--card) 80%, transparent); }
+.page .collier button { position: relative; display: grid; justify-items: center; align-content: center; width: 100%; min-height: 44px; padding: 0; border-radius: 12px; } .collier button::before { content: ''; grid-area: 1 / 1; width: min(62px, 100%); aspect-ratio: 1; }
+.collier button i { grid-area: 1 / 1; align-self: center; width: calc(min(62px, 100%) * var(--t)); aspect-ratio: 1; border-radius: 50%; background: #5b86b8; box-shadow: 0 0 0 3px var(--card); transition: scale .35s var(--ease-out), opacity .35s var(--ease-out), background .15s; }
+.collier button em { grid-row: 2; font-style: normal; font-weight: 700; font-size: .88rem; color: var(--ink); margin-top: 2px; }
+.collier:has(em) { --bas: 24px; } .attache { padding-bottom: var(--bas, 0px); }
+.vide0 { position: relative; justify-self: center; width: 8px; height: 8px; margin-bottom: var(--bas, 0px); border-radius: 50%; background: var(--paper-rule); }
+.collier[data-dates] { font-size: .84rem; font-weight: 600; color: var(--ink-soft); } .collier[data-dates] > span:not(.attache) { justify-self: center; width: 0; display: flex; justify-content: center; white-space: nowrap; text-align: center; line-height: 1.25; } .collier[data-dates] > span:last-child:not(:nth-child(-n + 8)) { justify-self: end; justify-content: end; }
+.lecture { margin-top: 12px; min-height: 1.5em; text-align: center; font-weight: 600; color: var(--ink-soft); }
 
-/* Jour par jour */
-.jours { position: relative; flex: 1; min-height: 270px; padding: 8px 0 26px 56px; }
-.regles { position: absolute; inset: 8px 0 26px 56px; } .regles span { position: absolute; left: 0; right: 0; height: 1px; background: var(--paper-deep); }
-.regles em { position: absolute; right: calc(100% + 8px); translate: 0 -50%; font-style: normal; font-size: .8rem; color: var(--ink-soft); white-space: nowrap; }
-.colonnes { position: absolute; inset: 8px 0 26px 56px; display: flex; }
-.page .colonnes button { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: end; justify-content: center; padding: 0; border-radius: 6px 6px 0 0; }
-.page .colonnes button:not(:disabled):hover { background: var(--mint); }
-.colonnes button > span { display: flex; flex-direction: column; gap: 2px; width: min(24px, 68%); min-height: 3px; }
-.colonnes i { background: var(--c); flex-basis: 0; min-height: 2px; } .colonnes i:first-child { border-radius: 4px 4px 0 0; }
-.colonnes em { position: absolute; top: calc(100% + 5px); left: 50%; translate: -50%; font-style: normal; font-size: .8rem; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
-.colonnes button:last-child em { left: auto; right: 0; translate: 0; } .colonnes:not([data-serre]) button:last-child:nth-child(-n + 7) em { left: 50%; right: auto; translate: -50%; }
-.bulle { position: absolute; z-index: 5; top: 0; left: calc(56px + (100% - 56px) * var(--x-n, 0)); pointer-events: none; white-space: nowrap; padding: 11px 14px; border-radius: var(--radius-s); background: var(--ink); color: #fff; font-size: .88rem; box-shadow: var(--shadow-lg); }
-.jours .bulle { left: var(--x); margin-left: 40px; } .jours .bulle[data-cote="gauche"] { translate: -100%; margin-left: 0; }
-.bulle > b { display: block; margin-bottom: 2px; } .puce { display: flex; align-items: center; } .puce b { margin-left: auto; padding-left: 14px; }
+/* À quel moment : le jour au-dessus de l'horizon, la nuit dessous */
+.ciel { position: relative; flex: 1; min-height: 216px; border-radius: 18px; overflow: hidden; background: linear-gradient(#cfe3f3, #e6eef6 26%, #fce3d6 50%, #244c78 50%, #18365a); }
+.ciel svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ciel path { fill: none; stroke: #8fb0d6; stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ciel ol { list-style: none; margin: 0; padding: 0; } .ciel li { position: absolute; display: grid; place-items: center; width: calc(46px * var(--t)); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; background: var(--forest); color: #fff; font: 400 calc(.72rem + .5rem * var(--t)) / 1 var(--font-display); box-shadow: 0 3px 10px #18365a40; transition: scale .35s var(--ease-out), opacity .35s var(--ease-out); }
+.ciel li[data-nuit] { background: #fff; color: var(--ink); } .ciel li[data-top]:not([data-vide]) { background: var(--sun); color: var(--on-sun); }
+.ciel li[data-vide] { width: 9px; background: #8fb0d6; box-shadow: none; }
+.heures { display: flex; justify-content: space-between; padding: 0 2px; margin-top: 8px; font-size: .84rem; font-weight: 600; color: var(--ink-soft); } .heures span { display: inline-flex; align-items: center; gap: 4px; }
 .defile { overflow: auto; max-height: 300px; } .table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92rem; }
 .table th, .table td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--paper-deep); font-weight: 500; } .table th:first-child { text-align: left; font-weight: 700; } .table thead th { position: sticky; top: 0; background: var(--card); color: var(--ink-soft); font-weight: 700; vertical-align: bottom; }
 
-/* Les chemins */
-.chemins { display: grid; grid-template-columns: 1fr 172px 1fr; gap: 20px; align-items: start; }
-.chemins h3 { margin-bottom: 8px; font-family: var(--font-body); font-weight: 700; font-size: .93rem; color: var(--ink-soft); }
-.chemins ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; align-content: start; min-height: 235px; }
-.chemins li > * { position: relative; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 4px 10px 8px; border-radius: 10px; }
-.chemins li span { display: flex; align-items: center; gap: 8px; min-width: 0; } .chemins li b { white-space: nowrap; } .chemins li svg { flex: none; color: var(--ink-soft); } .chemins li i { position: absolute; left: 10px; bottom: 4px; max-width: calc(100% - 20px); height: 4px; border-radius: 0 2px 2px 0; background: var(--c); }
-.page .chemins li button:hover { background: var(--mint); }
-.centre { align-self: center; display: grid; justify-items: center; gap: 8px; padding: 20px 10px; border-radius: var(--radius-m); background: var(--paper); text-align: center; }
-.centre .rond { background: var(--forest); color: var(--on-accent); width: 54px; height: 54px; } .centre p { font-size: .88rem; color: var(--ink-soft); line-height: 1.4; }
-.centre label { position: relative; display: flex; align-items: center; max-width: 100%; } .page .centre select { appearance: none; max-width: 150px; min-height: 40px; padding: 0 24px 0 6px; font: 400 1.12rem var(--font-display); text-align: center; color: var(--ink); cursor: pointer; border-radius: 8px; } .centre label svg { position: absolute; right: 3px; pointer-events: none; }
+/* Et après ? L'écran au centre, ses suites en bulles */
+.chemins { position: relative; flex: 1; min-height: 316px; } .chemins > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .chemins line { stroke: var(--paper-deep); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.depart, .chemins li { position: absolute; width: 0; height: 0; display: flex; flex-direction: column; align-items: center; }
+.depart .rond { width: 88px; height: 88px; margin-top: -44px; background: var(--forest); color: var(--on-accent); box-shadow: 0 0 0 5px var(--card), var(--shadow-lg); }
+.depart label { position: relative; display: flex; align-items: center; margin-top: 4px; background: var(--card); border-radius: 8px; } .page .depart select { appearance: none; min-height: 40px; padding: 0 26px 0 8px; font: 400 1.2rem var(--font-display); text-align: center; color: var(--ink); cursor: pointer; border-radius: 8px; field-sizing: content; } .depart label svg { position: absolute; right: 4px; pointer-events: none; }
+.chemins ul { list-style: none; margin: 0; padding: 0; } .chemins li > * { flex: none; width: 96px; margin-top: calc(-39px * var(--t)); display: grid; justify-items: center; font-size: .9rem; line-height: 1.25; text-align: center; color: var(--ink); transition: transform .15s var(--ease-out); }
+.page .chemins button { padding: 0; text-align: center; border-radius: 14px; } .page .chemins button:active { transform: scale(.96); }
+.chemins li i { display: grid; place-items: center; width: calc(78px * var(--t)); aspect-ratio: 1; margin-bottom: 4px; border-radius: 50%; background: #c9d8ea; color: var(--forest-deep); box-shadow: 0 0 0 5px var(--card); transition: scale .35s var(--ease-out), opacity .35s var(--ease-out), background .15s; } .chemins li[data-top] i { background: var(--sun); }
+.chemins li span { font-weight: 600; background: var(--card); } .chemins li b { font-variant-numeric: tabular-nums; padding: 0 4px; background: var(--card); }
 
-.heures { list-style: none; margin: 0; padding: 22px 0 24px; display: flex; flex: 1; min-height: 230px; gap: 2px; }
-.heures li { position: relative; flex: 1 1 0; display: flex; align-items: end; border-bottom: 1px solid var(--paper-deep); } .heures span { position: relative; width: 100%; border-radius: 4px 4px 0 0; background: #2f6299; }
-.heures b { position: absolute; bottom: calc(100% + 2px); left: 50%; translate: -50%; } .heures em { position: absolute; top: calc(100% + 5px); left: 0; font-style: normal; font-size: .8rem; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+/* Le temps d'un exercice */
+.chronos { flex: 1; list-style: none; margin: 0; padding: 4px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); align-content: space-evenly; gap: 20px 8px; }
+.chronos li { display: grid; justify-items: center; align-content: start; font-size: .9rem; line-height: 1.25; text-align: center; font-weight: 600; } .chronos em { font-style: normal; font-weight: 500; font-size: .85rem; color: var(--ink-soft); }
+.chrono { position: relative; display: grid; place-items: center; width: 88px; aspect-ratio: 1; margin: 9px 0 8px; border-radius: 50%; background: radial-gradient(circle, var(--card) 57%, transparent 58%), conic-gradient(#8fb0d6 var(--s), var(--paper-deep) 0); transition: scale .35s var(--ease-out), opacity .35s var(--ease-out); } .chrono[data-top] { background: radial-gradient(circle, var(--card) 57%, transparent 58%), conic-gradient(var(--sun) var(--s), var(--paper-deep) 0); }
+.chrono::before { content: ''; position: absolute; bottom: calc(100% + 2px); width: 15px; height: 6px; border-radius: 3px; background: var(--ink-soft); } .chrono b { font: 400 1.2rem/1 var(--font-display); color: var(--ink); }
 
 /* Les leçons */
 .lecons { display: grid; gap: 12px; } .lecons > div + div { padding-top: 11px; border-top: 1px solid var(--paper-deep); }
 .lecons > div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; } .lecons h3 { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; font-family: var(--font-body); font-weight: 700; font-size: 1rem; }
 .lecons p { color: var(--ink-soft); font-size: .92rem; }
-.piste { grid-column: 1 / -1; position: relative; height: 10px; margin: 9px 0 6px; border-radius: 5px; background: var(--paper-deep); }
-.page .piste button { position: absolute; top: 50%; display: grid; place-items: center; min-width: 16px; min-height: 16px; padding: 0; border-radius: 50%; translate: -50% -50%; color: #fff; font-size: .78rem; font-weight: 800; line-height: 1; background: var(--contrast); box-shadow: 0 0 0 2px var(--card); transition: scale .15s var(--ease-out); } .page .piste button:not(:empty) { min-width: 21px; min-height: 21px; } .piste button::after { content: ''; position: absolute; inset: -9px -3px; } .piste button:hover { scale: 1.3; }
-.exercices .barre { grid-template-columns: 158px 1fr 46px 74px; } .exercices em { font-style: normal; font-size: .86rem; color: var(--ink-soft); text-align: right; white-space: nowrap; } .exercices em[data-fort] { color: var(--contrast); font-weight: 800; }
+.piste { grid-column: 1 / -1; position: relative; height: 26px; margin: 12px 0 8px; border-radius: 13px; background: var(--mint); } .piste > svg { position: absolute; right: 9px; top: 5px; color: var(--forest); }
+.page .piste button { position: absolute; top: 50%; padding: 0; border-radius: 50%; translate: -50% -50%; box-shadow: 0 0 0 3px var(--card); transition: scale .15s var(--ease-out); } .piste .portrait { display: block; width: 34px; height: 34px; } .piste button::after { content: ''; position: absolute; inset: -5px -2px; } .piste button:hover, .piste button:focus-visible { z-index: 1; scale: 1.15; }
+.piste button b { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; min-width: 19px; height: 19px; border-radius: 10px; background: var(--forest); color: #fff; font-size: .76rem; box-shadow: 0 0 0 2px var(--card); }
 
 /* Les visites */
 .visites, .visites ul { list-style: none; margin: 0; padding: 0; }
@@ -147,6 +150,9 @@
 .videBoutons { display: flex; gap: 10px; margin-top: 10px; } .videBoutons > * { display: grid; place-items: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 99px; font-weight: 700; text-decoration: none; background: var(--card); color: var(--forest); box-shadow: var(--shadow); } .videBoutons button { background: var(--forest); color: var(--on-accent); }
 
 @media (hover: hover) and (pointer: fine) { .page .recharge:hover { box-shadow: var(--lift); } .page .gensListe button:hover, .page .lignes button:hover { background: var(--paper); } .gensListe button:hover > svg:last-child, .lignes button:hover > svg { translate: 3px; } .page .qui button:not([aria-pressed="true"]):hover, .page .details:hover { background: var(--mint); } }
+@starting-style { .rangs i { clip-path: inset(0 100% 0 0 round 13px); } .collier button i, .chemins li i, .ciel li, .chrono { scale: .5; opacity: 0; } }
+@media (hover: hover) and (pointer: fine) { .collier button:hover i { background: var(--forest); } .chemins button:hover i { background: var(--forest); color: var(--on-accent); } }
+@media (prefers-reduced-motion: reduce) { .rangs i, .collier button i, .chemins li i, .ciel li, .chrono { transition: none; } }
 @media (max-width: 860px) {
   .reponse, .reponse:has(.medaillon) { grid-template-columns: 1fr; } .reponse:has(.medaillon) { grid-template-columns: 1fr 150px; } .reponse:has(.medaillon) > div:last-child { grid-column: 1 / -1; } .medaillon { width: 150px; height: 150px; }
   .deux { grid-template-columns: 1fr; } .grille > :nth-child(n) { grid-column: 1 / -1; }
@@ -155,10 +161,9 @@
 @media (max-width: 640px) {
   .page { padding: 14px 14px 40px; gap: 14px; } .tete { flex-wrap: wrap; gap: 12px; } .tete h1 { font-size: 1.6rem; } .periode { order: 3; flex: 1 0 100%; } .page .periode button { flex: 1; padding: 0 6px; text-align: center; }
   .qui { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px; padding: 4px 14px 8px; scrollbar-width: none; } .page .qui button { flex: none; padding-inline: 14px; }
-  .reponse { padding: 24px 20px; } .reponse:has(.medaillon) { grid-template-columns: 1fr 108px; gap: 20px 12px; } .medaillon { width: 108px; height: 108px; align-self: start; } .rangs span:last-child { min-width: 0; } .page .details span { display: none; } .fiche > div { padding: 0 16px 18px; }
-  .colonnes em > span { display: block; } .colonnes em { line-height: 1.15; text-align: center; } .jours { padding-bottom: 36px; } .regles, .colonnes { bottom: 36px; }
-  .bloc { padding: 17px 15px; } .barre { grid-template-columns: 138px 1fr 54px; gap: 8px; } .exercices .barre { grid-template-columns: 128px 1fr 38px 70px; gap: 6px; font-size: .92rem; }
-  .chemins { grid-template-columns: 1fr 1fr; gap: 14px 10px; align-items: start; } .centre { grid-column: 1 / -1; order: -1; } .chemins ul { min-height: 0; } .chemins li > * { padding-inline: 4px; } .chemins li i { left: 4px; }
+  .reponse { padding: 24px 20px; } .reponse:has(.medaillon) { grid-template-columns: 1fr 108px; gap: 20px 12px; } .medaillon { width: 108px; height: 108px; align-self: start; } .page .details span { display: none; } .fiche > div { padding: 0 16px 18px; }
+  .bloc { padding: 17px 15px; } .rangs li { grid-template-columns: 1fr 88px; gap: 10px; } .rangs div b { padding: 0 11px; gap: 8px; } .collier button em { font-size: .78rem; white-space: nowrap; }
+  .chemins li > * { width: 78px; font-size: .84rem; } .chemins li i { width: calc(66px * var(--t)); } .chemins li > * { margin-top: calc(-33px * var(--t)); } .depart .rond { width: 76px; height: 76px; margin-top: -38px; }
   .page .visite > button { grid-template-columns: 1fr auto 20px; gap: 6px 10px; padding: 10px 2px; } .recit { grid-column: 1 / -1; order: 3; }
   .pas li { grid-template-columns: 22px 1fr; gap: 0 8px; padding-block: 5px; } .pas li span, .pas li em { grid-column: 2; }
 }

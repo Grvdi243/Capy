@@ -38,7 +38,8 @@ export const activiteDe = e => DE[e] ?? (ACTIVITES[e] ? e : "home");
 // Les écrans, pour les chemins et le pas à pas
 export const ECRANS = { home: "Accueil", lesson: "Explication", quiz: "Leçon", review: "Révision", end: "Fin de séance", savoir: "Carnet", shop: "Boutique",
   amenager: "Aménager", games: "Page Duels", duel: "Duel", spy: "Espionner", invite: "Inviter", debut: "Ouvre Capy", fin: "Quitte Capy" };
-export const SORTES = { new: "Carte « Nouveau »", qcm: "Question à choix", tiles: "Construire la phrase", pairs: "Associer les paires", drill: "Transformer", scene: "Contexte", say: "À toi de dire" };
+export const SORTES = { new: "Carte «\u00a0Nouveau\u00a0»", qcm: "Question à choix", tiles: "Construire la phrase", pairs: "Associer les paires", drill: "Transformer", scene: "Contexte", say: "À toi de dire" };
+export const MOMENTS = { nuit: "La nuit", matin: "Le matin", aprem: "L'après-midi", soir: "Le soir" }; // six heures chacun, dès minuit
 const NOTEES = new Set(["qcm", "tiles", "pairs", "drill"]);
 export const FAMILLE_ECRAN = e => ACTIVITES[activiteDe(e)].famille;
 
@@ -119,14 +120,14 @@ function exercices(visites) {
   return Object.values(r).map(({ s, ...o }) => ({ ...o, notee: NOTEES.has(o.sorte), secondes: mediane(s), part: o.faits ? o.rates / o.faits : 0 })).sort((a, b) => b.secondes - a.secondes);
 }
 
-/** D'où l'on vient et où l'on va : { ecran: { avant: {x: n}, apres: {x: n}, fois, secondes } }. */
+/** Où l'on va en quittant un écran : { ecran: { apres: {x: n}, fois, secondes } }. */
 function chemins(visites) {
-  const r = {}, note = (e, sens, vers) => { const o = (r[e] ??= { avant: {}, apres: {}, fois: 0, secondes: 0 }); if (sens) o[sens][vers] = (o[sens][vers] ?? 0) + 1; return o; };
+  const r = {}, vide = () => ({ apres: {}, fois: 0, secondes: 0 });
   for (const v of visites) {
     const c = chemin(v);
     c.forEach((e, i) => {
-      const o = note(e.e); o.fois++; o.secondes += e.a;
-      note(e.e, "avant", i ? c[i - 1].e : "debut"); note(e.e, "apres", i < c.length - 1 ? c[i + 1].e : "fin");
+      const o = (r[e.e] ??= vide()), vers = c[i + 1]?.e ?? "fin";
+      o.fois++; o.secondes += e.a; o.apres[vers] = (o.apres[vers] ?? 0) + 1;
     });
   }
   return r;
@@ -184,6 +185,28 @@ function bloque({ visites, toutes, maintenant }) {
   return l.sort((a, b) => b.poids - a.poids);
 }
 
+/** Qui vient, et quand : une case par jour, ou par semaine sur 90 jours ; la dernière finit aujourd'hui, chez chacun. */
+function presence(visites, personnes, jours, maintenant) {
+  const large = jours > 30 ? 7 : 1, n = Math.ceil(jours / large);
+  const lignes = personnes.map(p => {
+    const fin = chezElle(maintenant, p.tz).jour, siennes = visites.filter(v => v.qui === p.id);
+    return { qui: p.id, cases: Array.from({ length: n }, (_, i) => {
+      const a = plusJours(fin, -(n - i) * large + 1), b = plusJours(a, large - 1), l = siennes.filter(v => v.jour >= a && v.jour <= b);
+      return { de: a, a: b, secondes: somme(l, v => v.actif), visites: l.map(v => v.id) };
+    }) };
+  });
+  return { large, lignes, max: Math.max(1, ...lignes.flatMap(l => l.cases.map(x => x.secondes))) };
+}
+
+/** À quel moment de la journée Capy s'ouvre, chez la personne : quatre moments pour le dire, huit tranches de trois heures pour le montrer. */
+function moments(visites) {
+  const l = Object.keys(MOMENTS).map((id, i) => ({ id, visites: visites.filter(v => Math.floor(v.heure / 6) === i).length }));
+  const h = Array(24).fill(0); for (const v of visites) h[v.heure]++;
+  const max = Math.max(...h), top = h.flatMap((x, i) => (x === max ? [i] : []));
+  const tranches = Array.from({ length: 8 }, (_, i) => ({ de: i * 3, visites: h[i * 3] + h[i * 3 + 1] + h[i * 3 + 2] }));
+  return { l, tranches, heure: max > 1 && top.length === 1 ? top[0] : null };
+}
+
 function chiffres(visites) {
   const act = repartit(visites.flatMap(v => v.etapes));
   return { actif: somme(visites, v => v.actif), visites: visites.length, act, familles: parFamille(act) };
@@ -201,16 +224,13 @@ export function resume({ personnes, visites }, { qui = null, jours, maintenant, 
   const dans = toutes.filter(v => v.jour >= debutDe(v));
   const de = l => l.filter(v => qui === null || v.qui === qui), ici = de(dans);
 
-  const aujourdhui = chezElle(maintenant, qui ? tz[qui] : undefined).jour;
-  const calendrier = Array.from({ length: jours }, (_, i) => { const jour = plusJours(aujourdhui, 1 - jours + i), l = ici.filter(v => v.jour === jour); return { jour, actif: somme(l, v => v.actif), visites: l.length, familles: parFamille(repartit(l.flatMap(v => v.etapes))) }; });
-  const heures = Array.from({ length: 24 }, (_, h) => ({ heure: h, visites: ici.filter(v => v.heure === h).length }));
   return {
     personnes: personnes.filter(p => !masques.has(p.id)).map(p => {
       const l = dans.filter(v => v.qui === p.id), t = toutes.filter(v => v.qui === p.id);
       return { ...p, actif: somme(l, v => v.actif), visites: l.length, gouts: gouts(l), ignore: ignore(p, l, t), derniere: t.at(-1)?.at ?? null };
     }).sort((a, b) => b.actif - a.actif),
     chiffres: chiffres(ici), gouts: gouts(ici), bloque: bloque({ visites: ici, toutes: de(toutes), maintenant }),
-    calendrier, heures, lecons: lecons(ici, maintenant), exercices: exercices(ici), chemins: chemins(ici), visites: [...ici].reverse(), toutes: de(toutes).reverse(),
+    presence: presence(ici, personnes.filter(p => !masques.has(p.id) && (qui === null || p.id === qui)), jours, maintenant), moments: moments(ici), lecons: lecons(ici, maintenant), exercices: exercices(ici), chemins: chemins(ici), visites: [...ici].reverse(), toutes: de(toutes).reverse(),
   };
 }
 

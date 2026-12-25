@@ -40,7 +40,7 @@ Une ligne par **visite** (`app_visits`), identifiant choisi par l'app : renvoyé
 2. Tout le monde : **Qui fait quoi**, une ligne par personne. Une personne : **Ce qui ne prend pas**, avec ce qu'on sait du pourquoi (jamais ouvert, refermé aussitôt, abandonné, ou seul : pas de duel possible ; rien avant trois visites), et ses trois dernières visites en quelques mots.
 3. **Où ça bloque**, trois lignes au plus : ne vient plus depuis 3 jours, ouverture de plus de 6 s, Capy relancée en pleine visite, écran refermé aussitôt, écran d'où l'on ferme Capy. Toucher une ligne ouvre les visites en cause.
 
-Jour par jour, chemins, heures, leçons et exercices restent derrière « Plus de détails ». Capy voit ce que les gens font, pas ce qu'ils pensent : chaque pourquoi est une question.
+Derrière « Plus de détails » : qui vient et quand (un collier de perles par personne), où l'on va ensuite (des bulles autour d'un écran), à quel moment (la course du soleil), les leçons (la tête de l'animal là où l'on s'est arrêté), le temps d'un exercice (des chronos). Capy voit ce que les gens font, pas ce qu'ils pensent : chaque pourquoi est une question.
 
 La suite de cette partie décrit la première version ; accord, couleurs et règles de calcul restent valables.
 `npm run usage` → http://127.0.0.1:5190/Capy/tools/usage/ : sur l'ordinateur de Glady seulement, jamais construit avec l'app. Il lit la base en **lecture seule** par la CLI Supabase déjà connectée. `?demo=1` : données inventées, dit en toutes lettres sur la page.

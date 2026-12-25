@@ -1,8 +1,8 @@
-// Les graphiques du tableau de bord d'usage. Trois familles, trois couleurs (analyse.mjs) ; chaque barre porte son chiffre,
-// une bulle précise au survol et au clavier.
+// Les graphiques de Capy tracking : une seule idée chacun, une seule couleur, le plus important en pêche ; le chiffre est
+// écrit à côté, jamais à deviner. Les trois couleurs des familles (analyse.mjs) ne servent qu'au pas à pas d'une visite.
 import { type CSSProperties, type ReactNode, useState } from 'react'
-import { Armchair, BookOpen, Bomb, ChevronDown, Eye, Flag as Fanion, GraduationCap, House, LogIn, LogOut, NotebookText, PawPrint, Repeat, Store, Swords, UserPlus, type LucideIcon } from 'lucide-react'
-import { ACTIVITES, activiteDe, duree, ECRANS, FAMILLES, GOUTS, SORTES } from './analyse.mjs'
+import { Armchair, BookOpen, Bomb, ChevronDown, Eye, Flag as Fanion, GraduationCap, House, LogIn, LogOut, Moon, NotebookText, PawPrint, Repeat, Store, Sun, Swords, UserPlus, type LucideIcon } from 'lucide-react'
+import { ACTIVITES, activiteDe, duree, ECRANS, FAMILLES, GOUTS, MOMENTS, SORTES } from './analyse.mjs'
 import { Flag } from '../../src/components/Flag'
 import { Bloc, langueDe, nomLecon, Portrait, type Gout, type Personne, type Resume } from './commun'
 import s from './usage.module.css'
@@ -10,7 +10,6 @@ import s from './usage.module.css'
 type F = keyof typeof FAMILLES
 type A = keyof typeof ACTIVITES
 type E = keyof typeof ECRANS
-const ORDRE: F[] = ['lui', 'apprendre', 'ensemble', 'accueil']
 const ICONES: Record<string, LucideIcon> = { animal: PawPrint, home: House, shop: Store, amenager: Armchair, lecon: GraduationCap, revision: Repeat, boutique: Store, lesson: BookOpen, quiz: GraduationCap, review: Repeat, end: Fanion, savoir: NotebookText, duel: Bomb, games: Swords, spy: Eye, invite: UserPlus, debut: LogIn, fin: LogOut }
 const coul = (f: F) => ({ '--c': FAMILLES[f].couleur }) as CSSProperties
 const familleDe = (e: string): F => (e === 'debut' || e === 'fin' ? 'accueil' : ACTIVITES[activiteDe(e) as A].famille as F)
@@ -19,90 +18,119 @@ export const jourLong = (j: string) => jourDe(j, { weekday: 'long', day: 'numeri
 const heure = (ms: number, tz?: string) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz })
 export const Icone = ({ e, size = 17 }: { e: string; size?: number }) => { const I = ICONES[e] ?? House; return <I size={size} strokeWidth={2.5} aria-hidden /> }
 
-const Legende = () => <ul className={s.legende}>{ORDRE.map(f => <li key={f} style={coul(f)}>{FAMILLES[f].nom}</li>)}</ul>
-
-// Des graduations rondes, en minutes (ou en heures)
-const pas = (max: number) => [60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400, 28_800].find(p => max / p <= 4) ?? 57_600
-
-export function Jours({ r, onJour }: { r: Resume; onJour: (j: string) => void }) {
-  const [table, setTable] = useState(false), [vu, setVu] = useState<number | null>(null)
-  const l = r.calendrier, max = Math.max(60, ...l.map((d: { actif: number }) => d.actif)), p = pas(max), haut = Math.ceil(max / p) * p
-  const chaque = l.length <= 7 ? 1 : l.length <= 30 ? 5 : 15, d = vu === null ? null : l[vu]
+/** De grosses barres qui portent leur nom ; la première en pêche. droite : le chiffre, puis sa précision. */
+export function Rangs({ l }: { l: { id: string; icone?: string; nom: string; part: number; chiffre: string; precise?: ReactNode }[] }) {
+  const max = Math.max(...l.map(x => x.part), 1e-9)
   return (
-    <Bloc titre="Jour par jour" sous="Touche un jour pour voir ses visites" outil={<button className={s.outil} aria-pressed={table} onClick={() => setTable(!table)}>{table ? 'Voir le graphique' : 'Voir le tableau'}</button>}>
+    <ol className={s.rangs}>{l.map(x => (
+      <li key={x.id}>
+        <div style={{ '--p': `${Math.max(4, (x.part / max) * 100)}%` } as CSSProperties}><i aria-hidden /><b>{x.icone && <Icone e={x.icone} size={19} />}{x.nom}</b></div>
+        <p><b>{x.chiffre}</b>{x.precise}</p>
+      </li>
+    ))}</ol>
+  )
+}
+
+// Qui vient, et quand : un collier par personne, une perle par jour (par semaine sur 90 jours). Sa taille = le temps passé.
+type Case = { de: string; a: string; secondes: number; visites: string[] }
+const court = (j: string) => jourDe(j, { day: 'numeric', month: 'short' })
+export function Presence({ r, parId, onVoir }: { r: Resume; parId: Map<string, Personne>; onVoir: (titre: string, ids: string[]) => void }) {
+  const [table, setTable] = useState(false), [vu, setVu] = useState('')
+  const { large, max } = r.presence, lignes = r.presence.lignes as { qui: string; cases: Case[] }[], n = lignes[0]?.cases.length ?? 0
+  const nomme = (x: Case) => (large > 1 ? `du ${court(x.de)} au ${court(x.a)}` : jourLong(x.de)), chaque = n <= 7 ? 1 : n <= 13 ? 3 : 5
+  const dit = (qui: string, x: Case) => `${parId.get(qui)?.nom}, ${nomme(x)} : ${x.visites.length ? `${duree(x.secondes)} en ${x.visites.length} visite${x.visites.length > 1 ? 's' : ''}` : 'pas de visite'}`
+  const fin = (d: HTMLDivElement | null) => { if (d) d.scrollLeft = d.scrollWidth } // au téléphone, on arrive sur les derniers jours
+  return (
+    <Bloc titre="Qui vient, et quand" sous={`Une perle par ${large > 1 ? 'semaine' : 'jour'} : plus elle est grosse, plus on est resté`} outil={<button className={s.outil} aria-pressed={table} onClick={() => setTable(!table)}>{table ? 'Voir les perles' : 'Voir le tableau'}</button>}>
       {table ? (
-        <div className={s.defile}><table className={s.table}><thead><tr><th>Jour</th>{ORDRE.map(f => <th key={f}>{FAMILLES[f].nom}</th>)}<th>Total</th></tr></thead>
-          <tbody>{[...l].reverse().filter(x => x.visites).map(x => <tr key={x.jour}><th>{jourDe(x.jour, { weekday: 'short', day: 'numeric', month: 'short' })}</th>{ORDRE.map(f => <td key={f}>{x.familles[f] ? duree(x.familles[f]) : '–'}</td>)}<td><b>{duree(x.actif)}</b></td></tr>)}</tbody></table></div>
+        <div className={s.defile}><table className={s.table}><thead><tr><th>{large > 1 ? 'Semaine' : 'Jour'}</th>{lignes.map(x => <th key={x.qui}>{parId.get(x.qui)?.nom}</th>)}</tr></thead>
+          <tbody>{(lignes[0]?.cases ?? []).map((x, i) => ({ x, i })).reverse().filter(({ i }) => lignes.some(y => y.cases[i].secondes)).map(({ x, i }) => <tr key={x.de}><th>{nomme(x)}</th>{lignes.map(y => <td key={y.qui}>{y.cases[i].secondes ? duree(y.cases[i].secondes) : '–'}</td>)}</tr>)}</tbody></table></div>
       ) : (
         <>
-          <Legende />
-          <div className={s.jours} onPointerLeave={() => setVu(null)}>
-            <div className={s.regles} aria-hidden>{Array.from({ length: haut / p + 1 }, (_, i) => <span key={i} style={{ bottom: `${(i * p / haut) * 100}%` }}><em>{i ? duree(i * p) : '0'}</em></span>)}</div>
-            <div className={s.colonnes} data-serre={l.length > 30 || undefined}>
-              {l.map((x: Resume['calendrier'][number], i: number) => (
-                <button key={x.jour} disabled={!x.visites} aria-label={`${jourLong(x.jour)} : ${x.visites ? `${duree(x.actif)}, ${x.visites} visite${x.visites > 1 ? 's' : ''}` : 'pas de visite'}`}
-                  onPointerEnter={() => setVu(i)} onFocus={() => setVu(i)} onBlur={() => setVu(null)} onClick={() => onJour(x.jour)}>
-                  <span style={{ height: `${(x.actif / haut) * 100}%` }}>{[...ORDRE].reverse().filter(f => x.familles[f] > 0).map(f => <i key={f} style={{ ...coul(f), flexGrow: x.familles[f] }} />)}</span>
-                  {(l.length - 1 - i) % chaque === 0 && <em>{l.length <= 7 ? <><span>{jourDe(x.jour, { weekday: 'short' })}</span> {Number(x.jour.slice(8))}</> : jourDe(x.jour, { day: 'numeric', month: 'short' })}</em>}
-                </button>
-              ))}
-            </div>
-            {d && vu !== null && <div className={s.bulle} role="status" style={{ '--x': `${((vu + .5) / l.length) * 100}%` } as CSSProperties} data-cote={vu / l.length > .6 ? 'gauche' : 'droite'}>
-              <b>{jourLong(d.jour)}</b>{d.visites ? <><p>{duree(d.actif)} en {d.visites} visite{d.visites > 1 ? 's' : ''}</p>{ORDRE.filter(f => d.familles[f]).map(f => <p key={f} style={coul(f)} className={s.puce}>{FAMILLES[f].nom}<b>{duree(d.familles[f])}</b></p>)}</> : <p>Pas de visite</p>}
-            </div>}
+          <div className={s.colliers} ref={fin} style={{ '--n': n, '--mini': n > 13 ? '27px' : '0px' } as CSSProperties} onPointerLeave={() => setVu('')}>
+            {lignes.map(y => (
+              <div key={y.qui} className={s.collier}>
+                <span className={s.attache}>{parId.get(y.qui) && <Portrait p={parId.get(y.qui)!} />}</span>
+                {y.cases.map((x, i) => {
+                  const d = dit(y.qui, x), t = Math.max(.16, Math.sqrt(x.secondes / max)) // la surface dit le temps
+                  return x.visites.length ? (
+                    <button key={x.de} aria-label={d} onPointerEnter={() => setVu(d)} onFocus={() => setVu(d)} onBlur={() => setVu('')} onClick={() => onVoir(`${parId.get(y.qui)?.nom}, ${nomme(x)}`, x.visites)}>
+                      <i style={{ '--t': t, transitionDelay: `${Math.round((i / n) * 220)}ms` } as CSSProperties} />{n <= 7 && <em>{duree(x.secondes)}</em>}
+                    </button>
+                  ) : <span key={x.de} className={s.vide0} aria-hidden />
+                })}
+              </div>
+            ))}
+            <div className={s.collier} data-dates aria-hidden><span className={s.attache} />{(lignes[0]?.cases ?? []).map((x, i) => <span key={x.de}>{(n - 1 - i) % chaque === 0 && (n <= 7 ? <>{jourDe(x.a, { weekday: 'short' }).replace('.', '')}<br />{Number(x.a.slice(8))}</> : court(x.a))}</span>)}</div>
           </div>
+          <p className={s.lecture} role="status">{vu || 'Touche une perle pour voir ce qui a été fait'}</p>
         </>
       )}
     </Bloc>
   )
 }
 
-export function Heures({ r }: { r: Resume }) {
-  const l = r.heures as { heure: number; visites: number }[], max = Math.max(1, ...l.map(h => h.visites)), top = l.filter(h => h.visites === max)
+// À quel moment : la course du soleil, de minuit à minuit. Le jour au-dessus de l'horizon, la nuit dessous ; une perle par
+// tranche de trois heures.
+const soleil = (h: number) => 50 + Math.cos((h / 24) * 2 * Math.PI) * 31 // hauteur, en % : l'horizon à 50, franchi à 6 h et à 18 h
+const place = (h: number) => 3 + (h / 24) * 94 // une marge aux deux bouts, pour que la dernière perle tienne
+const COURSE = Array.from({ length: 49 }, (_, i) => `${i ? 'L' : 'M'}${place(i / 2).toFixed(1)} ${soleil(i / 2).toFixed(1)}`).join('')
+export function Moments({ r }: { r: Resume }) {
+  const { l, tranches, heure: h } = r.moments as { l: { id: keyof typeof MOMENTS; visites: number }[]; tranches: { de: number; visites: number }[]; heure: number | null }
+  const haut = Math.max(...l.map(x => x.visites)), top = l.filter(x => x.visites === haut), max = Math.max(1, ...tranches.map(x => x.visites))
+  const memeMoment = h !== null && top[0].id === Object.keys(MOMENTS)[Math.floor(h / 6)]
   return (
-    <Bloc titre="À quelle heure" sous={top.length <= 2 && max > 1 ? `Capy s'ouvre surtout vers ${top.map(h => `${h.heure} h`).join(' et ')}` : 'Le début de chaque visite'}>
-      <ol className={s.heures}>{l.map(h => <li key={h.heure} title={`${h.heure} h : ${h.visites} visite${h.visites > 1 ? 's' : ''}`}><span style={{ height: `${(h.visites / max) * 100}%` }}>{h.visites === max && <b>{h.visites}</b>}</span>{h.heure % 6 === 0 && <em>{h.heure} h</em>}</li>)}</ol>
+    <Bloc titre="À quel moment" sous={top.length === 1 ? `Surtout ${MOMENTS[top[0].id].replace(/^L/, 'l')}${memeMoment ? `, vers ${h} h` : ''}` : 'Quand Capy s\'ouvre'}>
+      <div className={s.ciel}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={COURSE} /></svg>
+        <ol>{tranches.map(x => {
+          const dit = `De ${x.de} h à ${x.de + 3} h : ${x.visites ? `${x.visites} visite${x.visites > 1 ? 's' : ''}` : 'aucune visite'}`
+          return <li key={x.de} title={dit} aria-label={dit} data-vide={!x.visites || undefined} data-nuit={x.de < 6 || x.de >= 18 || undefined} data-top={x.visites === max || undefined} style={{ left: `${place(x.de + 1.5)}%`, top: `${soleil(x.de + 1.5)}%`, '--t': Math.max(.42, Math.sqrt(x.visites / max)) } as CSSProperties}>{x.visites || ''}</li>
+        })}</ol>
+      </div>
+      <p className={s.heures} aria-hidden><span><Moon size={15} strokeWidth={2.5} /> minuit</span><span>6 h</span><span><Sun size={15} strokeWidth={2.5} /> midi</span><span>18 h</span><span>minuit</span></p>
+      <p className={s.lecture}>Dans chaque perle, les visites de trois heures</p>
     </Bloc>
   )
 }
 
-// Et après ? Un écran au milieu, d'où l'on vient à gauche, où l'on va à droite ; toucher un écran le met au milieu
+// Et après ? L'écran au centre, et autour les bulles des écrans où l'on va ensuite : plus on y va, plus elle est grosse
+const PLACES = [[50, 15], [23, 25], [77, 25], [10, 66], [90, 66]], CENTRE = [50, 64]
 export function Chemins({ r, ecran, onEcran }: { r: Resume; ecran: string; onEcran: (e: string) => void }) {
-  const che = r.chemins as Record<string, { avant: Record<string, number>; apres: Record<string, number>; fois: number; secondes: number }>
-  const ici = che[ecran] ? ecran : 'home', o = che[ici] ?? { avant: {}, apres: {}, fois: 0, secondes: 0 }
-  const cote = (l: Record<string, number>, titre: string) => {
-    const total = Object.values(l).reduce((a, b) => a + b, 0)
-    return (
-      <div><h3>{titre}</h3><ul>
-        {Object.entries(l).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([e, n]) => {
-          const dedans = <><span><Icone e={e} /> {ECRANS[e as E] ?? e}</span><b>{Math.round((n / total) * 100)} %</b><i style={{ width: `${(n / total) * 100}%` }} /></>
-          return <li key={e} style={coul(familleDe(e))} title={`${n} fois sur ${total}`}>{che[e] ? <button onClick={() => onEcran(e)}>{dedans}</button> : <p>{dedans}</p>}</li>
-        })}
-      </ul></div>
-    )
-  }
+  const che = r.chemins as Record<string, { apres: Record<string, number>; fois: number; secondes: number }>
+  const ici = che[ecran] ? ecran : che.home ? 'home' : Object.keys(che)[0], o = che[ici], total = Object.values(o.apres).reduce((a, b) => a + b, 0)
+  const vers = Object.entries(o.apres).sort((a, b) => b[1] - a[1]).slice(0, PLACES.length), max = vers[0]?.[1] ?? 1
   return (
-    <Bloc id="chemins" titre="Les chemins" sous="Touche un écran pour le mettre au milieu et suivre le fil">
-      <div className={s.chemins}>
-        {cote(o.avant, 'On vient de')}
-        <div className={s.centre} style={coul(familleDe(ici))}>
-          <span className={s.rond}><Icone e={ici} size={24} /></span>
+    <Bloc id="chemins" titre="Et après ?" sous="Où l'on va en quittant cet écran. Touche une bulle pour la suivre">
+      <div className={s.chemins} key={ici}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>{vers.map(([e], i) => <line key={e} x1={CENTRE[0]} y1={CENTRE[1]} x2={PLACES[i][0]} y2={PLACES[i][1]} />)}</svg>
+        <div className={s.depart} style={{ left: `${CENTRE[0]}%`, top: `${CENTRE[1]}%` }}>
+          <span className={s.rond}><Icone e={ici} size={34} /></span>
           <label><span className={s.cache}>Écran</span><select value={ici} onChange={e => onEcran(e.target.value)}>{(Object.keys(ECRANS) as E[]).filter(e => che[e]).map(e => <option key={e} value={e}>{ECRANS[e]}</option>)}</select><ChevronDown size={17} strokeWidth={3} aria-hidden /></label>
-          <p>ouvert {o.fois} fois<br />{duree(o.secondes / Math.max(1, o.fois))} à chaque fois</p>
         </div>
-        {cote(o.apres, 'On va vers')}
+        <ul>{vers.map(([e, n], i) => {
+          const dedans = <><i style={{ transitionDelay: `${i * 45}ms` }}><Icone e={e} size={22} /></i><span>{ECRANS[e as E] ?? e}</span><b>{Math.round((n / total) * 100)} %</b></>
+          return <li key={e} data-top={i === 0 || undefined} title={`${n} fois sur ${total}`} style={{ left: `${PLACES[i][0]}%`, top: `${PLACES[i][1]}%`, '--t': Math.max(.52, Math.sqrt(n / max)) } as CSSProperties}>{che[e] ? <button onClick={() => onEcran(e)}>{dedans}</button> : <p>{dedans}</p>}</li>
+        })}</ul>
       </div>
+      <p className={s.lecture}>Ouvert {o.fois} fois, {duree(o.secondes / Math.max(1, o.fois))} à chaque fois</p>
     </Bloc>
   )
 }
 
 type Sortie = { place: number; n: number; qui: string; at: number; visite: string }
+// Des arrêts trop proches pour deux têtes côte à côte n'en font qu'une, avec leur nombre
+function groupes(l: Sortie[], n: number) {
+  const r: Sortie[][] = []
+  for (const o of [...l].sort((a, b) => a.place - b.place)) { const g = r.at(-1); if (g && o.place - g[0].place < n * .14) g.push(o); else r.push([o]) }
+  return r
+}
 export function Lecons({ r, parId, onVisite }: { r: Resume; parId: Map<string, Personne>; onVisite: (ids: string[]) => void }) {
   const [tout, setTout] = useState(false), l = r.lecons as Resume['lecons']
   // Celles qui ont posé problème d'abord
   const tri = [...l].sort((a, b) => b.sorties.length - a.sorties.length || b.secondes - a.secondes)
   return (
-    <Bloc id="lecons" titre="Dans les leçons" sous="La ligne va du premier au dernier exercice. Un point : quelqu'un s'est arrêté là, touche-le pour voir sa visite">
+    <Bloc id="lecons" titre="Dans les leçons" sous="Une tête sur la piste : quelqu'un s'est arrêté là. Touche-la pour voir sa visite">
       {!l.length ? <p className={s.jamais}>Aucune leçon commencée sur cette période.</p> : (
         <div className={s.lecons}>
           {(tout ? tri : tri.slice(0, 4)).map(x => {
@@ -112,12 +140,11 @@ export function Lecons({ r, parId, onVisite }: { r: Resume; parId: Map<string, P
                 <h3>{langueDe(x.id) && <Flag of={langueDe(x.id)!} size={20} />} {nomLecon(x.id)}</h3>
                 <p>{x.finies ? `finie ${x.finies} fois` : 'jamais finie'}{x.enPlan.length ? `, laissée en plan${x.enPlan.length > 1 ? ` par ${x.enPlan.length}` : ''}` : ''}</p><b>{duree(x.secondes)}</b>
                 {x.sorties.length > 0 && <div className={s.piste}>
-                  {[...new Set((x.sorties as Sortie[]).map(o => o.place))].map(place => {
-                    const l = (x.sorties as Sortie[]).filter(o => o.place === place)
-                    const dit = `Arrêt à l'exercice ${place} : ${l.map(o => `${parId.get(o.qui)?.nom ?? ''} le ${new Date(o.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`).join(', ')}`
-                    return <button key={place} style={{ left: `${Math.min(98, ((place - .5) / n) * 100)}%` }} title={dit} aria-label={dit} onClick={() => onVisite(l.map(o => o.visite))}>{l.length > 1 && l.length}</button>
-                  })}
-                </div>}
+                  {groupes(x.sorties as Sortie[], n).map(l => {
+                    const [a, b] = [l[0].place, l.at(-1)!.place], ici = (a + b) / 2
+                    const dit = `${a === b ? `Arrêt à l'exercice ${a}` : `Arrêts entre les exercices ${a} et ${b}`} : ${l.map(o => `${parId.get(o.qui)?.nom ?? ''} le ${new Date(o.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`).join(', ')}`
+                    return <button key={a} style={{ left: `${Math.min(92, ((ici - .5) / n) * 92 + 3)}%` }} title={dit} aria-label={dit} onClick={() => onVisite(l.map(o => o.visite))}>{parId.get(l[0].qui) && <Portrait p={parId.get(l[0].qui)!} />}{l.length > 1 && <b>{l.length}</b>}</button>
+                  })}<Fanion size={17} strokeWidth={2.75} aria-hidden /></div>}
               </div>
             )
           })}
@@ -128,14 +155,18 @@ export function Lecons({ r, parId, onVisite }: { r: Resume; parId: Map<string, P
   )
 }
 
+// Un chrono par sorte d'exercice : le tour du cadran fait une minute, on lit le temps comme sur une montre
 export function Exercices({ r }: { r: Resume }) {
-  const l = r.exercices as { sorte: string; faits: number; rates: number; secondes: number; part: number; notee: boolean }[], max = Math.max(1, ...l.map(x => x.secondes))
+  const l = r.exercices as { sorte: string; faits: number; secondes: number; part: number; notee: boolean }[]
   return (
-    <Bloc id="exercices" titre="Quels exercices prennent du temps" sous="Leçons et révisions, durée habituelle d'un exercice">
+    <Bloc id="exercices" titre="Le temps d'un exercice" sous="Un tour de cadran = une minute">
       {!l.length ? <p className={s.jamais}>Aucun exercice sur cette période.</p> : (
-        <div className={s.exercices}>
-          {l.map(x => <p key={x.sorte} className={s.barre} style={coul('apprendre')} title={`${x.faits} faits`}><span>{SORTES[x.sorte as keyof typeof SORTES] ?? x.sorte}</span><i><u style={{ width: `${(x.secondes / max) * 100}%` }} /></i><b>{duree(x.secondes)}</b><em data-fort={(x.notee && x.faits >= 10 && x.part >= .5) || undefined}>{x.notee ? `${Math.round(x.part * 100)} % ratés` : ''}</em></p>)}
-        </div>
+        <ul className={s.chronos}>{l.map((x, i) => (
+          <li key={x.sorte} title={`${x.faits} faits`}>
+            <span className={s.chrono} data-top={i === 0 || undefined} style={{ '--s': `${Math.min(100, (x.secondes / 60) * 100)}%`, transitionDelay: `${i * 40}ms` } as CSSProperties}><b>{duree(x.secondes)}</b></span>
+            <span>{SORTES[x.sorte as keyof typeof SORTES] ?? x.sorte}</span>{x.notee && <em>{Math.round(x.part * 100)} % ratés</em>}
+          </li>
+        ))}</ul>
       )}
     </Bloc>
   )

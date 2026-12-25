@@ -10,7 +10,7 @@ import '../../src/styles/global.css'
 import { CapyLogo } from '../../src/components/Logo'
 import { duree, ECRANS, GOUTS, resume } from './analyse.mjs'
 import { Bloc, Portrait, type Bilan, type Blocage, type Donnees, type Gout, type Ignore, type Personne, type Plait, type Resume } from './commun'
-import { Chemins, Exercices, Heures, Icone, Jours, Lecons, Visites, jourLong, type Visite } from './graphiques'
+import { Chemins, Exercices, Icone, Lecons, Moments, Presence, Rangs, Visites, type Visite } from './graphiques'
 import s from './usage.module.css'
 
 const adresse = new URLSearchParams(location.search), DEMO = adresse.has('demo')
@@ -41,9 +41,7 @@ function Plaisir({ r, elle, jours }: { r: Resume; elle: Bilan | null; jours: num
         <p className={s.faits}>{r.chiffres.visites ? `${pl(r.chiffres.visites, 'visite')} en ${jours} jours, ${duree(r.chiffres.actif)} en tout` : `Rien ces ${jours} derniers jours`}{elle ? `. Dernière visite : ${ilya(elle.derniere)}` : ''}</p>
       </div>
       {elle && <Portrait p={elle} grand />}
-      {r.gouts.length > 0 && <div><ol className={s.rangs}>{r.gouts.map((g: Plait) => (
-        <li key={g.id}><Icone e={g.id} size={19} /><b>{nomDe(g.id, !elle)}</b><i><u style={{ width: `${(g.part / r.gouts[0].part) * 100}%` }} /></i><span>{duree(g.secondes)}</span><span>{g.visites} visite{g.visites > 1 ? 's' : ''} sur {g.sur}</span></li>
-      ))}</ol>{r.gouts.length > 1 && <p className={s.regle}>Compte autant le temps passé que les visites où l'on y revient.</p>}</div>}
+      {r.gouts.length > 0 && <div><Rangs l={r.gouts.map((g: Plait) => ({ id: g.id, icone: g.id, nom: nomDe(g.id, !elle), part: g.part, chiffre: duree(g.secondes), precise: `${g.visites} visite${g.visites > 1 ? 's' : ''} sur ${g.sur}` }))} />{r.gouts.length > 1 && <p className={s.regle}>Compte autant le temps passé que les visites où l'on y revient.</p>}</div>}
     </section>
   )
 }
@@ -168,12 +166,12 @@ function Page({ d, onRecharge, encours }: { d: Donnees; onRecharge: () => void; 
         </>
       ) : <><Gens l={r.personnes} onQui={choisis} /><Bloque r={r} parId={parId} seule={false} onVoir={voir} /></>}
 
-      {r.chiffres.visites > 0 && <button className={s.details} aria-expanded={details} onClick={() => setDetails(!details)}><b>Plus de détails</b><span>jour par jour, chemins, heures, leçons</span><ChevronDown size={20} strokeWidth={2.75} aria-hidden /></button>}
+      {r.chiffres.visites > 0 && <button className={s.details} aria-expanded={details} onClick={() => setDetails(!details)}><b>Plus de détails</b><span>qui vient et quand, chemins, leçons</span><ChevronDown size={20} strokeWidth={2.75} aria-hidden /></button>}
       {details && r.chiffres.visites > 0 && (
         <div className={s.grille}>
-          <Jours r={r} onJour={jour => setFiche({ titre: jourLong(jour), l: toutes.filter(v => v.jour === jour) })} />
+          <Presence r={r} parId={parId} onVoir={voir} />
           <Chemins r={r} ecran={ecran} onEcran={setEcran} />
-          <Heures r={r} />
+          <Moments r={r} />
           <Lecons r={r} parId={parId} onVisite={ids => voir('Arrêt dans une leçon', ids)} />
           <Exercices r={r} />
         </div>
