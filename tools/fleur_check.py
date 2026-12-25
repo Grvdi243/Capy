@@ -88,7 +88,7 @@ with sync_playwright() as p:
     if a.malade: triche("fievre")
     if a.avant: triche("notes")
     if a.moteur == "webkit": c.add_init_script(FAUSSE_VOIX)
-    c.add_init_script(ECOUTE); c.add_init_script("""if (!localStorage.pret) { localStorage.pret = 1; localStorage.music = 'off'; localStorage.speech_ok = 1; %s
+    c.add_init_script(ECOUTE); c.add_init_script("""if (!localStorage.pret) { localStorage.pret = 1; localStorage.notify = '0'; localStorage.music = 'off'; localStorage.speech_ok = 1; %s
         localStorage.quiz_%s = JSON.stringify({ id: %s, at: Date.now(), run: %s }) }
       document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important }'; document.head.append(s) })""" % (f"localStorage.theme = '{a.theme}';" if a.theme else "", f"{a.langue}_{CASE}", json.dumps(D["id"]), json.dumps(D["run"])))
     if a.texte != 100: c.add_init_script("document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '%s%%' })" % a.texte)

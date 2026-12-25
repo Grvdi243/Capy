@@ -30,8 +30,8 @@ Référence à l'écran : `design/duree-lecon/` (https://claude.ai/artifact/CXMJ
   qui se confondent à l'oreille (one, two, four, eight). Cinq leçons n'ont que 2 phrases : ne pas enchaîner deux exercices sur la même.
 - Écrire n'est jamais à côté de construire ni de retrouver : son remplaçant (voir plus bas) ferait deux fois la même sorte.
 - **Une erreur revient avant la pause**, à la fin de sa moitié (aujourd'hui : fin de la file). Une moitié finie est vraiment finie. *(choix de Claude)*
-- « Refaire la leçon » : ces mêmes 15 exercices, sans cartes « Nouveau » ni pause. C'est un changement : aujourd'hui c'est une révision de la leçon
-  (`buildReview`).
+- « Refaire la leçon » : exactement la même leçon, cartes « Nouveau », scène et pause comprises. *(Glady, le 25/12/2026 au soir : « je veux qu'il ait la
+  même chose que tout le monde » ; la première version les enlevait.)*
 
 ## Les nouveaux exercices
 Deux essais chacun, comme les autres ; la correction et la règle viennent du contenu.
@@ -67,8 +67,9 @@ Deux essais chacun, comme les autres ; la correction et la règle viennent du co
   construire (niveau 5). Ajoutées à toutes les fonctions qui trient par sorte (`js/course.js`, `js/notes.js`,
   `js/memoire.js`, `js/coach.js`) ; **un test passe chaque sorte dans chacune**, car une sorte oubliée ne fait aucune erreur visible.
 - **Migration 053, avant l'app** : `note_lessons` et `note_phrases` acceptent ces sortes. Sans elle, les notes de leçon seraient **perdues sans message**.
-- **Révision** : mêmes phrases choisies par le coach, mais ses exercices mêlent aussi écouter, compléter et écrire, en commençant par ce qu'on réussit
-  le moins. Pas de pause (13 exercices environ).
+- **Révision** : mêmes phrases choisies par le coach, dans la forme d'une leçon : 7 exercices, la pause, 8 exercices, tous mêlés *(Glady, même demande ;
+  avant : 13 environ, sans pause)*. Une phrase ratée revient avec son pire exercice s'il a une place. Ni cartes « Nouveau » ni scène : la carte
+  donnerait la réponse, et les phrases viennent de plusieurs leçons *(choix de Claude)*.
 
 ## Ce qui doit continuer à marcher
 Une leçon commencée avant la mise à jour se termine comme avant. Mouvements réduits, mode sombre, trois thèmes, iPhone SE, Android, touche Retour.

@@ -30,13 +30,14 @@ a = ap.parse_args()
 MOTEUR, W, H, HAUT, BAS = ECRANS[a.ecran]
 APP = f"http://127.0.0.1:{a.port}"
 
-# Les deux cartes les plus longues de chaque sorte, prises dans toutes les leçons ; vingt tirages, car les mots en trop changent à chaque fois
+# Les deux cartes les plus longues de chaque sorte, prises dans toutes les leçons ; vingt tirages, car les mots en trop changent à chaque fois.
+# Sans la pause : les exercices ratés ici reviendraient tous avant elle. Elle se mesure avec fleur_check.py --partie moities --ecran …
 DEROULE = """
 import * as C from './js/course.js'; import { COURSES } from './js/lessons.js';
 const course = COURSES[process.argv[1]], ls = C.visibleLessons(course), avant = n => new Set(ls.slice(0, n).map(l => l.id)), sortes = {};
 const nom = s => s.item?.t ?? s.prompt ?? long(s);
 const long = s => JSON.stringify([s.prompt, s.answer, s.choices, s.tiles, s.item?.t, s.item?.tr, s.pairs]).length;
-for (let n = 0; n < 20; n++) for (const s of ls.flatMap((l, i) => C.buildSession(course, l, avant(i)))) (sortes[s.kind + (s.native ?? '') + (s.reverse ?? '')] ??= []).push(s);
+for (let n = 0; n < 20; n++) for (const s of ls.flatMap((l, i) => C.buildSession(course, l, avant(i))).filter(s => s.kind !== 'pause')) (sortes[s.kind + (s.native ?? '') + (s.reverse ?? '')] ??= []).push(s);
 const file = Object.values(sortes).flatMap(v => v.sort((x, y) => long(y) - long(x)).filter((s, i, t) => t.findIndex(x => nom(x) === nom(s)) === i).slice(0, 2));
 console.log(JSON.stringify({ id: ls.at(-1).id, total: ls.length, run: C.createRun(file.map((s, i) => ({ ...s, id: 1000 + i }))) }));
 """
@@ -48,6 +49,9 @@ PERMIS = r"lines|lignes|list|liste" + ("|drawer|grammaire" if a.ecran == "couche
 # Une fausse voix (WebKit n'a pas de son ici) : sans elle, les exercices à l'oreille cèdent leur place et ne seraient jamais mesurés
 FAUSSE_VOIX = """(() => { const P = HTMLMediaElement.prototype, ecoute = P.addEventListener; P.addEventListener = function (t, ...r) { if (t !== 'error') ecoute.call(this, t, ...r) }; let fin = 0; P.play = function () { clearTimeout(fin); setTimeout(() => this.dispatchEvent(new Event('playing')), 30);
   fin = setTimeout(() => { Object.defineProperty(this, 'ended', { value: true, configurable: true }); this.dispatchEvent(new Event('ended')) }, 200); return Promise.resolve() } })()"""
+# Un faux micro : le WebKit de Windows n'en a pas, l'app y sauterait « À toi de dire » et cacherait celui des cartes « Nouveau »
+FAUX_MICRO = """(() => { const m = { getUserMedia: async () => ({ getTracks: () => [] }) }; Object.defineProperty(navigator, 'mediaDevices', { value: m, configurable: true });
+  window.MediaRecorder ??= class { static isTypeSupported() { return true } } })()"""
 MOUCHARD = """permis => { const vus = window.__vus = {}; window.__etape = '';
   const nom = e => (e.className?.baseVal ?? e.className ?? '').toString() || e.tagName, ok = new RegExp('(^|[_ ])(' + permis + ')_');
   window.__defile = () => [...document.querySelectorAll('main, main *, [role=dialog], [role=dialog] *')].filter(e => e.scrollHeight - e.clientHeight > 1
@@ -76,7 +80,7 @@ with sync_playwright() as p:
     triche("langue", a.langue)
     etat = c.request.post(f"{APP}/__triche/etat", data={}).json()  # après : les leçons réussies sont comptées par langue
     if a.quoi != "explications" and etat["lecons"] != D["total"] - 1: triche("lecons", D["total"] - 1)
-    c.add_init_script(FAUSSE_VOIX)
+    c.add_init_script(FAUSSE_VOIX); c.add_init_script(FAUX_MICRO)
     c.add_init_script("""if (!sessionStorage.pret) { sessionStorage.pret = 1; sessionStorage.name_later = 1; localStorage.notify = '0'; localStorage.music = 'on'; localStorage.sfx = 'on';
       const quiz = %s; if (quiz) localStorage['quiz_' + quiz.langue + '_lesson'] = JSON.stringify({ id: quiz.id, at: Date.now(), run: quiz.run }) }
       document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important } html { font-size: %s%% }'; document.head.append(s) })"""
@@ -108,12 +112,14 @@ with sync_playwright() as p:
         rates = any(s["kind"] == "tiles" or s["kind"] == "dictee" or s["kind"] in ("qcm", "drill", "ecoute", "trou") and i % 2 for i, s in enumerate(D["run"]["queue"]))
         for i, s in enumerate(D["run"]["queue"]):
             k = s["kind"]; nom = f"{i} {k}"; etape(nom)
-            suite(); controle(nom)
+            suite()
+            if k == "say" and pg.locator("[role=dialog]").count():  # la première fois : l'accord pour le micro
+                controle(nom + " accord"); bouton("^D.accord").click(); pg.locator("[role=dialog]").wait_for(state="detached"); pg.wait_for_timeout(400)
+            controle(nom)
             if k in ("new", "scene", "say"):
                 for oeil in pg.locator("[class*=_textToggle_]").all(): oeil.click()
                 if k == "scene": pg.wait_for_timeout(250); controle(nom + " textes")
                 bouton("^Suivant").click()
-            elif k == "pause": bouton("^On continue").click()
             elif k == "dictee":  # une petite faute de plus à lire, ou deux erreurs et la correction
                 champ = pg.locator("main form input"); t = s["item"]["t"]
                 if i % 2: champ.fill(t.replace(" ", "")); bouton("^Vérifier").click(); pg.wait_for_timeout(1300); controle(nom + " presque")
