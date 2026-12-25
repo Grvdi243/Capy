@@ -175,6 +175,12 @@ export function trouOf(item, lessonItems, rnd = Math.random) {
   }
   return null;
 }
+// La phrase en morceaux, celui du trou marqué ; « ? ! : ; » et « ¿ » restent collés à leur mot (texte : la phrase, espaces insécables
+// comprises). Sans condition sur ce qui précède (« lookbehind ») : Safari d'avant 16.4 refuserait tout le fichier, et l'app ne s'ouvrirait plus
+export function morceauxTrou(texte, pos) {
+  let rang = -1;
+  return texte.replace(/([^¿¡])[ \u00a0](?![?!:;»])/g, "$1\n").split("\n").map(m => ({ m, trou: tileWords(m).length > 0 && ++rang === pos }));
+}
 export const peutCompleter = (it, lessonItems) => trouOf(it, lessonItems, () => 0) !== null;
 // Écrire ce qu'on entend (js/dictee.js corrige, avec un demi-point pour une petite faute)
 export const dicteeOf = item => ({ kind: "dictee", prompt: item.t, item });
@@ -237,7 +243,7 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
   const pool = sessionPool(course, lesson, passed);
   const items = lesson.items;
   const seen = new Map(items.map(it => [it, 0]));
-  const steps = [], connues = [];
+  const steps = [], connues = [], faits = new Set(); // faits : les exercices déjà posés (sorte et phrase)
   let prev = null, dernier = new Set();
   const marque = chosen => { for (const it of chosen) seen.set(it, seen.get(it) + 1); };
   const peut = (sorte, it) => sorte === "ecouter" ? peutEcouter(it) : sorte === "completer" ? peutCompleter(it, items) : sorte === "ecrire" ? peutEcrire(it)
@@ -248,12 +254,14 @@ export function buildSession(course, lesson, passed, rnd = Math.random) {
     if (sorte === "grammaire") { const d = shuffle(lesson.drills || [], rnd)[0]; return d ? drillOf(d, rnd) : null; }
     const peuvent = connues.filter(it => peut(sorte, it)), autres = peuvent.filter(it => !dernier.has(it));
     const cands = autres.length ? autres : peuvent;
-    const it = shuffle(cands, rnd).sort((a, b) => seen.get(a) - seen.get(b))[0];
+    // La moins pratiquée d'abord ; jamais deux fois le même exercice sur la même phrase tant qu'une autre convient
+    const deja = it => faits.has(`${sorte} ${it.t}`);
+    const it = shuffle(cands, rnd).sort((a, b) => deja(a) - deja(b) || seen.get(a) - seen.get(b))[0];
     if (!it) return null;
     const step = sorte === "ecouter" ? ecouteOf(it, pool, rnd) : sorte === "completer" ? trouOf(it, items, rnd) : sorte === "ecrire" ? dicteeOf(it)
       : sorte === "construire" ? tilesTarget(it, items, rnd) : sorte === "traduire" ? tilesNative(it, items, rnd) : qcmOf(it, pool, sorte === "dire", rnd);
     if (!step) return null;
-    marque([it]); dernier = new Set([it]);
+    marque([it]); faits.add(`${sorte} ${it.t}`); dernier = new Set([it]);
     return step;
   };
   const pose = sortes => sortes.forEach((sorte, i) => {

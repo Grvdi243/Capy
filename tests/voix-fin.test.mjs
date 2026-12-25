@@ -1,7 +1,7 @@
 // La leçon attend la fin de la voix avant la question suivante (js/voice.js voiceEnd), sans jamais rester bloquée
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { debloqueVoix, playSequence, sayPhrase, setMuted, stopVoice, voiceEnd } from "../js/voice.js";
+import { debloqueVoix, playSequence, sayPhrase, setMuted, stopVoice, voiceEnd, voicePartie } from "../js/voice.js";
 
 const data = new Map();
 globalThis.localStorage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
@@ -77,4 +77,21 @@ test("une voix partie est attendue, même au-delà du délai de départ", async 
 test("une voix restée en suspens (appel, Siri) ne fait attendre qu'une fois", async () => {
   sayPhrase("espagnol", "Hola"); await voiceEnd({ max: 40 });
   const s = suit(voiceEnd()); await souffle(); assert.ok(s.tenue);
+});
+
+test("voix qui part seule sur une dictée : on sait qu'elle est partie, sans jamais couper « Lentement » ensuite", async () => {
+  sayPhrase("espagnol", "Hola"); const partie = voicePartie(40);
+  await Promise.resolve(); sayPhrase("espagnol", "Hola", { lent: true }); assert.equal(await partie, true); let arretee = 0; lecteur.addEventListener("pause", () => { arretee++; });
+  await souffle(); arretee = 0; await new Promise(r => setTimeout(r, 80)); assert.equal(arretee, 0);
+});
+
+test("elle ne part pas (réseau faible, refusée) : l'exercice à l'oreille cédera sa place", async () => {
+  lente = true; sayPhrase("espagnol", "Hola"); assert.equal(await voicePartie(20), false);
+  lente = false; sayPhrase("espagnol", "Hola"); assert.equal(await voicePartie(20), true, "une voix qui joue efface la panne");
+  refuse = true; lente = true; sayPhrase("espagnol", "Hola"); assert.equal(await voicePartie(20), false);
+});
+
+test("un dialogue écouté après « Lentement » reprend sa vitesse normale", async () => {
+  sayPhrase("espagnol", "Hola", { lent: true }); assert.ok(lecteur.defaultPlaybackRate < 1);
+  playSequence(["a.mp3"]); assert.equal(lecteur.defaultPlaybackRate, 1); assert.equal(lecteur.playbackRate, 1);
 });

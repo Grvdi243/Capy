@@ -18,7 +18,7 @@ import { nouvelId } from '../lib/resultats'
 import { hasVoice, speak } from '../lib/voix'
 import { canListen, listeningPaused, pauseListening } from '../lib/ecoute'
 import { suisExercice, suisFini, suisRate, suisSeance } from '../lib/usage'
-import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, stopVoice, voiceBroken, voiceEnd, warm } from '../../js/voice.js'
+import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, stopVoice, voiceEnd, voicePartie, warm } from '../../js/voice.js'
 import { bilan, etat, partsDe, place as placeFleur, placesDe } from '../../js/fleur.js'
 import { deuxNotes } from '../../js/fleur-son.js'
 import { playSfx } from '../../js/sfx.js'
@@ -243,7 +243,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee, origine, 
     const dite = ex.kind === 'new' || oreille || (ex.kind === 'qcm' && !ex.reverse) ? ex.item : ex.kind === 'tiles' && ex.native ? ex.source : null
     if (dite) auto.current = window.setTimeout(() => { // les mots finissent d'arriver
       dis(learning, dite)
-      if (oreille) void voiceEnd().then(() => { if (la && voiceBroken()) remplace() }) // elle n'est pas partie
+      if (oreille) void voicePartie().then(partie => { if (la && !partie) remplace() }) // elle n'est pas partie
     }, 700)
     fleur.question()
     return () => { la = false; clearTimeout(auto.current) }

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { Volume2 } from 'lucide-react'
 import { useApp } from '../app/context'
-import { tileWords } from '../../js/course.js'
+import { morceauxTrou } from '../../js/course.js'
 import { corrige } from '../../js/dictee.js'
 import { onVoix, phraseKey, wordKey } from '../../js/voice.js'
 import { fr } from '../lib/typo'
@@ -63,8 +63,7 @@ export function CarteEcoute({ step, card, learning, revele, onCant }: { step: Ec
 export function CarteTrou({ step, card, learning, rempli }: { step: TrouStep; card: CarteProps; learning: string; rempli: boolean }) {
   const { t } = useApp()
   // Les morceaux de la phrase (les espaces insécables devant « ? ! » restent collés au mot) ; le pos-ième qui porte un mot a le trou
-  const morceaux: { m: string; trou: boolean }[] = []
-  for (const m of fr(step.item.t).split(/(?<![¿¡])[ \u00a0](?![?!:;»])/)) morceaux.push({ m, trou: tileWords(m).length > 0 && morceaux.filter(x => tileWords(x.m).length > 0).length === step.pos })
+  const morceaux = morceauxTrou(fr(step.item.t), step.pos) as { m: string; trou: boolean }[]
   return (
     <Carte {...card}>
       <Recto ton="appris">

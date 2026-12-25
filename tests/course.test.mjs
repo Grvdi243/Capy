@@ -533,7 +533,8 @@ test("déroulé gardé : une leçon 7 jours, une révision le jour même seuleme
 
 // ---------- Écouter, compléter, écrire ; la pause ; le demi-point (leçon en deux moitiés, 25/12/2026) ----------
 const ES = COURSES.espagnol, ESTAR = ES.lessons.find(l => l.items.some(i => i.t === "Estoy en casa")), CASA = ESTAR.items.find(i => i.t === "Estoy en casa");
-import { ACOMPTE_MAX, acompte, arrondi, dicteeOf, ecouteOf, peutCompleter, peutEcouter, peutEcrire, pointsDe, pratique, remplacant, resteDu, retryOf, sorteDe, trouOf } from "../js/course.js";
+import { readFileSync, readdirSync } from "node:fs";
+import { morceauxTrou, ACOMPTE_MAX, acompte, arrondi, dicteeOf, ecouteOf, peutCompleter, peutEcouter, peutEcrire, pointsDe, pratique, remplacant, resteDu, retryOf, sorteDe, trouOf } from "../js/course.js";
 
 test("ecouteOf / trouOf / dicteeOf : la bonne réponse est dans des choix uniques ; le trou a 2 voisins qui ne donnent pas une réponse acceptée", () => {
   for (let s = 1; s < 20; s++) {
@@ -733,5 +734,28 @@ test("sans aucune voix : 15 notés quand même, les sortes à l'oreille remplac�
     assert.equal(graded(steps).length, GRADED);
     assert.ok(!so.some(x => ["ecouter", "ecrire", "completer", "construire", "parler"].includes(x)), so.join(" "));
     so.forEach((x, i) => { if (i) assert.notEqual(x, so[i - 1], so.join(" ")); });
+  }
+});
+
+test("compléter : le trou tombe sur le bon mot, dans toutes les phrases des trois langues", () => {
+  for (const c of Object.values(COURSES)) for (const l of c.lessons) for (const it of l.items.filter(canTile)) {
+    const words = tileWords(it.t);
+    words.forEach((mot, pos) => {
+      const m = morceauxTrou(it.t, pos);
+      assert.equal(m.filter(x => x.trou).length, 1, it.t); assert.ok(m.find(x => x.trou).m.includes(mot), `${it.t} : ${mot}`);
+    });
+  }
+});
+
+test("aucune expression que Safari d'avant 16.4 refuse : une seule empêcherait toute l'app de s'ouvrir", () => {
+  const lis = d => readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? lis(`${d}/${f.name}`) : /\.(js|ts|tsx)$/.test(f.name) ? [`${d}/${f.name}`] : []);
+  assert.deepEqual([...lis("js"), ...lis("src")].filter(f => /\(\?<[=!]/.test(readFileSync(f, "utf8"))), []);
+});
+
+test("une leçon ne redemande pas le même exercice sur la même phrase tant qu'une autre convient", () => {
+  const c = COURSES.espagnol, l = c.lessons.find(x => x.id === "es-quiero");
+  for (let i = 1; i <= 200; i++) {
+    const vus = buildSession(c, l, new Set(), rng(i * 7919)).filter(s => s.kind === "tiles" && !s.native).map(s => s.item.t);
+    assert.equal(new Set(vus).size, vus.length, `graine ${i} : ${vus}`);
   }
 });

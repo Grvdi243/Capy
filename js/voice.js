@@ -170,6 +170,20 @@ export async function voiceEnd({ max = 6000, depart = 1500 } = {}) {
   minuteries.forEach(clearTimeout);
 }
 
+/**
+ * Exercices à l'oreille : la voix lancée toute seule est-elle partie ? Sinon (réseau faible, lecture refusée), elle est arrêtée et
+ * l'exercice cède sa place. Ne coupe jamais une voix qui joue : on peut réécouter, « Lentement » compris, aussi longtemps qu'on veut.
+ */
+export async function voicePartie(depart = 1500) {
+  while (parle && !parle.partie) {
+    const p = parle; let m;
+    await Promise.race([p.fin, p.depart, new Promise(ok => { m = setTimeout(ok, depart); })]);
+    clearTimeout(m);
+    if (parle === p && !p.partie) { panne = true; stopVoice(); }
+  }
+  return !panne;
+}
+
 // iPhone : un lecteur qui n'a jamais joué dans un toucher peut refuser une voix qui part seule. À appeler dans le toucher
 // qui ouvre un exercice (setView de src/app/context.tsx) : il joue un court silence, une fois.
 let debloque = false;
@@ -203,6 +217,7 @@ export function playSequence(urls, onLine = () => {}, { force = false } = {}) {
   if ((isMuted() && !force) || !urls.length) return;
   const my = seq;
   const p = getPlayer();
+  p.defaultPlaybackRate = p.playbackRate = 1; // la voix d'avant a pu être ralentie (« Lentement »)
   commence();
   onStop = () => onLine(-1);
   const step = i => {
