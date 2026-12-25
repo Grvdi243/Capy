@@ -84,24 +84,23 @@ export const sceneOf = lesson => (lesson?.scene?.verified && lesson.scene.lines?
 // Celle d'une leçon visible, par son id (une étape de quiz ne garde que l'id) ; null si plus montrable
 export const sceneFor = (course, id) => sceneOf(visibleLessons(course).find(l => l.id === id));
 
-// ---------- Une leçon en escalier, du plus facile au plus dur (façon Duolingo) ----------
-// Les phrases de la leçon sont présentées en 2 paquets (toutes : ceil(n/2) puis le reste) :
-//   pour chaque paquet : cartes « Nouveau » (non notées, sautées en révision) → Reconnaître ×1
-//   (langue apprise → sens) → Comment dit-on ×1 (sens → langue apprise) → Associer les paires ;
-// puis le mélange : révisions des leçons réussies (et QCM sur les phrases les moins vues s'il reste
-// de la place), Construire dans SA langue ×2, une transformation, et enfin BUILD_COUNT constructions
-// dans la langue apprise : savoir dire, pas seulement reconnaître. Une phrase qui ne se met pas en
-// étiquettes (mot seul, « a / b ») les complète en « comment dit-on ».
-// Les erreurs reviennent à la fin (au plus MAX_RETRIES fois, une construction revient en QCM) ;
-// la note ne compte que la première tentative de chaque exercice.
-export const GRADED = 15;        // exercices notés par session (les cartes « Nouveau » en plus)
-export const REVIEW_COUNT = 2;   // phrases des leçons déjà réussies
+// ---------- Une leçon en deux moitiés (choix de Glady, 25/12/2026 ; spec 2026-12-25-lecon-deux-moities) ----------
+// Moitié 1 : on découvre 3 phrases (cartes « Nouveau »), on les pratique (écouter, compléter, écrire), on découvre le reste de la
+// première moitié des phrases, puis paires, écouter, parler, construire, retrouver : 7 exercices notés. La pause (kind « pause »,
+// non notée, payée à part : acompte). Moitié 2 : le reste des phrases, la scène si elle est relue, puis compléter, écouter, paires,
+// construire, traduire, écrire, grammaire, parler, construire : 8 notés. Jamais deux fois de suite la même sorte, écrire jamais à côté
+// de construire ni de retrouver ; on ne pratique que ce qu'on a découvert ; la phrase la moins pratiquée d'abord, jamais la même que
+// l'exercice d'avant s'il y a le choix. Une phrase qui ne convient pas à une sorte : une autre phrase, sinon une sorte de secours
+// (SECOURS) qui ne répète pas une voisine. Leçon déjà réussie (« Refaire la leçon ») : les mêmes 15 notés, sans « Nouveau », ni scène,
+// ni pause. Les erreurs reviennent à la fin de leur moitié (advance) ; la note ne compte que le premier essai.
+export const GRADED = 15;        // exercices notés par leçon
+export const REVIEW_COUNT = 0;   // plus de phrases d'anciennes leçons dans une leçon : la révision s'en charge
 export const PAIRS_MAX = 5;
 // Chaque exercice laisse 2 essais sur place (puis la correction) ; raté deux fois, il revient
-// encore une fois à la fin de la leçon.
+// encore une fois à la fin de sa moitié.
 export const MAX_RETRIES = 1;
 export const SESSION_SIZE = GRADED; // ancien nom
-export const BUILD_COUNT = 4;    // constructions dans la langue apprise par leçon
+export const BUILD_COUNT = 3;    // constructions dans la langue apprise par leçon (1 + 2)
 
 // Étiquettes dans SA langue : pas de « ( » (précision), ni de « / » (deux façons), 2 à 6 mots
 export const canTileTr = it => {
@@ -222,51 +221,62 @@ export function sessionPool(course, lesson, passed) {
   return [...lesson.items, ...done.flatMap(l => l.items)];
 }
 
+const MOITIES = [
+  { debut: ["ecouter", "completer", "ecrire"], suite: ["paires", "ecouter", "parler", "construire", "dire"] },
+  { debut: ["completer", "ecouter"], suite: ["paires", "construire", "traduire", "ecrire", "grammaire", "parler", "construire"] },
+];
+// Quand aucune phrase découverte ne convient : dans cet ordre, la première sorte possible qui ne répète pas une voisine
+const SECOURS = { ecouter: ["sens", "dire"], completer: ["dire", "sens"], ecrire: ["construire", "dire", "sens"], traduire: ["sens", "dire"],
+  grammaire: ["dire", "sens"], paires: ["sens", "dire"], construire: ["dire", "sens"], dire: ["sens"], sens: ["dire"] };
+const QUEUE = ["sens", "dire", "traduire", "grammaire"]; // tout au bout : de quoi toujours finir
+const GENE = (a, b) => a === b || (a === "ecrire" && (b === "construire" || b === "dire")) || (b === "ecrire" && (a === "construire" || a === "dire"));
+const compatible = (s, prev, next) => !GENE(s, prev) && !GENE(s, next);
+
 export function buildSession(course, lesson, passed, rnd = Math.random) {
-  const review = passed.has(lesson.id); // déjà réussie : pas de cartes « Nouveau »
-  const done = visibleLessons(course).filter(l => passed.has(l.id) && l.id !== lesson.id);
+  const review = passed.has(lesson.id); // déjà réussie : ni « Nouveau », ni scène, ni pause
   const pool = sessionPool(course, lesson, passed);
   const items = lesson.items;
   const seen = new Map(items.map(it => [it, 0]));
-  // Les phrases les moins pratiquées d'abord (à égalité : au hasard)
-  const pick = (cands, n) => {
-    const chosen = shuffle(cands, rnd).sort((a, b) => seen.get(a) - seen.get(b)).slice(0, n);
-    for (const it of chosen) seen.set(it, seen.get(it) + 1);
-    return chosen;
+  const steps = [], connues = [];
+  let prev = null, dernier = new Set();
+  const marque = chosen => { for (const it of chosen) seen.set(it, seen.get(it) + 1); };
+  const peut = (sorte, it) => sorte === "ecouter" ? peutEcouter(it) : sorte === "completer" ? peutCompleter(it, items) : sorte === "ecrire" ? peutEcrire(it)
+    : sorte === "construire" ? canTile(it) : sorte === "traduire" ? canTileTr(it) : true;
+  // Un exercice de cette sorte sur une phrase découverte, ou null
+  const tente = sorte => {
+    if (sorte === "paires") { const p = pairsOf(shuffle(connues, rnd).sort((a, b) => seen.get(a) - seen.get(b)), rnd); if (p) marque(p.items); return p; }
+    if (sorte === "grammaire") { const d = shuffle(lesson.drills || [], rnd)[0]; return d ? drillOf(d, rnd) : null; }
+    const peuvent = connues.filter(it => peut(sorte, it)), autres = peuvent.filter(it => !dernier.has(it));
+    const cands = autres.length ? autres : peuvent;
+    const it = shuffle(cands, rnd).sort((a, b) => seen.get(a) - seen.get(b))[0];
+    if (!it) return null;
+    const step = sorte === "ecouter" ? ecouteOf(it, pool, rnd) : sorte === "completer" ? trouOf(it, items, rnd) : sorte === "ecrire" ? dicteeOf(it)
+      : sorte === "construire" ? tilesTarget(it, items, rnd) : sorte === "traduire" ? tilesNative(it, items, rnd) : qcmOf(it, pool, sorte === "dire", rnd);
+    if (!step) return null;
+    marque([it]); dernier = new Set([it]);
+    return step;
   };
-  const steps = [];
-  const sayAt = []; // où glisser la carte « À toi de dire » de chaque paquet (choisie à la fin)
-  const half = Math.ceil(items.length / 2);
-  for (const pack of [items.slice(0, half), items.slice(half)].filter(p => p.length)) {
-    if (!review) for (const it of pack) steps.push({ kind: "new", item: it });
-    // Nouvelle leçon : on répète sur les cartes « Nouveau » elles-mêmes (micro facultatif) ;
-    // leçon déjà réussie (pas de cartes « Nouveau ») : une carte « À toi de dire » en tête de paquet
-    if (review) sayAt.push({ at: steps.length, pack });
-    for (const it of pick(pack, 1)) steps.push(qcmOf(it, pool, false, rnd));
-    for (const it of pick(pack, 1)) steps.push(qcmOf(it, pool, true, rnd));
-    const p = pairsOf(shuffle(pack, rnd).sort((a, b) => seen.get(a) - seen.get(b)), rnd);
-    if (p) { for (const it of p.items) seen.set(it, seen.get(it) + 1); steps.push(p); }
-  }
-  // Toutes les phrases présentées : la scène montre quand on les emploie (non notée)
-  if (!review && sceneOf(lesson)) steps.push({ kind: "scene", lesson: lesson.id });
-  // Le mélange, du plus facile au plus dur
-  const graded = () => steps.filter(isGraded).length;
-  const native = pick(items.filter(canTileTr), 2).map(it => tilesNative(it, items, rnd));
-  const drills = shuffle(lesson.drills || [], rnd).slice(0, 1).map(d => drillOf(d, rnd));
-  const tiled = pick(items.filter(canTile), BUILD_COUNT).map(it => tilesTarget(it, items, rnd));
-  const said = pick(items.filter(it => !canTile(it)), BUILD_COUNT - tiled.length).map(it => qcmOf(it, pool, true, rnd));
-  const build = [...said, ...tiled]; // choisir avant de composer : du plus facile au plus dur
-  const reviews = shuffle(done.flatMap(l => l.items.map(it => ({ it, l }))), rnd).slice(0, REVIEW_COUNT)
-    .map(({ it, l }) => (canTile(it) && rnd() < 0.5 ? tilesTarget(it, l.items, rnd) : qcmOf(it, pool, rnd() < 0.5, rnd)));
-  const fill = [];
-  const room = GRADED - graded() - native.length - drills.length - build.length - reviews.length;
-  for (const it of pick(items, Math.max(0, room))) fill.push(qcmOf(it, pool, rnd() < 0.6, rnd));
-  steps.push(...shuffle([...fill, ...reviews], rnd), ...native, ...drills, ...build);
-  // Les cartes « À toi de dire » (de la fin, pour garder les places)
-  for (const { at, pack } of sayAt.reverse()) {
-    const it = sayItemOf(pack, rnd);
-    if (it) steps.splice(at, 0, { kind: "say", item: it });
-  }
+  const pose = sortes => sortes.forEach((sorte, i) => {
+    const next = sortes[i + 1] ?? null;
+    if (sorte === "parler") { const it = sayItemOf(connues, rnd); if (it) { steps.push({ kind: "say", item: it }); prev = "parler"; } return; }
+    const essais = [sorte, ...SECOURS[sorte], ...QUEUE].filter((x, k, l) => l.indexOf(x) === k);
+    let step = null;
+    for (const s of essais) if (compatible(s, prev, next) && (step = tente(s))) break;
+    for (const s of essais) if (!step && (step = tente(s))) break; // dernier recours : tant pis pour la voisine
+    if (!step) return;
+    steps.push(step); prev = sorteDe(step);
+  });
+  const decouvre = pack => { for (const it of pack) { if (!review) steps.push({ kind: "new", item: it }); connues.push(it); } };
+  // Les phrases : la première moitié (3 au moins, pour qu'une petite leçon puisse alterner), puis le reste
+  const half = Math.min(items.length, Math.max(3, Math.ceil(items.length / 2)));
+  [items.slice(0, half), items.slice(half)].forEach((phrases, m) => {
+    const coupe = m === 0 ? Math.min(3, phrases.length) : Math.ceil(phrases.length / 2);
+    decouvre(phrases.slice(0, coupe)); pose(MOITIES[m].debut);
+    decouvre(phrases.slice(coupe));
+    if (m === 1 && !review && sceneOf(lesson)) steps.push({ kind: "scene", lesson: lesson.id }); // toutes présentées : quand on les emploie
+    pose(MOITIES[m].suite);
+    if (m === 0 && !review) steps.push({ kind: "pause" });
+  });
   return steps.map((s, id) => ({ ...s, id }));
 }
 

@@ -76,13 +76,16 @@ test("buildSession : en révision (leçon réussie), pas de cartes « Nouveau »
   assert.equal(graded(steps).length, GRADED);
 });
 
-test("buildSession : en escalier, le plus dur (construire dans la langue apprise) à la fin", () => {
+test("buildSession : le plus dur après la pause (deux constructions, traduire, la grammaire) ; on commence par découvrir", () => {
   for (let s = 1; s < 20; s++) {
     const steps = buildSession(course, course.lessons[0], new Set(), rng(s));
-    const kinds = steps.map(e => (e.kind === "tiles" ? (e.native ? "native" : "target") : e.kind));
-    const lastPairs = kinds.lastIndexOf("pairs");
-    assert.ok(kinds.indexOf("native") > lastPairs && kinds.indexOf("target") > kinds.lastIndexOf("native"));
-    assert.equal(kinds[0], "new");
+    const pause = steps.findIndex(e => e.kind === "pause");
+    assert.ok(pause > 0);
+    const apres = steps.slice(pause + 1);
+    assert.equal(apres.filter(e => e.kind === "tiles" && !e.native).length, 2);
+    assert.equal(apres.filter(e => e.kind === "tiles" && e.native).length, 1);
+    assert.equal(apres.filter(e => e.kind === "drill").length, 1);
+    assert.equal(steps[0].kind, "new");
   }
 });
 
@@ -230,7 +233,7 @@ test("buildReview : phrases des leçons réussies, chacune une seule fois, const
   assert.deepEqual(steps.map(s => s.id), steps.map((_, i) => i));
 });
 
-test("leçon : 4 constructions dans la langue apprise, 15 exercices notés", () => {
+test("leçon : 3 constructions dans la langue apprise, 15 exercices notés", () => {
   for (const key of ["espagnol", "lingala", "anglais"]) for (const lesson of visibleLessons(COURSES[key])) {
     const steps = buildSession(COURSES[key], lesson, new Set(), () => 0.3);
     const build = steps.filter(s => (s.kind === "tiles" && !s.native) || (s.kind === "qcm" && s.reverse && !canTile(s.item)));
@@ -293,7 +296,7 @@ test("runPlace : la question où l'on en est, sans compter les cartes à regarde
   run = advance(run, false, pool); // ratée : un rattrapage s'ajoute, le total ne bouge pas
   assert.deepEqual(runPlace(run), { n: 2, total: GRADED });
   while (!currentStep(run).retry) run = advance(run, true, pool);
-  assert.deepEqual(runPlace(run), { n: GRADED, total: GRADED });
+  assert.deepEqual(runPlace(run), { n: 8, total: GRADED }); // le rattrapage revient avant la pause : après les 7 de la première moitié
 });
 
 test("payOf : une séance courte paie ses bonnes réponses, pas une note sur 10", () => {
@@ -419,17 +422,11 @@ test("runFits : une étape Scène garde la sauvegarde valable, même si la scèn
 });
 
 // ---------- Prononciation : la carte « À toi de dire » (non notée) ----------
-test("buildSession : nouvelle leçon, pas de carte « À toi de dire » (on répète sur les cartes « Nouveau »)", () => {
-  for (let seed = 1; seed < 15; seed++)
-    assert.ok(!buildSession(course, course.lessons[0], new Set(), rng(seed)).some(s => s.kind === "say"));
-});
-
-test("buildSession : leçon déjà réussie, une carte « À toi de dire » en tête de chaque paquet, non notée", () => {
-  for (let seed = 1; seed < 15; seed++) {
-    const steps = buildSession(course, course.lessons[0], new Set(["a"]), rng(seed));
+test("buildSession : une carte « À toi de dire » par moitié, nouvelle leçon ou leçon réussie, non notée", () => {
+  for (let seed = 1; seed < 15; seed++) for (const passed of [new Set(), new Set(["a"])]) {
+    const steps = buildSession(course, course.lessons[0], passed, rng(seed));
     const says = steps.filter(s => s.kind === "say");
     assert.equal(says.length, 2);
-    assert.equal(steps[0].kind, "say");
     for (const s of says) { assert.equal(isGraded(s), false); assert.ok(canTile(s.item)); }
     assert.equal(graded(steps).length, GRADED);
     assert.equal(runScore(createRun(steps)).total, GRADED);
@@ -653,4 +650,79 @@ test("explainMiss et errorSteps connaissent les trois sortes", () => {
   for (let i = 0; i < 6; i++) run = advance(run, false, ESTAR.items, rng(1));
   const errs = errorSteps(run, ESTAR.items, rng(2));
   assert.deepEqual(errs.map(s => s.kind), ["qcm", "trou", "dictee"]);
+});
+
+// ---------- La leçon en deux moitiés ----------
+const TOUTES = Object.values(COURSES).flatMap(c => visibleLessons(c).map(l => [c, l]));
+const sortes = steps => steps.filter(s => isGraded(s) || s.kind === "say").map(sorteDe);
+const moities = steps => { const p = steps.findIndex(s => s.kind === "pause"); return p < 0 ? [steps] : [steps.slice(0, p), steps.slice(p + 1)]; };
+const phrasesDe = s => stepItems(s).map(i => i.t);
+
+test("deux moitiés : 15 notés, 7 avant la pause et 8 après ; chaque moitié fait écouter et écrire ; une carte parler par moitié", () => {
+  for (const [c, l] of TOUTES) for (let seed = 1; seed <= 5; seed++) {
+    const steps = buildSession(c, l, new Set(), rng(seed)), [m1, m2] = moities(steps);
+    assert.equal(steps.filter(s => s.kind === "pause").length, 1, l.id);
+    assert.equal(graded(m1).length, 7, l.id); assert.equal(graded(m2).length, 8, l.id);
+    for (const m of [m1, m2]) {
+      const so = sortes(m);
+      assert.ok(so.includes("ecouter") && so.includes("ecrire"), `${l.id} : ${so.join(" ")}`);
+      assert.equal(so.filter(x => x === "parler").length, 1, l.id);
+    }
+  }
+});
+
+test("jamais deux fois de suite la même sorte (parler compris) ; écrire jamais à côté de construire ni de dire", () => {
+  for (const [c, l] of TOUTES) for (const passed of [new Set(), new Set([l.id])]) {
+    const so = sortes(buildSession(c, l, passed, rng(3)));
+    so.forEach((x, i) => {
+      if (i) assert.notEqual(x, so[i - 1], `${l.id} : ${so.join(" ")}`);
+      if (x === "ecrire") for (const v of [so[i - 1], so[i + 1]]) assert.ok(!["construire", "dire"].includes(v), `${l.id} : ${so.join(" ")}`);
+    });
+  }
+});
+
+test("on ne pratique que ce qu'on a découvert ; chaque phrase sert au moins une fois ; la scène vient après la pause et les dernières cartes Nouveau", () => {
+  for (const [c, l] of TOUTES) {
+    const steps = buildSession(c, l, new Set(), rng(2)), vues = new Set(), pratiquees = new Set();
+    for (const s of steps) {
+      if (s.kind === "new") { vues.add(s.item.t); continue; }
+      for (const t of phrasesDe(s)) { assert.ok(vues.has(t), `${l.id} : ${t} pratiquée avant d'être découverte`); if (isGraded(s)) pratiquees.add(t); }
+    }
+    for (const it of l.items) assert.ok(pratiquees.has(it.t), `${l.id} : ${it.t} jamais pratiquée`);
+    const pause = steps.findIndex(s => s.kind === "pause"), scene = steps.findIndex(s => s.kind === "scene");
+    if (scene >= 0) { assert.ok(scene > pause); assert.ok(steps.findLastIndex(s => s.kind === "new") < scene); }
+    assert.ok(steps.findLastIndex(s => s.kind === "new") > pause, "la deuxième moitié découvre le reste");
+  }
+});
+
+test("leçon réussie : mêmes 15 notés, sans Nouveau, ni scène, ni pause", () => {
+  for (const [c, l] of TOUTES) {
+    const steps = buildSession(c, l, new Set([l.id]), rng(4));
+    assert.equal(graded(steps).length, GRADED, l.id);
+    assert.ok(!steps.some(s => ["new", "scene", "pause"].includes(s.kind)), l.id);
+    assert.deepEqual(steps.map(s => s.id), steps.map((_, i) => i));
+  }
+});
+
+test("leçon de 2 phrases : jamais deux exercices de suite sur la même phrase", () => {
+  const deux = { id: "deux", verified: true, title: "", explain: "", breakdown: [], items: [item("uno dos tres", "un deux trois"), item("cuatro cinco seis", "quatre cinq six")],
+    drills: [{ q: "q", a: "a", wrong: ["w1", "w2"] }] };
+  const c = { lessons: [deux] };
+  for (let seed = 1; seed < 20; seed++) {
+    const steps = buildSession(c, deux, new Set(), rng(seed)), notes = graded(steps).filter(s => s.kind !== "pairs" && s.kind !== "drill");
+    assert.equal(graded(steps).length, GRADED);
+    notes.forEach((s, i) => { if (i) assert.notDeepEqual(phrasesDe(s), phrasesDe(notes[i - 1]), sortes(steps).join(" ")); });
+  }
+});
+
+test("sans aucune voix : 15 notés quand même, les sortes à l'oreille remplacées, l'adjacence tenue", () => {
+  const muet = mk("muet", true);
+  muet.items = muet.items.map(it => ({ ...it, t: it.t.replace(" fin", " / fin") })); // « a / b » : pas de voix, pas d'étiquettes
+  const c = { lessons: [muet] };
+  for (let seed = 1; seed < 10; seed++) {
+    const steps = buildSession(c, muet, new Set(), rng(seed)), so = sortes(steps);
+    assert.equal(graded(steps).length, GRADED);
+    assert.ok(!so.some(x => ["ecouter", "ecrire", "completer", "construire", "parler"].includes(x)), so.join(" "));
+    so.forEach((x, i) => { if (i) assert.notEqual(x, so[i - 1], so.join(" ")); });
+  }
 });

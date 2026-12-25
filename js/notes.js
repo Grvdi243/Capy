@@ -12,7 +12,7 @@ import { rowOf } from "./memoire.js";
 
 export const SUR = 15;
 export const SOLIDE = 12, FRAGILE = 10;
-export const FORME = /^(sens|dire|construire|traduire|paires|grammaire|phrase):p[0-9a-f]{8}(,p[0-9a-f]{8}){0,4}$/; // vérifiée aussi en SQL (046)
+export const FORME = /^(sens|dire|construire|traduire|paires|grammaire|ecouter|completer|ecrire|phrase):p[0-9a-f]{8}(,p[0-9a-f]{8}){0,4}$/; // vérifiée aussi en SQL (046, puis 053)
 
 export const etatDe = n => (n >= SOLIDE ? "solid" : n >= FRAGILE ? "fragile" : "todo");
 
