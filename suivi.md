@@ -8,8 +8,8 @@
 branche : ne pas y travailler. **Rien n'a été changé dans l'app** : il n'existe que des maquettes.
 
 ## À faire en premier
-1. **Ralentir l'enchaînement des questions** dans la maquette (demande de Glady, causes et mesures plus bas).
-2. Lui redonner la maquette à essayer.
+1. ~~Ralentir l'enchaînement des questions dans la maquette~~ : fait et mesuré le 25/12/2026, page privée à jour.
+2. **Attendre son avis sur le nouveau rythme** (`REPOS`, 800 ms, en haut de `moteur.js` : le seul nombre à changer).
 3. Une fois le rythme validé : questions ouvertes, conception écrite, son accord, plan, puis seulement le code de l'app.
 
 ## Ce que veut Glady
@@ -28,7 +28,18 @@ l'a pris : **à chaque bonne réponse, la fleur se colore**. C'est le cœur de l
 Son seul reproche : « les questions s'enchaînaient trop vite, des fois on avait encore l'audio de l'autre partie, ou bien ça
 se coupait trop tôt ». Il demande de « calmer un peu l'enchaînement ».
 
-## Pourquoi c'est trop rapide (mesuré, pas encore corrigé)
+## Le rythme, corrigé le 25/12/2026 (pas encore validé par lui)
+La question suivante arrive quand l'animation **et** la voix sont finies, puis après 0,8 s de silence (`lecon()` de `moteur.js`,
+`finVoix()` de `sons.js`). De la bonne réponse à la suite : 2,4 à 3 s ; 3,8 s à la troisième d'affilée (l'animation y est plus
+longue) ; environ 5 s pour le dialogue, dont les deux répliques. Son coupé : on n'attend que l'animation et le repos. Voix
+bloquée ou réseau en panne : 6 s au plus. Les mots touchés passent par la même voix unique, les voix sont chargées dès le début
+de la leçon, et quitter fait taire la voix. À l'accueil, la réaction de l'animal reste selon sa longueur (`lecture` : 2,3 à 3,5 s).
+**À lui proposer** : passer l'attente d'un toucher.
+
+**Mesurer** : `python rythme.py rosace [--attente 100] [--muet]` (~30 s). Chromium seulement : le WebKit de Playwright sous
+Windows n'a aucun son (il y vérifie juste que la leçon avance). Ni l'oreille ni un vrai iPhone ne sont remplacés.
+
+## Pourquoi c'était trop rapide (avant la correction)
 L'exercice suivant arrive après un délai fixe, sans attendre la fin de la voix. Dans la rosace, ce délai est d'environ
 **1,5 s** (`juste` de `scenes.js` : inondation 330 + 90 + 430 ms, puis 640 ms), alors que la voix part au moment du toucher :
 
@@ -43,14 +54,6 @@ L'exercice suivant arrive après un délai fixe, sans attendre la fin de la voix
 Ensuite, les exercices `casa` et `como` lancent leur propre voix 480 ms après leur arrivée, et `voix()` de `sons.js` arrête la
 précédente : c'est la coupure qu'il entend. La troisième réussite d'affilée attend 1,3 s de plus et n'a pas ce défaut.
 
-**Correction proposée** (pas encore validée par lui) :
-- Dans `lecon()` de `moteur.js`, passer à la suite quand l'animation **et** la voix sont finies, puis laisser un vrai temps de
-  repos (0,8 s environ pour commencer). La règle va dans le moteur, pas dans chaque scène.
-- `voix()` rend aujourd'hui la durée dès le départ du son : lui ajouter de quoi attendre la fin réelle, sans bloquer si le son
-  est coupé ou illisible.
-- Vérifier aussi l'accueil : la réaction de l'animal reste 1,9 s avant la question suivante (`accueil()`). Trop court, peut-être.
-- Un toucher pourrait passer l'attente, pour ceux qui vont vite. À lui proposer, pas à décider seul.
-
 ## Les maquettes
 Page privée : https://claude.ai/artifact/MqacM7NeLfDe7TyBSohztL (slug `a8bf2fcb-dfe0-4162-b0c1-793fb43cf8e5`).
 
@@ -64,13 +67,13 @@ fête, la comparaison avec la dernière fois et « Plus que 1 pour le sans-faute
 | `contenu.js` | questions, phrases, ordre des exercices selon la peur choisie |
 | `sons.js`, `fx.js` | sons, voix, vibrations ; éclats, ronds et pièces |
 | `animal.js`, `filmer.html`, `filmer.py` | le renard, filmé en images depuis la vraie 3D |
-| `controle.py` | joue une maquette en entier, erreur comprise, et la photographie |
+| `controle.py` | joue une maquette en entier, erreur comprise, et la photographie (~70 s) |
+| `rythme.py` | mesure les voix et le silence avant chaque question suivante |
 
 - **Lancer**, depuis la racine de la copie : `npx vite --port 5313 --host 0.0.0.0 --config tools/vite-apercu.config.mjs`, puis
   `/Capy/design/maquettes-reussite/index.html`. Un serveur tourne peut-être déjà sur 5313.
 - **Contrôler**, depuis `design/maquettes-reussite` : `python controle.py rosace <dossier> --ecran 390x664 --moteur webkit`.
-  Il ne contrôle ni le rythme ni les voix. Après la correction, ajouter une mesure : aucune voix en cours quand la
-  question suivante arrive.
+  Il ne contrôle ni le rythme ni les voix : c'est `rythme.py`.
 - **Mettre à jour la page privée** : `publish_files` sur le même slug, avec `base_version` lu par `get_artifact`, et seulement
   les fichiers changés.
 - **Vérifié le 25/12/2026** : les cinq jouées en entier sans défaut (WebKit en 390 × 844 et 390 × 664, Chromium en 360 × 640),

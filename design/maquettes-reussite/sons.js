@@ -31,12 +31,23 @@ export async function joue(nom, { volume = 1, delai = 0, vitesse = 1 } = {}) {
   s.buffer = b; s.playbackRate.value = vitesse; g.gain.value = volume; s.connect(g).connect(sortie); s.start(Math.max(t, ctx.currentTime))
   return b.duration
 }
-let parle = null
-export async function voix(nom) { // une seule voix à la fois
-  const b = await charge(`v-${nom}`); if (!b) return 0
-  try { parle?.stop() } catch { /* déjà finie */ }
-  const s = parle = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = 1.5; s.connect(g).connect(sortie); s.start()
+// Une seule voix à la fois, phrase ou mot. Rend sa durée dès qu'elle part ; finVoix() attend qu'elle ait fini.
+let parle = null, tour = 0, enCours = Promise.resolve()
+export const taisToi = () => { tour++; try { parle?.stop() } catch { /* déjà finie */ } parle = null }
+export function voix(nom, volume = 1.5) { return dis(`v-${nom}`, volume) }
+export async function dis(nom, volume) {
+  taisToi(); const moi = tour; let finie
+  enCours = new Promise(ok => { finie = ok }) // posée avant le chargement : une voix qui arrive en retard est attendue aussi
+  const b = await charge(nom)
+  if (!b || moi !== tour) { finie(); return 0 }
+  const s = parle = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = volume; s.connect(g).connect(sortie)
+  s.onended = finie; setTimeout(finie, b.duration * 1000 + 400) // secours : son bloqué par le téléphone
+  s.start()
   return b.duration
+}
+export async function finVoix() {
+  const trop = Date.now() + 6000 // réseau en panne : on n'attend jamais plus
+  for (let v = null; !coupe && v !== enCours && Date.now() < trop;) { v = enCours; await Promise.race([v, new Promise(ok => setTimeout(ok, 6000))]) }
 }
 
 export const hz = n => 440 * 2 ** ((n - 69) / 12)
