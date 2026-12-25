@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.goto(a.url); pg.locator(".zone .grand").wait_for(); pg.wait_for_timeout(700)
     if a.pages:
         photo("choix")
-        for k in range(3): pg.locator(".petite").nth(1).click(); pg.wait_for_timeout(900); photo(f"moque{k}"); pg.wait_for_timeout(1900); pg.locator(".fleche.d").click(); pg.wait_for_timeout(900); photo(f"centre{k}")
+        for k in range(3): pg.locator(".petite").nth(1).click(); pg.wait_for_timeout(560); photo(f"moque{k}-regarde"); pg.wait_for_timeout(420); photo(f"moque{k}-furieux"); pg.wait_for_timeout(700); photo(f"moque{k}-pfff"); pg.wait_for_timeout(1500); pg.locator(".fleche.d").click(); pg.wait_for_timeout(900); photo(f"centre{k}")
         pg.locator("text=Voir la fin").click()
         for k in range(5): pg.wait_for_timeout(1100); photo(f"fete{k}")
         pg.locator(".fin").wait_for(); pg.wait_for_timeout(700); photo("fin"); pg.locator(".fin .grand").click(); pg.locator(".carte").wait_for(); pg.wait_for_timeout(500); photo("refaire"); pg.locator("#quitter").click(); pg.locator(".qui").wait_for()

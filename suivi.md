@@ -20,8 +20,10 @@ Page privée : https://claude.ai/artifact/MhtX2v4zeMFQHt8MgYnYHX (slug `a7ac45e1
 On choisit l'animal au centre et celui qui se moque (les dix compagnons), puis on joue la vraie leçon « estar » : 15 questions
 notées, 4 cartes « Nouveau », 6 couronnes en 3, 3, 3, 2, 2 et 2 parts. Une question = une part ; ratée au premier essai, elle reste
 en contour vide, et « Refaire mes erreurs » la remplit. Couronne entière = grande fête.
-- **Choix de Claude, à valider** : la moquerie vient à chaque erreur (dans l'app : dès la 2e, puis pas toujours) ; mon animal la
-  regarde, vexé ; il ne vient plus féliciter dans un coin ; la voix part toute seule sur les phrases espagnoles.
+- **Choix de Claude, à valider** : la moquerie vient à chaque erreur (dans l'app : dès la 2e, puis pas toujours) ; il ne vient plus féliciter dans un coin ; la voix part toute seule sur les phrases espagnoles.
+- **Son premier avis (25/12/2026)** : « c'est bien, mais je ne vois pas l'animal être vexé ». Refait : il sursaute vers le moqueur, grossit
+  (×1,5) et nous fixe d'un œil noir, veine de colère, puis se détourne, « Pfff ! ». Le regard noir vient des paupières inclinées
+  (`paupiere_G` / `_D`, rotation z ±0,55, attitude `vexe` de `filmer.html`) : à ajouter à `js/squelette.js` dans l'app. À revalider.
 - **Pas dans la démo** : la scène, le micro, la question ratée deux fois qui revient à la fin de la leçon dans l'app (à trancher :
   remplit-elle sa part ?), les trois thèmes et le mode sombre, l'âge et les habits de l'animal.
 - **Refaire** : `python filmer-tous.py` (15 s, images hors git), `node donnees-lecon.mjs`, `bash paquet.sh`, puis `publish_files`.

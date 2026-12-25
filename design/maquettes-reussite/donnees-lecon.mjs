@@ -18,6 +18,6 @@ for (const e of etapes) {
   if (e.kind === 'drill') dit(e.answer)
 }
 writeFileSync(new URL('./lecon-donnees.js', import.meta.url), `// Écrit par donnees-lecon.mjs : ne pas modifier à la main\nexport const REGLE = ${JSON.stringify(lecon.explain)}\nexport const VOIX = ${JSON.stringify(voix)}\nexport const MOTS = ${JSON.stringify(mots)}\nexport const ETAPES = [\n${etapes.map(e => '  ' + JSON.stringify(e)).join(',\n')}\n]\n`)
-for (const s of 'tap tile bad zip streak good lesson_win coins fahh laugh_1 laugh_2 laugh_3 laugh_4 hello_chat hello_renard hello_alpaga hello_lemur hello_canard'.split(' ')) sons[s] = readFileSync(new URL(`audio/sfx/${s}.mp3`, public_), 'base64')
+for (const s of 'tap tile bad zip streak good lesson_win coins huff fahh laugh_1 laugh_2 laugh_3 laugh_4 hello_chat hello_renard hello_alpaga hello_lemur hello_canard'.split(' ')) sons[s] = readFileSync(new URL(`audio/sfx/${s}.mp3`, public_), 'base64')
 writeFileSync(new URL('lecon.json', ici), JSON.stringify(sons))
 console.log(etapes.map(e => e.kind).join(' '), etapes.filter(e => e.kind !== 'new').length, 'notés', voix, Object.values(mots).filter(x => !x).length, 'mots sans voix')

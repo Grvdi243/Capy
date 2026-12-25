@@ -56,7 +56,7 @@ async function inonde(ou, c) { // la couleur part du doigt, couvre tout, puis se
 }
 const accord = (n, vol = .14) => [0, 4, 7, 12].forEach((d, i) => son.note(55 + pentes[n] / 1.5 + d | 0, { t: i * .055, vol, dur: 1.4, timbre: 'verre' }))
 async function juste(n, ou) {
-  const { c } = PLACE[n]; accord(n); son.souffle({ dur: .5, vol: .07, freq: 500, type: 'bandpass', monte: 4200 }); son.vibre(25)
+  calme(); coeur.regarde(1); const { c } = PLACE[n]; accord(n); son.souffle({ dur: .5, vol: .07, freq: 500, type: 'bandpass', monte: 4200 }); son.vibre(25)
   await inonde(ou, C[c]); colore(n)
   if (entiere(c)) { // la couronne est finie : la grande fête
     son.joue('streak', { volume: .6 }); son.vibre([30, 30, 60]); coeur.joue('saut', 'danse'); rosace.dataset.vite = 1
@@ -67,19 +67,32 @@ async function juste(n, ou) {
 }
 
 // ---------- Celui qui vient se moquer ----------
+// Mon animal, vexé (la scène est filmée : « vexe », 2,5 s) : il sursaute, nous fixe furieux, puis se détourne
+const VEINE = '<svg viewBox="-32 -32 64 64" aria-hidden="true">' + [0, 90, 180, 270].map(a => `<path d="M7 24V13q0-6 6-6h11" transform="rotate(${a})"/>`).join('') + '</svg>'
+const colle = (classe, html, x, y, ms) => { const b = el('b', classe); b.innerHTML = html; racine.append(b); b.style.translate = `${x - b.offsetWidth / 2}px ${y - b.offsetHeight / 2}px`; b.animate([{ scale: 0 }, { scale: 1.25, offset: .6 }, { scale: 1 }], { duration: 240 }); setTimeout(() => b.remove(), ms); return b }
+let humeur = 0, gros = null
+const calme = () => { humeur++; gros?.cancel(); racine.querySelectorAll('.veine,.pfff').forEach(x => x.remove()) }
+async function vexe(cote) {
+  const h = ++humeur, r = L() * .17, encore = () => h === humeur; coeur.regarde(cote); coeur.joue('vexe', 'repos'); const corps = coeur.el.lastChild
+  corps.style.transformOrigin = '50% 96%'; gros?.cancel(); gros = corps.animate([{ scale: 1 }, { scale: 1.12, offset: .2 }, { scale: 1.5, offset: .28 }, { scale: 1.45, offset: .9 }, { scale: 1 }], { duration: 2500, easing: 'ease-in-out' }) // il sort de la fleur : on doit voir sa tête
+  await attends(640); if (!encore()) return
+  colle('veine', VEINE, cx - cote * r * .86, cy - r * 1.02, 960); corps.animate([0, 3, -3, 3, -3, 2, -2, 0].map(v => ({ translate: `${v}px 0` })), { duration: 420, iterations: 2 })
+  await attends(930); if (!encore()) return
+  const b = colle('haha pfff', 'Pfff !', cx - cote * L() * .3, cy - r * .9, 1100); b.dataset.cote = -cote; son.joue('huff', { volume: 1.1 })
+}
 let passage = 0, rire = '', dernierCote = -1
 async function moque() {
   const moi_ = ++passage, look = ANIMAUX[autre][0]; await chargeAnimal(look); if (moi_ !== passage) return
-  racine.querySelectorAll('.moqueur,.haha').forEach(x => x.remove())
+  racine.querySelectorAll('.moqueur,.haha,.veine').forEach(x => x.remove())
   const cote = dernierCote = -dernierCote, a = creeRenard(look), l = Math.min(L() * .34, H() * .19), y = H() * .405, x = L() / 2 + cote * L() * .335, dehors = L() / 2 + cote * (L() / 2 + l)
   a.el.classList.add('moqueur'); racine.append(a.el); a.place({ x: dehors, y, l }); a.regarde(-cote); a.joue('court'); son.joue('zip', { volume: .7 })
   const rires = ['laugh_1', 'laugh_2', 'laugh_3', 'laugh_4'].filter(r => r !== rire); rire = rire && Math.random() < .5 ? rires[Math.random() * rires.length | 0] : rire === 'fahh' ? rires[0] : 'fahh'; son.joue(rire, { delai: .18, volume: .9 })
-  setTimeout(() => { if (moi_ === passage) { coeur.regarde(cote); coeur.joue('vexe') } }, 200)
+  setTimeout(() => { if (moi_ === passage) vexe(cote) }, 150)
   await a.bond({ x }, { ms: 260, haut: 0 })
   const dos = Math.random() < .4; a.joue(dos ? 'dos' : 'rire'); if (dos) a.regarde(cote)
   if (moi_ === passage) { const b = el('b', 'haha', 'HA HA'); b.dataset.cote = cote; racine.append(b); b.style.translate = `${x - (cote > 0 ? b.offsetWidth * .85 : b.offsetWidth * .15)}px ${y - l * .98 - b.offsetHeight}px`; b.animate([{ scale: 0 }, { scale: 1.15, offset: .6 }, { scale: 1 }], { duration: 260 }); setTimeout(() => b.remove(), 1800) }
-  await attends(1900); a.regarde(cote); a.joue('court'); await a.bond({ x: dehors }, { ms: 450, haut: 0 }); a.el.remove(); a.fin()
-  if (moi_ === passage) { coeur.regarde(1); coeur.joue('repos') }
+  const h = humeur; await attends(1900); a.regarde(cote); a.joue('court'); await a.bond({ x: dehors }, { ms: 450, haut: 0 }); a.el.remove(); a.fin()
+  if (moi_ === passage && h === humeur) { coeur.regarde(1); coeur.joue('repos') }
 }
 
 // ---------- L'écran du bas ----------
@@ -158,7 +171,7 @@ async function lecon(etapes, bonnes, debut = 0) {
 }
 async function fete(bonnes, vivant) {
   const note = bonnes.size, parfait = note === TOTAL, avant = derniere; derniere = note
-  racine.dataset.phase = 'fete'; await montre(); passage++; coeur.regarde(1); vide(); coeur.joue('ecoute'); pose(.36, .92, 500)
+  racine.dataset.phase = 'fete'; await montre(); passage++; calme(); coeur.regarde(1); vide(); coeur.joue('ecoute'); pose(.36, .92, 500)
   const g = el('div', 'grand-moment'); g.innerHTML = `<p class="chiffre"><b>0</b><span>sur ${TOTAL}</span></p><h2></h2>`; const [b, h] = [g.querySelector('b'), g.querySelector('h2')]; h.textContent = parfait ? 'Ta fleur est entière' : TOTAL - note === 1 ? 'Encore une part à colorer' : `Encore ${TOTAL - note} parts à colorer`; h.style.opacity = 0; racine.append(g)
   await attends(520); let k = 0
   for (let n = 0; n < TOTAL && vivant(); n++) { if (!bonnes.has(n)) { rate(n); await attends(120); continue } colore(n); b.textContent = ++k; b.animate([{ transform: 'scale(1.28)' }, { transform: 'none' }], { duration: 200 }); accord(n, .08); son.vibre(14); fx.anneau(cx, cy, C[PLACE[n].c], { r0: 50, r1: L() * .7, s: 12, vie: .6 }); await attends(190) }
@@ -178,9 +191,9 @@ async function fete(bonnes, vivant) {
 // ---------- Choisir ses animaux ----------
 const G = 'M15 5l-7 7 7 7', D = 'M9 5l7 7-7 7'
 async function choix() {
-  partie++; passage++; son.taisToi(); fx.vide(); racine.querySelectorAll('.moqueur,.haha,.grand-moment').forEach(x => x.remove()); racine.dataset.phase = 'choix'; delete rosace.dataset.vite; pose(.225, 1, 400); vide(); [0, 1, 2, 3, 5, 7].forEach(colore)
+  partie++; passage++; calme(); son.taisToi(); fx.vide(); racine.querySelectorAll('.moqueur,.haha,.veine,.grand-moment').forEach(x => x.remove()); racine.dataset.phase = 'choix'; delete rosace.dataset.vite; pose(.225, 1, 400); vide(); [0, 1, 2, 3, 5, 7].forEach(colore)
   const qui = el('div', 'qui'), nom = el('h1', '', ANIMAUX[moi][1]); qui.append(nom, el('p', '', 'Au centre de ta fleur')); coeur.regarde(1); coeur.joue('repos')
-  const tour = async s => { son.reveille(); moi = (moi + s + ANIMAUX.length) % ANIMAUX.length; const n = moi; nom.textContent = ANIMAUX[n][1]; await chargeAnimal(ANIMAUX[n][0]); if (n !== moi) return; passage++; coeur.regarde(1); coeur.change(ANIMAUX[n][0]); coeur.joue('saut', 'repos'); son.joue(bonjour(ANIMAUX[n][0]), { volume: .8 }); chargeAnimal(ANIMAUX[(n + s + ANIMAUX.length) % ANIMAUX.length][0]) }
+  const tour = async s => { son.reveille(); moi = (moi + s + ANIMAUX.length) % ANIMAUX.length; const n = moi; nom.textContent = ANIMAUX[n][1]; await chargeAnimal(ANIMAUX[n][0]); if (n !== moi) return; passage++; calme(); coeur.regarde(1); coeur.change(ANIMAUX[n][0]); coeur.joue('saut', 'repos'); son.joue(bonjour(ANIMAUX[n][0]), { volume: .8 }); chargeAnimal(ANIMAUX[(n + s + ANIMAUX.length) % ANIMAUX.length][0]) }
   const fleche = (d, classe, nomme, fait) => { const b = el('button', classe); b.type = 'button'; b.innerHTML = svg(d); b.setAttribute('aria-label', nomme); b.onclick = fait; return b }
   const g = fleche(G, 'fleche g', 'Animal précédent', () => tour(-1)), d = fleche(D, 'fleche d', 'Animal suivant', () => tour(1)), sort = f => () => { g.remove(); d.remove(); f() }
   const m = el('div', 'se-moque'), t = el('div'), nomA = el('b', '', ANIMAUX[autre][1]); t.append(el('span', '', 'Se moque si tu te trompes'), nomA)
