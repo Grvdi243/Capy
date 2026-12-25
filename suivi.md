@@ -9,7 +9,8 @@ branche : ne pas y travailler. **Rien n'a été changé dans l'app** : il n'exis
 
 ## À faire en premier
 1. ~~Ralentir l'enchaînement des questions dans la maquette~~ : fait et mesuré le 25/12/2026, page privée à jour.
-2. **Attendre son avis sur le nouveau rythme** (`REPOS`, 800 ms, en haut de `moteur.js` : le seul nombre à changer).
+2. ~~Son avis sur le nouveau rythme~~ : « oui, c'est bien » (25/12/2026). Il précise : c'est l'enchaînement des questions qu'il fallait
+   ralentir, **pas la rosace** ; son animation doit garder sa vitesse (elle n'a pas été touchée). Réglage : `REPOS` de `moteur.js`.
 3. Une fois le rythme validé : questions ouvertes, conception écrite, son accord, plan, puis seulement le code de l'app.
 
 ## Ce que veut Glady
@@ -28,7 +29,7 @@ l'a pris : **à chaque bonne réponse, la fleur se colore**. C'est le cœur de l
 Son seul reproche : « les questions s'enchaînaient trop vite, des fois on avait encore l'audio de l'autre partie, ou bien ça
 se coupait trop tôt ». Il demande de « calmer un peu l'enchaînement ».
 
-## Le rythme, corrigé le 25/12/2026 (pas encore validé par lui)
+## Le rythme, corrigé le 25/12/2026 (validé par lui le même jour)
 La question suivante arrive quand l'animation **et** la voix sont finies, puis après 0,8 s de silence (`lecon()` de `moteur.js`,
 `finVoix()` de `sons.js`). De la bonne réponse à la suite : 2,4 à 3 s ; 3,8 s à la troisième d'affilée (l'animation y est plus
 longue) ; environ 5 s pour le dialogue, dont les deux répliques. Son coupé : on n'attend que l'animation et le repos. Voix
@@ -80,7 +81,7 @@ fête, la comparaison avec la dernière fois et « Plus que 1 pour le sans-faute
   43 sons lisibles. **Pas vérifié** : un vrai iPhone, le rendu sonore à l'oreille, la page privée elle-même.
 
 ## Décidé, supposé, ouvert
-**Décidé par Glady** : la rosace ; ralentir l'enchaînement.
+**Décidé par Glady** : la rosace, à sa vitesse actuelle ; l'enchaînement des questions ralenti.
 
 **Proposé par Claude, sans objection mais jamais confirmé** :
 - C'est **son animal** qui le reçoit, après l'avoir nommé, pas le renard de la connexion (les modèles 3D ne s'ouvrent qu'une
