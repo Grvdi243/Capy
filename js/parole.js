@@ -55,6 +55,7 @@ export function phraseDe(langue, moment, { femelle = false, heure = 12, rand = M
   const dit = DIT[langue];
   let cle = moment;
   if (moment === "bonjour") cle = heure >= 4 && heure < 12 ? "matin" : heure >= 12 && heure < SOIR[langue] ? "apresmidi" : "soir";
+  if (moment === "encore") cle = "secret"; // comprise, elle revient pendant les longues caresses
   if (moment === "bonjour" && !dit[cle]) cle = "matin"; // lingala : le même toute la journée
   if (moment === "faim" && dit.faim2 && rand() >= .5) cle = "faim2";
   if (moment === "contente" && !dit.contente) cle = "bien"; // lingala
@@ -118,6 +119,9 @@ export function lisGarde(texte) {
 const BORD = 10, ECART = 14, COIN = 24; // marge autour ; de la bulle à sa tête (la pointe) ; la pointe, loin des coins arrondis
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const croise = (a, b, m = 0) => a.x < b.x + b.l + m && b.x < a.x + a.l + m && a.y < b.y + b.h + m && b.y < a.y + a.h + m;
+const craneDe = tete => ({ x: tete.x - tete.r, y: tete.haut, l: 2 * tete.r, h: tete.y + tete.r - tete.haut });
+/** Ici, la bulle cacherait-elle sa tête ou un bouton ? (elle glisse vers sa nouvelle place : elle se dépêche) */
+export const gene = (ou, { boutons, tete, bulle }) => croise({ ...ou, ...bulle }, craneDe(tete)) || boutons.some(b => croise({ ...ou, ...bulle }, b));
 /**
  * Tout en pixels, dans le cadre de la scène. haut, bas : ce que l'écran couvre ; tete : son milieu, son sommet (haut), sa demi-largeur.
  * @param {{ l: number, h: number, haut: number, bas: number, boutons: { x: number, y: number, l: number, h: number }[],
@@ -128,7 +132,7 @@ export function placeBulle({ l, h, haut, bas, boutons, tete, bulle }) {
   if (tete.x < 0 || tete.x > l || tete.y < haut || tete.haut > h - bas) return null; // hors de vue
   const y0 = haut + 4, y1 = h - bas - 4 - bulle.h, x0 = BORD, x1 = l - BORD - bulle.l;
   if (y1 < y0 || x1 < x0) return null;
-  const crane = { x: tete.x - tete.r, y: tete.haut, l: 2 * tete.r, h: tete.y + tete.r - tete.haut };
+  const crane = craneDe(tete);
   const va = p => !croise({ ...p, ...bulle }, crane) && !boutons.some(b => croise({ ...p, ...bulle }, b, 6));
   const y = Math.min(tete.haut - ECART - bulle.h, y1);
   if (y >= y0) { // au milieu de sa tête si possible ; un bouton gêne : décalée juste assez, la pointe reste sur lui

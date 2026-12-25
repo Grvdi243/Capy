@@ -6,7 +6,7 @@
 // ============================================================
 import { SOLIDE, SUR } from '../../js/notes.js'
 import { COINS_PER_WORD, MESS_HOURS } from './supabase'
-import type { Animal, Species } from './types'
+import type { Animal, Learning, Species } from './types'
 
 export type Lang = 'fr' | 'es'
 
@@ -90,6 +90,7 @@ const fr = {
   belly: 'Ventre', love: 'Amour', health: 'Santé',
   level: (n: number) => `Niveau ${n}`,
   petHint: 'Caresse-le du doigt',
+  speaksNow: (name: string, l: Learning) => `${name} parle ${{ lingala: 'lingala', espagnol: 'espagnol', anglais: 'anglais' }[l]}, maintenant. Touche sa bulle pour le comprendre.`,
   feedTitle: 'Apprendre et gagner',
   lessonOf: (c: number, i: number, n: number) => `Chapitre ${c} · Leçon ${i}\u00a0/\u00a0${n}`,
   upToDate: 'Tu es à jour', upToDateSub: 'Bravo, tout est réussi !',
@@ -435,6 +436,7 @@ const es: Texts = {
   belly: 'Barriga', love: 'Amor', health: 'Salud',
   level: n => `Nivel ${n}`,
   petHint: 'Acarícialo con el dedo',
+  speaksNow: (name, l) => `${name} habla ${{ lingala: 'lingala', espagnol: 'español', anglais: 'inglés' }[l]} ahora. Toca su globo para entenderlo.`,
   feedTitle: 'Aprende y gana',
   lessonOf: (c, i, n) => `Capítulo ${c} · Lección ${i}\u00a0/\u00a0${n}`,
   upToDate: 'Estás al día', upToDateSub: '¡Bravo, todo superado!',

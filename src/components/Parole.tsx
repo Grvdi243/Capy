@@ -1,0 +1,143 @@
+// Sa bulle : il parle la langue qu'on apprend. La phrase seule, chaque mot s'allume avec sa voix ; un toucher donne le sens et il
+// redit. Posée sur la scène, elle suit sa tête (js/parole.js placeBulle) : toujours entière, jamais sur sa tête ni sur un bouton.
+// Quand il parle et ce qu'il dit : src/lib/useParole.ts. Elle interroge la scène à chaque image, la scène ne sait rien d'elle.
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { Lock } from 'lucide-react'
+import { gene, placeBulle } from '../../js/parole.js'
+import { dis, sonAttendu, tais } from '../lib/parole'
+import { fr } from '../lib/typo'
+import type { Learning } from '../lib/types'
+import type { Marges, PetStageHandle } from './PetStage'
+import { cx } from './ui'
+import s from './Parole.module.css'
+
+export interface Dite {
+  id: number
+  moment: string
+  langue: Learning
+  t: string
+  tr: string
+  url: string
+  ouvert?: boolean // le sens apparaît tout seul
+  cadenas?: string // pas encore comprise : ce qui s'affiche à la place du sens
+}
+const CODE: Record<Learning, string> = { lingala: 'ln', espagnol: 'es', anglais: 'en' }
+const TAILLES = [1.75, 1.5, 1.375, 1.25], LARGEURS = [.86, .62, .46] // rem ; part de la scène
+const RESTE = 3000, RELUE = 4000, PERDU = 400, CHERCHE = 1200 // ms : après sa voix ; après un toucher ; sans place ; pour en trouver une
+
+export function Bulle({ stage, marges, dite, onMontre, onFin }: { stage: RefObject<PetStageHandle | null>; marges: Marges | null; dite: Dite; onMontre: () => void; onFin: () => void }) {
+  const boite = useRef<HTMLButtonElement>(null)
+  const [ouvert, setOuvert] = useState(Boolean(dite.ouvert))
+  const margesRef = useRef(marges)
+  const suite = useRef({ onMontre, onFin })
+  const touche = useRef<() => void>(() => {})
+  useEffect(() => { margesRef.current = marges; suite.current = { onMontre, onFin } })
+
+  useEffect(() => {
+    const b = boite.current!, cadre = b.offsetParent as HTMLElement, scene = stage.current!
+    const mots = [...b.querySelectorAll<HTMLElement>('[data-mot]')], calme = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let raf = 0, avant = performance.now(), la: { x: number; y: number } | null = null, sansPlace = avant, partie = false, boutons: { x: number; y: number; l: number; h: number }[] = [], image = 0
+    let minuteries: number[] = [], fin = 0, attendSon = false, forme = ''
+    const plusTard = (ms: number, f: () => void) => { minuteries.push(window.setTimeout(f, ms)) }
+
+    // ---------- La place ----------
+    const mesureBoutons = () => {
+      const c = cadre.getBoundingClientRect()
+      boutons = [...document.querySelectorAll('main [data-bord=cotes] button')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => ({ x: r.left - c.left, y: r.top - c.top, l: r.width, h: r.height }))
+    }
+    const place = () => {
+      const tete = scene.tete(), m = margesRef.current
+      return tete && placeBulle({ l: cadre.clientWidth, h: cadre.clientHeight, haut: m?.haut ?? 62, bas: m?.bas ?? 58, boutons, tete, bulle: { l: b.offsetWidth, h: b.offsetHeight } })
+    }
+    // La plus grande taille qui tient, sur deux lignes au plus
+    const taille = () => {
+      const max = Math.min(460, cadre.clientWidth), p = b.querySelector<HTMLElement>('[data-phrase]')!
+      for (const t of TAILLES) for (const large of LARGEURS) {
+        b.style.fontSize = `${t}rem`; b.style.maxWidth = `${Math.round(max * large)}px`
+        if (p.offsetHeight > parseFloat(getComputedStyle(p).lineHeight) * 2.2 || p.scrollWidth > p.clientWidth + 1) continue
+        const ou = place()
+        if (ou) return ou
+      }
+      return null
+    }
+    const pose = (ou: NonNullable<ReturnType<typeof place>>, dt: number) => {
+      const tete = la && scene.tete(), presse = la && tete && gene(la, { boutons, tete, bulle: { l: b.offsetWidth, h: b.offsetHeight } })
+      const k = la && !calme ? 1 - Math.exp(-dt * (presse ? 28 : 9)) : 1
+      la = la ? { x: la.x + (ou.x - la.x) * k, y: la.y + (ou.y - la.y) * k } : { x: ou.x, y: ou.y }
+      b.style.translate = `${la.x.toFixed(1)}px ${la.y.toFixed(1)}px`
+      b.dataset.cote = ou.cote
+      b.style.setProperty('--pointe', `${(ou.pointe + (ou.cote === 'dessus' ? ou.x - la.x : ou.y - la.y)).toFixed(1)}px`)
+    }
+
+    // ---------- La voix, et les mots qui s'allument ----------
+    const quitte = (raison: string) => {
+      if (partie) return
+      if (import.meta.env.DEV) Object.assign(window, { __paroleFin: `${dite.t} : ${raison}` }) // pour tools/parole_check.py
+      partie = true
+      minuteries.forEach(clearTimeout); clearTimeout(fin)
+      if (b.dataset.la === undefined) { suite.current.onFin(); return }
+      tais(); delete b.dataset.la
+      window.setTimeout(() => suite.current.onFin(), 180)
+    }
+    let fois = 0
+    const parle = async (reste: number) => {
+      const moi = ++fois
+      minuteries.forEach(clearTimeout); minuteries = []; clearTimeout(fin)
+      mots.forEach(m => delete m.dataset.dit)
+      const muette = .5 + dite.t.length * .075 // sans voix : le temps de la lire
+      attendSon = sonAttendu()
+      const d = await dis(dite.url)
+      if (partie || moi !== fois) return // redit entre-temps
+      const duree = d ?? muette, poids = mots.map(m => (m.textContent?.length ?? 0) + 1.6), total = poids.reduce((a, x) => a + x, 0)
+      let t = .03
+      mots.forEach((m, i) => { plusTard(t * duree * 1000, () => { m.dataset.dit = '' }); t += poids[i] / total * .9 })
+      fin = window.setTimeout(quitte, duree * 1000 + reste + (d === null ? 1000 : 0), 'dit')
+    }
+    touche.current = () => { if (!partie) { setOuvert(true); void parle(RELUE) } }
+    // iPhone : aucun son avant le premier toucher ; n'importe où, il fait entendre ce qu'il est en train de dire
+    const premier = async () => {
+      if (!attendSon || partie || b.dataset.la === undefined) return
+      for (let i = 0; i < 12 && sonAttendu(); i++) await new Promise(ok => { setTimeout(ok, 80) })
+      if (attendSon && !partie && !sonAttendu()) { attendSon = false; void parle(RESTE) }
+    }
+    window.addEventListener('pointerup', premier)
+
+    const boucle = (n: number) => {
+      raf = requestAnimationFrame(boucle)
+      const dt = Math.min(.05, (n - avant) / 1000); avant = n
+      if (partie) return
+      if (image++ % 6 === 0) mesureBoutons()
+      const voulue = `${b.textContent}|${cadre.clientWidth}x${cadre.clientHeight}|${margesRef.current?.haut}/${margesRef.current?.bas}`
+      let ou = null
+      if (!la || forme !== voulue) { ou = taille(); if (ou) forme = voulue } else ou = place()
+      if (!la) { // pas encore montrée : il se tait plutôt qu'une bulle coupée
+        if (!ou) { if (n - sansPlace > CHERCHE) quitte('pas de place'); return }
+        pose(ou, dt); b.dataset.la = ''; sansPlace = n
+        suite.current.onMontre()
+        void parle(dite.ouvert ? RESTE + 3000 : RESTE)
+        return
+      }
+      if (ou) { pose(ou, dt); sansPlace = n } else if (n - sansPlace > PERDU) quitte('place perdue')
+      if (!scene.etat()?.libre) quitte('occupé')
+    }
+    scene.setParle(true) // il s'arrête et nous regarde : sa bulle trouve mieux sa place
+    raf = requestAnimationFrame(boucle)
+    return () => {
+      partie = true
+      cancelAnimationFrame(raf); minuteries.forEach(clearTimeout); clearTimeout(fin)
+      window.removeEventListener('pointerup', premier)
+      tais(); scene.setParle(false)
+    }
+  }, [stage, dite])
+
+  const sens = dite.cadenas ?? dite.tr
+  return (
+    <button ref={boite} type="button" className={cx(s.bulle, 'parole')} onClick={() => touche.current()}>
+      <span data-phrase className={s.phrase} lang={CODE[dite.langue]}>
+        {fr(dite.t).split(' ').flatMap((m, i) => [i ? ' ' : '', <span key={i} data-mot className={s.mot}>{m}</span>])}
+      </span>
+      {ouvert ? <span className={s.sens} lang="fr">{dite.cadenas && <Lock size={18} strokeWidth={2.75} aria-hidden />}{fr(sens)}</span>
+        : <span className={s.cache} lang="fr">{sens}</span>}
+    </button>
+  )
+}

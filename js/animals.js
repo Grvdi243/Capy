@@ -302,6 +302,9 @@ function construire(container, { marges = null, species = "capybara", look = nul
   let loadId = 0, toyLoadId = 0, decorLoadId = 0;
 
   const voix = () => animalDe({ species: shownSpecies, look });
+  // Il parle (setParle, src/components/Parole.tsx) : une seule voix, une seule bulle. Ses cris et ses bulles d'émotion se taisent
+  let parle = false, criAt = -Infinity, toucheAt = -Infinity;
+  const crie = (id, o) => { if (parle) return; if (playSfx(id, o)) criAt = clock.elapsedTime; };
   let demande = null;
   async function setSpecies(name, wanted = look) {
     const sp = TOYS[name] ? name : "capybara";
@@ -1021,7 +1024,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   function goShelter(t) {
     if (!shelter || saved) return;
     emotes.show("bang", 1, t);
-    playSfx(`hello_${voix()}`);
+    crie(`hello_${voix()}`);
     if (calm) { pet.position.x = shelter.spot.x; pet.position.z = shelter.spot.z; arriveShelter(t); return; }
     act = { kind: "walk", to: shelter.spot, then: null, hurry: true, shelter: true, urgent: true, emoted: true };
   }
@@ -1047,7 +1050,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     o.x = perch.spot.x; o.z = perch.spot.z;
     act = { kind: "drop", urgent: true, start: t, until: t + 30, from: pet.position.clone(), emoted: true };
     emotes.show("bang", 0.8, t);
-    playSfx("hello_chat");
+    crie("hello_chat");
   }
   // Guêpes : la dernière est partie, il est soulagé
   function waspsGone(t) {
@@ -1057,7 +1060,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     act = { kind: "attention", urgent: true, until: t + 2.5, emoted: true };
     bounceStart = t;
     emotes.show("heart", 1.6, t);
-    playSfx(`hello_${voix()}`);
+    crie(`hello_${voix()}`);
     urgency?.onDone?.();
   }
   function landOnCushion(t) {
@@ -1096,7 +1099,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   // du retour : il continue
   function moan(t, next, { emote = 1.6, volume = 0.6, delay = 0, every = 0 } = {}) {
     emotes.show("sick", emote, t + delay);
-    playSfx(`whimper_${voix()}`, { volume, delay, every });
+    crie(`whimper_${voix()}`, { volume, delay, every });
     if (act.kind !== "leap" && !act.trip && !settled()) act = { start: t, emoted: true, ...next };
   }
   function attachLook() {
@@ -1482,8 +1485,51 @@ function construire(container, { marges = null, species = "capybara", look = nul
     if (!deja) {
       emotes.show("bang", 1.3, t);
       moodEmoteAt = t + 9;
-      if (!stranger) playSfx(`hello_${voix()}`, { every: 6, volume: 0.55 });
+      if (!stranger) crie(`hello_${voix()}`, { every: 6, volume: 0.55 });
     }
+    return true;
+  }
+
+  // ---------- La parole : ce que src/components/Parole.tsx demande à chaque image ----------
+  // De quoi parler calmement : pas en pleine course, en plein jeu, endormi, dans les airs ou loin de nous
+  const POSE = ["idle", "look", "sit", "sniff", "attention", "walk", "lie", "eat", "drink", "moan"];
+  const peutParler = t => montree && ready && Boolean(rig) && !editing && !urgency && !mess && !ending && !away && !act.trip && !act.zoom && !healDue && !pousse && !held &&
+    !(guet && t <= guet.fin) && POSE.includes(act.kind) && !(act.kind === "walk" && (act.then || act.bed)) && !(act.kind === "lie" && (act.sleep || sleeping > .4)) && !(cure?.drag);
+  const pointTete = new THREE.Vector3();
+  /** Sa tête dans le cadre, en pixels : son milieu, son sommet (haut), sa demi-largeur (r). */
+  function teteVue() {
+    if (!rig || !montree) return null;
+    const { min, max } = rig.headBox, { max: { y: sommet } } = rig.coiffe ?? rig.headBox; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    rig.head.updateWorldMatrix(true, false);
+    for (let i = 0; i < 8; i++) {
+      rig.head.localToWorld(pointTete.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z)).project(camera);
+      if (pointTete.z > 1) return null; // derrière nous
+      const x = (pointTete.x + 1) / 2 * el.clientWidth, y = (1 - pointTete.y) / 2 * el.clientHeight;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    const y = (y0 + y1) / 2;
+    pointTete.set((min.x + max.x) / 2, sommet, (min.z + max.z) / 2); // le bout des oreilles
+    y0 = Math.min(y0, (1 - rig.head.localToWorld(pointTete).project(camera).y) / 2 * el.clientHeight);
+    return { x: (x0 + x1) / 2, y, haut: y0, r: (x1 - x0) / 2 };
+  }
+  // Il s'arrête et nous regarde le temps de sa phrase ; assis, couché ou en train de venir, il continue
+  function setParle(on) {
+    if (on === parle) return;
+    const t = clock.elapsedTime;
+    parle = on;
+    emotes.muet = on;
+    if (on) {
+      if (["idle", "look", "sniff"].includes(act.kind) || (act.kind === "walk" && !act.next && !act.bowl && !inside)) act = { kind: "attention", start: t, until: t + 30, emoted: true, parole: true };
+      else if (["sit", "lie", "attention"].includes(act.kind)) act.until = Math.max(act.until, t + 7);
+    } else if (act.parole) act.until = Math.min(act.until, t + 1.2);
+  }
+  // Il vient devant nous pour le dire (la phrase secrète). false : il le dira de là où il est
+  function viens() {
+    const t = clock.elapsedTime;
+    if (!pet || !walkMap || calm || !peutParler(t) || inside || act.kind === "eat" || act.kind === "drink" || sick()) return false;
+    const to = giveSpot();
+    if (Math.hypot(to.x - pet.position.x, to.z - pet.position.z) < 0.3) return false;
+    act = { kind: "walk", to, then: null, emoted: true, vient: true, next: { kind: "attention", emoted: true, duree: 8 } };
     return true;
   }
 
@@ -1617,7 +1663,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       startStroke(t, e);
       bounceStart = t;
       emotes.show("heart", 1.2, t);
-      playSfx(`hello_${voix()}`);
+      crie(`hello_${voix()}`);
     }
   }
 
@@ -1664,7 +1710,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
         el.setPointerCapture?.(e.pointerId);
         return;
       }
-      if (hitsPet(e)) { emotes.show("bang", 1, t); playSfx("hello_chat", { every: 1.5 }); return; } // trop haut pour le caresser
+      if (hitsPet(e)) { emotes.show("bang", 1, t); crie("hello_chat", { every: 1.5 }); return; } // trop haut pour le caresser
       startPan(e);
       return;
     }
@@ -1684,7 +1730,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const lance = (act.zoom || act.kind === "hunt") && nearPet(e, 90);
     if (!lance && !hitsPet(e)) { startPan(e); return; } // à côté de lui : on se déplace dans la pièce
     if (away) { comeBack(t, true); return; }
-    playSfx(sick() ? `whimper_${voix()}` : `hello_${voix()}`, { every: 3 });
+    toucheAt = t;
+    crie(sick() ? `whimper_${voix()}` : `hello_${voix()}`, { every: 3 });
     startStroke(t, e);
     bounceStart = t;
   });
@@ -1717,7 +1764,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   }
   // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni repas, ni geste de notre part. Son humeur ne compte pas :
   // affamé ou triste, les invités viennent quand même ; endormi, il est réveillé pour l'occasion (reveille)
-  const tranquille = t => montree && ready && Boolean(rig) && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !pile &&
+  const tranquille = t => montree && ready && Boolean(rig) && !parle && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !pile &&
     !act.trip && !act.stranger && !act.then && !act.bowl && !act.zoom && !act.greet && !(act.kind === "walk" && (act.bed || act.next)) &&
     t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && enVue() &&
     !toys.some(o => o.flying || o.carried);
@@ -1781,11 +1828,11 @@ function construire(container, { marges = null, species = "capybara", look = nul
     if (travelled > 70 && hitsPet(e)) {
       travelled = 0;
       if (sick()) { // malade : pas de ronronnement ni de cœurs, un petit gémissement (la caresse compte quand même)
-        playSfx(`whimper_${voix()}`, { every: 2.2, volume: 0.7 });
+        crie(`whimper_${voix()}`, { every: 2.2, volume: 0.7 });
         emotes.show("sick", 1.6, t);
       } else {
         if (!stranger && !calm && emotes.kind === "heart") emotes.clear() // le cœur de l'accueil prend le relais
-        playSfx(`pet_${voix()}`, { every: 2.2 });
+        crie(`pet_${voix()}`, { every: 2.2 });
       }
       if (!stranger) pepUntil = t + PEP_SECONDS; // on s'occupe de lui : il a de l'entrain
       onStroke?.(e.clientX, e.clientY); // rien côté serveur pour l'animal de l'autre
@@ -2310,7 +2357,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
         if (act.kind === "eat") { // repas fini : la portion a disparu, il est content
           removePile();
           emotes.show("heart", 1.4, t);
-          playSfx(`hello_${voix()}`);
+          crie(`hello_${voix()}`);
           bounceStart = t;
           moodEmoteAt = t + 6;
           soif = Math.random() < 0.7;
@@ -2331,7 +2378,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
         else if (act.kind === "attention" && act.greet === "walk") emotes.show(mood.hunger < 35 ? "hungry" : "sad", 2.2, t); // ce qui ne va pas
         else if (act.kind === "attention" && act.greet) { // bonjour ! un petit saut, sa voix
           emotes.show("heart", 1.6, t);
-          playSfx(`hello_${voix()}`, { every: 3 });
+          crie(`hello_${voix()}`, { every: 3 });
           bounceStart = t;
         }
         else if (act.kind === "attention") emotes.show(ill ? "sick" : "heart", 1.6, t);
@@ -2492,7 +2539,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
           } else {
             act = { kind: "attention", until: t + 2.5, emoted: true };
             emotes.show("heart", 1.6, t);
-            playSfx(`hello_${voix()}`);
+            crie(`hello_${voix()}`);
             bounceStart = t + 0.1;
           }
         }
@@ -2627,7 +2674,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
         gait += dt * 5;
         lift = perch.y + Math.sin(t * 2.3) * 0.03;
         if (!emotes.kind && t > urgentEmoteAt) { emotes.show(Math.random() < 0.5 ? "bang" : "sad", 1.6, t); urgentEmoteAt = t + 3 + Math.random() * 2; }
-        if (!stranger) playSfx(`hello_${voix()}`, { every: 7, volume: 0.6 });
+        if (!stranger) crie(`hello_${voix()}`, { every: 7, volume: 0.6 });
       } else if (act.kind === "swat") { // il se retourne vers une guêpe, tête levée, et claque des mâchoires
         want = act.to;
         pitch = -0.35 + Math.abs(Math.sin((t - act.start) * 14)) * 0.2;
@@ -3155,6 +3202,14 @@ function construire(container, { marges = null, species = "capybara", look = nul
       applyMess();
     },
     setSpecies,
+    /** Pour sa bulle (js/parole.js placeBulle) : sa tête dans le cadre, en pixels ; null : pas prête. */
+    tete: teteVue,
+    /** Peut-il parler maintenant ? vient : il marche vers nous ; touche, cri : secondes depuis qu'on l'a touché, depuis son dernier cri. */
+    etat() {
+      const t = clock.elapsedTime;
+      return { libre: peutParler(t), vient: act.kind === "walk" && Boolean(act.greet || act.vient), mange: act.kind === "eat" || Boolean(pile), soigne: act.kind === "heal" || Boolean(healDue), touche: t - toucheAt, cri: t - criAt };
+    },
+    setParle, viens,
     /**
      * Urgence en cours : null, ou "rain" (averse : pluie, il frissonne ; toucher le palmier l'abrite,
      * puis onDone()). Rien ne change si c'est la même ; quand elle se termine, la pluie s'arrête en fondu.
@@ -3314,6 +3369,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     ranger() {
       if (!montree || !ready) return false;
       stop();
+      setParle(false);
       if (act.kind === "folie") suspens = setTimeout(arreteFolie, SUSPENS); // peut-être seulement un autre cadre
       else arreteFolie();
       if (editing) this.setEditing(false);

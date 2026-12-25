@@ -21,7 +21,7 @@ test("chaque phrase a sa voix", () => {
   for (const langue of Object.keys(DIT)) for (const t of textesDits(langue)) assert.ok(existsSync(new URL(`../public/${paroleUrl(langue, t)}`, import.meta.url)), `${langue} : ${t}`);
 });
 test("chaque moment a une phrase dans les trois langues, accordée", () => {
-  for (const langue of Object.keys(DIT)) for (const m of ["bonjour", "faim", "ennui", "merci", "bien", "malade", "contente", "secret", "salut", "quelnom", "monnom", "tonnom"]) assert.ok(phraseDe(langue, m).t, `${langue} ${m}`);
+  for (const langue of Object.keys(DIT)) for (const m of ["bonjour", "faim", "ennui", "merci", "bien", "malade", "contente", "secret", "salut", "quelnom", "monnom", "tonnom", "encore"]) assert.ok(phraseDe(langue, m).t, `${langue} ${m}`);
   assert.equal(phraseDe("espagnol", "malade", { femelle: true }).t, "Estoy un poco enferma");
   assert.equal(phraseDe("espagnol", "contente", { femelle: true }).tr, "Je suis contente");
   assert.equal(phraseDe("anglais", "malade", { femelle: true }).tr, "Je suis fatiguée");

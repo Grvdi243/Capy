@@ -21,6 +21,10 @@ export interface PetStageHandle {
   moteur: () => Moteur | null // la scène, pour les lettres en avion (null : pas prête)
   showCure: () => void // l'outil du soin saute sur place, pour se montrer
   cherche: () => void // caméra cachée : l'image s'allume, elle cherche l'animal
+  tete: () => ReturnType<Animal['tete']> // sa tête dans le cadre (px), pour sa bulle
+  etat: () => ReturnType<Animal['etat']> | null // peut-il parler maintenant ?
+  setParle: (on: boolean) => void // il parle : il nous regarde, ses cris et ses bulles d'émotion se taisent
+  viens: () => boolean // il vient devant nous
   plonger: () => void // l'arrivée : l'ouverture s'efface, la caméra plonge du ciel (prop plongee)
 }
 // La caméra cachée : la scène est prête, l'image va passer à une autre caméra, elle y est
@@ -127,6 +131,10 @@ export function PetStage({ species, look = null, salon = null, mood, age, ageVu 
     showCure: () => animal.current?.showCure(),
     cherche: () => animal.current?.cherche(),
     plonger: () => animal.current?.plonger(),
+    tete: () => animal.current?.tete() ?? null,
+    etat: () => animal.current?.etat() ?? null,
+    setParle: on => animal.current?.setParle(on),
+    viens: () => animal.current?.viens() ?? false,
   }), [])
 
   useEffect(() => { animal.current?.setSpecies(species, look) }, [species, look])
