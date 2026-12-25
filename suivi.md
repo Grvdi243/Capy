@@ -9,42 +9,20 @@ ce fichier, le plan `docs/superpowers/plans/2026-12-25-lecon-dans-la-fleur.md`, 
 branche : ne pas y travailler. **Rien n'est en ligne.**
 
 ## Où on en est
-L'exercice dans la fleur **se joue en entier dans la vraie app** (partie de test) : fleur, couleur qui part du doigt, deux animaux,
-moquerie, colère, nouvelles cartes, rythme. Glady m'a arrêté pendant les contrôles pour demander ce fichier : **il n'a encore rien vu**.
+Étapes 0 à 8 faites et contrôlées. **On attend l'avis de Glady sur son iPhone (chaleur, fluidité, voix) avant l'étape 9**, comme prévu dans la conception.
+L'essai : http://192.168.129.2:5346/Capy/ (même Wi-Fi, PC allumé ; partie de test, sans micro car l'adresse n'est pas en https). Le relancer :
+`TRICHE_CACHE=node_modules/.vite-essai-fleur npx vite --config design/accueil/essai.config.mjs --port 5346 --strictPort`.
 
-| Étape du plan | État |
-|---|---|
-| 0. `memoire-scenes` fusionnée (`js/rendu.js`) | fait |
-| 1. `js/fleur.js`, 2. `js/mouvement.js`, 3. `voiceEnd` / `debloqueVoix` | fait, testé |
-| 4. `js/scene-fleur.js`, regard fâché | fait ; 7 compagnons sur 10 regardés sous Chromium ou WebKit (manquent renard-roux au repos, alpaga-noir debout, cygne) |
-| 5. `Fleur.tsx`, `moteurFleur.ts`, `fleur-son.js`, couleurs `--fleur-*` | écrit ; thèmes Rose et Corail jamais regardés |
-| 6. `Seance.tsx`, hauteurs | écrit ; **hauteurs pas encore vérifiées** (iPhone SE, petit Android, texte à 130 %) |
-| 7. L'exercice (`Lesson.tsx`, cartes simples) | écrit et joué ; ancienne moquerie supprimée |
-| 8. Outils, puis essai de Glady | `tools/fleur_check.py` écrit ; les autres à adapter |
-| 9. Fin et « Refaire mes erreurs », 10. finitions | pas commencé (la fin est encore l'ancien écran, sur papier) |
+Restent : étape 9 (la fin et « Refaire mes erreurs » dans la fleur ; aujourd'hui, l'ancien écran sur papier) et étape 10 (finitions, `CLAUDE.md`).
 
-Les étapes 5 à 7 sont dans le dernier commit de la branche, marqué « en cours ».
-
-## Vérifié, et pas vérifié
-- **Vu** (390 × 664, Chromium) : une leçon de 8 questions de toutes les sortes ; à chaque question la fleur dit la note ; un
-  rattrapage ne colore rien ; captures conformes à la démo.
-- **`fleur_check.py --partie quitter` : tout passe** (rien dans le micro, réponse gardée en quittant, reprise, premier essai raté = trou,
-  voix introuvable ou coupée, rien ne défile, aucune erreur).
-- **Pas de résultat** : `--partie lecon` jusqu'au bout. Le premier passage a planté dans le script, juste après la fin de la leçon
-  (deux `main` dans la page, corrigé depuis) : **la note finale et le silence de 0,6 s après la voix n'ont donc pas été mesurés**. Le second,
-  en iPhone SE, a été interrompu.
-- **Pas relancés depuis les étapes 5 à 7** : `npm test` en entier, `npx tsc -b` après la suppression de `Taunt`, `check_lessons`, `npm run build`.
-- **Jamais essayé** : un vrai iPhone ; l'exercice sous WebKit ; mode sombre, mouvements réduits, téléphone couché, iPad.
-
-## La suite
-1. Relancer ce qui n'a pas de résultat (ci-dessus), en parallèle sur les deux serveurs.
-2. Regarder de près deux corrections faites juste avant l'arrêt, jamais vues : les polices (servies maintenant par
-   `tools/triche/vite.config.mjs`) et l'ombre en trop sous « Je ne peux pas parler maintenant » (`.dansLaFleur { --shadow }`).
-3. Adapter les outils : `defilement_check.py` (délai fixe de 950 ms ; la correction n'est plus un `role=dialog` ; plus de pastille ni de coche dans
-   les réponses), `habitudes_check.py` (cherche `_taunt_` et la fête à la 3e bonne réponse), `design/apercu-cartes.tsx` (`QuizScreen` doit
-   être dans `<Fleur>`, sinon il plante), `memoire_check.py` (10 leçons de suite), `design/accueil/captures.py` (parle de `taunt`).
-4. **Donner à Glady un lien pour son iPhone (chaleur, fluidité, voix) et attendre son avis avant l'étape 9**, comme prévu dans la conception.
-5. Étapes 9 et 10 du plan, puis `CLAUDE.md` (toujours pas mis à jour : `js/taunt.js`, cartes, règle de la rosace).
+## Vérifié le 25/12/2026 (l'après-midi)
+- 577 tests, types, lint, leçons, construction : tout passe.
+- `fleur_check.py` : leçon jouée en entier, la note est celle de la fleur, au moins 1,16 s entre la fin de la voix et la question suivante ; quitter et reprendre.
+- `defilement_check.py --quoi lecon` : iPhone SE, iPhone 15 (anglais), petit Android en texte à 130 %. Reste 4 px pendant une image, dans ce dernier cas seulement : accepté.
+- `habitudes_check.py` (deux parties), `enchainements_check.py` (carnet, lecon), `notes_check.py`, `memoire_check.py --quoi lecon` (dix leçons : +168 Mo, stable).
+- Regardé : trois thèmes, sombre, mouvements réduits, iPad, téléphone couché, WebKit, les dix compagnons.
+- Corrigé : « Contexte » (bulles trop étroites, la durée passait sur l'onde), correction trop haute en texte agrandi, éclats en mouvements réduits.
+- **Jamais essayé** : un vrai iPhone. Le micro dans la fleur n'a été vu que sous Chromium.
 
 ## Comment c'est fait
 - `App.tsx` : une seule clé `seance` pour les vues `quiz` et `end` → `SeanceScreen` (reçoit `view` en propriété, animaux figés à l'ouverture)
@@ -64,9 +42,9 @@ Les étapes 5 à 7 sont dans le dernier commit de la branche, marqué « en cour
   `rm -rf` : retirer d'abord les jonctions (`cmd /c rmdir`).
 - Le WebKit de Playwright sous Windows n'a pas de son : le rythme ne se mesure que sous Chromium.
 
-## Serveurs lancés pendant cette séance
-5331 (aperçus), 5333 et 5334 (parties de test, `npm run triche -- --port …`, chacune avec son `TRICHE_CACHE`). Ils s'arrêtent seuls au bout de quelques
-heures. Ils n'écoutent que cet ordinateur : pour l'iPhone, voir `design/accueil/essai.config.mjs` (Wi-Fi). Les autres ports sont à d'autres sessions.
+## Contrôler vite
+Un serveur par contrôle (la partie de test est partagée), chacun avec son `TRICHE_CACHE`, **deux navigateurs à la fois au plus** : le PC a peu de mémoire libre.
+Les serveurs ne voient pas les modifications ici : les relancer. Options courtes : `fleur_check.py --partie vues`, `defilement_check.py --cartes 9-14`.
 
 ## Ce que veut Glady (décidé)
 - **La rosace** : à chaque bonne réponse, la fleur se colore ; elle garde sa vitesse ; 6 couronnes remplies petit à petit.

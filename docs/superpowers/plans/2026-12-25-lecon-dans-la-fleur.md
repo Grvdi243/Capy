@@ -60,7 +60,7 @@ La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export *
   `coeur(nom, ensuite = 'repos')`, `moque(cote, dos): Promise<void> | null` (null : personne), `appelle()` (charge l'autre), `place({ x, y, taille, autre: { y, taille } })` en px, `calme()` (coupe la colère), `dispose()`.
 - Chaque animal est dessiné dans son carré (`setViewport`) avec la caméra des films (angle 24, à 3,35 fois sa hauteur) : même image que la démo, sans déformation sur les côtés. Le côté inverse `cap`, `headYaw`, `headRoll`, `z`.
 - Malade : `couche` au centre, ni saut ni colère. Mouvements réduits : pose fixe, l'autre apparaît sur place. Échec de chargement ou de contexte : tout répond, rien ne s'affiche (`console.warn`).
-- [ ] Aperçu sans compte (choisir les deux animaux, chaque attitude, moquerie des deux côtés, malade, mouvements réduits), captures des dix compagnons sous Chromium et WebKit, regardées. Commit.
+- [x] Aperçu sans compte (choisir les deux animaux, chaque attitude, moquerie des deux côtés, malade, mouvements réduits), captures des dix compagnons sous Chromium et WebKit, regardées. Commit.
 
 ### 5. La fleur : dessin, couleur, effets, sons
 **Fichiers :** `src/components/Fleur.tsx` + `Fleur.module.css`, `js/fleur-son.js`, `js/fx.js` (formes `petale`, `anneau`), `src/styles/global.css` (`--fleur-*`), `tests/palette.test.mjs`.
@@ -69,7 +69,7 @@ La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export *
 - Valeurs de la démo : flot 330 ms, 90 ms, 430 ms ; part 460 ms + 34 ms par pétale ; couronne finie : +1300 ms ; puis 640 ms. Tours de 38 + 9c s, sens alternés, 5 s pendant la fête.
 - `js/fleur-son.js` : `accord(n, vol)`, `souffle()`, par `sfxOutput()` : coupés avec les bruitages.
 - La veine et le « Pfff ! » sont posés en HTML à côté de la tête, comme la démo ; `HA HA` aussi.
-- [ ] Palette : texte du bouton sur `--fleur-1` ≥ 4,5 et contour vide ≥ 3 sur le fond, dans les trois thèmes. Aperçu complété (une leçon de 15 parts qu'on colore au doigt). Commit.
+- [x] Palette : texte du bouton sur `--fleur-1` ≥ 4,5 et contour vide ≥ 3 sur le fond, dans les trois thèmes. Aperçu complété (une leçon de 15 parts qu'on colore au doigt). Commit.
 
 ### 6. `SeanceScreen` et les hauteurs
 **Fichiers :** `src/screens/Seance.tsx`, `src/App.tsx`, `src/screens/Lesson.tsx`.
@@ -81,7 +81,7 @@ La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export *
 - App installée (iOS 26) : `html` prend la couleur de la nuit, comme `Welcome.module.css`.
 - Pas de fleur : carte `scene`, téléphone couché (≤ 500 px de haut).
 - L'écran de fin garde son papier actuel jusqu'à l'étape 9.
-- [ ] Essai aussitôt avec les cartes les plus longues : iPhone SE, Safari 390 × 664, petit Android, texte à 130 %. Commit.
+- [x] Essai aussitôt avec les cartes les plus longues : iPhone SE, Safari 390 × 664, petit Android, texte à 130 %. Commit.
 
 ### 7. L'exercice dans la fleur
 **Fichiers :** `src/screens/Lesson.tsx`, `src/components/Carte.tsx` (mode `simple`), `Tiles.tsx`, `Pairs.tsx`, leurs CSS ; `js/taunt.js`, `Taunt.tsx`, `apercu-narguer.html` supprimés.
@@ -92,10 +92,10 @@ La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export *
 - « comment dit-on » et transformation dans la langue apprise : la bonne réponse est lue quand on la touche, si elle a sa voix.
 - Moquerie : `tauntDue`. L'autre absent ou malade : `desole()`. La série de 3 garde `streak`, sans venue dans un coin (`cheerDue` ne sert plus qu'au son).
 - Vibrations de la démo (`navigator.vibrate`).
-- [ ] Contrôle `tools/fleur_check.py` : une leçon jouée en entier, parts = note, quitter pendant l'attente, reprise avec un premier essai raté, micro touché avant 0,48 s, rythme (jamais une question avant la fin de la voix + 0,6 s, sous Chromium). Commit.
+- [x] Contrôle `tools/fleur_check.py` : une leçon jouée en entier, parts = note, quitter pendant l'attente, reprise avec un premier essai raté, micro touché avant 0,48 s, rythme (jamais une question avant la fin de la voix + 0,6 s, sous Chromium). Commit.
 
 ### 8. Outils adaptés, puis essai de Glady
-- [ ] `defilement_check.py` et `habitudes_check.py` attendent la question suivante au lieu d'un délai fixe ; `apercu-cartes.tsx` dans `SeanceScreen` ; `memoire_check.py --quoi lecon` (10 leçons de suite).
+- [x] `defilement_check.py` et `habitudes_check.py` attendent la question suivante au lieu d'un délai fixe ; `apercu-cartes.tsx` dans `SeanceScreen` ; `memoire_check.py --quoi lecon` (10 leçons de suite).
 - [ ] Tous les contrôles, puis **lien donné à Glady pour son iPhone (chaleur, fluidité, voix). Attendre son avis avant l'étape 9.**
 
 ### 9. La fin et « Refaire mes erreurs »
