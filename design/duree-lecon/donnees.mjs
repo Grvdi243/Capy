@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { COURSES } from '../../js/lessons.js'
 import { exerciseOf, tileWords, visibleLessons } from '../../js/course.js'
 import { phraseKey, phraseUrl, wordKey, wordUrl } from '../../js/voice.js'
-import { lexiqueDe } from '../ecouter-ecrire/dictee.js'
+import { lexiqueDe } from '../../js/dictee.js'
 let g = 20261225; const rnd = () => { g = Math.imul(g ^ g >>> 15, 1 | g); g ^= g + Math.imul(g ^ g >>> 7, 61 | g); return ((g ^ g >>> 14) >>> 0) / 4294967296 } // toujours la même leçon
 const course = COURSES.espagnol, lecon = course.lessons.find(l => l.id === 'es-estar'), pool = lecon.items, voix = {}, mots = {}, sons = {}
 const pub = new URL('../../public/', import.meta.url), ici = new URL('./', import.meta.url)

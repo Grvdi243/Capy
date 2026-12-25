@@ -7,7 +7,7 @@ import { creeRenard, chargeAnimal } from './animal.js'
 import { ressorts, vexe as courbeVexe, VEXE, passage as courbePassage, PASSAGE, NERF } from './mouvement.js'
 import { LECONS, LEXIQUE, VOIX, MOTS, REGLE, TITRE } from './donnees.js'
 import { creeFleur, creeVol, decoupe, C, PLACE, mele } from './fleur.js'
-import { corrige } from './dictee.js'
+import { corrige } from '../../js/dictee.js'
 
 son.paquetSons('son/duree.json')
 const attends = ms => new Promise(r => setTimeout(r, ms)), REPOS = 800, LIRE = 1300, lexique = new Set(LEXIQUE)

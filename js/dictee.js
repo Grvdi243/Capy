@@ -1,7 +1,9 @@
-// Corriger ce qu'on a écrit d'après ce qu'on a entendu. Pur, testé (dictee.test.mjs). Démo : pas encore dans l'app.
+// Corriger ce qu'on a écrit d'après ce qu'on a entendu. Pur, testé (tests/dictee.test.mjs). Un mot seul qui est un nombre accepte aussi les
+// chiffres (« 2 » pour « Dos » : js/chiffres.js lit le sens français de la phrase).
 // Rien à dire : majuscules, ponctuation. Un demi-point (Glady, 25/12/2026) : mots collés ou coupés, accent ou apostrophe oubliés, une lettre de travers
 // au milieu d'un mot long.
 // Zéro : le début et la fin d'un mot (c'est là qu'est la grammaire : nazali / ozali, bueno / buena) ni un autre vrai mot de la langue.
+import { nombreFr } from './chiffres.js'
 const LONG = 5
 const sansSignes = s => s.normalize('NFC').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^\p{L}\p{N}']+/gu, ' ').trim()
 const nu = s => sansSignes(s).normalize('NFD').replace(/[\p{M}']/gu, '')
@@ -45,5 +47,7 @@ function contre(attendu, donne, lexique) {
 
 /** phrase : { t, alt? } → { ok, points: 1 | .5 | 0, mots: [{ w, etat: juste | accent | frappe | espace | faux }], espaces: null | colles | coupes } */
 export function corrige(phrase, donne, lexique = new Set()) {
+  const motSeul = !/\s/.test(phrase.t.trim())
+  if (motSeul && /^\s*\d+\s*$/.test(donne) && nombreFr(phrase.tr) === Number(donne)) return { ok: true, faute: 0, points: 1, mots: [{ w: phrase.t, etat: 'juste' }], espaces: null }
   return [phrase.t, ...(phrase.alt ?? [])].map(t => contre(t, donne, lexique)).reduce((a, b) => (b.faute < a.faute || (b.faute === a.faute && b.points > a.points) ? b : a))
 }

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { COURSES } from '../../js/lessons.js'
 import { visibleLessons } from '../../js/course.js'
 import { phraseUrl, VOICES } from '../../js/voice.js'
-import { lexiqueDe } from './dictee.js'
+import { lexiqueDe } from '../../js/dictee.js'
 const pub = new URL('../../public/', import.meta.url), ici = new URL('./', import.meta.url), b64 = u => readFileSync(new URL(u, pub), 'base64')
 // ecoute : la phrase, puis trois phrases qui se ressemblent (leur sens sert de mauvais choix) ; trou : la phrase, le mot caché, deux mots voisins
 const CHOIX = {

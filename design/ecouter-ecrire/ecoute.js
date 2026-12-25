@@ -5,7 +5,7 @@ import { creeFx } from './fx.js'
 import { creeRenard, chargeAnimal } from './animal.js'
 import { passage as courbePassage, PASSAGE, NERF } from './mouvement.js'
 import { LANGUES } from './donnees.js'
-import { corrige } from './dictee.js'
+import { corrige } from '../../js/dictee.js'
 
 const attends = ms => new Promise(r => setTimeout(r, ms)), REPOS = 800, LIRE = 1300 // LIRE : le temps de voir l'accent oublié
 const fr = t => t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
