@@ -20,8 +20,8 @@ export function Fleur({ moi, autre, children }: { moi: Bete | null; autre: Bete 
   )
 }
 
-/** grande : la fin de leçon, qui n'a ni barre ni exercice à montrer. */
-export function PlaceFleur({ grande = false }: { grande?: boolean }) {
+/** grande : la fin de leçon, qui n'a ni barre ni exercice à montrer ; bas : elle passe sous l'exercice (on écrit en haut). */
+export function PlaceFleur({ grande = false, bas = false }: { grande?: boolean; bas?: boolean }) {
   const fleur = useFleur(), ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const e = ref.current!
@@ -34,6 +34,6 @@ export function PlaceFleur({ grande = false }: { grande?: boolean }) {
     const ro = new ResizeObserver(mesure); ro.observe(e); ro.observe(e.parentElement!)
     mesure()
     return () => { ro.disconnect(); fleur.cadre(null) }
-  }, [fleur])
+  }, [fleur, bas])
   return <div ref={ref} className={grande ? `${s.place} ${s.grande}` : s.place} data-decor aria-hidden />
 }

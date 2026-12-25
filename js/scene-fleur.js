@@ -63,7 +63,7 @@ export function createSceneFleur(container, { moi = null, autre = null }) {
       const e = o.e ?? 1, t = ici.taille, g = o.gros ?? 1;
       groupe.position.y = (o.y ?? 0) * haut; groupe.rotation.set(0, o.cap ?? 0, o.z ?? 0); groupe.scale.set(1 / Math.sqrt(e), e, 1 / Math.sqrt(e));
       ici.rig.pose({ ...o.p, fache: o.fache ?? 0 });
-      const bas = ici.y - .015 * t + .04 * t * g; // grossit autour de ses pieds
+      const bas = ici.y - descente - .015 * t + .04 * t * g; // grossit autour de ses pieds
       rendu.setViewport(ici.x - t * g / 2, h - bas, t * g, t * g);
       rendu.clearDepth(); rendu.render(scene, camera);
     };
@@ -72,6 +72,7 @@ export function createSceneFleur(container, { moi = null, autre = null }) {
   const mien = moi && acteur(moi);
   let sien = null; // chargé après le premier exercice (appelle) : l'arrivée ne l'attend pas
   let siege = { y: 0, taille: 0 };
+  let descente = 0, posee = 0; // le cadre 3D suit la fleur quand elle passe en bas (px) ; déplacé en dessinant, jamais avant
 
   // ----- Le mien : une attitude, qui se fond dans la suivante -----
   let action = attitude("repos"), nom = "", suite = "repos", debut = 0, fondu = -1, avant = null, pose = null;
@@ -110,6 +111,7 @@ export function createSceneFleur(container, { moi = null, autre = null }) {
     derniere = t;
     if (!h) return;
     if (t - debut >= action.duree) coeur(suite, suite);
+    if (descente !== posee) { posee = descente; container.style.translate = `0 ${posee}px`; }
     rendu.clear();
     if (mien?.rig && mien.taille) {
       const cible = tourne(action.pose(calme ? 0 : t - debut), mien.sens), k = (t - fondu) / FONDU;
@@ -133,8 +135,8 @@ export function createSceneFleur(container, { moi = null, autre = null }) {
     coeur, moque,
     /** Charge l'animal de l'autre. */
     appelle: () => (sien ??= autre && !fini ? acteur(autre) : null)?.pret ?? Promise.resolve(false),
-    /** Pieds du mien (px, dans le cadre) et sa taille ; autre : où se pose celui qui passe. */
-    place({ x, y, taille, autre: a }) { if (mien) Object.assign(mien, { x, y, taille }); if (a) siege = a; reveille(); },
+    /** Pieds du mien (px, dans le cadre) et sa taille ; autre : où se pose celui qui passe ; bas : de combien le cadre descend. */
+    place({ x, y, taille, autre: a, bas = 0 }) { descente = bas; if (mien) Object.assign(mien, { x, y, taille }); if (a) siege = a; reveille(); },
     /** Il oublie sa colère. */
     calme() { if (nom === "vexe") coeur("repos", "repos", 1); },
     dispose() {

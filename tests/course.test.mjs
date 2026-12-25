@@ -258,6 +258,15 @@ test("révision : au niveau 0 ou 1, 2 constructions à étiquettes comme avant, 
     assert.ok(steps.slice(-2).every(s => s.kind === "tiles" && !s.native), "à la fin");
   }
 });
+test("révision : on écoute aussi, une phrase à reconnaître sur deux, jamais une phrase sans voix", () => {
+  const course = COURSES.espagnol, passed = new Set(visibleLessons(course).slice(0, 3).map(l => l.id));
+  for (let seed = 1; seed < 15; seed++) {
+    const steps = buildReview(course, passed, { urgency: () => 0, level: () => 0 }, Date.now(), rng(seed));
+    const lues = steps.filter(s => s.kind === "qcm" && !s.reverse), ecoutees = steps.filter(s => s.kind === "ecoute");
+    assert.ok(ecoutees.length >= 1 && ecoutees.length <= lues.length, `${ecoutees.length} écoutées, ${lues.length} lues`);
+    assert.ok(ecoutees.every(s => hasVoice(s.item)));
+  }
+});
 test("révision : « comment dit-on » au niveau 2 ne chasse pas les 2 étiquettes, 5 constructions au plus", () => {
   const course = COURSES.espagnol, lesson = course.lessons.find(l => l.id === "es-numeros");
   const lens = { urgency: it => (canTile(it) ? 0 : 1000), level: it => (canTile(it) ? 0 : 2) };

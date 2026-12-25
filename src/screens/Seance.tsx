@@ -25,7 +25,7 @@ export function SeanceScreen({ view }: { view: Extract<View, { kind: 'quiz' | 'e
       <Fleur {...eux}>
         {view.kind === 'quiz'
           ? <QuizScreen key={view.review ? `review${view.reviewOf ?? ''}` : 'quiz'} review={view.review} reviewOf={view.reviewOf} erreurs={view.erreurs} notee={view.notee} origine={view.fleur} avant={view.avant} deja={view !== premiere} />
-          : <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} coins={view.coins} speech={view.speech} settled={view.settled} hors={view.hors} erreurs={view.erreurs} notee={view.notee} refait={view.refait} fleur={view.fleur} avant={view.avant} />}
+          : <EndScreen key="end" good={view.good} total={view.total} lessonId={view.lessonId} review={view.review} coins={view.coins} speech={view.speech} settled={view.settled} hors={view.hors} erreurs={view.erreurs} notee={view.notee} refait={view.refait} fleur={view.fleur} avant={view.avant} avance={view.avance} recu={view.recu} paie={view.paie} />}
       </Fleur>
     </motion.div>
   )

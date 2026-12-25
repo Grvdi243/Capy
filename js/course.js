@@ -327,7 +327,7 @@ export function buildReview(course, passed, lens, now = Date.now(), rnd = Math.r
   const native = take(canTileTr, 2).map(it => tilesNative(it, lessonOf.get(it).items, rnd));
   const pairs = chosen.length >= 6 ? pairsOf(take(() => true, 4), rnd) : null;
   const half = Math.ceil(chosen.length / 2);
-  const recognize = chosen.slice(0, half).map(it => qcmOf(it, pool, false, rnd));
+  const recognize = chosen.slice(0, half).map((it, i) => (i % 2 && peutEcouter(it) ? ecouteOf(it, pool, rnd) : qcmOf(it, pool, false, rnd))); // lire, écouter, lire…
   const howSay = chosen.slice(half).map(it => qcmOf(it, pool, true, rnd));
   const drills = shuffle(lessons.flatMap(l => l.drills || []), rnd).slice(0, 1).map(d => drillOf(d, rnd));
   const steps = [...recognize, ...howSay, ...(pairs ? [pairs] : []), ...native, ...drills, ...build];

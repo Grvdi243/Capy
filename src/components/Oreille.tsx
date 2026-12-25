@@ -48,7 +48,7 @@ export function GrandeEcoute({ learning, item, onCant }: { learning: string; ite
 }
 
 /** Écouter : la phrase n'est pas écrite ; juste (revele), elle apparaît. Les sens à choisir sont dessous (Lesson.tsx). */
-export function CarteEcoute({ step, card, learning, revele, onCant }: { step: EcouteStep; card: CarteProps; learning: string; revele: boolean; onCant: () => void }) {
+export function CarteEcoute({ step, card, learning, revele, onCant }: { step: EcouteStep; card: CarteProps; learning: string; revele: boolean; onCant?: () => void }) {
   const { t } = useApp()
   return (
     <Carte {...card}>
@@ -92,7 +92,7 @@ const accents = (w: string, i: number) => <span key={i} data-mot="accent">{[...w
  */
 export function Dictee({ step, card, learning, lexique, missed, locked, onAnswer, onCant }: {
   step: DicteeStep; card: CarteProps; learning: string; lexique: Set<string>; missed: boolean; locked: boolean
-  onAnswer: (ok: boolean, given: string, final: boolean, demi: boolean) => void; onCant: () => void
+  onAnswer: (ok: boolean, given: string, final: boolean, demi: boolean) => void; onCant?: () => void
 }) {
   const { t } = useApp()
   const [value, setValue] = useState('')
@@ -117,6 +117,7 @@ export function Dictee({ step, card, learning, lexique, missed, locked, onAnswer
       <Recto ton="appris" className={s.recto}>
         {fini ? <><Phrase>{step.item.t}</Phrase><Ecouter label={t.listen} onPlay={() => speak(learning, step.item)} /></> : <GrandeEcoute learning={learning} item={step.item} onCant={onCant} />}
       </Recto>
+      <div className={s.ecrit} data-ligne data-juste={fini ? '' : undefined}>{/* juste, c'est elle qui s'envole vers la fleur */}
       <Verso>
         {fini ? (
           <>
@@ -134,6 +135,7 @@ export function Dictee({ step, card, learning, lexique, missed, locked, onAnswer
           </form>
         )}
       </Verso>
+      </div>
     </Carte>
   )
 }

@@ -46,6 +46,11 @@
 .remarque { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 1.1rem; text-align: center; }
 .demi { padding: 1px 10px; border-radius: 99px; background: var(--sun-soft); color: var(--ink); font-size: .95rem; }
 
+/* Juste : la réponse prend la couleur de la part qu'elle va ouvrir, puis s'en décolle (moteurFleur.ts) */
+.ecrit { width: 100%; border-radius: var(--radius-m); }
+.ecrit[data-juste]:not([data-parti]) { background: var(--juste); transition: background-color .2s; }
+.ecrit[data-juste]:not([data-parti]) :is(.remarque, .sens) { color: var(--sur-juste); }
+
 /* Écran serré (src/lib/ajuste.ts) */
 [data-serre] .grand { height: 54px; }
 [data-serre] .saisie input { height: 50px; }

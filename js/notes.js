@@ -56,10 +56,10 @@ export const nettoie = (note, course) => rend(note, note.e.filter(e => exerciceD
 
 // La leçon entière : la dernière note remplace la précédente. Seuls les premiers essais comptent
 export function apresSeance(run, at) {
-  const notes = run.queue.filter(s => isGraded(s) && !s.retry), t = {};
+  const notes = run.queue.filter(s => isGraded(s) && !s.retry), t = {}, moitie = new Set(run.demis ?? []); // un demi-point se refait aussi : il manque pour arriver à 15
   for (const s of notes) t[sorteDe(s)] = (t[sorteDe(s)] ?? 0) + 1;
   // La note des premiers essais, un demi-point pour une petite faute à l'écrit, arrondie en sa faveur (runScore : des entiers)
-  return { n: noteDe(runScore(run)), e: [...new Set(notes.filter(s => !run.first[s.id]).map(exoDe))], t, at };
+  return { n: noteDe(runScore(run)), e: [...new Set(notes.filter(s => !run.first[s.id] || moitie.has(s.id)).map(exoDe))], t, at };
 }
 
 const FORCE = { phrase: 1, sens: 1, traduire: 1, ecouter: 1, dire: 2, completer: 2, construire: 3, ecrire: 3 };

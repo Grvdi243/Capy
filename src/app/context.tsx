@@ -38,8 +38,9 @@ export type View =
   // coins : pièces vraiment reçues (réponse du serveur), absent tant qu'on ne la connaît pas
   // rid : ce résultat, dans la file d'envoi ; settled : le serveur a répondu, le verdict est connu ; hors : pas de réseau, il est gardé
   // notee : la leçon dont on montre le niveau ; refait : on vient de refaire ses erreurs
+  // avance, recu : la moitié payée à la pause (son envoi, ses pièces) ; paie : ce qu'il reste à payer, en unités de feed
   // fleur : celle qu'on vient de remplir ; avant : la note de la dernière fois (leçon entière déjà notée)
-  | { kind: 'end'; rid: string; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean; fleur: FleurFinie; avant?: number; from?: View }
+  | { kind: 'end'; rid: string; good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean; fleur: FleurFinie; avant?: number; avance?: string; recu?: number; paie?: number; from?: View }
   | { kind: 'duel'; duel: Duel }
   | { kind: 'games' }
   | { kind: 'spy'; write?: boolean; from?: View }   // write : une feuille est déjà sortie, pour lui écrire
@@ -67,13 +68,14 @@ export interface AppValue {
   syncMemory: () => void // envoie les réponses et relit le serveur, en silence
   notes: Notes // le niveau de chaque leçon essayée, dans la langue apprise (js/notes.js)
   noteSeance: (lesson: string, run: object) => void // une leçon faite en entier
-  noteReponse: (step: object, ok: boolean) => void // une réponse en révision, ou une erreur refaite
+  noteReponse: (step: object, ok: boolean, demi?: boolean) => void // une réponse en révision, ou une erreur refaite
   noteReview: () => void // la révision mélangée du jour est finie
   reviewedToday: () => boolean
   lessonToday: () => string | null // l'id de la leçon réussie aujourd'hui, sur cet appareil
   route: (s: GameState) => void
   finir: (r: Resultat) => Promise<void> // fin d'une séance : gardée sur l'appareil, puis envoyée
   renvoyer: () => Promise<void>
+  payes: Record<string, number> // les pièces reçues pour chaque envoi, depuis l'ouverture de l'app
   refresh: () => Promise<void>
   afterLogin: () => Promise<void>
   logout: () => Promise<void>
@@ -203,9 +205,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const noteSeance = useCallback((lesson: string, run: object) => {
     if (owner) setGardees({ owner, notes: gardeNotes(owner, { ...lisNotes(owner), [lesson]: apresSeance(run, Date.now()) }) })
   }, [owner])
-  const noteReponse = useCallback((step: object, ok: boolean) => {
+  const noteReponse = useCallback((step: object, ok: boolean, demi = false) => {
     if (!owner || !learning) return
-    const avant = lisNotes(owner), apres = apresReponse(avant, COURSES[learning], step, ok, Date.now()) as Notes
+    const avant = lisNotes(owner), apres = apresReponse(avant, COURSES[learning], step, ok, Date.now(), demi) as Notes
     if (apres !== avant) setGardees({ owner, notes: gardeNotes(owner, apres) })
     // Réussie en refaisant ses erreurs : la leçon du jour est faite (l'accueil attend que le serveur la dise réussie)
     const reussie = passentLaBarre(avant, apres).find(id => !passed.has(id))
@@ -281,6 +283,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const surFin = useCallback((rid: string | null, plus: Partial<Extract<View, { kind: 'end' }>>) => {
     setView(v => (v?.kind === 'end' && (rid === null ? v.coins === undefined : v.rid === rid) ? { ...v, ...plus } : v))
   }, [setView])
+  const [payes, setPayes] = useState<Record<string, number>>({})
   const renvoyer = useCallback(async () => {
     surFin(null, { hors: false })
     try {
@@ -289,8 +292,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         paye: (r, s: GameState) => {
           const coins = Math.max(0, (s.me?.coins ?? 0) - (stateRef.current?.me?.coins ?? 0))
           route(s)
+          setPayes(p => ({ ...p, [r.id]: coins }))
           const v = viewRef.current
           if (v?.kind === 'end' && v.rid === r.id) surFin(r.id, { coins })
+          else if (v?.kind === 'quiz' || (v?.kind === 'end' && v.avance === r.id)) return // la moitié d'une leçon : la pause et la fin le montrent
           else if (Date.now() - (r as Resultat & { at: number }).at > 30_000) toast(tRef.current.lateResult(coins)) // parti en retard : on le dit
         },
         refuse: (_, e) => fail(e),
@@ -455,9 +460,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
+    state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, setCuring, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, refresh, afterLogin, logout, endRecovery,
+  }), [state, screen, view, setView, navDir, lang, t, setLang, passed, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

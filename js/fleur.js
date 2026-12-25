@@ -68,4 +68,4 @@ export function bilan(n, bonnes) {
 
 /** Pour chaque erreur à refaire, ses parts dans la fleur de la leçon. nom(step) : le nom d'un exercice (js/notes.js exoDe). */
 export const placesDe = (run, erreurs, nom) => erreurs.map(e => notes(run)
-  .map((s, i) => (!run.first[s.id] && nom(s) === nom(e) ? i : -1)).filter(i => i >= 0));
+  .map((s, i) => ((!run.first[s.id] || run.demis?.includes(s.id)) && nom(s) === nom(e) ? i : -1)).filter(i => i >= 0));

@@ -45,7 +45,9 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
   const couleurs = () => [1, 2, 3, 4, 5, 6].map(c => lis(String(c)))
   const L = () => racine?.clientWidth ?? 0, H = () => racine?.clientHeight ?? 0
   /** Où se pose l'animal de l'autre : juste au-dessus de l'exercice. */
-  const sol = () => (cadre ? Math.min(cadre.y + cadre.h, H() * SOL - 4) : 0)
+  const sol = () => (cadre ? Math.min(cadre.y + cadre.h, H() * SOL + descend(vue?.y ?? 0) - 4) : 0)
+  /** Le cadre des animaux ne couvre que le haut : la fleur passée sous l'exercice (dictée), il descend avec elle. */
+  const descend = (y: number) => H() * (1 - SOL) * Math.min(1, Math.max(0, (y / (H() || 1) - .5) * 5))
   const ici = () => ({ x: vue?.x ?? 0, y: vue?.y ?? 0, t: vue?.t ?? 0 })
 
   /** Le ciel suit les bonnes réponses : de la nuit au petit matin. Ce que la fleur montre se lit aussi dans la page (tools/fleur_check.py). */
@@ -65,7 +67,7 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
   /** L'animal suit la fleur, image par image. */
   const suit = ({ x, y, t }: { x: number; y: number; t: number }) => {
     const r = t * COEUR
-    scene?.place({ x, y: y + r * 1.02, taille: r * 2.3, autre: { y: sol(), taille: Math.min(L() * .34, (cadre?.h ?? 0) * .62) } })
+    scene?.place({ x, y: y + r * 1.02, taille: r * 2.3, bas: grand ? 0 : descend(y), autre: { y: sol(), taille: Math.min(L() * .34, (cadre?.h ?? 0) * .62) } })
   }
 
   // ---------- Bonne réponse ----------

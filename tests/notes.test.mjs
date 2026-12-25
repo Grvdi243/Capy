@@ -158,6 +158,11 @@ test("demi-point : il ne rend ni n'enlève une erreur ; une leçon avec un demi-
   assert.equal(N.apresSeance({ ...joue(steps, () => false), demis: [notes[0].id] }, 5).n, 14); // 14,5 → 14
   assert.equal(N.apresSeance({ ...joue(steps, (s, i) => i < 3), demis: [notes[3].id] }, 5).n, 12); // 11,5 → 12 : réussie
   assert.equal(N.apresSeance({ ...joue(steps, () => false), demis: [] }, 5).n, 15);
+  // Il se refait avec les erreurs : sinon une leçon à 14 ne pourrait plus jamais arriver à 15
+  const petite = N.apresSeance({ ...joue(steps, () => false), demis: [notes[0].id] }, 5);
+  assert.deepEqual(petite.e, [N.exoDe(notes[0])]);
+  const refaite = N.apresReponse({ [L1.id]: petite }, course, N.exercicesDe(course, petite.e)[0], true, 6)[L1.id];
+  assert.deepEqual([refaite.n, refaite.e], [15, []]);
   const avant = { [L1.id]: note(13, [id("dire", L1.items[0])]) }, step = { kind: "dictee", item: L1.items[0] };
   assert.equal(N.apresReponse(avant, course, step, true, 9, true), avant); // un demi-point : rien ne bouge
   assert.deepEqual(N.apresReponse(avant, course, step, true, 9)[L1.id].e, []); // juste : écrire rattrape retrouver

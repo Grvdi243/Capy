@@ -149,7 +149,7 @@ function play(url, { force = false, lent = false } = {}) {
   p.preservesPitch = true; p.webkitPreservesPitch = true;
   p.defaultPlaybackRate = p.playbackRate = lent ? LENT : 1;
   annonce(url);
-  p.play().catch(() => { panne = true; if (my === seq) termine(); }); // fichier absent ou lecture refusée : silence, l'exercice continue
+  p.play().catch(() => { if (my === seq) { panne = true; termine(); } }); // remplacée ou arrêtée avant d'avoir commencé : rien de cassé ; fichier absent ou lecture refusée : silence, l'exercice continue
 }
 
 /**

@@ -42,6 +42,9 @@
 .step > section { margin-block: auto; }
 [data-decor] + .step { flex: none; }
 [data-nu] > [data-decor] + .step { flex: 1 0 auto; }
+/* Écrire : la carte en haut, la fleur dessous. Le clavier couvre la fleur, jamais ce qu'on écrit */
+.enHaut > .step { flex: none; justify-content: flex-start; }
+.enHaut > [data-decor] { margin-top: 0; }
 @media (orientation: landscape) and (max-height: 500px) { [data-decor] + .step { flex: 1 0 auto; } }
 .step > .action { display: grid; }
 .compact { padding-block: 20px; }
@@ -106,6 +109,8 @@
 .rangMoi .cases i { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 30%, transparent); }
 .rangMoi .cases i[data-plein] { background: var(--c); box-shadow: none; transform-origin: 50% 100%; animation: pousseCase .62s calc(.42s + var(--i) * 26ms) cubic-bezier(.16, 1, .3, 1) backwards; }
 @keyframes pousseCase { from { transform: scaleY(0); } }
+/* Un demi-point : la case à moitié pleine */
+.rangMoi .cases i[data-demi] { background: linear-gradient(to top, var(--c) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--c); }
 .verdict { text-align: center; font-weight: 700; line-height: 1.3; text-wrap: balance; }
 .acquis h2 { font-size: 1.05rem; color: var(--ink-soft); }
 .acquis ul { list-style: none; margin: 0; padding: 0; }
@@ -135,6 +140,12 @@
 .fin[data-serre='3'] .cases { height: 9px; }
 .fin[data-serre='3'] .rangMoi .cases { height: 14px; }
 .fin[data-serre='3'] .actions button { min-height: 44px; padding-block: 4px; }
+
+/* La pause, au milieu de la leçon : ce qu'on vient de pratiquer */
+.fiche > .parole { text-align: center; font-size: 1.5rem; }
+.faits { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.faits li { padding: 5px 13px; border-radius: 99px; background: color-mix(in srgb, var(--forest-texte) 10%, var(--card)); font-weight: 700; }
+.faits b { font-family: var(--font-display); }
 
 /* ---------- Quiz en escalier ---------- */
 /* Barre de progression continue (la file s'allonge quand une erreur revient) */

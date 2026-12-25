@@ -99,4 +99,8 @@ test("une demi-part est ouverte et comptée à moitié : 14 justes + 1 demi donn
   const fleur = { n: 4, justes: [1, 2], demis: [2], places: [[0], [3]] };
   const suite = advance(createRun(file([qcm(0), qcm(3)])), true, pool);
   assert.deepEqual([etat(suite, fleur).justes, etat(suite, fleur).demis, etat(suite, fleur).note], [[0, 1, 2], [2], 3]); // 2,5 → 3
+  // Un demi-point se refait : on retrouve sa part, et juste elle s'ouvre en entier
+  const r = joue(15, 3), ses = placesDe(r, [steps[3]], s => s.prompt ?? s.item.t);
+  assert.deepEqual(ses, [[3]]);
+  assert.deepEqual([etat(advance(createRun(file([qcm(3)])), true, pool), { ...f, places: ses }).demis, etat(advance(createRun(file([qcm(3)])), true, pool), { ...f, places: ses }).note], [[], 15]);
 });
