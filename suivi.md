@@ -63,6 +63,9 @@ que ça chauffe, est-ce fluide quand le pétale vole, est-ce que la voix part se
 - hauteur : cartes 10 à 18, lingala sur iPhone SE et anglais sur petit Android en texte agrandi ;
 - mémoire sous WebKit : dix leçons, +199 Mo (limite 500).
 
+**Premier retour de Glady sur iPhone (« Tout est bon, mais… »), en ligne le même soir (e43da29)** : fleur trop haute, trop d'espace entre la consigne et les réponses. L'exercice est un seul bloc en bas,
+la fleur prend le reste et s'y centre. À surveiller : une page de Chrome a planté une fois à la fin d'une leçon, PC chargé ; pas reproduit en deux essais.
+
 **Trouvé et corrigé pendant l'étape 10** : après une erreur sur une longue phrase (petit Android, texte agrandi), « Vérifier » sortait de l'écran ; « ! » seul à la ligne ; le grand
 chiffre passait par-dessus la fiche. Par la relecture : réseau faible (jusqu'à 6,8 s d'attente, maintenant 1,5 s au plus pour une voix qui ne part pas), une voix mise en pause par un
 appel ralentissait toutes les questions, le livre à la dernière réponse perdait la fin, des images non rendues sous Safari.
