@@ -400,7 +400,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   }
   let gele = false;
   // DÉMO (jetable) : la plongée de l'arrivée. dive = 1 : vue du ciel, très haut et loin ; 0 : le cadrage normal.
-  const DIVE_S = 1.7, DIVE_ATTENTE = .4, DIVE_ELEV = 1.0, DIVE_LOIN = 3.6, DIVE_LOIN_SALON = 1.9; // DIVE_LOIN : la distance de départ (× la normale)
+  const DIVE_S = 1.0, DIVE_ATTENTE = .05, DIVE_ELEV = 1.0, DIVE_LOIN = 3.6, DIVE_LOIN_SALON = 1.9; // DIVE_LOIN : la distance de départ (× la normale)
   let dive = 0, diveFrom = null;
   function plongeeTick(t) {
     if (diveFrom === null) return;

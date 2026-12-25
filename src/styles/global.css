@@ -260,11 +260,7 @@ body::after {
 /* DÉMO : les nuages qu'on traverse entre le trou du « a » et le lieu de l'animal (Splash.tsx) : derrière le mot */
 .nuages { position: fixed; inset: 0; z-index: 89; pointer-events: none; overflow: hidden; }
 .nuages i, .nuages b { position: absolute; will-change: transform, opacity; }
-.nuages i {
-  border-radius: 50%;
-  background:
-    radial-gradient(ellipse at 42% 38%, #fff 0%, rgba(255,255,255,.95) 28%, rgba(248,252,255,.75) 50%, rgba(236,245,252,.35) 66%, rgba(230,241,250,0) 72%);
-}
+.nuages i { background: center / 100% 100% no-repeat; } /* la texture (src/lib/nuage.ts) : cotonneuse, effilochée */
 .nuages b { inset: 0; background: #f2f8fd; }
 
 button, input { font: inherit; color: inherit; }

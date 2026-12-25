@@ -148,7 +148,7 @@ export function HomeScreen() {
   useEffect(() => { if (plongee) return arrivee.onEntre(() => stage.current?.plonger()) }, [plongee])
   // Pendant la descente, seule la pièce se voit ; l'interface apparaît dans le dernier tiers
   const [pose, setPose] = useState(!plongee)
-  useEffect(() => { if (!pose) return arrivee.onEntre(() => { setTimeout(() => setPose(true), 1150) }) }, [pose])
+  useEffect(() => { if (!pose) return arrivee.onEntre(() => { setTimeout(() => setPose(true), 650) }) }, [pose])
   const foods = reserveOf(state!)
   const food = foods.reduce((n, f) => n + f.qty, 0)
   const [picking, setPicking] = useState(false) // la fiche « Que veux-tu donner à… »

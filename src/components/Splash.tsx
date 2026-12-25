@@ -9,11 +9,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { LETTERS } from './logoPaths'
+import { textureNuage } from '../lib/nuage'
 
-const MIN_MS = 700                 // le mot se lit au moins ce temps avant de foncer
-const ZOOM_S = 1.6                 // le mot fonce vers nous (s)
-const NUAGES_A = .8                // les nuages arrivent (s, depuis le départ du mot)
-const VOILE_S = .95                // le blanc du nuage se dissipe sur la plongée (s)
+const MIN_MS = 500                 // le mot se lit au moins ce temps avant de foncer
+const ZOOM_S = .9                  // le mot fonce vers nous (s) ; tout, jusqu'à la caméra posée, tient en moins de 2 s
+const NUAGES_A = .4                // les nuages arrivent (s, depuis le départ du mot)
+const VOILE_S = .55                // le blanc du nuage se dissipe sur la plongée (s)
 const HAUTEUR_MOT = 449            // hauteur du viewBox du logo (unités)
 const TROU = { x: 889.6, y: 704.8, w: 54.7, h: 46.1 } // le trou du « a » (unités du logo), calculé sur son tracé
 const TROU_D = LETTERS[1].d.slice(LETTERS[1].d.lastIndexOf('M')) // son contour : le second sous-chemin du « a »
@@ -23,8 +24,8 @@ const PAPIER = 'M -19000 -19000 h 40000 v 40000 h -40000 Z'
 const PAPIER_PLEIN = new Path2D(PAPIER), PAPIER_PERCE = new Path2D(`${PAPIER} ${TROU_D}`), LETTRES = LETTERS.map(l => new Path2D(l.d))
 // Les nuages qu'on traverse : position de départ (fraction de l'écran, depuis le centre), taille (vmin), retard (s)
 const NUAGES = [
-  { x: -.22, y: -.18, t: 70, d: 0 }, { x: .26, y: .12, t: 85, d: .1 }, { x: -.08, y: .3, t: 60, d: .22 },
-  { x: .3, y: -.28, t: 65, d: .3 }, { x: -.3, y: .06, t: 90, d: .38 }, { x: .05, y: -.08, t: 110, d: .5 },
+  { x: -.22, y: -.18, t: 80, d: 0, r: -8 }, { x: .26, y: .12, t: 95, d: .05, r: 14 }, { x: -.08, y: .3, t: 70, d: .11, r: 180 },
+  { x: .3, y: -.28, t: 75, d: .15, r: -170 }, { x: -.3, y: .06, t: 100, d: .19, r: 6 }, { x: .05, y: -.08, t: 120, d: .25, r: 192 },
 ]
 
 type Phase = 'ecrit' | 'zoom' | 'nuage' | 'fini'
@@ -54,6 +55,9 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
   // Dessiné sur un canvas (Path2D, rendu par la carte graphique et découpé à l'écran) : en SVG, les tracés
   // immenses coûtaient 50 à 130 ms l'image sur la deuxième moitié du zoom.
   const toile = useRef<HTMLCanvasElement>(null)
+  // Les textures des nuages, calculées une fois pendant que le mot est posé (avant le zoom : aucun à-coup pendant)
+  const [textures, setTextures] = useState<string[]>([])
+  useEffect(() => { if (!still) setTextures([0, 1, 2].map(g => textureNuage(g))) }, [still])
   const zoom = phase === 'zoom'
   useEffect(() => {
     const c = toile.current
@@ -63,7 +67,8 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
     const papier = style.getPropertyValue('--paper').trim() || '#f7f4ee', encre = style.color
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     const s0 = 1.9 * rem / HAUTEUR_MOT
-    const cxMot = 455 + 1141 / 2, cyMot = 441 + HAUTEUR_MOT / 2
+    // Le trou du « a » est au centre de l'écran dès le départ (le mot est décalé de quelques pixels) : le zoom
+    // est alors une pure mise à l'échelle autour du centre, sans glissement
     const dessine = (s: number, cx: number, cy: number, perce: boolean) => {
       const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight
       if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr) }
@@ -73,16 +78,17 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
       ctx.fillStyle = papier; ctx.fill(perce ? PAPIER_PERCE : PAPIER_PLEIN, 'evenodd')
       ctx.fillStyle = encre; for (const l of LETTRES) ctx.fill(l, 'evenodd')
     }
-    if (!zoom) { dessine(s0, cxMot, cyMot, false); return }
-    // Progression géométrique (on avance à vitesse constante), un élan au départ ; le trou finit par déborder l'écran
+    if (!zoom) { dessine(s0, TROU.x, TROU.y, false); return }
+    // Progression géométrique (on avance à vitesse constante), un élan au départ dont la vitesse se raccorde
+    // sans à-coup (parabole puis droite, même pente au raccord) ; le trou finit par déborder l'écran
     const fin = 1.7 * Math.max(innerWidth / TROU.w, innerHeight / TROU.h)
+    const P0 = .35, norme = 1 - P0 / 2
+    const elan = (p: number) => (p < P0 ? p * p / (2 * P0) : p - P0 / 2) / norme
     const debut = performance.now()
     let id = 0
     const tic = (now: number) => {
       const p = Math.min(1, (now - debut) / (ZOOM_S * 1000))
-      const e = p < .3 ? p * p / .3 : p // élan : lent puis constant
-      const vers = Math.min(1, p / .3) // le centre glisse du milieu du mot au trou pendant le premier tiers, pour ne pas sauter
-      dessine(s0 * Math.pow(fin / s0, e), cxMot + (TROU.x - cxMot) * vers, cyMot + (TROU.y - cyMot) * vers, true)
+      dessine(s0 * Math.pow(fin / s0, elan(p)), TROU.x, TROU.y, true)
       if (p < 1) id = requestAnimationFrame(tic)
     }
     id = requestAnimationFrame(tic)
@@ -104,14 +110,14 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
         {!still && (zoom || phase === 'nuage') && (
           <div key="nuages" className="nuages" aria-hidden>
             {NUAGES.map((n, i) => (
-              <motion.i key={i} style={{ width: `${n.t}vmin`, height: `${n.t * .72}vmin`, left: `calc(50% + ${n.x * 100}vw)`, top: `calc(50% + ${n.y * 100}vh)` }}
-                initial={{ x: '-50%', y: '-50%', scale: .15, opacity: 0 }}
-                animate={{ x: `${-50 + n.x * 260}%`, y: `${-50 + n.y * 260}%`, scale: 3.4, opacity: phase === 'nuage' ? [null, .9, 0] : [0, .55, .95] }}
-                transition={{ delay: phase === 'nuage' ? 0 : NUAGES_A + n.d, duration: phase === 'nuage' ? VOILE_S : ZOOM_S - NUAGES_A + .6, ease: phase === 'nuage' ? 'easeOut' : [.3, .2, .6, 1] }} />
+              <motion.i key={i} style={{ width: `${n.t}vmin`, height: `${n.t * .75}vmin`, left: `calc(50% + ${n.x * 100}vw)`, top: `calc(50% + ${n.y * 100}vh)`, backgroundImage: textures.length ? `url(${textures[i % textures.length]})` : undefined }}
+                initial={{ x: '-50%', y: '-50%', scale: .15, opacity: 0, rotate: n.r }}
+                animate={{ x: `${-50 + n.x * 260}%`, y: `${-50 + n.y * 260}%`, scale: 3.4, rotate: n.r + (i % 2 ? 9 : -9), opacity: phase === 'nuage' ? [null, .95, 0] : [0, .7, 1] }}
+                transition={{ delay: phase === 'nuage' ? 0 : NUAGES_A + n.d, duration: phase === 'nuage' ? VOILE_S : ZOOM_S - NUAGES_A + .3, ease: phase === 'nuage' ? 'easeOut' : [.3, .2, .6, 1] }} />
             ))}
             <motion.b initial={{ opacity: 0 }}
               animate={{ opacity: phase === 'nuage' ? 0 : 1 }}
-              transition={phase === 'nuage' ? { duration: VOILE_S, ease: [.35, 0, .65, 1] } : { delay: ZOOM_S - .45, duration: .45, ease: 'easeIn' }} />
+              transition={phase === 'nuage' ? { duration: VOILE_S, ease: [.35, 0, .65, 1] } : { delay: ZOOM_S - .3, duration: .3, ease: 'easeIn' }} />
           </div>
         )}
       </AnimatePresence>
