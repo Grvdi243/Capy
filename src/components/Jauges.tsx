@@ -12,7 +12,7 @@ const BAS = 35 // comme « a faim » et « se sent délaissé » (src/lib/game.t
 
 type Arrivee = { plein?: Ref<HTMLSpanElement>; attente?: number }
 
-function Jauge({ nom, valeur, sorte, plein, attente = 0 }: { nom: string; valeur: number; sorte: 'ventre' | 'amour' | 'sante' } & Arrivee) {
+function Jauge({ nom, valeur, sorte, plein, attente }: { nom: string; valeur: number; sorte: 'ventre' | 'amour' | 'sante' } & Arrivee) {
   const calme = useReducedMotion()
   return (
     <div className={cx(s.jauge, s[sorte], valeur < BAS && s.bas)} role="meter" aria-label={nom} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(valeur)}>
@@ -20,7 +20,7 @@ function Jauge({ nom, valeur, sorte, plein, attente = 0 }: { nom: string; valeur
       <span className={s.barre}>
         {/* Elle glisse dans la barre au lieu de changer de largeur : rien à recalculer pendant que la 3D tourne */}
         <motion.span ref={plein} className={s.plein} initial={{ x: '-100%' }} animate={{ x: `${Math.max(6, valeur) - 100}%` }}
-          transition={calme ? { duration: 0 } : { duration: attente > 0 ? .39 : .7, delay: attente, ease: EASE_OUT }} />
+          transition={calme ? { duration: 0 } : { duration: attente === undefined ? .7 : .39, delay: attente ?? 0, ease: EASE_OUT }} />
       </span>
     </div>
   )

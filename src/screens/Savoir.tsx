@@ -136,7 +136,8 @@ function Carnet({ learning, known, chapitre, top = 0 }: { learning: keyof typeof
 function defile(e: KeyboardEvent<HTMLDivElement>) {
   const pas = { ArrowDown: 48, ArrowUp: -48, PageDown: 300, PageUp: -300 }[e.key]
   if (!pas || e.target !== e.currentTarget) return
-  const liste = [...e.currentTarget.querySelectorAll('*')].find(x => x.scrollHeight > x.clientHeight + 1 && getComputedStyle(x).overflowY === 'auto')
+  // Pendant l'ouverture de Grammaire, Phrases reste visible sous la fiche.
+  const liste = [...e.currentTarget.querySelectorAll(':scope > :not([inert]) *')].find(x => x.scrollHeight > x.clientHeight + 1 && getComputedStyle(x).overflowY === 'auto')
   if (liste) { e.preventDefault(); liste.scrollBy(0, pas) }
 }
 

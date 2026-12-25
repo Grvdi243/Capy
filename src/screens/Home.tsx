@@ -68,9 +68,6 @@ function envole(coeur: HTMLElement, jauge: HTMLElement, x: number, y: number) {
     }
   })
   coeur.animate([{ ...trajet[0], opacity: 0, offset: 0 }, ...trajet, { ...trajet[16], offset: 1 }], { duration: 920 })
-  jauge.parentElement!.animate([
-    { boxShadow: '0 0 0 0 var(--rose)' }, { boxShadow: '0 0 0 7px transparent' },
-  ], { delay: 530, duration: 390, easing: 'ease-out' })
 }
 
 const qtyOf = (st: GameState, id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
@@ -328,8 +325,15 @@ export function HomeScreen() {
     }
     suisGeste('caresse')
     api.pet().then(next => {
-      const attente = (fin - performance.now()) / 1000
-      if (attente > 0 && next.my_pet && next.my_pet.love > avant) setGain({ pet: next.my_pet, attente })
+      const barre = amour.current?.parentElement
+      if (fin && barre && next.my_pet && next.my_pet.love > avant && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // Si la réponse arrive après le cœur, le halo et la jauge partent ensemble dès l'accord.
+        const delay = Math.max(0, fin - performance.now())
+        barre.animate([
+          { boxShadow: '0 0 0 0 var(--rose)' }, { boxShadow: '0 0 0 7px transparent' },
+        ], { delay, duration: 390, easing: 'ease-out' })
+        setGain({ pet: next.my_pet, attente: delay / 1000 })
+      }
       route(next)
     }, fail)
   }, [sick, avant, route, fail])
@@ -388,7 +392,7 @@ export function HomeScreen() {
       ) : (
         <>
           <TopBar coins={state!.me!.coins} />
-          <div ref={repere} data-bord="haut"><Jauges pet={p} plein={amour} attente={gain && gain.pet === state!.my_pet ? gain.attente : 0} /></div>
+          <div ref={repere} data-bord="haut"><Jauges pet={p} plein={amour} attente={gain && gain.pet === state!.my_pet ? gain.attente : undefined} /></div>
           <div className={s.vide} />
 
           {/* Une urgence se règle d'un geste dans la pièce : rien par-dessus. Ce que propose le bandeau n'est pas proposé deux fois */}

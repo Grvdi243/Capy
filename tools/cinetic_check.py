@@ -25,8 +25,20 @@ with sync_playwright() as p:
       });
       // Garder une trace même si une image très lente dépasse la durée du geste.
       window.effets = [];
+      window.caresse = [];
+      const requete = window.fetch;
+      window.fetch = async function(url, ...args) {
+        const r = await requete.call(this, url, ...args);
+        if (url === '/__triche/rpc/pet' && r.ok) {
+          // Petit écran : l'accord arrive après le cœur.
+          if (innerWidth === 320) await new Promise(resolve => setTimeout(resolve, 600));
+          caresse.push('accord');
+        }
+        return r;
+      };
       const anime = Element.prototype.animate;
       Element.prototype.animate = function(frames, opts) {
+        if (this.closest('[role=meter]') && frames[0]?.boxShadow) caresse.push('halo');
         if (Array.isArray(frames) && opts && (frames[0].clipPath || this.closest('[class*="_foodCard_"],[class*="_heart_"]')))
           effets.push(opts.duration);
         return anime.apply(this, arguments);
@@ -58,6 +70,11 @@ with sync_playwright() as p:
     triche("recommencer")
     triche("lecons", 3)
     triche("jauge", {"nom": "amour", "valeur": 60})
+    if a.petit:
+        # Le dernier achat remplace le prix par « Réserve pleine ».
+        for _ in range(9):
+            r = c.request.post(url + "/__triche/rpc/buy_item", data={"p_item": "chat-sardines"})
+            assert r.ok, r.text()
     pg.goto(url + "/Capy/")
     tuile = pg.locator("button[class*=_lesson_]")
     tuile.wait_for(timeout=60000)
@@ -83,16 +100,25 @@ with sync_playwright() as p:
             break
     assert int(amour.get_attribute("aria-valuenow")) > avant
     controle("caresse", 920)
+    ordre = pg.evaluate("caresse")
+    assert ordre == (["accord"] if a.calme else ["accord", "halo"]), ordre
     pg.locator("[class*=_coinsBtn_]").click()
     achat = pg.get_by_role("button", name=re.compile("^Acheter Sardines"))
     achat.wait_for()
-    plat = pg.locator("[class*=_foodCard_]").filter(has=achat)
-    reserve = plat.inner_text()
+    # La ligne reste, le bouton d'achat disparaît quand la réserve est pleine.
+    sardines = pg.locator("[class*=_foodCard_]").filter(has_text="Sardines")
+    reserve = sardines.inner_text()
     achat.click()
     if not a.calme:
         pg.wait_for_function("() => effets.includes(770)")
     controle("boutique", 770)
-    assert reserve != plat.inner_text()
+    assert reserve != sardines.inner_text()
+    if a.petit:
+        assert "Réserve pleine" in sardines.inner_text()
+        marge = sardines.evaluate("""el => el.lastElementChild.getBoundingClientRect().left
+          - el.querySelector('[class*=_gain_]').getBoundingClientRect().right""")
+        assert marge > 0, marge
+        print("OK réserve pleine", marge, "px")
     pg.reload()
     tuile.wait_for()
     pg.wait_for_timeout(900)
@@ -121,4 +147,18 @@ with sync_playwright() as p:
     assert pg.locator("[role=tabpanel] ul").is_visible() and not pg.locator("main [inert]").count()
     assert not erreurs, erreurs
     print("OK retour rapide")
+    if a.petit and not a.calme:
+        # Faire défiler pendant que la page précédente est encore visible sous la fiche.
+        positions = grammaire.evaluate("""async bouton => {
+          const cadre = document.querySelector('[role=tabpanel]');
+          cadre.style.maxHeight = '245px';
+          bouton.click();
+          await Promise.resolve();
+          const liste = cadre.querySelector('[inert] ul'), fiche = cadre.querySelector('[class*=_grammaire_]');
+          cadre.focus();
+          cadre.dispatchEvent(new KeyboardEvent('keydown', {key:'PageDown', bubbles:true, cancelable:true}));
+          return [liste?.scrollTop, fiche?.scrollTop, fiche?.scrollHeight, fiche?.clientHeight];
+        }""")
+        assert positions[0] == 0 and positions[1] > 0, positions
+        print("OK défilement", positions)
     b.close()
