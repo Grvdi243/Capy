@@ -1,6 +1,6 @@
-# Suivi : la leçon en deux moitiés, relue, à essayer par Glady
+# Suivi : la leçon en deux moitiés, en ligne depuis le 25/12/2026, avis de Glady sur iPhone attendu
 
-Écrit le 25/12/2026 au soir, pour continuer dans une nouvelle conversation. **Relecture finale faite dans la session suivante (commit `fb6d291`).** Tout est construit et enregistré sur la branche. Rien n'est en ligne, rien n'est poussé.**
+Écrit le 25/12/2026 au soir, pour continuer dans une nouvelle conversation. **Relecture finale faite dans la session suivante (commit `fb6d291`).** En ligne : 053 appliquée, puis l'app (`7375ede`), avec son accord.
 Glady a arrêté la session ici pour passer la main. Il avait donné son accord sur la conception et demandé de construire.
 
 ## Où travailler
@@ -35,8 +35,9 @@ Glady a arrêté la session ici pour passer la main. Il avait donné son accord 
    `habitudes_check` lecon, `defilement_check` cartes 2 à 7. Pas rejoués : `usage_check`, `memoire_check`.
 2. **Lien d'essai donné à Glady** : port **5348** (`TRICHE_CACHE=node_modules/.vite-essai-moities-2 npx vite --config design/accueil/essai.config.mjs --port 5348`), puis `http://<adresse du PC>:5348/Capy/`.
    Le 5347 est un ancien serveur de cette copie, sans ces corrections ; le 5290 n'est pas à nous. **On attend son avis** : le clavier gêne-t-il sur son iPhone, la longueur d'une moitié lui va-t-elle ?
-3. **Mise en ligne, seulement avec son oui** : fusionner `origin/main` et comparer les migrations de la base juste avant, appliquer **la 053 d'abord**, l'app ensuite.
-4. Après la mise en ligne : nommer `ecoute`, `trou`, `dictee` et `pause` dans Capy tracking (dépôt à part, `ACTIVITES`), passer « construite, pas encore en ligne » à « en ligne » dans `CLAUDE.md`, `FUTUR_FEATURES.md`, `ETAPES.md`.
+3. **Mise en ligne : faite** le 25/12/2026 au soir.
+4. **Capy tracking : fait** (quatre noms, logiciel mis à jour sur son PC ; enregistré là-bas, pas poussé).
+5. Reste : son avis sur iPhone (clavier, voix qui part seule, longueur d'une moitié).
 
 ## Choix faits sans demander à Glady
 - Après un demi-point, la question suivante attend 2,3 s au lieu de 0,8 s : le temps de lire ce qui manquait (`REPOS_LU`).
