@@ -15,6 +15,7 @@ import { fr } from '../lib/typo'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { nouvelId } from '../lib/resultats'
 import { hasVoice, speak } from '../lib/voix'
+import { suisExercice, suisFini, suisRate, suisSeance } from '../lib/usage'
 import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, warm } from '../../js/voice.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
@@ -163,6 +164,10 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   useEffect(() => () => { clearTimeout(timer.current) }, [])
 
   const ex = currentStep(run) as Step | null
+  // Suivi d'usage : la leçon et sa taille, puis chaque exercice (js/usage.js ne retient que sa place et sa sorte)
+  const taille = run.queue.length, place = run.pos, sorte = ex?.kind
+  useEffect(() => { suisSeance(entiere || null, taille) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sorte) suisExercice(place, sorte) }, [place, sorte])
   useEffect(() => {
     if (!ex) return
     if (ex.kind === 'new' && canTile(ex.item)) warm(phraseUrls(learning, ex.item.t))
@@ -177,6 +182,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   if ((!lesson && !review) || !ex) return null
 
   const finish = (done: Run) => {
+    suisFini()
     if (saveId) clearRun(learning, saveId)
     const { good, total } = runScore(done)
     // Prononciation : moyenne des meilleures notes des cartes faites (à part : ni réussite ni pièces)
@@ -215,6 +221,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     if (ok) setStreak(n => n + 1); else setStreak(0)
     // L'animal de l'autre vient narguer (à la 2e erreur, puis de temps en temps : js/course.js tauntDue)
     if (!ok) {
+      suisRate()
       const w = wrong.current
       w.count += 1
       if (tauntDue(w.count, w.lastTaunt)) {

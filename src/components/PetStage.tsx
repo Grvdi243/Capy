@@ -40,6 +40,7 @@ interface Props {
   feter?: boolean // même sans étape de plus : un animal d'avant la croissance, vu pour la première fois
   onEtape?: (etape: number) => void // il vient de changer d'étape (1 petit, 2 ado, 3 adulte) et a sauté de joie
   shiftUp?: number
+  mien?: boolean // mon animal, à l'accueil : le toucher compte comme du temps avec lui (src/lib/usage.ts)
   marges?: Marges | null // la place que l'écran prend par-dessus (js/marges.js) ; l'animal se pose dans le reste
   paused?: boolean
   onStroke?: (x: number, y: number) => void
@@ -69,7 +70,7 @@ interface Props {
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, age, ageVu = age, feter = false, onEtape, shiftUp = 0, marges = null, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, age, ageVu = age, feter = false, onEtape, shiftUp = 0, mien = false, marges = null, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -152,7 +153,7 @@ export function PetStage({ species, look = null, salon = null, mood, age, ageVu 
   }, [illness, convalescent, canCure])
 
   return (
-    <div ref={box} className={`${s.stage} ${className ?? ''}`}>
+    <div ref={box} data-mien={mien || undefined} className={`${s.stage} ${className ?? ''}`}>
       {children}
     </div>
   )

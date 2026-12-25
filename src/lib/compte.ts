@@ -1,5 +1,6 @@
 // Supprimer son compte (delete_account, migration 049), et oublier sur cet appareil tout ce qui venait de lui.
 import { api, compteDisparu, MauvaisMotDePasse, sessionUserId, signOut, verifiePassword } from './supabase'
+import { fermeUsage } from './usage'
 import { ARMOIRE } from './modeles'
 import { oublie } from '../../js/oubli.js'
 
@@ -15,6 +16,7 @@ export async function supprimeCompte(password: string) {
 
 /** Le compte n'existe plus : session, notifications et tout ce qui parlait de lui ici s'effacent, puis Capy repart de zéro. */
 export async function oublieAppareil() {
+  fermeUsage() // sinon il réécrirait derrière nous
   const user = await sessionUserId().catch(() => null)
   // Chacun son tour, et un échec n'arrête pas les suivants : le compte, lui, est déjà effacé
   for (const etape of [

@@ -37,6 +37,10 @@
 /* Un texte long (confidentialité) : il défile, la croix reste en vue */
 .lecture { position: relative; padding: 2px 4px 10px; }
 .croix { position: sticky; z-index: 1; top: 0; float: right; margin: -4px -4px 0 12px; }
+/* Deux réponses qui se valent (accord du suivi d'usage) : côte à côte, même taille */
+.choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lien { justify-self: center; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--ink-soft); font-weight: 700; font-size: .9rem; }
+.lien:active { color: var(--ink); }
 .erreur { font-weight: 700; color: var(--tomato-deep); }
 .erreur:empty { display: none; }
 /* Liste courte de conséquences (se délier) : puces d'encre, une phrase par ligne */

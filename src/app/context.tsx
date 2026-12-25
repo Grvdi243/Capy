@@ -20,6 +20,7 @@ import { compteDisparu, oublieAppareil } from '../lib/compte'
 import { prechauffer } from '../lib/modeles'
 import { setOccupe } from '../lib/version'
 import { envoieArrets, noterVue } from '../lib/carnet'
+import { fermeUsage, ouvreUsage, suisEcran } from '../lib/usage'
 import { envoi, leconFaite, noteJour, noteLecon, oublieQui, type Resultat } from '../lib/resultats'
 import { directionOf, precedente } from '../../js/nav.js'
 
@@ -349,6 +350,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loggedInRef = useRef(loggedIn)
   useEffect(() => { loggedInRef.current = loggedIn }, [loggedIn])
   const endSession = useCallback(() => {
+    fermeUsage()
     oublieQui()
     setView(null)
     setNavDir(-1)
@@ -395,6 +397,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const screen: ScreenName = recovering && loggedIn ? 'reset' : loggedIn === null ? 'loading' : screenOf(state, loggedIn)
   const ecran = view ? (view.kind === 'duel' ? `duel:${view.duel.game ?? 'tug'}` : view.kind) : screen
+  const suivi = view?.kind === 'quiz' && view.review ? 'review' : view?.kind === 'duel' ? 'duel' : ecran
+  useEffect(() => { suisEcran(suivi) }, [suivi]) // où passe leur temps, si on a dit oui
   useEffect(() => { noterVue(ecran) }, [ecran]) // carnet de bord : où l'on était si la page s'arrête d'un coup
   const endRecovery = useCallback(async () => { setRecovering(false); await afterLogin() }, [afterLogin])
 
@@ -431,6 +435,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [petKey])
   useEffect(() => { if (hasMe) refreshPush(lang) }, [hasMe, lang])
   useEffect(() => { if (hasMe) void envoieArrets() }, [hasMe])
+  useEffect(() => { if (hasMe && owner) void ouvreUsage(owner) }, [hasMe, owner])
   // Urgences : l'heure de l'urgence du jour est celle de mon fuseau (migration 013 ; sans elle, l'appel échoue en silence).
   // set_tz note aussi que l'app est ouverte (018) : pas de rappel pendant qu'on s'en sert. À l'ouverture,
   // au retour au premier plan et toutes les 5 min tant qu'elle est visible.

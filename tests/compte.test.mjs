@@ -61,8 +61,10 @@ test("seul : plus aucune trace, et les autres comptes ne bougent pas", async () 
   await as(A, "select public.set_tz('Europe/Brussels')");
   await as(A, "select public.note_stop('{\"ecran\":\"accueil\"}'::jsonb)");
   await as(A, "select public.claim_speech()");
+  await as(A, "select public.set_usage(true)");
+  await as(A, "select public.save_visit(gen_random_uuid(), 1, 0, '{}'::jsonb)");
   const avant = await traces(A);
-  for (const t of ["profiles", "pets", "events", "inventory", "lesson_progress", "app_stops", "speech_tries"]) assert.ok(avant.includes(t), `rien à effacer dans ${t} ?`);
+  for (const t of ["profiles", "pets", "events", "inventory", "lesson_progress", "app_stops", "speech_tries", "app_visits"]) assert.ok(avant.includes(t), `rien à effacer dans ${t} ?`);
   await supprime(A);
   assert.deepEqual(await traces(A), []);
   assert.equal(await un("select count(*)::int from auth.users where id = $1", [A]), 0);

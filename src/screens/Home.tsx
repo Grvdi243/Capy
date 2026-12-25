@@ -21,6 +21,8 @@ import { aRevoir } from '../lib/memoire'
 import { fr } from '../lib/typo'
 import { useRetour } from '../lib/retour'
 import { askPush } from '../lib/push'
+import { accueilPret, aDemander, suisGeste, useAccord } from '../lib/usage'
+import { UsageSheet } from '../components/UsageSheet'
 import { ECRAN } from '../../js/retour.js'
 import { bandeauDe } from '../../js/bandeau.js'
 import { Screen, TopBar, cx } from '../components/ui'
@@ -133,7 +135,7 @@ function Bandeau({ dessin, titre, children, action, onAction, busy }: { dessin: 
 }
 
 export function HomeScreen() {
-  const { t, lang, state, route, refresh, fail, view, setView, toast, curing, setCuring, partnerOnline } = useApp()
+  const { t, lang, state, route, refresh, fail, view, setView, toast, curing, setCuring, partnerOnline, passed } = useApp()
   const [, redraw] = useState(0) // maladie de dev : son avancée est hors de React
   const p = withDevIllness(state!.my_pet!)
   const op = state!.partner_pet && withDevIllness(state!.partner_pet)
@@ -150,6 +152,15 @@ export function HomeScreen() {
   const [naming, setNaming] = useState(() => !p.name && !sessionStorage.getItem('name_later'))
   // Notifications pas allumées sur cet appareil : l'animal les propose, une fois les autres fiches fermées
   const [asking, setAsking] = useState(askPush)
+  // Le suivi d'usage : la question vient après une première leçon réussie, seule à cette ouverture de l'accueil
+  const accord = useAccord()
+  const [calme] = useState(!naming && !asking)
+  const [demande, setDemande] = useState(true)
+  // La pièce est là : l'app a fini de s'ouvrir
+  useEffect(() => {
+    const id = setInterval(() => { if (stage.current?.moteur()) { accueilPret(); clearInterval(id) } }, 250)
+    return () => clearInterval(id)
+  }, [])
   const hasNews = (state!.social?.news?.length ?? 0) + (state!.event_news?.length ?? 0) > 0
   const mess = state!.social?.mess ?? null
   // Ne jamais réutiliser une fiche de paiement ou un quiz pour une nouvelle farce.
@@ -228,7 +239,7 @@ export function HomeScreen() {
     }
     setCuring(true)
     api.cure(ill.id)
-      .then(st => { route(st); if (st.my_pet) onCured(st.my_pet) })
+      .then(st => { suisGeste('soigner'); route(st); if (st.my_pet) onCured(st.my_pet) })
       .catch(fail)
       .finally(() => setCuring(false))
   }, [ill, p, curing, setCuring, onCured, route, fail])
@@ -272,7 +283,7 @@ export function HomeScreen() {
     setPicking(false)
     eating.current = true
     api.eat(id)
-      .then(st => { stage.current?.eat(id); route(st) }, e => { fail(e); refresh() }) // refusé : il vient peut-être de tomber malade
+      .then(st => { suisGeste('nourrir'); stage.current?.eat(id); route(st) }, e => { fail(e); refresh() }) // refusé : il vient peut-être de tomber malade
       .finally(() => { eating.current = false })
   }, [route, refresh, fail])
   const onEat = () => {
@@ -295,6 +306,7 @@ export function HomeScreen() {
     }
     if (Date.now() - lastPet.current < PET_COOLDOWN_MS) return
     lastPet.current = Date.now()
+    suisGeste('caresse')
     api.pet().then(route, fail)
   }, [sick, route, fail])
 
@@ -306,7 +318,7 @@ export function HomeScreen() {
 
   return (
     <Screen className={cx(s.piece, editing && s.amenage)}>
-      <PetStage ref={stage} className={s.scene} zoom={1.35} marges={marges} species={p.species} look={p.look} salon={salon} mood={p} age={age} ageVu={ageVu} feter={feter} onEtape={onEtape} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={kits > 0 && !curing ? onCure : undefined}>
+      <PetStage ref={stage} mien className={s.scene} zoom={1.35} marges={marges} species={p.species} look={p.look} salon={salon} mood={p} age={age} ageVu={ageVu} feter={feter} onEtape={onEtape} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={kits > 0 && !curing ? onCure : undefined}>
         <Avions stage={stage} lettres={courrier.nonLues} de={courrier.de} onTouche={courrier.ouvrir} onPose={courrier.onPose} />
         {etape > 0 && <Eclats force />}
       </PetStage>
@@ -402,6 +414,7 @@ export function HomeScreen() {
       <ThingsSheet open={editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
       <NewsSheet open={!naming && !repairing && !editing && !ev && !courrier.lit} />
       <NotifySheet open={asking && !naming && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} petName={petName} onClose={() => setAsking(false)} />
+      <UsageSheet open={demande && calme && passed.size > 0 && aDemander(accord) && !naming && !asking && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} onClose={() => setDemande(false)} />
       {courrier.fiches}
       <AnimatePresence>
         {hearts.map(h => (

@@ -180,6 +180,10 @@ export const api = {
   // Urgences (migrations/013_urgences.sql)
   resolveEvent: (id: string) => rpc('resolve_event', { p_id: id }),
   noteStop: (info: Record<string, unknown>) => rpc<null>('note_stop', { p_info: info }), // carnet de bord (039)
+  // Où passe leur temps, si on dit oui (migration 050, src/lib/usage.ts)
+  myUsage: () => rpc<boolean | null>('my_usage'),
+  setUsage: (ok: boolean) => rpc<boolean>('set_usage', { p_ok: ok }),
+  saveVisit: (id: string, rev: number, age: number, info: object) => rpc<boolean>('save_visit', { p_id: id, p_rev: rev, p_age: age, p_info: info }),
   setTz: (tz: string) => rpc<null>('set_tz', { p_tz: tz }),
   // Notifications (migrations/012_push.sql) : l'abonnement Web Push de cet appareil
   savePush: (endpoint: string, p256dh: string, auth: string, lang: string, tz: string) =>

@@ -4,11 +4,12 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, MotionConfig, type Variants } from 'motion/react'
-import { Bell, Check, Download, Languages, LogOut, Music, Palette, Pencil, UserMinus, Volume2, X, type LucideIcon } from 'lucide-react'
+import { Bell, Check, Download, Footprints, Languages, LogOut, Music, Palette, Pencil, UserMinus, Volume2, X, type LucideIcon } from 'lucide-react'
 import { useApp } from '../app/context'
 import { animalOf, statusKey } from '../lib/game'
 import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
 import { installer, useLigneInstaller } from '../lib/installer'
+import { repondsUsage, useAccord } from '../lib/usage'
 import { useRetour } from '../lib/retour'
 import { ajuste } from '../lib/ajuste'
 import { getTheme, setTheme, THEMES } from '../lib/theme'
@@ -81,6 +82,7 @@ export function SideMenu({ open, onClose, onLeave, onDelete, onRename }: { open:
                 <MusicRow />
                 <SfxRow />
                 <NotifyRow />
+                <UsageRow />
               </div>
 
               <motion.div className={s.leave} variants={ligne}>
@@ -211,6 +213,17 @@ function SfxRow() {
       onVolume={v => { setSfxVolume(v); setVol(v); playSfx('tile', { every: 0.15 }) }}
     />
   )
+}
+
+// Le suivi d'usage : changer d'avis. Couper efface ce qui était noté. Rien si la base ne le connaît pas.
+function UsageRow() {
+  const { t, fail, toast } = useApp()
+  const accord = useAccord()
+  const [busy, setBusy] = useState(false)
+  if (accord === undefined) return null
+  const on = accord === true
+  const change = () => { setBusy(true); repondsUsage(!on).then(() => toast(on ? t.usageNever : t.usageThanks), fail).finally(() => setBusy(false)) }
+  return <Row icon={Footprints} label={t.usage} end={<Switch on={on} label={on ? t.usageOff : t.usageOn} onToggle={change} disabled={busy} />} />
 }
 
 // Notifications (src/lib/push.ts) : interrupteur de cet appareil. Sur iPhone dans Safari, l'explication
