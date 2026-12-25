@@ -20,8 +20,11 @@ with sync_playwright() as p:
         for quoi, sel in (('en-cours', '.encours'), ('faite', '.faite >> nth=-1'), ('a-venir', '.avenir >> nth=0')):
             pg.locator(sel).evaluate('b=>b.click()'); pg.wait_for_timeout(420); vu(f'{v}-fiche-{quoi}'); pg.keyboard.press('Escape'); pg.wait_for_timeout(260)
         for nom, val in (('chapitre', '10'), ('fin', '24')):
-            pg.select_option('#moment', val); libre(); pg.wait_for_timeout(200); vu(f'{v}-{nom}-avant'); pg.click('.encours'); pg.wait_for_timeout(350); pg.click('#oui'); pg.wait_for_timeout(1150); vu(f'{v}-{nom}-fleur')
+            pg.select_option('#moment', val); libre(); pg.wait_for_timeout(200); vu(f'{v}-{nom}-avant'); pg.click('.encours'); pg.wait_for_timeout(350); pg.click('#oui'); pg.wait_for_timeout(120); nom == 'chapitre' and vu(f'{v}-choix'); pg.click('.fins [data-note="13"]'); pg.wait_for_timeout(1500); vu(f'{v}-{nom}-fleur')
             nom == 'chapitre' and (pg.wait_for_selector('.libere'), pg.wait_for_timeout(120), vu(f'{v}-verrou-ouvre')); pg.wait_for_timeout(1700); nom == 'chapitre' and vu(f'{v}-{nom}-saut'); libre(); pg.wait_for_timeout(200); vu(f'{v}-{nom}-apres')
+        pg.select_option('#moment', '14'); libre(); pg.click('.encours'); pg.wait_for_timeout(300); pg.click('#oui'); pg.click('.fins [data-note="8"]'); pg.wait_for_timeout(1700); vu(f'{v}-ratee'); libre()
+        pg.click('.encours'); pg.wait_for_timeout(400); vu(f'{v}-ratee-fiche'); pg.click('.fiche [data-note]'); pg.wait_for_timeout(500); libre(); vu(f'{v}-rattrapee')
+        pg.select_option('#moment', 'mois'); pg.wait_for_selector('.perdu', state='attached'); pg.wait_for_timeout(480); vu(f'{v}-mois-tombe'); libre(); pg.wait_for_timeout(300); vu(f'{v}-mois')
         pg.select_option('#moment', '1'); libre(); vu(f'{v}-debut'); pg.evaluate("document.querySelector('#defile').scrollTop=document.querySelector('#v-page').getAttribute('aria-pressed')==='true'?0:9999"); pg.wait_for_timeout(200); vu(f'{v}-loin'); pg.select_option('#moment', '14'); libre()
     nav.close()
 print('\n'.join(dict.fromkeys(soucis)) or 'rien à signaler', f'({moteur} {l}x{h} {theme})')

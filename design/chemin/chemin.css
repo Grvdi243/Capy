@@ -74,7 +74,8 @@ h1, h2 { font-family: Gabarito, 'Trebuchet MS', sans-serif; font-weight: 800; li
 .lecon:active .med svg { transform: scale(.94); }
 .txt { position: absolute; display: grid; gap: 1px; transform: translateY(-50%); line-height: 1.2; font-weight: 700; font-size: 1.05rem; text-wrap: balance; }
 .txt small { font-weight: 700; font-size: .9rem; color: var(--contrast-texte); }
-.txt small.revoir { color: var(--tomato-texte); }
+.txt small.fragile, .encours .txt small.fragile { color: var(--contrast-texte); } .entete h2 small.fragile { color: var(--contrast-texte); } .entete h2 small.revoir { color: var(--tomato-texte); }
+.txt small.revoir, .encours .txt small.revoir { color: var(--tomato-texte); }
 .avenir .txt { color: var(--ink-soft); font-weight: 600; }
 .encours .txt { font-family: Gabarito, sans-serif; font-weight: 800; font-size: 1.3rem; color: var(--ink); }
 .encours .txt small { font-family: 'Reddit Sans', sans-serif; color: var(--forest-texte); font-size: 1rem; }
@@ -87,7 +88,9 @@ h1, h2 { font-family: Gabarito, 'Trebuchet MS', sans-serif; font-weight: 800; li
 .coeur { fill: #ffe39b; }
 .f-avenir .disque { fill: var(--paper-deep); } .f-avenir .bouton { fill: var(--paper-rule); --s: .8; } .f-avenir .coeur { fill: var(--paper-rule); }
 .f-encours .anneau { stroke: var(--sun); stroke-width: 5; }
-.ouvre path { animation: eclot .55s var(--ressort) both; animation-delay: calc(var(--i) * 55ms); }
+.gagne { animation: eclot .55s var(--ressort) both; animation-delay: calc(var(--d) * 85ms); }
+.perdu { animation: tombe 1.1s cubic-bezier(.5, 0, .8, .6) both; animation-delay: calc(var(--d) * 110ms); }
+@keyframes tombe { 0% { transform: none; opacity: 1; } 25% { transform: scale(.94); opacity: 1; } 100% { transform: rotate(var(--a)) translateY(46px) rotate(calc(var(--a) * -1 + 50deg)) scale(.7); opacity: 0; } }
 @keyframes eclot { from { transform: scale(.35); fill: #5d8dc2; } 40% { fill: #fff; } }
 
 .renard { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
@@ -135,5 +138,6 @@ h1, h2 { font-family: Gabarito, 'Trebuchet MS', sans-serif; font-weight: 800; li
 .fiche li span { color: light-dark(#52617a, #abb8ca); }
 .grand { width: 100%; min-height: 54px; margin-top: 12px; border-radius: 16px; background: light-dark(#244c78, #3a6aa3); color: #fff; font-weight: 800; font-size: 1.15rem; transition: transform .12s; }
 .grand.discret { background: light-dark(#dfe8f4, #24395a); color: inherit; }
+.fins p { margin-top: 14px; font-weight: 700; } .fins .grand { margin-top: 8px; min-height: 48px; }
 .fiche .demo { margin-top: 9px; text-align: center; font-size: .9rem; color: light-dark(#52617a, #abb8ca); }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0s !important; animation: none !important; } }

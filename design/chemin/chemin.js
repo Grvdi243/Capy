@@ -6,20 +6,23 @@ import { doux, joue, prepare, reveille } from './sons.js'
 const $ = id => document.getElementById(id), ecran = $('ecran'), defile = $('defile'), contenu = $('contenu')
 const { sin, min, max, PI } = Math, mele = (a, b, k) => a + (b - a) * k, adouci = k => k * k * (3 - 2 * k)
 const fr = t => t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
-const NOTES = [15, 14, 13, 15, 11, 14, 12, 15, 13, 9, 14, 15, 13, 11, 14, 12, 15, 13, 14, 10, 15, 13, 14, 12, 15] // des notes d'exemple
+const EXEMPLE = [15, 14, 13, 15, 11, 14, 12, 15, 13, 9, 14, 15, 8, 11, 14, 12, 15, 13, 14, 10, 15, 13, 14, 12, 15] // des notes d'exemple
 const NOMS = { 1: 'Les bases', 2: 'Tous les jours' }, CHAPITRES = [...new Set(LECONS.map(l => l.chapitre))], N = LECONS.length
 const leconsDe = c => LECONS.map((l, i) => i).filter(i => LECONS[i].chapitre === c)
 const etat = n => (n >= 12 ? 'solide' : n >= 10 ? 'fragile' : 'à revoir')
-let version = 'carnet', n = 10, ouvert = 1, occupe = false, dispo = null, els = null, chat = null
+const OUBLI = [0, 4, 3, 5, 0, 2, 2, 4, 1, 0, 3, 5, 2, 4] // après un mois : ce que le temps efface (5 au plus, jamais sous 10)
+let version = 'carnet', n = 14, ouvert = 2, NOTES = [], fane = new Set(), occupe = false, dispo = null, els = null, chat = null
 
 // ---------- La fleur : 5 pétales au centre, 10 autour, remplis du centre au bord ----------
 const petale = (b, l, w) => `M0 ${-b}C${w} ${-b - l * .2} ${w} ${-b - l * .85} 0 ${-b - l}C${-w} ${-b - l * .85} ${-w} ${-b - l * .2} 0 ${-b}Z`
 const GRAND = petale(17, 27, 10.5), PETIT = petale(5, 18, 8.5)
-function fleur(sorte, note = 0, ouvre = false) {
-  const p = (i, a, d, c) => `<g transform="rotate(${a})"><path d="${d}" style="--i:${i};--c:${c}" class="${sorte !== 'faite' ? 'bouton' : i < note ? 'on' : 'manque'}"/></g>`
+// depuis : les pétales gagnés depuis cette note s'ouvrent un à un ; avant : ceux perdus depuis cette note tombent
+function fleur(sorte, note, { depuis = 99, avant = 0 } = {}) {
+  const p = (i, a, d, c) => { const on = i < note, un = (classe, k) => `<g transform="rotate(${a})"><path d="${d}" style="--d:${k};--c:${c};--a:${-a}deg" class="${classe}"/></g>`
+    return un(note == null ? 'bouton' : on ? `on${i >= depuis ? ' gagne' : ''}` : 'manque', i - depuis) + (note != null && !on && i < avant ? un('on perdu', avant - i) : '') }
   const dehors = Array.from({ length: 10 }, (_, i) => p(i + 5, i * 36 + 18, GRAND, i % 2 ? '#8ccaf8' : '#f8bda0')).join('')
   const dedans = Array.from({ length: 5 }, (_, i) => p(i, i * 72, PETIT, '#ffcf70')).join('')
-  return `<svg viewBox="-50 -50 100 100" class="f-${sorte}" aria-hidden="true"><circle class="disque" r="48"/><circle class="anneau" r="50"/><g class="fleur${ouvre ? ' ouvre' : ''}">${dehors}${dedans}</g><circle class="coeur" r="5"/></svg>`
+  return `<svg viewBox="-50 -50 100 100" class="f-${sorte}" aria-hidden="true"><circle class="disque" r="48"/><circle class="anneau" r="50"/><g class="fleur">${dehors}${dedans}</g><circle class="coeur" r="5"/></svg>`
 }
 // Le verrou d'un chapitre pas encore ouvert : l'anse se lève, il s'en va, le numéro du chapitre prend sa place
 const CADENAS = '<svg class="cadenas" viewBox="0 0 40 40" aria-hidden="true"><circle class="fond" r="20" cx="20" cy="20"/><path class="anse" d="M14.2 19v-4.2a5.8 5.8 0 0 1 11.6 0V19"/><rect class="corps" x="10.5" y="18" width="19" height="14" rx="4.2"/><path class="serrure" d="M20 23.4a1.9 1.9 0 0 1 1 3.5v1.9h-2v-1.9a1.9 1.9 0 0 1 1-3.5Z"/></svg>'
@@ -66,18 +69,20 @@ function construis() {
   LECONS.forEach((_, i) => habille(i)); entetes()
   dispo = dispose(); if (version === 'page') paysage(dispo); pose(dispo); poseChat(dispo)
 }
-function habille(i, ouvre) {
+const petit = i => (NOTES[i] == null || NOTES[i] >= 12 ? '' : `<small class="${NOTES[i] < 10 ? 'revoir' : 'fragile'}">${etat(NOTES[i])}</small>`)
+function habille(i, effet) {
   const b = els.L[i], s = sorteDe(i), note = NOTES[i]
-  b.className = `lecon ${s}`; b.firstElementChild.innerHTML = fleur(s, note, ouvre)
-  b.lastElementChild.innerHTML = `${fr(LECONS[i].titre)}${s === 'encours' ? '<small>Commencer</small>' : s === 'faite' && note < 12 ? `<small class="${note < 10 ? 'revoir' : ''}">${etat(note)}</small>` : ''}`
-  b.setAttribute('aria-label', `${LECONS[i].titre}, ${ferme(LECONS[i].chapitre) ? 'chapitre fermé' : s === 'faite' ? `${etat(note)}, ${note} sur 15` : s === 'encours' ? 'leçon en cours' : 'à venir'}`)
+  b.className = `lecon ${s}`; b.firstElementChild.innerHTML = fleur(s, note, effet)
+  b.lastElementChild.innerHTML = `${fr(LECONS[i].titre)}${petit(i) || (s === 'encours' ? '<small>Commencer</small>' : '')}`
+  b.setAttribute('aria-label', `${LECONS[i].titre}, ${ferme(LECONS[i].chapitre) ? 'chapitre fermé' : s === 'faite' ? `${etat(note)}, ${note} sur 15` : note != null ? `${etat(note)}, ${note} sur 15` : s === 'encours' ? 'leçon en cours' : 'nouvelle'}`)
 }
 function entetes() {
   els.S.forEach((e, j) => {
     const c = CHAPITRES[j], ids = leconsDe(c), faites = ids.filter(i => i < n).length
-    e.classList.toggle('verrou', ferme(c)); e.querySelector('h2 small').textContent = ferme(c) ? fr(`S’ouvre après « ${NOMS[c - 1]} »`) : ''
+    e.classList.toggle('verrou', ferme(c)); const revoir = ids.filter(i => NOTES[i] < 10 && NOTES[i] != null).length, fragiles = ids.filter(i => NOTES[i] >= 10 && NOTES[i] < 12).length, h = e.querySelector('h2 small')
+    h.textContent = ferme(c) ? fr(`S’ouvre après « ${NOMS[c - 1]} »`) : revoir ? `${revoir} à revoir` : fragiles ? `${fragiles} fragile${fragiles > 1 ? 's' : ''}` : ''; h.className = revoir ? 'revoir' : fragiles ? 'fragile' : ''
     e.querySelector('.entete b').textContent = ferme(c) ? '' : `${faites}\u00a0/\u00a0${ids.length}`
-    e.querySelector('.bouquet').innerHTML = ids.map(i => fleur(i < n ? 'faite' : 'avenir', NOTES[i])).join('')
+    e.querySelector('.bouquet').innerHTML = ids.map(i => fleur(NOTES[i] != null ? 'faite' : 'avenir', NOTES[i])).join('')
     if (version !== 'page') e.querySelector('.entete').setAttribute('aria-expanded', c === ouvert)
   })
   $('compte').textContent = `${min(n, N)} sur ${N}`
@@ -142,16 +147,20 @@ function vise(d, i) {
   if (version !== 'page') for (const s of d.S) if (y > s.top - 4 && y < s.top + 92) y = s.top - 4 // jamais un titre de chapitre coupé en deux
   return max(0, min(d.H - defile.clientHeight, y))
 }
-async function glisse(d, ms = 520) { const a = defile.scrollTop, b = vise(d, n); await va(ms, k => { defile.scrollTop = mele(a, b, 1 - (1 - k) ** 3) }) }
+async function glisse(d, ms = 520, i = n) { const a = defile.scrollTop, b = vise(d, i); await va(ms, k => { defile.scrollTop = mele(a, b, 1 - (1 - k) ** 3) }) }
 
 // La leçon réussie : la fleur s'ouvre autour du chat, le trait avance, il saute sur la suivante
-async function reussie() {
-  if (occupe || n >= N) return
+async function termine(i, note) {
+  if (occupe) return
   occupe = true
-  await glisse(dispo, 360)
-  const avant = dispo, i = n; NOTES[i] = 14; n = i + 1
-  habille(i, true); joue('good', { volume: .5 }); chat?.joue('fier'); chat?.el && (chat.el.style.zIndex = 2)
-  await attends(1250)
+  await glisse(dispo, 360, i)
+  const avant = dispo, depuis = NOTES[i] ?? 0, passe = i === n && note >= 12
+  NOTES[i] = note; fane.delete(i); if (passe) n = i + 1
+  habille(i, { depuis }); for (let k = depuis; k < note; k++) joue('tile', { volume: .35, delai: (k - depuis) * .085, vitesse: 1 + k * .04 })
+  if (i === n) chat?.joue('ecoute'); else if (passe) chat?.joue('fier')
+  await attends(350 + (note - depuis) * 85); joue(note >= 12 ? 'good' : 'lesson_fail', { volume: .45 })
+  if (!passe) { entetes(); if (i === n) dis('Presque ! À 12 pétales, la suite s’ouvre.'); await attends(900); if (i === n) chat?.joue('repos'); occupe = false; repere(); return }
+  await attends(650)
   const suite = n < N && LECONS[n].chapitre !== LECONS[i].chapitre
   if (suite || n === N) { joue('lesson_win', { volume: .5 }); chat?.joue('danse'); if (n < N) dis(`Chapitre ${LECONS[i].chapitre} terminé : ${NOMS[LECONS[i].chapitre]}`); await attends(900); if (suite) { entetes(); els.S[CHAPITRES.indexOf(LECONS[n].chapitre)].classList.add('libere'); joue('tile', { volume: .8 }) } await attends(1500) }
   if (n < N) { ouvert = LECONS[n].chapitre; habille(n) }
@@ -180,16 +189,20 @@ async function ouvreChapitre(c) {
 // ---------- La fiche d'une leçon ----------
 let origine = null
 function ouvreFiche(i) {
-  const l = LECONS[i], s = sorteDe(i), ids = leconsDe(l.chapitre), f = $('fiche')
+  const l = LECONS[i], s = sorteDe(i), ids = leconsDe(l.chapitre), f = $('fiche'), note = NOTES[i], manque = 15 - note
   origine = els.L[i]
-  f.innerHTML = `<header>${fleur(s, NOTES[i])}<div><h2 id="fiche-titre">${fr(l.titre)}</h2><p>${s === 'faite' ? `${NOTES[i]} sur 15, ${etat(NOTES[i])}` : `Leçon ${ids.indexOf(i) + 1} sur ${ids.length}`}</p></div></header>
+  f.innerHTML = `<header>${fleur(s, NOTES[i])}<div><h2 id="fiche-titre">${fr(l.titre)}</h2><p>${note != null ? `${note} sur 15, ${etat(note)}${fane.has(i) ? ', à rafraîchir' : ''}` : s === 'encours' ? `Leçon ${ids.indexOf(i) + 1} sur ${ids.length}` : 'Nouvelle'}</p></div></header>
     <h3>${s === 'faite' ? 'Tu sais dire' : 'Tu sauras dire'}</h3><ul>${l.phrases.map(([t, tr]) => `<li><b lang="es">${fr(t)}</b><span>${fr(tr)}</span></li>`).join('')}</ul>
-    ${s === 'encours' ? '<button type="button" class="grand" id="oui">Commencer</button><p class="demo">Dans la démo, elle est réussie tout de suite.</p>'
-      : s === 'faite' ? '<button type="button" class="grand" id="non">Fermer</button><p class="demo">Dans l\u2019app, sa page du carnet s\u2019ouvre ici.</p>'
+    ${note != null ? `${manque ? `<button type="button" class="grand" data-note="15">${fane.has(i) ? 'Refaire la leçon' : `Refaire ${manque > 1 ? `mes ${manque} erreurs` : 'mon erreur'}`}</button>` : '<button type="button" class="grand discret">Sans faute</button>'}<p class="demo">${s === 'encours' ? 'À 12, la leçon suivante s\u2019ouvre.' : 'Dans l\u2019app, sa page du carnet s\u2019ouvre ici.'}</p>`
+      : s === 'encours' ? '<button type="button" class="grand" id="oui">Commencer</button>'
       : `<button type="button" class="grand discret" id="non">Elle s\u2019ouvre après «\u00a0${fr(LECONS[i - 1].titre)}\u00a0»</button>`}`
   f.hidden = $('voile').hidden = false; f.getBoundingClientRect(); f.classList.add('vu'); $('voile').classList.add('vu')
   f.querySelector('button').focus({ preventScroll: true })
-  f.querySelector('button').onclick = () => { fermeFiche(); if (s === 'encours') setTimeout(reussie, doux ? 0 : 200) }
+  f.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return
+    if (b.id === 'oui') { b.outerHTML = '<div class="fins"><p>Dans la démo, choisis la fin\u00a0:</p><button type="button" class="grand" data-note="15">Sans faute</button><button type="button" class="grand" data-note="13">Réussie, 13 sur 15</button><button type="button" class="grand discret" data-note="8">Ratée, 8 sur 15</button></div>'; f.scrollTop = 9e3; f.querySelector('.fins button').focus({ preventScroll: true }); return }
+    fermeFiche(); if (b.dataset.note) setTimeout(() => termine(i, +b.dataset.note), doux ? 0 : 200)
+  }
 }
 function fermeFiche() {
   const f = $('fiche'); if (f.hidden) return
@@ -204,7 +217,17 @@ function repere() {
   const c = centre(dispo, min(n, N - 1)), y = c.y - defile.scrollTop, dehors = c.o > .5 && (y < 30 || y > defile.clientHeight - 20)
   b.hidden = !dehors; b.classList.toggle('haut', y < 30)
 }
-function montre() { ouvert = LECONS[min(n, N - 1)].chapitre; construis(); defile.scrollTop = vise(dispo, n) + (version === 'page' ? 240 : -160); occupe = true; glisse(dispo, 900).then(() => { occupe = false; repere() }) }
+// Aller à un moment ; « un mois après » : on voit les pétales tomber
+function moment(v) {
+  n = +v || 14; NOTES = LECONS.map((_, i) => (i < n ? EXEMPLE[i] : null)); fane = new Set(); if (v === 'ratee') NOTES[n] = 8; if (v === 'mois') NOTES.splice(11, 3, 15, 15, 14)
+  return montre().then(async () => {
+    if (v !== 'mois') return
+    occupe = true; await attends(500)
+    OUBLI.forEach((p, i) => { const avant = NOTES[i], apres = avant < 10 ? avant : max(10, avant - p); if (apres === avant) return; NOTES[i] = apres; fane.add(i); habille(i, { avant }) })
+    joue('lesson_fail', { volume: .3 }); await attends(700); entetes(); dis('Un mois passe\u00a0: des pétales tombent.'); await attends(500); occupe = false
+  })
+}
+function montre() { ouvert = LECONS[min(n, N - 1)].chapitre; construis(); defile.scrollTop = vise(dispo, n) + (version === 'page' ? 240 : -160); occupe = true; return glisse(dispo, 900).then(() => { occupe = false; repere() }) }
 
 document.addEventListener('pointerdown', reveille, { passive: true })
 contenu.addEventListener('click', e => {
@@ -213,13 +236,13 @@ contenu.addEventListener('click', e => {
   if (l) { joue('tap', { volume: .5 }); ouvreFiche(+l.dataset.i) } else if (h) ouvreChapitre(+h.parentElement.dataset.c)
 })
 for (const b of document.querySelectorAll('[data-v][aria-pressed]')) b.onclick = () => { if (occupe) return; version = b.dataset.v; document.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', x === b)); montre() }
-$('moment').onchange = e => { if (occupe) return; n = +e.target.value; montre() }
+$('moment').onchange = e => { if (occupe) return; moment(e.target.value) }
 $('ici').onclick = () => { if (LECONS[min(n, N - 1)].chapitre !== ouvert && version !== 'page') return ouvreChapitre(LECONS[min(n, N - 1)].chapitre); $('ici').hidden = true; glisse(dispo) }
 $('voile').onclick = fermeFiche; document.addEventListener('keydown', e => e.key === 'Escape' && fermeFiche())
 $('retour').onclick = () => dis('Dans l\u2019app, on revient à l\u2019accueil.'); $('reviser').onclick = () => dis('Dans l\u2019app, la révision s\u2019ouvre ici.')
 defile.addEventListener('scroll', repere, { passive: true })
 let large = 0; new ResizeObserver(() => { if (contenu.clientWidth && contenu.clientWidth !== large) { large = contenu.clientWidth; if (dispo && !occupe) { const h = defile.scrollTop; construis(); defile.scrollTop = h } } }).observe(defile)
 
-montre(); prepare(['tap', 'tile', 'good', 'lesson_win', 'zip'])
+moment('14'); prepare(['tap', 'tile', 'lesson_fail', 'good', 'lesson_win', 'zip'])
 chargeAnimal('chat-gris').then(() => { chat = creeRenard('chat-gris'); contenu.append(chat.el); poseChat(dispo) }).catch(() => {}) // sans lui, le chemin marche
-window.__chemin = { reussie, etat: () => ({ n, occupe, version, ouvert }) }
+window.__chemin = { etat: () => ({ n, occupe, version, ouvert }) }
