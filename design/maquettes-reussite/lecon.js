@@ -2,7 +2,8 @@
 // 6 couronnes, 15 parts : une question = une part. Juste du premier coup, elle se colore ; ratée, elle reste vide.
 import * as son from './sons.js'
 import { creeFx } from './fx.js'
-import { creeRenard, chargeAnimal } from './animal.js'
+import { creeRenard, chargeAnimal, oublieAnimal } from './animal.js'
+import { ressorts, vexe as courbeVexe, VEXE, passage as courbePassage, PASSAGE } from './mouvement.js'
 import { ETAPES, VOIX, MOTS, REGLE } from './lecon-donnees.js'
 
 son.paquetSons('son/lecon.json')
@@ -69,30 +70,30 @@ async function juste(n, ou) {
 // ---------- Celui qui vient se moquer ----------
 // Mon animal, vexé (la scène est filmée : « vexe », 2,5 s) : il sursaute, nous fixe furieux, puis se détourne
 const VEINE = '<svg viewBox="-32 -32 64 64" aria-hidden="true">' + [0, 90, 180, 270].map(a => `<path d="M7 24V13q0-6 6-6h11" transform="rotate(${a})"/>`).join('') + '</svg>'
-const colle = (classe, html, x, y, ms) => { const b = el('b', classe); b.innerHTML = html; racine.append(b); b.style.translate = `${x - b.offsetWidth / 2}px ${y - b.offsetHeight / 2}px`; b.animate([{ scale: 0 }, { scale: 1.25, offset: .6 }, { scale: 1 }], { duration: 240 }); setTimeout(() => b.remove(), ms); return b }
+// Une bulle qui arrive sur un ressort et s'en va en douceur
+const POP = ressorts({ e: [0, 13, .55] }, [[0, { e: 1 }]], .8), popPas = Array.from({ length: 41 }, (_, i) => ({ scale: Math.max(0, POP(i / 50).e) }))
+const colle = (classe, html, x, y, ms) => { const b = el('b', classe); b.innerHTML = html; racine.append(b); b.style.translate = `${x - b.offsetWidth / 2}px ${y - b.offsetHeight / 2}px`; b.animate(popPas, { duration: 800 }); setTimeout(() => b.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .8 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => b.remove(), () => b.remove()), ms); return b }
+const GROS = courbeVexe(.4), grosPas = Array.from({ length: Math.ceil(VEXE * 30) + 1 }, (_, i) => ({ scale: GROS(i / 30).gros }))
 let humeur = 0, gros = null
-const calme = () => { humeur++; gros?.cancel(); racine.querySelectorAll('.veine,.pfff').forEach(x => x.remove()) }
+const calme = () => { humeur++; if (gros?.playState === 'running') { const e = getComputedStyle(coeur.el.lastChild).scale; gros.cancel(); gros = coeur.el.lastChild.animate([{ scale: e }, { scale: 1 }], { duration: 260, easing: 'ease-out' }) } racine.querySelectorAll('.veine,.pfff').forEach(x => x.remove()) }
 async function vexe(cote) {
   const h = ++humeur, r = L() * .17, encore = () => h === humeur; coeur.regarde(cote); coeur.joue('vexe', 'repos'); const corps = coeur.el.lastChild
-  corps.style.transformOrigin = '50% 96%'; gros?.cancel(); gros = corps.animate([{ scale: 1 }, { scale: 1.12, offset: .2 }, { scale: 1.5, offset: .28 }, { scale: 1.45, offset: .9 }, { scale: 1 }], { duration: 2500, easing: 'ease-in-out' }) // il sort de la fleur : on doit voir sa tête
-  await attends(640); if (!encore()) return
-  colle('veine', VEINE, cx - cote * r * .86, cy - r * 1.02, 960); corps.animate([0, 3, -3, 3, -3, 2, -2, 0].map(v => ({ translate: `${v}px 0` })), { duration: 420, iterations: 2 })
-  await attends(930); if (!encore()) return
-  const b = colle('haha pfff', 'Pfff !', cx - cote * L() * .3, cy - r * .9, 1100); b.dataset.cote = -cote; son.joue('huff', { volume: 1.1 })
+  corps.style.transformOrigin = '50% 96%'; gros?.cancel(); if (!son.doux) gros = corps.animate(grosPas, { duration: VEXE * 1000 }) // il sort de la fleur : on doit voir sa tête
+  await attends(1020); if (!encore()) return
+  colle('veine', VEINE, cx - cote * r * .86, cy - r * 1.02, 720).firstChild.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], { duration: 460, iterations: 3, easing: 'ease-in-out' })
+  await attends(1060); if (!encore()) return
+  const b = colle('haha pfff', 'Pfff !', cx - cote * L() * .3, cy - r * .9, 900); b.dataset.cote = -cote; son.joue('huff', { volume: 1.1 })
 }
-let passage = 0, rire = '', dernierCote = -1
+let passages = 0, rire = '', dernierCote = -1, dosAvant = false
 async function moque() {
-  const moi_ = ++passage, look = ANIMAUX[autre][0]; await chargeAnimal(look); if (moi_ !== passage) return
+  const moi_ = ++passages, look = `${ANIMAUX[autre][0]}-moque`; await chargeAnimal(look); if (moi_ !== passages) return
   racine.querySelectorAll('.moqueur,.haha,.veine').forEach(x => x.remove())
-  const cote = dernierCote = -dernierCote, a = creeRenard(look), l = Math.min(L() * .34, H() * .19), y = H() * .405, x = L() / 2 + cote * L() * .335, dehors = L() / 2 + cote * (L() / 2 + l)
-  a.el.classList.add('moqueur'); racine.append(a.el); a.place({ x: dehors, y, l }); a.regarde(-cote); a.joue('court'); son.joue('zip', { volume: .7 })
-  const rires = ['laugh_1', 'laugh_2', 'laugh_3', 'laugh_4'].filter(r => r !== rire); rire = rire && Math.random() < .5 ? rires[Math.random() * rires.length | 0] : rire === 'fahh' ? rires[0] : 'fahh'; son.joue(rire, { delai: .18, volume: .9 })
-  setTimeout(() => { if (moi_ === passage) vexe(cote) }, 150)
-  await a.bond({ x }, { ms: 260, haut: 0 })
-  const dos = Math.random() < .4; a.joue(dos ? 'dos' : 'rire'); if (dos) a.regarde(cote)
-  if (moi_ === passage) { const b = el('b', 'haha', 'HA HA'); b.dataset.cote = cote; racine.append(b); b.style.translate = `${x - (cote > 0 ? b.offsetWidth * .85 : b.offsetWidth * .15)}px ${y - l * .98 - b.offsetHeight}px`; b.animate([{ scale: 0 }, { scale: 1.15, offset: .6 }, { scale: 1 }], { duration: 260 }); setTimeout(() => b.remove(), 1800) }
-  const h = humeur; await attends(1900); a.regarde(cote); a.joue('court'); await a.bond({ x: dehors }, { ms: 450, haut: 0 }); a.el.remove(); a.fin()
-  if (moi_ === passage && h === humeur) { coeur.regarde(1); coeur.joue('repos') }
+  const cote = dernierCote = -dernierCote, dos = dosAvant = !dosAvant && Math.random() < .5, a = creeRenard(look), l = Math.min(L() * .34, H() * .19), y = H() * .405, x = L() / 2 + cote * L() * .335, loin = L() / 2 + l / 2 - L() * .335, F = courbePassage(dos)
+  a.el.classList.add('moqueur'); racine.append(a.el); a.place({ x: x + cote * loin, y, l }); a.regarde(-cote); a.joue(dos ? 'dos' : 'rire'); son.joue('zip', { volume: .6 })
+  const fini = a.suit(t => x + cote * loin * F(t).x, PASSAGE), rires = ['laugh_1', 'laugh_2', 'laugh_3', 'laugh_4'].filter(r => r !== rire); rire = rire && Math.random() < .5 ? rires[Math.random() * rires.length | 0] : rire === 'fahh' ? rires[0] : 'fahh'; son.joue(rire, { delai: .34, volume: .9 })
+  setTimeout(() => { if (moi_ === passages) vexe(cote) }, 180)
+  setTimeout(() => { if (moi_ !== passages) return; const b = colle('haha', 'HA HA', x - cote * 22, y - l * .98 - 20, 1500); b.dataset.cote = cote }, 460)
+  await fini; a.el.remove(); a.fin()
 }
 
 // ---------- L'écran du bas ----------
@@ -171,7 +172,7 @@ async function lecon(etapes, bonnes, debut = 0) {
 }
 async function fete(bonnes, vivant) {
   const note = bonnes.size, parfait = note === TOTAL, avant = derniere; derniere = note
-  racine.dataset.phase = 'fete'; await montre(); passage++; calme(); coeur.regarde(1); vide(); coeur.joue('ecoute'); pose(.36, .92, 500)
+  racine.dataset.phase = 'fete'; await montre(); passages++; calme(); coeur.regarde(1); vide(); coeur.joue('ecoute'); pose(.36, .92, 500)
   const g = el('div', 'grand-moment'); g.innerHTML = `<p class="chiffre"><b>0</b><span>sur ${TOTAL}</span></p><h2></h2>`; const [b, h] = [g.querySelector('b'), g.querySelector('h2')]; h.textContent = parfait ? 'Ta fleur est entière' : TOTAL - note === 1 ? 'Encore une part à colorer' : `Encore ${TOTAL - note} parts à colorer`; h.style.opacity = 0; racine.append(g)
   await attends(520); let k = 0
   for (let n = 0; n < TOTAL && vivant(); n++) { if (!bonnes.has(n)) { rate(n); await attends(120); continue } colore(n); b.textContent = ++k; b.animate([{ transform: 'scale(1.28)' }, { transform: 'none' }], { duration: 200 }); accord(n, .08); son.vibre(14); fx.anneau(cx, cy, C[PLACE[n].c], { r0: 50, r1: L() * .7, s: 12, vie: .6 }); await attends(190) }
@@ -191,18 +192,18 @@ async function fete(bonnes, vivant) {
 // ---------- Choisir ses animaux ----------
 const G = 'M15 5l-7 7 7 7', D = 'M9 5l7 7-7 7'
 async function choix() {
-  partie++; passage++; calme(); son.taisToi(); fx.vide(); racine.querySelectorAll('.moqueur,.haha,.veine,.grand-moment').forEach(x => x.remove()); racine.dataset.phase = 'choix'; delete rosace.dataset.vite; pose(.225, 1, 400); vide(); [0, 1, 2, 3, 5, 7].forEach(colore)
+  partie++; passages++; calme(); son.taisToi(); fx.vide(); racine.querySelectorAll('.moqueur,.haha,.veine,.grand-moment').forEach(x => x.remove()); racine.dataset.phase = 'choix'; delete rosace.dataset.vite; pose(.225, 1, 400); vide(); [0, 1, 2, 3, 5, 7].forEach(colore)
   const qui = el('div', 'qui'), nom = el('h1', '', ANIMAUX[moi][1]); qui.append(nom, el('p', '', 'Au centre de ta fleur')); coeur.regarde(1); coeur.joue('repos')
-  const tour = async s => { son.reveille(); moi = (moi + s + ANIMAUX.length) % ANIMAUX.length; const n = moi; nom.textContent = ANIMAUX[n][1]; await chargeAnimal(ANIMAUX[n][0]); if (n !== moi) return; passage++; calme(); coeur.regarde(1); coeur.change(ANIMAUX[n][0]); coeur.joue('saut', 'repos'); son.joue(bonjour(ANIMAUX[n][0]), { volume: .8 }); chargeAnimal(ANIMAUX[(n + s + ANIMAUX.length) % ANIMAUX.length][0]) }
+  const tour = async s => { son.reveille(); moi = (moi + s + ANIMAUX.length) % ANIMAUX.length; const n = moi; nom.textContent = ANIMAUX[n][1]; await chargeAnimal(ANIMAUX[n][0]); if (n !== moi) return; passages++; calme(); coeur.regarde(1); coeur.change(ANIMAUX[n][0]); coeur.joue('repos'); setTimeout(() => n === moi && coeur.joue('saut', 'repos'), 200); son.joue(bonjour(ANIMAUX[n][0]), { volume: .8 }); const apres = (n + s + ANIMAUX.length) % ANIMAUX.length; chargeAnimal(ANIMAUX[apres][0]); ANIMAUX.forEach(([l], i) => { if (i !== n && i !== apres) oublieAnimal(l) }) }
   const fleche = (d, classe, nomme, fait) => { const b = el('button', classe); b.type = 'button'; b.innerHTML = svg(d); b.setAttribute('aria-label', nomme); b.onclick = fait; return b }
   const g = fleche(G, 'fleche g', 'Animal précédent', () => tour(-1)), d = fleche(D, 'fleche d', 'Animal suivant', () => tour(1)), sort = f => () => { g.remove(); d.remove(); f() }
   const m = el('div', 'se-moque'), t = el('div'), nomA = el('b', '', ANIMAUX[autre][1]); t.append(el('span', '', 'Se moque si tu te trompes'), nomA)
-  const change = s => { son.reveille(); autre = (autre + s + ANIMAUX.length) % ANIMAUX.length; nomA.textContent = ANIMAUX[autre][1]; moque() }
+  const change = s => { son.reveille(); autre = (autre + s + ANIMAUX.length) % ANIMAUX.length; nomA.textContent = ANIMAUX[autre][1]; ANIMAUX.forEach(([l], i) => { if (i !== autre) oublieAnimal(`${l}-moque`) }); moque() }
   m.append(fleche(G, 'petite', 'Moqueur précédent', () => change(-1)), t, fleche(D, 'petite', 'Moqueur suivant', () => change(1)))
   const deux = el('div', 'deux'); deux.append(bouton('Voir la moquerie', 'lien', moque), bouton('Voir la fin', 'lien', sort(() => { const n = ++partie; derniere = 11; fete(new Set([0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14]), () => n === partie) })))
   await montre(qui, m, bouton('Commencer la leçon', 'grand', sort(() => { vide(); derniere = premiere ? 11 : derniere; premiere = false; lecon(ETAPES, new Set()) })), deux); racine.append(g, d)
 }
 haut.querySelector('#quitter').onclick = choix
 addEventListener('resize', () => pose(racine.dataset.phase === 'fete' ? .36 : .225))
-await chargeAnimal(ANIMAUX[moi][0]); son.prepare?.([]); choix(); chargeAnimal(ANIMAUX[autre][0]); chargeAnimal(ANIMAUX[1][0])
+await chargeAnimal(ANIMAUX[moi][0]); son.prepare?.([]); choix(); chargeAnimal(`${ANIMAUX[autre][0]}-moque`); chargeAnimal(ANIMAUX[1][0])
 window.demo = { depuis: n => { racine.querySelectorAll('.fleche').forEach(f => f.remove()); vide(); lecon(ETAPES, new Set(), n) }, ETAPES, moque }

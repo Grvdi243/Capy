@@ -8,7 +8,7 @@
   const { COMPAGNONS } = await import('../../js/compagnons.js')
   const { animalPath, placeModel } = await import('../../js/models3d.js')
   const { rigAnimal } = await import('../../js/rig.js')
-  const q = new URLSearchParams(location.search), look = q.get('look') ?? 'renard-roux', c = COMPAGNONS[look], T = +(q.get('t') ?? 400)
+  const look = new URLSearchParams(location.search).get('look') ?? 'renard-roux', c = COMPAGNONS[look], T = 400
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
   r.setPixelRatio(1); r.setSize(T, T); document.body.append(r.domElement)
   const s = new THREE.Scene()
@@ -26,18 +26,11 @@
     saut: [16, 16, k => { const u = k < .18 || k > .82 ? 0 : sin(PI * (k - .18) / .64); return { p: { joie: 1, headPitch: -.2, tail: .8 * sin(2 * TAU * k), walk: u * .5, phase: 5 }, y: u * .2 * H, cap: .3, z: .1 * sin(TAU * k), e: k < .18 ? 1 - .13 * sin(PI * k / .18) : k > .82 ? 1 - .15 * sin(PI * (k - .82) / .18) : 1 + .07 * u } }],
     danse: [24, 15, k => ({ p: { joie: .5 + .5 * sin(TAU * k), headRoll: .24 * sin(2 * TAU * k), headPitch: -.1, tail: .9 * sin(2 * TAU * k), walk: .55, phase: 2 * TAU * k }, y: .12 * abs(sin(2 * TAU * k)), cap: .75 * sin(TAU * k), z: .13 * sin(2 * TAU * k) })],
     court: [14, 18, k => ({ p: { walk: 1.18, phase: TAU * k, tail: .3 * sin(TAU * k), headPitch: -.05 }, y: .06 * abs(sin(TAU * k)), cap: 1.35 })],
-    // Vexé, joué une fois : il sursaute et regarde le moqueur (r), nous fixe furieux en se gonflant (g), puis se détourne, menton en l'air (h)
-    vexe: [32, 13, k => { const S = (a, b) => { const t = Math.min(1, max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t) }, r = S(0, .07) - S(.2, .27), g = S(.2, .27) - S(.58, .65), h = S(.58, .65) - S(.94, 1), u = max(0, 1 - abs(k - .04) / .04)
-      return { p: { sit: 1, choc: .9 * r, headYaw: .75 * r - .5 * h, headPitch: .2 * g - .42 * h, headRoll: .05 * sin(TAU * 11 * k) * g - .06 * h, breath: .08 * g, tail: .9 * sin(TAU * 7 * k) * (g + r), cligne: (look.startsWith('lemur') ? .22 : .4) * g + h }, fache: g + .7 * h, y: .1 * u + .045 * g * abs(sin(TAU * 4 * k)), cap: .3 + .1 * r - .28 * g - .95 * h, e: 1 + .05 * g } }],
-    rire: [12, 16, k => ({ p: { sit: 1, headPitch: -.3 + .14 * sin(2 * TAU * k), tail: .6 * sin(2 * TAU * k) }, y: .07 * abs(sin(2 * TAU * k)), cap: .35, z: .08 * sin(TAU * k) })], // comme js/taunt.js
-    dos: [12, 15, k => ({ p: { tail: .9 * sin(2 * TAU * k), headYaw: .95 }, cap: PI, z: .17 * sin(TAU * k) })],
     desole: [14, 9, k => ({ p: { sit: 1, triste: .75, headPitch: .16 + .03 * sin(TAU * k), headRoll: .12, tail: .1 * sin(TAU * k) }, cap: .3 })],
   }
-  const paupieres = [[m.getObjectByName('paupiere_G'), -1], [m.getObjectByName('paupiere_D'), 1]], PENTE = +(q.get('pente') ?? -.55)
   const image = (nom, k) => {
-    const { p, y = 0, cap = 0, z = 0, e = 1, fache = 0 } = F[nom][2](k)
+    const { p, y = 0, cap = 0, z = 0, e = 1 } = F[nom][2](k)
     g.position.y = y + (rig.lift?.(p, 0) ?? 0) * 0; g.rotation.set(0, cap, z); g.scale.set(1 / Math.sqrt(e), e, 1 / Math.sqrt(e)); rig.pose(p)
-    for (const [os, sens] of paupieres) if (os) { os.rotation.order = 'ZYX'; os.rotation.z = sens * PENTE * fache } // paupières inclinées vers le nez : le regard noir
   }
   window.filme = async nom => {
     const [n, fps] = F[nom], cols = 6, k = document.createElement('canvas'); k.width = cols * T; k.height = Math.ceil(n / cols) * T

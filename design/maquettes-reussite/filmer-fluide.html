@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Filme un compagnon avec les mouvements à ressorts de mouvement.js : filmer-tous.py -->
+<html lang="fr"><head><meta charset="UTF-8" /><title>Filmer</title></head><body>
+<script type="module">
+  let horloge = 1000; performance.now = () => horloge // l'horloge du squelette, tenue à la main
+  const THREE = await import('three')
+  const { COMPAGNONS } = await import('../../js/compagnons.js'), { animalPath, placeModel } = await import('../../js/models3d.js'), { rigAnimal } = await import('../../js/rig.js'), { BOUCLES, FILMS } = await import('./mouvement.js')
+  const q = new URLSearchParams(location.search), look = q.get('look'), c = COMPAGNONS[look], T = +(q.get('t') ?? 300), COLS = 6
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(T, T); document.body.append(r.domElement)
+  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc0, 1.55)); const l = new THREE.DirectionalLight(0xffffff, 1.75); l.position.set(-3, 5, 5); s.add(l)
+  const m = await placeModel(animalPath(c.species, look), { height: c.tall }), rig = rigAnimal(m, c.species, look), g = new THREE.Group(); g.add(m); s.add(g)
+  const H = m.userData.box.max.y, cam = new THREE.PerspectiveCamera(24, 1, .1, 50); cam.position.set(0, H * .8, H * 3.35); cam.lookAt(0, H * .6, 0)
+  const paupieres = [[m.getObjectByName('paupiere_G'), .55], [m.getObjectByName('paupiere_D'), -.55]]
+  const image = ({ p, y = 0, cap = 0, z = 0, e = 1, fache = 0 }) => {
+    g.position.y = y * H; g.rotation.set(0, cap, z); g.scale.set(1 / Math.sqrt(e), e, 1 / Math.sqrt(e)); rig.pose(p)
+    for (const [os, pente] of paupieres) if (os) { os.rotation.order = 'ZYX'; os.rotation.z = pente * fache } // paupières inclinées vers le nez : le regard noir
+  }
+  window.filme = async nom => {
+    const boucle = BOUCLES[nom], film = FILMS[nom], fps = (boucle ?? film)[1], n = boucle ? boucle[0] : Math.round(film[0] * fps), pose = boucle ? i => boucle[2]((i % n) / n) : (f => i => f(i / fps))(film[2](look.startsWith('lemur') ? .2 : .38))
+    const k = document.createElement('canvas'), x = k.getContext('2d'); k.width = COLS * T; k.height = Math.ceil(n / COLS) * T
+    for (let i = 0; i < (boucle ? 2 * n : 25); i++) { image(boucle ? pose(i) : pose(0)); horloge += 1000 / fps }
+    for (let i = 0; i < n; i++) { for (let j = 1; j <= 1; j++) image(pose(i)); horloge += 1000 / fps; r.render(s, cam); x.drawImage(r.domElement, (i % COLS) * T, Math.floor(i / COLS) * T) }
+    return { n, fps, cols: COLS, url: k.toDataURL('image/webp', .82) }
+  }
+  for (let i = 0; i < 20; i++) { image(BOUCLES.repos[2](0)); horloge += 50; r.render(s, cam); await new Promise(o => setTimeout(o, 30)) }
+  document.title = 'Prêt'
+</script></body></html>

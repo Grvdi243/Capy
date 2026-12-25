@@ -23,10 +23,15 @@ en contour vide, et « Refaire mes erreurs » la remplit. Couronne entière = gr
 - **Choix de Claude, à valider** : la moquerie vient à chaque erreur (dans l'app : dès la 2e, puis pas toujours) ; il ne vient plus féliciter dans un coin ; la voix part toute seule sur les phrases espagnoles.
 - **Son premier avis (25/12/2026)** : « c'est bien, mais je ne vois pas l'animal être vexé ». Refait : il sursaute vers le moqueur, grossit
   (×1,5) et nous fixe d'un œil noir, veine de colère, puis se détourne, « Pfff ! ». Le regard noir vient des paupières inclinées
-  (`paupiere_G` / `_D`, rotation z ±0,55, attitude `vexe` de `filmer.html`) : à ajouter à `js/squelette.js` dans l'app. À revalider.
+  (`paupiere_G` / `_D`, rotation z ±0,55, `filmer-fluide.html`) : à ajouter à `js/squelette.js` dans l'app. À revalider.
+- **Son deuxième avis (25/12/2026)** : « c'est trop dur, trop sec, trop mécanique », il veut plus fluide. Refait avec des **ressorts**
+  (`mouvement.js` : chaque partie du corps a sa vivacité, la tête part, le corps suit), films à 25 images par seconde mélangées entre
+  elles, attitudes fondues, passage du moqueur d'un seul tenant. `python mesure-fluide.py` : image figée 80 % du temps avant, 0 %
+  après ; plus gros écart 15 → 2,8. **Règle pour l'app** : reprendre `mouvement.js`, jamais une pose posée d'un coup (`js/taunt.js`
+  est à refaire de la même façon). À revalider.
 - **Pas dans la démo** : la scène, le micro, la question ratée deux fois qui revient à la fin de la leçon dans l'app (à trancher :
   remplit-elle sa part ?), les trois thèmes et le mode sombre, l'âge et les habits de l'animal.
-- **Refaire** : `python filmer-tous.py` (15 s, images hors git), `node donnees-lecon.mjs`, `bash paquet.sh`, puis `publish_files`.
+- **Refaire** : `python filmer-tous.py` (30 s, images hors git), `node donnees-lecon.mjs`, `bash paquet.sh`, puis `publish_files`.
 - **Contrôler** (à lancer en parallèle, ~60 s) : `python controle-lecon.py <dossier> --pages`, `--jusqua 9`, `--depuis 9`.
 - `origin/main` a avancé depuis la création de cette branche (mode sombre, mémoire des scènes) : fusionner avant de coder.
 
