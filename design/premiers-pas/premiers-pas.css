@@ -1,0 +1,127 @@
+/* Les premiers pas : couleurs, formes et polices de l'app (src/styles/global.css, thème Falaise en clair) */
+@font-face { font-family: Gabarito; src: url(police/gabarito.woff2) format('woff2'); font-weight: 800; }
+@font-face { font-family: 'Reddit Sans'; src: url(police/reddit-sans.woff2) format('woff2'); font-weight: 200 900; }
+:root {
+  color-scheme: light;
+  --paper: #f7f6f3; --card: #fff; --ink: #1a2c44; --soft: #52617a; --rule: #ccd2da; --forest: #244c78; --mint: #dfe8f4;
+  --sun: #f6c1a8; --sun-soft: #fce8de; --brique: #a74c32; --tomato: #c8374f; --tomato-soft: #fbdfe4;
+  --ombre: 0 2px 9px #1a2c4426; --ombre-l: 0 5px 20px #1a2c442b; --scene: 0 2px 9px #1c2a2247;
+  --out: cubic-bezier(.2, .8, .2, 1); --titre: Gabarito, 'Trebuchet MS', sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: #d6e4ee; color: var(--ink); font: 600 16px/1.35 'Reddit Sans', -apple-system, 'Segoe UI', sans-serif; display: grid; place-items: center; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+#ecran { position: relative; width: 100%; height: 100dvh; overflow: clip; background: var(--paper); display: flex; flex-direction: column; }
+@media (min-width: 520px) and (min-height: 560px) { #ecran { width: 390px; height: min(844px, 100dvh - 32px); border-radius: 34px; box-shadow: 0 18px 60px #1a2c4440; } }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+button svg { pointer-events: none; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+#ecran > * { transition: opacity .3s; } #ecran:not([data-pret]) > * { opacity: 0; }
+
+/* ---------- La scène ---------- */
+.scene { position: relative; flex: 1 1 0; min-height: 190px; overflow: hidden; background: #a3dcf4; isolation: isolate; }
+.film, .film video, .film img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.film :is(video, img) { object-fit: cover; object-position: 50% 78%; pointer-events: none; }
+#essai { clip-path: circle(0px at 50% 60%); will-change: clip-path; }
+#essai :is(video, img) { object-position: 50% 82%; }
+@media (max-height: 720px) { #ouverture :is(video, img) { object-position: 50% 64%; } }
+#essai video { opacity: 0; }
+#essai video[data-la] { opacity: 1; }
+.rive { position: absolute; inset: auto 0 -1px; height: 44px; pointer-events: none; }
+.rive svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rive svg:first-child { fill: var(--card); opacity: .6; animation: ecume 5s ease-in-out infinite alternate; }
+.rive svg:last-child { fill: var(--paper); }
+@keyframes ecume { from { transform: translateY(-5px); } to { transform: translateY(-13px); } }
+.logo { position: absolute; z-index: 3; top: 18px; left: 18px; height: 39px; fill: var(--forest); }
+.passer { position: absolute; z-index: 5; top: 16px; right: 14px; min-height: 44px; padding: 0 14px; border-radius: 99px; background: var(--card); box-shadow: var(--scene); font-weight: 800; font-size: .92rem; color: var(--soft); transition: transform .1s var(--out), opacity .2s; }
+.passer:active { transform: scale(.96); }
+
+/* ---------- Les bulles ---------- */
+.bulles { position: absolute; z-index: 4; top: 72px; left: 18px; right: 18px; display: grid; gap: 14px; justify-items: start; pointer-events: none; }
+.bulle { position: relative; max-width: 88%; padding: 10px 15px; border-radius: 18px 18px 18px 6px; background: var(--card); box-shadow: var(--ombre); font: 800 1.16rem/1.25 var(--titre); text-wrap: pretty; transform-origin: 18px 100%; pointer-events: auto; }
+.bulle::after { content: ''; position: absolute; left: 18px; bottom: -10px; border: solid transparent; border-width: 10px 10px 0 0; border-top-color: var(--card); }
+.bulle.moi { justify-self: end; background: var(--forest); color: #fff; border-radius: 18px 18px 6px 18px; transform-origin: calc(100% - 18px) 100%; }
+.bulle.moi::after { left: auto; right: 18px; border-width: 10px 0 0 10px; border-top-color: var(--forest); }
+.salut { min-width: 150px; }
+.salut span { display: inline-block; }
+.salut small { display: flex; align-items: center; gap: 6px; margin-top: 3px; font: 700 .84rem/1.2 'Reddit Sans', sans-serif; color: var(--soft); }
+.dite { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 11px 11px 11px 17px; }
+.dite .phrase { font-size: 1.72rem; line-height: 1.1; color: var(--forest); }
+.moi .phrase { color: #fff; font-size: 1.3rem; }
+.mot { display: inline-block; opacity: .34; transition: opacity .12s; }
+.mot[data-dit] { opacity: 1; }
+.dite .sens { grid-column: 1; min-height: 22px; font: 700 1rem/22px 'Reddit Sans', sans-serif; color: var(--brique); }
+.hp { grid-row: 1 / span 2; grid-column: 2; position: relative; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--mint); color: var(--forest); transition: transform .1s var(--out); }
+.hp:active { transform: scale(.93); }
+.hp svg { width: 24px; height: 24px; }
+.hp[data-appel]::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--sun); animation: appel 1.1s var(--out) 3; }
+@keyframes appel { from { transform: scale(1); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+
+/* ---------- Le panneau ---------- */
+#ecran > .panneau { position: relative; z-index: 2; flex: none; transition: height .34s var(--out), opacity .3s; }
+.etape { position: absolute; inset: auto 0 0; padding: 4px 18px calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+h1, h2 { font: 800 1.45rem/1.15 var(--titre); color: var(--forest); text-wrap: balance; }
+.aide { color: var(--soft); font-weight: 700; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 12px 18px; border-radius: 16px; background: var(--forest); color: #fff; font-size: 1.06rem; font-weight: 800; box-shadow: var(--ombre); transition: transform .1s var(--out), opacity .2s; }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:disabled { opacity: .45; }
+.discret { min-height: 44px; color: var(--soft); font-weight: 700; transition: transform .1s var(--out); }
+.discret:active { transform: scale(.97); }
+.discret b { color: var(--forest); font-weight: 800; }
+.langues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.langues button { display: grid; justify-items: center; gap: 7px; padding: 14px 2px 12px; border-radius: 16px; background: var(--card); box-shadow: var(--ombre); font-weight: 800; transition: transform .1s var(--out), background .2s; }
+.langues button:active { transform: scale(.96); }
+.drapeau { display: block; flex: none; border-radius: 50%; border: 2px solid var(--card); box-shadow: var(--ombre); overflow: hidden; }
+.vole { position: absolute; z-index: 6; left: 0; top: 0; pointer-events: none; }
+.choix { display: grid; gap: 9px; }
+.choix button { position: relative; min-height: 54px; padding: 10px 44px; border-radius: 16px; background: var(--card); box-shadow: var(--ombre); font-size: 1.08rem; font-weight: 800; transition: transform .1s var(--out), background .2s, opacity .2s; }
+.choix button:active:not(:disabled) { transform: scale(.97); }
+.choix [data-faux] { background: var(--tomato-soft); color: #9c2440; }
+.choix [data-juste] { background: var(--forest); color: #fff; }
+.choix [data-reste] { opacity: .4; }
+.ligne { min-height: 72px; padding: 7px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--rule); display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.reserve { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; min-height: 56px; }
+.place { display: block; border-radius: 13px; background: #1a2c4412; }
+.tuile { height: 56px; padding: 6px 13px; border-radius: 13px; background: var(--mint); color: var(--forest); box-shadow: var(--ombre); font: 800 1.12rem/1.2 var(--titre); transition: transform .1s var(--out); }
+.reserve .tuile { background: var(--card); }
+.tuile small { display: block; margin-top: 1px; font: 700 .82rem/1.15 'Reddit Sans', sans-serif; color: var(--brique); }
+.tuile:active { transform: scale(.95); }
+.sais { display: grid; gap: 8px; }
+.sais div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; padding: 9px 9px 9px 15px; border-radius: 16px; background: var(--card); box-shadow: var(--ombre); }
+.sais b { font: 800 1.16rem/1.2 var(--titre); color: var(--forest); }
+.sais small { grid-row: 2; font-size: .95rem; color: var(--brique); font-weight: 700; }
+.sais .hp { width: 44px; height: 44px; }
+.garde { display: flex; flex-wrap: wrap; gap: 7px; }
+.garde span { padding: 6px 12px; border-radius: 99px; background: var(--mint); color: var(--forest); font: 800 .98rem/1.2 var(--titre); }
+input { width: 100%; min-height: 54px; padding: 13px 16px; border-radius: 16px; border: 1.5px solid var(--rule); background: var(--card); color: var(--ink); font: 600 1.05rem 'Reddit Sans', sans-serif; user-select: text; -webkit-user-select: text; }
+input[readonly] { color: var(--soft); }
+.petit { text-align: center; font-size: .9rem; color: var(--soft); }
+.pied { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.points { display: inline-flex; gap: 6px; }
+.points i { width: 11px; height: 11px; border-radius: 6px; background: var(--rule); }
+.points i[data-on] { width: 24px; background: var(--forest); }
+
+/* ---------- Les écrans qui ne changent pas ---------- */
+.photo { position: absolute; z-index: 10; inset: 0; width: 100%; height: 100%; padding: 0; background: var(--paper); }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.legende { position: absolute; z-index: 11; inset: 0 0 auto; min-height: 58px; padding: 10px 18px; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 1rem; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; pointer-events: none; }
+.voile { position: absolute; z-index: 12; inset: 0; background: #1c2a2266; }
+.fiche { position: absolute; z-index: 13; inset: auto 10px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 12px; padding: 22px 18px 14px; border-radius: 24px; background: var(--paper); box-shadow: var(--ombre-l); }
+.fiche h2 { font-size: 1.6rem; }
+.notif { display: grid; grid-template-columns: 42px 1fr auto; gap: 0 11px; align-items: center; padding: 12px 14px; border-radius: 18px; background: var(--card); box-shadow: var(--ombre); font-size: .95rem; }
+.notif i { grid-row: 1 / span 2; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--rule); }
+.notif i svg { width: 34px; fill: var(--forest); }
+.notif b { font-weight: 800; } .notif time { font-size: .82rem; color: var(--soft); } .notif p { grid-column: 2 / -1; font-weight: 500; }
+.bilan { position: absolute; z-index: 14; inset: 0; padding: 26px 20px 20px; background: var(--paper); display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.chrono { font: 800 3.4rem/1 var(--titre); color: var(--forest); }
+.compare { display: grid; gap: 14px; }
+.compare p { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; margin-bottom: 5px; }
+.compare span { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.compare i { height: 15px; border-radius: 5px; background: var(--rule); }
+.compare i[data-bon] { background: var(--forest); }
+canvas.fx { position: absolute; z-index: 8; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mot-doux { position: absolute; z-index: 20; left: 18px; right: 18px; bottom: 18px; padding: 13px 16px; border-radius: 16px; background: var(--ink); color: #fff; text-align: center; font-weight: 700; }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-height: 700px) { .bulles { top: 64px; } .dite .phrase { font-size: 1.5rem; } .choix button, .btn { min-height: 50px; } .choix, .etape { gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .rive svg:first-child, .hp[data-appel]::before { animation: none; } #ecran > .panneau { transition: none; } }
