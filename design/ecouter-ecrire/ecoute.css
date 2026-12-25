@@ -19,6 +19,7 @@
 .saisie input::placeholder{color:#66758c;font:500 17px 'Reddit Sans'}.saisie input:focus{border-color:var(--bleu)}.saisie input[data-etat]{text-decoration:none;animation:none}.saisie input[data-etat=faux]{border-color:#d2546c}.saisie .grand{min-height:50px}
 /* Ce que Capy a reconnu, mot par mot */
 .reconnu{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font:800 22px/1.1 Gabarito;animation:claque .3s var(--ressort)}.reconnu span{padding:5px 11px;border-radius:12px;background:#d2f5e6;color:var(--encre)}.reconnu [data-mot=faux]{background:#fbdfe4;color:#9c2440;min-width:52px;text-align:center}.reconnu mark{background:none;color:#a33a1c}
+.reconnu{column-gap:14px}.reconnu [data-mot=espace],.reconnu [data-mot=frappe]{background:#ffe6b8}.demi{display:inline-block;margin-left:8px;background:#ffe6b8;color:var(--encre);border-radius:99px;padding:1px 10px;font-weight:800;font-size:15px}.carte .consigne:has(.demi){display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
 .remarque{font-weight:600;font-size:16px;color:var(--doux);text-align:center}
 .correction{justify-items:start;text-align:left}.correction .consigne{display:block;min-height:0!important}.correction p{overflow-wrap:anywhere}
 /* L'accueil de la démo */

@@ -1,9 +1,10 @@
 // Corriger ce qu'on a écrit d'après ce qu'on a entendu. Pur, testé (dictee.test.mjs). Démo : pas encore dans l'app.
-// Pardonnés : majuscules, ponctuation, apostrophes, espaces, accents oubliés (montrés ensuite), une lettre de travers au milieu d'un mot long.
-// Jamais pardonnés : le début et la fin d'un mot (c'est là qu'est la grammaire : nazali / ozali, bueno / buena) ni un autre vrai mot de la langue.
+// Rien à dire : majuscules, ponctuation. Un demi-point (Glady, 25/12/2026) : mots collés ou coupés, accent ou apostrophe oubliés, une lettre de travers
+// au milieu d'un mot long.
+// Zéro : le début et la fin d'un mot (c'est là qu'est la grammaire : nazali / ozali, bueno / buena) ni un autre vrai mot de la langue.
 const LONG = 5
-const sansSignes = s => s.normalize('NFC').toLowerCase().replace(/['’‘`´]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-const nu = s => sansSignes(s).normalize('NFD').replace(/\p{M}/gu, '')
+const sansSignes = s => s.normalize('NFC').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^\p{L}\p{N}']+/gu, ' ').trim()
+const nu = s => sansSignes(s).normalize('NFD').replace(/[\p{M}']/gu, '')
 const mots = s => sansSignes(s).split(' ').filter(Boolean)
 export const lexiqueDe = phrases => new Set(phrases.flatMap(p => mots(p).map(nu)))
 
@@ -25,8 +26,10 @@ function face(attendu, donne, lexique) {
 
 function contre(attendu, donne, lexique) {
   const A = mots(attendu), D = mots(donne), affiche = attendu.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w))
-  if (nu(A.join('')) === nu(D.join('')) && D.length !== A.length) // tout y est, les espaces seulement sont ailleurs
-    return { ok: true, faute: 0, mots: affiche.map(w => ({ w, etat: 'juste' })), espaces: true }
+  if (nu(A.join('')) === nu(D.join('')) && A.some((a, i) => nu(a) !== nu(D[i] ?? ''))) { // tout y est, les espaces seulement sont ailleurs
+    const bouts = l => { let n = 0; return l.map(w => [n, n += nu(w).length].join()) }, places = new Set(bouts(D)), exact = A.join('') === D.join('')
+    return { ok: true, faute: 0, points: .5, mots: affiche.map((w, i) => ({ w, etat: !places.has(bouts(A)[i]) ? 'espace' : exact ? 'juste' : face(A[i], D[bouts(D).indexOf(bouts(A)[i])], lexique) })), espaces: D.length < A.length ? 'colles' : 'coupes' }
+  }
   // Le meilleur alignement mot à mot
   const c = Array.from({ length: A.length + 1 }, (_, i) => Array.from({ length: D.length + 1 }, (_, j) => (i && j ? 0 : i + j)))
   for (let i = 1; i <= A.length; i++) for (let j = 1; j <= D.length; j++)
@@ -37,10 +40,10 @@ function contre(attendu, donne, lexique) {
     if (c[i][j] === c[i - 1][j - 1] + (f ? 0 : 1)) { if (f) etats[i - 1] = f; i--; j-- } else if (c[i][j] === c[i - 1][j] + 1) i--; else j--
   }
   const faute = c[A.length][D.length]
-  return { ok: faute === 0, faute, mots: affiche.map((w, i) => ({ w, etat: etats[i] ?? 'faux' })), espaces: false }
+  return { ok: faute === 0, faute, points: faute ? 0 : etats.every(e => e === 'juste') ? 1 : .5, mots: affiche.map((w, i) => ({ w, etat: etats[i] ?? 'faux' })), espaces: null }
 }
 
-/** phrase : { t, alt? } → { ok, mots: [{ w, etat: juste | accent | frappe | faux }], espaces } */
+/** phrase : { t, alt? } → { ok, points: 1 | .5 | 0, mots: [{ w, etat: juste | accent | frappe | espace | faux }], espaces: null | colles | coupes } */
 export function corrige(phrase, donne, lexique = new Set()) {
-  return [phrase.t, ...(phrase.alt ?? [])].map(t => contre(t, donne, lexique)).reduce((a, b) => (b.faute < a.faute ? b : a))
+  return [phrase.t, ...(phrase.alt ?? [])].map(t => contre(t, donne, lexique)).reduce((a, b) => (b.faute < a.faute || (b.faute === a.faute && b.points > a.points) ? b : a))
 }

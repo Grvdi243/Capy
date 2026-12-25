@@ -87,7 +87,9 @@ sessions travaillent en parallèle : comparer à `origin/main` avant toute fusio
 ## Ensuite, après la leçon
 Voir `ETAPES.md` : écouter et écrire, une vraie conversation, plus de leçons.
 
-**Étape 1, démo faite le 25/12/2026, avis de Glady attendu** : https://claude.ai/artifact/CE2NRQzTuNT6Y7rs26XZ23 (sources `design/ecouter-ecrire/`, à part de l'app). Puis : conception courte,
-plan, construction, **après** la fin de la leçon dans la fleur (mêmes fichiers : `js/course.js`, `Lesson.tsx`). Choix à lui confirmer : pour écrire, la carte passe
-en haut et la fleur dessous (le clavier la couvre, rien ne bouge) ; accents montrés mais pardonnés. À prévoir dans l'app : une sortie « je ne peux pas
+**Étape 1, démo validée par Glady le 25/12/2026 (« c'est parfait »)** : https://claude.ai/artifact/CE2NRQzTuNT6Y7rs26XZ23 (sources `design/ecouter-ecrire/`, à part de l'app). Puis : conception courte,
+plan, construction, **après** la fin de la leçon dans la fleur (mêmes fichiers : `js/course.js`, `Lesson.tsx`). Pour écrire, la carte passe
+en haut et la fleur dessous (le clavier la couvre, rien ne bouge) ; petite faute (mots collés, accent, apostrophe, lettre) = **un demi-point**, sa demande.
+À régler dans la conception : comment un demi-point entre dans la note sur 15 (`js/notes.js`, 12 = réussie), les pièces et « Refaire mes erreurs ».
+Voix : 51221e2 (Mbayo dit « tango ») est à part, il peut aller seul sur `main` avec son accord ; Glady doit encore l'écouter, avec ntuku, ntaba et nkama. À prévoir dans l'app : une sortie « je ne peux pas
 écouter maintenant », et la mémoire des phrases (sortes d'exercice, traces du coach). La démo est en Menthe discret, couleur pas encore choisie.

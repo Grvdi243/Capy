@@ -63,18 +63,19 @@ function pose(y = place, ms = 0) {
 }
 const petales = i => { const { c, p } = PLACE[i]; return [...rosace.querySelectorAll(`[data-c="${c}"][data-p="${p}"]`)] }
 const vide = () => rosace.querySelectorAll('.petale').forEach(x => { delete x.dataset.on; delete x.dataset.rate })
-function colore(i) { petales(i).forEach((x, k) => { x.dataset.on = 1; delete x.dataset.rate; if (!son.doux) x.animate([{ transform: 'scale(.2)', opacity: .1 }, { transform: 'scale(1.35)', opacity: 1, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 460, delay: k * 34, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }) }) }
+function colore(i, demi) { petales(i).forEach((x, k) => { if (demi && k % 2) { x.dataset.rate = 1; return } // un demi-point : un pétale sur deux
+  x.dataset.on = 1; delete x.dataset.rate; if (!son.doux) x.animate([{ transform: 'scale(.2)', opacity: .1 }, { transform: 'scale(1.35)', opacity: 1, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 460, delay: k * 34, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }) }) }
 async function inonde(ou) { // écran discret : la nuit se teinte à peine
   if (son.doux) return
   const f = el('i', 'flot'), R = Math.hypot(L(), H()) * 1.05; f.style.cssText = `background:${C[0]}4d;width:${2 * R}px;height:${2 * R}px;left:${-R}px;top:${-R}px`; scene.append(f)
   await f.animate([{ transform: `translate(${ou.x}px,${ou.y}px) scale(.01)` }, { transform: `translate(${ou.x}px,${ou.y}px) scale(1)` }], { duration: 330, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' }).finished; await attends(90)
   await f.animate([{ transform: `translate(${cx}px,${cy}px) scale(1)` }, { transform: `translate(${cx}px,${cy}px) scale(.09)`, opacity: 1, offset: .9 }, { transform: `translate(${cx}px,${cy}px) scale(.07)`, opacity: 0 }], { duration: 430, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).finished; f.remove()
 }
-async function juste(parts, ou) {
+async function juste(parts, ou, demi) {
   coeur.regarde(1); [0, 4, 7, 12].forEach((d, i) => son.note(57 + parts[0] * 1.6 + d | 0, { t: i * .055, vol: .14, dur: 1.4, timbre: 'verre' })); son.souffle({ dur: .5, vol: .07, freq: 500, type: 'bandpass', monte: 4200 }); son.vibre(25)
-  await inonde(ou); parts.forEach(colore); const { c } = PLACE[parts.at(-1)], finie = parts.some(i => !rosace.querySelector(`[data-c="${PLACE[i].c}"]:not([data-on])`))
+  if (!demi) await inonde(ou); parts.forEach(i => colore(i, demi)); const { c } = PLACE[parts.at(-1)], finie = !demi && parts.some(i => !rosace.querySelector(`[data-c="${PLACE[i].c}"]:not([data-on])`))
   coeur.joue('saut', finie ? 'danse' : 'fier'); if (finie) son.joue('streak', { volume: .6 })
-  fx.anneau(cx, cy, C[c], { r0: 60, r1: L() * .8, s: 18, vie: .8 }); fx.eclate(cx, cy, { n: finie ? 50 : 22, couleurs: C, force: finie ? 580 : 420, g: 220, taille: [8, 17], vie: 1.4 }); await attends(finie ? 1100 : 640)
+  fx.anneau(cx, cy, C[c], { r0: 60, r1: L() * .8, s: 18, vie: .8 }); fx.eclate(cx, cy, { n: finie ? 50 : demi ? 9 : 22, couleurs: C, force: finie ? 580 : 420, g: 220, taille: [8, 17], vie: 1.4 }); await attends(finie ? 1100 : 640)
 }
 // L'animal de l'autre : dès la 2e erreur, puis de temps en temps
 let erreurs = 0, cote = -1, passages = 0
@@ -104,7 +105,7 @@ function ecoute(id) { // le grand bouton et « Lentement » ; les toucher remet 
 }
 const melange = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
 
-// Rend { noeuds, lance, fini } ; fini donne { premier, ou, faux?, note? }
+// Rend { noeuds, lance, fini } ; fini donne { premier, ou, points?, faux?, note? }
 function exercice(e, lexique) {
   const carte = el('article', 'carte'), bas = el('div', 'choix'), son1 = ecoute(e.voix), consigne = el('p', 'consigne')
   let essais = 0, fin; const fini = new Promise(ok => { fin = ok })
@@ -135,9 +136,12 @@ function exercice(e, lexique) {
     ev.preventDefault(); if (!i.value.trim() || i.disabled) return
     const r = corrige(e, i.value, new Set(lexique)); i.blur(); stop(); rep.className = 'reconnu'; rep.replaceChildren(...r.mots.map(m => { if (m.etat === 'accent') return accents(m.w); const s = el('span', '', r.ok || m.etat !== 'faux' ? m.w : '…'); s.dataset.mot = m.etat; return s }))
     if (!r.ok) { rep.hidden = !r.mots.some(m => m.etat !== 'faux'); i.dataset.etat = 'faux'; if (rate(i, i.value.trim())) { i.disabled = ok.disabled = true } return }
-    const accent = r.mots.filter(m => m.etat === 'accent').length, frappe = r.mots.find(m => m.etat === 'frappe'), dire = accent ? (accent > 1 ? 'Juste ! Avec les accents, ça s’écrit comme ça.' : 'Juste ! Avec l’accent, ça s’écrit comme ça.') : frappe ? `Juste ! Petite faute de frappe : ${frappe.w}.` : ''
-    i.disabled = true; ok.remove(); i.remove(); rep.hidden = false; consigne.replaceWith(el('p', 'consigne', dire || 'Juste !')); f.append(el('p', 'sens', e.tr)); f.lastChild.style.textAlign = 'center'
-    son1.lance(); fin({ premier: essais === 0, ou: ici(rep), note: Boolean(dire) })
+    // Le même mot, écrit avec son accent, son apostrophe ou ses espaces ; une seule remarque, la plus utile
+    const petits = r.mots.filter(m => m.etat === 'accent'), signes = petits.some(m => !/['’]/.test(m.w)) ? (petits.length > 1 ? 'les accents' : 'l’accent') : 'l’apostrophe'
+    const demi = r.points < 1, dire = !demi ? 'Juste !' : r.espaces === 'colles' ? 'Presque ! Ces mots se séparent.' : r.espaces ? 'Presque ! Un mot est coupé en deux.' : petits.length ? `Presque ! Il manque ${signes}.` : 'Presque ! Une lettre de travers.'
+    i.disabled = true; ok.remove(); i.remove(); rep.hidden = false; const consigneFin = el('p', 'consigne', dire); consigne.replaceWith(consigneFin); f.append(el('p', 'sens', e.tr)); f.lastChild.style.textAlign = 'center'
+    if (demi && essais === 0) { const d = el('span', 'demi', '½ point'); consigneFin.append(d) }
+    son1.lance(); fin({ premier: essais === 0, ou: ici(rep), points: r.points, note: demi })
   }
   return { noeuds: [carte], lance: son1.lance, fini }
 }
@@ -149,27 +153,27 @@ async function correction(e, r) {
 
 // ---------- La séance ----------
 async function seance(sorte) {
-  const moi = ++partie, vivant = () => moi === partie, { etapes, lexique } = LANGUES[langue], liste = etapes.filter(e => !sorte || e.sorte === sorte), k = PLACE.length / liste.length, bonnes = new Set()
+  const moi = ++partie, vivant = () => moi === partie, { etapes, lexique } = LANGUES[langue], liste = etapes.filter(e => !sorte || e.sorte === sorte), k = PLACE.length / liste.length; let points = 0
   racine.dataset.phase = 'lecon'; erreurs = 0; vide(); coeur.joue('repos'); barre.style.transform = 'scaleX(.03)'; await prepareVoix(langue)
   for (const [n, e] of liste.entries()) {
     const parts = Array.from({ length: k }, (_, i) => n * k + i), ecrire = e.sorte === 'dictee'
     if (ecrire !== ('haut' in racine.dataset)) { await montre(); if (!vivant()) return; if (ecrire) racine.dataset.haut = 1; else delete racine.dataset.haut; pose(ecrire ? .7 : .225, 480) }
     barre.style.transform = `scaleX(${Math.max(.03, n / liste.length)})`; const x = exercice(e, lexique); await montre(...x.noeuds); if (!vivant()) return
     const t = setTimeout(x.lance, 420), r = await x.fini; clearTimeout(t); if (!vivant()) return
-    if (r.premier) { bonnes.add(n); await juste(parts, r.ou) } else { parts.flatMap(petales).forEach(q => { q.dataset.rate = 1 }); if (r.faux !== undefined) { await attends(600); if (!vivant()) return; await correction(e, r) } else { son.note(64, { vol: .16 }); son.note(67, { t: .1, vol: .16 }); await attends(700) } }
+    if (r.premier) { points += r.points ?? 1; await juste(parts, r.ou, r.points === .5) } else { parts.flatMap(petales).forEach(q => { q.dataset.rate = 1 }); if (r.faux !== undefined) { await attends(600); if (!vivant()) return; await correction(e, r) } else { son.note(64, { vol: .16 }); son.note(67, { t: .1, vol: .16 }); await attends(700) } }
     if (!vivant()) return
     if (r.faux === undefined) { await finVoix(); await attends(REPOS + (r.note ? LIRE : 0)) }
     if (!vivant()) return
   }
   barre.style.transform = 'none'; await montre(); if (!vivant()) return; delete racine.dataset.haut; pose(.27, 520); coeur.joue('saut', 'danse'); son.joue('lesson_win', { volume: .8 }); fx.eclate(L() / 2, H() * .27, { n: 80, couleurs: C, force: 680, g: 160, taille: [9, 20], vie: 2 })
-  const p = el('div', 'fin'), a = el('div', 'actions'); p.append(el('h2', '', `${bonnes.size} sur ${liste.length}`), el('p', '', bonnes.size === liste.length ? 'Tout juste du premier coup.' : 'La note compte les réponses justes du premier coup.'))
+  const p = el('div', 'fin'), a = el('div', 'actions'); p.append(el('h2', '', `${String(points).replace('.', ',')} sur ${liste.length}`), el('p', '', points === liste.length ? 'Tout juste du premier coup.' : 'Un point du premier coup, un demi pour une petite faute.'))
   a.append(bouton('Recommencer', 'grand', () => seance(sorte)), bouton('Essayer autre chose', 'lien', choix)); a.lastChild.style.color = 'var(--bleu)'; p.append(a); await montre(p)
 }
 async function choix() {
   partie++; passages++; stop(); fx.vide(); racine.querySelectorAll('.moqueur,.haha,.flot').forEach(x => x.remove()); delete racine.dataset.haut; racine.dataset.phase = 'choix'; pose(.225, 400); vide(); [0, 1, 2, 3, 6].forEach(colore); coeur.regarde(1); coeur.joue('repos')
   const q = el('div', 'qui'); q.append(el('h1', '', 'Écouter et écrire'), el('p', '', 'Trois nouveaux exercices, avec le son.'))
   const g = el('div', 'langues'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Langue'); for (const [k, nom] of Object.entries(NOMS)) { const b = bouton(nom, '', () => { langue = k; try { localStorage.ecoute_langue = k } catch { /* rien */ } [...g.children].forEach(x => x.setAttribute('aria-pressed', x === b)); prepareVoix(k) }); b.setAttribute('aria-pressed', k === langue); g.append(b) }
-  const t = el('div', 'trois'); for (const [s, a, b] of [['ecoute', 'Écouter', 'Trouver le sens sans voir la phrase'], ['trou', 'Compléter', 'Reconnaître le mot qui manque'], ['dictee', 'Écrire', 'Les accents oubliés sont pardonnés']]) { const x = bouton('', '', () => seance(s)); x.append(el('b', '', a), el('span', '', b)); t.append(x) }
+  const t = el('div', 'trois'); for (const [s, a, b] of [['ecoute', 'Écouter', 'Trouver le sens sans voir la phrase'], ['trou', 'Compléter', 'Reconnaître le mot qui manque'], ['dictee', 'Écrire', 'Petite faute, demi-point']]) { const x = bouton('', '', () => seance(s)); x.append(el('b', '', a), el('span', '', b)); t.append(x) }
   await montre(q, g, bouton('Tout essayer, 9 questions', 'grand', () => seance()), t)
 }
 haut.querySelector('#quitter').onclick = choix

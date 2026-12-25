@@ -29,6 +29,7 @@ with sync_playwright() as p:
                 bas = pg.evaluate("document.querySelector('.saisie .grand').getBoundingClientRect().bottom"); print(langue, n, 'Vérifier finit à', round(bas), 'px ; place pour le clavier', round(h - bas))
                 import unicodedata
                 sans = ''.join(c for c in unicodedata.normalize('NFD', e['t'].lower()) if not unicodedata.combining(c))
+                if not rate and langue == 'Lingala': sans = sans.replace(' ', '')  # mots collés : un demi-point
                 for texte in (['bla ' + sans.split()[-1].strip('?¿! '), 'bla'] if rate else [sans]):
                     pg.fill('#reponse', texte); pg.press('#reponse', 'Enter'); pg.wait_for_timeout(600); tient(f'{langue} {n} répondu'); vu(nom + ('-faux' if rate else '-juste'))
             elif rate:
