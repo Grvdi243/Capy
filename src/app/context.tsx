@@ -15,6 +15,7 @@ import { visibleLessons } from '../../js/course.js'
 import { apresReponse, apresSeance, nettoie, passentLaBarre } from '../../js/notes.js'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
+import { debloqueVoix } from '../../js/voice.js'
 import { refreshPush } from '../lib/push'
 import { compteDisparu, oublieAppareil } from '../lib/compte'
 import { prechauffer } from '../lib/modeles'
@@ -134,6 +135,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Une vue, ou une fonction de la vue actuelle (pour compléter une vue sans écraser celle où l'on est passé entre-temps)
   const setView = useCallback((v: View | null | ((current: View | null) => View | null)) => {
     const next = typeof v === 'function' ? v(viewRef.current) : v
+    if (next?.kind === 'quiz') debloqueVoix() // on est dans le toucher qui ouvre l'exercice : ses voix pourront partir seules (iPhone)
     // Le carnet et ses leçons sont la même vue : là aussi, on avance ou on revient
     if (next?.kind !== viewRef.current?.kind || next?.kind === 'savoir') setNavDir(directionOf(viewRef.current, next))
     viewRef.current = next; setViewState(next)

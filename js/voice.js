@@ -92,6 +92,7 @@ export const isMuted = () => localStorage.getItem(MUTE_KEY) === "1";
 export function setMuted(muted) {
   localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
   if (muted) stopVoice(); // une scène en cours s'arrête aussi
+  else if (typeof Audio !== "undefined") debloqueVoix(); // remise en route d'un toucher
 }
 
 // Lecture enchaînée (scènes) : `seq` annule une séquence dès qu'autre chose joue ou qu'on l'arrête ;
@@ -99,8 +100,11 @@ export function setMuted(muted) {
 let seq = 0;
 let afterEnd = null;
 let onStop = null; // prévient la séquence arrêtée (la bulle ne reste pas surlignée)
+let parle = null; // la voix en cours : { fin (promesse), finie() } ; une voix remplacée finit, la suivante prend sa place
+function commence() { let finie; const fin = new Promise(ok => { finie = ok; }); parle = { fin, finie }; }
+function termine() { const p = parle; parle = null; p?.finie(); }
 function cancel() {
-  seq++; afterEnd = null;
+  seq++; afterEnd = null; termine();
   const f = onStop; onStop = null; f?.();
 }
 
@@ -108,11 +112,12 @@ function getPlayer() {
   if (!player) {
     player = new Audio();
     // La musique d'ambiance baisse pendant qu'une voix parle
-    player.addEventListener("play", () => duckMusic(true));
+    player.addEventListener("play", () => { if (parle) duckMusic(true); }); // le silence de debloqueVoix ne compte pas
     player.addEventListener("ended", () => {
+      if (!player.ended) return; // la fin d'une voix déjà remplacée, arrivée en retard
       const next = afterEnd;
       afterEnd = null;
-      if (next) next(); else duckMusic(false);
+      if (next) next(); else { termine(); duckMusic(false); }
     });
     for (const ev of ["pause", "error"]) player.addEventListener(ev, () => { if (!afterEnd) duckMusic(false); });
   }
@@ -126,8 +131,32 @@ function play(url, { force = false } = {}) {
   if (isMuted() && !force) return;
   const p = getPlayer();
   p.pause();
+  const my = seq;
+  commence();
   p.src = url;
-  p.play().catch(() => {}); // fichier absent ou lecture refusée : silence, l'exercice continue
+  p.play().catch(() => { if (my === seq) termine(); }); // fichier absent ou lecture refusée : silence, l'exercice continue
+}
+
+/** Tenue quand plus aucune voix ne parle (finie, arrêtée, coupée, en échec), ou au bout de max ms : la question suivante l'attend. */
+export async function voiceEnd({ max = 6000 } = {}) {
+  let trop = false, minuterie;
+  const assez = new Promise(ok => { minuterie = setTimeout(() => { trop = true; ok(); }, max); });
+  while (parle && !trop) await Promise.race([parle.fin, assez]);
+  clearTimeout(minuterie);
+}
+
+// iPhone : un lecteur qui n'a jamais joué dans un toucher peut refuser une voix qui part seule. À appeler dans le toucher
+// qui ouvre un exercice (setView de src/app/context.tsx) : il joue un court silence, une fois.
+let debloque = false;
+export function debloqueVoix() {
+  if (debloque || parle || isMuted()) return;
+  debloque = true;
+  const wav = new Uint8Array(44 + 400).fill(128), v = new DataView(wav.buffer), mot = (i, s) => [...s].forEach((c, k) => { wav[i + k] = c.charCodeAt(0); });
+  mot(0, "RIFF"); v.setUint32(4, 436, true); mot(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); // 8 bits, une voie
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); mot(36, "data"); v.setUint32(40, 400, true);
+  const p = getPlayer();
+  p.src = URL.createObjectURL(new Blob([wav], { type: "audio/wav" })); // blob: permis par la CSP, data: non
+  p.play().catch(() => { debloque = false; });
 }
 
 // Avancement (0 à 1) de la voix en cours, pour la forme d'onde d'une bulle de message vocal
@@ -149,10 +178,11 @@ export function playSequence(urls, onLine = () => {}, { force = false } = {}) {
   if ((isMuted() && !force) || !urls.length) return;
   const my = seq;
   const p = getPlayer();
+  commence();
   onStop = () => onLine(-1);
   const step = i => {
     if (my !== seq) return;
-    if (i >= urls.length) { afterEnd = null; onStop = null; onLine(-1); duckMusic(false); return; }
+    if (i >= urls.length) { afterEnd = null; onStop = null; termine(); onLine(-1); duckMusic(false); return; }
     onLine(i);
     afterEnd = () => step(i + 1);
     p.src = urls[i];
