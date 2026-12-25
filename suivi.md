@@ -27,30 +27,21 @@ Précisé en voyant le tableau (25/12/2026), à respecter :
   la lune ; il n'a pas encore donné son avis sur les bulles, les chronos ni sur cette animation.
 
 ## Où on en est
-| Morceau | État |
-|---|---|
-| Base : `supabase/migrations/050_usage.sql` (recopiée dans `schema.sql`), `supabase/cron/usage_purge.sql` | Écrit, **pas appliqué en ligne** |
-| App : chronomètre `js/usage.js`, `src/lib/usage.ts`, fiche `UsageSheet`, « Aider Capy » au menu, page de confidentialité | Écrit, **pas en ligne** |
-| Tableau de bord : `npm run usage`, dossier `tools/usage/` | Refait à sa demande ; marche avec l'exemple inventé |
+**Tout est en ligne depuis le 25/12/2026**, avec l'accord de Glady : la 050 et `usage_purge.sql` dans la base, l'app sur `main`
+(fa70500). Vérifié en ligne avec le compte de test A sous WebKit : question posée, oui, visite dans la base, coupure, tout effacé.
+Le tableau lit la vraie base et montre les trois vrais comptes ; personne n'avait encore dit oui.
 
-Rien n'est poussé, tout est enregistré dans git sur la branche (le dernier commit de code est celui des barres du classement). La branche contenait tout
-`origin/main` au début de la conversation du 25/12/2026 ; à revérifier avant la mise en ligne.
+Précisé par Glady ce jour-là : **Capy tracking est un logiciel à part**, pas une partie de l'app ; et les **vrais utilisateurs**
+y figurent tous. Sans un oui, seulement le prénom et l'animal (`accord: false`). Aucun vrai prénom dans le code : dépôt public.
 
 **Le tableau, fichier par fichier** : `analyse.mjs` (tous les calculs, purs, testés : `gouts`, `ignore`, `bloque`, `presence`,
 `moments`), `main.tsx` (la page), `graphiques.tsx` (classement, colliers de perles, bulles, leçons, chronos, visites),
 `ciel.tsx` (la course du soleil et de la lune, animée), `question.sql` (la lecture, avec `seul` : pas relié à quelqu'un),
 `demo.mjs` (l'exemple), `essai.py` (le contrôle).
 
-## À faire, dans l'ordre
-1. **Attendre son oui pour la mise en ligne.** La question lui a été posée cinq fois, les quatre premières,
-   il a demandé une retouche du tableau, puis de s'arrêter et d'écrire ce fichier : **ce n'est pas un accord**. Lui demander aussi si les
-   graphiques lui vont.
-2. Avec son oui : `git fetch`, fusionner `origin/main` si elle a avancé, vérifier que le numéro 050 est toujours libre,
-   relancer les contrôles. Puis **dans cet ordre** : la migration 050, `usage_purge.sql`, l'app poussée sur `main`.
-3. Vérifier en ligne avec le compte de test A : dire oui, ouvrir deux écrans, regarder que la visite est dans `app_visits`
-   (le tableau écarte les comptes `@example.com`, donc lire la base), puis couper et voir qu'elle a disparu. Ouvrir aussi le
-   tableau sans `?demo=1`.
-4. Mettre « en ligne » dans `CLAUDE.md`, `FUTUR_FEATURES.md` et la mémoire. Rappeler à Glady de prévenir ses testeurs.
+## À faire
+1. Attendre l'avis de Glady sur les graphiques (perles, bulles, chronos, course du soleil), jamais donné.
+2. Dans quelques jours, regarder le tableau avec de vraies visites : c'est le premier cas réel.
 
 ## Vérifié (25/12/2026)
 - 545 tests, 9 tests SQL de la 050, types du tableau : relancés après la refonte (les tests avant le dernier réglage du ciel,
@@ -70,8 +61,8 @@ Rien n'est poussé, tout est enregistré dans git sur la branche (le dernier com
 
 ## Pas vérifié
 - Un vrai iPhone.
-- `usage_purge.sql` : jamais exécuté, pg_cron n'existe pas dans la base de test.
-- Le tableau avec la vraie base : elle répond aujourd'hui « la migration 050 est à appliquer », ce qui est normal.
+- L'effacement de chaque nuit (3 h 17 UTC) : programmé et actif, pas encore passé.
+- Le tableau avec de vraies visites : il n'y en avait pas encore.
 
 ## Commandes
 - Tableau : `npm run usage` → http://127.0.0.1:5190/Capy/tools/usage/ (`?demo=1` : exemple). Peut-être déjà lancé.
