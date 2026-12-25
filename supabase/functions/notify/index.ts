@@ -54,7 +54,7 @@ async function tick() {
 }
 
 // Une farce vient d'arriver chez cette personne (déclencheur de la migration 032) : tout de suite, ou rien
-// (nuit, app ouverte, déjà vue) et le passage du cron s'en charge
+// (nuit, déjà vue) et le passage du cron s'en charge
 async function prank(userId: string) {
   const { data, error } = await admin.rpc("claim_prank", { p_user: userId });
   if (error) throw error;
