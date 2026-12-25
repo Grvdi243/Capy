@@ -101,6 +101,11 @@ let seq = 0;
 let afterEnd = null;
 let onStop = null; // prévient la séquence arrêtée (la bulle ne reste pas surlignée)
 let parle = null; // la voix en cours : { fin, depart (promesses), finie(), part(), partie } ; une voix remplacée finit, la suivante prend sa place
+// La voix ne part pas (fichier absent, lecture refusée, réseau faible) : les exercices à l'oreille cèdent la place (src/lib/ecoute.ts).
+// Remis à zéro dès qu'une voix joue
+let panne = false;
+export const voiceBroken = () => panne;
+const LENT = .62; // « Lentement » : le même enregistrement ralenti, sans devenir grave
 // Qui veut savoir quelle voix part (son fichier) ou se tait (null) : les mots qui s'allument (src/components/Dits.tsx)
 const oreilles = new Set();
 /** @param {(url: string | null) => void} f @returns {() => void} */
@@ -118,7 +123,8 @@ function getPlayer() {
     player = new Audio();
     // La musique d'ambiance baisse pendant qu'une voix parle
     player.addEventListener("play", () => { if (parle) duckMusic(true); }); // le silence de debloqueVoix ne compte pas
-    player.addEventListener("playing", () => { if (parle) { parle.partie = true; parle.part(); } });
+    player.addEventListener("playing", () => { panne = false; if (parle) { parle.partie = true; parle.part(); } });
+    player.addEventListener("error", () => { panne = true; });
     player.addEventListener("ended", () => {
       if (!player.ended) return; // la fin d'une voix déjà remplacée, arrivée en retard
       const next = afterEnd;
@@ -131,8 +137,8 @@ function getPlayer() {
 }
 
 // La voix coupée est un réglage du quiz ; ailleurs, toucher « Écouter » veut dire qu'on veut entendre : `force`.
-// À appeler directement dans le gestionnaire du tap, sans await avant (iPhone)
-function play(url, { force = false } = {}) {
+// lent : ralentie sans changer de hauteur (exercices à l'oreille). À appeler directement dans le gestionnaire du tap, sans await avant (iPhone)
+function play(url, { force = false, lent = false } = {}) {
   cancel(); // une séquence en cours s'arrête
   if (isMuted() && !force) return;
   const p = getPlayer();
@@ -140,8 +146,10 @@ function play(url, { force = false } = {}) {
   const my = seq;
   commence();
   p.src = url;
+  p.preservesPitch = true; p.webkitPreservesPitch = true;
+  p.defaultPlaybackRate = p.playbackRate = lent ? LENT : 1;
   annonce(url);
-  p.play().catch(() => { if (my === seq) termine(); }); // fichier absent ou lecture refusée : silence, l'exercice continue
+  p.play().catch(() => { panne = true; if (my === seq) termine(); }); // fichier absent ou lecture refusée : silence, l'exercice continue
 }
 
 /**
@@ -156,7 +164,7 @@ export async function voiceEnd({ max = 6000, depart = 1500 } = {}) {
     const p = parle;
     if (p.partie) { await Promise.race([p.fin, assez]); continue; }
     await Promise.race([p.fin, p.depart, assez, dans(depart)]);
-    if (parle === p && !p.partie) break;
+    if (parle === p && !p.partie) { panne = true; break; } // elle n'est pas partie à temps
   }
   if (parle) stopVoice();
   minuteries.forEach(clearTimeout);
@@ -208,9 +216,9 @@ export function playSequence(urls, onLine = () => {}, { force = false } = {}) {
   step(0);
 }
 
-/** @param {string} course @param {string} w @param {{ force?: boolean }} [options] */
+/** @param {string} course @param {string} w @param {{ force?: boolean, lent?: boolean }} [options] */
 export const sayWord = (course, w, options) => play(wordUrl(course, w, pickVoice(course)), options);
-/** @param {string} course @param {string} p @param {{ force?: boolean }} [options] */
+/** @param {string} course @param {string} p @param {{ force?: boolean, lent?: boolean }} [options] */
 export const sayPhrase = (course, p, options) => play(phraseUrl(course, p, pickVoice(course)), options);
 
 // Remplit le cache HTTP à l'avance (preload est ignoré sur iPhone)
