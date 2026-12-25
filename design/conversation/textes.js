@@ -3,11 +3,11 @@ export const DE = { lingala: 'le lingala', espagnol: "l'espagnol", anglais: "l'a
 export const UN = { lingala: 'lingala', espagnol: 'espagnol', anglais: 'anglais' }
 // Les cinq, une seule version chacun (les mâles) ; son : sa voix dans l'app ; mange : le bruit de son repas
 export const QUI = {
-  'chat-gris': { nom: 'Le chat', trait: 'Câlin, un peu diva. Il vit dans un salon.', son: 'chat', mange: 'eat_kibble', pattes: 'Toutes les quatre.' },
-  'renard-roux': { nom: 'Le renard', trait: 'Malin et joueur. Il vit dans la prairie.', son: 'renard', mange: 'eat_fruit', pattes: 'Toutes les quatre.' },
-  'alpaga-noir': { nom: "L'alpaga", trait: 'Zen, jamais pressé. Il vit dans la prairie.', son: 'alpaga', mange: 'eat_fruit', pattes: 'Toutes les quatre.' },
-  'lemur-roux': { nom: 'Le lémur', trait: 'Curieux de tout. Il vit dans la prairie.', son: 'lemur', mange: 'eat_fruit', pattes: 'Toutes les quatre.' },
-  caneton: { nom: 'Le caneton', trait: "Petit, mais bavard. Il vit au bord de l'eau.", son: 'canard', mange: 'eat_fruit', pattes: 'Les deux.' },
+  'chat-gris': { nom: 'Le chat', trait: 'Câlin, un peu diva.\nIl vit dans un salon.', son: 'chat', mange: 'eat_kibble', pattes: 'Toutes les quatre.' },
+  'renard-roux': { nom: 'Le renard', trait: 'Malin et joueur.\nIl vit dans la prairie.', son: 'renard', mange: 'eat_fruit', pattes: 'Toutes les quatre.' },
+  'alpaga-noir': { nom: "L'alpaga", trait: 'Zen, jamais pressé.\nIl vit dans la prairie.', son: 'alpaga', mange: 'eat_fruit', pattes: 'Toutes les quatre.' },
+  'lemur-roux': { nom: 'Le lémur', trait: 'Curieux de tout.\nIl vit dans la prairie.', son: 'lemur', mange: 'eat_fruit', pattes: 'Toutes les quatre.' },
+  caneton: { nom: 'Le caneton', trait: "Petit, mais bavard.\nIl vit au bord de l'eau.", son: 'canard', mange: 'eat_fruit', pattes: 'Les deux.' },
 }
 export const CHOIX = { titre: 'Qui vas-tu réveiller ?', bouton: "C'est lui", note: 'Vous ne vous quitterez plus.' }
 export const ACCUEIL = 'On apprend quelle langue, toi et moi ?'
@@ -46,7 +46,7 @@ export const AGE = {
   dit: { ado: "Tu commences tôt. Bien vu !", jeune: 'Le bel âge pour les grandes conversations.', adulte: "Et toujours l'envie d'apprendre. J'adore ça.", grand: "Tu dois en savoir, des choses. Tu me raconteras ?" },
 }
 export const NIVEAU = {
-  q: l => `Dernière question : tu parles déjà un peu ${UN[l]} ?`,
+  q: l => `Et dis-moi, tu parles déjà un peu ${UN[l]} ?`,
   choix: [['debut', 'Pas un mot', "un seul mot, pour l'instant"], ['mots', 'Quelques mots', 'quelques mots'], ['debrouille', 'Je me débrouille', 'de quoi me débrouiller']],
   dit: { debut: 'Génial ! On part de zéro, ensemble. Je ne te lâche pas.', mots: "Quelques mots, c'est déjà une porte ouverte.", debrouille: 'Ah oui ? Là, je suis curieux.' },
 }

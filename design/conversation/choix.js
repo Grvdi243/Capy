@@ -11,7 +11,7 @@ export async function choixEtReveil(ecran, depart = 'renard-roux') {
   const vers = i => { i = Math.max(0, Math.min(LOOKS.length - 1, i)); rail.scrollTo({ left: i * rail.clientWidth, behavior: doux ? 'auto' : 'smooth' }) }
   const visages = LOOKS.map((k, i) => { const b = bouton('visage', undefined, () => { son.reveille(); son.joue('tap', { volume: .3 }); vers(i) }); b.innerHTML = `<img src="img/${k}.webp" alt="">`; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', QUI[k].nom); rang.append(b); return b })
   const fleches = [['prec', 'M15 5l-7 7 7 7', -1, 'Le précédent'], ['suiv', 'M9 5l7 7-7 7', 1, 'Le suivant']].map(([c, d, n, nom]) => { const b = bouton(`fleche ${c}`, undefined, () => { son.reveille(); son.joue('tap', { volume: .3 }); vers(ici + n) }); b.innerHTML = FL(d); b.setAttribute('aria-label', nom); return b })
-  bas.append(h, dit, rang, va, note); ecran.replaceChildren(rail, ...fleches, bas, canvas); const fx = creeFx(canvas)
+  const titre = el('div', 'titre'); titre.append(h, ...fleches); bas.append(titre, dit, rang, va, note); ecran.replaceChildren(rail, bas, canvas); const fx = creeFx(canvas)
   // Son film ne se charge que si on s'arrête chez lui ; celui d'avant est rendu
   const anime1 = () => { if (vivant?.i === ici) return; vivant?.r.arrete(); if (vivant) maisons[vivant.i].innerHTML = `<img src="film/${LOOKS[vivant.i]}-rencontre.webp" alt="">`; oublie(LOOKS[ici]); vivant = { i: ici, r: animal(maisons[ici], LOOKS[ici], 'rencontre', 'dort') } }
   function montre(i, premier) {
@@ -21,7 +21,6 @@ export async function choixEtReveil(ecran, depart = 'renard-roux') {
   rail.scrollLeft = ici * rail.clientWidth; montre(ici, true); rail.onscroll = () => pris || montre(Math.round(rail.scrollLeft / rail.clientWidth)); const taille = new ResizeObserver(() => { rail.scrollLeft = ici * rail.clientWidth }); taille.observe(rail); arrive(bas)
   await new Promise(ok => { va.onclick = ok })
   pris = true; clearTimeout(minuteur); anime1(); const look = LOOKS[ici], F = QUI[look], r = vivant.r; son.reveille(); son.joue('tap', { volume: .4 }); son.prepare([`hello_${F.son}`, 'huff']); rail.style.overflow = 'hidden'; rail.scrollLeft = ici * rail.clientWidth
-  for (const b of fleches) b.remove()
   // Chut… un toucher, il ouvre les yeux
   const H = el('h1', '', REVEIL[0]); bas.replaceChildren(H, el('p', 'aide', REVEIL[1])); arrive(bas); const D = tete(ecran, look, .75, 'dort'), doigt = bouton('dormeur'); doigt.setAttribute('aria-label', `Toucher ${F.nom.toLowerCase()}`)
   doigt.style.cssText = `left:${D.x}px;top:${D.y + D.t * .2}px;width:${D.t * .62}px;height:${D.t * .62}px`; ecran.append(doigt); await r.charge

@@ -20,7 +20,7 @@ with sync_playwright() as p:
         for i in range(round(d * IPS)):
             x = g.evaluate('([n,t]) => image(n,t)', [nom, i / IPS]); f.stdin.write(base64.b64decode(x.split(',')[1]))
             if i == 0 and (nom == 'dort' or quoi == 'essai' and nom == 'attend'): ouvre(x).save(S / f'{look}-{quoi}.webp', quality=80)
-            if quoi == 'rencontre' and nom == 'attend' and i in (0, 30, 60, 84): ouvre(x).save(S / f'{look}-debout-{i}.webp', quality=80)
+            if quoi == 'rencontre' and nom == 'attend' and i == 60: ouvre(x).save(S / f'{look}-debout.webp', quality=80) # les yeux ouverts, pour les cinq
             if quoi == 'rencontre' and i == 0 and nom in ('dort', 'attend', 'faim'):
                 a, v = ouvre(x), ouvre(g.evaluate('sansLui()')); m = ImageChops.difference(a, v).convert('L').point(lambda z: 255 if z > 38 else 0); W, H = m.size; r = [y for y in range(0, H, 4) if sum(m.crop((0, y, W, y + 1)).getdata()) > 255 * 12]; h = r[0]
                 xs = m.crop((0, h, W, h + W // 4)).getbbox(); tetes[nom] = [round((xs[0] + xs[2]) / 2 / W, 3), round(h / H, 3)]

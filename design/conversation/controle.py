@@ -1,5 +1,5 @@
-"""Joue la maquette en entier avec un animal : python controle.py <dossier> chat-gris|renard-roux|alpaga-noir|lemur-roux|caneton chromium|webkit 390x664 Espagnol juste|fautes|debut|calme|fort
-(bash paquet.sh avant ; environ une minute). fort : la maison seule, la phrase secrète déjà connue. Une capture par moment : les regarder."""
+"""Joue la maquette en entier avec un animal : python controle.py <dossier> chat-gris|renard-roux|alpaga-noir|lemur-roux|caneton chromium|webkit 390x664 Espagnol juste|fautes|debut|calme|fort|maison
+(bash paquet.sh avant ; environ une minute). Deux moitiés, à lancer ensemble : juste, fautes, debut et calme vont du choix à l'entrée dans la maison ; maison (phrase secrète pas encore comprise) et fort (déjà connue) font le tour de la maison. Une capture par moment : les regarder."""
 import functools, http.server, sys, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -32,8 +32,8 @@ with sync_playwright() as p:
         if nom != 'arrivee' and not g.locator('video[data-la]').count(): soucis.append(f'{nom} : le renard ne bouge pas, son film ne se lit pas')
     touche = lambda t: g.locator('.etape:not([data-part])').get_by_role('button', name=t).first.tap()
     def attend(t): g.wait_for_function("t => [...document.querySelectorAll('.etape:not([data-part]) button')].some(b => b.textContent.includes(t))", arg=t); g.wait_for_timeout(650)
-    g.goto(f'http://127.0.0.1:{s.server_port}/' + ('#maison' if jeu == 'fort' else ''))
-    if jeu != 'fort':
+    g.goto(f'http://127.0.0.1:{s.server_port}/' + ('#maison' if (chez := jeu in ('fort', 'maison')) else ''))
+    if not chez:
         LOOKS = ['chat-gris', 'renard-roux', 'alpaga-noir', 'lemur-roux', 'caneton']; g.wait_for_selector('.visages'); g.wait_for_timeout(1200); vu('arrivee')
         if quoi != 'renard-roux': g.locator('.visage').nth(LOOKS.index(quoi)).tap(); g.wait_for_function("k => document.querySelectorAll('.visage')[k].ariaChecked === 'true' && Math.abs(document.querySelector('.maisons').scrollLeft - k * innerWidth) < 2", arg=LOOKS.index(quoi)); g.wait_for_selector('video[data-la]'); g.wait_for_timeout(500); vu('choisi')
         g.get_by_role('button', name="C'est lui").tap(); g.wait_for_selector('.dormeur'); g.wait_for_timeout(500); vu('dort'); g.locator('.dormeur').tap(); g.wait_for_selector('.aube .parole'); g.get_by_role('button', name='Faire connaissance').wait_for(); g.wait_for_timeout(600); vu('reveil'); g.get_by_role('button', name='Faire connaissance').tap()
@@ -58,8 +58,10 @@ with sync_playwright() as p:
             print('exercices :', fait)
         else: g.wait_for_selector('.plan')
         g.wait_for_timeout(1500); vu('plan'); print(g.locator('.plan').inner_text().replace('\n', ' | ')); touche("C'est parti")
-    else: g.evaluate("([k, n, l]) => { maquette.chez(k, n, l) }", [langue.lower(), {'lingala': 20}.get(langue.lower(), 24), quoi])
-    g.wait_for_selector('.visite .btn'); g.wait_for_timeout(1300); vu('maison'); g.get_by_role('button', name='Je te suis').tap()
+    else: g.evaluate("([k, n, l]) => { maquette.chez(k, n, l) }", [langue.lower(), {'lingala': 20}.get(langue.lower(), 24) if jeu == 'fort' else 2, quoi])
+    g.wait_for_selector('.visite .btn'); chez and g.wait_for_selector('video[data-la]'); g.wait_for_timeout(1300); vu('maison')
+    if not chez: nav.close(); print('SOUCIS' if soucis else 'Rien à signaler', *dict.fromkeys(soucis), sep='\n'); sys.exit()
+    g.get_by_role('button', name='Je te suis').tap()
     for a in ('nourrir', 'moi', 'pieces', 'inviter', 'lecon'): g.wait_for_selector(f'.a-{a}[data-ici]'); g.wait_for_timeout(900); vu(f'visite-{a}'); g.locator(f'.a-{a}').tap(); g.wait_for_timeout(2300 if a == 'nourrir' else 3200 if a == 'moi' else 700); vu(f'fait-{a}')
     g.wait_for_selector('[data-arret=secret] .visite .btn'); g.wait_for_timeout(500); vu('phrase'); g.locator('.visite .btn').tap()
     g.wait_for_selector('.fiche'); g.wait_for_timeout(500); vu('fin'); nav.close()
