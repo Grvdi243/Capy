@@ -77,7 +77,15 @@
 @media (prefers-reduced-motion: reduce) { @starting-style { .fiche[open] { opacity: 0; transform: none; } } }
 
 .grille { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
-.grille > * { grid-column: span 5; } .grille > :first-child { grid-column: 1 / -1; } .grille > :nth-child(2), .grille > :nth-child(4) { grid-column: span 7; }
+.grille > * { grid-column: span 5; } .grille > :first-child { grid-column: 1 / -1; } .grille > :nth-child(2) { grid-column: span 7; } .grille > :nth-child(4) { grid-column: 1 / -1; }
+
+/* Où et sur quoi : une perle par pays, par appareil ; sa surface dit combien de visites, écrit dedans */
+.ou { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; }
+.ou h3 { margin-bottom: 8px; font-family: var(--font-body); font-weight: 700; font-size: .95rem; color: var(--ink-soft); }
+.ou ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .ou li { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 12px; }
+.ou li p { font-size: .9rem; line-height: 1.35; color: var(--ink-soft); overflow-wrap: anywhere; } .ou li b { display: block; font-size: 1.06rem; color: var(--ink); } .ou li p span { display: block; } .ou li em { display: inline-block; white-space: nowrap; margin-left: 8px; font-style: normal; font-weight: 400; font-size: .88rem; color: var(--ink-soft); }
+.perle { display: grid; place-items: center; height: 52px; } .perle i { display: grid; place-items: center; width: calc(52px * var(--t)); aspect-ratio: 1; border-radius: 50%; background: var(--mint); color: var(--forest); font-style: normal; font-weight: 800; } .ou li[data-top] .perle i { background: var(--sun); color: var(--on-sun); }
+.sur { margin-top: 12px; font-size: .88rem; color: var(--ink-soft); }
 
 /* Le classement, sur le bleu profond : la première barre en pêche. Il se remplit une fois, en arrivant. */
 /* La barre part après la place du nom (--nom) : son bord ne le coupe jamais (refusé par Glady), même toute petite */
@@ -102,7 +110,7 @@
 .lecture { margin-top: 12px; min-height: 1.5em; text-align: center; font-weight: 600; color: var(--ink-soft); }
 
 /* À quel moment : le jour au-dessus de l'horizon, la nuit dessous */
-.ciel { position: relative; container-type: size; flex: 1; min-height: 264px; border-radius: 18px; overflow: hidden; }
+.ciel { position: relative; container-type: size; flex: 1 0 264px; /* une base fixe : partie de zéro, Chrome compte cqh = 0 et le soleil reste en haut */ height: 264px; border-radius: 18px; overflow: hidden; }
 .jour, .nuit { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; } .jour { top: 0; background: linear-gradient(#a9d3ef, #d9ebf7 75%, #f3efe9); } .nuit { bottom: 0; background: linear-gradient(#244c78, #142d4c); }
 .jour i, .nuit i { position: absolute; inset: 0; } .jour [data-aube] { background: linear-gradient(#b9cfe6, #f6c1a8 62%, #f2a27c); opacity: var(--aube); } .jour [data-nuit] { background: linear-gradient(#35587f, #7d96b8 80%, #a9b4c9); opacity: var(--nuit); } .nuit [data-jour] { background: linear-gradient(#4a7cae, #2a5583); opacity: calc((1 - var(--nuit)) * .75); }
 .astre { position: absolute; left: 0; top: 0; width: 104px; height: 104px; margin: -52px; /* plus large que la plus grosse perle : elle se pose dedans sans la cacher */ opacity: var(--bord); translate: calc(var(--x) * 1cqw) calc(var(--y) * 1cqh); will-change: translate; } .nuit .astre { top: -50cqh; }

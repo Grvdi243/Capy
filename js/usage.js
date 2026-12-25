@@ -12,16 +12,16 @@ const TROU = 15_000;              // un battement arrive toutes les 5 s : au-del
 const ETAPES = 250, EXERCICES = 60;
 
 /**
- * @param {{ maintenant: () => number, heure: () => number, nouvelId: () => string, infos: object, garde: (visite: object) => void, reprise?: object | null }} o
+ * @param {{ maintenant: () => number, heure: () => number, nouvelId: () => string, infos: object, garde: (visite: object) => void, reprise?: object | null, nouvelle?: () => void }} o
  *   maintenant : une montre qui ne recule jamais (performance.now) ; heure : Date.now ; garde : ranger la visite sur l'appareil ;
- *   reprise : la visite rangée par la page d'avant
+ *   reprise : la visite rangée par la page d'avant ; nouvelle : une visite commence (aussi au retour, l'app restée ouverte)
  */
-export function creerUsage({ maintenant, heure, nouvelId, infos, garde, reprise = null }) {
+export function creerUsage({ maintenant, heure, nouvelId, infos, garde, reprise = null, nouvelle = () => {} }) {
   let visite = null, etape = null, exo = null, dernier = maintenant(), touche = dernier, avecLui = -Infinity, cachee = false, partie = 0;
   let rechargee = false;
   if (reprise && heure() - reprise.vu >= 0 && heure() - reprise.vu < DEHORS && Array.isArray(reprise.info?.etapes)) { visite = reprise; rechargee = true; }
 
-  const neuve = () => { visite = { id: nouvelId(), debut: heure(), vu: heure(), rev: 0, info: { ...infos, etapes: [] } }; };
+  const neuve = () => { visite = { id: nouvelId(), debut: heure(), vu: heure(), rev: 0, info: { ...infos, etapes: [] } }; nouvelle(); };
   // Ce qui s'est écoulé depuis le dernier appel, versé à l'étape en cours
   function avance() {
     const ici = maintenant(), de = dernier; dernier = ici;
@@ -88,8 +88,8 @@ export function creerUsage({ maintenant, heure, nouvelId, infos, garde, reprise 
       cachee = false; dernier = touche = maintenant(); avecLui = -Infinity;
       if (visite && etape && heure() - partie >= DEHORS) { const e = etape; neuve(); delete visite.info.ouverture; ouvre(e.e); if (e.x) { Object.assign(etape, { l: e.l, n: e.n, fini: false, x: [] }); } range(); }
     },
-    /** Un détail de la visite : { ouverture } en ms. Une seule fois chacun. */
-    detail(champs) { if (visite) for (const [k, v] of Object.entries(champs)) visite.info[k] ??= v; },
+    /** Un détail de la visite : { ouverture } en ms, { lieu }… Une seule fois chacun. id : arrivé trop tard pour cette visite, il est perdu. */
+    detail(champs, id = visite?.id) { if (visite && visite.id === id) for (const [k, v] of Object.entries(champs)) visite.info[k] ??= v; },
     garde() { avance(); range(); },
   };
 }

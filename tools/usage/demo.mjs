@@ -8,9 +8,9 @@ export function exemple(maintenant) {
   const h = () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const entre = (a, b) => Math.round(a + h() * (b - a)), tire = l => l[Math.floor(h() * l.length)];
   const personnes = [
-    { id: "demo-a", nom: "Aline", langue: "espagnol", look: "renard-roux", espece: "chien", tz: "Europe/Brussels", gout: { lui: .75, lecon: .45, revue: .15, autre: .5 }, venues: .9, heures: [7, 8, 12, 20, 21, 22] },
-    { id: "demo-b", nom: "Bastien", langue: "lingala", look: "chat-gris", espece: "chat", tz: "Europe/Brussels", gout: { lui: .35, lecon: .85, revue: .6, autre: 0 }, venues: .7, parti: 4, heures: [12, 18, 19, 21] },
-    { id: "demo-c", nom: "Chloé", langue: "anglais", look: "caneton", espece: "capybara", tz: "Europe/Brussels", gout: { lui: .6, lecon: .2, revue: .05, autre: .85 }, venues: .5, heures: [16, 17, 22, 23] },
+    { id: "demo-a", nom: "Aline", langue: "espagnol", look: "renard-roux", espece: "chien", tz: "Europe/Brussels", gout: { lui: .75, lecon: .45, revue: .15, autre: .5 }, venues: .9, heures: [7, 8, 12, 20, 21, 22], sur: [{ telephone: "iPhone", ecran: "393x852@3" }], ou: [{ pays: "BE", ville: "Liège", rayon: 20 }, { pays: "BE", ville: "Liège", rayon: 20 }, { pays: "BE", ville: "Bruxelles", rayon: 10 }, { pays: "FR", ville: "Lille", rayon: 20 }] },
+    { id: "demo-b", nom: "Bastien", langue: "lingala", look: "chat-gris", espece: "chat", tz: "Europe/Brussels", gout: { lui: .35, lecon: .85, revue: .6, autre: 0 }, venues: .7, parti: 4, heures: [12, 18, 19, 21], sur: [{ telephone: "Android", modele: "SM-S921B" }, { telephone: "ordinateur" }], ou: [{ pays: "BE" }, { pays: "BE", ville: "Namur", rayon: 20 }] },
+    { id: "demo-c", nom: "Chloé", langue: "anglais", look: "caneton", espece: "capybara", tz: "America/Guayaquil", gout: { lui: .6, lecon: .2, revue: .05, autre: .85 }, venues: .5, heures: [16, 17, 22, 23], sur: [{ telephone: "iPhone", ecran: "390x844@3" }], ou: [{ pays: "EC", ville: "Quito", rayon: 20 }] },
   ];
   const visites = []; let n = 0;
   for (const p of personnes) {
@@ -33,9 +33,9 @@ export function exemple(maintenant) {
       if (h() < p.gout.autre) { pas("spy", entre(20, 120), { p: entre(0, 40) }); chez(); }
       if (h() < p.gout.autre * .5) { pas("games", entre(8, 25)); if (h() < .7) { pas("duel", entre(70, 110)); pas("games", entre(3, 9)); } chez(); }
       const jour = new Date(maintenant - d * JOUR); jour.setHours(tire(p.heures), entre(0, 59), 0, 0);
-      if (jour.getTime() < maintenant - 600_000) visites.push({ user_id: p.id, id: `d${++n}`, at: jour.getTime(), info: { telephone: "iPhone", ouverture: h() < .14 ? entre(6200, 9800) : entre(2300, 4600), etapes } });
+      if (jour.getTime() < maintenant - 600_000) visites.push({ user_id: p.id, id: `d${++n}`, at: jour.getTime(), info: { ...p.sur[n % p.sur.length], lieu: p.ou[n % p.ou.length], ouverture: h() < .14 ? entre(6200, 9800) : entre(2300, 4600), etapes } });
     }
   }
   const sansAccord = { id: "demo-d", nom: "David", langue: "espagnol", look: "lemur-cendre", espece: "chien", tz: "Europe/Brussels", accord: false };
-  return { personnes: [...personnes.map(({ gout, venues, heures, parti, ...p }) => p), sansAccord], visites, demo: true }; // eslint-disable-line no-unused-vars
+  return { personnes: [...personnes.map(({ gout, venues, heures, parti, sur, ou, ...p }) => p), sansAccord], visites, demo: true }; // eslint-disable-line no-unused-vars
 }

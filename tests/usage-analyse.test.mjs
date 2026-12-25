@@ -154,3 +154,26 @@ test("une visite se raconte en quelques mots, sans les passages par l'accueil", 
 test("les durées se lisent d'un coup d'œil", () => {
   assert.deepEqual([0, 45, 60, 2040, 3600, 4320, 3570].map(duree), ["0 s", "45 s", "1 min", "34 min", "1 h", "1 h 12", "1 h"]);
 });
+
+test("où et sur quoi : les visites comptées par pays, ville et appareil, sans deviner ce qui manque", () => {
+  const LIEGE = { lieu: { pays: "BE", ville: "Liège", rayon: 20 } }, PIXEL = { telephone: "Android", modele: "Pixel 8" }, IPHONE = { telephone: "iPhone", ecran: "393x852@3" };
+  const h = [["home", 10]], { ou } = fais([v("ana", H, h, { ...LIEGE, ...IPHONE }), v("ana", 2 * H, h, { ...LIEGE, ...IPHONE }), v("ana", 3 * H, h, { lieu: { pays: "BE" }, telephone: "iPhone" }), v("bo", H, h, { lieu: { pays: "EC", ville: "Quito" }, ...PIXEL }), v("bo", 2 * H, h)]);
+  assert.deepEqual([ou.lieuxConnus, ou.supportsConnus, ou.sur], [4, 4, 5]);
+  assert.deepEqual(ou.pays.map(p => [p.id, p.visites, p.gens, p.villes]), [["BE", 3, 1, [{ nom: "Liège", visites: 2 }]], ["EC", 1, 1, [{ nom: "Quito", visites: 1 }]]]);
+  assert.deepEqual(ou.supports.map(p => [p.id, p.visites, p.modeles.map(m => [m.nom, m.visites])]), [["iPhone", 3, [["iPhone 14 Pro, 15, 15 Pro ou 16", 2]]], ["Android", 1, [["Pixel 8", 1]]]]);
+});
+
+test("un lieu mal formé ne compte pas", () => {
+  for (const lieu of [null, "BE", {}, { pays: "be" }, { pays: 3, ville: "Liège" }]) assert.equal(fais([v("ana", H, [["home", 10]], { lieu })]).ou.lieuxConnus, 0);
+  assert.deepEqual(fais([v("ana", H, [["home", 10]], { lieu: { pays: "BE", ville: 4 } })]).ou.pays[0].villes, []);
+});
+
+test("en voyage : chaque visite garde l'heure d'où elle a été faite", () => {
+  const h = [["home", 10]], r = fais([v("ana", 0, h, { tz: "America/Guayaquil" }), v("ana", J, h), v("ana", 2 * J, h, { tz: "n'importe quoi" })]);
+  assert.deepEqual(r.visites.map(x => x.heure), [7, 13, 13]); assert.equal(r.personnes[0].dernierTz, "America/Guayaquil");
+});
+
+test("la dernière visite de chacun : où et sur quoi, celle-là et pas une autre", () => {
+  const h = [["home", 10]], [ana] = fais([v("ana", 2 * H, h, { lieu: { pays: "BE", ville: "Liège" }, telephone: "iPhone" }), v("ana", H, h, { telephone: "ordinateur" })]).personnes;
+  assert.deepEqual([ana.derniere, ana.dernierLieu, ana.dernierSupport.nom], [MIDI - H, null, "Ordinateur"]);
+});

@@ -9,7 +9,7 @@ import { useApp } from '../app/context'
 import { animalOf, statusKey } from '../lib/game'
 import { disablePush, enablePush, needsInstall, pushDenied, pushEnabled, pushSupported } from '../lib/push'
 import { installer, useLigneInstaller } from '../lib/installer'
-import { repondsUsage, useAccord } from '../lib/usage'
+import { coupeUsage, useAccords } from '../lib/usage'
 import { useRetour } from '../lib/retour'
 import { ajuste } from '../lib/ajuste'
 import { getTheme, setTheme, THEMES } from '../lib/theme'
@@ -38,7 +38,7 @@ const animal: Variants = {
   ouvert: { y: 0, transition: { type: 'spring', stiffness: 300, damping: 15, delay: .2 } },
 }
 
-export function SideMenu({ open, onClose, onLeave, onDelete, onRename }: { open: boolean; onClose: () => void; onLeave: () => void; onDelete: () => void; onRename: () => void }) {
+export function SideMenu({ open, onClose, onLeave, onDelete, onRename, onUsage }: { open: boolean; onClose: () => void; onLeave: () => void; onDelete: () => void; onRename: () => void; onUsage: () => void }) {
   const { t, state, logout } = useApp()
   const closeBtn = useRef<HTMLButtonElement>(null)
   useRetour(open, onClose, FICHE)
@@ -82,7 +82,7 @@ export function SideMenu({ open, onClose, onLeave, onDelete, onRename }: { open:
                 <MusicRow />
                 <SfxRow />
                 <NotifyRow />
-                <UsageRow />
+                <UsageRow onAsk={() => { onClose(); onUsage() }} />
               </div>
 
               <motion.div className={s.leave} variants={ligne}>
@@ -215,14 +215,14 @@ function SfxRow() {
   )
 }
 
-// Le suivi d'usage : changer d'avis. Couper efface ce qui était noté. Rien si la base ne le connaît pas.
-function UsageRow() {
+// Le suivi d'usage : changer d'avis. Allumer passe par la fiche, qui dit ce qui est noté ; couper efface tout. Rien si la base ne le connaît pas.
+function UsageRow({ onAsk }: { onAsk: () => void }) {
   const { t, fail, toast } = useApp()
-  const accord = useAccord()
+  const { ok } = useAccords()
   const [busy, setBusy] = useState(false)
-  if (accord === undefined) return null
-  const on = accord === true
-  const change = () => { setBusy(true); repondsUsage(!on).then(() => toast(on ? t.usageNever : t.usageThanks), fail).finally(() => setBusy(false)) }
+  if (ok === undefined) return null
+  const on = ok === true
+  const change = () => { if (!on) { onAsk(); return } setBusy(true); coupeUsage().then(() => toast(t.usageNever), fail).finally(() => setBusy(false)) }
   return <Row icon={Footprints} label={t.usage} end={<Switch on={on} label={on ? t.usageOff : t.usageOn} onToggle={change} disabled={busy} />} />
 }
 

@@ -21,7 +21,7 @@ import { aRevoir } from '../lib/memoire'
 import { fr } from '../lib/typo'
 import { useRetour } from '../lib/retour'
 import { askPush } from '../lib/push'
-import { accueilPret, aDemander, suisGeste, useAccord } from '../lib/usage'
+import { accueilPret, aDemander, suisGeste, useAccords } from '../lib/usage'
 import { UsageSheet } from '../components/UsageSheet'
 import { ECRAN } from '../../js/retour.js'
 import { bandeauDe } from '../../js/bandeau.js'
@@ -153,7 +153,7 @@ export function HomeScreen() {
   // Notifications pas allumées sur cet appareil : l'animal les propose, une fois les autres fiches fermées
   const [asking, setAsking] = useState(askPush)
   // Le suivi d'usage : la question vient après une première leçon réussie, seule à cette ouverture de l'accueil
-  const accord = useAccord()
+  const accords = useAccords()
   const [calme] = useState(!naming && !asking)
   const [demande, setDemande] = useState(true)
   // La pièce est là : l'app a fini de s'ouvrir
@@ -414,7 +414,7 @@ export function HomeScreen() {
       <ThingsSheet open={editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
       <NewsSheet open={!naming && !repairing && !editing && !ev && !courrier.lit} />
       <NotifySheet open={asking && !naming && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} petName={petName} onClose={() => setAsking(false)} />
-      <UsageSheet open={demande && calme && passed.size > 0 && aDemander(accord) && !naming && !asking && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} onClose={() => setDemande(false)} />
+      <UsageSheet open={demande && calme && passed.size > 0 && aDemander(accords) && !naming && !asking && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} onClose={() => setDemande(false)} />
       {courrier.fiches}
       <AnimatePresence>
         {hearts.map(h => (

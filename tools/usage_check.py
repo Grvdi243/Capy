@@ -20,7 +20,7 @@ def verifie(nom, ok, detail=""):
 
 with sync_playwright() as p:
     b = p.webkit.launch() if a.moteur == "webkit" else p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
-    c = b.new_context(viewport={"width": W, "height": H}, locale="fr-FR", has_touch=True, device_scale_factor=2)
+    c = b.new_context(viewport={"width": W, "height": H}, locale="fr-FR", has_touch=True, device_scale_factor=2, **({} if a.ecran == "ordinateur" else {"user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"}))
     triche = lambda nom, v=None: c.request.post(f"{APP}/__triche/agir/{nom}", data={"valeur": v}).json()
     triche("recommencer"); triche("lecons", 3)
     c.add_init_script("""localStorage.usage_dev = 1; localStorage.notify = "0"; localStorage.voice_muted = 1; localStorage.speech_off_until = Date.now() + 9e6;
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg = c.new_page(); pg.set_default_timeout(8000); erreurs, envois, reponses = [], [], []
     pg.on("pageerror", lambda e: erreurs.append(str(e)))
     pg.on("request", lambda r: envois.append(json.loads(r.post_data)) if r.url.endswith("/rpc/save_visit") else None)
-    pg.on("request", lambda r: reponses.append(json.loads(r.post_data)) if r.url.endswith("/rpc/set_usage") else None)
+    pg.on("request", lambda r: reponses.append(json.loads(r.post_data)) if r.url.endswith(("/rpc/set_usage", "/rpc/reponds_lieu")) else None)
     bouton = lambda nom: pg.get_by_role("button", name=re.compile(nom)).first
     def photo(nom):
         pg.wait_for_timeout(500)
@@ -67,6 +67,9 @@ with sync_playwright() as p:
     verifie("la leçon, ses exercices, pas finie", all(e["l"] and e["n"] > 10 and e["x"] and not e["fini"] for e in q) and q[1]["x"][0]["i"] >= 2, q)
     verifie("l'ouverture d'avant l'accord n'est pas mesurée", "ouverture" not in envois[-1]["p_info"])
 
+    i = envois[-1]["p_info"]
+    verifie("le lieu et l'appareil, après ce oui", i.get("lieu") == {"pays": "BE", "ville": "Liège", "rayon": 20} and i.get("tz") and (a.ecran == "ordinateur" or (i["telephone"] == "iPhone" and i.get("ecran") == f"{W}x{H}@2")), i)
+
     # Et le tableau de bord la lit : mêmes secondes, une leçon laissée en route une seule fois
     lu = json.loads(subprocess.run(["node", "--input-type=module", "-e", """
 import { resume } from './tools/usage/analyse.mjs'; import { readFileSync } from 'node:fs';
@@ -80,6 +83,15 @@ console.log(JSON.stringify({ actif: r.chiffres.actif, act: r.chiffres.act, sorti
     verifie("rechargée : la même visite continue", envois[-1]["p_id"] == avant and e[-1].get("rc") == 1 and len(e) == 9, [envois[-1]["p_id"], avant, len(e), e[-1]])
     verifie("la question n'est pas reposée", not bouton("^Oui, d'accord").is_visible())
 
+    # Un oui d'avant, quand la question ne parlait pas du lieu : on la pose, et un non ne coupe pas le reste
+    rpc = lambda nom, **x: c.request.post(f"{APP}/__triche/rpc/{nom}", data=x)
+    rpc("set_usage", p_ok=False); rpc("set_usage", p_ok=True); pg.evaluate("Object.keys(localStorage).filter(k => /^usage_0/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('usage_vu')")
+    accueil(); bouton("^Oui, d'accord").wait_for(timeout=30000); photo("fiche-lieu")
+    verifie("l'ancien oui : une question de plus, qui tient sans défiler", pg.get_by_text("Une question de plus").first.is_visible() and pg.locator("[class*=_contenu_]").last.evaluate("e => e.scrollHeight - e.clientHeight") <= 1)
+    bouton("^Non merci").click(); pg.wait_for_timeout(700); pg.mouse.click(x, y); pg.wait_for_timeout(500); cache(True); cache(False)
+    i = envois[-1]["p_info"]
+    verifie("non au lieu : la visite continue, sans lui", reponses[-1] == {"p_ok": False} and i["etapes"] and not {"lieu", "ecran", "tz"} & set(i), i)
+
     # Au menu : couper efface, et plus rien ne part
     bouton("^Menu").click(); pg.wait_for_timeout(900); photo("menu")
     m = pg.locator("[class*=_drawer_]").evaluate("e => [e.dataset.defile ?? null, e.scrollHeight - e.clientHeight]")
@@ -88,6 +100,8 @@ console.log(JSON.stringify({ actif: r.chiffres.actif, act: r.chiffres.act, sorti
     verifie("couper le dit au serveur", reponses[-1] == {"p_ok": False}, reponses)
     n = len(envois); bouton("^Fermer").click(); pg.wait_for_timeout(500); pg.mouse.click(x, y); cache(True); cache(False)
     verifie("coupé : rien ne part, rien n'est gardé", len(envois) == n and not pg.evaluate("Object.keys(localStorage).some(k => /^usage_0/.test(k))"), len(envois) - n)
+    bouton("^Menu").click(); pg.wait_for_timeout(900); pg.get_by_role("switch", name="Accepter que Capy note").click(); pg.wait_for_timeout(900)
+    verifie("rallumer au menu montre d'abord ce qui est noté", bouton("^Oui, d'accord").is_visible() and pg.get_by_text("Tu m'aides à m'améliorer").first.is_visible() and len(envois) == n)
     erreurs = [e for e in erreurs if "access control checks" not in e]  # WebKit : les requêtes que la page rechargée a coupées
     verifie("aucune erreur dans la page", not erreurs, erreurs)
     b.close()

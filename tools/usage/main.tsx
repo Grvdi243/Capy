@@ -13,6 +13,7 @@ import { duree, ECRANS, GOUTS, resume } from './analyse.mjs'
 import { Bloc, Portrait, type Bilan, type Blocage, type Donnees, type Gout, type Ignore, type Personne, type Plait, type Resume } from './commun'
 import { Chemins, Exercices, Icone, Lecons, Presence, Rangs, Visites, type Visite } from './graphiques'
 import { Moments } from './ciel'
+import { ditOu, Ou } from './ou'
 import s from './usage.module.css'
 
 const adresse = new URLSearchParams(location.search), DEMO = adresse.has('demo')
@@ -31,6 +32,13 @@ function ilya(ms: number | null) {
   return j <= 0 ? "aujourd'hui" : j === 1 ? 'hier' : j < 7 ? `il y a ${j} jours` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
 }
 
+/** « aujourd'hui à 14 h 10 », à l'heure de la personne, là où elle était. */
+function venue(p: Bilan) {
+  if (!p.derniere) return ilya(null)
+  const a = (tz?: string) => new Date(p.derniere!).toLocaleTimeString('fr-FR', { hour: 'numeric', minute: '2-digit', timeZone: tz }).replace(/^0(?=\d)/, '').replace(':', ' h '), laBas = a(p.dernierTz ?? p.tz)
+  return `${ilya(p.derniere)} à ${laBas}${laBas === a() ? '' : ' (heure de là-bas)'}`
+}
+
 // 1. Ce qui plaît le plus : la réponse en grand, puis le classement
 function Plaisir({ r, elle, jours }: { r: Resume; elle: Bilan | null; jours: number }) {
   const [un, ...suite] = r.gouts
@@ -42,7 +50,7 @@ function Plaisir({ r, elle, jours }: { r: Resume; elle: Bilan | null; jours: num
         <p>{elle ? `Ce qui intéresse le plus ${elle.nom}` : 'Ce qui les intéresse le plus'}</p>
         <h2>{un ? nomDe(un.id, !elle) : muet ? 'On ne sait pas encore' : r.chiffres.visites ? 'Rien ne se détache' : 'Aucune visite'}</h2>
         {suite.length > 0 && <p>puis {liste(suite.slice(0, 2).map(g => dansPhrase(g.id, !elle)))}</p>}
-        <p className={s.faits}>{muet ? `${muet} n'a ${elle ? 'pas ' : 'encore '}donné son accord : rien n'est noté. Capy pose la question sur l'accueil` : <>{r.chiffres.visites ? `${pl(r.chiffres.visites, 'visite')} en ${jours} jours, ${duree(r.chiffres.actif)} en tout` : `Rien ces ${jours} derniers jours`}{elle ? `. Dernière visite : ${ilya(elle.derniere)}` : ''}</>}</p>
+        <p className={s.faits}>{muet ? `${muet} n'a ${elle ? 'pas ' : 'encore '}donné son accord : rien n'est noté. Capy pose la question sur l'accueil` : <>{r.chiffres.visites ? `${pl(r.chiffres.visites, 'visite')} en ${jours} jours, ${duree(r.chiffres.actif)} en tout` : `Rien ces ${jours} derniers jours`}{elle ? `. Dernière visite : ${venue(elle)}${ditOu(elle) && `, ${ditOu(elle)}`}` : ''}</>}</p>
       </div>
       {elle && <Portrait p={elle} grand />}
       {r.gouts.length > 0 && <div><Rangs l={r.gouts.map((g: Plait) => ({ id: g.id, icone: g.id, nom: nomDe(g.id, !elle), part: g.part, chiffre: duree(g.secondes), precise: `${g.visites} visite${g.visites > 1 ? 's' : ''} sur ${g.sur}` }))} />{r.gouts.length > 1 && <p className={s.regle}>Compte autant le temps passé que les visites où l'on y revient.</p>}</div>}
@@ -57,7 +65,7 @@ function Gens({ l, onQui }: { l: Bilan[]; onQui: (id: string) => void }) {
       <ul className={s.gensListe}>{l.map(p => (
         <li key={p.id}><button onClick={() => onQui(p.id)}>
           <Portrait p={p} />
-          <span className={s.gensNom}><b>{p.nom}</b><em>{p.accord === false ? "n'a pas donné son accord" : <>{p.visites ? pl(p.visites, 'visite') : 'pas de visite'}, {p.derniere ? `dernière ${ilya(p.derniere)}` : 'rien depuis son accord'}</>}</em></span>
+          <span className={s.gensNom}><b>{p.nom}</b><em>{p.accord === false ? "n'a pas donné son accord" : <>{p.visites ? pl(p.visites, 'visite') : 'pas de visite'}, {p.derniere ? `dernière ${venue(p)}` : 'rien depuis son accord'}</>}</em>{p.accord !== false && ditOu(p) && <em>{ditOu(p)}</em>}</span>
           {p.accord === false ? <span className={s.gensFait} data-muet><span>rien n'est noté</span></span> : <>
           <span className={s.gensFait}><em>Aime surtout</em>{p.gouts.length ? p.gouts.slice(0, 2).map(g => <b key={g.id}><Icone e={g.id} size={16} /> {GOUTS[g.id].nom}</b>) : <span>on ne sait pas encore</span>}</span>
           <span className={s.gensFait} data-non><em>Laisse de côté</em>{p.ignore === null ? <span>trop tôt pour le dire</span> : p.ignore.length ? <span>{liste(p.ignore.map(x => GOUTS[x.id].dit))}</span> : <span>rien</span>}</span></>}
@@ -145,6 +153,8 @@ function Page({ d, onRecharge, encours }: { d: Donnees; onRecharge: () => void; 
   const parId = useMemo(() => new Map(d.personnes.map(p => [p.id, p])), [d])
   const toutes = r.toutes as Visite[], voir = (titre: string, ids: string[]) => setFiche({ titre, l: toutes.filter(v => ids.includes(v.id)) })
 
+  const ouQuand = r.chiffres.visites > 0 && <div className={s.deux}><Ou r={r} seule={Boolean(elle)} /><Moments r={r} /></div>
+
   return (
     <div className={s.page}>
       <header className={s.tete}>
@@ -169,16 +179,16 @@ function Page({ d, onRecharge, encours }: { d: Donnees; onRecharge: () => void; 
             <Visites key={elle.id} l={toutes.slice(0, 3)} parId={parId} seule />
           </Bloc>}
         </>
-      ) : <><Gens l={r.personnes} onQui={choisis} /><Bloque r={r} parId={parId} seule={false} onVoir={voir} /></>}
+      ) : <><Gens l={r.personnes} onQui={choisis} />{ouQuand}<Bloque r={r} parId={parId} seule={false} onVoir={voir} /></>}
+      {elle && ouQuand}
 
       {r.chiffres.visites > 0 && <button className={s.details} aria-expanded={details} onClick={() => setDetails(!details)}><b>Plus de détails</b><span>qui vient et quand, chemins, leçons</span><ChevronDown size={20} strokeWidth={2.75} aria-hidden /></button>}
       {details && r.chiffres.visites > 0 && (
         <div className={s.grille}>
           <Presence r={r} parId={parId} onVoir={voir} />
           <Chemins r={r} ecran={ecran} onEcran={setEcran} />
-          <Moments r={r} />
-          <Lecons r={r} parId={parId} onVisite={ids => voir('Arrêt dans une leçon', ids)} />
           <Exercices r={r} />
+          <Lecons r={r} parId={parId} onVisite={ids => voir('Arrêt dans une leçon', ids)} />
         </div>
       )}
 
@@ -189,6 +199,8 @@ function Page({ d, onRecharge, encours }: { d: Donnees; onRecharge: () => void; 
             <li><b>Pourquoi</b> : Capy voit ce que les gens font, pas ce qu'ils pensent. Les questions sont des pistes ; la réponse, il faut la leur demander.</li>
             <li><b>Son animal</b> : les 20 secondes qui suivent chaque toucher de la pièce, une caresse, un repas ou un soin. Le regarder sans le toucher ne se voit pas.</li>
             <li><b>Téléphone posé</b> : après une minute sans toucher l'écran, le temps ne compte plus.</li>
+            <li><b>Où</b> : d'après la connexion internet, au début de la visite. Le pays est assez sûr ; la ville se trompe souvent en 4G ou 5G, et un VPN fausse les deux. Trop incertaine, elle n'est pas écrite.</li>
+            <li><b>Quel iPhone</b> : Apple ne le dit pas. La taille de l'écran donne les modèles possibles.</li>
             <li><b>Une visite</b> finit quand Capy est quittée depuis plus de 10 minutes. L'heure et le jour sont ceux de la personne.</li>
             <li>Rien n'est noté avant l'accord : l'inscription et la toute première leçon n'apparaissent jamais ici. « Jamais ouvert » veut dire depuis l'accord, 90 jours au plus.</li>
           </ul>

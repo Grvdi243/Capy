@@ -23,9 +23,12 @@ with sync_playwright() as p:
     gros = pg.locator("section h2").first
     verifie("ce qui plaît le plus se lit sans défiler", gros.is_visible() and gros.bounding_box()["y"] < 500 and pg.locator("ol li").first.is_visible())
     verifie("l'exemple dit qu'il est inventé", pg.get_by_text("sont inventés").is_visible())
-    verifie("trois blocs, pas un de plus", pg.locator("section").count() == 3 and bloc("Qui fait quoi").is_visible() and bloc("Où ça bloque").is_visible(), pg.locator("section").count())
+    verifie("cinq blocs, pas un de plus", pg.locator("section").count() == 5 and bloc("Où et sur quoi").is_visible() and bloc("À quel moment").is_visible() and bloc("Qui fait quoi").is_visible() and bloc("Où ça bloque").is_visible(), pg.locator("section").count())
     verifie("les leçons sont au second plan", pg.get_by_text("Dans les leçons").count() == 0 and "leçon" not in bloc("Où ça bloque").inner_text().lower())
     verifie("chacun : ce qu'il aime, ce qu'il laisse", bloc("Qui fait quoi").get_by_text("Aime surtout").count() == 3 and bloc("Qui fait quoi").get_by_text("Laisse de côté").count() == 3)
+    ou = bloc("Où et sur quoi").inner_text(); gens = bloc("Qui fait quoi").inner_text()
+    verifie("où et sur quoi : pays, villes « vers », appareils", all(m in ou for m in ("Belgique", "vers Liège", "Équateur", "iPhone", "14 Pro, 15, 15 Pro ou 16", "Galaxy S24", "Ordinateur")), ou)
+    verifie("la dernière visite de chacun : quand, sur quoi, où", len(re.findall(r"dernière .+ à \d{1,2} h \d\d", gens)) == 3 and "vers " in gens and "iPhone" in gens, gens)
     bloc("Où ça bloque").locator("li button").last.click(); pg.wait_for_timeout(350); photo(pg, "fiche")
     verifie("un blocage montre les visites en cause", pg.locator("dialog[open] button[aria-expanded]").count() >= 1)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(200); verifie("Échap referme", pg.locator("dialog").count() == 0)

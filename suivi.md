@@ -40,6 +40,7 @@ y figurent tous. Sans un oui, seulement le prénom et l'animal (`accord: false`)
 `demo.mjs` (l'exemple), `essai.py` (le contrôle).
 
 ## À faire
+0. **Mettre en ligne « où, quand et sur quoi »** (écrit et essayé le 25/12/2026, branche `suivi-usage`), avec l'accord de Glady, dans cet ordre : `051_usage_lieu.sql`, la fonction `lieu`, l'app, `npm run usage:installer`. Vérifier aussitôt avec le compte de test A que `x-forwarded-for` porte bien l'adresse de la personne : pas pu être essayé sans déployer (journal « lieu: pas d'adresse » sinon). Pas essayé non plus : un vrai Android (modèle).
 1. Attendre l'avis de Glady sur les graphiques (perles, bulles, chronos, course du soleil), jamais donné.
 2. Dans quelques jours, regarder le tableau avec de vraies visites : c'est le premier cas réel.
 

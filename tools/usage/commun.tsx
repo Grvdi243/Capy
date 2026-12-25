@@ -13,7 +13,7 @@ export type Gout = keyof typeof GOUTS
 export interface Plait { id: Gout; secondes: number; visites: number; sur: number; part: number }
 export interface Ignore { id: Gout; pourquoi: 'seul' | 'avant' | 'vite' | 'jamais'; at?: number; fois?: number }
 export interface Blocage { quoi: 'absent' | 'ouverture' | 'relance' | 'vite' | 'sortie'; id?: string; fois: number; sur?: number; jours?: number; secondes?: number; gens: string[]; visites: string[] }
-export interface Bilan extends Personne { actif: number; visites: number; gouts: Plait[]; ignore: Ignore[] | null; derniere: number | null }
+export interface Bilan extends Personne { actif: number; visites: number; gouts: Plait[]; ignore: Ignore[] | null; derniere: number | null; dernierTz: string | null; dernierLieu: { pays: string; ville: string | null } | null; dernierSupport: { sorte: string; nom: string } | null }
 export type Resume = Omit<ReturnType<typeof resume>, 'personnes' | 'gouts' | 'bloque'> & { personnes: Bilan[]; gouts: Plait[]; bloque: Blocage[] }
 export interface Donnees { personnes: Personne[]; visites: object[]; demo?: boolean }
 

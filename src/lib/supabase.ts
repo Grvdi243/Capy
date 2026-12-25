@@ -180,8 +180,10 @@ export const api = {
   // Urgences (migrations/013_urgences.sql)
   resolveEvent: (id: string) => rpc('resolve_event', { p_id: id }),
   noteStop: (info: Record<string, unknown>) => rpc<null>('note_stop', { p_info: info }), // carnet de bord (039)
-  // Où passe leur temps, si on dit oui (migration 050, src/lib/usage.ts)
-  myUsage: () => rpc<boolean | null>('my_usage'),
+  // Où passe leur temps, si on dit oui (migrations 050 et 051, src/lib/usage.ts)
+  usageAccords: () => rpc<{ ok: boolean | null; lieu: boolean | null } | null>('usage_accords'),
+  repondsLieu: (ok: boolean) => rpc<{ ok: boolean; lieu: boolean }>('reponds_lieu', { p_ok: ok }),
+  lieu: async (): Promise<object | null> => (await supabase.functions.invoke('lieu')).data?.lieu ?? null, // pays et ville, ou rien
   setUsage: (ok: boolean) => rpc<boolean>('set_usage', { p_ok: ok }),
   saveVisit: (id: string, rev: number, age: number, info: object) => rpc<boolean>('save_visit', { p_id: id, p_rev: rev, p_age: age, p_info: info }),
   setTz: (tz: string) => rpc<null>('set_tz', { p_tz: tz }),

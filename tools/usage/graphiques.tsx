@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useState } from 'react'
 import { Armchair, BookOpen, Bomb, ChevronDown, Eye, Flag as Fanion, GraduationCap, House, LogIn, LogOut, NotebookText, PawPrint, Repeat, Store, Swords, UserPlus, type LucideIcon } from 'lucide-react'
 import { ACTIVITES, activiteDe, duree, ECRANS, FAMILLES, GOUTS, SORTES } from './analyse.mjs'
 import { Flag } from '../../src/components/Flag'
+import { ditLieu } from './ou'
 import { Bloc, langueDe, nomLecon, Portrait, type Gout, type Personne, type Resume } from './commun'
 import s from './usage.module.css'
 
@@ -173,7 +174,7 @@ function UneVisite({ v, p, seule, ouverte }: { v: Visite; p?: Personne; seule: b
         <span className={s.long}>{duree(v.actif)}</span><ChevronDown size={18} strokeWidth={2.75} aria-hidden />
       </button>
       {on && <ol className={s.pas}>
-        {v.ouverture !== null && <li style={coul('accueil')}><Icone e="debut" /><b>Ouvre Capy</b><span>{(v.ouverture / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s d'attente</span></li>}
+        {(v.ouverture !== null || v.support || v.lieu) && <li style={coul('accueil')}><Icone e="debut" /><b>Ouvre Capy</b><span>{v.ouverture !== null && `${(v.ouverture / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s d'attente`}</span><em>{[v.support?.nom, ditLieu(v.lieu)].filter(Boolean).join(', ')}</em></li>}
         {etapes.map((e, i) => <li key={i} style={coul(teinte(e))}><Icone e={e.e} /><b>{ECRANS[e.e as E] ?? e.e}</b><span>{duree(e.a)}{e.m ? `, dont ${duree(e.m)} avec lui` : ''}</span><em>{detail(e)}</em></li>)}
         <li style={coul('accueil')}><Icone e="fin" /><b>Quitte Capy</b></li>
       </ol>}

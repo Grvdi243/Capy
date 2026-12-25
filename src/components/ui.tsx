@@ -4,6 +4,7 @@ import { CapyLogo } from './Logo'
 import { fr } from '../lib/typo'
 import { LeaveSheet } from './LeaveSheet'
 import { DeleteSheet } from './DeleteSheet'
+import { UsageSheet } from './UsageSheet'
 import { NamePetSheet } from './NamePet'
 import { SideMenu } from './SideMenu'
 import { motion, useReducedMotion } from 'motion/react'
@@ -76,6 +77,7 @@ export function TopBar({ coins, title, onBack }: { coins?: number; title?: strin
   const { t, state, screen, view, setView } = useApp()
   const [open, setOpen] = useState(false)
   const [leaving, setLeaving] = useState(false) // fiche « Se délier »
+  const [aiding, setAiding] = useState(false) // fiche « Aider Capy »
   const [deleting, setDeleting] = useState(false) // fiche « Supprimer mon compte »
   const [naming, setNaming] = useState(false) // changer le nom de son animal
   const from = view?.kind === 'spy' ? { ...view, write: false } : view ?? undefined // au retour, la feuille ne se rouvre pas
@@ -94,7 +96,8 @@ export function TopBar({ coins, title, onBack }: { coins?: number; title?: strin
         {coins !== undefined && <Coins coins={coins} label={t.coins} openLabel={t.shop} onOpen={view?.kind === 'shop' ? undefined : openShop} />}
         {!withMenu && <LangSwitch />}
       </div>
-      {withMenu && <SideMenu open={open} onClose={() => setOpen(false)} onLeave={() => setLeaving(true)} onDelete={() => setDeleting(true)} onRename={() => setNaming(true)} />}
+      {withMenu && <SideMenu open={open} onClose={() => setOpen(false)} onLeave={() => setLeaving(true)} onDelete={() => setDeleting(true)} onRename={() => setNaming(true)} onUsage={() => setAiding(true)} />}
+      {withMenu && <UsageSheet open={aiding} onClose={() => setAiding(false)} />}
       {withMenu && <LeaveSheet open={leaving} onClose={() => setLeaving(false)} />}
       {withMenu && <DeleteSheet open={deleting} onClose={() => setDeleting(false)} />}
       {withMenu && state?.my_pet && <NamePetSheet open={naming} pet={state.my_pet} onClose={() => setNaming(false)} />}

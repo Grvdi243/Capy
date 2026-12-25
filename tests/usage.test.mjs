@@ -92,6 +92,15 @@ test("page rechargée : la même visite continue, l'étape le dit ; trop tard, c
   assert.notDeepEqual(tard.info.etapes.length, 2);
 });
 
+test("chaque nouvelle visite s'annonce, même l'app restée ouverte ; un lieu arrivé trop tard ne va pas dans la suivante", () => {
+  let n = 0; const { u, passe, saute } = monte({ nouvelle: () => n++ });
+  u.ecran("home"); passe(5); const matin = u.rend().id; assert.equal(n, 1);
+  u.cache(true); saute(60); u.cache(false); assert.equal(n, 1, "une minute dehors : la même");
+  u.cache(true); saute(DEHORS / 1000 + 1); u.cache(false); assert.equal(n, 2);
+  u.detail({ lieu: { pays: "BE" } }, matin); assert.equal(u.rend().info.lieu, undefined);
+  u.detail({ lieu: { pays: "FR" } }, u.rend().id); assert.equal(u.rend().info.lieu.pays, "FR");
+});
+
 test("une page folle ne grossit pas sans fin", () => {
   const { u, passe } = monte();
   for (let i = 0; i < 2000; i++) { u.ecran(i % 2 ? "home" : "shop"); passe(1); }
@@ -101,8 +110,8 @@ test("une page folle ne grossit pas sans fin", () => {
   assert.ok(JSON.stringify(v.u.rend().info).length < 40_000);
 });
 
-test("schema.sql contient la 050 à l'identique", () => {
-  assert.ok(lis("supabase/schema.sql").includes(lis("supabase/migrations/050_usage.sql").trim()));
+test("schema.sql contient la 050 et la 051 à l'identique", () => {
+  for (const m of ["050_usage", "051_usage_lieu"]) assert.ok(lis("supabase/schema.sql").includes(lis(`supabase/migrations/${m}.sql`).trim()), m);
 });
 
 test("ce que dit la fiche est vrai : 90 jours, prénom, et la page de confidentialité dit la même chose", () => {
@@ -111,4 +120,7 @@ test("ce que dit la fiche est vrai : 90 jours, prénom, et la page de confidenti
   assert.match(textes, /usagePoints: \[[^\]]*90 jours/); assert.match(textes, /usagePoints: \[[^\]]*prénom/); assert.match(textes, /usagePoints: \[[^\]]*90 días/);
   assert.match(page, /si tu dis oui/); assert.match(page, /90 jours/); assert.match(page, /Aider Capy/);
   assert.doesNotMatch(page, /pas de suivi/);
+  // Le lieu et l'appareil (051) : dits dans les deux fiches et sur la page, avec le service qui reçoit l'adresse
+  for (const t of [/usageWhy: "[^"]*ville/, /usageWhy: '[^']*ciudad/, /usageLieuWhy: "[^"]*ville[^"]*appareil/, /usageLieuWhy: '[^']*ciudad/]) assert.match(textes, t);
+  assert.match(page, /ville/); assert.match(page, /modèle/); assert.match(page, /GeoJS/); assert.doesNotMatch(page, /personne d'autre ne le reçoit/);
 });

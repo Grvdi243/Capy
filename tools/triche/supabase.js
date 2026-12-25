@@ -24,7 +24,7 @@ export const createClient = () => ({
     return { data: corps, error: null };
   },
   // Pas de note de prononciation ici : comme un quota atteint, les cartes se sautent d'elles-mêmes
-  functions: { invoke: async () => ({ data: null, error: new FunctionsHttpError(new Response('{"reason":"all"}', { status: 429 })) }) },
+  functions: { invoke: async nom => (nom === "lieu" ? { data: { lieu: { pays: "BE", ville: "Liège", rayon: 20 } }, error: null } : { data: null, error: new FunctionsHttpError(new Response('{"reason":"all"}', { status: 429 })) }) }, // `lieu` : toujours Liège
   storage: { from: () => ({ download: async () => ({ data: null, error: new Error("pas de stockage ici") }) }) },
   realtime: { setAuth: rien },
   channel: () => canal,

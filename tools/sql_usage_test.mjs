@@ -1,4 +1,4 @@
-// Test de la migration 050 (suivi d'usage) contre un vrai Postgres en mémoire : node --test tools/sql_usage_test.mjs
+// Test des migrations 050 et 051 (suivi d'usage, lieu et appareil) contre un vrai Postgres en mémoire : node --test tools/sql_usage_test.mjs
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,8 +21,9 @@ before(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     create schema realtime; create table realtime.messages (topic text, extension text);
     create function realtime.topic() returns text language sql as $$ select '' $$;`);
-  await db.exec(lis("schema.sql")); // contient déjà 050
-  for (let i = 0; i < 2; i++) await db.exec(lis("migrations/050_usage.sql")); // relançable
+  await db.exec(lis("schema.sql")); // contient déjà 050 et 051
+  await db.exec(lis("migrations/050_usage.sql"));
+  for (let i = 0; i < 2; i++) await db.exec(lis("migrations/051_usage_lieu.sql")); // relançable
 });
 beforeEach(async () => {
   await db.exec("delete from auth.users");
@@ -95,9 +96,53 @@ test("refusé : pas connecté, illisible, trop gros", async () => {
   await assert.rejects(accord(A, null), /illisible/);
 });
 
+const PLUS = { telephone: "iPhone", ecran: "393x852@3", modele: "x", tz: "Europe/Brussels", lieu: { pays: "BE", ville: "Liège" }, etapes: [] };
+const info = uid => un("select info from public.app_visits where user_id = $1", [uid]);
+const lieu = (uid, ok) => as(uid, "select public.reponds_lieu($1)", [ok]);
+const claim = uid => as(uid, "select public.claim_lieu()");
+
+test("le premier oui ne couvre pas le lieu : la visite est gardée, sans lui, et rien n'est cherché", async () => {
+  await accord(A, true); await envoie(A, V1, 1, 0, PLUS);
+  assert.deepEqual(await info(A), { telephone: "iPhone", etapes: [] });
+  assert.equal(await claim(A), false);
+  assert.deepEqual(await as(A, "select public.usage_accords()"), { ok: true, lieu: null });
+});
+
+test("oui au lieu : tout est gardé, les visites d'avant aussi ; une recherche toutes les 2 minutes", async () => {
+  await accord(A, true); await vieillis(); await envoie(A, V2, 1, 600);
+  assert.deepEqual(await lieu(A, true), { ok: true, lieu: true });
+  await envoie(A, V1, 1, 600, PLUS);
+  assert.equal(await compte(A), 2);
+  assert.deepEqual(await un("select info from public.app_visits where id = $1", [V1]), PLUS);
+  assert.deepEqual([await claim(A), await claim(A)], [true, false]);
+  await db.exec("update public.profiles set lieu_at = now() - interval '3 minutes'"); assert.equal(await claim(A), true);
+});
+
+test("non au lieu : le reste continue ; mais non à la première question : rien du tout", async () => {
+  await accord(A, true); await vieillis(); await envoie(A, V1, 1, 600);
+  assert.deepEqual(await lieu(A, false), { ok: true, lieu: false });
+  assert.equal(await compte(A), 1); await envoie(A, V1, 2, 600, PLUS);
+  assert.equal((await info(A)).lieu, undefined); assert.equal(await claim(A), false);
+  assert.deepEqual(await lieu(B, false), { ok: false, lieu: false });
+  assert.equal(await envoie(B, V1, 1, 0), false);
+});
+
+test("jamais demandé, puis oui à la fiche d'aujourd'hui : tout d'un coup", async () => {
+  assert.deepEqual(await lieu(A, true), { ok: true, lieu: true });
+  assert.equal(await envoie(A, V1, 1, 0, PLUS), true); assert.equal((await info(A)).lieu.pays, "BE");
+});
+
+test("tout couper, puis redire oui depuis une app pas à jour : le lieu est à redemander", async () => {
+  await lieu(A, true); await envoie(A, V1, 1, 0, PLUS); await accord(A, false);
+  assert.deepEqual([await compte(A), await claim(A)], [0, false]);
+  await accord(A, true);
+  assert.deepEqual(await as(A, "select public.usage_accords()"), { ok: true, lieu: null });
+  await assert.rejects(claim(null), /not authenticated/); await assert.rejects(lieu(null, true), /not authenticated/); await assert.rejects(lieu(A, null), /illisible/);
+});
+
 test("personne ne lit ni n'écrit la table ; les fonctions sont réservées aux connectés", async () => {
   for (const r of ["anon", "authenticated"]) assert.equal(await un(`select has_table_privilege('${r}', 'public.app_visits', 'select, insert, update, delete')`), false);
-  for (const f of ["my_usage()", "set_usage(boolean)", "save_visit(uuid, int, int, jsonb)"]) {
+  for (const f of ["my_usage()", "set_usage(boolean)", "save_visit(uuid, int, int, jsonb)", "usage_accords()", "reponds_lieu(boolean)", "claim_lieu()"]) {
     assert.equal(await un(`select has_function_privilege('anon', 'public.${f}', 'execute')`), false, f);
     assert.equal(await un(`select has_function_privilege('authenticated', 'public.${f}', 'execute')`), true, f);
   }

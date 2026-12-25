@@ -2,6 +2,7 @@
 //  Le tableau de bord d'usage : des visites (table app_visits, js/usage.js) aux réponses. Pur, testé par
 //  tests/usage-analyse.test.mjs. Aucun chiffre deviné : ce qui manque de données ne dit rien.
 // ============================================================
+import { nomSupport } from "../../js/support.js";
 
 // Une activité = une famille (sa couleur) et un nom. « home » se partage : avec lui, ou sans le toucher.
 export const FAMILLES = {
@@ -76,13 +77,18 @@ const parGout = act => { const g = Object.fromEntries(Object.keys(GOUTS).map(k =
 /** La visite en quelques mots : ce qu'on y a fait, dans l'ordre, sans les passages par l'accueil. */
 const recit = etapes => etapes.map(e => GOUT_DE[e.e === "home" ? (e.m ? "animal" : "home") : activiteDe(e.e)]).filter(Boolean).filter((g, i, l) => g !== l[i - 1]);
 
-/** Une ligne de la base → une visite prête à lire. */
+/** Le lieu noté, s'il est lisible : le pays (deux lettres), et la ville quand on y croit. */
+const lisLieu = l => (/^[A-Z]{2}$/.test(l?.pays) && typeof l.pays === "string" ? { pays: l.pays, ville: typeof l.ville === "string" && l.ville ? l.ville : null } : null);
+
+const fuseau = tz => { try { new Intl.DateTimeFormat("fr", { timeZone: tz }); return typeof tz === "string" ? tz : null; } catch { return null; } };
+
+/** Une ligne de la base → une visite prête à lire. Son heure : le fuseau noté ce jour-là, sinon celui d'aujourd'hui (il change en voyage). */
 export function lisVisite(l) {
-  const at = typeof l.at === "number" ? l.at : Date.parse(l.at), info = l.info ?? {};
+  const at = typeof l.at === "number" ? l.at : Date.parse(l.at), info = l.info ?? {}, tz = fuseau(info.tz) ?? l.tz ?? undefined;
   const etapes = (Array.isArray(info.etapes) ? info.etapes : []).filter(e => e && typeof e.e === "string").map(e => ({ ...e, a: Number(e.a) || 0, p: Number(e.p) || 0, t: Number(e.t) || 0 }));
   const act = repartit(etapes);
-  return { id: `${l.user_id}/${l.id}`, qui: l.user_id, at, ...chezElle(at, l.tz ?? undefined), etapes, act, familles: parFamille(act), gouts: parGout(act), recit: recit(etapes),
-    actif: somme(etapes, e => e.a), pose: somme(etapes, e => e.p), ouverture: typeof info.ouverture === "number" ? info.ouverture : null, telephone: info.telephone ?? null, tz: l.tz ?? undefined };
+  return { id: `${l.user_id}/${l.id}`, qui: l.user_id, at, ...chezElle(at, tz), etapes, act, familles: parFamille(act), gouts: parGout(act), recit: recit(etapes),
+    actif: somme(etapes, e => e.a), pose: somme(etapes, e => e.p), ouverture: typeof info.ouverture === "number" ? info.ouverture : null, lieu: lisLieu(info.lieu), support: nomSupport(info), tz };
 }
 
 // Le chemin d'une visite : une page rechargée n'est pas un départ
@@ -207,6 +213,20 @@ function moments(visites) {
   return { l, tranches, heure: max > 1 && top.length === 1 ? top[0] : null };
 }
 
+/** Où et sur quoi, en visites. Ce qui n'est pas noté n'est pas deviné : on dit combien de visites le savent. */
+function ouEtQuoi(visites) {
+  const compte = (l, cle, sous) => {
+    const m = new Map();
+    for (const v of l) { const o = m.get(cle(v)) ?? { id: cle(v), visites: 0, gens: new Set(), dedans: new Map() }, d = sous(v); o.visites++; o.gens.add(v.qui); if (d) o.dedans.set(d, (o.dedans.get(d) ?? 0) + 1); m.set(o.id, o); }
+    return [...m.values()].sort((a, b) => b.visites - a.visites).map(({ dedans, gens, ...o }) => ({ ...o, gens: gens.size, dedans: [...dedans].map(([nom, n]) => ({ nom, visites: n })).sort((a, b) => b.visites - a.visites) }));
+  };
+  const situees = visites.filter(v => v.lieu), sues = visites.filter(v => v.support);
+  return { sur: visites.length, lieuxConnus: situees.length, supportsConnus: sues.length,
+    pays: compte(situees, v => v.lieu.pays, v => v.lieu.ville).map(({ dedans, ...o }) => ({ ...o, villes: dedans })),
+    // Un modèle qui n'en dit pas plus que la sorte (« iPhone ») n'est pas un modèle
+    supports: compte(sues, v => v.support.sorte, v => (v.support.nom.toLowerCase() === v.support.sorte.toLowerCase() ? null : v.support.nom)).map(({ dedans, ...o }) => ({ ...o, modeles: dedans })) };
+}
+
 function chiffres(visites) {
   const act = repartit(visites.flatMap(v => v.etapes));
   return { actif: somme(visites, v => v.actif), visites: visites.length, act, familles: parFamille(act) };
@@ -227,10 +247,10 @@ export function resume({ personnes, visites }, { qui = null, jours, maintenant, 
   return {
     personnes: personnes.filter(p => !masques.has(p.id)).map(p => {
       const l = dans.filter(v => v.qui === p.id), t = toutes.filter(v => v.qui === p.id);
-      return { ...p, actif: somme(l, v => v.actif), visites: l.length, gouts: gouts(l), ignore: ignore(p, l, t), derniere: t.at(-1)?.at ?? null };
+      return { ...p, actif: somme(l, v => v.actif), visites: l.length, gouts: gouts(l), ignore: ignore(p, l, t), derniere: t.at(-1)?.at ?? null, dernierTz: t.at(-1)?.tz ?? null, dernierLieu: t.at(-1)?.lieu ?? null, dernierSupport: t.at(-1)?.support ?? null };
     }).sort((a, b) => b.actif - a.actif),
     chiffres: chiffres(ici), gouts: gouts(ici), bloque: bloque({ visites: ici, toutes: de(toutes), maintenant }),
-    presence: presence(ici, personnes.filter(p => p.accord !== false && !masques.has(p.id) && (qui === null || p.id === qui)), jours, maintenant), moments: moments(ici), lecons: lecons(ici, maintenant), exercices: exercices(ici), chemins: chemins(ici), visites: [...ici].reverse(), toutes: de(toutes).reverse(),
+    presence: presence(ici, personnes.filter(p => p.accord !== false && !masques.has(p.id) && (qui === null || p.id === qui)), jours, maintenant), moments: moments(ici), ou: ouEtQuoi(ici), lecons: lecons(ici, maintenant), exercices: exercices(ici), chemins: chemins(ici), visites: [...ici].reverse(), toutes: de(toutes).reverse(),
   };
 }
 

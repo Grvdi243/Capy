@@ -1,6 +1,8 @@
-// Où passe leur temps (js/usage.js), branché sur la page. Rien ne se note ni ne part sans un oui (migration 050, `usage_ok`) :
+// Où passe leur temps (js/usage.js), branché sur la page. Rien ne se note ni ne part sans un oui (migration 050, `usage_ok`),
+// et le lieu, l'écran, le modèle et le fuseau seulement si la fiche qui en parle a eu un oui (051, `usage_lieu`) :
 // tant qu'on ne connaît pas la réponse, le chronomètre n'existe pas. Hors de l'état React : un toucher ne redessine rien.
 import { useSyncExternalStore } from 'react'
+import { supportDe } from '../../js/support.js'
 import { creerUsage, DEHORS } from '../../js/usage.js'
 import { standalone } from './appareil'
 import { api } from './supabase'
@@ -9,7 +11,9 @@ import { VERSION } from './version'
 interface Visite { id: string; debut: number; vu: number; rev: number; info: Record<string, unknown> & { etapes: object[] } }
 interface Rangees { cours: Visite | null; file: Visite[] } // file : finies, pas encore parties
 /** true, false, null (jamais demandé), undefined (on ne sait pas : base pas à jour, pas de réseau, développement) */
-export type Accord = boolean | null | undefined
+type Accord = boolean | null | undefined
+/** ok : le suivi ; lieu : en plus, d'où et sur quel appareil */
+export interface Accords { ok: Accord; lieu: Accord }
 
 const SUIVIS = new Set(['home', 'lesson', 'quiz', 'review', 'end', 'savoir', 'shop', 'amenager', 'games', 'duel', 'spy', 'invite'])
 const ENTRE_ENVOIS = 15_000, FILE = 10, DEMANDES = 3
@@ -17,12 +21,12 @@ const ENTRE_ENVOIS = 15_000, FILE = 10, DEMANDES = 3
 const coupe = () => { try { return import.meta.env.DEV && !localStorage.getItem('usage_dev') } catch { return true } }
 
 let qui: string | null = null
-let accord: Accord
+let accords: Accords = { ok: undefined, lieu: undefined }
 let montre: ReturnType<typeof creerUsage> | null = null
 let ecran = ''
 let ouverture: number | null | undefined // undefined : pas encore à l'accueil ; null : ne veut rien dire (connexion, arrière-plan)
 const abonnes = new Set<() => void>()
-const dit = (a: Accord) => { accord = a; for (const f of abonnes) f() }
+const dit = (ok: Accord, lieu: Accord = undefined) => { accords = { ok, lieu }; for (const f of abonnes) f() }
 
 // ---------- Sur l'appareil, par compte ----------
 const cle = (uid: string) => `usage_${uid}`
@@ -41,7 +45,7 @@ function garde(uid: string, v: Visite) {
 let enRoute = false, dernierEnvoi = -Infinity, partie = ''
 async function envoie(presse = false) {
   const uid = qui
-  if (!uid || accord !== true || enRoute || (!presse && performance.now() - dernierEnvoi < ENTRE_ENVOIS)) return
+  if (!uid || accords.ok !== true || enRoute || (!presse && performance.now() - dernierEnvoi < ENTRE_ENVOIS)) return
   enRoute = true; dernierEnvoi = performance.now()
   try {
     const { cours, file } = lis(uid)
@@ -57,20 +61,40 @@ async function envoie(presse = false) {
   } catch { /* hors ligne : au prochain changement d'écran, ou à la prochaine ouverture */ } finally { enRoute = false }
 }
 
+// ---------- D'où, et sur quoi ----------
+// Sur Android, le navigateur donne le modèle en différé (absent de TypeScript : https://developer.mozilla.org/docs/Web/API/NavigatorUAData)
+type Indices = { getHighEntropyValues?: (l: string[]) => Promise<{ model?: string }> }
+const appareil = (modele?: string) => supportDe({ ua: navigator.userAgent, plateforme: navigator.platform, touches: navigator.maxTouchPoints, doigt: matchMedia('(pointer: coarse)').matches, largeur: screen.width, hauteur: screen.height, densite: devicePixelRatio, modele })
+const modele = () => (navigator as Navigator & { userAgentData?: Indices }).userAgentData?.getHighEntropyValues?.(['model']).then(x => x.model, () => undefined) ?? Promise.resolve(undefined)
+let completee = '' // la visite dont on a déjà cherché le lieu
+/** Ajoute à la visite en cours ce que la fiche du lieu a permis. Ne bloque rien ; un échec laisse le lieu inconnu. */
+async function complete() {
+  const m = montre, id = m?.rend()?.id
+  if (!m || !id || accords.lieu !== true || completee === id) return
+  completee = id
+  const { ecran: taille, modele: nom } = appareil(await modele())
+  if (montre !== m || accords.lieu !== true) return
+  m.detail({ ecran: taille, modele: nom, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }, id)
+  if ((m.rend()?.info as { lieu?: object }).lieu) return // page rechargée : la visite sait déjà d'où
+  const lieu = await api.lieu().catch(() => null)
+  if (!lieu || montre !== m || accords.lieu !== true) return
+  m.detail({ lieu }, id); m.garde(); void envoie()
+}
+
 // ---------- La visite ----------
 function demarre(uid: string, depuisOuverture: boolean) {
   const r = lis(uid)
   montre = creerUsage({
     maintenant: () => performance.now(), heure: () => Date.now(), nouvelId: () => nouvelId(),
-    infos: { version: VERSION, installee: standalone(), telephone: /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'ordinateur' },
-    garde: v => garde(uid, v as Visite), reprise: r.cours,
+    infos: { version: VERSION, installee: standalone(), telephone: appareil().telephone },
+    garde: v => garde(uid, v as Visite), reprise: r.cours, nouvelle: () => void complete(),
   })
   if (r.cours && Date.now() - r.cours.vu >= DEHORS) ecris(uid, { cours: null, file: [...r.file, r.cours] })
   if (!depuisOuverture) ouverture = null
   if (SUIVIS.has(ecran)) montre.ecran(ecran)
   if (typeof ouverture === 'number') montre.detail({ ouverture })
   if (document.hidden) montre.cache(true)
-  void envoie(true)
+  void complete(); void envoie(true)
 }
 function arrete() { montre = null }
 // crypto.randomUUID est absent hors https (essais sur le Wi-Fi) ; le serveur attend un uuid
@@ -84,27 +108,36 @@ export async function ouvreUsage(uid: string) {
   if (coupe() || qui === uid) return
   qui = uid; dit(undefined)
   const connu = Boolean(lis(uid).cours)
-  if (connu) { accord = true; demarre(uid, true) }
-  const reponse = await api.myUsage().catch(() => undefined)
+  if (connu) { dit(true); demarre(uid, true) }
+  const a = await api.usageAccords().catch(() => undefined), reponse = a === null ? null : a?.ok
   if (qui !== uid) return
   if (reponse === undefined) { dit(connu ? true : undefined); return }
-  if (reponse === true) { dit(true); if (!montre) demarre(uid, true) }
-  else { arrete(); efface(uid); dit(reponse) }
+  dit(reponse, a?.lieu)
+  if (reponse !== true) { arrete(); efface(uid) } else if (montre) void complete(); else demarre(uid, true)
 }
 /** Déconnexion ou compte supprimé : avant d'effacer quoi que ce soit, le chronomètre se tait. */
 export function fermeUsage() {
   montre?.garde(); void envoie(true)
   arrete(); qui = null; ouverture = null; dit(undefined)
 }
-/** Sa réponse, sur la fiche ou au menu. Couper efface aussi ce que le serveur gardait. */
+/** Sa réponse à la fiche. Non au lieu seulement (le reste avait déjà eu son oui) : le reste continue. */
 export async function repondsUsage(ok: boolean) {
   const uid = qui
   if (!uid) return
-  if (!ok) { arrete(); efface(uid) }
-  await api.setUsage(ok)
+  if (!ok && accords.ok !== true) { arrete(); efface(uid) }
+  const a = await api.repondsLieu(ok)
   if (qui !== uid) return
-  dit(ok)
-  if (ok && !montre) demarre(uid, false)
+  dit(a.ok, a.lieu)
+  if (!a.ok) return
+  if (montre) void complete(); else demarre(uid, false)
+}
+/** Au menu : tout couper, et effacer aussi ce que le serveur gardait. */
+export async function coupeUsage() {
+  const uid = qui
+  if (!uid) return
+  arrete(); efface(uid)
+  await api.setUsage(false)
+  if (qui === uid) dit(false)
 }
 
 // ---------- Ce que l'app raconte ----------
@@ -141,12 +174,13 @@ export function initUsage() {
 }
 
 // ---------- La fiche et le menu ----------
-export const useAccord = () => useSyncExternalStore(f => { abonnes.add(f); return () => abonnes.delete(f) }, () => accord)
-const vues = (uid: string) => Number(localStorage.getItem(`usage_vu_${uid}`)) || 0
+export const useAccords = () => useSyncExternalStore(f => { abonnes.add(f); return () => abonnes.delete(f) }, () => accords)
+const cleVues = (uid: string) => `usage_vu2_${uid}` // 2 : la fiche qui parle du lieu ; les refus de répondre à la première ne comptent pas
+const vues = (uid: string) => Number(localStorage.getItem(cleVues(uid))) || 0
 /** Faut-il poser la question ? Trois fois au plus, une fois par ouverture. */
-export const aDemander = (a: Accord) => a === null && qui !== null && !sessionStorage.getItem('usage_vu') && vues(qui) < DEMANDES
+export const aDemander = (a: Accords) => (a.ok === null || (a.ok === true && a.lieu === null)) && qui !== null && !sessionStorage.getItem('usage_vu') && vues(qui) < DEMANDES
 /** Fermée sans répondre : pas avant la prochaine ouverture. */
 export function plusTardUsage() {
   if (!qui) return
-  try { sessionStorage.setItem('usage_vu', '1'); localStorage.setItem(`usage_vu_${qui}`, String(vues(qui) + 1)) } catch { /* navigation privée */ }
+  try { sessionStorage.setItem('usage_vu', '1'); localStorage.setItem(cleVues(qui), String(vues(qui) + 1)) } catch { /* navigation privée */ }
 }
