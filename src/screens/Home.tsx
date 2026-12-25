@@ -3,7 +3,8 @@
 // dans la boutique) ; en bas la leçon et le carnet. Pas de bulle d'humeur : les jauges la disent. Un seul
 // bandeau à la fois (js/bandeau.js). L'écran mesure la place qu'il prend et la donne à la scène (js/marges.js).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
+import { CONTACT_MS, GAIN_MS, repereTexte, TRESSE_MS } from '../lib/mouvement'
 import { Archive, ArrowRight, Check, ChevronRight, Hand, Heart, Hourglass, NotebookText, RotateCw, Timer, UserPlus } from 'lucide-react'
 import { useApp, type View } from '../app/context'
 import { api, CURE_KIT, FULL_BELLY, PET_COOLDOWN_MS } from '../lib/supabase'
@@ -54,7 +55,34 @@ import { arrivee } from '../lib/arrivee'
 // L'animal de l'autre a besoin d'attention : pastille sur la tuile caméra
 const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'happy'
 
-interface FloatingHeart { id: number; x: number; y: number }
+// Même courbe et mêmes départs décalés que dans la galerie. La pointe de la jauge est mesurée au toucher.
+function tresse(coeurs: HTMLElement, jauge: HTMLElement, x: number, y: number) {
+  const fin = jauge.getBoundingClientRect()
+  const dx = fin.right - x, dy = fin.top + fin.height / 2 - y
+  const largeur = Math.min(1, Math.hypot(dx, dy) / 300)
+  const avance = (t: number) => {
+    const u = Math.max(0, Math.min(1, t))
+    return 1 - (1 - u) ** 3 * (1 + 3 * u)
+  }
+  coeurs.style.transform = `translate(${x}px, ${y}px)`
+  coeurs.querySelector('i')?.animate([
+    { opacity: 0, transform: 'scale(.24)' }, { opacity: .78, transform: 'scale(.5)', offset: .28 },
+    { opacity: 0, transform: 'scale(1.24)' },
+  ], { duration: 450, easing: 'ease-out' })
+  coeurs.querySelectorAll('svg').forEach((coeur, i) => {
+    const arc = (64 - i * 35) * largeur
+    const trajet = Array.from({ length: 49 }, (_, frame) => {
+      const t = frame / 48 - i * .09
+      const p = avance((t - .08) / .63), apparition = avance(t / .15)
+      const gauche = dx * p + Math.sin(p * Math.PI) * arc
+      return {
+        transform: `translate(${gauche}px, ${dy * p}px) scale(${(.83 - .43 * p) * apparition})`,
+        opacity: apparition - avance((t - .46) / .26),
+      }
+    })
+    coeur.animate(trajet, { duration: TRESSE_MS })
+  })
+}
 
 const qtyOf = (st: GameState, id: string) => st.inventory?.find(i => i.id === id)?.qty ?? 0
 const myItems = (st: GameState) => myOut(st).map(i => i.id)
@@ -307,20 +335,33 @@ export function HomeScreen() {
     else give(foods[0].id)
   }
 
-  // Caresses : un cœur à chaque geste (pas s'il est malade : il ne la ressent pas), mais le serveur ne compte qu'une caresse toutes les 2 s (+20 d'amour)
-  const [hearts, setHearts] = useState<FloatingHeart[]>([])
+  const coeurs = useRef<HTMLSpanElement>(null), amour = useRef<HTMLSpanElement>(null)
+  const [gain, setGain] = useState<{ pet: Pet; attente: number }>()
+  const avant = p.love
   const lastPet = useRef(0)
   const onStroke = useCallback((x: number, y: number) => {
-    if (!sick) {
-      const id = Date.now() + Math.random()
-      setHearts(h => [...h, { id, x, y }])
-      setTimeout(() => setHearts(h => h.filter(k => k.id !== id)), 1000)
-    }
     if (Date.now() - lastPet.current < PET_COOLDOWN_MS) return
     lastPet.current = Date.now()
+    // Une seule caresse comptée pour les quatre cœurs.
+    let fin = 0
+    if (!sick && coeurs.current && amour.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      fin = performance.now() + CONTACT_MS
+      tresse(coeurs.current, amour.current, x, y)
+    }
     suisGeste('caresse')
-    api.pet().then(route, fail)
-  }, [sick, route, fail])
+    api.pet().then(next => {
+      const barre = amour.current?.parentElement
+      if (fin && barre && next.my_pet && next.my_pet.love > avant && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // Si la réponse est tardive, le halo et la jauge partent ensemble dès l'accord.
+        const delay = Math.max(0, fin - performance.now())
+        barre.animate([
+          { boxShadow: '0 0 0 0 var(--rose)' }, { boxShadow: '0 0 0 7px transparent' },
+        ], { delay, duration: GAIN_MS, easing: 'ease-out' })
+        setGain({ pet: next.my_pet, attente: delay / 1000 })
+      }
+      route(next)
+    }, fail)
+  }, [sick, avant, route, fail])
 
   const invited = state!.duel?.status === 'pending' && !state!.duel.challenger ? state!.duel : null
   const farce = Boolean(mess) && !away
@@ -376,7 +417,7 @@ export function HomeScreen() {
       ) : (
         <>
           <TopBar coins={state!.me!.coins} />
-          <div ref={repere} data-bord="haut"><Jauges pet={p} /></div>
+          <div ref={repere} data-bord="haut"><Jauges pet={p} plein={amour} attente={gain && gain.pet === state!.my_pet ? gain.attente : undefined} /></div>
           <div className={s.vide} />
 
           {/* Une urgence se règle d'un geste dans la pièce : rien par-dessus. Ce que propose le bandeau n'est pas proposé deux fois */}
@@ -428,20 +469,10 @@ export function HomeScreen() {
       <NotifySheet open={pose && asking && !naming && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} petName={petName} onClose={() => setAsking(false)} />
       <UsageSheet open={pose && demande && calme && passed.size > 0 && aDemander(accords) && !naming && !asking && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} onClose={() => setDemande(false)} />
       {courrier.fiches}
-      <AnimatePresence>
-        {hearts.map(h => (
-          <motion.span
-            key={h.id}
-            className={s.heart}
-            style={{ left: h.x - 14, top: h.y - 14 }}
-            initial={{ opacity: 1, y: 0, scale: .6, rotate: -10 }}
-            animate={{ opacity: 0, y: -90, scale: 1.4, rotate: 12 }}
-            transition={{ duration: 1, ease: 'easeOut' }}
-          >
-            <Heart size={28} fill="currentColor" aria-hidden />
-          </motion.span>
-        ))}
-      </AnimatePresence>
+      <span ref={coeurs} className={s.heart} aria-hidden>
+        <i />
+        {[0, 1, 2, 3].map(i => <Heart key={i} size={36} fill="currentColor" />)}
+      </span>
     </Screen>
   )
 }
@@ -470,7 +501,9 @@ function LessonCard({ go }: { go: (v: View) => void }) {
   const run = lesson && (!upToDate || daily) ? loadRun<{ queue: object[]; pos: number }>(me.learning, daily ? 'review' : lesson.id, course) : null
   const at = run && runPlace(run)
   const faite = !upToDate && !at ? known.find((l: { id: string }) => l.id === lessonToday()) : undefined
-  const start = () => go(daily ? { kind: 'quiz', review: true } : { kind: upToDate ? 'savoir' : run ? 'quiz' : 'lesson' })
+  const titre = useRef<HTMLSpanElement>(null)
+  const start = () => go(daily ? { kind: 'quiz', review: true } : upToDate ? { kind: 'savoir' }
+    : run ? { kind: 'quiz' } : { kind: 'lesson', depart: repereTexte(titre.current) })
   return (
     <div className={s.socle}>
       {faite ? (
@@ -485,7 +518,7 @@ function LessonCard({ go }: { go: (v: View) => void }) {
         <button className={s.lesson} disabled={!lesson} onClick={start}>
           <span className={s.lessonText}>
             <span className={s.lessonKicker}><Flag of={me.learning} size={24} /> {at ? t.resumeAt(at.n, at.total) : upToDate ? fr(t.upToDateSub) : place ? t.lessonOf(place.chapter, place.index, place.total) : ''}</span>
-            <span className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(daily ? t.review : upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
+            <span ref={titre} className={cx(s.lessonTitle, !upToDate && lesson && lesson.title.length > 24 && s.lessonLong)}>{fr(daily ? t.review : upToDate ? t.upToDate : lesson ? lesson.title : t.noLessons)}</span>
             {/* Le chapitre, leçon par leçon : faites, en cours, à venir */}
             {place && (
               <span className={s.steps} aria-hidden>

@@ -10,7 +10,7 @@
 @media (max-height: 720px) {
   .liste { gap: 10px; margin-bottom: calc(-12px - env(safe-area-inset-bottom)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .liste .foodCard { padding-block: 5px; }
-  .foodIcon, .foodIcon img { width: 48px; height: 48px; }
+  .liste .foodIcon, .foodIcon img { width: 48px; height: 48px; }
   .sorte { gap: 8px; }
   .rayon { min-height: 60px; }
   .rayonDessin, .rayonDessin svg { width: 30px; height: 30px; }
@@ -52,7 +52,13 @@
 }
 .body { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .name { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.15; }
-.sub { font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+.sub { position: relative; justify-self: start; font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+/* Réserver la place du +1 sur la ligne du stock, même quand le prix devient une étiquette. */
+.sub:has(.gain) { padding-right: 2.1em; }
+.gain {
+  position: absolute; right: 0; bottom: 0; pointer-events: none; opacity: 0; white-space: nowrap;
+  background: var(--forest); color: white; border-radius: 12px; padding: 1px 5px;
+}
 
 /* Objets : trois par ligne */
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; }
@@ -106,6 +112,10 @@
 }
 .locked { border: 2px dashed var(--ink-soft); color: var(--ink-soft); }
 .owned { background: var(--mint); color: var(--forest-texte); border: var(--border); }
+@media (max-width: 400px) {
+  .foodCard { gap: 8px; }
+  .foodCard .owned { flex-direction: column; gap: 1px; max-width: 5.5em; text-align: center; }
+}
 
 /* Grand écran : plus d'objets par ligne */
 @media (min-width: 560px) {
