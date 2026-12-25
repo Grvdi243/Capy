@@ -48,11 +48,11 @@ Site de relecture lu jusqu'au : 2026-12-22T14:51:13.302118Z (`updatedAt` de la d
 | kopo, sani, lutu, nzungu | verre, assiette, cuillère, marmite : on dit bien ces mots | | | Glady, 22/12/2026 (« tout est bon ») |
 | natondi | je suis rassasié | | | Glady, 22/12/2026 (« tout est bon ») |
 | lobi | hier **ou** demain | | lobi eleki | Glady, 22/12/2026 |
-| ebele | beaucoup, en parlant de monde : « Bato bazali ebele ! » (il y a beaucoup de monde) | ébélé | mingi dans ce cas | Glady, 22/12/2026 (« dans ce cas j'utiliserai ebele ») |
-| litabe | une banane (makemba = bananes plantains) | litabé | etabe | Glady, 22/12/2026 |
+| ebele | beaucoup, pour les gens et aussi pour les choses : « Bato bazali ebele ! » (il y a beaucoup de monde) ; mingi reste juste là où Glady l'a validé (mbongo mingi te, Nalingi mbuma mingi) | ébélé | mingi dans « Bato bazali mingi » | Glady, 22/12/2026 (« dans ce cas j'utiliserai ebele ») et 25/12/2026 (« se dit aussi pour autres choses ») |
+| litabe / bitabe | une banane / des bananes (makemba = bananes plantains) | litabé / bitabé | etabe ; matabe | Glady, 22/12/2026 et 25/12/2026 (pluriel) |
 | citron | un citron : on dit le mot français | | ndimo | Glady, 22/12/2026 |
 | lilala | une orange | | ndimo | Glady, 22/12/2026 ; pas encore dans une leçon |
-| mbuma | veut dire en général « bouton » ; aussi fruit, mais c'est rare. « Mbuma » (un fruit) et « Nalingi mbuma mingi » (j'aime beaucoup les fruits) sont quand même validés | | | Glady, 22/12/2026 |
+| mbuma | une graine, un bouton sur la peau ou un bouton de vêtement (comme « bouton » en français) ; aussi fruit, mais c'est plus rare. « Mbuma » (un fruit) et « Nalingi mbuma mingi » (j'aime beaucoup les fruits) sont validés | | | Glady, 22/12/2026 et 25/12/2026 |
 | litungulu / matungulu | un oignon / des oignons | | | Glady, 22/12/2026 |
 | avoka, payipayi, manga, nanasi, tomati, ndunda | avocat, papaye, mangue, ananas, tomate, légumes | | | Glady, 22/12/2026 |
 | minei, motoba, nsambo, libwa | 4, 6, 7, 9 : dits et écrits ainsi | | | Glady, 22/12/2026 |
@@ -80,7 +80,8 @@ Pas encore relues, aucune réponse : lin-zando, lin-libota, lin-mpo, lin-mikolo.
   Pour la bienvenue : Oyei malamu à une personne, Boyei malamu à plusieurs. (Glady, 24/12/2026) Prudence de Claude : ne pas étendre naye / baye ; une
   forme de ce verbe absente du carnet et des leçons relues se demande à Glady, elle ne se déduit pas.
 - **Pluriels** : c'est le début du mot qui change. Pour les gens, souvent ba- : moto → bato, mwana → bana,
-  mwasi → basi, mais mobali → mibali. li- devient ma- : likambo → makambo, litungulu → matungulu. (Glady, 22/12/2026)
+  mwasi → basi, mais mobali → mibali. li- devient souvent ma- : likambo → makambo, litungulu → matungulu ; mais pas toujours : litabe →
+  bitabe. Un pluriel en li- se demande à Glady, il ne se déduit pas. (Glady, 22/12/2026 et 25/12/2026)
   Baninga na ngai = mes amis (un ami : moninga). (Glady, 22/12/2026)
 - **Le nombre se met après la chose** : bana mibale = deux enfants. Combien ? = boni. (Glady, 22/12/2026)
 - **« Et » entre deux aliments** : na (loso na madesu). Pas de mot pour « du, de la, des ». (Glady, 22/12/2026)
@@ -126,7 +127,7 @@ Pas encore relues, aucune réponse : lin-zando, lin-libota, lin-mpo, lin-mikolo.
 ## À confirmer par Glady
 
 Les doutes liés à une leçon sont dans `design/relecture/questions.mjs` (affichés sur le site de relecture ; pour les
-couleurs, bleu, vert et jaune attendent toujours sa réponse). Ici, les déductions plus générales :
+couleurs, bleu, vert et jaune : « je ne sais pas encore », Glady, 25/12/2026, ne pas redemander). Ici, les déductions plus générales :
 
 - **Animaux : azali ou ezali ?** Glady a dit « e- : autre chose qu'une personne, a- : une personne » (22/12/2026), ce qui
   donnerait e- ; mais « Mbwa na ngai azali awa » (mon chien est ici) est dans lin-lettres, qu'il a validée. Ne rien
@@ -139,11 +140,6 @@ couleurs, bleu, vert et jaune attendent toujours sa réponse). Ici, les déducti
   aussi « oyei » pour « tu es venu » et « boyei » pour « vous êtes venus » ? Et pour « il / elle est venu(e) », « nous
   sommes venus » ? Ne rien écrire de ces formes avant sa réponse.
 - « e » à la fin d'un mot se lit-il toujours « é » ? Vrai pour naye, baye, nalie, litabe, ebele.
-- **Ebele ou mingi ?** Glady préfère ebele pour « beaucoup de monde », mais il a validé mingi dans « Nazali na mbongo mingi
-  te » et « Nalingi mbuma mingi ». Déduction : ebele pour un grand nombre de gens. Est-ce aussi pour les choses ? Ne pas
-  remplacer mingi ailleurs avant sa réponse.
-- **mbuma = « bouton »** : bouton sur la peau ou bouton de vêtement ? Glady ne l'a pas précisé.
-- **Des bananes** : « matabe » se déduit de li- → ma- ; ne pas l'écrire avant sa réponse.
 
 ## Journal
 
@@ -167,3 +163,6 @@ couleurs, bleu, vert et jaune attendent toujours sa réponse). Ici, les déducti
 - **25/12/2026** : lues les 88 réponses du site données par Glady le 22/12/2026 après 00:25 (heure UTC), jamais prises en
   compte jusque-là. Nouveau : ebele, litabe, citron, lilala, mbuma = bouton, litungulu, pondu lu « pondou ». Relues en
   entier : pluriel, prix, aliments, passé, fruits, repas, pouvoir. L'orthographe de musuni est confirmée.
+- **25/12/2026** : Glady répond, dans la conversation : ebele aussi pour les choses ; mbuma = graine, bouton (peau ou
+  vêtement) ; des bananes = bitabe, et non matabe (déduit par Claude) ; bleu, vert, jaune : pas encore. Les 7 leçons
+  relues sont en ligne.

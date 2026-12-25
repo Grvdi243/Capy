@@ -436,7 +436,7 @@ export const COURSES = {
           ],
         },
         title: "Un, plusieurs",
-        explain: "Au pluriel, c'est le début du mot qui change. Pour les gens, souvent ba- : moto → bato, mwana → bana. li- devient ma- : likambo → makambo. À retenir : mobali → mibali.",
+        explain: "Au pluriel, c'est le début du mot qui change. Pour les gens, souvent ba- : moto → bato, mwana → bana. li- devient souvent ma- : likambo → makambo. À retenir : mobali → mibali.",
         breakdown: [["Bana", "enfants"], ["ba", "ils"], ["zali", "sont"], ["awa", "ici"]],
         items: [
           { t: "Moto", tr: "Une personne" },
@@ -611,7 +611,7 @@ export const COURSES = {
           ],
         },
         title: "Fruits et légumes",
-        explain: "mbuma = un fruit, mais le plus souvent ce mot veut dire « bouton ». ndunda = des légumes. litungulu = un oignon, matungulu = des oignons. Le nombre se met après : manga mibale = deux mangues.",
+        explain: "mbuma = un fruit, mais aussi une graine ou un bouton (peau ou vêtement). ndunda = des légumes. Au pluriel : litabe → bitabe (bananes), litungulu → matungulu (oignons). Le nombre se met après : manga mibale = deux mangues.",
         breakdown: [["Pesa", "donne"], ["ngai", "à moi"], ["manga", "mangues"], ["mibale", "deux"]],
         items: [
           { t: "Mbuma", tr: "Un fruit" },

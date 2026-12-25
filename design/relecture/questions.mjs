@@ -2,9 +2,9 @@
 // « ? » au début : question ouverte, il faut écrire une réponse (pas de bouton « Oui »).
 export const QUESTIONS = {
   "lin-nombres": ["Vous dites et écrivez bien minei, motoba, nsambo et libwa ?"],
-  "lin-lettres": ["? Pour « bonne nuit », vous dites butu malamu, ou plutôt lala malamu ?", "mbwa, nguba, nzoku et nyoka : les deux voix les prononcent-elles bien ?"],
+  "lin-lettres": ["? Pour « bonne nuit », vous dites butu malamu, ou plutôt lala malamu ?", "mbwa, nguba, nzoku et nyoka : les deux voix les prononcent-elles bien ?", "? « Mon chien est ici » : tu dis mbwa na ngai azali awa, ou mbwa na ngai ezali awa ?"],
   "lin-pluriel": ["mobali → mibali, mwasi → basi : ce sont bien les pluriels que vous utilisez ?"],
-  "lin-couleurs": ["? Comment dites-vous bleu, vert et jaune ? Ils manquent dans la leçon.", "Elamba ya motane (un vêtement rouge) et langi (couleur) : est-ce naturel ?"],
+  "lin-couleurs": ["Elamba ya motane (un vêtement rouge) et langi (couleur) : est-ce naturel ?"],
   "lin-prix": ["? Pour les prix, vous comptez en lingala ou plutôt en français ?"],
   "lin-bilei": ["Pour le pain et les œufs, vous dites bien limpa et maki ?", "Pour la viande, j'ai écrit musuni : c'est bien l'orthographe ?"],
   "lin-passe": ["Pour « hier », lobi eleki est-il naturel ?", "Dans la scène : boliaki (vous avez mangé) et toliaki (nous avons mangé) sont-ils bien écrits ?"],
