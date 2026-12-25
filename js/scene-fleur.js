@@ -135,7 +135,8 @@ export function createSceneFleur(container, { moi = null, autre = null }) {
     coeur, moque,
     /** Charge l'animal de l'autre. */
     appelle: () => (sien ??= autre && !fini ? acteur(autre) : null)?.pret ?? Promise.resolve(false),
-    /** Pieds du mien (px, dans le cadre) et sa taille ; autre : où se pose celui qui passe ; bas : de combien le cadre descend. */
+    /** @param {{ x: number, y: number, taille: number, autre?: { y: number, taille: number }, bas?: number }} ou
+     *  Pieds du mien (px, dans le cadre) et sa taille ; autre : où se pose celui qui passe ; bas : de combien le cadre descend. */
     place({ x, y, taille, autre: a, bas = 0 }) { descente = bas; if (mien) Object.assign(mien, { x, y, taille }); if (a) siege = a; reveille(); },
     /** Il oublie sa colère. */
     calme() { if (nom === "vexe") coeur("repos", "repos", 1); },
