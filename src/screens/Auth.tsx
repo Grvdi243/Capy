@@ -54,8 +54,9 @@ const slide = {
   exit: (dir: number) => ({ x: -40 * dir, opacity: 0, transition: { duration: .12, ease: EASE_OUT } }),
 }
 
+// deja : monté sous l'ouverture, déjà en place (le mot vient se poser sur son logo : Splash.tsx)
 // recovery : arrivé par le lien « mot de passe oublié » (session de récupération ouverte)
-export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
+export function AuthScreen({ recovery = false, deja }: { recovery?: boolean; deja?: boolean }) {
   const { t, toast, afterLogin, endRecovery } = useApp()
   const { busy, run } = useAction()
   const [step, setStep] = useState<Step>(recovery ? 'reset' : 'login')
@@ -117,7 +118,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
   const signupIndex = SIGNUP.indexOf(step)
 
   return (
-    <Screen className={s.auth}>
+    <Screen className={s.auth} deja={deja}>
       <header className={s.authTop}>
         <Brand />
         <LangSwitch />
@@ -125,7 +126,7 @@ export function AuthScreen({ recovery = false }: { recovery?: boolean }) {
 
       <Welcome className={s.authStage} video={film}>
         <span className={s.authShore} aria-hidden />
-        <div className={cx(h.top, s.authSay)}>
+        <div className={cx(h.top, s.authSay)} data-bulle>
           <AnimatePresence mode="wait" initial={false}>
             {step === 'login' ? <Salut key="salut" film={film} /> : <motion.p
               key={bubble}

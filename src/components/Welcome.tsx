@@ -9,6 +9,13 @@ import s from './Welcome.module.css'
 export const portrait = (look: string) => `${import.meta.env.BASE_URL}compagnons/${look}.webp`
 const film = (ext: 'mp4' | 'webp') => `${import.meta.env.BASE_URL}film/connexion.${ext}?v=3` // film refait : changer v, sinon l'ancien reste en mémoire
 
+/** La première image du film est là (1,5 s au plus) : l'ouverture ne s'efface pas sur un ciel vide (App.tsx). */
+export const imagePrete = () => {
+  const i = new Image()
+  i.src = film('webp')
+  return Promise.race([i.decode().catch(() => {}), new Promise<void>(f => setTimeout(f, 1500))])
+}
+
 // video : le film, prêté à la bulle qui se cale dessus (Salut.tsx)
 export function Welcome({ className, video, children }: { className?: string; video: RefObject<HTMLVideoElement | null>; children?: ReactNode }) {
   const calm = useReducedMotion()

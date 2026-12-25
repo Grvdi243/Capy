@@ -4,18 +4,22 @@
 // L'arrivée (demande de Glady, 25/12/2026) : une fois prêt, le mot fonce vers nous et on entre par le trou du « a » : le monde (la pièce
 // de l'animal, vue du ciel) se voit dedans, le trou grandit jusqu'à remplir l'écran, des nuages viennent à notre
 // rencontre, on les traverse, et la caméra de l'accueil plonge (src/lib/arrivee.ts, option plongee de js/animals.js).
+// Deux entrées (demande de Glady, 25/12/2026) : les nuages ne mènent qu'à l'accueil, chez son animal (`nuages`). Vers la
+// connexion ou l'inscription, le mot glisse du centre jusqu'à sa place de logo pendant que le papier s'efface.
 // Le mot est dessiné sur un canvas plein écran à chaque image (net à toute taille) ; le papier est un rectangle
 // du même dessin, percé du trou (evenodd).
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { LETTERS } from './logoPaths'
+import { LETTERS, VIEWBOX } from './logoPaths'
 import { textureNuage } from '../lib/nuage'
 import { isNight } from '../../js/behavior.js'
 
 const MIN_MS = 500                 // le mot se lit au moins ce temps avant de foncer
 const ZOOM_S = .9                  // le mot fonce vers nous (s) ; tout, jusqu'à la caméra posée, tient en moins de 2 s
 const VOILE_S = .55                // le blanc du nuage se dissipe sur la plongée (s)
-const HAUTEUR_MOT = 449            // hauteur du viewBox du logo (unités)
+const GLISSE_S = .7                // vers la connexion : le mot rejoint sa place (s)
+const PAPIER_S = .45               // et le papier s'efface (s)
+const [GAUCHE_MOT, HAUT_MOT, , HAUTEUR_MOT] = VIEWBOX.split(' ').map(Number) // le cadre du logo (unités)
 const TROU = { x: 889.6, y: 704.8, w: 54.7, h: 46.1 } // le trou du « a » (unités du logo), calculé sur son tracé
 const TROU_D = LETTERS[1].d.slice(LETTERS[1].d.lastIndexOf('M')) // son contour : le second sous-chemin du « a »
 // Le papier : un rectangle de 40 000 unités autour du mot, assez pour couvrir l'écran à la plus petite taille
@@ -28,9 +32,9 @@ const NUAGES = [
   { x: .3, y: -.28, t: 75, d: .15, r: -170 }, { x: -.3, y: .06, t: 100, d: .19, r: 6 }, { x: .05, y: -.08, t: 120, d: .25, r: 192 },
 ]
 
-type Phase = 'ecrit' | 'zoom' | 'nuage' | 'fini'
+type Phase = 'ecrit' | 'zoom' | 'nuage' | 'glisse' | 'fini'
 
-export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: () => void; onWritten?: () => void }) {
+export function Splash({ ready, nuages, onDone, onWritten }: { ready: boolean; nuages: boolean; onDone: () => void; onWritten?: () => void }) {
   const still = useReducedMotion()
   const [played, setPlayed] = useState(false)
 
@@ -43,10 +47,11 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
 
   // Une fois parti, il ne revient jamais (se reconnecter repasse par « loading »)
   const [phase, setPhase] = useState<Phase>('ecrit')
-  if (phase === 'ecrit' && ready && played) setPhase(still ? 'nuage' : 'zoom')
+  if (phase === 'ecrit' && ready && played) setPhase(still ? 'nuage' : nuages ? 'zoom' : 'glisse')
   useEffect(() => {
     if (phase === 'ecrit') return
     if (still) { onDone(); setPhase('fini'); return } // mouvements réduits : le fondu d'avant
+    if (phase === 'glisse') { onDone(); return } // l'écran est dessous ; la fin : le dessin, plus bas
     if (phase === 'zoom') { const id = setTimeout(() => { onDone(); setPhase('nuage') }, ZOOM_S * 1000); return () => clearTimeout(id) }
     if (phase === 'nuage') { const id = setTimeout(() => setPhase('fini'), VOILE_S * 1000 + 50); return () => clearTimeout(id) }
   }, [phase, still, onDone])
@@ -71,14 +76,52 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
     const s0 = 1.9 * rem / HAUTEUR_MOT
     // Le trou du « a » est au centre de l'écran dès le départ (le mot est décalé de quelques pixels) : le zoom
     // est alors une pure mise à l'échelle autour du centre, sans glissement
-    const dessine = (s: number, cx: number, cy: number, perce: boolean) => {
+    const taille = () => {
       const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight
       if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr) }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, W, H)
+      return dpr
+    }
+    const dessine = (s: number, cx: number, cy: number, perce: boolean) => {
+      taille()
+      const W = innerWidth, H = innerHeight
       ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-cx, -cy)
       ctx.fillStyle = papier; ctx.fill(perce ? PAPIER_PERCE : PAPIER_PLEIN, 'evenodd')
       ctx.fillStyle = encre; for (const l of LETTRES) ctx.fill(l, 'evenodd')
+    }
+    if (phase === 'glisse') {
+      // Le logo de l'écran d'arrivée (Brand) ; un écran sans logo : simple fondu
+      const cible = document.querySelector<SVGElement>('[data-logo]')
+      if (!cible) { setPhase('fini'); return }
+      const couleur = getComputedStyle(cible).color
+      // Un seul mot à l'écran : le vrai logo attend que le nôtre soit posé, et la bulle, sur son chemin, aussi (global.css)
+      const page = document.documentElement
+      page.dataset.glisse = ''
+      let t = 0, avant = 0
+      let id = 0
+      const tic = (now: number) => {
+        if (avant) t += Math.min(50, now - avant) / 1000 // téléphone occupé : le mot prend du retard, il ne saute pas
+        avant = now
+        const p = Math.min(1, t / GLISSE_S)
+        const e = 1 - Math.pow(1 - Math.pow(p, 1.5), 3.5) // départ doux, longue traîne
+        const r = cible.getBoundingClientRect(), s1 = r.height / HAUTEUR_MOT
+        const s = s0 * Math.pow(s1 / s0, e)
+        // où se trouve le trou du « a » : du centre de l'écran à sa place dans le logo
+        const x = innerWidth / 2 + (r.left + (TROU.x - GAUCHE_MOT) * s1 - innerWidth / 2) * e
+        const y = innerHeight / 2 + (r.top + (TROU.y - HAUT_MOT) * s1 - innerHeight / 2) * e
+        const dpr = taille()
+        ctx.globalAlpha = Math.pow(1 - Math.min(1, t / PAPIER_S), 1.5)
+        ctx.fillStyle = papier; ctx.fillRect(0, 0, innerWidth, innerHeight)
+        ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (x - TROU.x * s), dpr * (y - TROU.y * s))
+        // sa couleur suit : celle du papier, puis celle du logo sur la scène
+        for (const [c, a] of [[encre, 1], [couleur, e]] as const) { ctx.globalAlpha = a; ctx.fillStyle = c; for (const l of LETTRES) ctx.fill(l, 'evenodd') }
+        ctx.globalAlpha = 1
+        if (p < 1) id = requestAnimationFrame(tic)
+        else { delete page.dataset.glisse; setPhase('fini') }
+      }
+      id = requestAnimationFrame(tic)
+      return () => { cancelAnimationFrame(id); delete page.dataset.glisse }
     }
     if (!zoom) { dessine(s0, TROU.x, TROU.y, false); return }
     // Progression géométrique (on avance à vitesse constante), un élan au départ dont la vitesse se raccorde
@@ -100,8 +143,8 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
   return (
     <>
       <AnimatePresence>
-        {(phase === 'ecrit' || zoom) && (
-          <motion.div key="splash" className="splash" onPointerDown={() => setPlayed(true)} exit={{ opacity: 0, transition: { duration: still ? .45 : .01 } }}>
+        {(phase === 'ecrit' || zoom || phase === 'glisse') && (
+          <motion.div key="splash" className="splash" onPointerDown={() => setPlayed(true)} style={phase === 'glisse' ? { pointerEvents: 'none' } : undefined} exit={{ opacity: 0, transition: { duration: zoom ? .01 : .45 } }}>
             {/* le papier, percé du trou du « a » (evenodd : un rectangle moins le contour du trou) : le monde se voit au travers */}
             <canvas ref={toile} className="mot" role="img" aria-label="Capy" />
           </motion.div>

@@ -47,7 +47,7 @@ export function Screen({ children, className, palmes, deja }: { children: ReactN
 export const Spacer = () => <div className={s.spacer} />
 
 export function Brand() {
-  return <CapyLogo className={s.brand} />
+  return <CapyLogo className={s.brand} logo /> // l'ouverture y pose le mot (Splash.tsx)
 }
 
 export function LangSwitch() {
