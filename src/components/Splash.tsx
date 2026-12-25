@@ -113,11 +113,12 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
             transition={{ duration: VOILE_S, ease: [.35, 0, .65, 1] }}>
             {NUAGES.map((n, i) => (
               <motion.i key={i} style={{ width: `${n.t}vmin`, height: `${n.t * .75}vmin`, left: `calc(50% + ${n.x * 100}vw)`, top: `calc(50% + ${n.y * 100}vh)`, backgroundImage: textures.length ? `url(${textures[i % textures.length]})` : undefined }}
-                initial={{ x: '-50%', y: '-50%', scale: .9, rotate: n.r }}
+                initial={{ x: '-50%', y: '-50%', scale: .4, rotate: n.r }}
                 animate={{ x: `${-50 + n.x * 260}%`, y: `${-50 + n.y * 260}%`, scale: 3.6, rotate: n.r + (i % 2 ? 9 : -9) }}
-                transition={{ delay: n.d, duration: ZOOM_S + VOILE_S - n.d, ease: [.5, 0, .8, .6] }} />
+                transition={{ delay: n.d, duration: ZOOM_S + VOILE_S - n.d, ease: [.55, 0, .85, .55] }} />
             ))}
-            <motion.b initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: ZOOM_S - .35, duration: .35, ease: 'easeIn' }} />
+            {/* le blanc du passage : seulement au tout dernier instant, quand on est dans la nuée */}
+            <motion.b initial={{ opacity: 0 }} animate={{ opacity: .92 }} transition={{ delay: ZOOM_S - .12, duration: .14, ease: 'easeIn' }} />
           </motion.div>
         )}
       </AnimatePresence>
