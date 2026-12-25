@@ -7,6 +7,7 @@
 //  Il arrive en courant, saute sur le podium, fait son geste à lui, puis vit (respire, regarde le doigt, recommence).
 // ============================================================
 import * as THREE from "three";
+import { creerRendu } from "./rendu.js";
 import { placeModel, animalPath, disposeScene, prepareProgrammes } from "./models3d.js";
 import { rigAnimal } from "./rig.js";
 import { createEmotes } from "./emotes.js";
@@ -62,7 +63,7 @@ function bandeau() {
  * @param {{ onTouch?: (famille: string) => void, onDouble?: (look: string) => void, age?: number }} [options]  age : on adopte un bébé (0) ; un animal déjà là garde le sien (js/croissance.js)
  */
 export function createVitrine(container, { onTouch, onDouble, age = 0 } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = creerRendu({ antialias: true, alpha: true });
   const finesse = creerFinesse(window.devicePixelRatio, finesseRetenue("podium"));
   renderer.setPixelRatio(finesse.valeur);
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
@@ -304,7 +305,7 @@ export function createVitrine(container, { onTouch, onDouble, age = 0 } = {}) {
       for (const [n, f] of [["pointerdown", pose], ["pointermove", bouge], ["pointerup", leve], ["pointercancel", parti], ["pointerleave", parti]]) container.removeEventListener(n, f);
       tour.material.map.dispose();
       disposeScene(scene);
-      renderer.dispose();
+      renderer.fermer();
       renderer.domElement.remove();
     },
   };

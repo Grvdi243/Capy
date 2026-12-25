@@ -10,6 +10,7 @@
 //  La boucle de rendu ne tourne que pendant le passage (~3 s).
 // ============================================================
 import * as THREE from "three";
+import { creerRendu } from "./rendu.js";
 import { animalPath, placeModel, disposeScene, prepareProgrammes } from "./models3d.js";
 import { lookDe } from "./compagnons.js";
 import { penderie } from "./garderobe.js";
@@ -32,7 +33,7 @@ const smooth = k => k * k * (3 - 2 * k);
  * @param {{ autre?: Animal | null, moi?: Animal | null }} animaux  l'un ou l'autre peut manquer (seul, malade)
  */
 export function createTaunt(container, { autre = null, moi = null }) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = creerRendu({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
@@ -173,7 +174,7 @@ export function createTaunt(container, { autre = null, moi = null }) {
       renderer.setAnimationLoop(null);
       ro.disconnect();
       disposeScene(scene); // l'animal vient du cache partagé : il n'est pas libéré ici
-      renderer.dispose();
+      renderer.fermer();
       renderer.domElement.remove();
     },
   };

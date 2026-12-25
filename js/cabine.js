@@ -5,6 +5,7 @@
 //   - glisser : le faire tourner. Un seul contexte WebGL (l'accueil est démonté pendant la boutique).
 // ============================================================
 import * as THREE from "three";
+import { creerRendu } from "./rendu.js";
 import { COMPAGNONS, tailleDe } from "./compagnons.js";
 import { penderie } from "./garderobe.js";
 import { animalPath, placeModel, disposeScene } from "./models3d.js";
@@ -18,7 +19,7 @@ const VUES = {
 const approche = (a, b, k) => a + (b - a) * k;
 
 export function createCabine(container, look, age = 2 / 3) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = creerRendu({ antialias: true, alpha: true });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // bloque ~1 s en ligne
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
   container.appendChild(renderer.domElement);
@@ -77,7 +78,7 @@ export function createCabine(container, look, age = 2 / 3) {
     },
     dispose() {
       fini = true; ro.disconnect(); renderer.setAnimationLoop(null); armoire?.dispose();
-      disposeScene(scene); renderer.dispose(); renderer.forceContextLoss(); el.remove();
+      disposeScene(scene); renderer.fermer(); el.remove();
     },
   };
 }

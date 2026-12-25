@@ -44,6 +44,7 @@
 //  Espèces : "capybara", "chat", "chien"
 // ============================================================
 import * as THREE from "three";
+import { creerRendu } from "./rendu.js";
 import { TOYS, animalPath, canFetch, decoPath, isToyOf, toyPath, placeModel, cloneModel, groundAt, disposeScene, prepareProgrammes } from "./models3d.js";
 import { accorde, penderie } from "./garderobe.js";
 import { PLATS, platPath } from "./plats.js";
@@ -211,7 +212,7 @@ export function createAnimal(container, options = {}) {
 }
 function construire(container, { marges = null, species = "capybara", look = null, age = 2 / 3, salon = null, onStroke, shiftUp = 0, toys: toyNames = [], decor: decorList = [], tenue = [], zoom = 1, roam = false, onAway, stranger = false, memory = null, nightAt = isNight, folies = null, onFolie, cachee = false, onCamera, onVise } = {}) {
   // ---------- Scène ----------
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = creerRendu({ antialias: true, alpha: true });
   let place = cadre(container.clientWidth, container.clientHeight), finesse = creerFinesse(window.devicePixelRatio, finesseRetenue(place));
   renderer.setPixelRatio(finesse.valeur);
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // en ligne, cette vérification bloquait l'app ~1 s
@@ -3319,8 +3320,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       folie?.rendsTout();
       disposeScene(scene);
       sun.dispose(); // la carte des ombres
-      renderer.dispose();
-      renderer.forceContextLoss();
+      renderer.fermer();
       el.remove();
     },
   };

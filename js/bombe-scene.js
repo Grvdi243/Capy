@@ -7,6 +7,7 @@
 //  La bombe est sur la tête de celui qui joue : posée entre les deux, on ne savait pas à qui était le tour (Glady, 23/12/2026).
 // ============================================================
 import * as THREE from "three";
+import { creerRendu } from "./rendu.js";
 import { tailleA } from "./croissance.js";
 import { monteActeur, moque } from "./duelliste.js";
 import { disposeScene } from "./models3d.js";
@@ -68,7 +69,7 @@ export function fabriqueBombe() {
 
 async function monte(boite, qui, nuit, vivant) { // qui : [moi (à gauche), l'autre (à droite)]
   libererScene(); // deux grandes scènes à la fois : trop pour un téléphone
-  const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const rendu = creerRendu({ antialias: true, alpha: true });
   rendu.setPixelRatio(min(devicePixelRatio, 2)); rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
   // Safari (et tout navigateur d'iPhone) : la scène était dessinée mais pas affichée (45 à 60 images noires sur 60, mesuré
   // sous WebKit pour Windows, cause exacte inconnue). Recopiée sur un canvas simple, elle s'affiche toujours (0 sur 110).
@@ -279,7 +280,7 @@ async function monte(boite, qui, nuit, vivant) { // qui : [moi (à gauche), l'au
       for (const j of joueurs) for (const m of j.mats.keys()) m.dispose();
       for (const v of visages) v.dispose();
       disposeScene(scene); // les modèles viennent du cache partagé : ils ne sont pas libérés ici
-      rendu.dispose(); rendu.forceContextLoss(); (miroir?.canvas ?? rendu.domElement).remove();
+      rendu.fermer(); (miroir?.canvas ?? rendu.domElement).remove();
     },
   };
 }
