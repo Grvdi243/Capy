@@ -51,7 +51,7 @@ export const phraseKey = p => "p" + fnv1a(nfc(p).replace(/\s+/g, " ").trim());
 // Ce que la voix lit : « Malamu / bien » → « Malamu, bien »
 // Mots mal lus par les voix : ce qu'on leur donne à lire à la place (repérés par Glady le 22/12/2026)
 export const SAY_AS = {
-  lingala: { soso: "sosso", madesu: "madéssou", pondu: "pondou", ebele: "ébélé", litabe: "litabé", musuni: "mussuni", naye: "nayé", baye: "bayé", nalie: "nalié", mokie: "mukié" },
+  lingala: { soso: "sosso", ntango: "tango", madesu: "madéssou", pondu: "pondou", ebele: "ébélé", litabe: "litabé", musuni: "mussuni", naye: "nayé", baye: "bayé", nalie: "nalié", mokie: "mukié" },
 };
 // Pareil, mais pour un mot lu seul (étiquette) : dans une phrase, la voix le dit bien. « live » est ici toujours le
 // verbe (« liv »), les lettres s'épellent (repéré par tools/verifier_voix.mjs)

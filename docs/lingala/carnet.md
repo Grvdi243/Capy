@@ -107,6 +107,10 @@ Pas encore relues, aucune réponse : lin-zando, lin-libota, lin-mpo, lin-mikolo.
   Refaits pour Mbayo, à réécouter par Glady : ntuku misato, ntuku mitano, nkama.
 - Pondu, Madesu et Loso na madesu : refaits une première fois, encore mal lus par Mbayo (Glady, 22/12/2026, après
   réécoute ; rien à redire sur Abi). Donner « pondou » et « madéssou » à lire, puis lui faire réécouter.
+- **ntango** (le temps, quand) : Mbayo dit « ndango », il faut entendre « tango ». Entendu dans « Ozali na ntango ? » ;
+  rien n'a été dit sur Abi. (Glady, 25/12/2026) À refaire pour Mbayo : le mot seul et les 4 phrases qui le contiennent.
+  Proposition de Claude : donner « tango » à lire, l'écriture affichée reste « ntango » (voir « À confirmer »). Après
+  cela, à faire réécouter par Glady.
 - Bien lus après avoir été refaits : soso, lipa, musuni, naye, baye, nalie, lobi. (Glady, 22/12/2026)
 - mbwa, nguba, nzoku, nyoka : bien prononcés par les deux voix. (Glady, 22/12/2026)
 - Voix choisies par Glady le 18/12/2026 : Mbayo et Abi.
@@ -132,6 +136,10 @@ couleurs, bleu, vert et jaune : « je ne sais pas encore », Glady, 25/12/2026, 
 - **Animaux : azali ou ezali ?** Glady a dit « e- : autre chose qu'une personne, a- : une personne » (22/12/2026), ce qui
   donnerait e- ; mais « Mbwa na ngai azali awa » (mon chien est ici) est dans lin-lettres, qu'il a validée. Ne rien
   changer avant sa réponse. Même question pour alingi / elingi.
+- **ntango ou tango, à l'écrit ?** Glady a corrigé la voix (25/12/2026), pas l'orthographe : il a écrit « Tango » en
+  disant ce qu'il faut entendre. Ne pas changer « ntango » dans les leçons avant sa réponse.
+- **Les autres mots en nt-, nk-, ns-, mp-** : Mbayo les adoucit-il aussi (« nd- », « ng- »…) ? À écouter : ntuku, ntaba,
+  nkama, nkoto, nsambo, mpasi, mpo, mpe, mposo. Ne pas en déduire que le n ou le m du début ne se dit jamais.
 - **Lundi** : « mokolo ya liboso », ou « lundi » en français ? Glady a répondu « oui » (22/12/2026), sans dire lequel.
 - « s » entre deux voyelles se lit-il toujours « ss » ? Vrai pour soso, madesu, musuni. À écouter avec attention :
   lisusu, mposo, posa, kosomba. (Misato et « Pesa ngai makemba misato » ont été validés sans remarque sur les voix : ne pas
@@ -166,3 +174,5 @@ couleurs, bleu, vert et jaune : « je ne sais pas encore », Glady, 25/12/2026, 
 - **25/12/2026** : Glady répond, dans la conversation : ebele aussi pour les choses ; mbuma = graine, bouton (peau ou
   vêtement) ; des bananes = bitabe, et non matabe (déduit par Claude) ; bleu, vert, jaune : pas encore. Les 7 leçons
   relues sont en ligne.
+- **25/12/2026** : Glady corrige la voix de Mbayo, dans la conversation, en essayant une démo d'écoute : il dit « ndango »
+  au lieu de « tango » (ntango). Voix à refaire ; l'orthographe reste à confirmer.
