@@ -1,78 +1,73 @@
-# Suivi : le coach de Capy
+# Suivi : « Où passe leur temps » (suivi d'usage et tableau de bord)
 
-Écrit le 24/12/2026 pour reprendre dans une nouvelle conversation. Glady a arrêté la précédente parce que le contexte
-devenait trop long, pas à cause du travail. Lire `CLAUDE.md`, puis ce fichier, puis
-`docs/superpowers/specs/2026-12-24-coach-design.md`.
+Écrit le 25/12/2026 pour reprendre dans une nouvelle conversation. Lire `CLAUDE.md` (« Où passe leur temps »), puis ce
+fichier, puis `docs/superpowers/specs/2026-12-25-usage-design.md`.
 
-**Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\notes-carnet`, branche `coach`.**
+**Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\suivi-usage`, branche `suivi-usage`.**
 Le dossier principal `Capy` est sur une vieille branche : ne pas y travailler.
+Le suivi du coach, qui portait ce nom, est dans `.worktrees/notes-carnet/suivi.md` (son étape 3 reste à faire).
 
 ## Ce que veut Glady
-« Un système intelligent qui garde les notes après chaque exercice, qui calcule et trouve les forces et faiblesses, qui
-pousse vers l'amélioration continue, que rien ne reste figé, un genre d'algorithme qui connaît son utilisateur. »
+Savoir si les joueurs passent leur temps avec leur animal, dans les exercices, en révision ou ailleurs, par où ils
+passent, et où ils perdent du temps. « Un truc du style PostHog », avec un joli tableau de bord détaillé, dans la charte
+de Capy, « mais surtout très pratique et assez intuitif ».
 
 Décisions prises avec lui :
-- Note d'une leçon sur 15 : **12 et plus solide, 10 ou 11 fragile, moins de 10 à revoir**. Sa règle, ne pas la remplacer
-  par un calcul de mémorisation.
-- La note n'est jamais définitive : elle remonte en refaisant ses erreurs ou la leçon, elle baisse après une erreur en
-  révision. Une leçon ouverte ne se referme jamais ; arriver à 12 ouvre la suivante.
-- Le temps fait perdre des points doucement, jamais sous 10.
-- Séance du jour en trois parts : point faible, ce qu'on risque d'oublier, plus facile.
-- Des règles de calcul, pas d'IA payante.
-- Le même calcul pour tous les utilisateurs, à partir de leurs propres notes.
+- Suivi **maison**, dans notre base, pas PostHog.
+- On voit **le prénom** de chacun (trois vrais testeurs), en le leur disant.
+- Capy demande l'accord une fois, rien n'est noté sans un oui, ça se coupe dans le menu, effacé après 90 jours.
+- Jamais les lettres, la voix ni ce qu'on tape. Le tableau reste sur son ordinateur, jamais dans l'app.
 
 ## Où on en est
-| Étape | État |
+| Morceau | État |
 |---|---|
-| 1. Note sur 15, erreurs à refaire, anciennes notes reprises | **En ligne** (87e7c14). Migrations 042 et 046 appliquées. App en ligne ouverte avec le compte de test, sans erreur |
-| 2. Le coach : mémoire de chaque exercice, profil, séance du jour, leçons qui s'effacent | **En ligne** (1c94a50, 24/12/2026), carnet allégé compris. Migration 047 appliquée. Vérifié en ligne avec le compte de test A |
-| 3. Difficulté qui s'adapte (compléter, écrire sans aide), courbe de progrès | Pas commencée |
+| Base : `supabase/migrations/050_usage.sql` (recopiée dans `schema.sql`), `supabase/cron/usage_purge.sql` | Écrit, **pas appliqué en ligne** |
+| App : chronomètre `js/usage.js`, `src/lib/usage.ts`, fiche `UsageSheet`, « Aider Capy » au menu, page de confidentialité | Écrit, **pas en ligne** |
+| Tableau de bord : `npm run usage`, dossier `tools/usage/` | Fini, marche avec l'exemple inventé |
 
-### Ce que fait l'étape 2
-- `supabase/migrations/047_coach.sql`, recopiée dans `schema.sql` : colonne `hist`, les 12 dernières réponses de chaque
-  phrase (`c2:1766600000` = construire, juste du premier coup, à cette seconde).
-- `js/memoire.js` : la même règle en JS (`trace`, `fixOf`). Une bonne réponse moins d'une heure après une erreur ne
-  repousse pas l'échéance.
-- `js/coach.js` : `profil`, `seance`, `erosion`. Seuil du point faible : sous 90 %, et 10 points sous le meilleur.
-- `src/screens/Lesson.tsx` et `src/screens/Savoir.tsx` : branchés. `analyse` a disparu de `js/notes.js`.
-
-## Vérifié le 24/12/2026
-471 tests, 22 tests SQL (mémoire et notes), types, style, leçons, construction. À l'écran (WebKit) : parcours complet du
-carnet sur iPhone 15, un mois d'absence compris ; carnet sur iPhone SE, téléphone couché, petit Android, ordinateur : plus
-rien ne dépasse ; joueur d'avant ; leçon et habitudes (`lecon`, `suite`) sur iPhone SE. Pas essayé sur un vrai iPhone.
-
-**Carnet allégé** (demande de Glady, même jour ; spec `2026-12-24-carnet-allege-design.md`) : un bouton « Réviser », les
-chapitres à dérouler, plus de cadre de chiffres ni de « Juste 3 phrases ». Contrôlé pareil (`notes_check.py --chapitres`),
-plus `defilement_check.py --quoi ecrans` (petit Android à 130 %, téléphone couché). Connu, hors sujet : le menu dépasse
-de 50 px sur petit Android avec le texte à 130 %.
-
-**Enchaînements entre les pages** (demande de Glady, même jour) : on revient d'où l'on vient (`from`, `js/nav.js`), leçon
-ratée = « Refaire mes erreurs » en premier, « Reprendre » quand une révision était commencée, Aménager sans déco ouvre la
-déco de la boutique. Contrôle : `tools/enchainements_check.py`. **En fusionnant avec `accueil-propositions`** : la vue `pet`
-n'y existe plus, tout `from: { kind: 'pet' }` est à revoir.
+Rien n'est poussé, tout est enregistré dans git sur la branche (dernier commit de code : 505c8a0, à jour avec
+`origin/main` le 25/12/2026).
 
 ## À faire, dans l'ordre
-1. « Enchaînements » (347869f, autre conversation) est sur cette branche mais **pas en ligne** : Glady a validé la
-   publication jusqu'à 1c94a50 seulement. À publier par la conversation qui l'a fait, avec son accord.
-2. L'étape 3 : difficulté qui s'adapte et courbe de progrès (`profil` de `js/coach.js` est gardé pour elle).
-3. Question laissée à Glady : écrire « 8/15 » plutôt que « 8 » dans la liste du carnet ?
+1. **Attendre le oui de Glady pour la mise en ligne.** La question lui a été posée, il n'a pas répondu : demander ce
+   fichier n'était pas un accord.
+2. Avec son oui : `git fetch`, fusionner `origin/main` si elle a avancé, vérifier que le numéro 050 est toujours libre,
+   relancer les contrôles. Puis **dans cet ordre** : la migration 050, `usage_purge.sql`, l'app poussée sur `main`.
+3. Vérifier en ligne avec le compte de test A : dire oui, ouvrir deux écrans, regarder que la visite est dans `app_visits`
+   (le tableau écarte les comptes `@example.com`, donc lire la base), puis couper et voir qu'elle a disparu.
+4. Mettre « en ligne » dans `CLAUDE.md`, `FUTUR_FEATURES.md` et la mémoire. Rappeler à Glady de prévenir ses testeurs.
+
+## Vérifié
+- 539 tests, 9 tests SQL de la 050, types, style, leçons, construction ; le tableau n'est pas dans `dist/`.
+- App (partie de test, `usage_check.py`) : tout bon sous WebKit sur iPhone 15 et iPhone SE : rien avant le oui, chemin et
+  exercices justes, page rechargée = même visite, couper efface, et le tableau lit les mêmes secondes.
+- Tableau (`essai.py`) : tous les gestes, et rien ne dépasse sur ordinateur, tablette et téléphone.
+- Menu sur petit Android (360 × 640), après l'avoir resserré : tient en taille normale avec « Installer Capy », et à
+  130 % sans. Avec les deux à 115 %, il défile de 9 px (8 px avant cette ligne).
+
+## Pas vérifié
+- Un vrai iPhone ; la fiche en espagnol à l'écran.
+- `usage_check.py` en entier depuis le dernier changement du menu (nom « Aider Capy » et espacements) : seul le menu a
+  été remesuré.
+- `usage_purge.sql` : jamais exécuté, pg_cron n'existe pas dans la base de test.
+- Le tableau avec la vraie base : elle répond aujourd'hui « la migration 050 est à appliquer », ce qui est normal.
 
 ## Commandes
-- Partie de test : `npm run triche -- --port 5297` → http://127.0.0.1:5297/Capy/. « Notes variées » prépare un carnet,
-  « Mémoire : + 3 jours » fait passer le temps.
-- `python tools/notes_check.py --port 5297 [--anciens] [--chapitres] [--vues --ecran se] [--sans-preparer] [--captures <dossier>]`
-- Lire la base en ligne : `npx supabase db query --remote=mevnzobjecijiajkbjny --read-only -f <fichier>`. Écrire demande
-  `--yes`, seulement avec l'accord de Glady pour cette mise à jour précise.
+- Tableau : `npm run usage` → http://127.0.0.1:5190/Capy/tools/usage/ (`?demo=1` : exemple). Peut-être déjà lancé.
+- Essai du tableau : `python tools/usage/essai.py [--captures <dossier>]`.
+- App : `npm run triche -- --port 5321`, puis `python tools/usage_check.py --port 5321 [--ecran se] [--moteur chromium]`.
+- Tests : `npm test` et `node --test tools/sql_usage_test.mjs`. Types du tableau : `npx tsc -p tools/usage/tsconfig.json --noEmit`.
+- Lire la base en ligne : `npx supabase db query --remote=mevnzobjecijiajkbjny --read-only -f <fichier>`. Y écrire :
+  seulement avec l'accord de Glady pour cette mise à jour précise.
 
 ## Pièges
-- Dans `.worktrees/`, le serveur de triche **ne voit pas les modifications** : l'arrêter et le relancer après chaque
-  changement, sinon on contrôle l'ancienne version. Le 5188 est à Glady.
-- Deux contrôles qui préparent chacun leur partie : un second serveur, `TRICHE_CACHE=node_modules/.vite-triche-2` et un
-  autre port.
-- La partie de test est partagée : un seul contrôle qui la prépare à la fois. Avec `--sans-preparer`, plusieurs `--vues`
-  peuvent tourner ensemble.
-- Une règle écrite en JS et en SQL se change des deux côtés, et `schema.sql` recopie la migration.
+- En développement, rien n'est noté ni demandé sans `localStorage.usage_dev = 1`.
+- Dans `.worktrees/`, le serveur de triche **ne voit pas les modifications** : le relancer après chaque changement. Le 5188
+  est à Glady.
+- Noter une chose de plus = la dire dans la fiche **et** dans `confidentialite.html`.
+- Une ligne de plus dans le menu le fait vite défiler sur petit Android : le mesurer.
+- L'inscription et la première leçon ne sont jamais mesurées (l'accord vient après) : ne rien en conclure.
 - D'autres conversations travaillent en même temps sur le projet.
 
 ## Écrire à Glady
-En français, simple et court, sans jargon. Il teste et décide.
+En français, simple et court, sans jargon. Il teste et décide. Capy est une application, jamais « un jeu ».
