@@ -38,12 +38,13 @@ function Screens() {
   const sens = useReducedMotion() ? 0 : navDir
   const home = (entered || written) && screen === 'home'
   const ready = screen !== 'loading' && (screen !== 'home' || piece || entered)
+  const depuisTuile = home && view?.kind === 'lesson' && view.depart
   const linked = Boolean(state?.partner_pet)
   // Retour (Android) : l'écran d'avant. En duel, c'est l'écran de jeu qui répond (il demande d'abord)
   useRetour(home && view !== null && view.kind !== 'duel', () => setView(precedente(view) as View | null), VUE)
   return (
     <>
-      <AnimatePresence mode="wait" custom={sens}>
+      <AnimatePresence mode={depuisTuile ? 'sync' : 'wait'} custom={depuisTuile ? 'tuile' : sens}>
         {entered && screen === 'loading' && (
           <motion.div key="loading" className="loading" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: .3 } }} exit={{ opacity: 0 }}>
             <Brand />
@@ -54,7 +55,7 @@ function Screens() {
         {entered && screen === 'profile' && <ProfileScreen key="profile" />}
         {entered && screen === 'choose' && <ChooseScreen key="choose" />}
         {home && (!view || view.kind === 'amenager') && <HomeScreen key="home" />}
-        {home && view?.kind === 'lesson' && <LessonScreen key="lesson" />}
+        {home && view?.kind === 'lesson' && <LessonScreen key="lesson" depart={view.depart} />}
         {home && (view?.kind === 'quiz' || view?.kind === 'end') && <SeanceScreen key="seance" view={view} />}
         {home && linked && view?.kind === 'games' && <GamesScreen key="games" />}
         {home && linked && view?.kind === 'spy' && <SpyScreen key="spy" />}

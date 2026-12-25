@@ -1777,13 +1777,16 @@ function construire(container, { marges = null, species = "capybara", look = nul
     last = { x: e.clientX, y: e.clientY };
     const t = clock.getElapsedTime();
     pettingUntil = t + 0.8;
-    act = { kind: "attention", until: t + 2.5, ...(stranger && { stranger: true, accepted: true, emoted: true }) }; // reste avec nous tant qu'on le caresse
+    act = { kind: "attention", until: t + 2.5, emoted: true, ...(stranger && { stranger: true, accepted: true }) }; // reste avec nous tant qu'on le caresse
     if (travelled > 70 && hitsPet(e)) {
       travelled = 0;
       if (sick()) { // malade : pas de ronronnement ni de cœurs, un petit gémissement (la caresse compte quand même)
         playSfx(`whimper_${voix()}`, { every: 2.2, volume: 0.7 });
         emotes.show("sick", 1.6, t);
-      } else playSfx(`pet_${voix()}`, { every: 2.2 });
+      } else {
+        if (!stranger && !calm && emotes.kind === "heart") emotes.clear() // le cœur de l'accueil prend le relais
+        playSfx(`pet_${voix()}`, { every: 2.2 });
+      }
       if (!stranger) pepUntil = t + PEP_SECONDS; // on s'occupe de lui : il a de l'entrain
       onStroke?.(e.clientX, e.clientY); // rien côté serveur pour l'animal de l'autre
     }
@@ -2343,7 +2346,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
         else if (happy) emotes.show("note", 2, t);
         moodEmoteAt = t + (sad || ill ? 5 : 8) + Math.random() * 5;
       }
-      if (petting && !ill && t > heartAt) { emotes.heart(t); heartAt = t + 0.35; } // malade : pas de cœurs
+      // Chez soi, le seul cœur rejoint la jauge. En visite, la scène répond elle-même.
+      if (stranger && petting && !ill && !calm && t > heartAt) { emotes.heart(t); heartAt = t + 0.35; }
 
       // ----- Ce que fait l'animal -----
       let want = heading;     // cap visé

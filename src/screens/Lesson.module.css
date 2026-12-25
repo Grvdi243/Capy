@@ -4,6 +4,12 @@
 
 /* ---------- Explication ---------- */
 .kicker { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink-soft); font-size: .9rem; }
+.ouverture { position: absolute; inset: 0; z-index: 1; overflow: clip; }
+/* L'accueil disparaît à 460 ms. Le papier reste opaque jusque-là, même sur écran large. */
+@media (prefers-reduced-motion: no-preference) {
+  .ouverture { animation: papier 720ms linear; }
+}
+@keyframes papier { 0%, 75% { background-color: var(--paper); } 100% { background-color: transparent; } }
 .title { font-size: 2.1rem; line-height: 1.08; color: var(--forest-texte); }
 .lecture { display: grid; gap: 26px; }
 .words { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px 10px; padding-block: 18px; }
