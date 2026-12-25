@@ -21,7 +21,7 @@ export interface PetStageHandle {
   moteur: () => Moteur | null // la scène, pour les lettres en avion (null : pas prête)
   showCure: () => void // l'outil du soin saute sur place, pour se montrer
   cherche: () => void // caméra cachée : l'image s'allume, elle cherche l'animal
-  plonger: () => void // DÉMO : l'ouverture s'efface, la caméra plonge du ciel (prop plongee)
+  plonger: () => void // l'arrivée : l'ouverture s'efface, la caméra plonge du ciel (prop plongee)
 }
 // La caméra cachée : la scène est prête, l'image va passer à une autre caméra, elle y est
 export type CameraEvent = { type: 'prete' | 'coupe' | 'vue'; nom?: string }
@@ -66,7 +66,7 @@ interface Props {
   cachee?: boolean // vu par la caméra cachée, en haut dans un coin (js/cameras.js)
   onCamera?: (e: CameraEvent) => void
   onVise?: (v: Visee) => void // à chaque image : où il est dans le cadre
-  plongee?: boolean // DÉMO : la caméra attend tout là-haut, puis plonge quand on appelle plonger()
+  plongee?: boolean // l'arrivée : la caméra attend tout là-haut, puis plonge quand on appelle plonger()
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>

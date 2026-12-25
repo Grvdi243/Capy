@@ -1,4 +1,4 @@
-// DÉMO (jetable) : l'arrivée dans l'app. Après l'écriture du mot, la caméra plonge du ciel vers le lieu de vie
+// L'arrivée dans l'app (demande de Glady, 25/12/2026). Après l'écriture du mot, la caméra plonge du ciel vers le lieu de vie
 // de l'animal et se pose sur le cadrage de l'accueil. Ce module relie l'ouverture (Splash, App) à la pièce 3D
 // (MyPetStage) : la pièce dit quand elle est prête, l'ouverture dit quand elle s'efface.
 type Fn = () => void

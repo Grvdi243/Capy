@@ -185,6 +185,7 @@ export function libererScene() {
  *           marges?: { haut: number, bas: number, cotes: number } | null, folies?: 'chez' | 'espion' | null, onFolie?: (nom: string, phase: string) => void,
  *           cachee?: boolean, onCamera?: (e: { type: 'prete' | 'coupe' | 'vue', nom?: string }) => void, onVise?: (v: { x: number, y: number, taille: number } | null) => void,
  *           plongee?: boolean }} [options]
+ * plongee : l'arrivée dans l'app (Splash.tsx) : la caméra attend du ciel, puis plonge quand on appelle plonger().
  * age : de 0 (bébé) à 1 (adulte), js/croissance.js ; par défaut le modèle d'origine. Ensuite : grandis (sous nos yeux) ou setAge.
  * marges : la place que l'écran prend par-dessus la scène (js/marges.js) ; changée en direct par setMarges.
  * cachee : vu par la caméra cachée (js/cameras.js) ; onVise : où il est dans le cadre, à chaque image.
@@ -392,14 +393,15 @@ function construire(container, { marges = null, species = "capybara", look = nul
     ombres = 0;
     renderer.domElement.style.transition = "opacity .3s ease-out";
     renderer.domElement.style.opacity = "1";
-    if (plongee) { // DÉMO : la caméra attend tout là-haut que l'ouverture s'efface (plonger) ; une seule image, puis la scène
-      dive = 1;    // se fige : pendant que le mot fonce, c'est l'ouverture qui a besoin de toutes les images
+    if (plongeeAttendue) { // l'arrivée : la caméra attend tout là-haut que l'ouverture s'efface (plonger) ; une seule
+      dive = 1;            // image, puis la scène se fige : pendant que le mot fonce, l'ouverture a besoin de toutes les images
       loop(); renderer.setAnimationLoop(null); gele = true;
     }
     onCamera?.({ type: "prete" });
   }
-  let gele = false;
-  // DÉMO (jetable) : la plongée de l'arrivée. dive = 1 : vue du ciel, très haut et loin ; 0 : le cadrage normal.
+  // L'ouverture s'est effacée avant que la pièce soit prête (limite de l'app) : pas de plongée, et jamais de scène figée
+  let gele = false, plongeeAttendue = plongee;
+  // L'arrivée (Splash.tsx, src/lib/arrivee.ts) : la plongée. dive = 1 : vue du ciel, très haut et loin ; 0 : le cadrage normal.
   const DIVE_S = 1.0, DIVE_ATTENTE = .05, DIVE_ELEV = 1.0, DIVE_LOIN = 3.6, DIVE_LOIN_SALON = 1.9; // DIVE_LOIN : la distance de départ (× la normale)
   let dive = 0, diveFrom = null;
   function plongeeTick(t) {
@@ -2948,7 +2950,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       elevation = Math.min(elevation, Math.asin(Math.min(1, 8.25/distanceToRoom)));
     }
     if (rideau.k > 1.001 && editK < .01) elevation = Math.min(elevation, Math.asin(clamp((7.4 - target.y) / distanceToRoom, 0, 1))); // même règle pour le rideau
-    // DÉMO : la plongée de l'arrivée, du ciel jusqu'au cadrage normal ; au salon, jamais au-dessus de la charpente
+    // L'arrivée : la plongée, du ciel jusqu'au cadrage normal ; au salon, jamais au-dessus de la charpente
     plongeeTick(t);
     let distancePlongee = distanceToRoom;
     if (dive > 0) {
@@ -3293,8 +3295,9 @@ function construire(container, { marges = null, species = "capybara", look = nul
       camera.userData.marges = m;
       resize();
     },
-    /** DÉMO : l'ouverture s'efface, la caméra plonge du ciel vers le cadrage normal (option plongee). */
+    /** L'arrivée : l'ouverture s'efface, la caméra plonge du ciel vers le cadrage normal (option plongee). */
     plonger() {
+      plongeeAttendue = false;
       if (gele) { gele = false; clock.getDelta(); renderer.setAnimationLoop(loop); }
       if (dive > 0 && diveFrom === null) diveFrom = clock.getElapsedTime() + DIVE_ATTENTE;
     },

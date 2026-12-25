@@ -1,4 +1,4 @@
-// DÉMO (jetable) : une texture de nuage, dessinée une fois sur un canvas (bruit de valeur fractal, 5 octaves),
+// L'arrivée (Splash.tsx) : une texture de nuage, dessinée une fois sur un canvas (bruit de valeur fractal, 5 octaves),
 // blanche et cotonneuse au cœur, effilochée au bord, un peu bleutée dans les creux. Renvoie une data URL.
 // nuit : nuée gris-bleu, éclairée par la lune sur les bosses, pour un ciel de nuit (js/behavior.js isNight).
 export function textureNuage(graine: number, nuit = false, w = 512, h = 384): string {

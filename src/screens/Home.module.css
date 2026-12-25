@@ -194,6 +194,6 @@ button.lesson:active:not(:disabled) { background: var(--forest-deep); }
   .bubble { font-size: .88rem; }
 }
 
-/* DÉMO : la plongée de l'arrivée. Pendant la descente, seule la pièce 3D se voit ; l'interface apparaît ensuite */
-.piece > :not(.scene), .piece > .scene > :not(canvas) { transition: opacity .55s ease-out; }
+/* L'arrivée (Home.tsx, src/lib/arrivee.ts) : pendant la plongée, seule la pièce 3D se voit ; l'interface apparaît ensuite en fondu */
 .arrivee > :not(.scene), .arrivee > .scene > :not(canvas) { opacity: 0; }
+.pose > :not(.scene), .pose > .scene > :not(canvas) { transition: opacity .55s ease-out; }

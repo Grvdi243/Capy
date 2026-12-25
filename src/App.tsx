@@ -23,7 +23,7 @@ import { BombScreen, DuelScreen } from './screens/Duel'
 function Screens() {
   const { t, toast, screen, view, setView, navDir, toastMsg, state } = useApp()
   const [entered, setEntered] = useState(false) // l'ouverture est finie : les écrans peuvent se monter
-  // DÉMO : le mot écrit, l'accueil se charge sous l'ouverture ; le papier ne s'efface qu'une fois la pièce 3D prête
+  // L'arrivée : le mot posé, l'accueil se charge sous l'ouverture ; le papier ne s'efface qu'une fois la pièce 3D prête
   // (8 s au plus), et la caméra plonge alors du ciel (src/lib/arrivee.ts)
   const [written, setWritten] = useState(false)
   const [piece, setPiece] = useState(arrivee.piecePrete)

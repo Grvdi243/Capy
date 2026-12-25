@@ -1,7 +1,7 @@
 // Ouverture de l'app : l'écran de chargement (papier, logo couleur du thème) avec le mot « Capy » posé.
 // Les données arrivent du réseau pendant ce temps, mais les écrans n'entrent qu'après (`onDone`).
 // Pas prêt : le logo reste affiché. Un toucher passe l'animation (dès que l'app est prête).
-// DÉMO (jetable) : une fois prêt, le mot fonce vers nous et on entre par le trou du « a » : le monde (la pièce
+// L'arrivée (demande de Glady, 25/12/2026) : une fois prêt, le mot fonce vers nous et on entre par le trou du « a » : le monde (la pièce
 // de l'animal, vue du ciel) se voit dedans, le trou grandit jusqu'à remplir l'écran, des nuages viennent à notre
 // rencontre, on les traverse, et la caméra de l'accueil plonge (src/lib/arrivee.ts, option plongee de js/animals.js).
 // Le mot est dessiné sur un canvas plein écran à chaque image (net à toute taille) ; le papier est un rectangle
@@ -38,7 +38,7 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
     const id = setTimeout(() => setPlayed(true), MIN_MS)
     return () => clearTimeout(id)
   }, [])
-  // DÉMO : le mot est posé, l'accueil peut se charger dessous
+  // Le mot est posé : l'accueil peut se charger dessous
   useEffect(() => { if (played) onWritten?.() }, [played, onWritten])
 
   // Une fois parti, il ne revient jamais (se reconnecter repasse par « loading »)
