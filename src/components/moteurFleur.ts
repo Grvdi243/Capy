@@ -97,7 +97,7 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
   async function inonde(ou: Point, c: number) { // la couleur part du doigt, couvre tout, puis se retire dans la fleur
     if (calme || !racine || !cadre) return
     const f = document.createElement('i'), R = Math.hypot(L(), racine.clientHeight) * 1.05
-    f.className = s.flot; f.style.cssText = `background:var(--fleur-${c + 1});width:${2 * R}px;height:${2 * R}px;left:${-R}px;top:${-R}px`
+    f.className = s.flot; f.style.cssText = `background:var(--fleur-flot, var(--fleur-${c + 1}));width:${2 * R}px;height:${2 * R}px;left:${-R}px;top:${-R}px`
     racine.append(f)
     const en = (x: number, y: number, e: number) => `translate(${x}px,${y}px) scale(${e})`
     try {

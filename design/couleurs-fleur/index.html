@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- Quatre couleurs à comparer pour la leçon dans la fleur. Images : python design/couleurs-fleur/captures.py <port> -->
+<html lang="fr"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Capy : quelle couleur ?</title>
+<style>
+  @font-face { font-family: T; src: url(/Capy/public/email/gabarito.woff2); } #triche { display: none !important; }
+  * { box-sizing: border-box; } body { margin: 0; padding: 22px 16px 60px; background: #f7f6f3; color: #1a2c44; font: 17px/1.4 system-ui, sans-serif; } main { max-width: 760px; margin: auto; display: grid; gap: 34px; }
+  h1 { margin: 0 0 4px; font-size: 28px; line-height: 1.1; color: #244c78; } h2 { margin: 0; font-size: 22px; color: #244c78; } p { margin: 2px 0 12px; }
+  .liens { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .vues { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } img { width: 100%; display: block; border-radius: 12px; }
+  .essai { display: block; margin-top: 12px; padding: 14px; border-radius: 16px; text-align: center; font-weight: 700; color: #1a2c44; text-decoration: none; } .essai:active { transform: scale(.97); }
+</style></head><body><main><header><h1>Quelle couleur pour les bonnes réponses ?</h1><p>À chaque fois : l’écran plein au moment où c’est juste, le même en discret, puis la réponse avec la fleur.</p></header></main>
+<script type="module">
+  import { COULEURS } from './couleurs.js'
+  const m = document.querySelector('main')
+  for (const [id, { nom, dit, c }] of [...Object.entries(COULEURS), ['orange', { nom: 'Orange', dit: 'L’actuelle, pour comparer.', c: ['#ff8f52'] }]]) {
+    const s = document.createElement('section'); m.append(s)
+    s.innerHTML = `<h2>${nom}</h2><p>${dit}</p><div class="vues">${['plein', 'discret', 'juste'].map(v => `<img src="/Capy/design/couleurs-fleur/images/${id}-${v}.webp" alt="${nom} : ${v}" />`).join('')}</div><div class="liens">${[['plein', 'Écran plein'], ['discret', 'Écran discret']].map(([e, t]) => `<a class="essai" style="background:${c[0]}" href="/Capy/?couleur=${id}&ecran=${e}">${t}</a>`).join('')}</div>`
+  }
+</script></body></html>

@@ -13,6 +13,12 @@ branche : ne pas y travailler. **Rien n'est en ligne.**
 L'essai : http://192.168.129.2:5346/Capy/ (même Wi-Fi, PC allumé ; partie de test, sans micro car l'adresse n'est pas en https). Le relancer :
 `TRICHE_CACHE=node_modules/.vite-essai-fleur npx vite --config design/accueil/essai.config.mjs --port 5346 --strictPort`.
 
+**Son premier avis (25/12/2026) : « elle est bien », mais l'orange ne lui plaît pas**, ni pour la bonne réponse ni quand l'écran se couvre. Quatre couleurs à
+l'essai (menthe, ciel, pêche, soleil), écran plein ou discret : http://192.168.129.2:5347/Capy/design/couleurs-fleur/ (`design/couleurs-fleur/`, posées par
+`essai.config.mjs`, jamais dans l'app). Une fois choisie : `--fleur-1` à `6`, `--fleur-anneau` et `--fleur-flot` (l'écran, une seule couleur) de Falaise dans
+`global.css`, puis voir si Rose et Corail suivent. Il n'a encore rien dit de la chaleur, de la fluidité ni de la voix.
+Branche poussée sur GitHub à sa demande le 25/12/2026 (d5ce877) ; pas sur `main`.
+
 Restent : étape 9 (la fin et « Refaire mes erreurs » dans la fleur ; aujourd'hui, l'ancien écran sur papier) et étape 10 (finitions, `CLAUDE.md`).
 
 ## Vérifié le 25/12/2026 (l'après-midi)
