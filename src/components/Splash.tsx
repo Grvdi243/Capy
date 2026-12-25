@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { LETTERS } from './logoPaths'
 import { textureNuage } from '../lib/nuage'
+import { isNight } from '../../js/behavior.js'
 
 const MIN_MS = 500                 // le mot se lit au moins ce temps avant de foncer
 const ZOOM_S = .9                  // le mot fonce vers nous (s) ; tout, jusqu'à la caméra posée, tient en moins de 2 s
@@ -55,8 +56,10 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
   // immenses coûtaient 50 à 130 ms l'image sur la deuxième moitié du zoom.
   const toile = useRef<HTMLCanvasElement>(null)
   // Les textures des nuages, calculées une fois pendant que le mot est posé (avant le zoom : aucun à-coup pendant)
+  // La nuit (22 h à 7 h, l'heure de l'appareil, comme la scène) : ciel marine et nuées gris-bleu
+  const [nuit] = useState(() => isNight())
   const [textures, setTextures] = useState<string[]>([])
-  useEffect(() => { if (!still) setTextures([0, 1, 2].map(g => textureNuage(g))) }, [still])
+  useEffect(() => { if (!still) setTextures([0, 1, 2].map(g => textureNuage(g, nuit))) }, [still, nuit])
   const zoom = phase === 'zoom'
   useEffect(() => {
     const c = toile.current
@@ -108,7 +111,7 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
           jamais le sol), ils viennent sur nous et nous enveloppent ; puis tout se dissipe sur la plongée */}
       <AnimatePresence>
         {!still && (zoom || phase === 'nuage') && (
-          <motion.div key="nuages" className="nuages" aria-hidden
+          <motion.div key="nuages" className="nuages" data-nuit={nuit || undefined} aria-hidden
             initial={{ opacity: 1 }} animate={{ opacity: phase === 'nuage' ? 0 : 1 }}
             transition={{ duration: VOILE_S, ease: [.35, 0, .65, 1] }}>
             {NUAGES.map((n, i) => (

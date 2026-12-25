@@ -262,6 +262,9 @@ body::after {
 .nuages i, .nuages b { position: absolute; will-change: transform, opacity; }
 .nuages i { background: center / 100% 100% no-repeat; } /* la texture (src/lib/nuage.ts) : cotonneuse, effilochée */
 .nuages b { inset: 0; background: #f2f8fd; }
+/* la nuit : ciel marine, nuées gris-bleu (texture), passage dans une brume bleutée */
+.nuages[data-nuit] { background: linear-gradient(#17233d, #2b3d60); }
+.nuages[data-nuit] b { background: #8d9fbd; }
 
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }

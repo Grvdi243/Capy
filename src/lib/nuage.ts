@@ -1,6 +1,7 @@
 // DÉMO (jetable) : une texture de nuage, dessinée une fois sur un canvas (bruit de valeur fractal, 5 octaves),
 // blanche et cotonneuse au cœur, effilochée au bord, un peu bleutée dans les creux. Renvoie une data URL.
-export function textureNuage(graine: number, w = 512, h = 384): string {
+// nuit : nuée gris-bleu, éclairée par la lune sur les bosses, pour un ciel de nuit (js/behavior.js isNight).
+export function textureNuage(graine: number, nuit = false, w = 512, h = 384): string {
   const c = document.createElement('canvas')
   c.width = w; c.height = h
   const ctx = c.getContext('2d')!
@@ -33,7 +34,9 @@ export function textureNuage(graine: number, w = 512, h = 384): string {
     const a = lisse(seuil)
     const ombre = .78 + .22 * a                                               // creux un peu bleutés
     const i = (y * w + x) * 4
-    d[i] = Math.round(255 * (.9 + .1 * ombre)); d[i + 1] = Math.round(255 * (.94 + .06 * ombre)); d[i + 2] = 255
+    if (nuit) { // de l'ardoise dans les creux au gris lunaire sur les bosses
+      d[i] = Math.round(255 * (.42 + .3 * ombre)); d[i + 1] = Math.round(255 * (.48 + .3 * ombre)); d[i + 2] = Math.round(255 * (.6 + .28 * ombre))
+    } else { d[i] = Math.round(255 * (.9 + .1 * ombre)); d[i + 1] = Math.round(255 * (.94 + .06 * ombre)); d[i + 2] = 255 }
     d[i + 3] = Math.round(255 * a)
   }
   ctx.putImageData(img, 0, 0)
