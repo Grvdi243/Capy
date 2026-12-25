@@ -6,6 +6,7 @@
 //  La fin : un dernier coup, le perdant décolle, plonge dans la boue (SPLASH secondes après finish) et en ressort marron.
 // ============================================================
 import * as THREE from "three";
+import { creerRendu } from "./rendu.js";
 import { tailleA } from "./croissance.js";
 import { monteActeur, moque } from "./duelliste.js";
 import { COMPAGNONS } from "./compagnons.js";
@@ -83,7 +84,7 @@ export function soleilKermesse(scene) {
 
 async function monte(boite, qui, vivant) {
   libererScene(); // deux grandes scènes à la fois : trop pour un téléphone
-  const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const rendu = creerRendu({ antialias: true, alpha: true });
   rendu.setPixelRatio(min(devicePixelRatio, 3)); rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap; rendu.debug.checkShaderErrors = import.meta.env.DEV;
   // Safari : la scène peut être dessinée mais pas affichée ; recopiée sur un canvas simple, elle s'affiche toujours (voir js/bombe-scene.js)
   const miroir = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) ? document.createElement("canvas").getContext("2d") : null;
@@ -219,7 +220,7 @@ async function monte(boite, qui, vivant) {
       rendu.setAnimationLoop(null); ro.disconnect();
       for (const j of joueurs) for (const m of j.mats.keys()) m.dispose();
       fete.dispose(); disposeScene(scene); // les modèles viennent du cache partagé : ils ne sont pas libérés ici
-      rendu.dispose(); rendu.forceContextLoss(); (miroir?.canvas ?? rendu.domElement).remove();
+      rendu.fermer(); (miroir?.canvas ?? rendu.domElement).remove();
     },
   };
 }

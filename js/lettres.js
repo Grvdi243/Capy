@@ -6,6 +6,7 @@
 //  Côté React : src/components/Courrier.tsx.
 // ============================================================
 import * as THREE from 'three'
+import { creerRendu } from './rendu.js'
 import { moodOf } from './ambiances.js'
 import { prepareProgrammes } from './models3d.js'
 import { auDessus, largeurLibre, margesDe } from './marges.js'
@@ -190,7 +191,7 @@ function peinsNuage(graine) { // un cumulus peint : des touches rondes et floues
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function creerCalque(hote) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scene = new THREE.Scene(), ratio = 2 // jamais plus : il s'ajoute à la scène, la mémoire de l'iPhone est comptée
+  const renderer = creerRendu({ antialias: true, alpha: true }), scene = new THREE.Scene(), ratio = 2 // jamais plus : il s'ajoute à la scène, la mémoire de l'iPhone est comptée
   renderer.setPixelRatio(ratio); renderer.setClearAlpha(0)
   Object.assign(renderer.domElement.style, { position: 'absolute', inset: 0, pointerEvents: 'none', display: 'none' })
   hote.append(renderer.domElement)
@@ -413,7 +414,7 @@ export function creerCalque(hote) {
       if (ciel) for (const s of [ciel.s, ciel.avion]) s.traverse(o => { o.geometry?.dispose(); o.material?.dispose() })
       for (const n of nuages ?? []) n?.dispose()
       nuages = null
-      renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
+      renderer.fermer(); renderer.domElement.remove()
     },
   }
 }
