@@ -8,7 +8,7 @@ const DIT = {
   lingala: { salut: 'Mbote', faim: 'Nazali na nzala', bien: 'Nazali malamu', tonnom: 'Kombo na yo nani ?', secret: 'Nalingi yo' },
   anglais: { salut: 'Hi', faim: 'I want to eat', bien: "I'm full", tonnom: "What's your name?", secret: 'I like your smile' },
 }
-// Deux phrases qui ne sont dans aucune leçon : il demande un nom, puis dit le sien (… = le nom, écrit par la personne, sans voix). Lingala : « Pesa ngai kombo », sur le modèle de « Pesa ngai mayi », à confirmer par Glady.
+// Deux phrases qui ne sont dans aucune leçon : il demande un nom, puis dit le sien (… = le nom, écrit par la personne, sans voix). Lingala : « Pesa ngai kombo », sur le modèle de « Pesa ngai mayi », acceptée par Glady le 26/12/2026 (réponse globale sur la démo).
 const NEUF = {
   espagnol: { quelnom: ['Dame un nombre', 'Donne-moi un nom'], monnom: ['¡Me llamo…!', 'Je m’appelle…', 'Me llamo...'] },
   lingala: { quelnom: ['Pesa ngai kombo', 'Donne-moi un nom'], monnom: ['Kombo na ngai… !', 'Je m’appelle…', 'Kombo na ngai...'] },
