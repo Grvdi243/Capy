@@ -88,3 +88,26 @@ test("deuxième essai : le profil le voit", () => {
   const m = applyNotes(applyNotes({}, n, NOW), fixOf(n), NOW + 5000);
   assert.equal(Co.score(Co.traces(m[k(i)]), NOW).s, .5);
 });
+
+test("la séance mêle écouter, compléter et écrire, et revient sur la sorte qu'on rate ; une phrase sans voix n'a ni écoute ni dictée", () => {
+  const rng = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const passed = new Set(L.slice(0, 5).map(l => l.id));
+  let m = {};
+  for (const l of L.slice(0, 5)) for (const i of l.items) m = { ...m, ...mem(i, fois(2, "s2")) };
+  const rateeW = L[0].items.find(canTile), rateeE = L[1].items.find(canTile);
+  m = { ...m, ...mem(rateeW, [`w0:${S - 9}`, `w0:${S - 8}`, `s2:${S - 7}`]), ...mem(rateeE, [`e0:${S - 9}`, `e0:${S - 8}`, `s2:${S - 7}`]) };
+  const kinds = new Set();
+  for (let g = 1; g < 8; g++) {
+    const { steps } = Co.seance(course, "espagnol", passed, {}, m, NOW, rng(g));
+    for (const s of steps) kinds.add(s.kind);
+    assert.ok(steps.some(s => s.kind === "dictee" && s.item === rateeW), "la dictée ratée revient en dictée");
+    assert.ok(steps.some(s => s.kind === "ecoute" && s.item === rateeE), "l'écoute ratée revient en écoute");
+    assert.ok(runFits(createRun(steps), course));
+  }
+  for (const k of ["ecoute", "trou", "dictee"]) assert.ok(kinds.has(k), k);
+  // Sans voix (« a / b ») : les sortes à l'oreille cèdent la place
+  const muet = { id: "muet", verified: true, title: "", explain: "", breakdown: [], drills: [], items: Array.from({ length: 6 }, (_, i) => ({ t: `mot${i} / autre${i}`, tr: `sens ${i}` })) };
+  const cm = { lessons: [muet] }, mm = Object.fromEntries(muet.items.map(i => [memKey("muet", i.t), { l: 2, due: NOW - DAY, seen: NOW - 2 * DAY, m: 1, h: [`w0:${S - 9}`, `e0:${S - 8}`] }]));
+  const { steps } = Co.seance(cm, "muet", new Set(["muet"]), {}, mm, NOW, rng(1));
+  assert.ok(steps.length > 0 && !steps.some(s => ["ecoute", "dictee", "trou", "say"].includes(s.kind)), steps.map(s => s.kind).join(" "));
+});

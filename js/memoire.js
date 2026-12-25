@@ -26,11 +26,13 @@ export function rowOf(memory, courseKey, item) {
 export function kindOf(step) {
   if (step.kind === "tiles") return step.native ? "see" : "build";
   if (step.kind === "qcm") return step.reverse && !canTile(step.item) ? "build" : "see";
-  return step.kind === "pairs" || step.kind === "drill" ? "see" : null;
+  if (step.kind === "dictee") return "build"; // écrire la phrase : savoir la dire
+  return ["pairs", "drill", "ecoute", "trou"].includes(step.kind) ? "see" : null;
 }
 
 // La trace d'une réponse (coach, migration 047) : « <sorte><résultat>:<seconde> », 2 du premier coup, 1 au deuxième, 0 ratée
-const traceDe = step => step.kind === "tiles" ? (step.native ? "t" : "c") : step.kind === "qcm" ? (step.reverse ? "d" : "s") : step.kind === "pairs" ? "p" : "g";
+const LETTRE = { pairs: "p", drill: "g", ecoute: "e", trou: "m", dictee: "w" };
+const traceDe = step => step.kind === "tiles" ? (step.native ? "t" : "c") : step.kind === "qcm" ? (step.reverse ? "d" : "s") : LETTRE[step.kind];
 export const HIST = 12;
 const HEURE = 36e5;
 // Fusionnées par sorte et seconde, le meilleur résultat gardé : un lot rejoué ou en retard ne change rien
@@ -44,12 +46,13 @@ function trace(row, note, at) {
 // Réussi au deuxième essai : à la même heure que le premier, la trace passe de 0 à 1
 export const fixOf = notes => notes.map(n => ({ ...n, ok: true, r: 1, kind: "fix" }));
 
-// Les notes d'un exercice répondu : premier essai seulement
-export function notesOf(step, ok, courseKey, memory, at) {
+// Les notes d'un exercice répondu : premier essai seulement. demi : juste avec une petite faute (dictée) : l'échéance avance
+// comme une réussite, la trace dit « moyen » (1)
+export function notesOf(step, ok, courseKey, memory, at, demi = false) {
   const kind = kindOf(step);
   // Paires : avec une erreur, on ne sait pas laquelle punir
   if (!kind || step.retry || (step.kind === "pairs" && !ok)) return [];
-  const x = traceDe(step), r = ok ? 2 : 0;
+  const x = traceDe(step), r = ok ? (demi ? 1 : 2) : 0;
   if (step.kind === "drill") return [{ k: memKey(courseKey, step.drill.q), ok: Boolean(ok), kind, at, x, r }];
   return stepItems(step).map(item => {
     const k = memKey(courseKey, item.t);

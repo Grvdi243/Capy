@@ -6,7 +6,7 @@
 //    (ancienne leçon : on connaît sa note, pas ses erreurs) ; at : date (ms).
 //  La mémoire des phrases (memoire.js) dit QUAND revoir une phrase ; ici, si une leçon est sue. Pur, testé.
 // ============================================================
-import { PASS_SCORE, exerciseOf, isGraded, scoreOn10, sorteDe, stepItems, visibleLessons } from "./course.js";
+import { PASS_SCORE, exerciseOf, isGraded, runScore, scoreOn10, sorteDe, stepItems, visibleLessons } from "./course.js";
 import { phraseKey } from "./voice.js";
 import { rowOf } from "./memoire.js";
 
@@ -58,14 +58,15 @@ export const nettoie = (note, course) => rend(note, note.e.filter(e => exerciceD
 export function apresSeance(run, at) {
   const notes = run.queue.filter(s => isGraded(s) && !s.retry), t = {};
   for (const s of notes) t[sorteDe(s)] = (t[sorteDe(s)] ?? 0) + 1;
-  const good = notes.filter(s => run.first[s.id]).length;
-  return { n: noteDe({ good, total: notes.length }), e: [...new Set(notes.filter(s => !run.first[s.id]).map(exoDe))], t, at };
+  // La note des premiers essais, un demi-point pour une petite faute à l'écrit, arrondie en sa faveur (runScore : des entiers)
+  return { n: noteDe(runScore(run)), e: [...new Set(notes.filter(s => !run.first[s.id]).map(exoDe))], t, at };
 }
 
-const FORCE = { phrase: 1, sens: 1, traduire: 1, dire: 2, construire: 3 };
-// Une réponse hors d'une leçon entière (révision, erreurs refaites) : premier essai seulement
-export function apresReponse(notes, course, step, ok, at) {
-  if (step.retry || !isGraded(step)) return notes;
+const FORCE = { phrase: 1, sens: 1, traduire: 1, ecouter: 1, dire: 2, completer: 2, construire: 3, ecrire: 3 };
+// Une réponse hors d'une leçon entière (révision, erreurs refaites) : premier essai seulement.
+// demi : juste avec une petite faute (dictée) : ni rattrapée, ni ratée, rien ne bouge
+export function apresReponse(notes, course, step, ok, at, demi = false) {
+  if (step.retry || !isGraded(step) || demi) return notes;
   const exo = exoDe(step), sorte = sorteDe(step), items = step.kind === "pairs" ? [] : stepItems(step);
   const rattrape = e => {
     if (e === exo) return true;
@@ -107,7 +108,7 @@ export function reprise(notes, course, courseKey, memory, at) {
 }
 
 // ---------- Ce qu'on en dit ----------
-const FAMILLE = { phrase: "phrase", sens: "comprendre", traduire: "comprendre", paires: "comprendre", dire: "retrouver", construire: "construire", grammaire: "transformer" };
+const FAMILLE = { phrase: "phrase", sens: "comprendre", traduire: "comprendre", paires: "comprendre", ecouter: "comprendre", dire: "retrouver", completer: "retrouver", construire: "construire", ecrire: "construire", grammaire: "transformer" };
 
 // Les exercices ratés et pas rattrapés de cette phrase
 export const sortesDe = (note, item) => note.e.map(lire).filter(({ cles }) => cles.some(c => estPhrase(item, c))).map(x => x.sorte);

@@ -5,12 +5,12 @@
 //    seance  : sa séance du jour, à travailler / à ne pas oublier / plus facile ;
 //    erosion : ce qu'une leçon perd quand on ne la revoit plus. Affichée, jamais enregistrée.
 // ============================================================
-import { REVIEW_PHRASES, buildReview, canTile, canTileTr, exerciseOf, reviewLessons, sayItemOf, shuffle, stepItems } from "./course.js";
+import { REVIEW_PHRASES, buildReview, canTile, canTileTr, exerciseOf, peutCompleter, peutEcouter, peutEcrire, reviewLessons, sayItemOf, shuffle, stepItems } from "./course.js";
 import { DAY, memKey, reviewLens, rowOf } from "./memoire.js";
 import { FRAGILE, exercicesDe, sortesDe } from "./notes.js";
 
-const SORTE = { s: "sens", d: "dire", c: "construire", t: "traduire", g: "grammaire" };
-const FAMILLE = { s: "comprendre", t: "comprendre", d: "retrouver", c: "construire", g: "transformer" };
+const SORTE = { s: "sens", d: "dire", c: "construire", t: "traduire", g: "grammaire", e: "ecouter", m: "completer", w: "ecrire" };
+const FAMILLE = { s: "comprendre", t: "comprendre", e: "comprendre", d: "retrouver", m: "retrouver", c: "construire", w: "construire", g: "transformer" };
 
 // Les réponses gardées d'une phrase, sans les paires (jamais ratées ici : elles feraient croire qu'on comprend tout)
 export const traces = row => (row?.h ?? []).filter(m => m[0] !== "p").map(m => ({ x: m[0], r: Number(m[1]), at: Number(m.slice(3)) * 1000 }));
@@ -41,7 +41,9 @@ export function profil(course, courseKey, lessons, memory, now) {
 // ---------- Sa séance du jour ----------
 const PARTS = { travail: 5, oublier: 4, facile: 4 };
 const CONSTRUCTIONS = 7; // au-delà, la séance devient pénible
-const DUR = { sens: 0, traduire: 1, dire: 2, construire: 3 };
+const DUR = { sens: 0, ecouter: 0, traduire: 1, dire: 2, completer: 2, construire: 3, ecrire: 3 };
+// Toutes les sortes d'exercice notées (tests/sortes.test.mjs vérifie que chacune est connue ici)
+export const SORTES_CONNUES = new Set([...Object.keys(DUR), "paires", "grammaire"]);
 
 export function seance(course, courseKey, passed, notes, memory, now, rnd = Math.random) {
   const lessons = reviewLessons(course, passed), lens = reviewLens(courseKey, memory, now, rnd);
@@ -74,9 +76,12 @@ export function seance(course, courseKey, passed, notes, memory, now, rnd = Math
 
   let constructions = 0;
   const pose = (f, sorte) => {
+    if (sorte === "ecrire" && (!peutEcrire(f.item) || constructions >= CONSTRUCTIONS)) sorte = "construire";
     if (sorte === "construire" && (!canTile(f.item) || constructions >= CONSTRUCTIONS)) sorte = "dire";
+    if (sorte === "ecouter" && !peutEcouter(f.item)) sorte = "sens";
+    if (sorte === "completer" && !peutCompleter(f.item, f.l.items)) sorte = "dire";
     if (sorte === "traduire" && !canTileTr(f.item)) sorte = "sens";
-    if (sorte === "construire") constructions++;
+    if (sorte === "construire" || sorte === "ecrire") constructions++;
     return { sorte, step: exerciseOf(sorte, { items: [f.item], lessonItems: f.l.items }, pool, rnd) };
   };
   const pool = lessons.flatMap(l => l.items);
@@ -87,8 +92,9 @@ export function seance(course, courseKey, passed, notes, memory, now, rnd = Math
     return vus.length ? SORTE[tri(vus, v => v.s)[0].x] : "dire";
   };
   const travail = choix.travail.map(f => pose(f, pire(f)));
-  const oublier = choix.oublier.map((f, i) => pose(f, (f.row?.l ?? 0) >= 2 ? "construire" : i % 2 ? "sens" : "dire"));
-  const facile = choix.facile.map((f, i) => pose(f, ["sens", "traduire", "dire"][i % 3]).step);
+  // Écouter, compléter et écrire se mêlent aux autres (leçon en deux moitiés, 25/12/2026)
+  const oublier = choix.oublier.map((f, i) => pose(f, (f.row?.l ?? 0) >= 2 ? (i % 2 ? "ecrire" : "construire") : ["sens", "ecouter", "dire", "completer"][i % 4]));
+  const facile = choix.facile.map((f, i) => pose(f, ["sens", "traduire", "ecouter", "dire", "completer"][i % 5]).step);
   // La grammaire : ses transformations ratées (2 au plus), sinon une au hasard
   const ratees = exercicesDe(course, lessons.flatMap(l => (notes[l.id]?.e ?? []).filter(e => e.startsWith("grammaire:"))).slice(0, 2), rnd);
   const drills = shuffle(lessons.flatMap(l => l.drills || []), rnd).slice(0, 1).map(drill => exerciseOf("grammaire", { drill }, pool, rnd));

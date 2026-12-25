@@ -166,3 +166,16 @@ test("notes d'un exercice : sorte et résultat ; une transformation a sa ligne ;
   assert.deepEqual([g.x, g.k], ["g", M.memKey("espagnol", "Réponds : ¿Qué tal?")]);
   assert.deepEqual(M.fixOf([{ ...n, r: 0, ok: false }]), [{ ...n, r: 1, ok: true, kind: "fix" }]);
 });
+test("écouter et compléter font reconnaître, écrire construit ; un demi-point laisse la trace 1 et avance comme une réussite", () => {
+  const it = { t: "Estoy bien", tr: "Je vais bien" };
+  assert.equal(M.kindOf({ kind: "ecoute", item: it }), "see");
+  assert.equal(M.kindOf({ kind: "trou", item: it, mot: "bien", pos: 1 }), "see");
+  assert.equal(M.kindOf({ kind: "dictee", item: it }), "build");
+  assert.equal(M.kindOf({ kind: "pause" }), null);
+  const [n] = M.notesOf({ kind: "dictee", item: it }, true, "espagnol", {}, NOW, true);
+  assert.deepEqual([n.k, n.x, n.r, n.ok, n.kind], [K, "w", 1, true, "build"]);
+  assert.equal(M.notesOf({ kind: "ecoute", item: it }, true, "espagnol", {}, NOW)[0].x, "e");
+  assert.deepEqual(M.notesOf({ kind: "trou", item: it, mot: "bien", pos: 1 }, false, "espagnol", {}, NOW).map(x => [x.x, x.r]), [["m", 0]]);
+  const row = M.applyNote(undefined, n, NOW);
+  assert.deepEqual([row.l, row.due, row.h], [1, NOW + D, [`w1:${Math.floor(NOW / 1000)}`]]);
+});

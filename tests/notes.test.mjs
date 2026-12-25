@@ -152,3 +152,14 @@ test("une phrase reprise se refait, et n'importe quel exercice juste dessus la r
   for (const s of [step, etape(a)]) assert.deepEqual(N.apresReponse({ [L1.id]: note(12, [exo]) }, course, s, true, 2)[L1.id], { n: 13, e: [], t: {}, at: 2 });
   assert.deepEqual(N.etatPhrase(note(12, [exo]), a), { etat: "fragile", sortes: ["phrase"] });
 });
+
+test("demi-point : il ne rend ni n'enlève une erreur ; une leçon avec un demi-point se note arrondie, 15 reste le sans-faute", () => {
+  const steps = buildSession(course, L1, new Set()), notes = steps.filter(isGraded);
+  assert.equal(N.apresSeance({ ...joue(steps, () => false), demis: [notes[0].id] }, 5).n, 14); // 14,5 → 14
+  assert.equal(N.apresSeance({ ...joue(steps, (s, i) => i < 3), demis: [notes[3].id] }, 5).n, 12); // 11,5 → 12 : réussie
+  assert.equal(N.apresSeance({ ...joue(steps, () => false), demis: [] }, 5).n, 15);
+  const avant = { [L1.id]: note(13, [id("dire", L1.items[0])]) }, step = { kind: "dictee", item: L1.items[0] };
+  assert.equal(N.apresReponse(avant, course, step, true, 9, true), avant); // un demi-point : rien ne bouge
+  assert.deepEqual(N.apresReponse(avant, course, step, true, 9)[L1.id].e, []); // juste : écrire rattrape retrouver
+  assert.equal(N.apresReponse(avant, course, step, false, 9)[L1.id].e.length, 2);
+});
