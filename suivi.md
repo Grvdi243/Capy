@@ -82,6 +82,8 @@ fête, la comparaison avec la dernière fois et « Plus que 1 pour le sans-faute
 
 ## Décidé, supposé, ouvert
 **Décidé par Glady** : la rosace, à sa vitesse actuelle ; l'enchaînement des questions ralenti.
+**6 grandes couronnes remplies petit à petit** (choix du 25/12/2026) : chaque bonne réponse colore une partie de la couronne en
+cours, qui s'ouvre en entier toutes les 2 ou 3 bonnes réponses avec une fête plus forte. Pas une couronne par question.
 
 **Proposé par Claude, sans objection mais jamais confirmé** :
 - C'est **son animal** qui le reçoit, après l'avoir nommé, pas le renard de la connexion (les modèles 3D ne s'ouvrent qu'une
@@ -91,7 +93,6 @@ fête, la comparaison avec la dernière fois et « Plus que 1 pour le sans-faute
 - La fête d'abord, l'accueil ensuite : la leçon se voit chaque jour, l'accueil une seule fois.
 
 **À trancher avec lui, une question à la fois** :
-- La rosace a 6 couronnes, une vraie leçon a environ 15 exercices notés : une couronne par exercice, ou remplie pétale par pétale ?
 - Veut-il aussi les notes du renard et le plan tels que dans la maquette ? Il n'en a rien dit.
 - Les comptes déjà créés : l'animal leur pose-t-il ses questions une fois ?
 - Que devient l'animal de l'autre qui vient narguer, à côté de la rosace ?
