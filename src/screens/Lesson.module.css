@@ -78,7 +78,8 @@
 .moment[data-dit] .annonce span { transform: none; transition: transform .9s cubic-bezier(.16, 1, .3, 1); }
 /* La fiche, posée en bas ; la fleur prend le reste (Fleur.module.css .grande) */
 .fin > .step:has(> .fiche) { flex: 0 0 auto; }
-.fiche { display: grid; gap: 14px; padding: 18px 18px 10px; border-radius: 26px; background: var(--card); box-shadow: 0 10px 34px #0a1a2c4d; }
+/* Au-dessus du grand chiffre qui tombe pendant qu'elle monte (src/lib/enchaine.ts) */
+.fiche { position: relative; z-index: 1; display: grid; gap: 14px; padding: 18px 18px 10px; border-radius: 26px; background: var(--card); box-shadow: 0 10px 34px #0a1a2c4d; }
 .bilan { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .note { flex: none; font-family: var(--font-display); font-size: 3.5rem; line-height: .9; color: var(--forest-texte); font-variant-numeric: tabular-nums; }
 .note small { font-size: 1.35rem; color: var(--ink-soft); }

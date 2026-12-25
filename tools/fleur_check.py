@@ -1,8 +1,9 @@
 # La leçon dans la fleur, jouée dans la vraie app (partie de test). Défaut si une part ne dit pas la note, si une question arrive
 # avant la fin de la voix + 0,6 s, si une réponse se perd en quittant, si la voix parle près du micro, ou si la leçon se bloque.
-#   npm run triche -- --port 5333, puis : python tools/fleur_check.py --port 5333 --partie lecon|quitter|vues|fin [--ecran se] [--captures <dossier>]
+#   npm run triche -- --port 5333, puis : python tools/fleur_check.py --port 5333 --partie lecon|quitter|vues|dire|fin [--ecran se] [--captures <dossier>]
 # fin : la dernière question d'une leçon de 15, la fête et la fiche ; --note 13, --avant (une note de la dernière fois : 10), --refaire
-# (remplir les trous, la note devient 15), --film (une vidéo dans --captures, 25 images par seconde), --passe (toucher pour passer la fête).
+# (remplir les trous, la note devient 15), --film (une vidéo dans --captures, 25 images par seconde), --passe (toucher pour passer la fête),
+# --animal renard-roux, --malade : qui est au centre de la fleur ; --hors : le réseau coupé à la dernière réponse. dire : la carte « À toi de dire ».
 # Le rythme se mesure sous Chromium seulement (le WebKit de Windows n'a pas de son). Environ une minute par partie, l'une après l'autre
 # sur un même serveur : la partie de test est partagée.
 import argparse, json, pathlib, re, subprocess, sys
@@ -14,10 +15,10 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 ECRANS = {"iphone15": (393, 759), "se": (375, 647), "safari": (390, 664), "android-petit": (360, 640), "couche": (844, 390), "ipad": (768, 1024)}
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", default="5188"); ap.add_argument("--ecran", choices=list(ECRANS), default="safari"); ap.add_argument("--captures")
-ap.add_argument("--partie", choices=["lecon", "quitter", "vues", "fin"], default="lecon"); ap.add_argument("--moteur", choices=["webkit", "chromium"], default="chromium")
+ap.add_argument("--partie", choices=["lecon", "quitter", "vues", "dire", "fin"], default="lecon"); ap.add_argument("--moteur", choices=["webkit", "chromium"], default="chromium")
 ap.add_argument("--calme", action="store_true", help="mouvements réduits"); ap.add_argument("--theme"); ap.add_argument("--sombre", action="store_true")
 ap.add_argument("--note", type=int, default=13); ap.add_argument("--avant", action="store_true"); ap.add_argument("--refaire", action="store_true"); ap.add_argument("--film", action="store_true")
-ap.add_argument("--passe", action="store_true"); ap.add_argument("--langue", choices=["espagnol", "lingala", "anglais"], default="espagnol"); ap.add_argument("--texte", type=int, default=100)
+ap.add_argument("--passe", action="store_true"); ap.add_argument("--langue", choices=["espagnol", "lingala", "anglais"], default="espagnol"); ap.add_argument("--texte", type=int, default=100); ap.add_argument("--animal", help="ex. renard-roux"); ap.add_argument("--malade", action="store_true"); ap.add_argument("--hors", action="store_true")
 a = ap.parse_args()
 APP = f"http://127.0.0.1:{a.port}"; W, H = ECRANS[a.ecran]
 # Huit exercices notés de toutes les sortes, avec une carte « Nouveau » ; toutes les phrases d'une même leçon
@@ -37,6 +38,7 @@ const facile = file.slice(0, -1).sort((a, b) => (a.kind === 'pairs') - (b.kind =
 const run = C.createRun(file); run.pos = file.length - 1; for (const s of file.slice(0, -1)) run.first[s.id] = !rates.includes(s.id);
 console.log(JSON.stringify({ id: l.id, total: 7, run }));
 """, a.langue, str(a.note)], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+if a.partie == "dire": D["run"]["queue"].insert(0, {"kind": "say", "item": max((s["item"] for s in D["run"]["queue"] if s["kind"] == "tiles" and not s.get("native")), key=lambda x: len(x["t"])), "id": 900})
 Q = D["run"]["queue"]
 nu = lambda t: re.sub(r"\s+", " ", t).strip()
 fautes = 0
@@ -58,6 +60,8 @@ with sync_playwright() as p:
     triche("recommencer")
     if a.langue != "espagnol": triche("langue", a.langue)
     triche("lecons", D["total"] - 1)
+    if a.animal: triche("animal", a.animal)
+    if a.malade: triche("fievre")
     if a.avant: triche("notes")
     c.add_init_script(ECOUTE); c.add_init_script("""if (!localStorage.pret) { localStorage.pret = 1; localStorage.music = 'off'; localStorage.speech_ok = 1; %s
         localStorage.quiz_%s_lesson = JSON.stringify({ id: %s, at: Date.now(), run: %s }) }
@@ -121,7 +125,7 @@ with sync_playwright() as p:
             elif v and v[-1]["fin"] is None and clic[-1]["clic"] != "Continuer": verifie("voix finie avant la suite", False, v)
         if a.moteur == "chromium": verifie(f"voix entendues : {entendues}", entendues >= 5)
     elif a.partie == "fin":
-        T = len(Q); ouvre(); arrive(T - 1); photo("derniere"); t0 = pg.evaluate("performance.now()"); repond(T - 1)
+        T = len(Q); ouvre(); arrive(T - 1); photo("derniere"); t0 = pg.evaluate("performance.now()"); c.set_offline(a.hors); repond(T - 1)
         fiche = pg.locator("[class*=_fiche_]")
         def joue(nom):  # la fête, image par image si demandé, puis la fiche
             sans = a.calme or a.ecran == "couche"  # mouvements réduits, téléphone couché : la fiche tout de suite
@@ -143,6 +147,9 @@ with sync_playwright() as p:
                 ici = nu(pg.locator("[class*=_phrase_]").first.inner_text()); s = next(x for x in Q if nu(x.get("prompt", "")) == ici)
                 choix(s["answer"]) if s["kind"] != "tiles" else mots(s["item"]["t"]); parts += 1; pg.wait_for_timeout(1100)
             f, note = joue("refait"); verifie("tous les trous sont remplis : la note de la leçon", (f["pleines"], f["vides"], note) == (T, 0, f"{T}/{T}"), (f, note)); verifie("ses erreurs se refont une seule fois", bouton("^Refaire").count() == 0)
+    elif a.partie == "dire":
+        ouvre(); pg.locator("[class*=_mic_]").first.wait_for(); pg.wait_for_timeout(1500); photo("dire"); f = pg.evaluate(FLEUR); verifie("elle ne compte pas dans la fleur", f["n"] == len([x for x in Q if x["kind"] not in ("new", "say")]), f)
+        verifie("aucune voix ne part toute seule", not [x for x in pg.evaluate("window.__j") if "voix" in x])
     elif a.partie == "vues":  # une demi-minute : de quoi regarder un thème, un écran, un moteur
         ouvre(); arrive(0); pg.wait_for_timeout(700); photo("nouveau"); repond(0); arrive(1); photo("question")
         repond(1); pg.wait_for_timeout(420); photo("vol"); pg.wait_for_timeout(900); photo("juste"); arrive(2)
