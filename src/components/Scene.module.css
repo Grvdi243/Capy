@@ -64,6 +64,10 @@
 .meaning { font-size: .82rem; font-weight: 700; color: var(--ink-soft); }
 
 .next { flex: none; margin: 4px 14px 16px; }
+/* Dans la carte d'une leçon, tout est centré : la conversation et le bouton gardent toute la largeur */
+.card :is(.lines, .next) { align-self: stretch; }
+.card .lines { padding-inline: 2px; }
+.card .next { margin: 4px 0 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .bubble, .note, .wave i { transition: none; }

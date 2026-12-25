@@ -53,9 +53,9 @@ with sync_playwright() as p:
     def refais(n):  # n erreurs « que veut dire », toutes justes
         bouton(r"^Refaire (mon|mes)").click()
         for _ in range(n):
-            pg.wait_for_function("document.querySelectorAll('[class*=_step_]').length === 1 && document.querySelector('[class*=_choice_]')"); pg.wait_for_timeout(450)
+            pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu && s[0].querySelector('[class*=_choice_]') })()"); pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(450)
             q = nu(pg.locator("[class*=_phrase_]").first.inner_text()); bonne = nu(next(v for k, v in D["tout"].items() if nu(k) == q))
-            tous = pg.locator("[class*=_choice_]"); tous.nth([nu(x) for x in tous.all_inner_texts()].index(bonne)).click(); pg.wait_for_timeout(1300)
+            tous = pg.locator("[class*=_choice_]"); tous.nth([nu(x) for x in tous.all_inner_texts()].index(bonne)).click()  # la suivante attend la fête
         pg.locator("[class*=_scoreRing_]").wait_for(); pg.wait_for_timeout(1500)
     ligne = lambda i: nu(pg.locator("button[class*=_ligne_]").nth(i).get_attribute("aria-label"))  # « Saluer. Niveau de la leçon : solide, 15/15 »
 
@@ -63,7 +63,7 @@ with sync_playwright() as p:
         # Un joueur d'avant : 10, 8 et 9 sur 10, et des phrases ratées dans l'ancienne mémoire de son téléphone
         triche("recommencer"); triche("lecons", 3)
         rates = [D["items"][0][0], *D["items"][1][:2]]
-        pg.goto(f"{APP}/Capy/favicon.ico"); pg.evaluate("r => localStorage.setItem('practice_espagnol', JSON.stringify(Object.fromEntries(r.map(t => [t, { s: 1, m: 1 }]))))", rates)
+        pg.goto(f"{APP}/Capy/manifest.json"); pg.evaluate("r => localStorage.setItem('practice_espagnol', JSON.stringify(Object.fromEntries(r.map(t => [t, { s: 1, m: 1 }]))))", rates)
         accueil(); pg.wait_for_timeout(1200); carnet()
         for i, (nom, attendu) in enumerate([("10/10, une phrase ratée depuis", "14/15"), ("8/10, deux points sur trois expliqués", "12/15"), ("9/10, rien de retenu", "14/15")]):
             verifie(f"{nom} : {attendu}", f"solide, {attendu}" in ligne(i), ligne(i))

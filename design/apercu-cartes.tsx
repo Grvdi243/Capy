@@ -9,7 +9,8 @@ import '@fontsource-variable/caveat/wght.css'
 import '../src/styles/global.css'
 import { Ctx, type AppValue, type View } from '../src/app/context'
 import { TEXTS } from '../src/lib/i18n'
-import { EndScreen, LessonScreen, QuizScreen } from '../src/screens/Lesson'
+import { LessonScreen } from '../src/screens/Lesson'
+import { SeanceScreen } from '../src/screens/Seance'
 import { applyTheme, type Theme } from '../src/lib/theme'
 import { saveRun } from '../src/lib/quizSave'
 import { COURSES } from '../js/lessons.js'
@@ -73,17 +74,16 @@ function Page() {
   }
   const nothing = () => {}
   const value = {
-    state: { me: { learning, coins: 40 }, my_pet: { name: 'Biscuit', hunger: 60 }, partner_pet: { species: 'chat', look: 'chat-gris' } },
+    state: { me: { learning, coins: 40 }, my_pet: { species: 'chien', look: 'renard-roux', name: 'Biscuit', hunger: 60, xp: 300 }, partner_pet: { species: 'chat', look: 'chat-gris', xp: 300 }, inventory: [], partner_items: [] },
     view, navDir: 1, lang: 'fr', t: TEXTS.fr, passed: view?.kind === 'end' ? new Set([lessons[0].id]) : before,
     setView: (v: View | null | ((c: View | null) => View | null)) => setView(c => (typeof v === 'function' ? v(c) : v)),
-    memory: {}, notes: {}, noteMemory: nothing, syncMemory: nothing, noteSeance: nothing, noteReponse: nothing, noteReview: nothing, finir: nothing, setProgress: nothing, route: nothing, fail: nothing, toast: nothing, notify: nothing,
+    memory: {}, notes: {}, noteMemory: nothing, syncMemory: nothing, noteSeance: nothing, noteReponse: nothing, noteReview: nothing, finir: nothing, setProgress: nothing, route: nothing, fail: nothing, toast: nothing, notify: nothing, renvoyer: nothing,
   } as unknown as AppValue
   return (
     <Ctx.Provider value={value}>
       <AnimatePresence mode="wait">
         {view?.kind === 'lesson' && <LessonScreen key={`l${n}`} />}
-        {view?.kind === 'quiz' && <QuizScreen key={`q${n}`} />}
-        {view?.kind === 'end' && <EndScreen key={`e${n}`} good={view.good} total={view.total} lessonId={lessons[0].id} coins={18} settled />}
+        {(view?.kind === 'quiz' || view?.kind === 'end') && <SeanceScreen key={`q${n}`} view={view} />}
       </AnimatePresence>
       {!q.has('nu') && (
         <select aria-label="Carte à montrer" value={carte} onChange={e => go(e.target.value)}

@@ -1,7 +1,7 @@
 # Rien ne défile pour rien : la vraie app (partie de test), aux tailles d'iPhone et d'Android, encoche comprise.
 # Un mouchard note, image par image, tout ce qui défile ; à l'arrêt, aucun bouton ne doit sortir de l'écran.
 #   npm run triche, puis : python tools/defilement_check.py --quoi lecon|ecrans|explications [--langue anglais]
-#     [--ecran iphone15] [--texte 130] [--captures <dossier>] [--port 5188]
+#     [--ecran iphone15] [--texte 130] [--cartes 9-14] [--captures <dossier>] [--port 5188]
 # --quoi lecon : une séance faite des cartes les plus longues de la langue (la progression de la partie de test est
 # réglée toute seule, et partagée : une seule langue à la fois). Android est ouvert avec le moteur de Chrome, iPhone avec
 # celui de Safari ; --texte 130 : le texte agrandi des réglages d'Android.
@@ -22,6 +22,7 @@ ap.add_argument("--quoi", choices=["lecon", "ecrans", "explications"], default="
 ap.add_argument("--langue", choices=["espagnol", "lingala", "anglais"], default="espagnol")
 ap.add_argument("--ecran", choices=list(ECRANS), default="iphone15")
 ap.add_argument("--texte", default="100")
+ap.add_argument("--cartes", help="seulement ces cartes de la séance, ex. 9-14 (plus court)")
 ap.add_argument("--captures")
 ap.add_argument("--port", default="5188")
 a = ap.parse_args()
@@ -38,6 +39,8 @@ const file = Object.values(sortes).flatMap(v => v.sort((x, y) => long(y) - long(
 console.log(JSON.stringify({ id: ls.at(-1).id, total: ls.length, run: C.createRun(file.map((s, i) => ({ ...s, id: 1000 + i }))) }));
 """
 D = json.loads(subprocess.run(["node", "--input-type=module", "-e", DEROULE, a.langue], cwd=RACINE, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+if a.cartes:
+    de, au = map(int, a.cartes.split("-")); D["run"]["queue"] = D["run"]["queue"][de:au + 1]
 
 PERMIS = r"lines|lignes|list|liste" + ("|drawer|grammaire" if a.ecran == "couche" else "") + ("|grammaire" if a.texte != "100" else "")
 MOUCHARD = """permis => { const vus = window.__vus = {}; window.__etape = '';
@@ -48,6 +51,7 @@ MOUCHARD = """permis => { const vus = window.__vus = {}; window.__etape = '';
 ARRET = """() => { const fiche = document.querySelector('[role=dialog]'), main = document.querySelector('main');
   const liste = e => { for (; e; e = e.parentElement) if (['auto', 'scroll'].includes(getComputedStyle(e).overflowY)) return true };
   return { defile: window.__defile(), serre: main?.dataset.serre ?? '',
+    fleur: main?.dataset.nu !== undefined ? 'fleur retirée' : (h => h ? `fleur ${h}` : '')(document.querySelector('[data-decor]')?.offsetHeight),
     hors: [...(fiche ?? main).querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.height && (r.bottom > innerHeight + 1 || r.top < -1) && !liste(b.parentElement) }).map(b => (b.ariaLabel || b.textContent).slice(0, 30)) } }"""
 
 def encoche(route):
@@ -81,7 +85,7 @@ with sync_playwright() as p:
             if not mal: break
             pg.wait_for_timeout(500)
         defauts += bool(mal)
-        print("DEFAUT" if mal else "ok    ", nom, f"(serré {m['serre']})" if m["serre"] else "", m if mal else "")
+        print("DEFAUT" if mal else "ok    ", nom, f"(serré {m['serre']})" if m["serre"] else "", m["fleur"], m if mal else "", flush=True)
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-{a.langue}-{re.sub(r'[^a-z0-9]+', '-', nom.lower())}.png"))
     def ouvre():
         pg.goto(f"{APP}/Capy/", wait_until="commit"); pg.locator("button[class*=_lesson_]").wait_for(timeout=60000); pg.evaluate(MOUCHARD, PERMIS)
@@ -91,9 +95,14 @@ with sync_playwright() as p:
         ouvre(); etape("explication"); pg.locator("button[class*=_lesson_]").click()  # leçon commencée : l'accueil ouvre l'exercice
         bouton("^Revoir l.explication").click(); pg.wait_for_timeout(1100); controle("explication")
         bouton("Reprendre").click()
+        # La question suivante attend la fête : on marque l'exercice affiché, puis on attend qu'un autre l'ait remplacé
+        def suite():
+            pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu })()", timeout=12000)
+            pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(450)
+        rates = any(s["kind"] == "tiles" or s["kind"] in ("qcm", "drill") and i % 2 for i, s in enumerate(D["run"]["queue"]))
         for i, s in enumerate(D["run"]["queue"]):
             k = s["kind"]; nom = f"{i} {k}"; etape(nom)
-            pg.wait_for_timeout(120); pg.wait_for_function("document.querySelectorAll('[class*=_step_]').length === 1"); pg.wait_for_timeout(400); controle(nom)
+            suite(); controle(nom)
             if k in ("new", "scene", "say"):
                 for oeil in pg.locator("[class*=_textToggle_]").all(): oeil.click()
                 if k == "scene": pg.wait_for_timeout(250); controle(nom + " textes")
@@ -102,20 +111,19 @@ with sync_playwright() as p:
                 choix = lambda t: pg.locator("[class*=_choice_]", has_text=texte(t)).first
                 if i % 2:  # deux erreurs : la fiche de correction
                     for faux in [x for x in s["choices"] if x != s["answer"]][:2]: choix(faux).click(); pg.wait_for_timeout(300)
-                    pg.wait_for_timeout(500); controle(nom + " correction"); bouton("^Continuer").click()
-                else: choix(s["answer"]).click(); pg.wait_for_timeout(950)
+                    suite(); controle(nom + " correction"); bouton("^Continuer").click()
+                else: choix(s["answer"]).click()
             elif k == "pairs":
                 for q in s["pairs"]:
                     cartes = pg.locator("[class*=_grid_] button")
                     cartes.nth(s["left"].index(q["id"]) * 2).click(); cartes.nth(s["right"].index(q["id"]) * 2 + 1).click()
-                pg.wait_for_timeout(1300)
             else:  # tous les mots posés, puis deux erreurs
                 mots = pg.locator("[class*=_slot_]")
                 for j in range(mots.count()): mots.nth(j).locator("button").click()
                 pg.wait_for_timeout(350); controle(nom + " tout posé")
-                bouton("^Vérifier").click(); pg.wait_for_timeout(850); bouton("^Vérifier").click(); pg.wait_for_timeout(600); controle(nom + " correction")
+                bouton("^Vérifier").click(); pg.wait_for_timeout(850); bouton("^Vérifier").click(); suite(); controle(nom + " correction")
                 bouton("^Continuer").click()
-        etape("rattrapage"); pg.wait_for_timeout(1000); controle("rattrapage")
+        if rates: etape("rattrapage"); suite(); controle("rattrapage")
     elif a.quoi == "explications":  # chaque leçon, avec et sans « Recommencer »
         for n in range(D["total"]):
             triche("lecons", n); ouvre(); etape(f"explication {n + 1}"); pg.locator("button[class*=_lesson_]").click(); pg.wait_for_timeout(700); controle(f"explication {n + 1}")

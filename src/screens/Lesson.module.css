@@ -137,6 +137,10 @@
 [data-serre='3'] .corr { gap: 4px; font-size: .95rem; }
 [data-serre='3'] .corrRule { padding: 6px 10px; font-size: .9rem; line-height: 1.3; }
 [data-serre] .restart { margin-block: -10px; }
+[data-serre='3'] .restart { font-size: .92rem; }
+/* La fleur a cédé sa place (petit écran, texte agrandi) : la correction se tasse encore un peu, son bouton reste visible */
+[data-nu] .corrAnswer p { font-size: 1.15rem; }
+[data-nu] .corrList, [data-nu] .corrGiven { font-size: .88rem; line-height: 1.25; }
 :is([data-serre='2'], [data-serre='3']) .lecture { gap: 15px; }
 :is([data-serre='2'], [data-serre='3']) .words { padding-block: 13px; gap: 9px 8px; }
 :is([data-serre='2'], [data-serre='3']) .word { min-width: 48px; padding: 7px 10px; font-size: 1.15rem; }

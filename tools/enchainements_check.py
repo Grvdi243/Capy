@@ -56,16 +56,16 @@ with sync_playwright() as p:
     def photo(nom):
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-{nom}.png"))
     def accueil(garde=None):  # garde : un déroulé quitté en cours, posé sur l'appareil
-        pg.goto(f"{APP}/Capy/favicon.ico")
+        pg.goto(f"{APP}/Capy/manifest.json")
         pg.evaluate("g => { localStorage.removeItem('quiz_espagnol_review'); localStorage.removeItem('quiz_espagnol_lesson'); if (g) localStorage.setItem(g[0], JSON.stringify({ ...g[1], at: Date.now() })) }", garde)
         pg.goto(f"{APP}/Capy/", wait_until="commit"); pg.locator("[class*=_socle_]").wait_for(timeout=60000); pose(900)
     def carnet(): bouton("^Carnet").click(); pg.locator("button[class*=_titre_]").first.wait_for(); pose(600)
     def lecon(i): pg.locator("button[class*=_ligne_]").nth(i).click(); pg.locator("[class*=_feuillet_]").wait_for(); pose(600)
     def repond(n):  # n questions « que veut dire », toutes justes
         for _ in range(n):
-            pg.wait_for_function("document.querySelectorAll('[class*=_step_]').length === 1 && document.querySelector('[class*=_choice_]')"); pose(450)
+            pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu && s[0].querySelector('[class*=_choice_]') })()"); pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pose(450)
             q = nu(pg.locator("[class*=_phrase_]").first.inner_text()); bonne = nu(next(v for k, v in D["tout"].items() if nu(k) == q))
-            tous = pg.locator("[class*=_choice_]"); tous.nth([nu(x) for x in tous.all_inner_texts()].index(bonne)).click(); pose(1300)
+            tous = pg.locator("[class*=_choice_]"); tous.nth([nu(x) for x in tous.all_inner_texts()].index(bonne)).click()  # la suivante attend la fête
         pg.locator("[class*=_scoreRing_]").wait_for()
     def essaie(nom, fn):
         try: fn()

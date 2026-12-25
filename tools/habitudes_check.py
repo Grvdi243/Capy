@@ -1,5 +1,5 @@
-# La leçon et ses habitudes, dans la vraie app (partie de test) : reprise en un toucher, explication, correction, fête de mon
-# animal, réseau coupé à la fin, erreurs à revoir, résultat gardé d'une ouverture à l'autre.
+# La leçon et ses habitudes, dans la vraie app (partie de test) : reprise en un toucher, explication, correction, fleur qui se
+# colore, réseau coupé à la fin, erreurs à revoir, résultat gardé d'une ouverture à l'autre.
 #   npm run triche -- --port 5297, puis : python tools/habitudes_check.py --port 5297 [--ecran se] [--captures <dossier>]
 # Deux parties indépendantes (--partie lecon | suite), moins d’une minute chacune, l’une après l’autre : la partie de test
 # est partagée, et Vite refuse un second serveur pour le même dossier.
@@ -51,8 +51,9 @@ with sync_playwright() as p:
           hors: [...m.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.height && r.bottom > innerHeight + 1 && !b.closest("[class*=_liste_]") }).map(b => b.textContent) } }""")
         verifie(f"{nom} : tout tient à l'écran", d["defile"] is None and d["trop"] <= 1 and not d["hors"], d)
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-{nom}.png"))
-    def pret():
-        pg.wait_for_function("document.querySelectorAll('[class*=_step_]').length === 1"); pg.wait_for_timeout(450)
+    def pret():  # un exercice pas encore vu : la question suivante attend la fin de la fête
+        pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu })()")
+        pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(450)
     def question(): return nu(pg.locator("[class*=_phrase_]").first.inner_text())
     def choix(juste=True):
         bonne = nu(D["tout"][next(t for t in D["tout"] if nu(t) == question())])
@@ -69,16 +70,15 @@ with sync_playwright() as p:
         verifie("un toucher ouvre l'exercice", question() == nu(D["run"]["queue"][1]["prompt"]), question()); photo("exercice")
         bouton("^Revoir l.explication").click(); bouton("^Reprendre").wait_for(); pg.wait_for_timeout(900); photo("explication")
         bouton("^Reprendre").click(); pret()
-        choix(False); pg.wait_for_timeout(400); choix(False); bouton("^Continuer").wait_for(); pg.wait_for_timeout(500); bouton("^Continuer").click(); pret()
-        for _ in range(2): choix(); pg.wait_for_timeout(1500); pret()
+        choix(False); pg.wait_for_timeout(400); choix(False); bouton("^Continuer").wait_for(); pret(); bouton("^Continuer").click(); pret()
+        for _ in range(2): choix(); pret()
         verifie("le rattrapage arrive", pg.get_by_text("On réessaie").count() == 1)
-        pg.wait_for_timeout(3000)  # le temps que mon animal soit prêt
         pg.route("**/rpc/complete_lesson", lambda r: r.abort()); pg.route("**/rpc/feed", lambda r: r.abort())
-        avant = pieces(); choix(); pg.wait_for_timeout(1000)  # la 3e bonne réponse d'affilée
-        venu = pg.evaluate("""() => { const v = document.querySelector('[class*=_taunt_] canvas'); if (!v) return -1; const k = document.createElement('canvas'); k.width = k.height = 60;
+        avant = pieces(); choix(); pg.wait_for_timeout(600)  # le rattrapage : la fleur reste comme elle est, mon animal est là
+        venu = pg.evaluate("""() => { const v = document.querySelector('[class*=_animaux_] canvas'); if (!v) return -1; const k = document.createElement('canvas'); k.width = k.height = 60;
           return new Promise(ok => requestAnimationFrame(() => { const x = k.getContext('2d'); x.drawImage(v, 0, 0, 60, 60); ok(x.getImageData(0, 0, 60, 60).data.filter((n, i) => i % 4 === 3 && n > 40).length) })) }""")
-        verifie("mon animal félicite à la 3e bonne réponse d'affilée", venu > 80, venu)
-        if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-fete.png"))
+        verifie("mon animal est au centre de la fleur", venu > 80, venu)
+        if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-fleur.png"))
         pg.get_by_text("Ton résultat est gardé").wait_for(timeout=8000); pg.wait_for_timeout(900); photo("fin-sans-reseau")
         verifie("rien n'est payé sans réseau", pieces() == avant)
         pg.unroute("**/rpc/complete_lesson"); pg.unroute("**/rpc/feed"); bouton("^Réessayer maintenant").click()
@@ -87,7 +87,7 @@ with sync_playwright() as p:
         # Les deux erreurs, puis une fin tranquille
         bouton("^Refaire mes 2 erreurs").click(); pret(); pg.wait_for_timeout(500)
         for i in range(2):
-            choix(); pg.wait_for_timeout(2700)
+            choix()
             if i == 0: pret()
         bouton("^Terminer").wait_for(); pg.wait_for_timeout(900); photo("fin-erreurs")
         verifie("ses erreurs se revoient une seule fois", not bouton("^Revoir m").is_visible())
@@ -112,7 +112,7 @@ with sync_playwright() as p:
         verifie("et l'app le dit", pg.get_by_text("bien arrivé").count() == 1)
         triche("lecons", D["total"]); ouvre(); triche("memoire", 3); ouvre()
         verifie("tout réussi : Réviser", "Réviser" in nu(carte.inner_text()), carte.inner_text()); photo("a-jour")
-        carte.click(); pret(); pg.wait_for_timeout(1200)  # « À toi de dire » se saute d'elle-même (micro coupé) : deux cartes se croisent
+        carte.click(); pret(); pg.wait_for_timeout(700)  # « À toi de dire » se saute d'elle-même (micro coupé) : deux cartes se croisent
         photo("revision-du-jour"); verifie("elle s'ouvre d'un toucher", pg.get_by_role("progressbar").count() == 1 and pg.locator("[class*=_step_]").count() == 1, pg.locator("[class*=_step_]").count())
         # Une leçon réussie (4 sur 5) : l'écran de fin le plus chargé
         triche("lecons", D["total"] - 2); pg.evaluate("q => localStorage.quiz_espagnol_lesson = JSON.stringify({ ...q, at: Date.now() })", D["presque"]); ouvre()

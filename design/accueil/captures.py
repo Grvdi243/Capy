@@ -5,7 +5,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 ici = pathlib.Path(__file__).resolve().parent / "images"
 URL = "http://127.0.0.1:5290/Capy/"
-NU = "*{transition:none!important}#triche,[class*=_taunt]{display:none!important}[class*=_tage_]>:not(canvas),[class*=Stage_]>:not(canvas),header{visibility:hidden!important}"
+NU = "*{transition:none!important}#triche{display:none!important}[class*=_tage_]>:not(canvas),[class*=Stage_]>:not(canvas),header{visibility:hidden!important}"
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
     def page(w, h):
