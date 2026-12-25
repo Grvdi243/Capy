@@ -2351,7 +2351,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
             : { kind: "snub", stranger: true, start: t, until: t + 2.5, emoted: true };
         }
       }
-      if (act.until !== undefined && t > act.until) {
+      if (act.until !== undefined && t > act.until && !(parle && ["sit", "lie", "attention"].includes(act.kind))) { // il finit d'abord sa phrase
         const serve = act.serve;
         // Réveillé dans son panier : il en sort par l'avant avant de faire autre chose
         if (act.kind === "eat") { // repas fini : la portion a disparu, il est content
