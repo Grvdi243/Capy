@@ -19,10 +19,11 @@ export const QUESTIONS = {
 // Ce que Claude a refait après une réponse de Glady : l'élément revient « à relire », avec cette note.
 // (Un texte changé revient de lui-même ; la note est surtout utile quand seule la voix a changé.)
 export const REFAITS = {
-  "Ntuku misato": "Voix de Mbayo refaite.", "Ntuku mitano": "Voix de Mbayo refaite.", "Nkama": "Voix de Mbayo refaite.", "Pondu": "Voix de Mbayo refaite.",
-  "Madesu": "Les deux voix refaites, pour dire « madéssou ».", "Loso na madesu": "Les deux voix refaites.",
+  "Ntuku misato": "Voix de Mbayo refaite.", "Ntuku mitano": "Voix de Mbayo refaite.", "Nkama": "Voix de Mbayo refaite.", "Pondu": "Voix de Mbayo refaite une 2e fois, pour dire « pondou ».",
+  "Madesu": "Voix de Mbayo refaite une 2e fois, pour dire « madéssou ».", "Loso na madesu": "Voix de Mbayo refaite une 2e fois.",
   "Soso": "Corrigé (avant : nsoso), avec de nouvelles voix.", "Mbisi ezali te. Olingi soso ?": "Corrigé, nouvelle voix.", "Oui, soso ezali elengi !": "Corrigé, nouvelle voix.",
   "Lipa": "Corrigé (avant : limpa), avec de nouvelles voix.", "Musuni": "Remplace nyama. Je garde niama (animal) pour une leçon sur les animaux.", "Nalingi musuni te": "Corrigé, avec de nouvelles voix.",
   "Naye": "Corrigé (avant : nayei), avec de nouvelles voix.", "Baye": "Corrigé (avant : bayei), avec de nouvelles voix.", "Nalie malamu": "Corrigé (avant : nalei), avec de nouvelles voix.",
   "Lobi": "Remplace lobi eleki : hier ou demain, selon le verbe.", "Nasalaki lobi": "Corrigé, avec de nouvelles voix.", "Ozalaki wapi lobi ?": "Corrigé, nouvelle voix.",
+  "Bato bazali ebele !": "Corrigé (avant : mingi), nouvelle voix.", "Litabe": "Corrigé (avant : etabe), avec de nouvelles voix.", "Citron": "Corrigé (avant : ndimo), avec de nouvelles voix.",
 };
