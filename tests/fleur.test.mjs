@@ -43,9 +43,9 @@ test("la fleur dit toujours le score : premier essai raté, la part reste vide",
   let run = advance(run3(), true, pool);
   run = advance(noteFirst(run, false), true, pool); // raté, puis réussi au deuxième essai
   run = advance(advance(run, true, pool), true, pool);
-  assert.deepEqual(etat(run), { n: 3, justes: [1], ratees: [0] });
+  assert.deepEqual(etat(run), { n: 3, justes: [1], ratees: [0], demis: [], note: 1 });
   run = advance(run, true, pool);
-  assert.deepEqual(etat(run), { n: 3, justes: [1, 2], ratees: [0] });
+  assert.deepEqual(etat(run), { n: 3, justes: [1, 2], ratees: [0], demis: [], note: 2 });
   assert.equal(etat(run).justes.length, runScore(run).good);
 });
 
@@ -65,10 +65,10 @@ test("refaire ses erreurs : la même fleur, ses trous se remplissent", () => {
   const fleur = { n: 4, justes: [1], places: placesDe(run, erreurs, nom) };
   let suite = createRun(erreurs);
   assert.deepEqual(partsDe(suite, suite.queue[1], fleur), [0, 2]);
-  assert.deepEqual(etat(suite, fleur), { n: 4, justes: [1], ratees: [0, 2, 3] });
+  assert.deepEqual(etat(suite, fleur), { n: 4, justes: [1], ratees: [0, 2, 3], demis: [], note: 1 });
   suite = advance(suite, false, pool);
   suite = advance(suite, true, pool);
-  assert.deepEqual(etat(suite, fleur), { n: 4, justes: [0, 1, 2], ratees: [3] });
+  assert.deepEqual(etat(suite, fleur), { n: 4, justes: [0, 1, 2], ratees: [3], demis: [], note: 3 });
   assert.deepEqual(partsDe(suite, suite.queue.at(-1), fleur), [3]); // son rattrapage
 });
 
@@ -76,7 +76,7 @@ test("sans fleur d'origine : une part par exercice", () => {
   const run = run3();
   assert.deepEqual(partsDe(run, run.queue[3]), [1]);
   assert.deepEqual(partsDe(run, run.queue[0]), []);
-  assert.deepEqual(etat(run), { n: 3, justes: [], ratees: [] });
+  assert.deepEqual(etat(run), { n: 3, justes: [], ratees: [], demis: [], note: 0 });
 });
 
 test("la fin : sans faute, réussie, presque, sinon il encourage", () => {
@@ -86,4 +86,17 @@ test("la fin : sans faute, réussie, presque, sinon il encourage", () => {
   for (const k of [10, 11]) assert.equal(bilan(15, k), "presque"); // dès 2/3
   for (const k of [0, 5, 9]) assert.equal(bilan(15, k), "encourage");
   for (let n = 1; n <= 20; n++) for (let k = 0; k < n; k++) assert.equal(bilan(n, k) === "reussie", scoreOn10({ good: k, total: n }) >= 8, `${k}/${n}`);
+});
+
+test("une demi-part est ouverte et comptée à moitié : 14 justes + 1 demi donnent 14, 11 + 1 demi donnent 12 ; refaire ses erreurs garde les demis", () => {
+  const steps = file(Array.from({ length: 15 }, (_, i) => qcm(i)));
+  const joue = (justes, demi) => { let r = createRun(steps); for (let i = 0; i < 15; i++) r = advance(r, i < justes, pool, Math.random, i === demi); return r; };
+  const e = etat(joue(12, 0));
+  assert.deepEqual([e.justes.length, e.demis, e.note, e.ratees], [12, [0], 12, [12, 13, 14]]); // 11,5 → 12
+  const f = etat(joue(15, 3));
+  assert.deepEqual([f.justes.length, f.demis, f.note], [15, [3], 14]); // 14,5 → 14
+  assert.equal(etat(joue(15, -1)).note, 15);
+  const fleur = { n: 4, justes: [1, 2], demis: [2], places: [[0], [3]] };
+  const suite = advance(createRun(file([qcm(0), qcm(3)])), true, pool);
+  assert.deepEqual([etat(suite, fleur).justes, etat(suite, fleur).demis, etat(suite, fleur).note], [[0, 1, 2], [2], 3]); // 2,5 → 3
 });

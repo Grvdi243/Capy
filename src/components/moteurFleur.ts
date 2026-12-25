@@ -15,7 +15,7 @@ import type { Species } from '../lib/types'
 import s from './Fleur.module.css'
 
 export interface Bete { species: Species; look?: string | null; tenue: string[]; age: number; malade?: boolean }
-export interface EtatFleur { n: number; justes: number[]; ratees: number[] }
+export interface EtatFleur { n: number; justes: number[]; ratees: number[]; demis?: number[]; note?: number } // demis ⊂ justes : parts ouvertes à moitié ; note : arrondie (js/fleur.js etat)
 export interface Point { x: number; y: number }
 export interface Cadre { y: number; h: number } // la place laissée à la fleur : son haut et sa hauteur (px, dans l'écran)
 export type Bilan = 'entiere' | 'reussie' | 'presque' | 'encourage' // ce que vaut la fin (js/fleur.js)
@@ -52,7 +52,7 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
   function dis() {
     if (!racine) return
     racine.style.setProperty('--jour', String(etat.n ? etat.justes.length / etat.n : 0))
-    Object.assign(racine.dataset, { parts: etat.n, justes: etat.justes.length, vides: etat.ratees.length })
+    Object.assign(racine.dataset, { parts: etat.n, justes: etat.justes.length, vides: etat.ratees.length, demis: (etat.demis ?? []).length })
   }
 
   // ---------- Sa place ----------
@@ -76,13 +76,15 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
     scene?.calme()
     dessus?.querySelectorAll(`.${s.veine}, .${s.pfff}`).forEach(x => x.remove())
   }
-  /** Ces parts s'ouvrent. source : la réponse touchée, qui s'envole ; doigt : de quel côté. Tenue quand la fête est finie. */
-  async function juste(parts: number[], source: HTMLElement | null, doigt: Point) {
+  /** Ces parts s'ouvrent. source : la réponse touchée, qui s'envole ; doigt : de quel côté ; demi : un demi-point, à moitié. Tenue quand la fête est finie. */
+  async function juste(parts: number[], source: HTMLElement | null, doigt: Point, demi = false) {
     calmeTout()
     const p = place(etat.n, parts[0] ?? -1)
     if (!p) { source?.setAttribute('data-parti', ''); await attends(640); return }
-    etat = { ...etat, justes: [...new Set([...etat.justes, ...parts])], ratees: etat.ratees.filter(i => !parts.includes(i)) }
-    const finie = parts.some(i => pleine(etat.n, place(etat.n, i)!.c, etat.justes)), toutes = couleurs(), couleur = toutes[p.c], vole = Boolean(!calme && cadre && source?.isConnected)
+    const demis = [...(etat.demis ?? []).filter(i => !parts.includes(i)), ...(demi ? parts : [])]
+    etat = { ...etat, justes: [...new Set([...etat.justes, ...parts])], ratees: etat.ratees.filter(i => !parts.includes(i)), demis }
+    const entieres = etat.justes.filter(i => !demis.includes(i)) // une couronne n'est complète qu'avec des parts entières
+    const finie = parts.some(i => pleine(etat.n, place(etat.n, i)!.c, entieres)), toutes = couleurs(), couleur = toutes[p.c], vole = Boolean(!calme && cadre && source?.isConnected)
     accord(parts[0], etat.n, .1, [0, 7]); vibre(12); scene?.coeur('ecoute', 'ecoute', 1) // tout de suite sous le doigt : c'est juste
     if (vole) await attends(REMPLI)
     let rang = -1
@@ -98,7 +100,7 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
     }
     source?.setAttribute('data-parti', '')
     // Le contact, tout sur la même image : la part s'ouvre, l'onde passe, l'animal saute, l'accord sonne, le ciel s'éclaircit
-    parts.forEach((i, k) => vue?.ouvre(i, k ? -1 : rang)); accord(parts[0], etat.n); vibre(28); dis()
+    parts.forEach((i, k) => vue?.ouvre(i, k ? -1 : rang, demi)); accord(parts[0], etat.n); vibre(28); dis()
     if (finie) { // la couronne est complète : elle se ramasse, puis éclot en tournant
       scene?.coeur('saut', 'danse', 1); await attends(430); if (!racine) return
       playSfx('streak', { volume: .8 }); await vue?.eclot(.7); vibre([30, 30, 60])
@@ -145,17 +147,19 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
    * Tenue à la fin, ou dès qu'on touche l'écran (passe).
    */
   async function finale(e: EtatFleur, { compte, annonce }: { compte: (k: number) => void; annonce: () => void }): Promise<void> {
-    const moi_ = ++fete, encore = () => moi_ === fete && Boolean(racine), quoi = bilan(e.n, e.justes.length) as Bilan, reussie = quoi === 'entiere' || quoi === 'reussie'
+    const note = e.note ?? e.justes.length, demis = e.demis ?? []
+    const moi_ = ++fete, encore = () => moi_ === fete && Boolean(racine), quoi = bilan(e.n, note) as Bilan, reussie = quoi === 'entiere' || quoi === 'reussie'
     const couche = L() > H() && H() <= 500 // téléphone couché : pas de fleur (Fleur.module.css)
     let presse = calme || couche // la note tout de suite
     const touche = new Promise<void>(ok => { passe = () => { presse = true; ok() } }), pause = (ms: number) => (presse ? Promise.resolve() : Promise.race([attends(ms), touche]))
     calmeTout(); dessus?.querySelectorAll(`.${s.haha}`).forEach(x => x.remove())
     if (!couche) grand = { y: .37, z: .94 }
-    etat = { n: e.n, justes: [], ratees: [] }; vue?.vide(e.n); cale(); dis(); scene?.coeur('ecoute', 'ecoute', 1)
+    etat = { n: e.n, justes: [], ratees: [], demis: [] }; vue?.vide(e.n); cale(); dis(); scene?.coeur('ecoute', 'ecoute', 1)
     await pause(700); if (!encore()) return
     for (let i = 0, k = 0; i < e.n; i++) {
-      const temps = 250 * .925 ** i, juste = e.justes.includes(i)
-      if (juste) { etat = { ...etat, justes: [...etat.justes, i] }; vue?.ouvre(i); compte(++k); if (!presse) { accord(i, e.n, .075); vibre(14); if (i % 3 === 2) vue?.onde(undefined, undefined, .7) } }
+      const temps = 250 * .925 ** i, juste = e.justes.includes(i), demi = demis.includes(i)
+      // Une demi-part s'ouvre à moitié et compte un demi ; le chiffre monte avec l'arrondi, sans dépasser la note
+      if (juste) { etat = { ...etat, justes: [...etat.justes, i], demis: demi ? [...etat.demis!, i] : etat.demis }; vue?.ouvre(i, -1, demi); k += demi ? .5 : 1; compte(Math.min(note, Math.ceil(k))); if (!presse) { accord(i, e.n, .075); vibre(14); if (i % 3 === 2) vue?.onde(undefined, undefined, .7) } }
       else { etat = { ...etat, ratees: [...etat.ratees, i] }; vue?.rate(i) }
       dis(); await pause(juste ? temps : temps * .7); if (!encore()) return
     }
@@ -180,8 +184,18 @@ export function creeMoteur({ moi, autre }: { moi: Bete | null; autre: Bete | nul
     passe = null
   }
 
+  /** La pause du milieu : la fleur à moitié ouverte se ramasse et éclot, l'animal danse, éclats. Tenue à la fin (~1,2 s). */
+  async function pauseFete() {
+    calmeTout(); scene?.coeur('saut', 'danse', 1)
+    if (calme || !racine) return
+    playSfx('streak', { volume: .7 }); accord(Math.floor(etat.n / 2), etat.n, .1)
+    await vue?.eclot(.55); if (!racine) return
+    vibre([30, 30, 60]); if (cadre) eclate(ici(), 40, 560, [...couleurs(), '#ffffff'])
+    await attends(900)
+  }
+
   return {
-    finale,
+    finale, pause: pauseFete,
     /** On touche l'écran pendant la fin : elle arrive tout de suite. */
     passe() { passe?.() },
     monte(toile: HTMLElement, au: HTMLElement) {

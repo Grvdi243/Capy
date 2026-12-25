@@ -2,9 +2,10 @@
 //  La fleur de la leçon : une part par question notée, sur six couronnes, colorée si le PREMIER essai est juste.
 //  Elle ne dit donc jamais autre chose que la note (js/course.js runScore). Pur, testé par tests/fleur.test.mjs ;
 //  dessinée par src/components/Fleur.tsx. Un exercice = son rang parmi les notés, sans les rattrapages.
-//  « Refaire mes erreurs » ramène la fleur de la leçon : { n, justes, places }, places[i] = les parts de la ie erreur.
+//  « Refaire mes erreurs » ramène la fleur de la leçon : { n, justes, demis, places }, places[i] = les parts de la ie erreur.
+//  Un demi-point (petite faute à l'écrit, run.demis) : la part est ouverte à moitié (demis ⊂ justes) ; note = points arrondis en sa faveur.
 // ============================================================
-import { PASS_SCORE, isGraded, scoreOn10 } from "./course.js";
+import { PASS_SCORE, arrondi, isGraded, scoreOn10 } from "./course.js";
 
 export const COURONNES = 6;
 
@@ -32,16 +33,21 @@ export function partsDe(run, step, fleur) {
   return i < 0 ? [] : fleur?.places ? fleur.places[i] ?? [] : [i];
 }
 
-/** La fleur telle qu'elle est : { n, justes, ratees }, d'après les premiers essais. */
+/** La fleur telle qu'elle est : { n, justes, ratees, demis, note }, d'après les premiers essais. */
 export function etat(run, fleur) {
-  const justes = new Set(fleur?.justes ?? []), n = fleur?.n ?? notes(run).length, ratees = new Set();
+  const justes = new Set(fleur?.justes ?? []), demis = new Set(fleur?.demis ?? []), n = fleur?.n ?? notes(run).length, ratees = new Set();
+  const moitie = new Set(run.demis ?? []);
   for (const s of notes(run)) {
     const ok = run.first[s.id];
     if (ok === undefined && !fleur) continue; // pas encore jouée ; une erreur à refaire est déjà un trou
-    for (const p of partsDe(run, s, fleur)) (ok ? justes : ratees).add(p);
+    for (const p of partsDe(run, s, fleur)) {
+      (ok ? justes : ratees).add(p);
+      if (ok && moitie.has(s.id)) demis.add(p); else if (ok) demis.delete(p);
+    }
   }
   const trie = e => [...e].sort((a, b) => a - b);
-  return { n, justes: trie(justes), ratees: trie(ratees).filter(p => !justes.has(p)) };
+  const js = trie(justes), ds = trie(demis).filter(p => justes.has(p));
+  return { n, justes: js, ratees: trie(ratees).filter(p => !justes.has(p)), demis: ds, note: arrondi(js.length - ds.length / 2, n) };
 }
 
 /** Toutes les parts de cette couronne sont colorées. */

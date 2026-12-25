@@ -149,9 +149,11 @@ export function creeFleurVue(canvas, { teintes, calme = false, place = () => {} 
       prepare(); reveille();
     },
     /** Telle quelle, sans animation : leçon ouverte ou reprise. */
-    montre({ n: total, justes, ratees }) {
+    /** @param {{ n: number, justes: number[], ratees: number[], demis?: number[] }} e */
+    montre({ n: total, justes, ratees, demis = [] }) {
       n = total; tousVides();
-      for (const i of justes) for (const q of de(i)) Object.assign(q, { etat: "on", o: 1, vo: 0, col: 1, an: 0, va: 0 });
+      // Une demi-part (petite faute) : un pétale sur deux reste un contour
+      for (const i of justes) de(i).forEach((q, k) => Object.assign(q, demis.includes(i) && k % 2 ? { etat: "rate", trou: 1, trouBut: 1 } : { etat: "on", o: 1, vo: 0, col: 1, an: 0, va: 0 }));
       for (const i of ratees) for (const q of de(i)) Object.assign(q, { etat: "rate", trou: 1, trouBut: 1 });
       reveille();
     },
@@ -164,10 +166,13 @@ export function creeFleurVue(canvas, { teintes, calme = false, place = () => {} 
       const gene = q => { const z = ou(q); return (z.x < gauche + 26 || z.x > droite - 26 ? 400 : 0) + (z.y < haut + 14 ? 400 : 0) + (z.y > bas - 14 ? 400 : 0) - z.y * .6 - cote * z.x * .5; };
       const q = qs.reduce((a, b) => (gene(b) < gene(a) ? b : a)); return { rang: q.i, ou: () => ou(q) };
     },
-    /** La part s'ouvre ; depuis : le pétale touché, les autres se déplient à partir de lui comme un éventail. */
-    ouvre(i, depuis = -1) {
+    /** La part s'ouvre ; depuis : le pétale touché, les autres se déplient à partir de lui comme un éventail.
+     *  demi : un demi-point, un pétale sur deux reste un contour (comme la démo design/duree-lecon/fleur.js). */
+    ouvre(i, depuis = -1, demi = false) {
       const qs = de(i), z = qs.find(q => q.i === depuis) ?? qs[qs.length >> 1];
-      for (const q of qs) { q.etat = "on"; q.trouBut = 0; q.vo = 0; if (calme) { q.o = 1; continue; } q.o = q === z ? .55 : .1; q.att = abs(q.i - z.i) * (q.c === 4 ? .014 : .03); q.an = z.a - q.a; q.va = 0; }
+      for (const q of qs) {
+        if (demi && abs(q.i - z.i) % 2) { q.etat = "rate"; q.trouBut = 1; continue; }
+        q.etat = "on"; q.trouBut = 0; q.vo = 0; if (calme) { q.o = 1; continue; } q.o = q === z ? .55 : .1; q.att = abs(q.i - z.i) * (q.c === 4 ? .014 : .03); q.an = z.a - q.a; q.va = 0; }
       reveille(2.2);
     },
     /** La part essaie de s'ouvrir, et reste vide. */

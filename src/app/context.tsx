@@ -29,7 +29,7 @@ export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | '
 export type ShopTab = ShopItem['kind']
 // from : la page d'où l'on vient (rien : l'accueil) ; Retour, la croix et « Terminer » y ramènent (js/nav.js, useProvenance)
 /** La fleur d'une séance finie ; places : pour chaque erreur à refaire, ses parts (js/fleur.js placesDe). */
-export interface FleurFinie { n: number; justes: number[]; ratees: number[]; places?: number[][] }
+export interface FleurFinie { n: number; justes: number[]; ratees: number[]; demis?: number[]; note?: number; places?: number[][] } // demis : parts ouvertes à moitié (demi-point) ; note : arrondie
 export type View =
   | { kind: 'lesson'; from?: View; depart?: import('../lib/mouvement').Repere }
   // review : révision des leçons réussies (reviewOf : une seule ; erreurs : des exercices ratés à refaire, notee : leur leçon)
