@@ -2,6 +2,11 @@
 // Jamais « easeIn » : il démarre lentement, au moment précis où on regarde.
 export const EASE_OUT = [.2, .8, .2, 1] as const
 
+// « La tresse » : la jauge démarre à 56 % du geste, pendant l'arrivée des derniers cœurs.
+export const TRESSE_MS = 1050
+export const CONTACT_MS = Math.round(TRESSE_MS * .56)
+export const GAIN_MS = TRESSE_MS - CONTACT_MS
+
 // Mesurer le texte lui-même, même dans une ligne qui prend toute la largeur.
 export function repereTexte(el?: HTMLElement | null, limite?: HTMLElement | null) {
   if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return

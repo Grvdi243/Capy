@@ -26,6 +26,20 @@ with sync_playwright() as p:
       // Garder une trace même si une image très lente dépasse la durée du geste.
       window.effets = [];
       window.caresse = [];
+      window.fetes = [];
+      document.addEventListener('animationstart', e => {
+        if (e.target.matches('[class*="_barre_"]') && !e.pseudoElement) {
+          const jauge = e.target.closest('[role=meter]');
+          if (!jauge) return;
+          const nom = jauge.getAttribute('aria-label');
+          fetes.push(nom);
+          if (window.poses && nom === 'Amour') {
+            for (const a of jauge.getAnimations({subtree:true})) {
+              if (a instanceof CSSAnimation) { a.pause(); a.currentTime = 235; }
+            }
+          }
+        }
+      });
       const requete = window.fetch;
       window.fetch = async function(url, ...args) {
         const r = await requete.call(this, url, ...args);
@@ -41,9 +55,17 @@ with sync_playwright() as p:
         if (this.closest('[role=meter]') && frames[0]?.boxShadow) caresse.push('halo');
         if (Array.isArray(frames) && opts && (frames[0].clipPath || this.closest('[class*="_foodCard_"],[class*="_heart_"]')))
           effets.push(opts.duration);
-        return anime.apply(this, arguments);
+        const animation = anime.apply(this, arguments);
+        if (window.poses && this.closest('[class*="_heart_"]')) {
+          animation.pause();
+          animation.currentTime = 385;
+        }
+        return animation;
       };
     """)
+    if a.captures and not a.calme:
+        # Figer les poses clés pour la capture, même si le rendu 3D prend plusieurs images.
+        c.add_init_script("window.poses = true")
     pg = c.new_page()
     erreurs = []
     pg.on("pageerror", lambda e: erreurs.append(str(e)))
@@ -60,16 +82,23 @@ with sync_playwright() as p:
     def controle(nom, duree):
         pg.wait_for_timeout(160)
         photo(nom)
+        if a.captures and nom == "caresse":
+            pg.evaluate("""document.querySelector('[class*="_heart_"]').getAnimations({subtree:true})
+              .forEach(a => a.cancel())""")
         pg.wait_for_timeout(800)
         vus = pg.evaluate("effets.splice(0)")
         assert (duree in vus) == (not a.calme), (nom, vus)
+        if nom == "caresse":
+            assert vus == ([] if a.calme else [450] + [1050] * 4), vus
         assert not erreurs, erreurs
         assert pg.locator("#root main").count() == 1
         print("OK", nom, vus, flush=True)
 
     triche("recommencer")
     triche("lecons", 3)
-    triche("jauge", {"nom": "amour", "valeur": 60})
+    triche("jauge", {"nom": "amour", "valeur": 85})
+    triche("jauge", {"nom": "ventre", "valeur": 82})
+    triche("jauge", {"nom": "sante", "valeur": 100})
     if a.petit:
         # Le dernier achat remplace le prix par « Réserve pleine ».
         for _ in range(9):
@@ -80,6 +109,7 @@ with sync_playwright() as p:
     tuile.wait_for(timeout=60000)
     pg.wait_for_function("window.__scene?.animal()", timeout=60000)
     pg.wait_for_timeout(2200)
+    assert pg.evaluate("fetes") == []  # Santé déjà pleine à l'ouverture
     amour = pg.get_by_role("meter", name="Amour")
     avant = int(amour.get_attribute("aria-valuenow"))
     for _ in range(4):
@@ -99,9 +129,36 @@ with sync_playwright() as p:
         if int(amour.get_attribute("aria-valuenow")) > avant:
             break
     assert int(amour.get_attribute("aria-valuenow")) > avant
-    controle("caresse", 920)
+    controle("caresse", 1050)
     ordre = pg.evaluate("caresse")
     assert ordre == (["accord"] if a.calme else ["accord", "halo"]), ordre
+    assert int(amour.get_attribute("aria-valuenow")) == 100
+    if not a.calme:
+        pg.wait_for_function("fetes.includes('Amour')")
+        if a.captures:
+            photo("satisfaction")
+            amour.evaluate("""el => el.getAnimations({subtree:true}).filter(a => a instanceof CSSAnimation)
+              .forEach(a => a.play())""")
+
+    def actualise(jauge, valeur):
+        triche("jauge", {"nom": jauge, "valeur": valeur})
+        pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+    actualise("sante", 89)
+    pg.wait_for_function("""document.querySelector('[aria-label="Santé"]').getAttribute('aria-valuenow') === '89'""")
+    actualise("sante", 100)
+    pg.wait_for_function("""document.querySelector('[aria-label="Santé"]').getAttribute('aria-valuenow') === '100'""")
+    if not a.calme:
+        pg.wait_for_function("fetes.includes('Santé')")
+    actualise("ventre", 100)
+    pg.wait_for_function("""document.querySelector('[aria-label="Ventre"]').getAttribute('aria-valuenow') === '100'""")
+    if not a.calme:
+        pg.wait_for_function("fetes.includes('Ventre')")
+    pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    pg.wait_for_timeout(1100)
+    fetes = pg.evaluate("fetes")
+    assert fetes == ([] if a.calme else ["Amour", "Santé", "Ventre"]), fetes
+    print("OK jauges", fetes, flush=True)
     pg.locator("[class*=_coinsBtn_]").click()
     achat = pg.get_by_role("button", name=re.compile("^Acheter Sardines"))
     achat.wait_for()
