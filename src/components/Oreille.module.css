@@ -12,10 +12,10 @@
 .grand[data-joue] .barres i { opacity: 1; animation: barre .8s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.09s); }
 @keyframes barre { from { height: 22%; } to { height: 100%; } }
 .lent {
-  min-width: 104px; padding: 0 16px; border: 2px solid var(--voile-clair); border-radius: 99px; background: var(--voile-clair); color: inherit;
+  min-width: 104px; padding: 0 16px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--forest-texte) 10%, var(--card)); color: inherit;
   font: inherit; font-weight: 700; cursor: pointer; transition: transform .1s var(--ease-out), background-color .18s;
 }
-.lent[data-joue] { background: var(--sun); color: var(--on-sun); border-color: var(--sun); }
+.lent[data-joue] { background: var(--sun); color: var(--on-sun); }
 .grand:active, .lent:active { transform: scale(.97); }
 /* Discret, sans soulignement (Glady) ; 44 px à toucher */
 .cant { grid-column: 1 / -1; justify-self: center; min-height: 44px; padding: 4px 8px; border: 0; background: none; color: inherit; opacity: .8; font: inherit; font-weight: 700; cursor: pointer; }
@@ -24,13 +24,13 @@
 
 /* Compléter : la phrase avec son trou */
 .enonce { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em .3em; font-family: var(--font-display); font-size: 1.9rem; line-height: 1.25; text-wrap: balance; }
-.trou { display: inline-block; min-width: 3.4em; min-height: 1.1em; border-bottom: 3px solid var(--voile-clair); text-align: center; transition: border-color .3s; vertical-align: bottom; }
+.trou { display: inline-block; min-width: 3.4em; min-height: 1.1em; border-bottom: 3px solid color-mix(in srgb, var(--forest-texte) 45%, transparent); text-align: center; transition: border-color .3s; vertical-align: bottom; }
 .trou[data-plein] { border-color: var(--sun); animation: pose .42s var(--spring); }
 @keyframes pose { from { transform: scale(.6); opacity: 0; } }
 .sens { font-weight: 700; font-size: 1.15rem; line-height: 1.25; color: var(--ink-soft); text-align: center; text-wrap: balance; }
 
 /* Écrire : le champ, puis les mots reconnus et la remarque */
-.saisie { display: grid; gap: 9px; width: 100%; }
+.saisie { display: grid; gap: 9px; width: 100%; --voile: color-mix(in srgb, var(--ink) 9%, var(--card)); --sur-voile: var(--ink-soft); } /* « Vérifier » éteint, sur la carte et non sur le ciel */
 .saisie input {
   width: 100%; height: 54px; padding: 0 12px; border: var(--champ); border-radius: var(--radius-m); background: var(--card); color: var(--ink);
   font: 800 1.35rem var(--font-display); text-align: center; outline: 0; -webkit-appearance: none; appearance: none; transition: border-color .18s, box-shadow .18s;

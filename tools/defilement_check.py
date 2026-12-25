@@ -45,6 +45,9 @@ if a.cartes:
     de, au = map(int, a.cartes.split("-")); D["run"]["queue"] = D["run"]["queue"][de:au + 1]
 
 PERMIS = r"lines|lignes|list|liste" + ("|drawer|grammaire" if a.ecran == "couche" else "") + ("|grammaire" if a.texte != "100" else "")
+# Une fausse voix (WebKit n'a pas de son ici) : sans elle, les exercices à l'oreille cèdent leur place et ne seraient jamais mesurés
+FAUSSE_VOIX = """(() => { const P = HTMLMediaElement.prototype; let fin = 0; P.play = function () { clearTimeout(fin); setTimeout(() => this.dispatchEvent(new Event('playing')), 30);
+  fin = setTimeout(() => { Object.defineProperty(this, 'ended', { value: true, configurable: true }); this.dispatchEvent(new Event('ended')) }, 200); return Promise.resolve() } })()"""
 MOUCHARD = """permis => { const vus = window.__vus = {}; window.__etape = '';
   const nom = e => (e.className?.baseVal ?? e.className ?? '').toString() || e.tagName, ok = new RegExp('(^|[_ ])(' + permis + ')_');
   window.__defile = () => [...document.querySelectorAll('main, main *, [role=dialog], [role=dialog] *')].filter(e => e.scrollHeight - e.clientHeight > 1
@@ -73,7 +76,8 @@ with sync_playwright() as p:
     triche("langue", a.langue)
     etat = c.request.post(f"{APP}/__triche/etat", data={}).json()  # après : les leçons réussies sont comptées par langue
     if a.quoi != "explications" and etat["lecons"] != D["total"] - 1: triche("lecons", D["total"] - 1)
-    c.add_init_script("""if (!sessionStorage.pret) { sessionStorage.pret = 1; sessionStorage.name_later = 1; localStorage.notify = '0'; localStorage.voice_muted = 1; localStorage.music = 'on'; localStorage.sfx = 'on';
+    c.add_init_script(FAUSSE_VOIX)
+    c.add_init_script("""if (!sessionStorage.pret) { sessionStorage.pret = 1; sessionStorage.name_later = 1; localStorage.notify = '0'; localStorage.music = 'on'; localStorage.sfx = 'on';
       const quiz = %s; if (quiz) localStorage['quiz_' + quiz.langue + '_lesson'] = JSON.stringify({ id: quiz.id, at: Date.now(), run: quiz.run }) }
       document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#triche { display: none !important } html { font-size: %s%% }'; document.head.append(s) })"""
       % (json.dumps({"langue": a.langue, "id": D["id"], "run": D["run"]}) if a.quoi == "lecon" else "null", a.texte))
@@ -101,7 +105,7 @@ with sync_playwright() as p:
         def suite():
             pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu })()", timeout=12000)
             pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(1000)
-        rates = any(s["kind"] == "tiles" or s["kind"] in ("qcm", "drill") and i % 2 for i, s in enumerate(D["run"]["queue"]))
+        rates = any(s["kind"] == "tiles" or s["kind"] == "dictee" or s["kind"] in ("qcm", "drill", "ecoute", "trou") and i % 2 for i, s in enumerate(D["run"]["queue"]))
         for i, s in enumerate(D["run"]["queue"]):
             k = s["kind"]; nom = f"{i} {k}"; etape(nom)
             suite(); controle(nom)
@@ -109,12 +113,21 @@ with sync_playwright() as p:
                 for oeil in pg.locator("[class*=_textToggle_]").all(): oeil.click()
                 if k == "scene": pg.wait_for_timeout(250); controle(nom + " textes")
                 bouton("^Suivant").click()
-            elif k in ("qcm", "drill"):
+            elif k == "pause": bouton("^On continue").click()
+            elif k == "dictee":  # une petite faute de plus à lire, ou deux erreurs et la correction
+                champ = pg.locator("main form input"); t = s["item"]["t"]
+                if i % 2: champ.fill(t.replace(" ", "")); bouton("^Vérifier").click(); pg.wait_for_timeout(1300); controle(nom + " presque")
+                else:
+                    champ.fill("zzz " + " ".join(t.split()[1:])); bouton("^Vérifier").click(); pg.wait_for_timeout(850); controle(nom + " encore un essai")
+                    champ.fill("zzz " + t); bouton("^Vérifier").click(); suite(); controle(nom + " correction"); bouton("^Continuer").click()
+            elif k in ("qcm", "drill", "ecoute", "trou"):
                 choix = lambda t: pg.locator("[class*=_choice_]", has_text=texte(t)).first
                 if i % 2:  # deux erreurs : la fiche de correction
                     for faux in [x for x in s["choices"] if x != s["answer"]][:2]: choix(faux).click(); pg.wait_for_timeout(300)
                     suite(); controle(nom + " correction"); bouton("^Continuer").click()
-                else: choix(s["answer"]).click()
+                else:
+                    choix(s["answer"]).click()
+                    if k in ("ecoute", "trou"): pg.wait_for_timeout(500); controle(nom + " juste")
             elif k == "pairs":
                 for q in s["pairs"]:
                     cartes = pg.locator("[class*=_grid_] button")

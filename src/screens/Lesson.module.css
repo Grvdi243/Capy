@@ -147,6 +147,8 @@
 .faits li { padding: 5px 13px; border-radius: 99px; background: color-mix(in srgb, var(--forest-texte) 10%, var(--card)); font-weight: 700; }
 .faits b { font-family: var(--font-display); }
 
+.fiche .plusTard { text-decoration: none; }
+
 /* ---------- Quiz en escalier ---------- */
 /* Barre de progression continue (la file s'allonge quand une erreur revient) */
 .bar { flex: 1; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--fleur-bord) 45%, transparent); overflow: hidden; }

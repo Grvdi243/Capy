@@ -133,6 +133,7 @@ export function LessonScreen({ depart }: { depart?: Repere }) {
 // Tout se joue dans la fleur (src/screens/Seance.tsx) : juste du premier coup, la réponse devient un pétale et ouvre la part de la
 // question. La suivante attend la fin de l'animation ET de la voix, puis un petit silence.
 const REPOS = 800 // ce silence (ms), dosé par Glady
+const REPOS_LU = 2300 // après une petite faute : le temps de lire ce qui manquait
 const attends = (ms: number) => new Promise<void>(ok => { window.setTimeout(ok, ms) })
 // Une voix qui part toute seule : jamais pendant « Je ne peux pas écouter maintenant » (les boutons d'écoute, eux, marchent toujours)
 const dis = (learning: string, it?: TileItem | null) => { if (it && hasVoice(it) && !listeningPaused()) speak(learning, it) }
@@ -292,10 +293,10 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee, origine, 
   }
   const next = (ok: boolean) => suivant(advance(run, ok, pool) as Run)
   // La suite : quand la fête et la voix sont finies, puis un petit silence
-  const enchaine = async (after: Run, fete: Promise<unknown>) => {
+  const enchaine = async (after: Run, fete: Promise<unknown>, repos = REPOS) => {
     const moi = ++tour.current
     await Promise.all([fete, voiceEnd()])
-    if (moi === tour.current) await attends(REPOS)
+    if (moi === tour.current) await attends(repos)
     if (moi === tour.current) suivant(after)
   }
   // Une carte « Nouveau » : on laisse la voix finir sa phrase ; retoucher « Suivant » n'attend pas
@@ -331,9 +332,9 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee, origine, 
       if (runDone(after)) fini.current = () => finish(after)
       else garde(after)
       if (serie) playSfx('streak') // toutes les 3 d'affilée
-      if (jamais) { void enchaine(after, fleur.juste(parts, source.current, doigt.current, demi)); return }
+      if (jamais) { void enchaine(after, fleur.juste(parts, source.current, doigt.current, demi), demi ? REPOS_LU : REPOS); return }
       source.current?.setAttribute('data-parti', '') // juste, mais pas du premier coup : rien ne s'envole
-      deuxNotes(); fleur.calme(); void enchaine(after, attends(700))
+      deuxNotes(); fleur.calme(); void enchaine(after, attends(700), demi ? REPOS_LU : REPOS)
       return
     }
     setStreak(0); suisRate(); vibre([20, 40, 20]); playSfx('bad', { volume: .8 })
@@ -515,7 +516,7 @@ function Pause({ fait, paye, pieces, onNext, onLater }: { fait: Record<string, n
       {paye && pieces !== 0 && <div className={s.rewards}><span className={s.reward} role="status">{pieces ? <><i className={s.piece}><CoinIcon size={13} /></i> +{pieces}</> : <><CoinIcon size={16} /> …</>}</span></div>}
       <div className={s.actions}>
         <Button onClick={onNext}>{t.continueOn}</Button>
-        <Button variant="ghost" onClick={onLater}>{t.finishLater}</Button>
+        <Button variant="ghost" className={s.plusTard} onClick={onLater}>{t.finishLater}</Button>
       </div>
     </div>
   )
