@@ -36,5 +36,6 @@ export function exemple(maintenant) {
       if (jour.getTime() < maintenant - 600_000) visites.push({ user_id: p.id, id: `d${++n}`, at: jour.getTime(), info: { telephone: "iPhone", ouverture: h() < .14 ? entre(6200, 9800) : entre(2300, 4600), etapes } });
     }
   }
-  return { personnes: personnes.map(({ gout, venues, heures, parti, ...p }) => p), visites, sans_reponse: 1, refus: 0, demo: true }; // eslint-disable-line no-unused-vars
+  const sansAccord = { id: "demo-d", nom: "David", langue: "espagnol", look: "lemur-cendre", espece: "chien", tz: "Europe/Brussels", accord: false };
+  return { personnes: [...personnes.map(({ gout, venues, heures, parti, ...p }) => p), sansAccord], visites, demo: true }; // eslint-disable-line no-unused-vars
 }

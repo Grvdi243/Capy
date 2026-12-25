@@ -2,6 +2,8 @@
 
 Demande de Glady (25/12/2026) : savoir si on passe son temps avec son animal, dans les exercices, en révision ou ailleurs, par où on passe, et où l'on perd du temps, « un truc du style PostHog ». Puis : un joli tableau de bord détaillé, dans la charte actuelle, « mais surtout très pratique et assez intuitif ». Accord donné sur la conception résumée ici.
 
+**En ligne depuis le 25/12/2026.** Précisé par Glady ce jour-là : Capy tracking est **un logiciel à part**, pas une partie de l'app ; et tous les vrais comptes y figurent, avec seulement le prénom et l'animal tant que la personne n'a pas dit oui.
+
 ## But
 Décider quoi améliorer en regardant ce que les gens font vraiment, avec trois testeurs aujourd'hui.
 

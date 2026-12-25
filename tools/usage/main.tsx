@@ -33,13 +33,15 @@ function ilya(ms: number | null) {
 // 1. Ce qui plaît le plus : la réponse en grand, puis le classement
 function Plaisir({ r, elle, jours }: { r: Resume; elle: Bilan | null; jours: number }) {
   const [un, ...suite] = r.gouts
+  // Sans un oui, rien n'est noté : le dire, plutôt que laisser croire que la personne ne vient pas
+  const muet = elle ? elle.accord === false && elle.nom : r.personnes.length > 0 && r.personnes.every(p => p.accord === false) && 'Personne'
   return (
     <section className={s.reponse} aria-label="Ce qui plaît le plus">
       <div className={s.reponseTexte}>
         <p>{elle ? `Ce qui intéresse le plus ${elle.nom}` : 'Ce qui les intéresse le plus'}</p>
-        <h2>{un ? nomDe(un.id, !elle) : r.chiffres.visites ? 'Rien ne se détache' : 'Aucune visite'}</h2>
+        <h2>{un ? nomDe(un.id, !elle) : muet ? 'On ne sait pas encore' : r.chiffres.visites ? 'Rien ne se détache' : 'Aucune visite'}</h2>
         {suite.length > 0 && <p>puis {liste(suite.slice(0, 2).map(g => dansPhrase(g.id, !elle)))}</p>}
-        <p className={s.faits}>{r.chiffres.visites ? `${pl(r.chiffres.visites, 'visite')} en ${jours} jours, ${duree(r.chiffres.actif)} en tout` : `Rien ces ${jours} derniers jours`}{elle ? `. Dernière visite : ${ilya(elle.derniere)}` : ''}</p>
+        <p className={s.faits}>{muet ? `${muet} n'a ${elle ? 'pas ' : 'encore '}donné son accord : rien n'est noté. Capy pose la question sur l'accueil` : <>{r.chiffres.visites ? `${pl(r.chiffres.visites, 'visite')} en ${jours} jours, ${duree(r.chiffres.actif)} en tout` : `Rien ces ${jours} derniers jours`}{elle ? `. Dernière visite : ${ilya(elle.derniere)}` : ''}</>}</p>
       </div>
       {elle && <Portrait p={elle} grand />}
       {r.gouts.length > 0 && <div><Rangs l={r.gouts.map((g: Plait) => ({ id: g.id, icone: g.id, nom: nomDe(g.id, !elle), part: g.part, chiffre: duree(g.secondes), precise: `${g.visites} visite${g.visites > 1 ? 's' : ''} sur ${g.sur}` }))} />{r.gouts.length > 1 && <p className={s.regle}>Compte autant le temps passé que les visites où l'on y revient.</p>}</div>}
@@ -54,9 +56,10 @@ function Gens({ l, onQui }: { l: Bilan[]; onQui: (id: string) => void }) {
       <ul className={s.gensListe}>{l.map(p => (
         <li key={p.id}><button onClick={() => onQui(p.id)}>
           <Portrait p={p} />
-          <span className={s.gensNom}><b>{p.nom}</b><em>{p.visites ? pl(p.visites, 'visite') : 'pas de visite'}, {p.derniere ? `dernière ${ilya(p.derniere)}` : 'jamais ouverte'}</em></span>
+          <span className={s.gensNom}><b>{p.nom}</b><em>{p.accord === false ? "n'a pas donné son accord" : <>{p.visites ? pl(p.visites, 'visite') : 'pas de visite'}, {p.derniere ? `dernière ${ilya(p.derniere)}` : 'rien depuis son accord'}</>}</em></span>
+          {p.accord === false ? <span className={s.gensFait} data-muet><span>rien n'est noté</span></span> : <>
           <span className={s.gensFait}><em>Aime surtout</em>{p.gouts.length ? p.gouts.slice(0, 2).map(g => <b key={g.id}><Icone e={g.id} size={16} /> {GOUTS[g.id].nom}</b>) : <span>on ne sait pas encore</span>}</span>
-          <span className={s.gensFait} data-non><em>Laisse de côté</em>{p.ignore === null ? <span>trop tôt pour le dire</span> : p.ignore.length ? <span>{liste(p.ignore.map(x => GOUTS[x.id].dit))}</span> : <span>rien</span>}</span>
+          <span className={s.gensFait} data-non><em>Laisse de côté</em>{p.ignore === null ? <span>trop tôt pour le dire</span> : p.ignore.length ? <span>{liste(p.ignore.map(x => GOUTS[x.id].dit))}</span> : <span>rien</span>}</span></>}
           <ArrowRight size={18} strokeWidth={2.75} aria-hidden />
         </button></li>
       ))}</ul>
@@ -158,7 +161,7 @@ function Page({ d, onRecharge, encours }: { d: Donnees; onRecharge: () => void; 
       </nav>
 
       <Plaisir r={r} elle={elle} jours={jours} />
-      {elle ? (
+      {elle ? elle.accord !== false && (
         <>
           <div className={s.deux}><Delaisse p={elle} /><Bloque key={elle.id} r={r} parId={parId} seule onVoir={voir} /></div>
           {toutes.length > 0 && <Bloc titre="Ses dernières visites" sous="Touche une visite pour la lire pas à pas" outil={toutes.length > 3 && <button className={s.outil} onClick={() => setFiche({ titre: `Les visites de ${elle.nom}`, l: toutes })}>Toutes</button>}>
@@ -189,7 +192,6 @@ function Page({ d, onRecharge, encours }: { d: Donnees; onRecharge: () => void; 
             <li>Rien n'est noté avant l'accord : l'inscription et la toute première leçon n'apparaissent jamais ici. « Jamais ouvert » veut dire depuis l'accord, 90 jours au plus.</li>
           </ul>
         </details>
-        {(d.sans_reponse > 0 || d.refus > 0) && <p>{[d.sans_reponse && `${d.sans_reponse} compte${d.sans_reponse > 1 ? 's' : ''} actif${d.sans_reponse > 1 ? 's' : ''} sans réponse à la question`, d.refus && `${d.refus} qui ${d.refus > 1 ? 'ont' : 'a'} dit non`].filter(Boolean).join(', ')} (30 derniers jours).</p>}
         {elle && <p>Un compte d'essai ? <button className={s.lien} onClick={() => masque(elle.id)}>Masquer {elle.nom}</button></p>}
         {masques.size > 0 && <p>{masques.size > 1 ? `${masques.size} comptes masqués` : 'Un compte masqué'}, compté{masques.size > 1 ? 's' : ''} nulle part. <button className={s.lien} onClick={() => masque(null)}>Réafficher</button></p>}
       </footer>
@@ -215,8 +217,8 @@ function Usage() {
       <CapyLogo className={s.logo} />
       {encours && !d ? <p>Capy va chercher les visites…</p> : (
         <>
-          <h1>{panne ? 'Pas de chiffres pour l\'instant' : 'Personne n\'a encore dit oui'}</h1>
-          <p>{panne ?? 'Capy pose la question sur l\'accueil, après une première leçon réussie. Les visites apparaîtront ici juste après.'}</p>
+          <h1>{panne ? 'Pas de chiffres pour l\'instant' : 'Aucun compte pour l\'instant'}</h1>
+          <p>{panne ?? 'Les personnes inscrites sur Capy apparaîtront ici.'}</p>
           <div className={s.videBoutons}><button onClick={charge} disabled={encours}>Réessayer</button><a href="?demo=1">Voir un exemple</a></div>
         </>
       )}

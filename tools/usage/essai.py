@@ -35,8 +35,8 @@ with sync_playwright() as p:
     verifie("ce qui ne prend pas, avec une piste", bloc("Ce qui ne prend pas").locator("li").count() >= 1 and "Jamais ouvert" in bloc("Ce qui ne prend pas").inner_text())
     visites = bloc("Ses dernières visites"); visites.locator("button[aria-expanded]").first.click(); verifie("une visite se lit pas à pas", visites.get_by_text("Quitte Capy").is_visible()); photo(pg, "visite", True)
     bouton("Toutes").click(); pg.wait_for_timeout(300); verifie("toutes ses visites", pg.locator("dialog[open] button[aria-expanded]").count() > 3); bouton("Fermer").click(); pg.wait_for_timeout(200)
-    bouton("Masquer").click(); pg.wait_for_timeout(300); verifie("masquer un compte", qui.count() == 3 and pg.get_by_text("Un compte masqué").is_visible())
-    bouton("Réafficher").click(); verifie("le réafficher", qui.count() == 4)
+    bouton("Masquer").click(); pg.wait_for_timeout(300); verifie("masquer un compte", qui.count() == 4 and pg.get_by_text("Un compte masqué").is_visible())
+    bouton("Réafficher").click(); verifie("le réafficher", qui.count() == 5)
     bouton("30 jours").click(); pg.wait_for_timeout(300); verifie("30 jours", "jours=30" in pg.url)
     bouton("Plus de détails").click(); pg.wait_for_timeout(400); photo(pg, "details", True)
     verifie("le reste, seulement si on le demande", pg.locator("#lecons").count() == 1 and pg.locator("#chemins").count() == 1)
@@ -54,6 +54,8 @@ with sync_playwright() as p:
     pg.locator("#chemins ul button").first.click(); pg.wait_for_timeout(200); verifie("toucher une bulle la met au centre", pg.locator("#chemins select").input_value() != "home" and pg.locator("#chemins li").count() >= 1)
     # Peu de visites, comme aux premiers jours : une seule par personne
     d = pg.request.post(f"http://127.0.0.1:{a.port}/__usage", data={"demo": True}).json(); d.pop("demo")
+    pg2 = page(1366, 768, "?demo=1&qui=demo-d"); verifie("sans accord : on le dit, rien d'autre", pg2.get_by_text("David n'a pas donné son accord").is_visible() and pg2.locator("section").count() == 1); photo(pg2, "sans-accord"); pg2.close()
+    d["personnes"], tous = [q for q in d["personnes"] if q.get("accord") is not False], d["personnes"]
     d["visites"] = [[v for v in d["visites"] if v["user_id"] == q["id"]][-1] for q in d["personnes"]]
     for v in d["visites"]: v["at"] = int(time.time() * 1000) - 3600_000
     COUPES = """() => [...document.querySelectorAll('ol li > div:has(> i + b)')].filter(e => { const i = e.firstElementChild, c = getComputedStyle(i).clipPath, w = i.offsetWidth, r = document.createRange(); r.selectNodeContents(i.nextElementSibling);
@@ -61,6 +63,8 @@ with sync_playwright() as p:
     for nom, l, h in [("ordinateur", 1366, 768), ("telephone", 390, 844), ("petit telephone", 360, 640)]:
         x = b.new_page(viewport={"width": l, "height": h}, locale="fr-FR"); x.route("**/__usage", lambda r: r.fulfill(json=d)); x.goto(URL); x.locator("nav").wait_for(); x.wait_for_timeout(1200)
         t = x.evaluate(COUPES); verifie(f"peu de visites, {nom} : aucune barre ne coupe son nom", x.locator("ol li").count() >= 3 and not t, t); photo(x, "peu-" + nom.replace(" ", "-")); x.close()
+    x = b.new_page(viewport={"width": 390, "height": 844}, locale="fr-FR"); x.route("**/__usage", lambda r: r.fulfill(json={"personnes": [{**q, "accord": False} for q in tous], "visites": []})); x.goto(URL); x.locator("nav").wait_for(); x.wait_for_timeout(600)
+    verifie("le premier jour : tout le monde est là, personne n'a encore dit oui", x.locator("nav button").count() == 5 and x.get_by_text("Personne n'a encore donné son accord").is_visible() and "Aime surtout" not in x.locator("body").inner_text()); photo(x, "premier-jour", True); x.close()
     # Le ciel : la journée d'arrivée finie, toutes les perles sont là ; à midi le soleil, la nuit la lune, un seul à la fois
     ciel, curseur = pg.locator("#moments"), pg.locator("#moments input"); ciel.scroll_into_view_if_needed(); pg.wait_for_timeout(6000)
     verifie("la journée passée, toutes les perles sont là", ciel.locator("li[data-la]").count() == 8)

@@ -44,6 +44,11 @@ test("qui vient, et quand : une perle par jour, par semaine sur 90 jours, rien d
   assert.deepEqual(fais(l, { qui: "bo" }).presence.lignes.map(x => x.qui), ["bo"]);
 });
 
+test("sans accord : la personne est là, sans collier ni conclusion", () => {
+  const r = resume({ personnes: [ANA, { ...BO, accord: false }], visites: [v("ana", H, [["home", 10]])] }, { jours: 7, maintenant: MIDI });
+  assert.deepEqual([r.personnes.map(p => p.nom), r.presence.lignes.map(x => x.qui), r.personnes[1].ignore, r.bloque], [["Ana", "Bo"], ["ana"], null, []]);
+});
+
 test("à quel moment : quatre moments, et l'heure seulement si elle se détache", () => {
   const { moments: m } = fais([v("ana", 0, [["home", 5]]), v("ana", J, [["home", 5]]), v("ana", 6 * H, [["home", 5]])]);
   assert.deepEqual([m.l.map(x => [x.id, x.visites]), m.heure], [[["nuit", 0], ["matin", 1], ["aprem", 2], ["soir", 0]], 13]);

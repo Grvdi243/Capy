@@ -55,6 +55,7 @@
 .gensListe .portrait { width: 52px; height: 52px; } .gensListe em { display: block; font-style: normal; font-size: .88rem; color: var(--ink-soft); }
 .gensNom b { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.15; }
 .gensFait { align-self: start; } .gensFait b { display: flex; align-items: center; gap: 7px; font-weight: 700; color: var(--forest); } .gensFait b + b { font-weight: 600; color: var(--ink); } .gensFait svg { flex: none; } .gensFait > span { display: block; } .gensFait > span::first-letter { text-transform: uppercase; }
+.gensFait[data-muet] { grid-column: 3 / 5; align-self: center; color: var(--ink-soft); }
 .gensListe button > svg:last-child, .lignes button > svg { color: var(--ink-soft); transition: translate .15s var(--ease-out); }
 
 /* 3. Où ça bloque, et ce qui ne prend pas */
@@ -163,7 +164,7 @@
 @media (max-width: 860px) {
   .reponse, .reponse:has(.medaillon) { grid-template-columns: 1fr; } .reponse:has(.medaillon) { grid-template-columns: 1fr 150px; } .reponse:has(.medaillon) > div:last-child { grid-column: 1 / -1; } .medaillon { width: 150px; height: 150px; }
   .deux { grid-template-columns: 1fr; } .grille > :nth-child(n) { grid-column: 1 / -1; }
-  .page .gensListe button { grid-template-columns: 52px 1fr 18px; } .gensListe button > svg:last-child { grid-area: 1 / 3; } .gensFait { grid-column: 2 / -1; } .gensFait em { display: inline; margin-right: 6px; } .gensFait b { display: inline-flex; margin-right: 10px; }
+  .page .gensListe button { grid-template-columns: 52px 1fr 18px; } .gensListe button > svg:last-child { grid-area: 1 / 3; } .gensFait, .gensFait[data-muet] { grid-column: 2 / -1; } .gensFait em { display: inline; margin-right: 6px; } .gensFait b { display: inline-flex; margin-right: 10px; }
 }
 @media (max-width: 640px) {
   .page { padding: 14px 14px 40px; gap: 14px; } .tete { flex-wrap: wrap; gap: 12px; } .tete h1 { font-size: 1.6rem; } .periode { order: 3; flex: 1 0 100%; } .page .periode button { flex: 1; padding: 0 6px; text-align: center; }

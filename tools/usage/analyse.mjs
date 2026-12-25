@@ -213,7 +213,7 @@ function chiffres(visites) {
 }
 
 /**
- * @param {{ personnes: object[], visites: object[] }} donnees  personnes : { id, nom, look, espece, langue, tz, seul } ; visites : lignes de app_visits
+ * @param {{ personnes: object[], visites: object[] }} donnees  personnes : { id, nom, look, espece, langue, tz, seul, accord } (accord false : rien n'est noté) ; visites : lignes de app_visits
  * @param {{ qui: string | null, jours: number, maintenant: number, masques?: Set<string> }} o  qui : null = tout le monde
  */
 export function resume({ personnes, visites }, { qui = null, jours, maintenant, masques = new Set() }) {
@@ -230,7 +230,7 @@ export function resume({ personnes, visites }, { qui = null, jours, maintenant, 
       return { ...p, actif: somme(l, v => v.actif), visites: l.length, gouts: gouts(l), ignore: ignore(p, l, t), derniere: t.at(-1)?.at ?? null };
     }).sort((a, b) => b.actif - a.actif),
     chiffres: chiffres(ici), gouts: gouts(ici), bloque: bloque({ visites: ici, toutes: de(toutes), maintenant }),
-    presence: presence(ici, personnes.filter(p => !masques.has(p.id) && (qui === null || p.id === qui)), jours, maintenant), moments: moments(ici), lecons: lecons(ici, maintenant), exercices: exercices(ici), chemins: chemins(ici), visites: [...ici].reverse(), toutes: de(toutes).reverse(),
+    presence: presence(ici, personnes.filter(p => p.accord !== false && !masques.has(p.id) && (qui === null || p.id === qui)), jours, maintenant), moments: moments(ici), lecons: lecons(ici, maintenant), exercices: exercices(ici), chemins: chemins(ici), visites: [...ici].reverse(), toutes: de(toutes).reverse(),
   };
 }
 
