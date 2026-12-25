@@ -5,7 +5,7 @@ import { ArrowRight, ChevronDown, Lightbulb, RotateCcw, Shuffle } from 'lucide-r
 import { motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { useApp, useProvenance, type View } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
-import { chapterOf, runPlace, sceneOf, visibleLessons } from '../../js/course.js'
+import { breakdownItem, chapterOf, runPlace, sceneOf, visibleLessons } from '../../js/course.js'
 import { etatDe, etatPhrase, exercicesDe, SUR } from '../../js/notes.js'
 import { erosion, seance } from '../../js/coach.js'
 import { playSfx } from '../../js/sfx.js'
@@ -13,7 +13,7 @@ import { stopVoice } from '../../js/voice.js'
 import { aRevoir } from '../lib/memoire'
 import { loadRun } from '../lib/quizSave'
 import type { Memory, Note, Notes } from '../lib/types'
-import { EASE_OUT } from '../lib/mouvement'
+import { EASE_OUT, ouvreFiche, repereTexte, type Repere } from '../lib/mouvement'
 import { fr } from '../lib/typo'
 import type { TileItem } from '../components/Tiles'
 import { Button, cx, Screen } from '../components/ui'
@@ -155,10 +155,21 @@ function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; l
   const onglets: Onglet[] = scene ? ['phrases', 'grammar', 'context'] : ['phrases', 'grammar'] // pas de dialogue relu : pas d'onglet
   const [{ onglet, sens }, setPage] = useState<{ onglet: Onglet; sens: number }>({ onglet: 'phrases', sens: 0 })
   const id = useId(), calme = useReducedMotion()
+  const lignes = useRef<HTMLUListElement>(null), grammaire = useRef<HTMLDivElement>(null)
+  const [depart, setDepart] = useState<Repere>()
+  useLayoutEffect(() => {
+    const fiche = grammaire.current, phrase = fiche?.querySelector('p')
+    if (depart && fiche && phrase) {
+      return ouvreFiche(depart, fiche.parentElement!, fiche, phrase, 520, () => setDepart(undefined))
+    }
+  }, [depart])
   const ouvre = (o: Onglet) => {
     if (o === onglet) return
     playSfx('tap')
     stopVoice() // la voix d'un onglet ne parle pas par-dessus un autre
+    // L'exemple du mot à mot peut se trouver plus bas, voire hors champ.
+    const i = onglet === 'phrases' && o === 'grammar' ? lesson.items.indexOf(breakdownItem(lesson)) : -1
+    setDepart(repereTexte(lignes.current?.children[i]?.querySelector('b[lang]'), lignes.current))
     setPage({ onglet: o, sens: onglets.indexOf(o) > onglets.indexOf(onglet) ? 1 : -1 })
   }
   const auClavier = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -183,27 +194,30 @@ function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; l
         }>
           <div className={s.cadre} role="tabpanel" tabIndex={0} onKeyDown={defile} id={`${id}-page`} aria-labelledby={`${id}-${onglet}`}>
             {/* La page arrive du côté de son onglet ; mouvements réduits : elle est là, sans glisser ni fondre */}
-            <motion.div key={onglet} className={s.panneau} initial={sens && !calme ? { opacity: 0, x: 28 * sens } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: EASE_OUT }}>
-              {onglet === 'phrases' ? (
-                <>
-                  <p className={s.legende}><span><Niveau {...duMoment(lesson, note, learning, memory)} /></span>{note.n < SUR && !note.e.length && <span>{t.redoToTop}</span>}</p>
-                  <ul className={s.lignes}>
-                    {lesson.items.map(it => {
-                      const { etat, sortes } = etatPhrase(note, it) as { etat: Etat; sortes: (Famille | 'phrase')[] }
-                      return <LignePhrase key={it.t} learning={learning} item={it} etat={etat} manque={sortes.map(f => t.toWork[f]).join(', ')} />
-                    })}
-                  </ul>
-                </>
-              ) : onglet === 'grammar' ? (
-                <div className={s.grammaire}>
-                  <MotAMot learning={learning} course={course} lesson={lesson} nue />
-                  <section className={s.regle} aria-label={t.grammarLabel}><Lightbulb size={22} strokeWidth={2.25} aria-hidden /><p>{fr(lesson.explain)}</p></section>
-                </div>
-              ) : scene && (
-                <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={false} nue
-                  labels={{ badge: t.sceneBadge, next: '', showText: t.sceneShowText, hideText: t.sceneHideText }} />
-              )}
-            </motion.div>
+            {(onglet === 'phrases' || depart) && (
+              <motion.div inert={!!depart} className={s.panneau} initial={sens && !calme ? { opacity: 0, x: 28 * sens } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: EASE_OUT }}>
+                <p className={s.legende}><span><Niveau {...duMoment(lesson, note, learning, memory)} /></span>{note.n < SUR && !note.e.length && <span>{t.redoToTop}</span>}</p>
+                <ul ref={lignes} className={s.lignes}>
+                  {lesson.items.map(it => {
+                    const { etat, sortes } = etatPhrase(note, it) as { etat: Etat; sortes: (Famille | 'phrase')[] }
+                    return <LignePhrase key={it.t} learning={learning} item={it} etat={etat} manque={sortes.map(f => t.toWork[f]).join(', ')} />
+                  })}
+                </ul>
+              </motion.div>
+            )}
+            {onglet !== 'phrases' && (
+              <motion.div key={onglet} className={cx(s.panneau, depart && s.ouverture)} initial={sens && !calme && !depart ? { opacity: 0, x: 28 * sens } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: EASE_OUT }}>
+                {onglet === 'grammar' ? (
+                  <div ref={grammaire} className={s.grammaire}>
+                    <MotAMot learning={learning} course={course} lesson={lesson} nue />
+                    <section className={s.regle} aria-label={t.grammarLabel}><Lightbulb size={22} strokeWidth={2.25} aria-hidden /><p>{fr(lesson.explain)}</p></section>
+                  </div>
+                ) : scene && (
+                  <Scene scene={scene} course={learning} cast={(course as { cast?: Record<string, string> }).cast} muted={false} nue
+                    labels={{ badge: t.sceneBadge, next: '', showText: t.sceneShowText, hideText: t.sceneHideText }} />
+                )}
+              </motion.div>
+            )}
           </div>
         </Carte>
       </motion.div>

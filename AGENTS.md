@@ -1,5 +1,13 @@
 # Capy
 
+## Les quatre mouvements Cinetic retenus le 25/12/2026
+
+Sur l’accueil, un cœur rejoint la jauge Amour en 920 ms, remplissage compris. Seule la réponse du serveur change la valeur. En visite, la scène 3D garde ses propres cœurs. La tuile du jour emmène son titre dans la leçon en 720 ms. Dans le carnet, Grammaire reprend en 520 ms la phrase choisie par `breakdownItem` si elle est visible. Ces deux passages utilisent `repereTexte` et `ouvreFiche` dans `src/lib/mouvement.ts`. À la boutique, un plat se soulève pendant 770 ms après confirmation de l’achat. Ces quatre mouvements respectent `prefers-reduced-motion`. Le bilan garde son animation indépendante.
+
+Vérifier sur une partie locale jetable avec `npx vite --config design/accueil/essai.config.mjs --host 127.0.0.1 --port 5384`, puis `python tools/cinetic_check.py --port 5384`, aussi avec `--petit` et `--calme`. Le contrôle réinitialise la partie de test. Garder `import silence` dans les contrôles du navigateur.
+
+## Repères du projet
+
 Pour les maquettes, galeries et aperçus visuels, donner à Glady un lien direct cliquable en tête de réponse. Vérifier que la page s’ouvre et préciser si le lien fonctionne uniquement sur son ordinateur.
 
 Lire CLAUDE.md pour le parcours et les contraintes produit. Capy est une application d’apprentissage des langues ouverte à toutes les combinaisons linguistiques. Les langues de test ne définissent ni son identité visuelle ni la géographie du village. Dans le parcours envisagé, chaque leçon correspond à un bâtiment à débloquer avec son animal. Conserver le grain et les trois thèmes, chacun en clair et en sombre (l’app suit le téléphone). Depuis le 24/12/2026 : ni contour encre ni ombre décalée. Aucun emoji dans l’interface.

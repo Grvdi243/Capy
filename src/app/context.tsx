@@ -31,7 +31,7 @@ export type ShopTab = ShopItem['kind']
 /** La fleur d'une séance finie ; places : pour chaque erreur à refaire, ses parts (js/fleur.js placesDe). */
 export interface FleurFinie { n: number; justes: number[]; ratees: number[]; places?: number[][] }
 export type View =
-  | { kind: 'lesson'; from?: View }
+  | { kind: 'lesson'; from?: View; depart?: import('../lib/mouvement').Repere }
   // review : révision des leçons réussies (reviewOf : une seule ; erreurs : des exercices ratés à refaire, notee : leur leçon)
   // fleur, avant : ces erreurs viennent d'être faites, on retrouve la fleur de la leçon, ses trous et la note d'avant
   | { kind: 'quiz'; review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string; fleur?: FleurFinie; avant?: number; from?: View }

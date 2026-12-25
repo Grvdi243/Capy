@@ -52,7 +52,11 @@
 }
 .body { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .name { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.15; }
-.sub { font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+.sub { position: relative; justify-self: start; font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+.gain {
+  position: absolute; left: calc(100% + 5px); top: 0; pointer-events: none; opacity: 0; white-space: nowrap;
+  background: var(--forest); color: white; border-radius: 12px; padding: 1px 5px;
+}
 
 /* Objets : trois par ligne */
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; }

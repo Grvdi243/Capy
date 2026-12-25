@@ -11,6 +11,7 @@ import { seance } from '../../js/coach.js'
 import { apresSeance, etatDe, exercicesDe, exoDe, SOLIDE, SUR } from '../../js/notes.js'
 import type { MemoryNote } from '../lib/types'
 import { fr } from '../lib/typo'
+import { ouvreFiche, type Repere } from '../lib/mouvement'
 import { clearRun, loadRun, saveRun } from '../lib/quizSave'
 import { nouvelId } from '../lib/resultats'
 import { hasVoice, speak } from '../lib/voix'
@@ -81,22 +82,28 @@ export function MotAMot({ learning, course, lesson, nue }: { learning: string; c
   return nue ? contenu : <Carte icone={BookOpen} titre={t.breakdown}>{contenu}</Carte>
 }
 
-export function LessonScreen() {
+export function LessonScreen({ depart }: { depart?: Repere }) {
   const { t, setView } = useApp()
   const { from, retour } = useProvenance()
   const { learning, course, lesson, place } = useLesson()
   // Leçon quittée en cours : on la reprend là où on s'était arrêté (src/lib/quizSave.ts)
   const [saved] = useState(() => (lesson ? loadRun(learning, lesson.id, course) !== null : false))
+  const fond = useRef<HTMLDivElement>(null), titre = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    if (depart && fond.current && titre.current) {
+      return ouvreFiche(depart, fond.current, titre.current.parentElement!, titre.current, 720)
+    }
+  }, [depart])
   if (!lesson || !place) return null
-  return (
-    <Screen><MotionConfig reducedMotion="user">
+  const page = (
+    <Screen deja={!!depart}><MotionConfig reducedMotion="user">
       <div className={s.head}>
         <span className={s.kicker}><Flag of={learning} /> {t.lessonOf(place.chapter, place.index, place.total)}</span>
         <Spacer />
         <IconButton label={t.quit} onClick={retour}><X size={22} strokeWidth={2.75} /></IconButton>
       </div>
-      <h1 className={s.title}>{lesson.title}</h1>
-      <motion.div className={s.lecture} {...ETAPE}>
+      <h1 ref={titre} className={s.title}>{fr(lesson.title)}</h1>
+      <motion.div className={s.lecture} {...ETAPE} initial={depart ? false : ETAPE.initial}>
         <MotAMot learning={learning} course={course} lesson={lesson} />
         <Suite rang={5} className={s.explain}><Lightbulb size={24} strokeWidth={2.25} aria-hidden /><p>{fr(lesson.explain)}</p></Suite>
       </motion.div>
@@ -111,6 +118,7 @@ export function LessonScreen() {
       )}
     </MotionConfig></Screen>
   )
+  return depart ? <div ref={fond} className={s.ouverture}>{page}</div> : page
 }
 
 // ---------------- Quiz : une leçon en escalier (js/course.js buildSession) ----------------
