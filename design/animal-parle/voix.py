@@ -2,6 +2,7 @@
 « moi » : notre réponse au salut, la voix des leçons telle quelle."""
 import json
 from pathlib import Path
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from son_propre import ecris, egal, lis, monte
 CHOIX = {'espagnol': 'teddy', 'lingala': 'leo', 'anglais': 'leo'}; DEMI_TONS = 2
 ICI = Path(__file__).parent; S = ICI / 'voix'; P = json.loads((ICI / 'phrases.json').read_text(encoding='utf8')); n = 0
