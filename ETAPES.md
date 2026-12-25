@@ -1,15 +1,17 @@
 # Trois étapes pour mieux apprendre avec Capy
 
-Écrit le 25/12/2026. Coche au fur et à mesure. Étape 1 : la démo te plaît, rien n'est encore dans l'app.
+Écrit le 25/12/2026. Coche au fur et à mesure. Étape 1 : construite, à essayer sur ton iPhone avant la mise en ligne.
 
 Aujourd'hui, dans une leçon, on **reconnaît** des phrases plus qu'on ne s'en **sert**. Ces trois étapes changent ça.
 
 ## 1. Écouter et écrire
 Aucun exercice noté ne se fait aujourd'hui à l'oreille ni au clavier.
 
-- [ ] Entendre une phrase sans la voir, et trouver son sens
-- [ ] Compléter le mot qui manque
-- [ ] Écrire ce qu'on entend, sans être puni pour un accent oublié
+- [x] Entendre une phrase sans la voir, et trouver son sens
+- [x] Compléter le mot qui manque
+- [x] Écrire ce qu'on entend, sans être puni pour un accent oublié
+- [x] La leçon en deux moitiés, avec une pause au milieu
+- [ ] Ton essai sur iPhone (surtout le clavier), puis la mise en ligne
 
 Ça marche dans les trois langues, avec les voix qu'on a déjà.
 

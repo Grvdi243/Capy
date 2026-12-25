@@ -14,7 +14,7 @@ import { SeanceScreen } from '../src/screens/Seance'
 import { applyTheme, type Theme } from '../src/lib/theme'
 import { saveRun } from '../src/lib/quizSave'
 import { COURSES } from '../js/lessons.js'
-import { canTile, canTileTr, createRun, currentLesson, makeTiles, sceneOf, visibleLessons } from '../js/course.js'
+import { canTile, canTileTr, createRun, currentLesson, dicteeOf, ecouteOf, makeTiles, sceneOf, trouOf, visibleLessons } from '../js/course.js'
 import { initSfx } from '../js/sfx.js'
 
 interface Item { t: string; tr: string; alt?: string[] }
@@ -51,6 +51,10 @@ function deck() {
     say: { kind: 'say', item: said[at] },
     native: { kind: 'tiles', native: true, prompt: meant[at].t, item: { t: meant[at].tr }, source: meant[at], tiles: makeTiles({ t: meant[at].tr }, own(meant[at]).map(i => ({ t: i.tr }))) },
     ...(drill ? { drill: { kind: 'drill', prompt: drill.q, answer: drill.a, choices: [drill.wrong[0], drill.a, ...drill.wrong.slice(1)], drill } } : {}),
+    ecoute: ecouteOf(said[at], all),
+    trou: trouOf(said[at], own(said[at])) ?? trouOf(said[at], all),
+    dictee: dicteeOf(said[at]),
+    pause: { kind: 'pause' },
     tiles: { kind: 'tiles', native: false, prompt: said[at].tr, item: said[at], tiles: makeTiles(said[at], own(said[at])) },
   } as Record<string, object>
 }
@@ -63,7 +67,7 @@ function prepare(carte: string) {
 
 const NAMES: Record<string, string> = {
   lesson: 'Explication', new: 'Nouveau', qcm: 'Que veut dire', reverse: 'Comment on dit', pairs: 'Paires', scene: 'Scène',
-  say: 'À toi de dire', native: 'Mots (français)', drill: 'Transforme', tiles: 'Mots (langue apprise)', end: 'Fin',
+  say: 'À toi de dire', native: 'Mots (français)', drill: 'Transforme', tiles: 'Mots (langue apprise)', ecoute: 'Écouter', trou: 'Compléter', dictee: 'Écrire', pause: 'La pause', end: 'Fin',
 }
 
 function Page() {
@@ -80,7 +84,7 @@ function Page() {
     state: { me: { learning, coins: 40 }, my_pet: { species: 'chien', look: 'renard-roux', name: 'Biscuit', hunger: 60, xp: 300 }, partner_pet: { species: 'chat', look: 'chat-gris', xp: 300 }, inventory: [], partner_items: [] },
     view, navDir: 1, lang: 'fr', t: TEXTS.fr, passed: view?.kind === 'end' ? new Set([lessons[0].id]) : before,
     setView: (v: View | null | ((c: View | null) => View | null)) => setView(c => (typeof v === 'function' ? v(c) : v)),
-    memory: {}, notes: {}, noteMemory: nothing, syncMemory: nothing, noteSeance: nothing, noteReponse: nothing, noteReview: nothing, finir: nothing, setProgress: nothing, route: nothing, fail: nothing, toast: nothing, notify: nothing, renvoyer: nothing,
+    memory: {}, notes: {}, payes: {}, noteMemory: nothing, syncMemory: nothing, noteSeance: nothing, noteReponse: nothing, noteReview: nothing, finir: nothing, setProgress: nothing, route: nothing, fail: nothing, toast: nothing, notify: nothing, renvoyer: nothing,
   } as unknown as AppValue
   return (
     <Ctx.Provider value={value}>
