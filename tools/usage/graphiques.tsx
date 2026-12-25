@@ -24,7 +24,7 @@ export function Rangs({ l }: { l: { id: string; icone?: string; nom: string; par
   return (
     <ol className={s.rangs}>{l.map(x => (
       <li key={x.id}>
-        <div style={{ '--p': `${Math.max(4, (x.part / max) * 100)}%` } as CSSProperties}><i aria-hidden /><b>{x.icone && <Icone e={x.icone} size={19} />}{x.nom}</b></div>
+        <div style={{ '--p': x.part / max } as CSSProperties}><i aria-hidden /><b>{x.icone && <Icone e={x.icone} size={19} />}{x.nom}</b></div>
         <p><b>{x.chiffre}</b>{x.precise}</p>
       </li>
     ))}</ol>

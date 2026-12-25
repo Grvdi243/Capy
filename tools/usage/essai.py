@@ -1,5 +1,5 @@
 # Le tableau de bord d'usage, essayé pour de vrai sur l'exemple : npm run usage, puis python tools/usage/essai.py [--captures <dossier>]
-import argparse, pathlib, re, sys
+import argparse, pathlib, re, sys, time
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -52,6 +52,15 @@ with sync_playwright() as p:
     ok, vu = justes(pg); verifie("30 jours : la taille des perles dit vrai", ok, vu)
     perle.click(); pg.wait_for_timeout(300); verifie("toucher une perle : les visites de ce jour", pg.locator("dialog[open] h3").count() == 1); bouton("Fermer").click(); pg.wait_for_timeout(200)
     pg.locator("#chemins ul button").first.click(); pg.wait_for_timeout(200); verifie("toucher une bulle la met au centre", pg.locator("#chemins select").input_value() != "home" and pg.locator("#chemins li").count() >= 1)
+    # Peu de visites, comme aux premiers jours : une seule par personne
+    d = pg.request.post(f"http://127.0.0.1:{a.port}/__usage", data={"demo": True}).json(); d.pop("demo")
+    d["visites"] = [[v for v in d["visites"] if v["user_id"] == q["id"]][-1] for q in d["personnes"]]
+    for v in d["visites"]: v["at"] = int(time.time() * 1000) - 3600_000
+    COUPES = """() => [...document.querySelectorAll('ol li > div:has(> i + b)')].filter(e => { const i = e.firstElementChild, c = getComputedStyle(i).clipPath, w = i.offsetWidth, r = document.createRange(); r.selectNodeContents(i.nextElementSibling);
+      const n = c.match(/inset\\(\\S+ (.+?) 0px 0px round/)?.[1] ?? '0px', px = Function('w', `return ${n.replace(/^calc/, '').replace(/([\\d.]+)%/g, '($1/100*w)').replaceAll('px', '')}`)(w), bord = i.getBoundingClientRect().left + w - px, b = r.getBoundingClientRect(); return bord < b.right + 4 }).map(e => e.textContent)"""
+    for nom, l, h in [("ordinateur", 1366, 768), ("telephone", 390, 844), ("petit telephone", 360, 640)]:
+        x = b.new_page(viewport={"width": l, "height": h}, locale="fr-FR"); x.route("**/__usage", lambda r: r.fulfill(json=d)); x.goto(URL); x.locator("nav").wait_for(); x.wait_for_timeout(1200)
+        t = x.evaluate(COUPES); verifie(f"peu de visites, {nom} : aucune barre ne coupe son nom", x.locator("ol li").count() >= 3 and not t, t); photo(x, "peu-" + nom.replace(" ", "-")); x.close()
     # Le ciel : la journée d'arrivée finie, toutes les perles sont là ; à midi le soleil, la nuit la lune, un seul à la fois
     ciel, curseur = pg.locator("#moments"), pg.locator("#moments input"); ciel.scroll_into_view_if_needed(); pg.wait_for_timeout(6000)
     verifie("la journée passée, toutes les perles sont là", ciel.locator("li[data-la]").count() == 8)

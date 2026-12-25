@@ -33,7 +33,7 @@ Précisé en voyant le tableau (25/12/2026), à respecter :
 | App : chronomètre `js/usage.js`, `src/lib/usage.ts`, fiche `UsageSheet`, « Aider Capy » au menu, page de confidentialité | Écrit, **pas en ligne** |
 | Tableau de bord : `npm run usage`, dossier `tools/usage/` | Refait à sa demande ; marche avec l'exemple inventé |
 
-Rien n'est poussé, tout est enregistré dans git sur la branche (dernier commit de code : 5a452a7). La branche contenait tout
+Rien n'est poussé, tout est enregistré dans git sur la branche (le dernier commit de code est celui des barres du classement). La branche contenait tout
 `origin/main` au début de la conversation du 25/12/2026 ; à revérifier avant la mise en ligne.
 
 **Le tableau, fichier par fichier** : `analyse.mjs` (tous les calculs, purs, testés : `gouts`, `ignore`, `bloque`, `presence`,
@@ -42,8 +42,8 @@ Rien n'est poussé, tout est enregistré dans git sur la branche (dernier commit
 `demo.mjs` (l'exemple), `essai.py` (le contrôle).
 
 ## À faire, dans l'ordre
-1. **Attendre son oui pour la mise en ligne.** La question lui a été posée quatre fois, il a chaque fois demandé une
-   retouche du tableau, puis de s'arrêter et d'écrire ce fichier : **ce n'est pas un accord**. Lui demander aussi si les
+1. **Attendre son oui pour la mise en ligne.** La question lui a été posée cinq fois, les quatre premières,
+   il a demandé une retouche du tableau, puis de s'arrêter et d'écrire ce fichier : **ce n'est pas un accord**. Lui demander aussi si les
    graphiques lui vont.
 2. Avec son oui : `git fetch`, fusionner `origin/main` si elle a avancé, vérifier que le numéro 050 est toujours libre,
    relancer les contrôles. Puis **dans cet ordre** : la migration 050, `usage_purge.sql`, l'app poussée sur `main`.
@@ -63,11 +63,15 @@ Rien n'est poussé, tout est enregistré dans git sur la branche (dernier commit
 - Menu sur petit Android (360 × 640) : tient en taille normale avec « Installer Capy », et à 130 % sans. Avec les deux à
   115 %, il défile de 9 px (8 px avant la ligne « Aider Capy »).
 
+- Deuxième conversation du 25/12/2026 : tous les contrôles relancés, bons (545 + 9 tests, types, style, leçons, construction).
+  Tableau essayé avec zéro, une et trois visites, sur téléphone et ordinateur : deux défauts corrigés (le bord des petites
+  barres coupait le nom, une coche devant « Il faut quelques visites »), et `essai.py` contrôle maintenant les barres.
+- Base en ligne lue (rien écrit) : prête, pg_cron présent, la 050 ne fait qu'ajouter ; `main` n'avait pas avancé.
+
 ## Pas vérifié
 - Un vrai iPhone.
 - `usage_purge.sql` : jamais exécuté, pg_cron n'existe pas dans la base de test.
 - Le tableau avec la vraie base : elle répond aujourd'hui « la migration 050 est à appliquer », ce qui est normal.
-- Le tableau avec très peu de visites, le cas réel des premiers jours : des tests couvrent les calculs, pas l'écran.
 
 ## Commandes
 - Tableau : `npm run usage` → http://127.0.0.1:5190/Capy/tools/usage/ (`?demo=1` : exemple). Peut-être déjà lancé.

@@ -95,7 +95,7 @@ function Bloque({ r, parId, seule, onVoir }: { r: Resume; parId: Map<string, Per
   const [tout, setTout] = useState(false), l = tout ? r.bloque : r.bloque.slice(0, 3)
   return (
     <Bloc titre="Où ça bloque" sous="Touche une ligne pour voir ce qui s'est passé">
-      {!l.length ? <p className={s.calme}><Check size={20} strokeWidth={3} aria-hidden /> {r.chiffres.visites ? "Rien. Un problème apparaît ici dès qu'il se répète." : 'Il faut quelques visites pour le dire.'}</p> : (
+      {!l.length ? <p className={s.calme}>{r.chiffres.visites ? <><Check size={20} strokeWidth={3} aria-hidden /> Rien. Un problème apparaît ici dès qu'il se répète.</> : 'Il faut quelques visites pour le dire.'}</p> : (
         <ul className={s.lignes}>{l.map(x => {
           const noms = liste(x.gens.map(id => parId.get(id)?.nom ?? '').sort()), [titre, detail] = dit(x, noms)
           return <li key={x.quoi + (x.id ?? '') + x.gens}><button onClick={() => onVoir(titre, x.visites)}><p><b>{titre}</b>{detail}{!seule && x.quoi !== 'absent' && <em>{noms}</em>}</p><ArrowRight size={18} strokeWidth={2.75} aria-hidden /></button></li>
