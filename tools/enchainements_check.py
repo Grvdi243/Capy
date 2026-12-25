@@ -63,7 +63,7 @@ with sync_playwright() as p:
     def lecon(i): pg.locator("button[class*=_ligne_]").nth(i).click(); pg.locator("[class*=_feuillet_]").wait_for(); pose(600)
     def repond(n):  # n questions « que veut dire », toutes justes
         for _ in range(n):
-            pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu && s[0].querySelector('[class*=_choice_]') })()"); pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pose(450)
+            pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu && s[0].querySelector('[class*=_choice_]') })()"); pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pose(1000)
             q = nu(pg.locator("[class*=_phrase_]").first.inner_text()); bonne = nu(next(v for k, v in D["tout"].items() if nu(k) == q))
             tous = pg.locator("[class*=_choice_]"); tous.nth([nu(x) for x in tous.all_inner_texts()].index(bonne)).click()  # la suivante attend la fête
         pg.locator("[class*=_scoreRing_]").wait_for()

@@ -53,7 +53,7 @@ with sync_playwright() as p:
         if a.captures: pg.screenshot(path=str(pathlib.Path(a.captures) / f"{a.ecran}-{nom}.png"))
     def pret():  # un exercice pas encore vu : la question suivante attend la fin de la fête
         pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu })()")
-        pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(450)
+        pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(1000)
     def question(): return nu(pg.locator("[class*=_phrase_]").first.inner_text())
     def choix(juste=True):
         bonne = nu(D["tout"][next(t for t in D["tout"] if nu(t) == question())])

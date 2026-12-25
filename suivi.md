@@ -7,16 +7,18 @@ Mis à jour le 25/12/2026 à 15 h 30, pour continuer dans une nouvelle conversat
 **Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`, branche `maquettes-reussite`.** Le dossier
 principal `Capy` est sur une vieille branche : ne pas y travailler. **Rien de la fleur n'est en ligne.**
 
-## À lire d'abord : la refonte « ta réponse devient un pétale » (25/12/2026, 16 h)
-Glady a demandé de « tout refaire » avec cinetic (https://github.com/Leonxlnx/cinetic, un outil pour faire des films : on en a repris les règles de
-mise en scène, pas le code). **Démo jouable faite, son avis attendu ; l'app n'a pas bougé.** Page privée : https://claude.ai/artifact/VpofHmVrEtwhW9o6UiLjWf
-- Fichiers : `design/maquettes-reussite/cinetic.html`, `.css`, `.js`, `cinetic-fleur.js` ; `paquet-cinetic.sh` (page à publier), `controle-cinetic.py`.
-- Change : la couleur quitte la réponse, devient pétale, vole et ouvre la part en éventail (plus d'écran recouvert) ; pétales en relief, boutons fermés ;
-  le ciel s'éclaircit à chaque bonne réponse, grand jour à la fin (12/15 ou plus) ; carte et boutons restent, les mots roulent ; chaque mot s'allume avec la voix ;
-  palette or, ciel, pêche (l'orange a disparu) ; la fin et « Refaire mes erreurs » compris.
-- Gardé : 6 couronnes, 15 parts, la voix puis 0,8 s, mouvements des animaux, moquerie.
-- Vérifié : leçon entière, silence d'au moins 0,81 s (Chromium), WebKit 375 × 667, mouvements réduits. **Pas essayé sur un vrai iPhone.**
-- S'il dit oui : conception mise à jour, puis `moteurFleur.ts` et `Lesson.tsx` ; le choix de couleur ci-dessous tombe. S'il dit non : reprendre ci-dessous.
+## À lire d'abord : « ta réponse devient un pétale » (25/12/2026, le soir)
+Mise en scène refaite avec les règles de cinetic, **validée par Glady** (« C'est bon ça »), et **portée dans l'app pour l'exercice** (étapes 5 à 8 refaites).
+Rien n'est en ligne. Le choix de couleur demandé plus bas n'a plus lieu d'être. Démo : https://claude.ai/artifact/VpofHmVrEtwhW9o6UiLjWf
+- **Règle de Glady : toujours charger cinetic** (`cinetic:cinetic-studio`, module installé pour tous les projets) pour tout mouvement, animation ou film.
+- **On attend son essai sur iPhone** (chaleur, fluidité, voix) : http://192.168.129.2:5348/Capy/ (même Wi-Fi). Relancer :
+  `TRICHE_CACHE=node_modules/.vite-essai-petale npx vite --config design/accueil/essai.config.mjs --port 5348 --strictPort`
+- Fichiers : `js/fleur-vue.js` (la fleur, le vol), `moteurFleur.ts` (le déroulé), `src/lib/enchaine.ts` (d'une question à l'autre), `Dits.tsx` (mots qui
+  s'allument, prévenus par `onVoix` de `js/voice.js`), `--fleur-*` et `--fleur-matin-*` de `global.css`.
+- Vérifié : 580 tests, types, construction ; `fleur_check` (lecon, quitter, vues : 3 thèmes, sombre, WebKit, mouvements réduits), `defilement_check` (SE,
+  iPhone 15, petit Android à 130 %), `habitudes_check`, `enchainements_check --partie lecon`, `notes_check`, `memoire_check --quoi lecon`.
+- **Reste, étape 9** : la fin et « Refaire mes erreurs » dans la fleur, comme `fete` et `lecon(reste)` de `design/maquettes-reussite/cinetic.js` (aujourd'hui
+  l'ancien écran sur papier) ; puis l'étape 10. Dans les outils, attendre 1 s après l'arrivée d'un exercice (les mots roulent).
 
 ## Où on en est
 Étapes 0 à 8 faites et contrôlées : l'exercice dans la fleur se joue en entier dans la vraie app (partie de test).

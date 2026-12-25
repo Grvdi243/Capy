@@ -98,7 +98,7 @@ with sync_playwright() as p:
         # La question suivante attend la fête : on marque l'exercice affiché, puis on attend qu'un autre l'ait remplacé
         def suite():
             pg.wait_for_function("(() => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !s[0].dataset.vu })()", timeout=12000)
-            pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(450)
+            pg.evaluate("document.querySelector('[class*=_step_]').dataset.vu = 1"); pg.wait_for_timeout(1000)
         rates = any(s["kind"] == "tiles" or s["kind"] in ("qcm", "drill") and i % 2 for i, s in enumerate(D["run"]["queue"]))
         for i, s in enumerate(D["run"]["queue"]):
             k = s["kind"]; nom = f"{i} {k}"; etape(nom)

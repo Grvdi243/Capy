@@ -4,6 +4,18 @@ Demande de Glady (25/12/2026), après avoir essayé Duolingo et Praktika. Statut
 Référence à l'écran : la démo https://claude.ai/artifact/MhtX2v4zeMFQHt8MgYnYHX (`design/maquettes-reussite/lecon.html`), validée
 par lui (« C'est bon »). En cas de doute, la démo a raison.
 
+> **Mise en scène refaite le 25/12/2026, validée par Glady (« C'est bon ça »)**, d'après les règles de cinetic. Elle remplace plus bas tout ce
+> qui parle d'inondation, de rosace en SVG et des couleurs. Référence : `design/maquettes-reussite/cinetic.html`
+> (https://claude.ai/artifact/VpofHmVrEtwhW9o6UiLjWf).
+> - **La réponse devient un pétale** : sa couleur part du doigt (0,23 s), se décolle, contourne la carte par le bord (0,56 s) et ouvre sa part en
+>   éventail ; l'onde, le saut et l'accord tombent sur la même image. Plus d'écran recouvert. Couronne complète : la fleur se ramasse puis éclot.
+> - **Le ciel** passe de la nuit au petit matin avec la part de bonnes réponses (`--jour`) ; grand jour à la fin d'une leçon réussie (étape 9).
+> - **D'une question à l'autre** la carte reste, les mots roulent (0,56 s) ; ce qui ne sert plus tombe, le nouveau monte.
+> - **Chaque mot s'allume** quand la voix le dit. La voix part seule 0,7 s après l'arrivée.
+> - Couleurs : or, ciel, pêche ; la réponse prend celle de la couronne qu'elle ouvre. Une erreur laisse un contour vide.
+> - La fleur est un seul canvas (`js/fleur-vue.js`). Inchangé : une part = le premier essai, 6 couronnes, la voix puis 0,8 s, la moquerie.
+> - Fin de leçon (demande du même jour) : sous 2/3, l'animal encourage, ni fête ni tristesse.
+
 ## Pourquoi
 Il veut sentir qu'il réussit, avec de la couleur, du son, du mouvement, et avoir envie de faire mieux la fois d'après. Ce qui l'a
 pris : **à chaque bonne réponse, la fleur se colore**. C'est le cœur ; aucun compromis ne doit l'affaiblir.
