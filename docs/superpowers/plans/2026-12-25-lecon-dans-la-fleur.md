@@ -27,7 +27,7 @@
 ## Étapes
 
 ### 0. Préalable : la mémoire des scènes
-- [ ] Fusionner `memoire-scenes` (f489fbf) : `js/rendu.js` (`creerRendu(options)` → rendu avec `fermer()`), exigé par `tests/rendu.test.mjs` pour toute scène. `npm test` passe.
+- [x] Fusionner `memoire-scenes` (f489fbf) : `js/rendu.js` (`creerRendu(options)` → rendu avec `fermer()`), exigé par `tests/rendu.test.mjs` pour toute scène. `npm test` passe.
 
 ### 1. `js/fleur.js` et `tests/fleur.test.mjs` (pur)
 **Donne :**
@@ -38,20 +38,20 @@
 - `partsDe(run, step, fleur?): number[]` : les parts qu'une réponse colore (plusieurs si le même exercice était raté deux fois).
 - `pleine(n, c, justes): boolean` : couronne sans trou.
 - `placesDe(run, erreurs, nom): number[][]` : pour chaque erreur à refaire, ses parts dans la fleur d'origine ; `nom` = `exoDe` de `js/notes.js`.
-- [ ] Tests d'abord : `couronnes(15)` = `[3,3,3,2,2,2]`, `(11)` = `[2,2,2,2,2,1]`, `(4)` = `[1,1,1,1]`, `(0)` = `[]` ; la somme vaut toujours `n` ; `place(15, 0)` = `{c:0,p:0}`, `place(15, 9)` = `{c:3,p:0}` ; un rattrapage rend la part de sa racine ; une carte « Nouveau » rend -1 ; premier essai raté puis réussi : la part est dans `ratees` ; deux parts du même exercice raté : `placesDe` rend les deux ; après des erreurs refaites, `justes` = anciennes + nouvelles, sans doublon.
-- [ ] Écrire, tests verts, commit.
+- [x] Tests d'abord : `couronnes(15)` = `[3,3,3,2,2,2]`, `(11)` = `[2,2,2,2,2,1]`, `(4)` = `[1,1,1,1]`, `(0)` = `[]` ; la somme vaut toujours `n` ; `place(15, 0)` = `{c:0,p:0}`, `place(15, 9)` = `{c:3,p:0}` ; un rattrapage rend la part de sa racine ; une carte « Nouveau » rend -1 ; premier essai raté puis réussi : la part est dans `ratees` ; deux parts du même exercice raté : `placesDe` rend les deux ; après des erreurs refaites, `justes` = anciennes + nouvelles, sans doublon.
+- [x] Écrire, tests verts, commit.
 
 ### 2. `js/mouvement.js` et `tests/mouvement.test.mjs` (pur)
 La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export * from '../../js/mouvement.js'` et `paquet.sh` copie le vrai fichier.
 **Donne en plus :** `attitude(nom, { ferme }): { duree, pose(t) }` (`duree` infinie pour `repos`, `ecoute`, `fier`, `danse`, et les nouvelles `desole`, `couche`), `melange(a, b, k)` (fondu de deux poses, champs absents = neutres : `e` et `gros` 1, le reste 0), `vexePose` rend aussi `gros`.
-- [ ] Tests : `NERF` = 1,32 ; `VEXE`, `PASSAGE`, `SAUT` finissent sur la pose de repos (écart < 0,05) ; aucun saut entre deux images à 60 i/s (< 0,12 par canal, hors `phase`) pour toutes les attitudes ; une boucle finit où elle commence ; `melange(a,b,0)` = a, `(a,b,1)` = b.
-- [ ] Écrire, tests verts, commit.
+- [x] Tests : `NERF` = 1,32 ; `VEXE`, `PASSAGE`, `SAUT` finissent sur la pose de repos (écart < 0,05) ; aucun saut entre deux images à 60 i/s (< 0,12 par canal, hors `phase`) pour toutes les attitudes ; une boucle finit où elle commence ; `melange(a,b,0)` = a, `(a,b,1)` = b.
+- [x] Écrire, tests verts, commit.
 
 ### 3. `voiceEnd()` et `debloqueVoix()` dans `js/voice.js`
 - `voiceEnd({ max = 6000 }): Promise<void>` : tenue quand plus aucune voix ne parle. Une voix remplacée ne libère pas l'attente de la suivante (jeton `seq`). Tenue aussi à l'arrêt, en cas d'échec, voix coupée, ou après `max`. Ne pas s'appuyer sur `pause` : l'événement de l'ancienne voix arrive après le départ de la nouvelle.
 - `debloqueVoix()` : dans un toucher, joue une fois un silence (`blob:`, permis par la CSP) sur le lecteur partagé, sans baisser la musique. Appelé par `setView` (`context.tsx`) quand la vue suivante est `quiz` : tous les chemins vers un exercice y passent.
-- [ ] Tests avec un faux `Audio` : tenue à `ended` ; pas tenue par la fin de la première quand une seconde l'a remplacée ; tenue à `stopVoice`, à une lecture refusée, voix coupée, sans voix ; tenue après `max` si rien n'arrive ; `debloqueVoix` ne rejoue pas son silence et n'interrompt jamais une voix.
-- [ ] Écrire, tests verts, commit.
+- [x] Tests avec un faux `Audio` : tenue à `ended` ; pas tenue par la fin de la première quand une seconde l'a remplacée ; tenue à `stopVoice`, à une lecture refusée, voix coupée, sans voix ; tenue après `max` si rien n'arrive ; `debloqueVoix` ne rejoue pas son silence et n'interrompt jamais une voix.
+- [x] Écrire, tests verts, commit.
 
 ### 4. La scène des deux animaux
 **Fichiers :** `js/scene-fleur.js`, `js/squelette.js` (`fache`), `design/apercu-fleur.html`.
@@ -74,7 +74,11 @@ La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export *
 ### 6. `SeanceScreen` et les hauteurs
 **Fichiers :** `src/screens/Seance.tsx`, `src/App.tsx`, `src/screens/Lesson.tsx`.
 - `App.tsx` : une seule clé `seance` pour les vues `quiz` et `end`. Les deux animaux sont **figés à l'ouverture** (`useState`).
-- `useFleur()` donne la poignée ; `<PlaceFleur />` réserve la hauteur dans le flux de l'écran et transmet son cadre. Hauteurs : 215 px, puis 185, 155 et 133 aux crans `data-serre` 1, 2, 3 ; taille de la fleur = 2,03 × hauteur, au plus 1,12 × largeur ; animal = 0,664 × hauteur.
+- `SeanceScreen` reçoit `view` en propriété (figée par `AnimatePresence` pendant la sortie), jamais par `useApp()` ; pas d'`AnimatePresence` à l'intérieur : `QuizScreen` et `EndScreen` sont montés tour à tour.
+- `useFleur()` donne la poignée ; `<PlaceFleur />` réserve la hauteur dans le flux de l'écran et transmet son cadre. Hauteurs : 215 px, puis 185, 155 et 133 aux crans `data-serre` 1, 2, 3 ; taille de la fleur = 2,03 × hauteur, au plus 1,12 × largeur ; animal = 0,664 × hauteur. **Aucune transition sur cette hauteur** (`ajuste.ts` lirait une valeur en cours). Place lue par `offsetLeft` / `offsetTop` : l'écran entre en glissant, `getBoundingClientRect` serait décalé.
+- Dernier recours, si l'écran défilerait encore au cran 3 (`data-defile`) : plus de fleur, plutôt qu'un écran qui défile.
+- Les cartes `simple` (étape 7) et `defilement_check.py` (étape 8) sont faits ici : mesurer les anciennes cartes ne dirait rien.
+- App installée (iOS 26) : `html` prend la couleur de la nuit, comme `Welcome.module.css`.
 - Pas de fleur : carte `scene`, téléphone couché (≤ 500 px de haut).
 - L'écran de fin garde son papier actuel jusqu'à l'étape 9.
 - [ ] Essai aussitôt avec les cartes les plus longues : iPhone SE, Safari 390 × 664, petit Android, texte à 130 %. Commit.
@@ -83,7 +87,8 @@ La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export *
 **Fichiers :** `src/screens/Lesson.tsx`, `src/components/Carte.tsx` (mode `simple`), `Tiles.tsx`, `Pairs.tsx`, leurs CSS ; `js/taunt.js`, `Taunt.tsx`, `apercu-narguer.html` supprimés.
 - Cartes de la démo : blanche, consigne en haut, réponses dessous ; « Nouveau » garde son dos et son retournement.
 - `answer` reçoit l'élément touché (départ du flot). Suite = `Promise.all([fleur.juste(…), voiceEnd()])` puis 800 ms. Réussie au deuxième essai ou paires ratées : pas de part, deux notes douces, 700 ms, même attente. Un jeton annule tout au départ de l'écran.
-- `noteFirst(run, ok)` dès la réponse.
+- Enregistrée dès la réponse : juste, on sauve `advance(run, true, pool)` (sinon la même question reviendrait à la reprise) ; ratée, `noteFirst`. Quitter pendant l'attente de la dernière question : la leçon se termine (`finish`).
+- Voix qui part seule, liste fermée : `new`, `qcm` sans `reverse`, `tiles` `native`. Jamais la phrase à construire : elle donnerait la réponse. `SayPanel` prévient au toucher du micro (`onMic`).
 - « comment dit-on » et transformation dans la langue apprise : la bonne réponse est lue quand on la touche, si elle a sa voix.
 - Moquerie : `tauntDue`. L'autre absent ou malade : `desole()`. La série de 3 garde `streak`, sans venue dans un coin (`cheerDue` ne sert plus qu'au son).
 - Vibrations de la démo (`navigator.vibrate`).
@@ -96,6 +101,7 @@ La démo déménage ; `design/maquettes-reussite/mouvement.js` devient `export *
 ### 9. La fin et « Refaire mes erreurs »
 - `finish` lit l'ancienne note **avant** `noteSeance` ; la vue `end` reçoit `fleur: { n, justes }` et `avant?: number` ; la vue des erreurs, `fleur: { n, justes, places }` (leçon entière seulement).
 - `Fleur` : `fete({ justes, n, grande }): Promise<void>` ; grande à 8/10 ou plus, douce sinon (ni éclats ni jingle).
+- Erreurs refaites avec leur fleur : note, verdict, son et fête viennent de `fleur.justes.length / fleur.n` ; `good` / `total` restent ceux des erreurs pour `finir` et les pièces.
 - `EndScreen`, de haut en bas : note et « La dernière fois / Aujourd'hui » (leçon entière déjà notée), verdict, « Tu sais maintenant dire », pièces et prononciation, boutons actuels.
 - [ ] Refaire ses erreurs colore les trous et affiche la note de la leçon (14/15) ; contrôles de hauteur sur la fin. Commit.
 

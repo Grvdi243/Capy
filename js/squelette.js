@@ -271,13 +271,14 @@ export function squelette(group, look) {
       -s * R.oreille * (.55 * max(p.joie, p.triste) + .8 * (coteTic === i ? p.tic : 0))));
     const ferme = max(p.clin, smooth(.35, .85, p.sleep), .97 * p.joie, (R.triste ?? .36) * p.triste);
     for (const [k] of COTES) {     // ouverte, elle rentre dans l'œil : rien ne dépasse autour, même de profil
-      tourne("paupiere_" + k, FERME * ferme);
+      tourne("paupiere_" + k, FERME * ferme, 0, p.fache * (k === "G" ? .55 : -.55)); // fâché : elles penchent vers le nez, le regard noir
+      os["paupiere_" + k].rotation.order = "ZYX";
       os["paupiere_" + k].scale.setScalar(.8 + .2 * smooth(0, .12, ferme));
     }
   }
 
   // ----- Le sol : on mesure une fois chaque attitude, pour qu'il pose toujours au sol, ni dedans ni au-dessus -----
-  const neutre = { lie: 0, sit: 0, sleep: 0, walk: 0, phase: 0, headYaw: 0, headPitch: 0, headRoll: 0, breath: 0, tail: 0, suite: 0, joie: 0, triste: 0, choc: 0, clin: 0, tic: 0, t: 0, foulee: 0, appui: .64, course: 0 };
+  const neutre = { lie: 0, sit: 0, sleep: 0, walk: 0, phase: 0, headYaw: 0, headPitch: 0, headRoll: 0, breath: 0, tail: 0, suite: 0, joie: 0, triste: 0, choc: 0, fache: 0, clin: 0, tic: 0, t: 0, foulee: 0, appui: .64, course: 0 };
   function mesure(p, roll = 0, un = 2, zone = null) {
     applique({ ...neutre, ...p }, 0);
     group.updateMatrixWorld(true);
@@ -367,7 +368,7 @@ export function squelette(group, look) {
    * vitesse (unités / s, ramenée à un animal d'échelle 1) : il règle lui-même son pas pour que ses pieds ne glissent pas.
    * Sans vitesse (duel, moquerie, farces) : il marche sur place au rythme de phase.
    */
-  function pose({ vitesse: v, lie = 0, sit = 0, sleep = 0, walk = 0, phase = 0, headYaw = 0, headPitch = 0, headRoll = 0, breath = 0, tail = 0, joie: content = 0, triste: peine = 0, choc: surpris = 0, cligne = 0 }) {
+  function pose({ vitesse: v, lie = 0, sit = 0, sleep = 0, walk = 0, phase = 0, headYaw = 0, headPitch = 0, headRoll = 0, breath = 0, tail = 0, joie: content = 0, triste: peine = 0, choc: surpris = 0, cligne = 0, fache = 0 }) {
     const t = performance.now() / 1000, dt = min(.1, max(0, t - avant));
     avant = t;
     joie += (content - joie) * min(1, 7 * dt);
@@ -387,7 +388,7 @@ export function squelette(group, look) {
     }
     const couche = max(lie, sleep);
     const etendu = couche > 0 ? solDe.lie + (solDe.sleep - solDe.lie) * min(1, sleep / couche) : 0;
-    applique({ lie, sit, sleep, walk, phase, foulee, appui: pasDe.appui, course: pasDe.course, headYaw, headPitch, headRoll, breath, tail, suite: retard, joie, triste, choc, t,
+    applique({ lie, sit, sleep, walk, phase, foulee, appui: pasDe.appui, course: pasDe.course, headYaw, headPitch, headRoll, breath, tail, suite: retard, joie, triste, choc, fache, t,
       clin: max(cligne, vif && t > clin && choc < .3 ? sin(PI * min(1, (t - clin) / .2)) : 0),
       tic: vif && t > tic ? sin(4 * PI * min(1, (t - tic) / .5)) * (1 - min(1, (t - tic) / .5)) : 0,
     }, couche * etendu + (1 - couche) * sit * solDe.sit);
