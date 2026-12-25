@@ -258,7 +258,7 @@ body::after {
 .splash svg { height: 1.9rem; width: auto; } /* même taille que .brand */
 .splash .mot { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* DÉMO : les nuages qu'on traverse entre le trou du « a » et le lieu de l'animal (Splash.tsx) : derrière le mot */
-.nuages { position: fixed; inset: 0; z-index: 89; pointer-events: none; overflow: hidden; }
+.nuages { position: fixed; inset: 0; z-index: 89; pointer-events: none; overflow: hidden; background: linear-gradient(#cfe3f4, #e4f0f9); } /* le ciel, derrière les nuages */
 .nuages i, .nuages b { position: absolute; will-change: transform, opacity; }
 .nuages i { background: center / 100% 100% no-repeat; } /* la texture (src/lib/nuage.ts) : cotonneuse, effilochée */
 .nuages b { inset: 0; background: #f2f8fd; }

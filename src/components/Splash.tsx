@@ -13,7 +13,6 @@ import { textureNuage } from '../lib/nuage'
 
 const MIN_MS = 500                 // le mot se lit au moins ce temps avant de foncer
 const ZOOM_S = .9                  // le mot fonce vers nous (s) ; tout, jusqu'à la caméra posée, tient en moins de 2 s
-const NUAGES_A = .4                // les nuages arrivent (s, depuis le départ du mot)
 const VOILE_S = .55                // le blanc du nuage se dissipe sur la plongée (s)
 const HAUTEUR_MOT = 449            // hauteur du viewBox du logo (unités)
 const TROU = { x: 889.6, y: 704.8, w: 54.7, h: 46.1 } // le trou du « a » (unités du logo), calculé sur son tracé
@@ -105,20 +104,21 @@ export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: (
           </motion.div>
         )}
       </AnimatePresence>
-      {/* Les nuages : derrière le mot (on les voit par le trou), ils viennent sur nous et nous enveloppent */}
+      {/* Les nuages : derrière le mot, en place dès le départ (par le trou, on voit d'abord le ciel et les nuages,
+          jamais le sol), ils viennent sur nous et nous enveloppent ; puis tout se dissipe sur la plongée */}
       <AnimatePresence>
         {!still && (zoom || phase === 'nuage') && (
-          <div key="nuages" className="nuages" aria-hidden>
+          <motion.div key="nuages" className="nuages" aria-hidden
+            initial={{ opacity: 1 }} animate={{ opacity: phase === 'nuage' ? 0 : 1 }}
+            transition={{ duration: VOILE_S, ease: [.35, 0, .65, 1] }}>
             {NUAGES.map((n, i) => (
               <motion.i key={i} style={{ width: `${n.t}vmin`, height: `${n.t * .75}vmin`, left: `calc(50% + ${n.x * 100}vw)`, top: `calc(50% + ${n.y * 100}vh)`, backgroundImage: textures.length ? `url(${textures[i % textures.length]})` : undefined }}
-                initial={{ x: '-50%', y: '-50%', scale: .15, opacity: 0, rotate: n.r }}
-                animate={{ x: `${-50 + n.x * 260}%`, y: `${-50 + n.y * 260}%`, scale: 3.4, rotate: n.r + (i % 2 ? 9 : -9), opacity: phase === 'nuage' ? [null, .95, 0] : [0, .7, 1] }}
-                transition={{ delay: phase === 'nuage' ? 0 : NUAGES_A + n.d, duration: phase === 'nuage' ? VOILE_S : ZOOM_S - NUAGES_A + .3, ease: phase === 'nuage' ? 'easeOut' : [.3, .2, .6, 1] }} />
+                initial={{ x: '-50%', y: '-50%', scale: .9, rotate: n.r }}
+                animate={{ x: `${-50 + n.x * 260}%`, y: `${-50 + n.y * 260}%`, scale: 3.6, rotate: n.r + (i % 2 ? 9 : -9) }}
+                transition={{ delay: n.d, duration: ZOOM_S + VOILE_S - n.d, ease: [.5, 0, .8, .6] }} />
             ))}
-            <motion.b initial={{ opacity: 0 }}
-              animate={{ opacity: phase === 'nuage' ? 0 : 1 }}
-              transition={phase === 'nuage' ? { duration: VOILE_S, ease: [.35, 0, .65, 1] } : { delay: ZOOM_S - .3, duration: .3, ease: 'easeIn' }} />
-          </div>
+            <motion.b initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: ZOOM_S - .35, duration: .35, ease: 'easeIn' }} />
+          </motion.div>
         )}
       </AnimatePresence>
     </>
