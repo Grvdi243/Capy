@@ -3,7 +3,7 @@
 import * as son from './sons.js'
 import { creeFx } from './fx.js'
 import { creeRenard, chargeAnimal, oublieAnimal } from './animal.js'
-import { ressorts, vexe as courbeVexe, VEXE, passage as courbePassage, PASSAGE } from './mouvement.js'
+import { ressorts, vexe as courbeVexe, VEXE, passage as courbePassage, PASSAGE, NERF } from './mouvement.js'
 import { ETAPES, VOIX, MOTS, REGLE } from './lecon-donnees.js'
 
 son.paquetSons('son/lecon.json')
@@ -71,17 +71,17 @@ async function juste(n, ou) {
 // Mon animal, vexé (la scène est filmée : « vexe », 2,5 s) : il sursaute, nous fixe furieux, puis se détourne
 const VEINE = '<svg viewBox="-32 -32 64 64" aria-hidden="true">' + [0, 90, 180, 270].map(a => `<path d="M7 24V13q0-6 6-6h11" transform="rotate(${a})"/>`).join('') + '</svg>'
 // Une bulle qui arrive sur un ressort et s'en va en douceur
-const POP = ressorts({ e: [0, 13, .55] }, [[0, { e: 1 }]], .8), popPas = Array.from({ length: 41 }, (_, i) => ({ scale: Math.max(0, POP(i / 50).e) }))
-const colle = (classe, html, x, y, ms) => { const b = el('b', classe); b.innerHTML = html; racine.append(b); b.style.translate = `${x - b.offsetWidth / 2}px ${y - b.offsetHeight / 2}px`; b.animate(popPas, { duration: 800 }); setTimeout(() => b.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .8 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => b.remove(), () => b.remove()), ms); return b }
+const POP = ressorts({ e: [0, 13, .55] }, [[0, { e: 1 }]], .8), popPas = Array.from({ length: 37 }, (_, i) => ({ scale: Math.max(0, POP(i / 60).e) }))
+const colle = (classe, html, x, y, ms) => { const b = el('b', classe); b.innerHTML = html; racine.append(b); b.style.translate = `${x - b.offsetWidth / 2}px ${y - b.offsetHeight / 2}px`; b.animate(popPas, { duration: 600 }); setTimeout(() => b.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .8 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished.then(() => b.remove(), () => b.remove()), ms); return b }
 const GROS = courbeVexe(.4), grosPas = Array.from({ length: Math.ceil(VEXE * 30) + 1 }, (_, i) => ({ scale: GROS(i / 30).gros }))
 let humeur = 0, gros = null
 const calme = () => { humeur++; if (gros?.playState === 'running') { const e = getComputedStyle(coeur.el.lastChild).scale; gros.cancel(); gros = coeur.el.lastChild.animate([{ scale: e }, { scale: 1 }], { duration: 260, easing: 'ease-out' }) } racine.querySelectorAll('.veine,.pfff').forEach(x => x.remove()) }
 async function vexe(cote) {
   const h = ++humeur, r = L() * .17, encore = () => h === humeur; coeur.regarde(cote); coeur.joue('vexe', 'repos'); const corps = coeur.el.lastChild
   corps.style.transformOrigin = '50% 96%'; gros?.cancel(); if (!son.doux) gros = corps.animate(grosPas, { duration: VEXE * 1000 }) // il sort de la fleur : on doit voir sa tête
-  await attends(1020); if (!encore()) return
-  colle('veine', VEINE, cx - cote * r * .86, cy - r * 1.02, 720).firstChild.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], { duration: 460, iterations: 3, easing: 'ease-in-out' })
-  await attends(1060); if (!encore()) return
+  await attends(1020 / NERF); if (!encore()) return
+  colle('veine', VEINE, cx - cote * r * .86, cy - r * 1.02, 720 / NERF + 60).firstChild.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], { duration: 460, iterations: 3, easing: 'ease-in-out' })
+  await attends(1040 / NERF); if (!encore()) return
   const b = colle('haha pfff', 'Pfff !', cx - cote * L() * .3, cy - r * .9, 900); b.dataset.cote = -cote; son.joue('huff', { volume: 1.1 })
 }
 let passages = 0, rire = '', dernierCote = -1, dosAvant = false
@@ -90,9 +90,9 @@ async function moque() {
   racine.querySelectorAll('.moqueur,.haha,.veine').forEach(x => x.remove())
   const cote = dernierCote = -dernierCote, dos = dosAvant = !dosAvant && Math.random() < .5, a = creeRenard(look), l = Math.min(L() * .34, H() * .19), y = H() * .405, x = L() / 2 + cote * L() * .335, loin = L() / 2 + l / 2 - L() * .335, F = courbePassage(dos)
   a.el.classList.add('moqueur'); racine.append(a.el); a.place({ x: x + cote * loin, y, l }); a.regarde(-cote); a.joue(dos ? 'dos' : 'rire'); son.joue('zip', { volume: .6 })
-  const fini = a.suit(t => x + cote * loin * F(t).x, PASSAGE), rires = ['laugh_1', 'laugh_2', 'laugh_3', 'laugh_4'].filter(r => r !== rire); rire = rire && Math.random() < .5 ? rires[Math.random() * rires.length | 0] : rire === 'fahh' ? rires[0] : 'fahh'; son.joue(rire, { delai: .34, volume: .9 })
-  setTimeout(() => { if (moi_ === passages) vexe(cote) }, 180)
-  setTimeout(() => { if (moi_ !== passages) return; const b = colle('haha', 'HA HA', x - cote * 22, y - l * .98 - 20, 1500); b.dataset.cote = cote }, 460)
+  const fini = a.suit(t => x + cote * loin * F(t).x, PASSAGE), rires = ['laugh_1', 'laugh_2', 'laugh_3', 'laugh_4'].filter(r => r !== rire); rire = rire && Math.random() < .5 ? rires[Math.random() * rires.length | 0] : rire === 'fahh' ? rires[0] : 'fahh'; son.joue(rire, { delai: .24, volume: .9 })
+  setTimeout(() => { if (moi_ === passages) vexe(cote) }, 130)
+  setTimeout(() => { if (moi_ !== passages) return; const b = colle('haha', 'HA HA', x - cote * 22, y - l * .98 - 20, 1500 / NERF); b.dataset.cote = cote }, 380)
   await fini; a.el.remove(); a.fin()
 }
 

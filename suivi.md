@@ -28,7 +28,9 @@ en contour vide, et « Refaire mes erreurs » la remplit. Couronne entière = gr
   (`mouvement.js` : chaque partie du corps a sa vivacité, la tête part, le corps suit), films à 25 images par seconde mélangées entre
   elles, attitudes fondues, passage du moqueur d'un seul tenant. `python mesure-fluide.py` : image figée 80 % du temps avant, 0 %
   après ; plus gros écart 15 → 2,8. **Règle pour l'app** : reprendre `mouvement.js`, jamais une pose posée d'un coup (`js/taunt.js`
-  est à refaire de la même façon). À revalider.
+  est à refaire de la même façon).
+- **Son troisième avis** : « un peu trop adouci ». Entre les deux : `NERF` = 1,32 (haut de `mouvement.js` ; 1 = trop doux), seul nombre à
+  changer, puis refilmer. Vexé en 3 s, moquerie en 2,7 s. À revalider.
 - **Pas dans la démo** : la scène, le micro, la question ratée deux fois qui revient à la fin de la leçon dans l'app (à trancher :
   remplit-elle sa part ?), les trois thèmes et le mode sombre, l'âge et les habits de l'animal.
 - **Refaire** : `python filmer-tous.py` (30 s, images hors git), `node donnees-lecon.mjs`, `bash paquet.sh`, puis `publish_files`.

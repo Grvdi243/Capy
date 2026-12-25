@@ -11,7 +11,7 @@ export const chargeRenard = () => chargeAnimal('renard')
 export function creeRenard(look = 'renard') {
   const el = document.createElement('div'); el.className = 'renard'
   el.innerHTML = '<i class="ombre"></i><canvas></canvas>'
-  const c = el.lastChild, x = c.getContext('2d'), reste = document.createElement('canvas'), xr = reste.getContext('2d'), FONDU = doux ? 0 : 190
+  const c = el.lastChild, x = c.getContext('2d'), reste = document.createElement('canvas'), xr = reste.getContext('2d'), FONDU = doux ? 0 : 130
   let nom = '', debut = 0, une = null, raf = 0, ici = { x: 0, y: 0, l: 150 }, sens = 1, fondu = -1e9
   // Rien ne change d'un coup : deux images voisines se mélangent, et une attitude se fond dans la suivante
   function image(t) {
