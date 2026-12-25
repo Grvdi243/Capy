@@ -38,7 +38,7 @@ export const AGE = {
 }
 export const NIVEAU = {
   q: l => `Dernière question : tu parles déjà un peu ${UN[l]} ?`,
-  choix: [['debut', 'Pas un mot', "pas un mot, pour l'instant"], ['mots', 'Quelques mots', 'quelques mots'], ['debrouille', 'Je me débrouille', 'de quoi me débrouiller']],
+  choix: [['debut', 'Pas un mot', "un seul mot, pour l'instant"], ['mots', 'Quelques mots', 'quelques mots'], ['debrouille', 'Je me débrouille', 'de quoi me débrouiller']],
   dit: { debut: 'Génial ! On part de zéro, ensemble. Je ne te lâche pas.', mots: "Quelques mots, c'est déjà une porte ouverte.", debrouille: 'Ah oui ? Là, je suis curieux.' },
 }
 export const COMPTE = p => `Je ne voudrais pas t'oublier, ${p}. Je te garde une place ?`

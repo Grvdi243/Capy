@@ -1,6 +1,6 @@
 # Suivi : l'inscription qui fait connaissance (cinq maquettes)
 
-Écrit le 25/12/2026 au soir, à l'arrêt demandé par Glady. **Rien n'est dans l'app, rien n'est publié, rien n'est poussé.**
+Mis à jour le 25/12/2026, dans la nuit. **Les cinq sont prêtes et contrôlées ; page privée : https://claude.ai/artifact/WYW1g3TRKRVFyLHZVheZt7** (slug `ef3ef501-09b6-4d2f-91e6-c6b8676deadc`). **On attend le choix de Glady.** Rien n'est dans l'app, rien n'est poussé.
 Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/connaitre/`. La branche `animal-parle` y est réunie (commit 5048245).
 
 ## Ce que Glady a demandé (ses mots, dans l'ordre)
@@ -34,21 +34,23 @@ Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/connaitre/`. La 
 ## Contrôles
 - `node --test niveau.test.mjs` : 7 réussis.
 - `bash paquet.sh`, puis `bash controle-tout.sh <dossier> chromium 390x664 Lingala fautes` (sans bruit, une capture par moment ; les regarder).
-- **Fait sous Chromium** : 390 × 664 en lingala avec des fautes, 390 × 844 en espagnol sans faute ; les deux vont jusqu'au bout.
-- **Seul reproche** : maquette du chemin, la bulle passe sur le renard : en haut du chemin à 390 × 844 (24 px, écran du plan), et un court instant pendant un bond à 390 × 664.
+- **Tout est joué, sans reproche** : les cinq et la maison, sous Chromium et sous le moteur de Safari, dans les trois langues ; avec des fautes, sans faute, débutant (sans test), mouvements réduits, phrase déjà connue ; 390 × 664 (les cinq), 390 × 844 et 375 × 667 (une partie). **Pas encore essayé sur un vrai iPhone.**
+- Le contrôle signale maintenant un renard dont le film ne se lit pas (`video[data-la]`). Le WebKit de Windows refuse un film gardé en mémoire (« blob ») : `film` de `commun.js` prend alors le fichier en direct.
+- L'ordinateur a peu de mémoire libre : un lot de six à la fois.
+
+## Corrigé à la fin
+- Chemin : le renard et le décor avancent au même rythme, le bond s'arrête sous la bulle, il reste de la place tout en haut (`vue`, `va`, `sousBulle`).
+- Image de secours de la maison : yeux ouverts (c'est elle qu'on voit sur un iPhone en économie d'énergie).
+- Fleur : les mots d'une phrase s'envolent séparés ; en mouvements réduits, plus d'étiquette dans le coin.
+- Vignettes de la page de choix : tirées des captures (`img/`).
 
 ## Reste à faire
-1. **Safari** : `controle-tout.sh … webkit 390x664 Anglais fautes` a été coupé avant tout résultat. À relancer.
-2. Pas encore joués : `debut` (débutant, sans test), `calme` (mouvements réduits), `fort` (maison avec la phrase déjà connue). L'anglais non plus.
-3. Corriger la bulle du chemin.
-4. **Les images de la page de choix manquent** (`img/conversation.webp`, `fleur`, `chemin`, `escalier`, `journee`) : les tirer des captures, puis `python controle.py <dossier> choix chromium 390x664 Espagnol juste`.
-5. Publier `paquet/` en page privée (`publish_files`, avec `index.html`) et donner le lien à Glady ; il choisit.
-6. Ajouter une ligne sur ce dossier dans `CLAUDE.md`, à côté de `design/premiers-pas/`.
-7. Après son choix seulement : conception écrite, plan, puis code.
+1. **Le choix de Glady.** Republier après un changement : `bash paquet.sh`, puis `publish_files` sur le même slug.
+2. Après son choix seulement : conception écrite, plan, puis code.
 
 ## Questions ouvertes
 - **Posée, sans réponse** : les réponses (raison, âge) servent-elles seulement à adapter Capy, ou Glady veut-il aussi les voir ? Proposé : les deux, mais il ne verrait que celles des gens qui ont accepté le suivi. À écrire dans la page de confidentialité.
-- **À lui dire** : dans ces maquettes l'animal parle français, avec quelques mots de la langue. La démo « la rencontre » le fait parler seulement la langue apprise. À trancher.
+- **À lui dire** : dans ces maquettes l'animal parle français, avec quelques mots de la langue. La démo « la rencontre » le fait parler **seulement la langue apprise**, décision de Glady pour cette démo-là (seconde version : branche `animal-parle`, commit 3b9f737, où il demande lui-même son nom et le prénom). À trancher pour l'inscription.
 - L'âge minimum (13 ans dans la maquette) vient de `WAY_TO_STORE.md` ; il n'est pas validé.
 - Dans la vraie app, la personne choisit son animal parmi cinq : c'est lui qui devrait accueillir. La place de ce choix n'est pas décidée (absent des maquettes).
 

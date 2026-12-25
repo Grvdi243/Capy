@@ -37,7 +37,9 @@ export function bondit(e, a, b, ms = 620, haut = 70) {
 
 // ---------- Le renard : deux lecteurs du même film, l'un joue, l'autre attend sur le morceau suivant ----------
 const films = {}
-const film = src => films[src] ??= fetch(src).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(() => src)
+// Gardé en mémoire pour sauter d'un morceau à l'autre sans attendre. Un navigateur qui refuse de le lire ainsi : le fichier en direct
+const lisible = u => new Promise(ok => { const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.onloadedmetadata = () => ok(true); v.onerror = () => ok(false); setTimeout(() => ok(true), 1500); v.src = u; v.load() })
+const film = src => films[src] ??= fetch(src).then(r => r.blob()).then(async b => { const u = URL.createObjectURL(b); return await lisible(u) ? u : (URL.revokeObjectURL(u), src) }).catch(() => src)
 const SUITE = { dort: 'dort', gamelle: 'faim', faim: 'faim', ditfaim: 'faim', non: 'faim', vacalin: 'calin', calin: 'calin' } // sinon : il attend
 export function renard(boite, nom, depart = 'attend') {
   const M = nom === 'rencontre' ? RENCONTRE : MORCEAUX, repos = nom === 'rencontre' ? n => SUITE[n] ?? 'attend' : () => 'attend'
@@ -82,7 +84,7 @@ export async function deroule(M, ecran, sortie) {
   const eclat = (b, n = 12) => { const c = centre(b, ecran); fx.eclate(c.x, c.y, { n, couleurs: PETALES, force: 260, g: 260, taille: [6, 12], vie: .9 }) }
   const carillon = n => [0, 4, 7, 12].forEach((d, i) => son.note(60 + n + d, { t: i * .055, vol: .14, dur: 1.4, timbre: 'verre' }))
   // Il parle, on a le temps de lire ; un toucher passe à la suite
-  const dit = async (texte, humeur = 'parle', lire = true) => { await D.dit(fr(texte), humeur); if (lire) await Promise.race([attends(750 + texte.length * 34), new Promise(ok => setTimeout(() => ecran.addEventListener('pointerdown', () => moi === tour && ok(), { once: true }), 350))]) }
+  const dit = async (texte, humeur = 'parle', lire = true) => { await D.dit(fr(texte).replace(/-(tu|moi)(?!\p{L})/gu, '-\u2060$1'), humeur); if (lire) await Promise.race([attends(750 + texte.length * 34), new Promise(ok => setTimeout(() => ecran.addEventListener('pointerdown', () => moi === tour && ok(), { once: true }), 350))]) }
   // Une question : des réponses à toucher. Rend [la réponse, son bouton]
   const choisis = (choix, { classe = '', note, contenu } = {}) => new Promise(ok => {
     const l = el('div', `reponses ${classe}`); l.dataset.n = choix.length

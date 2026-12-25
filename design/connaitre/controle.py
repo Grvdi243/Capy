@@ -7,6 +7,14 @@ I = Path(__file__).parent; sys.path.insert(0, str(I.parents[1] / 'tools')); impo
 dossier, quoi, moteur, taille, langue, jeu = Path(sys.argv[1]), *sys.argv[2:7]; dossier.mkdir(parents=True, exist_ok=True); l, h = map(int, taille.split('x'))
 class Muet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+    def do_GET(self):  # Safari lit les films par morceaux
+        f, r = Path(self.translate_path(self.path)), self.headers.get('Range')
+        if not r or not f.is_file(): return super().do_GET()
+        o = f.read_bytes(); a, _, b = r.split('=')[1].partition('-'); a = int(a); b = min(int(b or len(o) - 1), len(o) - 1); self.send_response(206)
+        for k, v in {'Content-Type': self.guess_type(str(f)), 'Accept-Ranges': 'bytes', 'Content-Range': f'bytes {a}-{b}/{len(o)}', 'Content-Length': b - a + 1}.items(): self.send_header(k, str(v))
+        self.end_headers()
+        try: self.wfile.write(o[a:b + 1])
+        except OSError: pass
 import os; os.environ.setdefault('PYTHONIOENCODING', 'utf8'); sys.stdout.reconfigure(encoding='utf8')
 s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Muet, directory=str(I / 'paquet'))); threading.Thread(target=s.serve_forever, daemon=True).start()
 soucis = []
@@ -21,12 +29,13 @@ with sync_playwright() as p:
           const p = document.querySelector('.etape:not([data-part])')?.getBoundingClientRect(); if (p) for (const x of document.querySelectorAll('.parole, .bulle, .texte')) if (x.getBoundingClientRect().bottom > p.top + 6) o.push('sous le panneau : ' + x.textContent.slice(0, 30))
           const b = document.querySelector('.dessus .parole, .palier .parole'), m = document.querySelector('.rond')?.getBoundingClientRect(); if (b && m && getComputedStyle(document.querySelector('.rond')).opacity > 0 && b.getBoundingClientRect().bottom > m.top + 14 && b.getBoundingClientRect().right > m.left) o.push('bulle sur le renard : ' + Math.round(b.getBoundingClientRect().bottom - m.top)); return [...new Set(o)] }""")
         for x in r: soucis.append(f'{nom} : {x}')
+        if n[0] > 2 and not g.locator('video[data-la]').count(): soucis.append(f'{nom} : le renard ne bouge pas, son film ne se lit pas')
     touche = lambda t: g.locator('.etape:not([data-part])').get_by_role('button', name=t).first.tap()
     def attend(t): g.wait_for_function("t => [...document.querySelectorAll('.etape:not([data-part]) button')].some(b => b.textContent.includes(t))", arg=t); g.wait_for_timeout(650)
     g.goto(f'http://127.0.0.1:{s.server_port}/' + ('' if quoi in ('choix', 'maison') else f'#{quoi}'))
     if quoi == 'choix': g.wait_for_timeout(900); g.screenshot(path=str(dossier / f'choix-{l}.png'), full_page=False); print('vu'); nav.close(); sys.exit()
     if quoi != 'maison':
-        g.wait_for_selector('.dormeur'); g.wait_for_timeout(1500); vu('dort'); g.locator('.dormeur').tap(); g.wait_for_selector('.aube .parole'); g.wait_for_timeout(500); vu('reveil'); g.get_by_role('button', name='Faire connaissance').tap()
+        g.wait_for_selector('.dormeur'); g.wait_for_timeout(1500); vu('dort'); g.locator('.dormeur').tap(); g.wait_for_selector('.aube .parole'); g.get_by_role('button', name='Faire connaissance').wait_for(); g.wait_for_timeout(600); vu('reveil'); g.get_by_role('button', name='Faire connaissance').tap()
         attend(langue); g.wait_for_timeout(600); vu('accueil'); touche(langue); g.wait_for_timeout(1000); vu('langue')
         g.wait_for_selector('#nom'); g.wait_for_timeout(500); vu('nom'); g.fill('#nom', 'Biscuit'); touche('Je le baptise'); g.wait_for_timeout(700); vu('baptise')
         g.wait_for_selector('#prenom'); g.wait_for_timeout(500); vu('prenom'); g.fill('#prenom', 'Maximilienne' if h < 700 else 'Camille'); touche("C'est moi"); g.wait_for_timeout(300)
@@ -52,7 +61,7 @@ with sync_playwright() as p:
         g.wait_for_timeout(1500); vu('plan'); print(g.locator('.plan').inner_text().replace('\n', ' | '))
         nav.close()
     else:
-        g.evaluate("([k, n]) => { maquette.chez(k, n) }", [langue.lower(), 24 if jeu == 'fort' else 6])
+        g.evaluate("([k, n]) => { maquette.chez(k, n) }", [langue.lower(), {'lingala': 20}.get(langue.lower(), 24) if jeu == 'fort' else 6])
         g.wait_for_selector('.visite'); g.wait_for_timeout(900); vu('maison'); g.get_by_role('button', name='Je te suis').tap()
         for a in ('nourrir', 'moi', 'pieces', 'inviter', 'lecon'): g.wait_for_selector(f'.a-{a}[data-ici]'); g.wait_for_timeout(600); vu(f'visite-{a}'); g.locator(f'.a-{a}').tap(); g.wait_for_timeout(1900 if a == 'nourrir' else 3000 if a == 'moi' else 700); a in ('nourrir', 'moi', 'lecon') and vu(f'fait-{a}')
         g.wait_for_selector('[data-arret=secret] .visite .btn'); g.wait_for_timeout(500); vu('secret'); g.locator('.visite .btn').tap()

@@ -36,9 +36,9 @@ const fleur = {
     tige.innerHTML = `<svg viewBox="-164 -164 328 328" aria-hidden="true"><g class="tour">${tour}</g><g class="coeur">${coeur}</g></svg>`; tige.append(m.e); e.append(tige, rive()); const dis = parole(e)
     // La réponse s'envole, et là où elle arrive le pétale s'ouvre
     async function ouvre(p, bouton) {
-      const ecran = e.parentNode, v = el('div', 'pilule', bouton?.value || bouton?.textContent || ''), a = centre(bouton, ecran); v.style.background = p.getAttribute('fill'); ecran.append(v)
+      const mots = bouton.classList.contains('ligne') ? [...bouton.children].map(t => t.textContent).join(' ') : bouton.value || bouton.textContent, ecran = e.parentNode, v = el('div', 'pilule', mots), a = centre(bouton, ecran); v.style.background = p.getAttribute('fill'); if (!doux) ecran.append(v)
       const g = p.previousElementSibling.getBoundingClientRect(), E = ecran.getBoundingClientRect(), x = g.left - E.left + g.width / 2, y = g.top - E.top + g.height / 2, w = v.offsetWidth / 2, h = v.offsetHeight / 2
-      await anime(v, [{ transform: `translate(${a.x - w}px,${a.y - h}px)`, opacity: 1 }, { transform: `translate(${(a.x + x) / 2 - w}px,${Math.min(a.y, y) - h}px) scale(.8)`, opacity: 1, offset: .55 }, { transform: `translate(${x - w}px,${y - h}px) scale(.2)`, opacity: .6 }], { duration: 520, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'forwards' }); v.remove()
+      if (!doux) await anime(v, [{ transform: `translate(${a.x - w}px,${a.y - h}px)`, opacity: 1 }, { transform: `translate(${(a.x + x) / 2 - w}px,${Math.min(a.y, y) - h}px) scale(.8)`, opacity: 1, offset: .55 }, { transform: `translate(${x - w}px,${y - h}px) scale(.2)`, opacity: .6 }], { duration: 520, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'forwards' }); v.remove()
       p.dataset.ouvert = 1; if (!doux) p.animate([{ transform: 'scale(.1)' }, { transform: 'none' }], { duration: 560, easing: RESSORT }); e.style.setProperty('--jour', Math.min(1, ++ouverts / 10))
     }
     const ORDRE = ['prenom', 'pourquoi', 'suite', 'age', 'niveau']
@@ -56,18 +56,25 @@ const chemin = {
   id: 'chemin', nom: 'Le chemin', quoi: 'Tes réponses tracent la route. Au test, il saute les leçons que tu connais.',
   decor() {
     const e = el('section', 'route'), pays = el('div', 'pays'), m = medaillon(), haut = el('div', 'dessus'); e.append(pays, haut, rive()); const dis = parole(haut)
-    const PAS = 78, AVANT = 5, N = 25 + AVANT, H = N * PAS + 260; let W = 390, ici = 0, L = null, pierres = []
+    const PAS = 78, AVANT = 5, N = 25 + AVANT, H = N * PAS + 560; let W = 390, ici = 0, L = null, pierres = []
     const place = i => ({ x: W / 2 + Math.sin(i * .95) * W * .27, y: H - 190 - i * PAS })
-    const vue = (i, ms = 700) => { const h = e.clientHeight, y = Math.max(0, Math.min(H - h, place(i).y - h * .7)); pays.style.transition = doux ? 'none' : `transform ${ms}ms cubic-bezier(.45,.05,.2,1)`; pays.style.transform = `translateY(${-y}px)` }
+    // Le pays glisse au même rythme que le renard : à l'écran, il ne fait que son bond, et reste sous sa bulle
+    const sousBulle = () => haut.offsetTop + haut.offsetHeight + 8
+    let cam = 0, bouge = false
+    const vue = (i, ms = 0) => {
+      const h = e.clientHeight, y = Math.max(0, Math.min(H - h, place(i).y - Math.max(h * .7, Math.min(h - 34, sousBulle() + 92)))), a = ms ? new DOMMatrix(getComputedStyle(pays).transform).m42 : 0; cam = y; pays.style.transform = `translateY(${-y}px)`
+      if (ms && !doux) pays.animate(Array.from({ length: 21 }, (_, n) => { const k = n / 20; return { transform: `translateY(${a + (-y - a) * k * k * (3 - 2 * k)}px)` } }), { duration: ms, easing: 'linear' })
+    }
     const pose = i => { const p = place(i); return { x: p.x - 36, y: p.y - 92 } }
     function dessine() {
       W = e.clientWidth; pays.style.height = `${H}px`; const pts = Array.from({ length: N }, (_, i) => place(i)); let d = `M${pts[0].x} ${pts[0].y + 200}L${pts[0].x} ${pts[0].y}`
       for (let i = 1; i < N; i++) { const a = pts[i - 1], b = pts[i], k = (a.y - b.y) / 2; d += `C${a.x} ${a.y - k} ${b.x} ${b.y + k} ${b.x} ${b.y}` }
-      const collines = Array.from({ length: 9 }, (_, i) => { const y = H - 70 - i * 280; return `<path d="M0 ${y}C${W * .25} ${y - 60} ${W * .45} ${y - 70} ${W * .62} ${y - 24}S${W * .9} ${y + 20} ${W} ${y - 18}V${H}H0Z" fill="${i % 2 ? '#dcecf6' : '#cbe2f1'}"/>` }).reverse().join('')
+      const collines = Array.from({ length: 11 }, (_, i) => { const y = H - 70 - i * 280; return `<path d="M0 ${y}C${W * .25} ${y - 60} ${W * .45} ${y - 70} ${W * .62} ${y - 24}S${W * .9} ${y + 20} ${W} ${y - 18}V${H}H0Z" fill="${i % 2 ? '#dcecf6' : '#cbe2f1'}"/>` }).reverse().join('')
       pays.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${collines}<path d="${d}" class="bord"/><path d="${d}" class="sol"/></svg>`
-      pierres = pts.map((p, i) => { const q = el('div', i < AVANT ? 'pancarte' : 'pierre', i < AVANT ? '' : String(i - AVANT + 1)); q.style.cssText = `left:${p.x}px;top:${p.y}px`; q.dataset.cote = p.x > W / 2 ? 'g' : 'd'; pays.append(q); return q }); pays.append(m.e); m.e.style.transform = `translate(${pose(ici).x}px,${pose(ici).y}px)`; vue(ici, 0)
+      pierres = pts.map((p, i) => { const q = el('div', i < AVANT ? 'pancarte' : 'pierre', i < AVANT ? '' : String(i - AVANT + 1)); q.style.cssText = `left:${p.x}px;top:${p.y}px`; q.dataset.cote = p.x > W / 2 ? 'g' : 'd'; pays.append(q); return q }); pays.append(m.e); m.e.style.transform = `translate(${pose(ici).x}px,${pose(ici).y}px)`; vue(ici); new ResizeObserver(() => bouge || vue(ici)).observe(e); new ResizeObserver(() => bouge || vue(ici, 260)).observe(haut)
     }
-    async function va(i, ms = 640, saut = 60) { if (i === ici) return; const a = pose(ici), b = pose(i); ici = i; vue(i, ms + 120); await bondit(m.e, a, b, ms, saut) }
+    // On attend qu'il ait commencé à parler : la bulle a sa vraie hauteur, le bond s'arrête dessous
+    async function va(i, ms = 640, saut = 60) { if (i === ici) return; bouge = true; await null; const a = pose(ici), b = pose(i); ici = i; vue(i, ms); const libre = Math.min(a.y, b.y) - cam - sousBulle(); await bondit(m.e, a, b, ms, Math.max(8, Math.min(saut, libre))); bouge = false; vue(ici, 260) }
     const ORDRE = ['prenom', 'pourquoi', 'suite', 'age', 'niveau']
     return { el: e, r: m.r, pret: dessine, async dit(t, h) { dis(t); m.r.joue(h) },
       async repond(q, v) { const i = ORDRE.indexOf(q); if (i < 0) return; const p = pierres[i]; p.textContent = v; p.dataset.la = 1; surgit(p); if (i) await va(i) },
@@ -82,7 +89,7 @@ const escalier = {
   id: 'escalier', nom: "L'escalier", quoi: 'Tu écoutes cinq phrases et tu choisis ta marche. Il vérifie avec toi, en montant ou en descendant.',
   niveauDit: S => `Jusqu'où tu montes, ${S.prenom} ? Écoute, et choisis la dernière marche que tu comprends.`,
   niveau: {
-    choix: L => [...L.marches.map((m, i) => ['mots', m.nom, i ? 'quelques phrases' : 'quelques mots', m.depart, m, i + 1]).reverse(), ['debut', 'Je découvre tout', "pas un mot, pour l'instant", 0, null, 0]],
+    choix: L => [...L.marches.map((m, i) => ['mots', m.nom, i ? 'quelques phrases' : 'quelques mots', m.depart, m, i + 1]).reverse(), ['debut', 'Je découvre tout', "un seul mot, pour l'instant", 0, null, 0]],
     options: () => ({ classe: 'marches', contenu(b, c) { b.append(el('b', '', c[1])); b.style.setProperty('--n', c[5]); b.dataset.marche = c[5]; if (c[4]) { b.append(el('small', '', c[4].t)); const h = el('span', 'hp mini'); h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'; h.setAttribute('aria-label', `Écouter ${c[4].t}`); h.onclick = x => { x.stopPropagation(); son.dis(c[4].voix, 1.5) }; b.append(h) } } }),
   },
   decor() {
