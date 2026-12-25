@@ -415,13 +415,13 @@ export function HomeScreen() {
       )}
 
       {/* L'urgence passe avant tout : nommer l'animal et « Pendant ton absence » attendent */}
-      <NamePetSheet open={naming && !ev && !editing} pet={p} onClose={closeNaming} />
-      <FeedSheet open={picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
+      <NamePetSheet open={pose && naming && !ev && !editing} pet={p} onClose={closeNaming} />
+      <FeedSheet open={pose && picking && !ev && !ill} onClose={() => setPicking(false)} foods={foods} petName={petName} onPick={give} />
       <RepairSheet mess={repairing && !ev ? mess : null} onClose={() => setRepairId(null)} onStopped={setStoppedBy} />
-      <ThingsSheet open={editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
-      <NewsSheet open={!naming && !repairing && !editing && !ev && !courrier.lit} />
-      <NotifySheet open={asking && !naming && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} petName={petName} onClose={() => setAsking(false)} />
-      <UsageSheet open={demande && calme && passed.size > 0 && aDemander(accords) && !naming && !asking && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} onClose={() => setDemande(false)} />
+      <ThingsSheet open={pose && editing && things} onClose={() => setThings(false)} busy={using} onUse={onUse} />
+      <NewsSheet open={pose && !naming && !repairing && !editing && !ev && !courrier.lit} />
+      <NotifySheet open={pose && asking && !naming && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} petName={petName} onClose={() => setAsking(false)} />
+      <UsageSheet open={pose && demande && calme && passed.size > 0 && aDemander(accords) && !naming && !asking && !hasNews && !picking && !repairing && !editing && !ev && !courrier.lit} onClose={() => setDemande(false)} />
       {courrier.fiches}
       <AnimatePresence>
         {hearts.map(h => (
