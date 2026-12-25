@@ -1,7 +1,7 @@
 # Suivi : la leçon dans la fleur
 
-Mis à jour le 25/12/2026 au soir, pour continuer dans une nouvelle conversation. À lire dans cet ordre : `CLAUDE.md`, ce fichier, le plan
-`docs/superpowers/plans/2026-12-25-lecon-dans-la-fleur.md` (étapes 9 et 10), puis la conception
+Mis à jour le 25/12/2026 au soir (fin de leçon construite), pour continuer dans une nouvelle conversation. À lire dans cet ordre : `CLAUDE.md`, ce fichier, le plan
+`docs/superpowers/plans/2026-12-25-lecon-dans-la-fleur.md` (étape 10), puis la conception
 `docs/superpowers/specs/2026-12-25-lecon-dans-la-fleur-design.md` (l'encadré du haut remplace ce qui parle d'inondation et de couleurs).
 
 **Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`** (attention à la barre avant `.worktrees`), branche
@@ -10,22 +10,38 @@ Mis à jour le 25/12/2026 au soir, pour continuer dans une nouvelle conversation
 ## Où on en est
 Glady a demandé de « tout refaire » avec cinetic. La nouvelle mise en scène, **« ta réponse devient un pétale »**, est **validée** (« C'est bon ça »), couleurs
 comprises (or, ciel, pêche : « la couleur, on n'y touche pas »). Démo : https://claude.ai/artifact/VpofHmVrEtwhW9o6UiLjWf
-Elle est **dans l'app pour l'exercice** (étapes 5 à 8, enregistrement 1a96bc4). La fin de leçon et « Refaire mes erreurs » ont encore l'ancien écran sur papier.
+- **L'exercice** est dans l'app depuis 1a96bc4 (étapes 5 à 8).
+- **La fin de leçon et « Refaire mes erreurs »** (étape 9) y sont depuis 99ddee9, construites et contrôlées sur ordinateur. **Glady ne les a pas encore vues.**
 
-**On attend son essai sur iPhone** : http://192.168.129.2:5348/Capy/ (même Wi-Fi, PC allumé). Trois questions posées, pas encore de réponse :
-est-ce que ça chauffe, est-ce fluide quand le pétale vole, est-ce que la voix part seule et que les mots s'allument en même temps qu'elle.
+**Il n'a encore rien dit de son essai sur iPhone** : http://192.168.129.2:5348/Capy/ (même Wi-Fi, PC allumé). Ce serveur montre encore l'**ancienne** fin : le relancer
+(commande plus bas) avant de lui redonner le lien. Questions posées, sans réponse : est-ce que ça chauffe, est-ce fluide quand le pétale vole, est-ce que la voix part seule
+et que les mots s'allument en même temps qu'elle. À ajouter : la fin lui plaît-elle ?
+
+## La fin de leçon, telle qu'elle est faite
+- **La fête** : la fleur se referme et se rejoue part après part, de plus en plus vite, un grand chiffre compte dessous, puis « Encore 2 pétales à ouvrir ».
+  Un toucher la passe. Mouvements réduits ou téléphone couché : la fiche tout de suite.
+- **Quatre fins** (`bilan` de `js/fleur.js`, testé), d'après la règle de Glady (sans faute il danse, dès 2/3 il est fier, en dessous il encourage) : `entiere` (danse, pluie de
+  pétales, grand jour), `reussie` (8/10 ou plus : fier, éclats, grand jour), `presque` (dès 2/3 : fier, quelques éclats, la nuit reste), `encourage` (attentif, tête penchée,
+  ni éclats ni jour). Séparer `reussie` et `presque` est un choix de Claude : à 10 ou 11 sur 15 la leçon n'est pas réussie, une grande fête aurait menti.
+- **La fiche** : la note et ce que dit l'animal ; « La dernière fois / Aujourd'hui » (leçon entière déjà notée, une case par question) ; deux ou trois phrases qu'on sait dire ;
+  verdict et pièces ; boutons. La fleur prend toute la place que la fiche laisse.
+- **Refaire mes erreurs** juste après la leçon : la même fleur revient avec ses trous, ils se remplissent, et la note devient celle de la leçon (15/15). Depuis le carnet ou après
+  une révision : fleur neuve. Les pièces et `good` / `total` restent ceux des erreurs.
+- **Code** : `finale` et `passe` de `moteurFleur.ts` ; `EndScreen` et `finish` de `Lesson.tsx` ; `FleurFinie` (`context.tsx`) passe la fleur, ses trous et la note d'avant d'une
+  vue à l'autre ; `vide` de `fleur-vue.js` ; `<PlaceFleur grande />` ; `Screen deja` (pas de fondu entre deux écrans d'une séance) ; couleurs `--fleur-aube-*` par thème.
+- **Réparé au passage** : en développement (donc aussi à l'essai Wi-Fi) l'arrivée d'une question se jouait deux fois et ce qui tombait remontait (`enchaine.ts`) ; le Retour
+  d'Android pendant la fête de la dernière question termine la leçon, comme la croix (pas essayé sur Android).
 
 ## La suite, dans l'ordre
-1. Son avis sur iPhone. Si ça peine : la fleur est dans `js/fleur-vue.js` (`finesse` : points par pixel ; 60 images par seconde en mouvement, 30 au repos).
-2. **Étape 9 : la fin et « Refaire mes erreurs » dans la fleur.** Modèle : `fete` et `lecon(reste, …)` de `design/maquettes-reussite/cinetic.js`. La fleur se rejoue
-   part après part jusqu'à la note, puis le grand jour (fond d'aube) ; les trous se remplissent quand on refait ses erreurs. Voir « Pièges ».
-   **Règle de Glady, plus récente que la démo et le plan** (eux fêtent dès 8/10 et montrent toujours un animal fier) : sans faute, il danse ; dès 2/3, il est fier ;
-   **en dessous, il encourage**, attentif, tête penchée, ni triste ni en fête, sans confettis, et propose de réessayer. Modèle : `humeur` dans
-   `design/ecouter-ecrire/ecoute.js`. Les deux premiers paliers sont un choix de Claude.
-3. **Étape 10** : finitions, contrôles pas encore refaits (voir plus bas), `CLAUDE.md` (anciennes cartes, `js/taunt.js` et `Taunt.tsx` supprimés, règle de la rosace,
-   `Seance.tsx`, options des outils), `FUTUR_FEATURES.md`.
-4. Fusionner `origin/main`, tout recontrôler, puis demander à Glady son accord pour la mise en ligne. Un envoi sur `main` publie l'app.
-5. Ensuite : « Écouter et écrire », voir la fin de ce fichier.
+1. Relancer le serveur du Wi-Fi, donner le lien à Glady, écouter son avis (exercice **et** fin). Si ça peine : la fleur est dans `js/fleur-vue.js` (`finesse` : points par
+   pixel ; 60 images par seconde en mouvement, 30 au repos).
+2. **Étape 10**, finitions :
+   - contrôles qui restent (liste plus bas) ;
+   - `CLAUDE.md` : décrit encore l'ancienne leçon et l'ancienne fin (cartes en paquet, animal qui vient dans un coin, `js/taunt.js` et `Taunt.tsx` supprimés, note dans la
+     rosace, règle de la rosace), et ne dit rien de `Seance.tsx`, de la fin, de `tools/silence.py` ni des options des outils ;
+   - `FUTUR_FEATURES.md` ; cocher l'étape 9 dans le plan.
+3. Relecture d'ensemble de la branche, puis fusionner `origin/main`, tout recontrôler, et demander à Glady son accord pour la mise en ligne. Un envoi sur `main` publie l'app.
+4. Ensuite : « Écouter et écrire », voir la fin de ce fichier.
 
 ## Ce que veut Glady (décidé)
 - **Toujours charger cinetic** (skill `cinetic:cinetic-studio`, module installé pour tous les projets) pour tout mouvement, animation, transition ou film. C'est un outil
@@ -48,21 +64,25 @@ est-ce que ça chauffe, est-ce fluide quand le pétale vole, est-ce que la voix 
 - `<PlaceFleur />` réserve la hauteur ; crans de `ajuste.ts`, puis `data-nu` : la fleur disparaît plutôt que de faire défiler.
 - `<CartesSimples>` autour de l'exercice : carte blanche, sans paquet ni onglet. L'explication et le carnet ne changent pas.
 
-## Vérifié après le portage (sur ordinateur seulement)
-- 580 tests, types, construction, `check_lessons`.
-- `fleur_check.py` : leçon entière, la note est celle de la fleur, quitter et reprendre, rien ne parle dans le micro ; vues en Rose, Corail sombre, WebKit, mouvements réduits.
-- `defilement_check.py --quoi lecon` en espagnol : iPhone SE et iPhone 15 (cartes 1 à 9), petit Android en texte à 130 % (1 à 14).
-- `habitudes_check.py` (partie `lecon`), `enchainements_check.py --partie lecon`, `notes_check.py`, `memoire_check.py --quoi lecon` (dix leçons : +160 Mo, limite 500).
-- **Pas refait depuis le portage** : iPad, téléphone couché, les dix compagnons, anglais et lingala, cartes « Scène » et « À toi de dire », `habitudes_check --partie suite`,
-  `enchainements_check --partie carnet`. **Jamais mesuré sur un vrai iPhone.** La fluidité n'a été mesurée que sur la démo (environ 59 images par seconde sur ce PC).
+## Vérifié (sur ordinateur seulement)
+Après la fin de leçon (99ddee9 ; le code de l'app n'a pas bougé depuis) :
+- types ; 581 tests, passés avant les dernières retouches (`enchaine.ts`, `Screen deja`, textes) : **à relancer**, avec `npm run build` et `check_lessons`, pas refaits ;
+- `fleur_check.py --partie fin` : notes 6, 7, 8, 11, 12, 13, 14, 15 ; iPhone SE, 15, Safari, petit Android (texte 130 %), iPad, couché ; Rose, Corail, sombre ; WebKit ; mouvements
+  réduits ; erreurs refaites en espagnol et en anglais ; vidéo regardée image par image. `--partie lecon` aussi ;
+- `notes_check.py`, `habitudes_check.py` (lecon et suite), `enchainements_check.py` (lecon et carnet) ;
+- `defilement_check.py` : lingala sur iPhone SE et anglais sur petit Android, cartes 1 à 9 ; `fleur_check --partie vues` sur iPad et couché, sans défaut.
+
+**Pas fait :**
+- captures de l'exercice sur iPad et couché prises mais **pas regardées** (Glady a arrêté là) : `--partie vues --ecran ipad|couche` ;
+- `defilement_check` cartes 10 à 17, lingala (SE) et anglais (petit Android, 130 %) : interrompu, aucun résultat ;
+- `memoire_check.py --quoi lecon` depuis la nouvelle fin (avant : dix leçons, +160 Mo, limite 500) ; cet outil quitte les leçons sans aller jusqu'à la fin ;
+- les dix compagnons à la fin (seul le chat gris a été vu), un animal malade, une fin sans réseau **à l'œil** (`habitudes_check` la joue), la carte « À toi de dire » ;
+- le son de la fin, jamais écouté. **Rien n'a jamais été mesuré sur un vrai iPhone.**
 
 ## Pièges
-- « Refaire mes erreurs » : `placesDe` (`js/fleur.js`) existe et est testé, mais n'est pas branché ; `partsDe(run, ex)` et `etat(run)` sont appelés sans la fleur d'origine.
-  Note, verdict et son de la fin devront venir de la fleur, `good` / `total` restant ceux des erreurs pour les pièces.
-- `noteSeance` remplace la note avant l'écran de fin : lire « la dernière fois » avant.
-- Une bonne réponse à la toute dernière question, quittée par la touche Retour d'Android (pas par la croix) : elle sera reposée. Pas traité.
 - Dans les outils : attendre 1 s après l'arrivée d'un exercice (les mots roulent, l'ancien texte est encore là). Playwright attend qu'un bouton soit immobile avant de toucher.
 - Le WebKit de Playwright sous Windows n'a pas de son : le rythme ne se mesure que sous Chromium.
+- Toute nouvelle vue `end` doit recevoir `fleur` (obligatoire) ; la note à l'écran se lit dans `[data-note]` (outils).
 - Pas de micro à l'essai au Wi-Fi : l'iPhone ne le permet que sur une adresse sécurisée.
 - `node_modules` et `public/models/compagnons` sont ici des jonctions vers `.worktrees/suivi-usage`. Ne jamais effacer ce dossier avec `rm -rf` : retirer d'abord les
   jonctions (`cmd /c rmdir`).
@@ -70,7 +90,10 @@ est-ce que ça chauffe, est-ce fluide quand le pétale vole, est-ce que la voix 
 ## Serveurs et contrôles
 - Essai au Wi-Fi (5348, lancé) : `TRICHE_CACHE=node_modules/.vite-essai-petale npx vite --config design/accueil/essai.config.mjs --port 5348 --strictPort`.
   Il ne voit pas les modifications : le relancer. 5346 et 5347 sont d'anciens essais (l'orange, les couleurs), plus utiles.
-- `bash .superpowers/sdd/srv.sh 5341 5342` (hors git) lance deux serveurs de contrôle, arrêtés pour l'instant. Un serveur par contrôle, chacun avec son `TRICHE_CACHE`, **deux
+- **Aucun bruit pendant le travail** (Glady, 25/12/2026, il suivait une formation) : `import silence` (`tools/silence.py`) dans tout outil qui ouvre l'app ; ceux de `design/` ne
+  l'ont pas. Ne jamais ouvrir une page sonore dans son navigateur.
+- `fleur_check.py --partie fin --note 13 [--avant] [--refaire] [--film] [--passe] [--calme] [--langue …] [--texte 130]` : la fête et la fiche.
+- `bash .superpowers/sdd/srv.sh 5341 5342` (hors git) lance ou relance deux serveurs de contrôle, arrêtés le 25/12 au soir. Un serveur par contrôle, chacun avec son `TRICHE_CACHE`, **deux
   navigateurs à la fois au plus** : le PC a peu de mémoire libre. Options courtes : `fleur_check.py --partie vues`, `defilement_check.py --cartes 9-14`.
 - La démo : `bash design/maquettes-reussite/paquet-cinetic.sh` prépare la page à publier, `controle-cinetic.py` la joue.
 
