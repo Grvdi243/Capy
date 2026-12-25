@@ -55,6 +55,7 @@ Site de relecture lu jusqu'au : 2026-12-22T14:51:13.302118Z (`updatedAt` de la d
 | mbuma | une graine, un bouton sur la peau ou un bouton de vêtement (comme « bouton » en français) ; aussi fruit, mais c'est plus rare. « Mbuma » (un fruit) et « Nalingi mbuma mingi » (j'aime beaucoup les fruits) sont validés | | | Glady, 22/12/2026 et 25/12/2026 |
 | litungulu / matungulu | un oignon / des oignons | | | Glady, 22/12/2026 |
 | avoka, payipayi, manga, nanasi, tomati, ndunda | avocat, papaye, mangue, ananas, tomate, légumes | | | Glady, 22/12/2026 |
+| ntango | le temps ; ntango nini = quand | tango | tango | Glady, 25/12/2026 |
 | minei, motoba, nsambo, libwa | 4, 6, 7, 9 : dits et écrits ainsi | | | Glady, 22/12/2026 |
 
 **Validés par Glady le 22/12/2026 sur le site** (font foi, même si la leçon est encore `verified: false`) : toutes les
@@ -107,10 +108,9 @@ Pas encore relues, aucune réponse : lin-zando, lin-libota, lin-mpo, lin-mikolo.
   Refaits pour Mbayo, à réécouter par Glady : ntuku misato, ntuku mitano, nkama.
 - Pondu, Madesu et Loso na madesu : refaits une première fois, encore mal lus par Mbayo (Glady, 22/12/2026, après
   réécoute ; rien à redire sur Abi). Donner « pondou » et « madéssou » à lire, puis lui faire réécouter.
-- **ntango** (le temps, quand) : Mbayo dit « ndango », il faut entendre « tango ». Entendu dans « Ozali na ntango ? » ;
-  rien n'a été dit sur Abi. (Glady, 25/12/2026) À refaire pour Mbayo : le mot seul et les 4 phrases qui le contiennent.
-  Proposition de Claude : donner « tango » à lire, l'écriture affichée reste « ntango » (voir « À confirmer »). Après
-  cela, à faire réécouter par Glady.
+- **ntango** (le temps, quand) : s'écrit « ntango », se lit « tango ». (Glady, 25/12/2026) Mbayo disait « ndango » : refait
+  avec « tango » dans `SAY_AS` (le mot seul et 4 phrases), validé à l'oreille par Glady le 25/12/2026. Abi : pas refaite,
+  rien n'a été dit sur sa lecture.
 - Bien lus après avoir été refaits : soso, lipa, musuni, naye, baye, nalie, lobi. (Glady, 22/12/2026)
 - mbwa, nguba, nzoku, nyoka : bien prononcés par les deux voix. (Glady, 22/12/2026)
 - Voix choisies par Glady le 18/12/2026 : Mbayo et Abi.
@@ -136,10 +136,9 @@ couleurs, bleu, vert et jaune : « je ne sais pas encore », Glady, 25/12/2026, 
 - **Animaux : azali ou ezali ?** Glady a dit « e- : autre chose qu'une personne, a- : une personne » (22/12/2026), ce qui
   donnerait e- ; mais « Mbwa na ngai azali awa » (mon chien est ici) est dans lin-lettres, qu'il a validée. Ne rien
   changer avant sa réponse. Même question pour alingi / elingi.
-- **ntango ou tango, à l'écrit ?** Glady a corrigé la voix (25/12/2026), pas l'orthographe : il a écrit « Tango » en
-  disant ce qu'il faut entendre. Ne pas changer « ntango » dans les leçons avant sa réponse.
 - **Les autres mots en nt-, nk-, ns-, mp-** : Mbayo les adoucit-il aussi (« nd- », « ng- »…) ? À écouter : ntuku, ntaba,
-  nkama, nkoto, nsambo, mpasi, mpo, mpe, mposo. Ne pas en déduire que le n ou le m du début ne se dit jamais.
+  nkama, nkoto, nsambo, mpasi, mpo, mpe, mposo (ntuku, ntaba, nkama : demandé le 25/12/2026, pas encore de réponse). Et
+  Abi, comment lit-elle ntango ? Ne pas en déduire que le n ou le m du début ne se dit jamais.
 - **Lundi** : « mokolo ya liboso », ou « lundi » en français ? Glady a répondu « oui » (22/12/2026), sans dire lequel.
 - « s » entre deux voyelles se lit-il toujours « ss » ? Vrai pour soso, madesu, musuni. À écouter avec attention :
   lisusu, mposo, posa, kosomba. (Misato et « Pesa ngai makemba misato » ont été validés sans remarque sur les voix : ne pas
@@ -176,3 +175,4 @@ couleurs, bleu, vert et jaune : « je ne sais pas encore », Glady, 25/12/2026, 
   relues sont en ligne.
 - **25/12/2026** : Glady corrige la voix de Mbayo, dans la conversation, en essayant une démo d'écoute : il dit « ndango »
   au lieu de « tango » (ntango). Voix à refaire ; l'orthographe reste à confirmer.
+- **25/12/2026** : Glady répond, dans la conversation : on écrit « ntango », on lit « tango » ; Mbayo, refait, le dit bien.
