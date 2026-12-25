@@ -16,10 +16,23 @@ export const LANGUES = {
    "tr": "Je suis content",
    "lecon": 2
   },
+  "tonnom": {
+   "t": "¿Cómo te llamas?",
+   "tr": "Comment t'appelles-tu ?",
+   "lecon": 5
+  },
   "secret": {
    "t": "Te quiero",
    "tr": "Je t'aime",
    "lecon": 6
+  },
+  "quelnom": {
+   "t": "Dame un nombre",
+   "tr": "Donne-moi un nom"
+  },
+  "monnom": {
+   "t": "¡Me llamo…!",
+   "tr": "Je m’appelle…"
   }
  },
  "lingala": {
@@ -38,10 +51,23 @@ export const LANGUES = {
    "tr": "Je vais bien",
    "lecon": 2
   },
+  "tonnom": {
+   "t": "Kombo na yo nani ?",
+   "tr": "Comment tu t'appelles ?",
+   "lecon": 4
+  },
   "secret": {
    "t": "Nalingi yo",
    "tr": "Je t'aime",
    "lecon": 5
+  },
+  "quelnom": {
+   "t": "Pesa ngai kombo",
+   "tr": "Donne-moi un nom"
+  },
+  "monnom": {
+   "t": "Kombo na ngai… !",
+   "tr": "Je m’appelle…"
   }
  },
  "anglais": {
@@ -60,10 +86,23 @@ export const LANGUES = {
    "tr": "Je n'ai plus faim",
    "lecon": 20
   },
+  "tonnom": {
+   "t": "What's your name?",
+   "tr": "Comment t'appelles-tu ?",
+   "lecon": 6
+  },
   "secret": {
    "t": "I like your smile",
    "tr": "J'aime ton sourire",
    "lecon": 10
+  },
+  "quelnom": {
+   "t": "Give me a name",
+   "tr": "Donne-moi un nom"
+  },
+  "monnom": {
+   "t": "My name is…!",
+   "tr": "Je m’appelle…"
   }
  }
 }
