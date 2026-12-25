@@ -1,0 +1,98 @@
+{
+ "espagnol": {
+  "dit": {
+   "salut": {
+    "t": "Hola",
+    "tr": "Salut",
+    "lecon": 1,
+    "titre": "Saluer",
+    "url": "audio/espagnol/matilda/wb2c65197.mp3"
+   },
+   "faim": {
+    "t": "Tengo hambre",
+    "tr": "J'ai faim",
+    "lecon": 7,
+    "titre": "Avoir : tengo",
+    "url": "audio/espagnol/matilda/p9d45b5ff.mp3"
+   },
+   "bien": {
+    "t": "Estoy contento",
+    "tr": "Je suis content",
+    "lecon": 2,
+    "titre": "Être (état, lieu) : estar",
+    "url": "audio/espagnol/matilda/pd8387873.mp3"
+   },
+   "secret": {
+    "t": "Te quiero",
+    "tr": "Je t'aime",
+    "lecon": 6,
+    "titre": "Vouloir : quiero + infinitif",
+    "url": "audio/espagnol/matilda/pf2dd8e55.mp3"
+   }
+  }
+ },
+ "lingala": {
+  "dit": {
+   "salut": {
+    "t": "Mbote",
+    "tr": "Bonjour",
+    "lecon": 1,
+    "titre": "Saluer",
+    "url": "audio/lingala/abi/w6c7484c0.mp3"
+   },
+   "faim": {
+    "t": "Nazali na nzala",
+    "tr": "J'ai faim",
+    "lecon": 6,
+    "titre": "Avoir : -zala na",
+    "url": "audio/lingala/abi/pffdbbf5f.mp3"
+   },
+   "bien": {
+    "t": "Nazali malamu",
+    "tr": "Je vais bien",
+    "lecon": 2,
+    "titre": "Être : -zala",
+    "url": "audio/lingala/abi/p17c628dd.mp3"
+   },
+   "secret": {
+    "t": "Nalingi yo",
+    "tr": "Je t'aime",
+    "lecon": 5,
+    "titre": "Vouloir : -linga + ko-verbe",
+    "url": "audio/lingala/abi/pad61c011.mp3"
+   }
+  }
+ },
+ "anglais": {
+  "dit": {
+   "salut": {
+    "t": "Hi",
+    "tr": "Salut",
+    "lecon": 1,
+    "titre": "Saluer",
+    "url": "audio/anglais/abigail/w683af69a.mp3"
+   },
+   "faim": {
+    "t": "I want to eat",
+    "tr": "Je veux manger",
+    "lecon": 7,
+    "titre": "Vouloir : I want to, I'd like",
+    "url": "audio/anglais/abigail/pbf0bb491.mp3"
+   },
+   "bien": {
+    "t": "I'm full",
+    "tr": "Je n'ai plus faim",
+    "lecon": 20,
+    "titre": "Cuisiner et manger",
+    "url": "audio/anglais/abigail/pb63de6d9.mp3"
+   },
+   "secret": {
+    "t": "I like your smile",
+    "tr": "J'aime ton sourire",
+    "lecon": 10,
+    "titre": "Aimer : I like, I love",
+    "url": "audio/anglais/abigail/p2ac5b5c2.mp3"
+   }
+  }
+ }
+}
