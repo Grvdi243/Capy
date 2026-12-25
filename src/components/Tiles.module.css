@@ -30,6 +30,8 @@
 
 /* Juste : une vague passe d'un mot à l'autre. Raté : les mots tremblent */
 .good .face { background: var(--juste, var(--forest)); color: var(--sur-juste, var(--on-accent)); animation: vague .45s var(--ease-out) backwards; }
+/* La phrase s'est envolée vers la fleur : les mots redeviennent des mots, à lire */
+.cahier[data-parti] .face { background: var(--paper-deep); color: var(--ink); }
 .bad .face, .retry .face { background: var(--tomato-soft); color: var(--tomato-texte); border-color: var(--tomato-texte); animation: tremble .4s; }
 @keyframes vague { 45% { transform: translateY(-11px) rotate(-3deg); } }
 @keyframes tremble { 20%, 60% { transform: translateX(-4px) rotate(-2deg); } 40%, 80% { transform: translateX(4px) rotate(2deg); } }

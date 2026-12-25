@@ -1,25 +1,22 @@
-/* La leçon dans la fleur : la nuit, la rosace, les deux animaux. Tout est derrière l'exercice, sauf les bulles */
+/* La leçon dans la fleur : le ciel, la fleur, les deux animaux. Tout est derrière l'exercice, sauf les bulles et la réponse qui s'envole.
+   --jour : 0 la nuit, 1 le petit matin (la part de bonnes réponses, moteurFleur.ts) */
+@property --jour { syntax: '<number>'; inherits: false; initial-value: 0; }
 .nuit {
   position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); z-index: 0; overflow: hidden; pointer-events: none;
-  background: radial-gradient(circle at 50% 24%, var(--fleur-fond), var(--fleur-nuit) 62%, var(--fleur-bord));
+  --p: calc(var(--jour) * 100%); transition: --jour 1.4s;
+  background: radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--fleur-matin-1) var(--p), var(--fleur-fond)),
+    color-mix(in srgb, var(--fleur-matin-2) var(--p), var(--fleur-nuit)) 60%, color-mix(in srgb, var(--fleur-matin-3) var(--p), var(--fleur-bord)));
 }
 /* App installée sur iPhone (iOS 26) : le voile du haut prend la couleur de html (comme Welcome.module.css) */
 @media (display-mode: standalone), (display-mode: fullscreen) {
   :global(html):has(.nuit) { background: linear-gradient(var(--fleur-nuit), var(--fleur-nuit)) var(--fleur-fond); }
 }
-.rosace { position: absolute; left: 0; top: 0; width: min(112vw, 640px); aspect-ratio: 1; will-change: transform; transition: opacity .3s; }
-.rosace svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.tourne { transform-origin: 0 0; animation: tourne 40s linear infinite; }
-.rosace[data-vite] .tourne { animation-duration: 5s !important; }
-@keyframes tourne { to { transform: rotate(360deg); } }
-.petale { fill: var(--fleur-vide); opacity: .14; transform-box: fill-box; transform-origin: center; transition: opacity .25s, fill .25s; }
-.petale[data-rate] { fill: #ffffff1f; stroke: #fff; stroke-width: 2.5; opacity: .62; }
-.petale[data-on] { fill: var(--c); opacity: 1; }
+.fleur, .envol { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.fleur { transition: opacity .3s; }
 .animaux { position: absolute; inset: 0 0 auto; height: 58%; opacity: 0; transition: opacity .3s; }
 .animaux[data-pret] { opacity: 1; }
 .animaux canvas { display: block; width: 100%; height: 100%; }
-.nuit[data-sans] :is(.rosace, .animaux) { opacity: 0; }
-.flot { position: absolute; border-radius: 50%; will-change: transform; }
+.nuit[data-sans] :is(.fleur, .animaux) { opacity: 0; }
 
 /* Les bulles, par-dessus l'exercice, sans jamais prendre un toucher */
 .dessus { position: fixed; inset: 0; z-index: 21; pointer-events: none; overflow: hidden; }

@@ -101,10 +101,15 @@ let seq = 0;
 let afterEnd = null;
 let onStop = null; // prévient la séquence arrêtée (la bulle ne reste pas surlignée)
 let parle = null; // la voix en cours : { fin (promesse), finie() } ; une voix remplacée finit, la suivante prend sa place
+// Qui veut savoir quelle voix part (son fichier) ou se tait (null) : les mots qui s'allument (src/components/Dits.tsx)
+const oreilles = new Set();
+/** @param {(url: string | null) => void} f @returns {() => void} */
+export function onVoix(f) { oreilles.add(f); return () => { oreilles.delete(f); }; }
+const annonce = url => { for (const f of oreilles) f(url); };
 function commence() { let finie; const fin = new Promise(ok => { finie = ok; }); parle = { fin, finie }; }
 function termine() { const p = parle; parle = null; p?.finie(); }
 function cancel() {
-  seq++; afterEnd = null; termine();
+  seq++; afterEnd = null; termine(); annonce(null);
   const f = onStop; onStop = null; f?.();
 }
 
@@ -134,6 +139,7 @@ function play(url, { force = false } = {}) {
   const my = seq;
   commence();
   p.src = url;
+  annonce(url);
   p.play().catch(() => { if (my === seq) termine(); }); // fichier absent ou lecture refusée : silence, l'exercice continue
 }
 

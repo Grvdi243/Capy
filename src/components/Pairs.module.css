@@ -9,11 +9,11 @@
 .card:active { scale: .97; box-shadow: none; }
 .target { font-family: var(--font-display); font-weight: 400; font-size: 1.12rem; color: var(--forest-texte); }
 /* Choisie : elle se soulève, en attendant sa moitié */
-.selected { background: var(--sun); color: var(--on-sun); translate: -2px -3px; box-shadow: var(--lift); }
-.done { background: var(--juste, var(--mint)); color: var(--sur-juste, var(--ink)); opacity: .72; scale: .97; box-shadow: none; }
+.selected { background: var(--juste, var(--sun)); color: var(--sur-juste, var(--on-sun)); translate: -2px -3px; box-shadow: var(--lift); }
+.done { background: var(--voile, var(--mint)); color: var(--sur-voile, var(--ink)); scale: .97; box-shadow: none; }
 .check {
   position: absolute; top: -9px; right: -7px; width: 22px; height: 22px; display: grid; place-items: center;
-  border: var(--border); border-radius: 50%; background: var(--forest); color: var(--on-accent);
+  border: var(--border); border-radius: 50%; background: var(--juste, var(--forest)); color: var(--sur-juste, var(--on-accent));
 }
 .wrong { background: var(--tomato-soft); color: var(--tomato-texte); }
 [data-serre] .grid { gap: 6px; }

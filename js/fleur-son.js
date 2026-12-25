@@ -19,15 +19,15 @@ function note(n, { t = 0, dur = .6, vol = .16, timbre = "bois" } = {}) {
   }
 }
 /** La part i sur n vient de se colorer : l'accord monte jusqu'au même sommet, quelle que soit la longueur de la leçon. */
-export function accord(i, n, vol = .14) {
+export function accord(i, n, vol = .14, notes = [0, 4, 7, 12]) {
   const haut = PENTE[Math.round((i / Math.max(1, n - 1)) * (PENTE.length - 1))] ?? 0;
-  [0, 4, 7, 12].forEach((d, k) => note(Math.floor(55 + haut / 1.5 + d), { t: k * .055, vol, dur: 1.4, timbre: "verre" }));
+  notes.forEach((d, k) => note(Math.floor(55 + haut / 1.5 + d), { t: k * .055, vol, dur: 1.4, timbre: "verre" }));
 }
 /** Juste, mais pas du premier coup. */
 export function deuxNotes() { note(64); note(67, { t: .1 }); }
 
 let bruit = null;
-/** La couleur traverse l'écran. */
+/** La réponse s'envole vers la fleur. */
 export function souffle() {
   const s = sfxOutput(); if (!s || s.ctx.state !== "running") return;
   const { ctx, master } = s, quand = ctx.currentTime, dur = .5;

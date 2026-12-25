@@ -1,0 +1,6 @@
+/* Le mot que la voix est en train de dire : un trait de surligneur qui avance avec elle */
+.mot { position: relative; display: inline-block; isolation: isolate; }
+.mot::before {
+  content: ''; position: absolute; z-index: -1; inset: .08em -.12em 0; border-radius: .24em; background: var(--sun-soft);
+  transform: scaleX(var(--k, 0)); transform-origin: var(--bord, 0%) 50%;
+}

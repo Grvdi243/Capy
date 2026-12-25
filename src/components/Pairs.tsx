@@ -62,7 +62,7 @@ export function Pairs({ pairs, left, right, voice, onDone }: { pairs: Pair[]; le
     )
   }
   return (
-    <div className={s.grid}>
+    <div className={s.grid} data-liste>
       {/* Ligne par ligne : chaque ligne n'est haute que de ses deux cartes */}
       {left.flatMap((id, i) => [card('left', id), card('right', right[i])])}
     </div>

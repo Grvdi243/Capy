@@ -35,7 +35,7 @@ ECOUTE = """(() => { const J = window.__j = [], P = HTMLMediaElement.prototype, 
   P.play = function () { if (/audio\\//.test(this.src)) { const v = { voix: this.src.split('/').pop(), t: t(), fin: null }; J.push(v); const fin = () => { v.fin ??= t() }; this.addEventListener('ended', fin, { once: true }); this.addEventListener('pause', fin, { once: true }) } return joue.apply(this, arguments) };
   addEventListener('click', e => { const b = e.target.closest?.('button'); if (b) J.push({ clic: b.textContent.slice(0, 30), t: t() }) }, true);
   new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(n => { if (typeof n.className === 'string' && /_step_/.test(n.className)) J.push({ exercice: 1, t: t() }) }))).observe(document, { childList: true, subtree: true }) })()"""
-FLEUR = """() => { const parts = a => new Set([...document.querySelectorAll(`[class*=_petale_][data-p]${a}`)].map(x => x.dataset.c + '-' + x.dataset.p)); return { n: parts('').size, pleines: parts('[data-on]').size, vides: parts('[data-rate]').size } }"""
+FLEUR = """() => { const d = document.querySelector('[class*=_nuit_]').dataset; return { n: +d.parts, pleines: +d.justes, vides: +d.vides } }"""  # moteurFleur.ts dis()
 
 with sync_playwright() as p:
     b = p.webkit.launch() if a.moteur == "webkit" else p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--autoplay-policy=no-user-gesture-required"])
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     def titre(i):  # ce qui prouve qu'on est bien sur l'exercice i
         s = Q[i]; return s["item"]["t"] if s["kind"] == "new" else s.get("prompt") or "Associe les paires"
     def arrive(i):
-        pg.wait_for_function("t => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && s[0].textContent.replace(/\\s+/g, ' ').includes(t) }", arg=nu(titre(i))[:24], timeout=12000); pg.wait_for_timeout(420)
+        pg.wait_for_function("t => { const s = document.querySelectorAll('[class*=_step_]'); return s.length === 1 && !document.querySelector('[data-roule]') && s[0].textContent.replace(/\\s+/g, ' ').includes(t) }", arg=nu(titre(i))[:24], timeout=12000); pg.wait_for_timeout(420)
     def choix(t): pg.locator("[class*=_choice_]").nth(next(i for i, x in enumerate(pg.locator("[class*=_choice_]").all_inner_texts()) if nu(x) == nu(t))).click()
     def mots(phrase):
         for m in re.findall(r"[^\s/]+", phrase): pg.locator("[class*=_slot_] button").filter(has_text=re.compile(rf"^{re.escape(m.strip('¿?¡!.,;:'))}$", re.I)).first.click(); pg.wait_for_timeout(60)
@@ -85,7 +85,7 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(1500); repond(i, False); pg.wait_for_timeout(900); photo("moquerie"); pg.wait_for_timeout(500); photo("vexe"); repond(i, False); bouton("^Continuer").wait_for(); pg.wait_for_timeout(700); photo("correction"); bouton("^Continuer").click()
             else:
                 if s["kind"] == "tiles" and not s["native"]: pg.wait_for_timeout(300)
-                repond(i); pleines += 1; pg.wait_for_timeout(260); photo("inonde"); pg.wait_for_timeout(700); photo("juste")
+                repond(i); pleines += 1; pg.wait_for_timeout(420); photo("vol"); pg.wait_for_timeout(900); photo("juste")
             notees += 1; f = pg.evaluate(FLEUR)
             verifie(f"exercice {i} ({s['kind']}) : la fleur dit la note", (f["pleines"], f["vides"]) == (pleines, notees - pleines), (f, pleines, notees))
         # le rattrapage ne colore rien
@@ -104,17 +104,17 @@ with sync_playwright() as p:
         if a.moteur == "chromium": verifie(f"voix entendues : {entendues}", entendues >= 5)
     elif a.partie == "vues":  # une demi-minute : de quoi regarder un thème, un écran, un moteur
         ouvre(); arrive(0); pg.wait_for_timeout(700); photo("nouveau"); repond(0); arrive(1); photo("question")
-        repond(1); pg.wait_for_timeout(260); photo("inonde"); pg.wait_for_timeout(650); photo("juste"); arrive(2)
+        repond(1); pg.wait_for_timeout(420); photo("vol"); pg.wait_for_timeout(900); photo("juste"); arrive(2)
         repond(2, False); pg.wait_for_timeout(500); photo("rate"); repond(2, False); pg.wait_for_timeout(850); photo("moquerie"); pg.wait_for_timeout(1300); photo("correction")
     else:
-        ouvre(); arrive(0); pg.wait_for_timeout(200)
+        ouvre()
         # Le micro touché avant le départ de la voix : elle ne part plus
-        micro = pg.locator("[class*=_mic_]")
+        micro = pg.locator("[class*=_mic_]"); pg.locator("[class*=_step_]").wait_for()
         if micro.count():
-            pg.evaluate("window.__j.length = 0"); micro.first.click(); pg.wait_for_timeout(1500)
+            pg.evaluate("window.__j.length = 0"); micro.first.evaluate("b => b.click()"); pg.wait_for_timeout(1500)
             verifie("rien ne parle dans le micro", not [x for x in pg.evaluate("window.__j") if "voix" in x], pg.evaluate("window.__j"))
         else: print("       pas de micro ici : non vérifié")
-        bouton("^Suivant").click(); arrive(1)
+        arrive(0); bouton("^Suivant").click(); arrive(1)
         # Quitter pendant la fête : la réponse est gardée, rien ne parle ni n'avance ensuite
         repond(1); pg.wait_for_timeout(250); bouton("^Quitter").click(); carte.wait_for(); pg.evaluate("window.__j.length = 0"); pg.wait_for_timeout(3000)
         verifie("quitter : plus rien ne parle ni n'avance", not [x for x in pg.evaluate("window.__j") if "voix" in x or "exercice" in x], pg.evaluate("window.__j"))
@@ -122,7 +122,7 @@ with sync_playwright() as p:
         # Un premier essai raté, on quitte : à la reprise la part reste vide, même si on réussit
         carte.click(); arrive(2); f = pg.evaluate(FLEUR); verifie("reprise : la fleur revient telle quelle", (f["pleines"], f["vides"]) == (1, 0), f)
         repond(2, False); pg.wait_for_timeout(300); bouton("^Quitter").click(); carte.wait_for(); pg.wait_for_timeout(600); carte.click(); arrive(2); photo("reprise")
-        repond(2); pg.wait_for_timeout(1200); f = pg.evaluate(FLEUR); verifie("un premier essai raté reste un trou", (f["pleines"], f["vides"]) == (1, 1), f)
+        repond(2); pg.wait_for_timeout(1300); f = pg.evaluate(FLEUR); verifie("un premier essai raté reste un trou", (f["pleines"], f["vides"]) == (1, 1), f)
         arrive(3)
         # Pas de fichier de voix, puis plus de réseau pour elles : la leçon avance quand même
         pg.route("**/audio/espagnol/**", lambda r: r.abort()); t = pg.evaluate("performance.now()"); repond(3); arrive(4)

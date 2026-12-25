@@ -47,10 +47,11 @@
   /* Le dos des cartes d'exercice (Carte.tsx) : un par thème (Glady, 25/12/2026). Fond, rosace, logo, filet */
   --dos-fond: var(--forest-deep); --dos-clair: var(--sun); --dos-sombre: var(--forest); --dos-logo: var(--forest-deep); --dos-filet: var(--sun);
 
-  /* La leçon dans la fleur (Fleur.tsx) : toujours la nuit, la même en clair et en sombre. Fond du centre au bord, une couleur par
-     couronne, pétales pas encore gagnés (--fleur-vide), anneau autour de l'animal */
-  --fleur-fond: #2f649b; --fleur-nuit: #18365a; --fleur-bord: #122a48; --fleur-vide: #cfe2f7; --fleur-anneau: #f6c1a8; --fleur-encre: #1a2c44;
-  --fleur-1: #ff8f52; --fleur-2: #ffd0b3; --fleur-3: #e2543f; --fleur-4: #ffb35c; --fleur-5: #ffffff; --fleur-6: #f77f6e;
+  /* La leçon dans la fleur (Fleur.tsx) : le même ciel en clair et en sombre. Du centre au bord, la nuit puis
+     le petit matin (--fleur-matin-*, à la dernière bonne réponse) ; une couleur par couronne, celle que prend la réponse juste */
+  --fleur-fond: #2a5b90; --fleur-nuit: #18365a; --fleur-bord: #10253f; --fleur-encre: #1a2c44;
+  --fleur-matin-1: #69abe0; --fleur-matin-2: #3873ab; --fleur-matin-3: #295c92;
+  --fleur-1: #ffcf70; --fleur-2: #ffe39b; --fleur-3: #8ccaf8; --fleur-4: #f8bda0; --fleur-5: #ffd98a; --fleur-6: #b5defd;
 
   /* Sans contour ni ombre décalée (Glady, 24/12/2026) : une surface se détache par sa couleur et une ombre douce */
   --border: 0 solid transparent;
@@ -96,8 +97,9 @@
   /* Les accents d'avant Falaise : ce thème ne change pas de couleurs */
   --tomato: #d8452b; --tomato-deep: #a5301c; --tomato-soft: #fddfd5; --sun: #f6b93b; --sun-soft: #ffefc8;
   --dos-fond: var(--card); --dos-clair: var(--mint); --dos-logo: var(--forest); --dos-filet: var(--forest);
-  --fleur-fond: #a3346a; --fleur-nuit: #5a1638; --fleur-bord: #421029; --fleur-vide: #ffdfe9; --fleur-anneau: #ffd98a; --fleur-encre: #3a1024;
-  --fleur-1: #ffc24d; --fleur-2: #ffe0e6; --fleur-3: #ff7d6b; --fleur-4: #ffd98a; --fleur-5: #ffffff; --fleur-6: #ff9ec0;
+  --fleur-fond: #96305f; --fleur-nuit: #5a1638; --fleur-bord: #3e0e26; --fleur-encre: #3a1024;
+  --fleur-matin-1: #d9719b; --fleur-matin-2: #a53f70; --fleur-matin-3: #842c56;
+  --fleur-1: #ffcf70; --fleur-2: #ffe39b; --fleur-3: #ffb0c6; --fleur-4: #ffc9ad; --fleur-5: #ffd98a; --fleur-6: #ffdbe6;
   --rose: #e0608b; --contrast: #225f7d; --health: #3f9b7c; --health-light: #74c2a4; --health-deep: #2f7a5e;
 }
 
@@ -113,8 +115,9 @@
   --mint: #fbe0d5;
   --contrast: #244c78;
   --dos-fond: var(--sun); --dos-clair: var(--card); --dos-logo: var(--forest); --dos-filet: var(--card);
-  --fleur-fond: #ad4a34; --fleur-nuit: #66231a; --fleur-bord: #4b1912; --fleur-vide: #ffdccf; --fleur-anneau: #ffd0b3; --fleur-encre: #3a1710;
-  --fleur-1: #ffb35c; --fleur-2: #ffd9c2; --fleur-3: #8dbcf0; --fleur-4: #ffe39a; --fleur-5: #ffffff; --fleur-6: #ff9a78;
+  --fleur-fond: #a04430; --fleur-nuit: #66231a; --fleur-bord: #45160f; --fleur-encre: #3a1710;
+  --fleur-matin-1: #e28a6e; --fleur-matin-2: #b04c36; --fleur-matin-3: #8f3b28;
+  --fleur-1: #ffcf70; --fleur-2: #ffe39b; --fleur-3: #a3d0f7; --fleur-4: #ffc6ae; --fleur-5: #ffd98a; --fleur-6: #fbe3d5;
   --etat-solide: var(--contrast); /* sinon trop proche de « à revoir » */
 }
 

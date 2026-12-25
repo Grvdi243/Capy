@@ -29,8 +29,9 @@
 .dansLaFleur {
   --bouton: var(--fleur-1); --sur-bouton: var(--fleur-encre); /* le bouton principal */
   --juste: var(--fleur-1); --sur-juste: var(--fleur-encre);   /* une bonne réponse */
+  --voile: #ffffff24; --sur-voile: #fff; --eteint: 1;         /* ce qui ne se touche plus : un voile sur le ciel (une couleur à moitié transparente y devient brune) */
 }
-.dansLaFleur { --shadow: 0 2px 8px #0a1a2c33; }
+.dansLaFleur { --shadow: 0 3px 10px #0a1a2c40; }
 /* La carte (ce qu'on lit) prend la place libre, dessous ce qu'on touche, sous le pouce */
 .step { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
 .step > section { margin-block: auto; }
@@ -41,10 +42,20 @@
 .choices { display: grid; gap: 8px; }
 .choiceBox { position: relative; display: grid; }
 .choices .choice { min-height: 52px; padding: 9px 18px; font-weight: 700; font-size: 1.08rem; line-height: 1.25; }
-.choices .choice:disabled:not(.choiceBad) { opacity: .45; }
-.choices .choiceGood { background: var(--juste); color: var(--sur-juste); box-shadow: 0 0 0 3px #fff; animation: claque .34s var(--spring); }
+.choices .choice[data-roule] { overflow: hidden; }
+.choices .choice { isolation: isolate; padding-inline: 42px; transition: transform .1s var(--ease-out), background-color .3s, color .3s, box-shadow .3s, opacity .3s; }
+.choices .choice:disabled:not(.choiceBad) { background: var(--voile); color: var(--sur-voile); box-shadow: none; }
+/* Juste : la couleur part du doigt et remplit la réponse (REMPLI de moteurFleur.ts), puis s'en décolle (data-parti) : reste la coche */
+.choices .choiceGood::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--juste);
+  clip-path: circle(0 at var(--dx, 50%) var(--dy, 50%)); animation: remplit .23s cubic-bezier(.3, .6, .4, 1) forwards;
+}
+.choices .choiceGood[data-parti]::before { content: none; }
+@keyframes remplit { to { clip-path: circle(150% at var(--dx, 50%) var(--dy, 50%)); } }
+.coche { position: absolute; right: 12px; top: 50%; width: 26px; height: 26px; margin-top: -13px; display: grid; place-items: center; border-radius: 50%; background: var(--juste); color: var(--sur-juste); opacity: 0; }
+[data-parti] > .coche { opacity: 1; animation: pousse .42s var(--spring); }
+@keyframes pousse { from { transform: scale(.3); } }
 .choices .choiceBad { opacity: 1; background: var(--tomato-soft); color: var(--tomato-texte); text-decoration: line-through; text-decoration-thickness: 2px; animation: shake .28s; }
-@keyframes claque { 0% { transform: scale(.95); } 55% { transform: scale(1.045); } 100% { transform: none; } }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(5px); } }
 
 /* La correction, après deux essais ratés : la bonne réponse et pourquoi, à la place de l'exercice */
@@ -116,8 +127,8 @@
 
 /* ---------- Quiz en escalier ---------- */
 /* Barre de progression continue (la file s'allonge quand une erreur revient) */
-.bar { flex: 1; height: 12px; border-radius: 99px; background: #ffffff40; overflow: hidden; }
-.barFill { display: block; height: 100%; border-radius: 99px; background: var(--fleur-1); }
+.bar { flex: 1; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--fleur-bord) 45%, transparent); overflow: hidden; }
+.barFill { display: block; height: 100%; border-radius: 99px; background: #fff; }
 /* Explication trop haute pour l'écran : elle se resserre cran par cran (src/lib/ajuste.ts), le bouton reste visible ; les exercices (.step) aussi.
    1 : la carte seulement, le texte garde sa taille ; 2 : tout, un peu ; 3 : petits écrans */
 [data-serre] .title { font-size: 1.8rem; }
@@ -182,4 +193,8 @@
   .scorePagne { width: 170px; height: 170px; top: -40px; bottom: -40px; }
 }
 
-.pourPaires > div > div { min-height: 0; padding-block: 9px; }
+/* Associer les paires : la consigne seule, posée sur le ciel */
+.pourPaires.pourPaires > div, .pourPaires.pourPaires > div > div { background: none; box-shadow: none; }
+.pourPaires.pourPaires > div > div { min-height: 0; padding-block: 2px; }
+.pourPaires p { font-family: var(--font-display); font-size: 1.35rem; color: #fff; }
+.pourPaires p b { font-family: var(--font-body); color: #fff; }

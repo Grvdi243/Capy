@@ -1,7 +1,7 @@
 // Leçon (explication), quiz en escalier (~15 exercices notés, js/course.js) et fin de quiz.
 // La progression et le repas sont enregistrés côté serveur à la fin du quiz.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, MotionConfig } from 'motion/react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { motion, MotionConfig } from 'motion/react'
 import { BookOpen, Check, Lightbulb, Mic, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { useApp, useProvenance } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
@@ -16,17 +16,19 @@ import { nouvelId } from '../lib/resultats'
 import { hasVoice, speak } from '../lib/voix'
 import { suisExercice, suisFini, suisRate, suisSeance } from '../lib/usage'
 import { collectTexts, isMuted, phraseUrls, sayPhrase, sayWord, setMuted, stopVoice, voiceEnd, warm } from '../../js/voice.js'
-import { etat, partsDe } from '../../js/fleur.js'
+import { etat, partsDe, place as placeFleur } from '../../js/fleur.js'
 import { deuxNotes } from '../../js/fleur-son.js'
 import { playSfx } from '../../js/sfx.js'
 import { Button, CoinIcon, IconButton, Screen, Spacer, cx } from '../components/ui'
 import { Flag } from '../components/Flag'
 import { LignePhrase, Pastille, type Etat } from '../components/LignePhrase'
 import { Tiles, type TileItem } from '../components/Tiles'
-import { Carte, CartesSimples, Eclats, Ecouter, ETAPE, etapeSimple, Phrase, Recto, Suite, Verso } from '../components/Carte'
+import { Carte, CartesSimples, Eclats, Ecouter, ETAPE, Phrase, Recto, Suite, Verso } from '../components/Carte'
+import { Dits } from '../components/Dits'
 import { PlaceFleur, useFleur } from '../components/Fleur'
 import { vibre, type Point } from '../components/moteurFleur'
 import { Pagne } from '../components/Pagne'
+import { useEnchaine } from '../lib/enchaine'
 import { Pairs } from '../components/Pairs'
 import { Scene, type SceneData } from '../components/Scene'
 import { Say, SayPanel } from '../components/Say'
@@ -117,8 +119,8 @@ export function LessonScreen() {
 // correction expliquée (explainMiss) ; raté deux fois, l'exercice revient une fois à la fin.
 // La note ne compte que le premier essai. Le déroulé est gardé à chaque réponse (quizSave) :
 // une leçon quittée reprend là où on s'était arrêté.
-// Tout se joue dans la fleur (src/screens/Seance.tsx) : juste du premier coup, la part de la question se colore. La question
-// suivante attend la fin de l'animation ET de la voix, puis un petit silence.
+// Tout se joue dans la fleur (src/screens/Seance.tsx) : juste du premier coup, la réponse devient un pétale et ouvre la part de la
+// question. La suivante attend la fin de l'animation ET de la voix, puis un petit silence.
 const REPOS = 800 // ce silence (ms), dosé par Glady
 const attends = (ms: number) => new Promise<void>(ok => { window.setTimeout(ok, ms) })
 type Step =
@@ -131,6 +133,13 @@ type Step =
   | { id: number; retry?: boolean; root?: number; kind: 'say'; item: TileItem } // prononciation, non notée (src/components/Say.tsx)
 // speech : meilleure note de prononciation par carte « À toi de dire » (id de l'étape → sur 10)
 interface Run { queue: Step[]; pos: number; first: Record<number, boolean>; tries: Record<number, number>; speech?: Record<number, number> }
+
+/** Un exercice à l'écran ; il prend la suite du précédent sans que la carte bouge (src/lib/enchaine.ts). */
+function Etape({ couleur, onClickCapture, children }: { couleur?: string; onClickCapture: (e: MouseEvent<HTMLElement>) => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEnchaine(ref)
+  return <div ref={ref} className={s.step} style={couleur ? { '--juste': couleur } as CSSProperties : undefined} onClickCapture={onClickCapture}>{children}</div>
+}
 
 export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { review?: boolean; reviewOf?: string; erreurs?: object[]; notee?: string }) {
   const { t, passed, setView, finir, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview } = useApp()
@@ -163,7 +172,8 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   const [, setSpeechTick] = useState(0) // « Je ne peux pas parler maintenant » : réafficher sans le micro
   const tour = useRef(0)               // une attente en cours ne vaut que pour son tour : quitter ou avancer l'annule
   const auto = useRef<number | undefined>(undefined) // la voix qui va partir seule
-  const doigt = useRef<Point>({ x: 0, y: 0 }) // le dernier bouton touché : la couleur part de là
+  const doigt = useRef<Point>({ x: 0, y: 0 }) // où on a touché, et la réponse qui s'envolera : le bouton, ou la phrase construite
+  const source = useRef<HTMLElement | null>(null)
   const attendu = useRef(-1) // la carte « Nouveau » dont on a déjà touché « Suivant »
   const fini = useRef<Run | null>(null) // la dernière réponse est donnée, on attend sa fête : quitter maintenant termine la leçon
   const wrong = useRef({ count: 0, lastTaunt: 0 })
@@ -188,7 +198,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
     if (ex.kind === 'say' && !canSpeak(learning, SPEECH_COURSES)) setRun(r => (runDone(advance(r, true, pool)) ? r : advance(r, true, pool) as Run))
     // La voix part seule sur une phrase à comprendre, jamais sur une phrase à retrouver (elle donnerait la réponse), ni près du micro
     const dite = ex.kind === 'new' || (ex.kind === 'qcm' && !ex.reverse) ? ex.item : ex.kind === 'tiles' && ex.native ? ex.source : null
-    if (dite && hasVoice(dite)) auto.current = window.setTimeout(() => speak(learning, dite), 600) // l'ancien exercice s'efface (0,12 s), puis 0,48 s
+    if (dite && hasVoice(dite)) auto.current = window.setTimeout(() => speak(learning, dite), 700) // les mots finissent d'arriver
     fleur.question()
     return () => clearTimeout(auto.current)
   }, [ex, learning]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -258,7 +268,8 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
       if (runDone(after)) fini.current = after
       else if (saveId) saveRun(learning, saveId, after)
       if (serie) playSfx('streak') // toutes les 3 d'affilée
-      if (jamais) { void enchaine(after, fleur.juste(parts, doigt.current)); return }
+      if (jamais) { void enchaine(after, fleur.juste(parts, source.current, doigt.current)); return }
+      source.current?.setAttribute('data-parti', '') // juste, mais pas du premier coup : rien ne s'envole
       deuxNotes(); fleur.calme(); void enchaine(after, attends(700))
       return
     }
@@ -299,6 +310,8 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   // Prononciation : la meilleure note de l'étape en cours (carte « Nouveau » ou « À toi de dire »)
   const sayScore = (n: number) => setRun(r => ({ ...r, speech: { ...r.speech, [ex.id]: Math.max(n, r.speech?.[ex.id] ?? 0) } }))
   const progress = run.pos / run.queue.length
+  // La réponse juste prend la couleur de la part qu'elle va ouvrir
+  const part = placeFleur(etat(run).n, (partsDe(run, ex) as number[])[0] ?? -1), couleur = part ? `var(--fleur-${part.c + 1})` : undefined
   // La phrase de la langue apprise affichée en question (pour le bouton « écouter »)
   const spoken: TileItem | null = ex.kind === 'new' ? ex.item
     : ex.kind === 'tiles' ? (ex.native ? ex.source ?? null : ex.item)
@@ -307,9 +320,14 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
   const answerItem = ex.kind === 'tiles' && !ex.native ? ex.item : ex.kind === 'qcm' && ex.reverse ? ex.item : null
   const correctionVoice = answerItem && correction?.answer === answerItem.t && hasVoice(answerItem) ? answerItem : null
 
-  const ici = (e: { target: EventTarget }) => {
-    const b = (e.target as Element).closest?.('button')?.getBoundingClientRect()
-    if (b) doigt.current = { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+  const ici = (e: MouseEvent<HTMLElement>) => {
+    const bouton = (e.target as Element).closest?.<HTMLElement>('button')
+    if (bouton) {
+      const b = bouton.getBoundingClientRect(), touche = e.clientX > 0 || e.clientY > 0 // au clavier : le milieu
+      doigt.current = touche ? { x: e.clientX, y: e.clientY } : { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+      bouton.style.setProperty('--dx', `${doigt.current.x - b.left}px`); bouton.style.setProperty('--dy', `${doigt.current.y - b.top}px`)
+      source.current = e.currentTarget.querySelector<HTMLElement>('[data-ligne]') ?? bouton
+    }
     clearTimeout(auto.current) // on touche quelque chose (une réponse, le micro) : la voix ne part plus seule
   }
   return (
@@ -326,8 +344,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
       </div>
 
       {ex.kind !== 'scene' && <PlaceFleur />}
-      <AnimatePresence mode="wait">
-        <motion.div key={correction ? `c${ex.id}` : ex.id} className={s.step} variants={etapeSimple} {...ETAPE} onClickCapture={ici}>
+        <Etape key={correction ? `c${ex.id}` : ex.id} couleur={couleur} onClickCapture={ici}>
           {correction ? (
             <Correction miss={correction} learning={learning} spoken={correctionVoice} dite={ex.kind === 'tiles'} onNext={() => next(false)} />
           ) : ex.kind === 'say' ? (
@@ -382,14 +399,15 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
                   {spoken && hasVoice(spoken) && <Ecouter label={t.listen} onPlay={() => speak(learning, spoken)} />}
                 </Recto>
               </Carte>
-              <div className={s.choices}>
+              <div className={s.choices} data-liste>
                 {ex.choices.map((c, i) => {
                   const good = Boolean(feedback) && c === ex.answer, bad = wrongPicks.includes(c)
                   return (
                     <Suite key={c} rang={i + 1} className={s.choiceBox}>
                       <Button variant="secondary" className={cx(s.choice, good && s.choiceGood, bad && s.choiceBad)}
-                        onClick={() => pick(c)} disabled={bad || (Boolean(feedback) && picked !== c)}>
-                        {fr(c)}
+                        data-reponse onClick={() => pick(c)} disabled={bad || (Boolean(feedback) && picked !== c)}>
+                        <Dits>{c}</Dits>
+                        {good && <span className={s.coche} aria-hidden><Check size={16} strokeWidth={3.5} /></span>}
                       </Button>
                     </Suite>
                   )
@@ -397,8 +415,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee }: { revie
               </div>
             </>
           )}
-        </motion.div>
-      </AnimatePresence>
+        </Etape>
     </CartesSimples></MotionConfig></Screen>
   )
 }

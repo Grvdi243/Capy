@@ -5,12 +5,12 @@
 // Mouvements : la carte se pose, « Nouveau » se retourne (le dos change avec le thème) ; juste, elle s'envole ; ratée, elle
 // repart sous le paquet (elle reviendra à la fin). Ils suivent les variantes ENTRE / LA / SORT de l'écran.
 // Pendant une leçon (<CartesSimples>, dans la fleur) : une carte blanche, sa consigne en haut, sans paquet ni onglet ; c'est la
-// couleur de la fleur qui fête la réponse. « Nouveau » garde son dos et son retournement.
+// fleur qui fête la réponse, et src/lib/enchaine.ts qui passe d'une question à l'autre. « Nouveau » garde son dos et son retournement.
 import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react'
 import { motion, useReducedMotion, type Variants } from 'motion/react'
 import { Volume2, type LucideIcon } from 'lucide-react'
 import { fr } from '../lib/typo'
-import { EASE_OUT } from '../lib/mouvement'
+import { Dits } from './Dits'
 import { CapyLogo } from './Logo'
 import { Pagne } from './Pagne'
 import { IconButton, cx } from './ui'
@@ -26,10 +26,6 @@ export const etape: Variants = {
 // Le fondu seulement à la fin : on voit la carte partir
 const part = { duration: SORTIE, ease: [.5, 0, .8, .4] as const, opacity: { delay: SORTIE - .12, duration: .12 } }
 
-/** Dans la fleur : l'exercice monte en place, l'ancien s'efface vite. */
-export const etapeSimple: Variants = { entre: {}, la: {}, sort: { opacity: 0, y: -10, pointerEvents: 'none', transition: { duration: .12, pointerEvents: { duration: 0 } } } }
-const simpleDevant: Variants = { entre: { opacity: 0, y: 22 }, la: { opacity: 1, y: 0, transition: { duration: .3, ease: EASE_OUT } }, sort: {} }
-const simpleSuite: Variants = { entre: { opacity: 0, y: 22 }, la: (i: number) => ({ opacity: 1, y: 0, transition: { delay: .045 * i, duration: .3, ease: EASE_OUT } }), sort: {} }
 const Simple = createContext(false)
 export const CartesSimples = ({ children }: { children: ReactNode }) => <Simple.Provider value={true}>{children}</Simple.Provider>
 
@@ -59,7 +55,7 @@ const suite: Variants = {
 }
 export function Suite({ rang = 0, className, children }: { rang?: number; className?: string; children: ReactNode }) {
   const simple = useContext(Simple)
-  return <motion.div className={className} variants={simple ? simpleSuite : suite} custom={rang}>{children}</motion.div>
+  return simple ? <div className={className}>{children}</div> : <motion.div className={className} variants={suite} custom={rang}>{children}</motion.div>
 }
 
 interface Props {
@@ -80,7 +76,7 @@ export function Carte({ icone: Icone, titre, onglets, coin, encore, secoue, pile
   const simple = useContext(Simple)
   const [deDos, setDeDos] = useState(retourne && !calme)
   return (
-    <motion.section className={cx(s.carte, simple && s.simple, className)} variants={simple ? simpleDevant : devant}>
+    <motion.section className={cx(s.carte, simple && s.simple, className)} variants={simple ? undefined : devant} data-retourne={simple && retourne ? '' : undefined}>
       {!simple && pile > 1 && <motion.span aria-hidden className={cx(s.dessous, s.fond)} variants={dessous(haute ? -.7 : -2.2)} />}
       {!simple && pile > 0 && <motion.span aria-hidden className={s.dessous} variants={dessous(haute ? .5 : 1.5)} />}
       {!simple && <motion.div className={s.onglets} variants={onglet}>
@@ -95,7 +91,7 @@ export function Carte({ icone: Icone, titre, onglets, coin, encore, secoue, pile
         // Le dos s'en va quand la carte est de profil : compter sur backface-visibility le laissait voir à l'envers sous WebKit
         onUpdate={v => { if (deDos && Number(v.rotateY) < 90) setDeDos(false) }}
       >
-        <div className={s.face}>
+        <div className={s.face} data-face={simple ? '' : undefined}>
           {simple && titre && <p className={s.consigne} role="status">{titre}{encore && <b key={encore}>{encore}</b>}</p>}
           {children}
         </div>
@@ -118,7 +114,8 @@ export function Verso({ className, children }: { className?: string; children: R
 }
 /** La phrase de la carte ; une longue phrase est écrite plus petit, elle reste sur 3 lignes au plus. */
 export function Phrase({ children }: { children: string }) {
-  return <p className={cx(s.phrase, children.length > 34 ? s.longue : children.length > 20 ? s.moyenne : children.length <= 12 && s.courte)}>{fr(children)}</p>
+  const simple = useContext(Simple)
+  return <p className={cx(s.phrase, children.length > 34 ? s.longue : children.length > 20 ? s.moyenne : children.length <= 12 && s.courte)}>{simple ? <Dits>{children}</Dits> : fr(children)}</p>
 }
 export function Coin({ icone: Icone, ton, children }: { icone: LucideIcon; ton: 'serie' | 'encore'; children: ReactNode }) {
   return (

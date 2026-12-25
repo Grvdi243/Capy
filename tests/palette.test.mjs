@@ -66,8 +66,8 @@ test("dos des cartes : un par thème, le logo se lit et la rosace se voit", () =
 test("la fleur : bouton lisible, parts colorées bien distinctes de la nuit", () => {
   for (const id of ["carnet", "rose", "corail"]) {
     const c = theme(id);
-    for (const fond of ["fleur-fond", "fleur-nuit", "fleur-bord"]) assert.ok(contrast("#ffffff", c[fond]) >= 4.5, `blanc sur ${fond}, ${id}`);
-    assert.ok(contrast(c["fleur-encre"], c["fleur-1"]) >= 4.5, `bouton, ${id}`);
+    for (const fond of ["fleur-fond", "fleur-nuit", "fleur-bord", "fleur-matin-2", "fleur-matin-3"]) assert.ok(contrast("#ffffff", c[fond]) >= 4.5, `blanc sur ${fond}, ${id}`);
+    for (let k = 1; k <= 6; k++) assert.ok(contrast(c["fleur-encre"], c[`fleur-${k}`]) >= 4.5, `réponse à la couleur de la couronne ${k}, ${id}`);
     for (let k = 1; k <= 6; k++) assert.ok(contrast(c[`fleur-${k}`], c["fleur-nuit"]) >= 3, `couronne ${k}, ${id} : ${contrast(c[`fleur-${k}`], c["fleur-nuit"]).toFixed(2)}`);
     assert.equal(new Set([1, 2, 3, 4, 5, 6].map(k => c[`fleur-${k}`])).size, 6);
   }
