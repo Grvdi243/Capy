@@ -5,11 +5,15 @@ import { exemple } from "./demo.mjs";
 
 const PROJET = "mevnzobjecijiajkbjny";
 
+/** Le résultat de la question dans ce que renvoie la CLI : un tableau de lignes, la nôtre n'en a qu'une. */
+export const resultat = sortie => JSON.parse(sortie.slice(sortie.indexOf("[")))[0].d;
+
 function litLaBase(question) {
   return new Promise((ok, ko) => {
-    // Une commande fixe, sans rien qui vienne de la page (le shell est nécessaire à npx sous Windows)
-    execFile(`npx --yes supabase db query --remote=${PROJET} --read-only -f "${question}" -o json`, { shell: true, windowsHide: true, maxBuffer: 256e6, timeout: 60_000, encoding: "utf8" }, (e, sortie, plainte) => {
-      if (!e) try { return ok(JSON.parse(sortie.slice(sortie.indexOf("{"))).rows[0].d); } catch { /* dit plus bas */ }
+    // Une commande fixe, sans rien qui vienne de la page (le shell est nécessaire à npx sous Windows).
+    // --agent no : sinon la CLI répond sous une autre forme quand c'est Claude qui la lance, et ses essais ne prouvent rien.
+    execFile(`npx --yes supabase db query --remote=${PROJET} --read-only --agent no -f "${question}" -o json`, { shell: true, windowsHide: true, maxBuffer: 256e6, timeout: 60_000, encoding: "utf8" }, (e, sortie, plainte) => {
+      if (!e) try { return ok(resultat(sortie)); } catch { return ko(new Error("La base a répondu, mais sa réponse est illisible : la CLI Supabase a sans doute changé.")); }
       const tout = `${plainte ?? ""}${sortie ?? ""}`;
       ko(new Error(/usage_ok|app_visits/.test(tout) ? "La base ne connaît pas encore le suivi : la migration 050 est à appliquer."
         : /login|access token|unauthorized/i.test(tout) ? "La CLI Supabase n'est pas connectée : lance « npx supabase login », puis recharge."
