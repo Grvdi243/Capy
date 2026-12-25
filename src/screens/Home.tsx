@@ -49,6 +49,7 @@ import { PageHead } from './Games'
 import { COULEURS, lookDe } from '../../js/compagnons.js'
 import { AMBIANCES_SALON } from '../../js/matieres.js'
 import s from './Home.module.css'
+import { arrivee } from '../lib/arrivee'
 
 // L'animal de l'autre a besoin d'attention : pastille sur la tuile caméra
 const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'happy'
@@ -142,6 +143,12 @@ export function HomeScreen() {
   const partner = state!.partner?.name ?? ''
   useEffect(() => { freeBombSound(); freeRopeSound() }, []) // revenu des duels : leurs sons sont rendus
   const stage = useRef<PetStageHandle>(null)
+  // DÉMO : au lancement, la pièce se charge sous l'ouverture ; quand elle s'efface, la caméra plonge du ciel
+  const [plongee] = useState(() => arrivee.enCours)
+  useEffect(() => { if (plongee) return arrivee.onEntre(() => stage.current?.plonger()) }, [plongee])
+  // Pendant la descente, seule la pièce se voit ; l'interface apparaît dans le dernier tiers
+  const [pose, setPose] = useState(!plongee)
+  useEffect(() => { if (!pose) return arrivee.onEntre(() => { setTimeout(() => setPose(true), 1150) }) }, [pose])
   const foods = reserveOf(state!)
   const food = foods.reduce((n, f) => n + f.qty, 0)
   const [picking, setPicking] = useState(false) // la fiche « Que veux-tu donner à… »
@@ -317,8 +324,8 @@ export function HomeScreen() {
   const go = (v: View) => { playSfx('tap'); setView(v) }
 
   return (
-    <Screen className={cx(s.piece, editing && s.amenage)}>
-      <PetStage ref={stage} mien className={s.scene} zoom={1.35} marges={marges} species={p.species} look={p.look} salon={salon} mood={p} age={age} ageVu={ageVu} feter={feter} onEtape={onEtape} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={kits > 0 && !curing ? onCure : undefined}>
+    <Screen className={cx(s.piece, editing && s.amenage, !pose && s.arrivee)}>
+      <PetStage ref={stage} mien className={s.scene} zoom={1.35} marges={marges} species={p.species} look={p.look} salon={salon} mood={p} age={age} ageVu={ageVu} feter={feter} onEtape={onEtape} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} plongee={plongee} onCamera={plongee ? e => { if (e.type === 'prete') arrivee.prete() } : undefined} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={kits > 0 && !curing ? onCure : undefined}>
         <Avions stage={stage} lettres={courrier.nonLues} de={courrier.de} onTouche={courrier.ouvrir} onPose={courrier.onPose} />
         {etape > 0 && <Eclats force />}
       </PetStage>

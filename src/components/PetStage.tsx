@@ -21,6 +21,7 @@ export interface PetStageHandle {
   moteur: () => Moteur | null // la scène, pour les lettres en avion (null : pas prête)
   showCure: () => void // l'outil du soin saute sur place, pour se montrer
   cherche: () => void // caméra cachée : l'image s'allume, elle cherche l'animal
+  plonger: () => void // DÉMO : l'ouverture s'efface, la caméra plonge du ciel (prop plongee)
 }
 // La caméra cachée : la scène est prête, l'image va passer à une autre caméra, elle y est
 export type CameraEvent = { type: 'prete' | 'coupe' | 'vue'; nom?: string }
@@ -65,12 +66,13 @@ interface Props {
   cachee?: boolean // vu par la caméra cachée, en haut dans un coin (js/cameras.js)
   onCamera?: (e: CameraEvent) => void
   onVise?: (v: Visee) => void // à chaque image : où il est dans le cadre
+  plongee?: boolean // DÉMO : la caméra attend tout là-haut, puis plonge quand on appelle plonger()
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, age, ageVu = age, feter = false, onEtape, shiftUp = 0, mien = false, marges = null, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, age, ageVu = age, feter = false, onEtape, shiftUp = 0, mien = false, marges = null, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, plongee = false, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -104,6 +106,7 @@ export function PetStage({ species, look = null, salon = null, mood, age, ageVu 
       folies,
       onFolie: (nom: string, phase: string) => folieRef.current?.(nom, phase),
       cachee,
+      plongee,
       onCamera: (e: CameraEvent) => cameraRef.current?.(e),
       onVise: (v: Visee) => viseRef.current?.(v),
       onAway: state => awayRef.current?.(state),
@@ -123,6 +126,7 @@ export function PetStage({ species, look = null, salon = null, mood, age, ageVu 
     moteur: () => animal.current?.moteur() ?? null,
     showCure: () => animal.current?.showCure(),
     cherche: () => animal.current?.cherche(),
+    plonger: () => animal.current?.plonger(),
   }), [])
 
   useEffect(() => { animal.current?.setSpecies(species, look) }, [species, look])

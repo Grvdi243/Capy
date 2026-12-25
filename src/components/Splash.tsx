@@ -12,7 +12,7 @@ const WRITE = [.42, .42, .46, .42] // durée de chaque lettre (s)
 const DONE_MS = 1950               // tout est écrit : on peut entrer
 const [x, y, width, height] = VIEWBOX.split(' ')
 
-export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
+export function Splash({ ready, onDone, onWritten }: { ready: boolean; onDone: () => void; onWritten?: () => void }) {
   const still = useReducedMotion()
   const [played, setPlayed] = useState(false)
 
@@ -20,6 +20,8 @@ export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }
     const id = setTimeout(() => setPlayed(true), still ? 600 : DONE_MS)
     return () => clearTimeout(id)
   }, [still])
+  // DÉMO : le mot est écrit, l'accueil peut se charger dessous (la pièce 3D figeait l'écriture)
+  useEffect(() => { if (played) onWritten?.() }, [played, onWritten])
 
   // Une fois parti, il ne revient jamais (se reconnecter repasse par « loading »)
   const [gone, setGone] = useState(false)
@@ -29,7 +31,7 @@ export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }
   return (
     <AnimatePresence>
       {!gone && (
-        <motion.div key="splash" className="splash" onPointerDown={() => setPlayed(true)} exit={{ opacity: 0, transition: { duration: .3 } }}>
+        <motion.div key="splash" className="splash" onPointerDown={() => setPlayed(true)} exit={{ opacity: 0, transition: { duration: .45 } }}>
           <svg viewBox={VIEWBOX} role="img" aria-label="Capy">
             {!still && (
               <defs>

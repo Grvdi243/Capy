@@ -193,3 +193,7 @@ button.lesson:active:not(:disabled) { background: var(--forest-deep); }
   .lessonKicker { font-size: .84rem; gap: 6px; }
   .bubble { font-size: .88rem; }
 }
+
+/* DÉMO : la plongée de l'arrivée. Pendant la descente, seule la pièce 3D se voit ; l'interface apparaît ensuite */
+.piece > :not(.scene), .piece > .scene > :not(canvas) { transition: opacity .55s ease-out; }
+.arrivee > :not(.scene), .arrivee > .scene > :not(canvas) { opacity: 0; }
