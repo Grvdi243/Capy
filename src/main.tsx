@@ -7,7 +7,7 @@ import './styles/global.css'
 import App from './App'
 import { initMusic } from '../js/music.js'
 import { initSfx } from '../js/sfx.js'
-import { applyTheme, getTheme } from './lib/theme'
+import { applyTheme, getTheme, suisTelephone } from './lib/theme'
 import { initModeles } from './lib/modeles'
 import { initVersion } from './lib/version'
 import { initCarnet } from './lib/carnet'
@@ -15,6 +15,7 @@ import { initUsage } from './lib/usage'
 import { initInstaller } from './lib/installer'
 
 applyTheme(getTheme()) // avant le premier rendu : pas d'éclair de l'ancien thème
+suisTelephone() // mode sombre du téléphone allumé ou éteint pendant que l'app est ouverte
 
 initCarnet() // avant tout : l'ouverture précédente s'est-elle arrêtée d'un coup ?
 initUsage() // où passe leur temps : écoute les touchers, mais ne note rien sans un oui

@@ -1,6 +1,6 @@
 /* ---------- En-tête des pages ouvertes depuis l'accueil ---------- */
 .head { display: flex; align-items: center; gap: 12px; min-height: 48px; }
-.title { font-size: 2rem; line-height: 1.1; color: var(--forest); }
+.title { font-size: 2rem; line-height: 1.1; color: var(--forest-texte); }
 
 @media (max-height: 720px) { .games { gap: 10px; } }
 

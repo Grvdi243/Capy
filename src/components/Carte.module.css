@@ -34,7 +34,7 @@
 .onglet { background: var(--sun); color: var(--on-sun); font-size: 1rem; }
 .onglet svg { flex: none; }
 .coin { height: 43px; padding: 0 11px 13px; font-size: .88rem; transform-origin: 50% 100%; }
-.serie { background: var(--tomato-soft); color: var(--tomato-deep); }
+.serie { background: var(--tomato-soft); color: var(--tomato-texte); }
 .encore { background: var(--card); color: var(--ink); }
 
 /* Recto : couleur = langue. Une couture claire court le long du bord. */
@@ -56,7 +56,7 @@
 /* Le tampon d'une bonne réponse */
 .tampon {
   position: absolute; z-index: 3; right: 14px; bottom: -14px; display: inline-flex; align-items: center; gap: 7px; padding: 7px 15px;
-  border: 3px solid currentColor; border-radius: 12px; outline: 3px solid var(--card); background: var(--card); color: var(--forest);
+  border: 3px solid currentColor; border-radius: 12px; outline: 3px solid var(--card); background: var(--card); color: var(--forest-texte);
   font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15;
 }
 

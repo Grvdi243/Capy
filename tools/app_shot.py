@@ -20,6 +20,7 @@ ap.add_argument("--menu", action="store_true", help="ouvrir le menu latéral ava
 ap.add_argument("--wait", type=float, default=3, help="secondes d'attente avant la capture")
 ap.add_argument("--out", default="capture.png")
 ap.add_argument("--theme", choices=["carnet", "rose", "corail"], help="thème de couleur (localStorage.theme)")
+ap.add_argument("--sombre", action="store_true", help="téléphone en mode sombre (l'app le suit)")
 ap.add_argument("--size", default="390x844", help="largeur x hauteur de l'écran, ex. 768x1024")
 ap.add_argument("--click", action="append", default=[], help="bouton à toucher avant la capture (regex, répétable)")
 ap.add_argument("--url", default="http://127.0.0.1:5173/Capy/")
@@ -35,7 +36,7 @@ MENU = re.compile(r"^Men[uú]$")  # « Menú » : l'interface est en espagnol po
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
-    context = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, locale="fr-FR", permissions=["notifications"])
+    context = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, locale="fr-FR", permissions=["notifications"], color_scheme="dark" if a.sombre else "light")
     if a.theme:
         context.add_init_script(f"localStorage.setItem('theme', '{a.theme}')")
     page = context.new_page()

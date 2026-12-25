@@ -224,6 +224,7 @@ const fr = {
   install: 'Installer Capy', installGo: 'Installer',
   installHow: "Dans Chrome, touche ⋮ en haut, puis « Ajouter à l'écran d'accueil ».",
   theme: 'Thème', themeNames: { carnet: 'Falaise', rose: 'Rose', corail: 'Corail' },
+  apparence: 'Clair ou sombre', apparences: { auto: 'Auto', clair: 'Clair', sombre: 'Sombre' }, apparenceAuto: 'Auto : comme le téléphone',
   // Farces et gentillesses (Espionner)
   prankMess: 'Farces', giftFood: 'Offrir',
   prankTitle: (p: string) => `Farces chez ${p}`,
@@ -545,6 +546,7 @@ const es: Texts = {
   install: 'Instalar Capy', installGo: 'Instalar',
   installHow: 'En Chrome, toca ⋮ arriba, luego « Agregar a la pantalla principal ».',
   theme: 'Tema', themeNames: { carnet: 'Acantilado', rose: 'Rosa', corail: 'Coral' },
+  apparence: 'Claro u oscuro', apparences: { auto: 'Auto', clair: 'Claro', sombre: 'Oscuro' }, apparenceAuto: 'Auto: como el teléfono',
   prankMess: 'Bromas', giftFood: 'Regalar',
   prankTitle: p => `Bromas para ${p}`,
   prankText: `Para detenerla, basta con superar una prueba, pagar lo mismo o esperar ${MESS_HOURS} h.`,

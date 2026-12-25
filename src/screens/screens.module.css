@@ -10,7 +10,7 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   display: flex; align-items: center; justify-content: space-between; min-height: 48px;
   --shadow: var(--shadow-scene); /* posé sur l'image : ombre douce */
 }
-.authTop > svg { height: 2.45rem; }
+.authTop > svg { height: 2.45rem; color: var(--forest); } /* posé dans le ciel du film, clair même la nuit */
 .auth .authStage { flex: 1 1 0; min-height: 190px; }
 .auth .authSay { top: calc(env(safe-area-inset-top) + 74px); left: 18px; right: 18px; } /* sous le logo */
 /* La rive : un filet d'écume, puis le papier. Même vague deux fois, l'écume un peu plus haut. */
@@ -40,7 +40,8 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   .auth .authStage { grid-area: 1 / 1 / -1 / 2; height: 100%; min-height: 0; }
   .auth .authSay { top: calc(env(safe-area-inset-top) + 18px); left: max(18px, env(safe-area-inset-left)); }
   .auth .authTop, .auth .authPanel { grid-column: 2; width: auto; margin-inline: clamp(14px, 4vw, 74px) max(18px, 5vw); }
-  .auth .authTop { grid-row: 2; position: static; --shadow: 0 2px 9px color-mix(in srgb, var(--ink) 15%, transparent); }
+  .auth .authTop { grid-row: 2; position: static; --shadow: 0 2px 9px color-mix(in srgb, var(--ombre) 15%, transparent); }
+  .authTop > svg { color: var(--forest-texte); } /* ici, sur le papier */
   .auth .authPanel { grid-row: 3; max-width: 440px; justify-content: flex-start; }
   .auth .authTop { max-width: 440px; }
   .authShore { inset: 0 -1px 0 auto; width: 56px; height: auto; }
@@ -67,9 +68,9 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
   color: var(--ink-soft); font-weight: 600;
 }
 .authForgot { min-height: 36px; margin-top: -10px; font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; }
-.authSwitch strong { color: var(--forest); font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+.authSwitch strong { color: var(--forest-texte); font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
 .authPrivacy { min-height: 22px; text-align: center; color: var(--ink-soft); font-size: .9rem; font-weight: 600; }
-.authPrivacy button { position: relative; padding: 0; border: 0; background: none; color: var(--forest); font: inherit; font-weight: 800; }
+.authPrivacy button { position: relative; padding: 0; border: 0; background: none; color: var(--forest-texte); font: inherit; font-weight: 800; }
 .authPrivacy button::after { content: ''; position: absolute; inset: -11px -8px; } /* 44 px à toucher, sans prendre de place */
 .authNav { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .authBack {
@@ -93,7 +94,7 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
 .langues { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .langues button { flex-direction: column; gap: 4px; padding: 9px 2px; font-size: .95rem; white-space: nowrap; }
 
-.title { font-size: 1.75rem; line-height: 1.15; color: var(--forest); }
+.title { font-size: 1.75rem; line-height: 1.15; color: var(--forest-texte); }
 .help { color: var(--ink-soft); font-weight: 600; }
 
 /* ---------- Liaison ---------- */
@@ -102,12 +103,12 @@ main.auth { position: relative; gap: 0; max-width: none; padding-top: 0; padding
 .wide { grid-column: 1 / -1; }
 .codeLabel { font-weight: 800; font-size: .9rem; }
 .code {
-  font-family: var(--font-display); font-size: 3rem; letter-spacing: 10px; color: var(--forest);
+  font-family: var(--font-display); font-size: 3rem; letter-spacing: 10px; color: var(--forest-texte);
   user-select: text; -webkit-user-select: text;
 }
 .waitingLine { display: inline-flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink-soft); font-weight: 700; }
 .divider { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); color: var(--ink-soft); }
-.divider::before, .divider::after { content: ''; flex: 1; border-top: 2px dashed #1c2a2255; }
+.divider::before, .divider::after { content: ''; flex: 1; border-top: 2px dashed color-mix(in srgb, var(--ink) 33%, transparent); }
 .codeInput { text-transform: uppercase; text-align: center; letter-spacing: 8px; font-weight: 800; font-size: 1.3rem; }
 
 /* ---------- Attente (points animés de la vue Inviter) ---------- */

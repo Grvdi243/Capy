@@ -2,8 +2,8 @@
 .ligne { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 14px 8px 16px; }
 .ligne + .ligne { border-top: 2px solid var(--paper-rule); }
 .texte { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.texte b { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
-.texte small { font-size: .95rem; font-weight: 700; line-height: 1.25; color: var(--contrast); }
+.texte b { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; line-height: 1.2; color: var(--forest-texte); overflow-wrap: anywhere; }
+.texte small { font-size: .95rem; font-weight: 700; line-height: 1.25; color: var(--contrast-texte); }
 li.ligne button { width: 44px; height: 44px; }
 
 /* Page de cahier : l'état dans la marge, à gauche du trait rouge ; lignes serrées, une leçon tient sur l'écran */

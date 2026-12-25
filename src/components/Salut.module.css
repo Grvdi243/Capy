@@ -4,8 +4,8 @@
 .place { position: relative; display: grid; }
 /* L'ancienne et la nouvelle phrase au même endroit, le temps du passage */
 .phrase { grid-area: 1 / 1; justify-self: start; width: max-content; min-width: 7.1rem; display: grid; white-space: pre; } /* min-width : l'étiquette ne couvre pas la pointe */
-.mot { font-size: 1.5rem; line-height: 1.15; color: var(--forest); }
-.mot[data-connu] { color: var(--contrast); } /* la couleur suit la langue, comme sur les cartes : le français en brique */
+.mot { font-size: 1.5rem; line-height: 1.15; color: var(--forest-texte); }
+.mot[data-connu] { color: var(--contrast-texte); } /* la couleur suit la langue, comme sur les cartes : le français en brique */
 .mot > span { display: inline-block; }
 .suite { display: flex; gap: .26em; font-size: .94rem; }
 

@@ -2,12 +2,17 @@
 // (html[data-theme=…]) ; ici seulement le choix, mémorisé dans localStorage.theme.
 // Un thème ne teinte que le papier et l'encre principale : les formes restent. « carnet » = le thème par défaut, affiché « Falaise ».
 
+import { APPARENCES, choixDe, estSombre } from '../../js/apparence.js'
+
+export { APPARENCES }
+export type Apparence = typeof APPARENCES[number]
+
 export const THEMES = ['carnet', 'rose', 'corail'] as const
 export type Theme = typeof THEMES[number]
 
-// Couleur de la barre du navigateur / de l'iPhone = le papier du thème (même valeur que --paper)
-const BAR: Record<Theme, string> = {
-  carnet: '#f7f6f3', rose: '#fde8ea', corail: '#fdf1ea',
+// Couleur de la barre du navigateur / de l'iPhone = le papier du thème (même valeur que --paper) : [clair, sombre]
+const BAR: Record<Theme, [string, string]> = {
+  carnet: ['#f7f6f3', '#111a27'], rose: ['#fde8ea', '#21121a'], corail: ['#fdf1ea', '#1b1618'],
 }
 
 export function getTheme(): Theme {
@@ -17,11 +22,26 @@ export function getTheme(): Theme {
   } catch { return 'carnet' }
 }
 
-export function applyTheme(theme: Theme) {
+// Clair, sombre, ou comme le téléphone (js/apparence.js) ; « apparence » et pas « theme » : l'adresse est partagée avec d'autres apps
+const telephone = matchMedia('(prefers-color-scheme: dark)')
+export function getApparence(): Apparence {
+  try { return choixDe(localStorage.getItem('apparence')) } catch { return 'auto' }
+}
+export function setApparence(a: Apparence) {
+  try { localStorage.setItem('apparence', a) } catch { /* navigation privée */ }
+  applyTheme(getTheme(), a)
+}
+/** Le téléphone passe en sombre ou en clair pendant que Capy est ouverte : elle suit (sauf si on a choisi) */
+export const suisTelephone = () => telephone.addEventListener('change', () => applyTheme(getTheme()))
+
+export function applyTheme(theme: Theme, apparence = getApparence()) {
   const root = document.documentElement
+  const sombre = estSombre(apparence, telephone.matches)
+  if (sombre) root.dataset.mode = 'sombre'
+  else delete root.dataset.mode
   if (theme === 'carnet') delete root.dataset.theme
   else root.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[theme])
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[theme][sombre ? 1 : 0])
   // Icône de l'app aux couleurs du thème (fichiers : tools/icons.mjs). L'iPhone la copie au moment
   // de « Sur l'écran d'accueil » : une icône déjà posée ne change plus.
   const link = (rel: string, file: string) =>

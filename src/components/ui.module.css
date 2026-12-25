@@ -18,7 +18,7 @@
   .screen[data-palmes]::before {
     content: ''; position: absolute; z-index: -1; left: 0; bottom: 0; width: min(58vw, 32dvh); aspect-ratio: 3/4;
     mask: url('../styles/palmes.svg') center / contain no-repeat;
-    background: var(--forest); opacity: .13; pointer-events: none;
+    background: var(--forest-texte); opacity: .13; pointer-events: none;
   }
   .screen[data-palmes='haut']::before { left: auto; bottom: auto; right: 0; top: 0; rotate: 180deg; }
 }
@@ -26,15 +26,15 @@
 
 /* ---------- Barre du haut ---------- */
 .topbar { display: flex; align-items: center; gap: 10px; min-height: 48px; }
-.brand { display: block; height: 1.9rem; width: auto; flex: none; color: var(--forest); } /* logo SVG (Logo.tsx), couleur du thème */
+.brand { display: block; height: 1.9rem; width: auto; flex: none; color: var(--forest-texte); } /* logo SVG (Logo.tsx), couleur du thème */
 .topbar .iconBtn { width: 44px; height: 44px; }
 .topbarEnd { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
-.topbarTitle { flex: 1; min-width: 0; font-size: 1.45rem; line-height: 1.1; color: var(--forest); }
+.topbarTitle { flex: 1; min-width: 0; font-size: 1.45rem; line-height: 1.1; color: var(--forest-texte); }
 
 /* Pièces : un jeton moutarde ; se touchent pour ouvrir la boutique */
 .coins.coinsBtn { height: 44px; padding-right: 10px; transition: transform .1s var(--ease-out), box-shadow .1s var(--ease-out); }
-.coinsBtn svg:last-child { margin-left: 3px; color: var(--ink-soft); }
+.coinsBtn > svg:last-child { margin-left: 3px; color: var(--ink-soft); }
 .coinsBtn:active { transform: scale(.97); }
 .coins {
   display: inline-flex; align-items: center; gap: 6px;
@@ -106,7 +106,7 @@
   font-size: 1.05rem; /* ≥ 16 px : pas de zoom automatique sur iPhone */
 }
 .input { transition: box-shadow .18s, border-color .18s; }
-.input:focus { outline: none; border-color: var(--forest); box-shadow: var(--focus-ring); }
+.input:focus { outline: none; border-color: var(--forest-texte); box-shadow: var(--focus-ring); }
 .input::placeholder { color: var(--ink-soft); opacity: 1; }
 .segment button { transition: background-color .18s, color .18s; }
 .segment button:focus-visible { outline-offset: -4px; }

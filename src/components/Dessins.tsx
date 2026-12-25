@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 export interface DessinProps { className?: string }
 const Dessin = ({ className, children }: DessinProps & { children: ReactNode }) => (
-  <svg className={className} viewBox="0 0 64 64" aria-hidden fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">{children}</svg>
+  <svg className={className} viewBox="0 0 64 64" aria-hidden fill="none" stroke="var(--contour)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">{children}</svg>
 )
 const CREME = '#fff6e2', BOIS = '#b87b43', CIEL = '#cfe9f5'
 
@@ -27,7 +27,7 @@ export const TeeShirt = (p: DessinProps) => (
 )
 export const Etal = (p: DessinProps) => (
   <Dessin {...p}>
-    <path d="M12 24v32M52 24v32" stroke="var(--ink)" strokeWidth="5" />
+    <path d="M12 24v32M52 24v32" stroke="var(--contour)" strokeWidth="5" />
     <rect x="13" y="24" width="38" height="16" fill={CREME} stroke="none" />
     <circle cx="23" cy="36" r="5" fill="var(--tomato)" /><circle cx="33" cy="35" r="5.5" fill="var(--sun)" /><circle cx="43" cy="36" r="5" fill="#7bbf5b" />
     <rect x="8" y="39" width="48" height="18" rx="3" fill={BOIS} />

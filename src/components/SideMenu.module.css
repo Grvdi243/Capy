@@ -1,5 +1,5 @@
 .layer { position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); z-index: 60; }
-.backdrop { position: absolute; inset: 0; background: #1c2a2273; }
+.backdrop { position: absolute; inset: 0; background: var(--voile-fond); }
 .drawer {
   position: absolute; top: 0; bottom: 0; left: 0; width: min(86vw, 350px);
   display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; /* téléphone couché seulement : le menu défile */
@@ -35,7 +35,7 @@
 .row { padding: 13px 0; }
 .row + .row { border-top: 2px dashed var(--paper-rule); }
 .rowHead { display: flex; align-items: center; gap: 11px; min-height: 40px; }
-.rowIcon { flex: none; color: var(--forest); }
+.rowIcon { flex: none; color: var(--forest-texte); }
 .rowLabel { flex: 1; font-weight: 800; font-size: 1.05rem; }
 .hint { font-weight: 600; font-size: .88rem; line-height: 1.4; color: var(--ink-soft); }
 
@@ -54,7 +54,7 @@
 .switch::after { content: ''; position: absolute; inset: -6px; } /* 48 px à toucher */
 .knob {
   position: absolute; left: 5px; top: 5px; width: 26px; height: 26px; display: grid; place-items: center;
-  border: var(--border); border-radius: 50%; background: var(--card); color: var(--on-sun);
+  border: var(--border); border-radius: 50%; background: var(--curseur); color: var(--on-sun);
   transition: transform .28s var(--spring), background-color .2s;
 }
 .switchOn { background: var(--forest); }
@@ -71,6 +71,19 @@
 .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; border: var(--border); background: var(--sun); }
 .slider::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: var(--border); background: var(--sun); }
 .slider:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+
+/* Auto, clair, sombre : le même choix en segments que la langue (ui.module.css), sur la ligne du thème : le menu ne grandit pas */
+.modes { flex: none; display: inline-flex; height: 40px; border-radius: 99px; background: var(--paper-deep); }
+.modes button {
+  position: relative; min-width: 44px; padding: 0 11px; border: 0; border-radius: 99px; background: none;
+  color: var(--ink-soft); font-weight: 800; font-size: .85rem; transition: background-color .18s, color .18s, transform .1s var(--ease-out);
+}
+.modes button::after { content: ''; position: absolute; inset: -2px 0; } /* 44 px à toucher */
+.modes button:active { transform: scale(.95); color: var(--ink); }
+.modes button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+@media (max-width: 380px) { .modes button { min-width: 0; padding: 0 6px; font-size: min(.82rem, 3.4vw); } } /* 3.4vw : texte agrandi, tout tient sur la ligne */
+@media (max-width: 340px) { .rowHead:has(.modes) .rowIcon { display: none; } .modes button { font-size: min(.82rem, 4vw); } }
+.drawer[data-serre='3'] .modes { height: 38px; }
 
 /* Thème : trois petites cartes aux couleurs du thème qu'elles représentent (variables via data-swatch) */
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
@@ -90,7 +103,7 @@
 .leave { display: grid; margin-top: auto; padding: 14px 18px calc(env(safe-area-inset-bottom) + 14px); }
 .link { display: flex; align-items: center; gap: 11px; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-s); background: none; font-weight: 800; color: var(--ink); text-align: left; }
 .link:active { background: var(--paper-deep); }
-.linkDanger { color: var(--tomato-deep); }
+.linkDanger { color: var(--tomato-texte); }
 /* Tout en bas, en petit : ce qu'on cherche une fois dans sa vie */
 .pied { display: flex; justify-content: space-between; gap: 10px; padding: 0 12px; white-space: nowrap; }
 .pied button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: min(.88rem, 3.65vw); font-weight: 600; } /* 3.65vw : texte agrandi, les deux tiennent sur la ligne */
