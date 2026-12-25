@@ -8,6 +8,7 @@ import '@fontsource/gabarito/800.css'
 import '@fontsource-variable/reddit-sans/wght.css'
 import '../../src/styles/global.css'
 import { CapyLogo } from '../../src/components/Logo'
+import patte from '../../design/logo/tracking/icone.svg'
 import { duree, ECRANS, GOUTS, resume } from './analyse.mjs'
 import { Bloc, Portrait, type Bilan, type Blocage, type Donnees, type Gout, type Ignore, type Personne, type Plait, type Resume } from './commun'
 import { Chemins, Exercices, Icone, Lecons, Presence, Rangs, Visites, type Visite } from './graphiques'
@@ -147,7 +148,7 @@ function Page({ d, onRecharge, encours }: { d: Donnees; onRecharge: () => void; 
   return (
     <div className={s.page}>
       <header className={s.tete}>
-        <h1><CapyLogo className={s.logo} /> tracking</h1>
+        <h1><img className={s.patte} src={patte} alt="" /><CapyLogo className={s.logo} /> tracking</h1>
         <div className={s.periode} role="group" aria-label="Période">
           {PERIODES.map(j => <button key={j} aria-pressed={jours === j} onClick={() => setJours(j)}>{j} jours</button>)}
         </div>

@@ -8,6 +8,7 @@
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .tete { display: flex; align-items: center; gap: 16px; }
+.patte { width: 42px; height: 42px; margin-right: 4px; }
 .logo { height: 30px; width: auto; color: var(--forest); }
 /* « Capy tracking » : le logo fait le premier mot, « tracking » se pose sur sa ligne */
 .tete h1 { display: flex; align-items: center; gap: 9px; font-size: 1.75rem; color: var(--forest); margin-right: auto; line-height: 1; }

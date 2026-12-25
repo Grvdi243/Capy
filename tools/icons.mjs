@@ -8,6 +8,7 @@
 import sharp from "sharp";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { ico, TAILLES } from "./ico.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = p => readFileSync(new URL(p, root), "utf8");
@@ -75,5 +76,8 @@ for (const [nom, [trait, fond]] of Object.entries(versions)) {
   await png(svg, 1600, `${OFFICIEL}${nom}.png`);
 }
 await png(dessin(bleu, BLANC, cote, cote), 1024, `${OFFICIEL}icone-1024.png`);
+// Sur un ordinateur, l'icône est petite et Windows ne l'arrondit pas : coins ronds, et le mot presque d'un bord à l'autre
+const bureau = Buffer.from(dessin(bleu, BLANC, w / .88, w / .88, w / 4));
+writeFileSync(new URL(`${OFFICIEL}capy.ico`, root), ico(await Promise.all(TAILLES.map(t => sharp(bureau, { density: 200 }).resize(t, t).png().toBuffer()))));
 await png(dessin(bleu, BLANC, w * 2, w), 1280, `${OFFICIEL}apercu-github.png`); // 1280 × 640 : Settings → Social preview
 console.log("✓ design/logo/officiel :", Object.keys(versions).join(", "));

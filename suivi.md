@@ -64,6 +64,15 @@ y figurent tous. Sans un oui, seulement le prénom et l'animal (`accord: false`)
 - L'effacement de chaque nuit (3 h 17 UTC) : programmé et actif, pas encore passé.
 - Le tableau avec de vraies visites : il n'y en avait pas encore.
 
+## Logo et installation (25/12/2026, demande de Glady)
+- **Logo** : une empreinte dont les doigts grossissent comme les perles du tableau, blanc et pêche sur bleu (`design/logo/tracking/`,
+  fabriqué par `node tools/usage/logo.mjs`). Avis de Glady attendu.
+- **Installé sur son ordinateur** : icône sur le Bureau et dans le menu Démarrer. `npm run usage:installer` pour le mettre à jour,
+  fenêtre fermée. Dans `%LOCALAPPDATA%\Programs\Capy tracking`, indépendant des dossiers de travail, port 5191.
+- **Capy** aussi : raccourci vers la version en ligne, dans une fenêtre à elle (icône `design/logo/officiel/capy.ico`). L'ancienne
+  « Capy » de Chrome (menu Démarrer, « Applications Chrome », icône capybara) ouvre une vieille version de test : lui demander avant
+  de l'enlever.
+
 ## Commandes
 - Tableau : `npm run usage` → http://127.0.0.1:5190/Capy/tools/usage/ (`?demo=1` : exemple). Peut-être déjà lancé.
 - Essai du tableau : `python tools/usage/essai.py [--captures <dossier>]` (moins d'une minute). **Regarder aussi les captures** :
