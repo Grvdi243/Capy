@@ -1,6 +1,6 @@
 // « Tu m'aides à m'améliorer ? » : l'accord pour le suivi d'usage (src/lib/usage.ts), lieu et appareil compris. À qui avait dit
 // oui quand la question n'en parlait pas, seulement « Une question de plus ? » : son non ne coupe pas le reste.
-// Oui et non se valent : même taille, même place. Le menu permet de changer d'avis.
+// Même taille et même place pour les deux ; le oui prend la couleur du thème choisi (demande de Glady). Le menu permet de changer d'avis.
 import { useState } from 'react'
 import { useApp, useAction } from '../app/context'
 import { plusTardUsage, repondsUsage, useAccords } from '../lib/usage'
@@ -31,7 +31,7 @@ function Question({ onClose }: { onClose: () => void }) {
       <ul className={s.points}>{(suite ? t.usageLieuPoints : t.usagePoints).map(p => <li key={p}>{fr(p)}</li>)}</ul>
       <div className={s.choix}>
         <Button variant="secondary" disabled={busy} onClick={() => reponds(false)}>{t.usageNo}</Button>
-        <Button variant="secondary" disabled={busy} onClick={() => reponds(true)}>{t.usageYes}</Button>
+        <Button disabled={busy} onClick={() => reponds(true)}>{t.usageYes}</Button>
       </div>
       <PrivacyLink className={s.lien} label={t.privacyMore} />
     </div>

@@ -30,7 +30,7 @@ Une ligne par **visite** (`app_visits`), identifiant choisi par l'app : renvoyé
 
 ## L'accord
 - `profiles.usage_ok` : null (pas demandé), true, false. Le **serveur** refuse une visite sans `true`.
-- Une fiche, une seule fois, sur l'accueil, après une première leçon réussie, quand aucune autre fiche n'attendait en arrivant. « Oui » et « Non merci » ont la même taille. Fermer sans répondre : on redemande à une autre ouverture, trois fois au plus.
+- Une fiche, une seule fois, sur l'accueil, après une première leçon réussie, quand aucune autre fiche n'attendait en arrivant. « Oui » et « Non merci » ont la même taille ; le oui est à la couleur du thème choisi (demande de Glady, 25/12/2026). Fermer sans répondre : on redemande à une autre ouverture, trois fois au plus.
 - Interrupteur dans le menu. Couper **efface** ce qui était noté.
 - Effacé après 90 jours (à chaque visite reçue, et chaque nuit : `supabase/cron/usage_purge.sql`, à coller une fois), avec le compte (`on delete cascade`).
 - Page de confidentialité : « pas de suivi » disparaît, une ligne dit ce qui est noté, si on dit oui.
