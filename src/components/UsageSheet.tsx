@@ -1,5 +1,5 @@
-// « Tu m'aides à m'améliorer ? » : l'accord pour le suivi d'usage (src/lib/usage.ts). Oui et non se valent : même taille,
-// même place. Le menu permet de changer d'avis.
+// « Tu m'aides à m'améliorer ? » : l'accord pour le suivi d'usage (src/lib/usage.ts). Même taille et même place pour les deux ; le
+// oui prend la couleur du thème choisi (demande de Glady). Le menu permet de changer d'avis.
 import { useApp, useAction } from '../app/context'
 import { plusTardUsage, repondsUsage } from '../lib/usage'
 import { fr } from '../lib/typo'
@@ -19,7 +19,7 @@ export function UsageSheet({ open, onClose }: { open: boolean; onClose: () => vo
         <ul className={s.points}>{t.usagePoints.map(p => <li key={p}>{p}</li>)}</ul>
         <div className={s.choix}>
           <Button variant="secondary" disabled={busy} onClick={() => reponds(false)}>{t.usageNo}</Button>
-          <Button variant="secondary" disabled={busy} onClick={() => reponds(true)}>{t.usageYes}</Button>
+          <Button disabled={busy} onClick={() => reponds(true)}>{t.usageYes}</Button>
         </div>
         <PrivacyLink className={s.lien} label={t.privacyMore} />
       </div>
