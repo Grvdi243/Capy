@@ -101,7 +101,8 @@ séance, la leçon continue.
 Réponses en français, courtes, sans termes techniques. Il juge en essayant : lui donner un lien. Capy est une application, pas « un jeu ». Une fois un plan validé, avancer
 seul et ne le solliciter que pour l'important. **Ne jamais pousser ni toucher à la base en ligne sans son oui explicite.**
 
-## Longueur de la leçon : choix de Glady attendu (25/12/2026)
+## La leçon en deux moitiés : choisie par Glady (25/12/2026), conception écrite, son accord attendu
+Conception : `docs/superpowers/specs/2026-12-25-lecon-deux-moities-design.md` (relue par `devils-advocate`, corrigée). Ensuite : le plan, puis la construction.
 Il trouve 15 exercices peut-être trop longs et veut que chaque jour mêle écouter, compléter, écrire, parler. Démo des trois propositions : https://claude.ai/artifact/CXMJgAnc1HCwic4RT7RYW3 (sources `design/duree-lecon/`).
 Claude recommande **les deux moitiés** : une pause au milieu, fleur à moitié ouverte, la note reste sur 15. Mélange proposé (15) : écouter 3, construire 3, compléter 2, écrire 2, paires 2, retrouver 1,
 traduire 1, grammaire 1, plus une carte « À toi de dire » par moitié, hors note. Demi-point : note arrondie en sa faveur, 15 réservé au sans-faute. Après son choix : conception courte, plan, construction.
