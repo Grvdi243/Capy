@@ -424,19 +424,19 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-pluriel", chapter: 2, verified: false,
+        id: "lin-pluriel", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "À une fête, Junior cherche les enfants de Merveille.",
           lines: [
-            { who: "mbayo", t: "Bato bazali mingi !", tr: "Il y a beaucoup de monde !" },
+            { who: "mbayo", t: "Bato bazali ebele !", tr: "Il y a beaucoup de monde !" },
             { who: "abi", t: "Oui, baninga na ngai bazali awa.", tr: "Oui, mes amis sont ici." },
             { who: "mbayo", t: "Bana bazali wapi ?", tr: "Où sont les enfants ?" },
             { who: "abi", t: "Bana bazali kolala.", tr: "Les enfants dorment." },
           ],
         },
         title: "Un, plusieurs",
-        explain: "Au pluriel, c'est le début du mot qui change. Pour les gens, souvent ba- : moto → bato, mwana → bana. li- devient ma- : likambo → makambo. À retenir : mobali → mibali.",
+        explain: "Au pluriel, c'est le début du mot qui change. Pour les gens, souvent ba- : moto → bato, mwana → bana. li- devient souvent ma- : likambo → makambo. À retenir : mobali → mibali.",
         breakdown: [["Bana", "enfants"], ["ba", "ils"], ["zali", "sont"], ["awa", "ici"]],
         items: [
           { t: "Moto", tr: "Une personne" },
@@ -493,9 +493,9 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-prix", chapter: 2, verified: false,
+        id: "lin-prix", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "Junior a trouvé un beau vêtement au marché ; il discute le prix avec Merveille.",
           lines: [
             { who: "mbayo", t: "Elamba oyo ezali talo boni ?", tr: "Combien coûte ce vêtement ?" },
@@ -528,9 +528,9 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-bilei", chapter: 2, verified: false,
+        id: "lin-bilei", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "Merveille prépare le repas et demande à Junior ce qu'il veut.",
           lines: [
             { who: "abi", t: "Olingi kolia nini lelo ?", tr: "Qu'est-ce que tu veux manger aujourd'hui ?" },
@@ -562,9 +562,9 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-passe", chapter: 2, verified: false,
+        id: "lin-passe", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "Junior et Merveille se racontent leur journée d'hier.",
           lines: [
             { who: "abi", t: "Ozalaki wapi lobi ?", tr: "Où étais-tu hier ?" },
@@ -598,9 +598,9 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-mbuma", chapter: 2, verified: false,
+        id: "lin-mbuma", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "Junior cherche des mangues au marché.",
           lines: [
             { who: "mbayo", t: "Manga ezali ?", tr: "Il y a des mangues ?" },
@@ -611,17 +611,17 @@ export const COURSES = {
           ],
         },
         title: "Fruits et légumes",
-        explain: "mbuma = un fruit, ndunda = des légumes. Comme toujours, le nombre se met après : manga mibale = deux mangues.",
+        explain: "mbuma = un fruit, mais aussi une graine ou un bouton (peau ou vêtement). ndunda = des légumes. Au pluriel : litabe → bitabe (bananes), litungulu → matungulu (oignons). Le nombre se met après : manga mibale = deux mangues.",
         breakdown: [["Pesa", "donne"], ["ngai", "à moi"], ["manga", "mangues"], ["mibale", "deux"]],
         items: [
           { t: "Mbuma", tr: "Un fruit" },
-          { t: "Etabe", tr: "Une banane" },
+          { t: "Litabe", tr: "Une banane" },
           { t: "Manga", tr: "Une mangue" },
           { t: "Nanasi", tr: "Un ananas" },
           { t: "Avoka", tr: "Un avocat" },
           { t: "Pesa ngai manga mibale", tr: "Donne-moi deux mangues" },
           { t: "Ndunda", tr: "Des légumes" },
-          { t: "Ndimo", tr: "Un citron" },
+          { t: "Citron", tr: "Un citron" },
           { t: "Payipayi", tr: "Une papaye" },
           { t: "Tomati", tr: "Une tomate" },
           { t: "Matungulu", tr: "Des oignons" },
@@ -633,9 +633,9 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-mesa", chapter: 2, verified: false,
+        id: "lin-mesa", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "Le repas est prêt ; Merveille appelle Junior.",
           lines: [
             { who: "abi", t: "Junior, yaka kolia !", tr: "Junior, viens manger !" },
@@ -668,9 +668,9 @@ export const COURSES = {
         ],
       },
       {
-        id: "lin-koki", chapter: 2, verified: false,
+        id: "lin-koki", chapter: 2, verified: true,
         scene: {
-          verified: false,
+          verified: true, // relue par Glady le 22/12/2026
           where: "Junior invite Merveille, mais elle a du travail.",
           lines: [
             { who: "mbayo", t: "Okoki koya lobi ?", tr: "Tu peux venir demain ?" },

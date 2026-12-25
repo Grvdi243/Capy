@@ -10,7 +10,7 @@ Trois niveaux de certitude, à ne jamais mélanger :
 - **Relu** : dans une leçon `verified: true` de `js/lessons.js`. Fait foi aussi ; ces mots ne sont pas recopiés ici.
 - **À confirmer** : déduit par Claude. Ne s'enseigne pas avant la réponse de Glady (dernière section).
 
-Site de relecture lu jusqu'au : 2026-12-22T00:25:00.573239Z (`updatedAt` de la dernière réponse prise en compte).
+Site de relecture lu jusqu'au : 2026-12-22T14:51:13.302118Z (`updatedAt` de la dernière réponse prise en compte).
 
 ## Mots corrigés
 
@@ -31,9 +31,10 @@ Site de relecture lu jusqu'au : 2026-12-22T00:25:00.573239Z (`updatedAt` de la d
 | nzoku | éléphant ; les jeunes disent plutôt « nzoko » | | | Glady, 22/12/2026 |
 | soso | poulet | sosso | nsoso | Glady, 22/12/2026 |
 | lipa | pain | | limpa | Glady, 22/12/2026 |
-| musuni | viande | moussouni | nyama | Glady, 22/12/2026 |
+| musuni | viande | moussouni | nyama | Glady, 22/12/2026 (orthographe confirmée sur le site) |
 | niama | animal, animaux (jamais « viande ») | | nyama | Glady, 22/12/2026 ; gardé pour la leçon des animaux |
-| madesu | haricots | madéssou | | Glady, 22/12/2026 |
+| madesu | haricots | madéssou | | Glady, 22/12/2026 (redit une seconde fois pour Mbayo) |
+| pondu | feuilles de manioc | pondou | | Glady, 22/12/2026 |
 | maki | œufs | | | Glady, 22/12/2026 |
 | naye | je suis venu ; à ne pas confondre avec « na ye » (avec lui / elle), en deux mots, qui se prononce pareil | nayé | nayei | Glady, 22/12/2026 |
 | baye | ils sont venus | bayé | bayei | Glady, 22/12/2026 |
@@ -47,17 +48,20 @@ Site de relecture lu jusqu'au : 2026-12-22T00:25:00.573239Z (`updatedAt` de la d
 | kopo, sani, lutu, nzungu | verre, assiette, cuillère, marmite : on dit bien ces mots | | | Glady, 22/12/2026 (« tout est bon ») |
 | natondi | je suis rassasié | | | Glady, 22/12/2026 (« tout est bon ») |
 | lobi | hier **ou** demain | | lobi eleki | Glady, 22/12/2026 |
+| ebele | beaucoup, pour les gens et aussi pour les choses : « Bato bazali ebele ! » (il y a beaucoup de monde) ; mingi reste juste là où Glady l'a validé (mbongo mingi te, Nalingi mbuma mingi) | ébélé | mingi dans « Bato bazali mingi » | Glady, 22/12/2026 (« dans ce cas j'utiliserai ebele ») et 25/12/2026 (« se dit aussi pour autres choses ») |
+| litabe / bitabe | une banane / des bananes (makemba = bananes plantains) | litabé / bitabé | etabe ; matabe | Glady, 22/12/2026 et 25/12/2026 (pluriel) |
+| citron | un citron : on dit le mot français | | ndimo | Glady, 22/12/2026 |
+| lilala | une orange | | ndimo | Glady, 22/12/2026 ; pas encore dans une leçon |
+| mbuma | une graine, un bouton sur la peau ou un bouton de vêtement (comme « bouton » en français) ; aussi fruit, mais c'est plus rare. « Mbuma » (un fruit) et « Nalingi mbuma mingi » (j'aime beaucoup les fruits) sont validés | | | Glady, 22/12/2026 et 25/12/2026 |
+| litungulu / matungulu | un oignon / des oignons | | | Glady, 22/12/2026 |
+| avoka, payipayi, manga, nanasi, tomati, ndunda | avocat, papaye, mangue, ananas, tomate, légumes | | | Glady, 22/12/2026 |
 | minei, motoba, nsambo, libwa | 4, 6, 7, 9 : dits et écrits ainsi | | | Glady, 22/12/2026 |
 
-**Validés par Glady le 22/12/2026 sur le site, dans des leçons pas encore ouvertes** (font foi, même si la leçon est
-encore `verified: false`) :
-- Un, plusieurs : tous les mots, et la règle. Pas encore relus : les transformations et la scène (mais baninga est confirmé, voir Pluriels).
-- Grands nombres : tout, scène comprise, par « Le reste est bon » (ensuite, seules des voix de Mbayo étaient à refaire).
-  Un texte modifié depuis est à relire.
-- Aliments : loso, fufu, pondu, madesu, mbisi, maki, « Nalingi kolia mbisi », « Olingi kolia nini lelo ? »,
-  « Nalingi fufu na mbisi ».
-- Passé : namoni yo, osali nini ?, nazalaki na ndako, ozalaki wapi ?, tozalaki elongo, nalalaki malamu, bakendaki na
-  zando, « Nazalaki na ndako ya mama », « Boliaki nini ? », « Toliaki pondu. Ezalaki elengi ! ».
+**Validés par Glady le 22/12/2026 sur le site** (font foi, même si la leçon est encore `verified: false`) : toutes les
+phrases, règles, transformations et scènes de lin-pluriel, lin-prix, lin-bilei, lin-passe, lin-mbuma, lin-mesa et
+lin-koki. Un texte modifié depuis est à relire. Écrits d'après ses corrections, sans qu'il ait revu le nouveau texte :
+« Bato bazali ebele ! » (lin-pluriel), « Litabe », « Citron » et l'explication de lin-mbuma.
+Pas encore relues, aucune réponse : lin-zando, lin-libota, lin-mpo, lin-mikolo.
 
 ## Grammaire
 
@@ -76,17 +80,22 @@ encore `verified: false`) :
   Pour la bienvenue : Oyei malamu à une personne, Boyei malamu à plusieurs. (Glady, 24/12/2026) Prudence de Claude : ne pas étendre naye / baye ; une
   forme de ce verbe absente du carnet et des leçons relues se demande à Glady, elle ne se déduit pas.
 - **Pluriels** : c'est le début du mot qui change. Pour les gens, souvent ba- : moto → bato, mwana → bana,
-  mwasi → basi, mais mobali → mibali. li- devient ma- : likambo → makambo. (Glady, 22/12/2026)
+  mwasi → basi, mais mobali → mibali. li- devient souvent ma- : likambo → makambo, litungulu → matungulu ; mais pas toujours : litabe →
+  bitabe. Un pluriel en li- se demande à Glady, il ne se déduit pas. (Glady, 22/12/2026 et 25/12/2026)
   Baninga na ngai = mes amis (un ami : moninga). (Glady, 22/12/2026)
 - **Le nombre se met après la chose** : bana mibale = deux enfants. Combien ? = boni. (Glady, 22/12/2026)
 - **« Et » entre deux aliments** : na (loso na madesu). Pas de mot pour « du, de la, des ». (Glady, 22/12/2026)
+- **Pouvoir** : -koki, puis le verbe avec ko- (nakoki koya = je peux venir). (Glady, 22/12/2026)
+- **Il faut** : esengeli, puis le verbe avec ko- (esengeli kosala = il faut travailler) ou avec la personne (esengeli
+  nakende = il faut que je parte). Esengeli te = ce n'est pas nécessaire. (Glady, 22/12/2026)
 - **La couleur suit la chose, avec ya** : elamba ya motane, « naturel » ; langi = couleur. Après ezali, pas de ya :
   ndako ezali pembe. (Glady, 22/12/2026)
 
 ## Usage
 
 - **Les prix se disent en général en français.** Les nombres lingala s'apprennent quand même. (Glady, 22/12/2026)
-- Quand Kinshasa emploie le mot français, la leçon l'enseigne, plutôt qu'un mot de dictionnaire que personne ne dit.
+- Quand Kinshasa emploie le mot français, la leçon l'enseigne, plutôt qu'un mot de dictionnaire que personne ne dit
+  (café, citron).
 
 ## Prononciation et voix
 
@@ -95,7 +104,10 @@ encore `verified: false`) :
   juste, dans `SAY_AS` de `js/voice.js` (soso → sosso, mokie → mukié), puis `node tools/gen_audio.mjs --only lingala --redo "<texte>"`,
   pour le mot seul **et** pour chaque phrase qui le contient.
 - **Une seule voix se trompe sur un mot bien écrit** : la régénérer suffit parfois, `--voice mbayo` ou `--voice abi`.
-  Déjà refaits pour Mbayo : ntuku misato, ntuku mitano, nkama, pondu (à réécouter par Glady).
+  Refaits pour Mbayo, à réécouter par Glady : ntuku misato, ntuku mitano, nkama.
+- Pondu, Madesu et Loso na madesu : refaits une première fois, encore mal lus par Mbayo (Glady, 22/12/2026, après
+  réécoute ; rien à redire sur Abi). Donner « pondou » et « madéssou » à lire, puis lui faire réécouter.
+- Bien lus après avoir été refaits : soso, lipa, musuni, naye, baye, nalie, lobi. (Glady, 22/12/2026)
 - mbwa, nguba, nzoku, nyoka : bien prononcés par les deux voix. (Glady, 22/12/2026)
 - Voix choisies par Glady le 18/12/2026 : Mbayo et Abi.
 - La note du micro (`js/speech.js`) écoute le lingala à l'oreille et reste approximative. Les 2 premières lettres
@@ -114,8 +126,8 @@ encore `verified: false`) :
 
 ## À confirmer par Glady
 
-Les doutes liés à une leçon sont dans `design/relecture/questions.mjs` (affichés sur le site de relecture). Ici, les
-déductions plus générales :
+Les doutes liés à une leçon sont dans `design/relecture/questions.mjs` (affichés sur le site de relecture ; pour les
+couleurs, bleu, vert et jaune : « je ne sais pas encore », Glady, 25/12/2026, ne pas redemander). Ici, les déductions plus générales :
 
 - **Animaux : azali ou ezali ?** Glady a dit « e- : autre chose qu'une personne, a- : une personne » (22/12/2026), ce qui
   donnerait e- ; mais « Mbwa na ngai azali awa » (mon chien est ici) est dans lin-lettres, qu'il a validée. Ne rien
@@ -127,9 +139,7 @@ déductions plus générales :
 - **Oyei et boyei, mais naye et baye** : tous dits par Glady, aucun n'est remis en cause. Hors de la bienvenue, dit-on
   aussi « oyei » pour « tu es venu » et « boyei » pour « vous êtes venus » ? Et pour « il / elle est venu(e) », « nous
   sommes venus » ? Ne rien écrire de ces formes avant sa réponse.
-- « e » à la fin d'un verbe se lit-il toujours « é » ? Vrai pour naye, baye, nalie.
-- Sur le site, une note dit « Musini = viande », mais le texte corrigé dit musuni et la lecture « moussouni » : pris pour
-  une faute de frappe, musuni retenu. La question est dans `questions.mjs` (lin-bilei).
+- « e » à la fin d'un mot se lit-il toujours « é » ? Vrai pour naye, baye, nalie, litabe, ebele.
 
 ## Journal
 
@@ -150,3 +160,9 @@ déductions plus générales :
   (Claude avait écrit « Boye » par analogie avec naye / baye, qui restent justes).
 - **24/12/2026** : Glady répond, dans la conversation : « oyei pour une seule personne ». La bulle dit donc Oyei malamu ;
   Boyei malamu reste juste pour plusieurs personnes.
+- **25/12/2026** : lues les 88 réponses du site données par Glady le 22/12/2026 après 00:25 (heure UTC), jamais prises en
+  compte jusque-là. Nouveau : ebele, litabe, citron, lilala, mbuma = bouton, litungulu, pondu lu « pondou ». Relues en
+  entier : pluriel, prix, aliments, passé, fruits, repas, pouvoir. L'orthographe de musuni est confirmée.
+- **25/12/2026** : Glady répond, dans la conversation : ebele aussi pour les choses ; mbuma = graine, bouton (peau ou
+  vêtement) ; des bananes = bitabe, et non matabe (déduit par Claude) ; bleu, vert, jaune : pas encore. Les 7 leçons
+  relues sont en ligne.
