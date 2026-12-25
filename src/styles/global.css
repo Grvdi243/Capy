@@ -256,6 +256,17 @@ body::after {
   background: var(--paper); color: var(--forest-texte);
 }
 .splash svg { height: 1.9rem; width: auto; } /* même taille que .brand */
+/* DÉMO : le nuage qu'on traverse entre les lettres et le lieu de l'animal (Splash.tsx) */
+.nuage {
+  position: fixed; inset: -12%; z-index: 91; pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 34% at 28% 38%, #fff 0%, rgba(255,255,255,.92) 45%, rgba(255,255,255,0) 100%),
+    radial-gradient(ellipse 48% 36% at 72% 58%, #f7fbff 0%, rgba(247,251,255,.9) 40%, rgba(247,251,255,0) 100%),
+    radial-gradient(ellipse 38% 40% at 50% 80%, #fff 0%, rgba(255,255,255,.85) 40%, rgba(255,255,255,0) 100%),
+    radial-gradient(ellipse 36% 30% at 55% 18%, #fff 0%, rgba(255,255,255,.85) 40%, rgba(255,255,255,0) 100%),
+    rgba(238, 246, 252, .96);
+  filter: blur(14px);
+}
 
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
