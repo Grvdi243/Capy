@@ -9,6 +9,7 @@ import { VUE } from '../js/retour.js'
 import { precedente } from '../js/nav.js'
 import { Brand, Toast } from './components/ui'
 import { Splash } from './components/Splash'
+import { imagePrete } from './components/Welcome'
 import { AuthScreen } from './screens/Auth'
 import { InviteScreen, ProfileScreen } from './screens/Setup'
 import { ChooseScreen } from './screens/Choose'
@@ -33,11 +34,15 @@ function Screens() {
     const id = setTimeout(() => setPiece(true), 8000)
     return () => clearTimeout(id)
   }, [written, screen, piece])
+  // Pas connecté : l'écran de connexion se monte sous l'ouverture, qui attend son image avant de s'effacer
+  const dehors = screen === 'auth' || screen === 'reset'
+  const [image, setImage] = useState(false)
+  useEffect(() => { if (dehors && !entered) imagePrete().then(() => setImage(true)) }, [dehors, entered])
   const onWritten = useCallback(() => setWritten(true), [])
   const enter = useCallback(() => { setEntered(true); arrivee.entre(); if (adieu()) toast(t.deleted) }, [t, toast]) // le compte vient d'être supprimé
   const sens = useReducedMotion() ? 0 : navDir
   const home = (entered || written) && screen === 'home'
-  const ready = screen !== 'loading' && (screen !== 'home' || piece || entered)
+  const ready = screen !== 'loading' && (screen !== 'home' || piece || entered) && (!dehors || image || entered)
   const depuisTuile = home && view?.kind === 'lesson' && view.depart
   const linked = Boolean(state?.partner_pet)
   // Retour (Android) : l'écran d'avant. En duel, c'est l'écran de jeu qui répond (il demande d'abord)
@@ -50,8 +55,8 @@ function Screens() {
             <Brand />
           </motion.div>
         )}
-        {entered && screen === 'auth' && <AuthScreen key="auth" />}
-        {entered && screen === 'reset' && <AuthScreen key="reset" recovery />}
+        {screen === 'auth' && <AuthScreen key="auth" deja={!entered} />}
+        {screen === 'reset' && <AuthScreen key="reset" recovery deja={!entered} />}
         {entered && screen === 'profile' && <ProfileScreen key="profile" />}
         {entered && screen === 'choose' && <ChooseScreen key="choose" />}
         {home && (!view || view.kind === 'amenager') && <HomeScreen key="home" />}
@@ -67,7 +72,7 @@ function Screens() {
           : <DuelScreen key={`duel-${view.duel.id}`} duel={view.duel} />)}
       </AnimatePresence>
       <AnimatePresence>{toastMsg && <Toast key="toast" message={toastMsg} />}</AnimatePresence>
-      <Splash ready={ready} onDone={enter} onWritten={onWritten} />
+      <Splash ready={ready} nuages={screen === 'home'} onDone={enter} onWritten={onWritten} />
     </>
   )
 }

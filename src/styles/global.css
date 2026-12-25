@@ -257,6 +257,10 @@ body::after {
 }
 .splash svg { height: 1.9rem; width: auto; } /* même taille que .brand */
 .splash .mot { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Vers la connexion : le mot glisse jusqu'à la place du logo ; le logo et la bulle du renard attendent qu'il soit posé */
+[data-glisse] [data-logo] { visibility: hidden; }
+[data-bulle] { transition: opacity .25s var(--ease-out), scale .25s var(--ease-out); transform-origin: 0 100%; }
+[data-glisse] [data-bulle] { opacity: 0; scale: .92; transition: none; }
 /* L'arrivée : les nuages qu'on traverse entre le trou du « a » et le lieu de l'animal (Splash.tsx) : derrière le mot */
 .nuages { position: fixed; inset: 0; z-index: 89; pointer-events: none; overflow: hidden; background: linear-gradient(#b7d4ee, #d9eaf7); } /* le ciel, derrière les nuages */
 .nuages i, .nuages b { position: absolute; will-change: transform, opacity; }

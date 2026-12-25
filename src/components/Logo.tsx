@@ -5,9 +5,9 @@ import { LETTERS, VIEWBOX } from './logoPaths'
 
 const D = LETTERS.map(l => l.d).join(' ')
 
-export function CapyLogo({ className }: { className?: string }) {
+export function CapyLogo({ className, logo }: { className?: string; logo?: boolean }) {
   return (
-    <svg className={className} viewBox={VIEWBOX} role="img" aria-label="Capy">
+    <svg className={className} viewBox={VIEWBOX} data-logo={logo || undefined} role="img" aria-label="Capy">
       <path fill="currentColor" fillRule="evenodd" d={D} />
     </svg>
   )
