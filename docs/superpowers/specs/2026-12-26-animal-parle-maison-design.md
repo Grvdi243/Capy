@@ -1,6 +1,6 @@
 # L'animal parle sa langue, étape 1 : la maison
 
-26/12/2026. **À valider par Glady** (une question ouverte, partie 8). Démo validée le même jour (« C'est parfait comme ça. Tout est bien dit, tout est bien prononcé, les voix sont belles ») : https://claude.ai/artifact/3imuHAvNMGdUT8mGDwcj5Z, source `design/animal-parle/`. Relue par un constructeur et un avocat du diable, corrigée d'après eux.
+26/12/2026. **Validée par Glady le 26/12/2026**, Teddy et Leo pour les cinq animaux. Démo validée le même jour (« C'est parfait comme ça. Tout est bien dit, tout est bien prononcé, les voix sont belles ») : https://claude.ai/artifact/3imuHAvNMGdUT8mGDwcj5Z, source `design/animal-parle/`. Relue par un constructeur et un avocat du diable, corrigée d'après eux.
 
 ## Pourquoi
 Glady veut de l'émotion dès le premier écran, s'attacher à son animal en quelques secondes, y penser hors de l'app, et que ça dure plus d'une semaine. L'idée : **l'animal ne parle que la langue qu'on apprend. On apprend pour le comprendre.** Aujourd'hui il ne dit rien à l'accueil et parle français ailleurs : apprendre ne change rien à la relation.
@@ -130,7 +130,9 @@ Règle : **la bulle est toujours entière, lisible, et ne cache ni sa tête ni u
 4. La rencontre et la phrase secrète. **Second essai de Glady.**
 5. Mise en ligne, sur son accord.
 
-## 8. Question ouverte pour Glady
+## 8. Les voix des quatre autres animaux : tranché
+**Glady, 26/12/2026 : Teddy et Leo pour les cinq (« c'est trop sinon »).** Ce qui lui était proposé :
+
 **La voix des quatre autres animaux** (chat, alpaga, lémur, canard).
 - **Conseillé : Teddy et Leo pour les cinq au départ**, puis une voix à chacun plus tard. On n'a qu'un animal : personne n'entend deux fois la même voix, sauf en comparant avec un proche.
 - Sinon, une voix à chacun avant la mise en ligne : jusqu'à 36 essais à écouter (4 animaux, 3 langues, 3 propositions), et tout attend le dernier choix.
