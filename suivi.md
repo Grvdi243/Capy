@@ -1,25 +1,42 @@
 # Suivi : la leçon dans la fleur
 
-Mis à jour le 25/12/2026 (après-midi) pour qu'une nouvelle conversation reprenne le travail. À lire dans cet ordre : `CLAUDE.md`,
-ce fichier, le plan `docs/superpowers/plans/2026-12-25-lecon-dans-la-fleur.md`, puis la conception
+Mis à jour le 25/12/2026 à 15 h 30, pour continuer dans une nouvelle conversation. À lire dans cet ordre : `CLAUDE.md`, ce fichier, le plan
+`docs/superpowers/plans/2026-12-25-lecon-dans-la-fleur.md` (étapes 9 et 10), puis la conception
 `docs/superpowers/specs/2026-12-25-lecon-dans-la-fleur-design.md`.
 
-**Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`, branche `maquettes-reussite`**
-(jamais poussée ; au début de cette séance, rien de nouveau dans `origin/main`). Le dossier principal `Capy` est sur une vieille
-branche : ne pas y travailler. **Rien n'est en ligne.**
+**Dossier de travail : `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\maquettes-reussite`, branche `maquettes-reussite`.** Le dossier
+principal `Capy` est sur une vieille branche : ne pas y travailler. **Rien de la fleur n'est en ligne.**
 
 ## Où on en est
-Étapes 0 à 8 faites et contrôlées. **On attend l'avis de Glady sur son iPhone (chaleur, fluidité, voix) avant l'étape 9**, comme prévu dans la conception.
-L'essai : http://192.168.129.2:5346/Capy/ (même Wi-Fi, PC allumé ; partie de test, sans micro car l'adresse n'est pas en https). Le relancer :
-`TRICHE_CACHE=node_modules/.vite-essai-fleur npx vite --config design/accueil/essai.config.mjs --port 5346 --strictPort`.
+Étapes 0 à 8 faites et contrôlées : l'exercice dans la fleur se joue en entier dans la vraie app (partie de test).
+**On attend un choix de Glady, la couleur.** Son avis après essai : « L'affaire elle est bien », mais l'orange ne lui plaît pas, ni pour la réponse
+sélectionnée ni quand l'écran entier devient orange. Pas encore de réponse sur la chaleur, la fluidité et la voix sur iPhone : à redemander.
 
-**Son premier avis (25/12/2026) : « elle est bien », mais l'orange ne lui plaît pas**, ni pour la bonne réponse ni quand l'écran se couvre. Quatre couleurs à
-l'essai (menthe, ciel, pêche, soleil), écran plein ou discret : http://192.168.129.2:5347/Capy/design/couleurs-fleur/ (`design/couleurs-fleur/`, posées par
-`essai.config.mjs`, jamais dans l'app). Une fois choisie : `--fleur-1` à `6`, `--fleur-anneau` et `--fleur-flot` (l'écran, une seule couleur) de Falaise dans
-`global.css`, puis voir si Rose et Corail suivent. Il n'a encore rien dit de la chaleur, de la fluidité ni de la voix.
-Branche poussée sur GitHub à sa demande le 25/12/2026 (d5ce877) ; pas sur `main`.
+Page d'essai : **http://192.168.129.2:5347/Capy/design/couleurs-fleur/** (même Wi-Fi, PC allumé). Menthe, Ciel, Pêche, Soleil, et l'orange pour comparer ;
+chacune en « écran plein » (tout se couvre) ou « écran discret » (la nuit se teinte à peine). Conseil donné : Menthe, écran discret.
 
-Restent : étape 9 (la fin et « Refaire mes erreurs » dans la fleur ; aujourd'hui, l'ancien écran sur papier) et étape 10 (finitions, `CLAUDE.md`).
+## La suite, dans l'ordre
+1. **La couleur choisie**, dans le thème Falaise de `src/styles/global.css` : `--fleur-1` à `--fleur-6`, `--fleur-anneau`, et `--fleur-flot` (l'écran qui se
+   couvre : une seule couleur, la même que la bonne réponse ; écran discret = la couleur suivie de `4d`). Les valeurs sont dans
+   `design/couleurs-fleur/couleurs.js`. `--fleur-flot` n'existe encore dans aucun thème : sans elle, `moteurFleur.ts` prend la couleur de la couronne.
+   Décider aussi pour Rose et Corail (bonne réponse jaune et orange clair). Le bouton principal et la barre suivent `--fleur-1`.
+   Puis `tests/palette.test.mjs`, et les captures : `fleur_check.py --partie vues --captures <dossier>`.
+2. **Étape 9** : la fin de leçon et « Refaire mes erreurs » dans la fleur (aujourd'hui, l'ancien écran sur papier). Voir « Pièges ».
+3. **Étape 10** : finitions, contrôles, `CLAUDE.md` (pas encore à jour : `js/taunt.js` et `Taunt.tsx` supprimés, cartes, règle de la rosace, `js/fleur.js`,
+   `Seance.tsx`, options des outils), `FUTUR_FEATURES.md`.
+4. Fusionner `origin/main`, tout recontrôler, puis demander à Glady son accord pour la mise en ligne.
+
+## Git
+- Branche poussée sur GitHub à la demande de Glady (« Pousse ») jusqu'à d5ce877 ; les enregistrements suivants ne le sont pas. **Pas sur `main`** : la question
+  « la mettre en ligne maintenant ? » est restée sans réponse, et mon conseil était d'attendre la nouvelle fin. Un envoi sur `main` publie l'app.
+- `origin/main` a un enregistrement de plus (7 leçons de lingala, 5d5cd86) : à fusionner, aucun conflit à l'essai.
+- La correction de mémoire (`memoire-scenes`, déjà dans cette branche) pourrait partir seule, avant la fleur : proposé, pas de réponse.
+- **Une autre session enregistre sur cette même branche** (`ETAPES.md`, le 25/12 à 15 h 24) : regarder `git log` avant de commencer.
+
+## Serveurs lancés (ils s'arrêtent seuls au bout de quelques heures)
+- 5347 : les couleurs, au Wi-Fi. Relancer : `TRICHE_CACHE=node_modules/.vite-essai-couleurs npx vite --config design/accueil/essai.config.mjs --port 5347 --strictPort`
+- 5346 : l'essai précédent, à l'orange (même commande, `.vite-essai-fleur`, port 5346). Peut être arrêté.
+- 5331 : les aperçus. Pas de micro au Wi-Fi : l'iPhone ne le permet que sur une adresse sécurisée. Les autres ports sont à d'autres sessions.
 
 ## Vérifié le 25/12/2026 (l'après-midi)
 - 577 tests, types, lint, leçons, construction : tout passe.
@@ -28,7 +45,8 @@ Restent : étape 9 (la fin et « Refaire mes erreurs » dans la fleur ; aujourd'
 - `habitudes_check.py` (deux parties), `enchainements_check.py` (carnet, lecon), `notes_check.py`, `memoire_check.py --quoi lecon` (dix leçons : +168 Mo, stable).
 - Regardé : trois thèmes, sombre, mouvements réduits, iPad, téléphone couché, WebKit, les dix compagnons.
 - Corrigé : « Contexte » (bulles trop étroites, la durée passait sur l'onde), correction trop haute en texte agrandi, éclats en mouvements réduits.
-- **Jamais essayé** : un vrai iPhone. Le micro dans la fleur n'a été vu que sous Chromium.
+- Depuis, `moteurFleur.ts` a reçu `--fleur-flot` : types vérifiés et page d'essai regardée, le reste pas relancé.
+- Sur un vrai iPhone : seulement l'essai de Glady, sans mesure. Le micro dans la fleur n'a été vu que sous Chromium.
 
 ## Comment c'est fait
 - `App.tsx` : une seule clé `seance` pour les vues `quiz` et `end` → `SeanceScreen` (reçoit `view` en propriété, animaux figés à l'ouverture)
@@ -51,6 +69,7 @@ Restent : étape 9 (la fin et « Refaire mes erreurs » dans la fleur ; aujourd'
 ## Contrôler vite
 Un serveur par contrôle (la partie de test est partagée), chacun avec son `TRICHE_CACHE`, **deux navigateurs à la fois au plus** : le PC a peu de mémoire libre.
 Les serveurs ne voient pas les modifications ici : les relancer. Options courtes : `fleur_check.py --partie vues`, `defilement_check.py --cartes 9-14`.
+`.superpowers/sdd/` (hors git) garde mes petits scripts : `srv.sh` relance 5341 et 5342, `run.sh` joue une file de contrôles, `planche.py` assemble les captures.
 
 ## Ce que veut Glady (décidé)
 - **La rosace** : à chaque bonne réponse, la fleur se colore ; elle garde sa vitesse ; 6 couronnes remplies petit à petit.
@@ -66,5 +85,4 @@ plan validé, avancer seul et ne le solliciter que pour l'important. **Ne jamais
 sessions travaillent en parallèle : comparer à `origin/main` avant toute fusion.
 
 ## Ensuite, après la leçon
-L'accueil où l'animal pose quatre questions et montre un plan (migration et page de confidentialité à prévoir), puis écouter et écrire, puis une
-conversation à voix haute. Proposés, pas validés.
+Voir `ETAPES.md`, écrit par une autre session à la demande de Glady : écouter et écrire, une vraie conversation, plus de leçons.
