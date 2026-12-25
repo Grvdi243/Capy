@@ -1,5 +1,7 @@
 # Capy
 
+Quand Glady dit « pousse », envoyer le travail demandé sur `origin/main` en préservant les commits déjà en ligne. Ne créer aucune branche distante sans demande explicite. Cet envoi déclenche la publication sur GitHub Pages.
+
 ## Les quatre mouvements Cinetic retenus le 25/12/2026
 
 Sur l’accueil, Glady a choisi « La tresse » (option 3). Quatre cœurs partent en décalé du geste vers Amour en 1 050 ms, pour une seule caresse comptée. Le halo et le remplissage durent 462 ms et commencent à 588 ms ou à la confirmation du gain si elle arrive plus tard. Garder les durées dans `src/lib/mouvement.ts`. En visite, la scène 3D garde ses propres cœurs.

@@ -35,10 +35,14 @@
   --juste: var(--fleur-1); --sur-juste: var(--fleur-encre);   /* une bonne réponse */
   --voile: #ffffff24; --sur-voile: #fff; --eteint: 1;         /* ce qui ne se touche plus : un voile sur le ciel (une couleur à moitié transparente y devient brune) */
 }
-.dansLaFleur { --shadow: 0 3px 10px #0a1a2c40; }
-/* La carte (ce qu'on lit) prend la place libre, dessous ce qu'on touche, sous le pouce */
+.dansLaFleur { --shadow: 0 3px 10px #0a1a2c40; padding-bottom: max(18px, env(safe-area-inset-bottom) + 8px); }
+/* L'exercice est un seul bloc, sous le pouce : la carte (ce qu'on lit) juste au-dessus de ce qu'on touche. La place libre va à la fleur
+   (Fleur.module.css .place) ; sans elle (dialogue, téléphone couché, texte agrandi), il prend tout et la carte se centre. */
 .step { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
 .step > section { margin-block: auto; }
+[data-decor] + .step { flex: none; }
+[data-nu] > [data-decor] + .step { flex: 1 0 auto; }
+@media (orientation: landscape) and (max-height: 500px) { [data-decor] + .step { flex: 1 0 auto; } }
 .step > .action { display: grid; }
 .compact { padding-block: 20px; }
 .meaning { font-weight: 700; font-size: 1.2rem; line-height: 1.25; color: var(--ink-soft); text-align: center; text-wrap: balance; }
@@ -190,8 +194,9 @@
 /* Téléphone couché, fin de leçon : tous les boutons sur une ligne */
 @media (max-height: 500px) { .actions { grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; } }
 
-/* Associer les paires : la consigne seule, posée sur le ciel */
-.pourPaires.pourPaires > div, .pourPaires.pourPaires > div > div { background: none; box-shadow: none; }
-.pourPaires.pourPaires > div > div { min-height: 0; padding-block: 2px; }
-.pourPaires p { font-family: var(--font-display); font-size: 1.35rem; color: #fff; }
-.pourPaires p b { font-family: var(--font-body); color: #fff; }
+/* Associer les paires */
+.pourPaires.pourPaires { align-self: center; } /* rien à lire au-dessus des paires : la consigne seule, sur une étiquette (les pétales passent derrière) */
+.pourPaires.pourPaires > div, .pourPaires.pourPaires > div > div { border-radius: 99px; }
+.pourPaires.pourPaires > div > div { min-height: 0; padding: 7px 20px 8px; }
+.pourPaires p { font-family: var(--font-display); font-size: 1.15rem; color: var(--forest-texte); }
+.pourPaires p b { font-family: var(--font-body); }
