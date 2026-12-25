@@ -1,13 +1,10 @@
-"""La voix du bébé : les vraies voix des leçons, montées en hauteur sans changer un mot ni la durée. python voix.py → voix/<langue>-<n>-petit.mp3
-+4 demi-tons, la voix choisie par Glady le 25/12/2026 (+7, « toute petite », refusée). Le timbre monte avec la note, comme une plus petite gorge.
+"""La voix du bébé dans la démo : python voix.py leo|teddy|mishi [dossier] → voix/<langue>-<n>-petit.mp3. Avant : node voix.mjs. Seul le volume est égalisé, la hauteur ne change jamais.
 « moi » : notre réponse au salut, la voix des leçons telle quelle."""
-import json, subprocess, sys
+import json, sys
 from pathlib import Path
-FF = __import__('imageio_ffmpeg').get_ffmpeg_exe(); ICI = Path(__file__).parent; R = ICI.parents[1]; S = ICI / 'voix'; S.mkdir(exist_ok=True); [f.unlink() for f in S.glob('*.mp3')]
-P = json.loads((ICI / 'phrases.json').read_text(encoding='utf8'))
-for langue, d in P.items():
-    for n, x in d['dit'].items():
-        for nom, dt, debit in [('petit', 4, .96)] + ([('moi', 0, 1)] if n == 'salut' else []):
-            k = 2 ** (dt / 12); f = f'aresample=44100,asetrate={round(44100 * k)},aresample=44100,atempo={debit / k:.4f},highpass=f={round(90 * k)},loudnorm=I=-17:TP=-1.5:LRA=11'
-            subprocess.run([FF, '-y', '-loglevel', 'error', '-i', str(R / 'public' / x['url']), '-af', f, '-ar', '44100', '-ac', '1', '-b:a', '80k', str(S / f'{langue}-{n}-{nom}.mp3')], check=True)
-print(len(list(S.glob('*.mp3'))), 'voix')
+from son_propre import ecris, egal, lis
+ICI = Path(__file__).parent; v = sys.argv[1]; S = Path(sys.argv[2]) if len(sys.argv) > 2 else ICI / 'voix'; S.mkdir(exist_ok=True); P = json.loads((ICI / 'phrases.json').read_text(encoding='utf8')); n = 0
+for l, d in P.items():
+    for k, x in d['dit'].items(): ecris(egal(lis(ICI / f'voix/essais/{v}/{l}-{k}.mp3')), S / f'{l}-{k}-petit.mp3'); n += 1
+    ecris(egal(lis(ICI.parents[1] / 'public' / d['dit']['salut']['url'])), S / f'{l}-salut-moi.mp3'); n += 1
+print(n, 'voix')
