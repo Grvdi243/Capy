@@ -44,7 +44,11 @@ for (const k of Object.keys(ECHELLE)) {
   for (const s of ['echelle', 'jour']) sortie[k][s].reduce((a, x) => { if (x.lecon < a) throw new Error(`${k} ${s} : ${x.t} redescend`); return x.lecon }, 0)
 }
 for (const s of 'tap tile zip good bad streak lesson_win hello_renard'.split(' ')) sons[s] = b64(`audio/sfx/${s}.mp3`)
+// La rencontre (design/animal-parle) : ses premiers mots, sa petite voix et son film
+const { LANGUES: MOTS } = await import('../animal-parle/donnees.js'), RENCONTRE = JSON.parse(readFileSync(new URL('../animal-parle/film/morceaux.json', ici), 'utf8'))
+for (const k of Object.keys(sortie)) { sortie[k].mots = MOTS[k]; for (const n of ['salut', 'faim', 'bien', 'secret']) sons[`${k}-${n}-petit`] = readFileSync(new URL(`../animal-parle/voix/${k}-${n}-petit.mp3`, ici), 'base64') }
+for (const s of ['pet_renard', 'huff', 'eat_fruit', 'pour']) sons[s] = b64(`audio/sfx/${s}.mp3`)
 const { DRAPEAUX, LOGO, MORCEAUX } = await import('../premiers-pas/donnees.js')
 mkdirSync(new URL('paquet/', ici), { recursive: true }); writeFileSync(new URL('paquet/son.json', ici), JSON.stringify(sons))
-writeFileSync(new URL('donnees.js', ici), `// Écrit par donnees.mjs : ne pas modifier à la main\nexport const LANGUES = ${JSON.stringify(sortie, null, 1)}\nexport const DRAPEAUX = ${JSON.stringify(DRAPEAUX)}\nexport const LOGO = '${LOGO}'\nexport const MORCEAUX = ${JSON.stringify(MORCEAUX)}\n`)
+writeFileSync(new URL('donnees.js', ici), `// Écrit par donnees.mjs : ne pas modifier à la main\nexport const LANGUES = ${JSON.stringify(sortie, null, 1)}\nexport const DRAPEAUX = ${JSON.stringify(DRAPEAUX)}\nexport const LOGO = '${LOGO}'\nexport const MORCEAUX = ${JSON.stringify(MORCEAUX)}\nexport const RENCONTRE = ${JSON.stringify(RENCONTRE)}\n`)
 for (const [k, l] of Object.entries(sortie)) for (const x of [...l.echelle, ...l.jour]) console.log(k, x.lecon, x.sorte, x.t, '|', (x.choix ?? x.tuiles).join(' / '))

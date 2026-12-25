@@ -2,7 +2,7 @@
 // Une maquette ne fournit que son décor : { el, dit(texte, humeur), question?, repond?, debutTest?, exo?, fin? }
 import * as son from './sons.js'
 import { creeFx } from './fx.js'
-import { DRAPEAUX, LANGUES, MORCEAUX } from './donnees.js'
+import { DRAPEAUX, LANGUES, MORCEAUX, RENCONTRE } from './donnees.js'
 import { commence, suivant } from './niveau.js'
 import * as T from './textes.js'
 
@@ -12,6 +12,7 @@ export const PETALES = ['#ffcf70', '#8ccaf8', '#f8bda0', '#ffe39b', '#244c78']
 // Une maquette quittée ne finit pas ses attentes : tout ce qui suit s'arrête là
 let tour = 0
 export const quitte = () => { tour++; son.taisToi() }
+export const nouveau = () => ++tour
 export const attends = ms => { const moi = tour; return new Promise(ok => setTimeout(() => moi === tour && ok(), ms)) }
 export const fr = t => t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 export const el = (nom, classe, texte) => { const e = document.createElement(nom); if (classe) e.className = classe; if (texte !== undefined) e.textContent = fr(texte); return e }
@@ -37,25 +38,32 @@ export function bondit(e, a, b, ms = 620, haut = 70) {
 // ---------- Le renard : deux lecteurs du même film, l'un joue, l'autre attend sur le morceau suivant ----------
 const films = {}
 const film = src => films[src] ??= fetch(src).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(() => src)
-export function renard(boite, nom) {
-  boite.innerHTML = `<img src="film/${nom}.webp" alt=""><video muted playsinline></video><video muted playsinline></video>`
-  const v = [...boite.querySelectorAll('video')]; let ici = 0, fin = 0, demande = 0, vit = true
+const SUITE = { dort: 'dort', gamelle: 'faim', faim: 'faim', ditfaim: 'faim', non: 'faim', vacalin: 'calin', calin: 'calin' } // sinon : il attend
+export function renard(boite, nom, depart = 'attend') {
+  const M = nom === 'rencontre' ? RENCONTRE : MORCEAUX, repos = nom === 'rencontre' ? n => SUITE[n] ?? 'attend' : () => 'attend'
+  boite.innerHTML = `<img src="film/${nom}${nom === 'rencontre' && depart !== 'dort' ? '-debout' : ''}.webp" alt=""><video muted playsinline></video><video muted playsinline></video>`
+  const v = [...boite.querySelectorAll('video')]; let ici = 0, fin = 0, demande = 0, vit = true, quoi = depart, fini = () => {}
   const pret = x => new Promise(ok => { if (!x.seeking && x.readyState > 1) return ok(); x.addEventListener('seeked', () => ok(), { once: true }); setTimeout(ok, 700) })
-  async function joue(quoi) {
-    if (doux && quoi !== 'attend') return
-    const moi = ++demande, x = v[1 - ici], [a, b] = MORCEAUX[quoi]
+  // Rend quand le morceau est fini (ou remplacé)
+  async function joue(n, forcer) {
+    if (doux && !forcer && n !== 'dort' && nom !== 'rencontre') return
+    const moi = ++demande, x = v[1 - ici], [a, b] = M[n]
     if (Math.abs(x.currentTime - a - .01) > .02) x.currentTime = a + .01
     await pret(x); if (moi !== demande || !vit) return
     try { await x.play() } catch { return } // économie d'énergie : l'image reste, la suite marche
     if (moi !== demande || !vit) { x.pause(); return }
-    fin = b; x.dataset.la = ''; delete v[ici].dataset.la; const vieux = v[ici]; ici = 1 - ici
-    vieux.pause(); vieux.currentTime = MORCEAUX.attend[0] + .01
+    fini(); quoi = n; fin = b; x.dataset.la = ''; delete v[ici].dataset.la; const vieux = v[ici]; ici = 1 - ici
+    vieux.pause(); vieux.currentTime = M[repos(n)][0] + .01
+    return new Promise(ok => { fini = ok })
   }
-  const suit = () => { if (!vit) return; const x = v[ici]; if (fin && x.currentTime >= fin - .05) { x.pause(); fin = 0; joue('attend') } requestAnimationFrame(suit) }
+  const suit = () => { if (!vit) return; const x = v[ici]; if (fin && x.currentTime >= fin - .05) { x.pause(); fin = 0; fini(); joue(repos(quoi), true) } requestAnimationFrame(suit) }
   for (const x of v) x.muted = true
-  const charge = film(`film/${nom}.mp4`).then(u => { if (!vit) return; for (const x of v) { x.src = u; x.load() } suit(); if (!doux) return joue('attend') })
-  return { joue: async q => { await charge; return joue(q) }, etat: () => v.map(x => ({ la: 'la' in x.dataset, t: +x.currentTime.toFixed(1), joue: !x.paused })), rends() { vit = false; for (const x of v) { x.pause(); x.removeAttribute('src'); x.load() } } }
+  const charge = film(`film/${nom}.mp4`).then(async u => { if (!vit) return; for (const x of v) { x.src = u; x.load() } suit(); joue(depart, true) })
+  return { charge, joue: async q => { await charge; return joue(q) }, get quoi() { return quoi }, etat: () => v.map(x => ({ la: 'la' in x.dataset, t: +x.currentTime.toFixed(1), joue: !x.paused })) }
 }
+export const precharge = nom => film(`film/${nom}.mp4`)
+// Où est le haut de sa tête dans le film de la rencontre, selon la part cachée en haut (object-position)
+export function tete(ecran, cadre, quoi = 'attend') { const [x, y] = { dort: [.6, .345], faim: [.52, .365] }[quoi] ?? [.56, .365], l = ecran.clientWidth, h = ecran.clientHeight, e = Math.max(l / 1200, h / 2592); return { x: l / 2 + (x - .5) * 1200 * e, y: y * 2592 * e - (2592 * e - h) * cadre, t: 1200 * e } }
 export function medaillon() { const e = el('div', 'rond'); return { e, r: renard(e, 'rond') } }
 
 // ---------- Le déroulé ----------
@@ -83,18 +91,21 @@ export async function deroule(M, ecran, sortie) {
   })
   const S = { langue: 'espagnol', prenom: '', depart: 0, touches: 0 }
 
-  // 1. L'accueil : il se présente, et demande la langue
+  // 1. La langue ; il dit aussitôt son premier mot, avec son sens : ce n'est pas un exercice
   D.question?.('langue', S); dit(T.ACCUEIL, 'parle', false)
   let [c, b] = await choisis(['lingala', 'espagnol', 'anglais'].map(k => [k, k[0].toUpperCase() + k.slice(1)]), { classe: 'langues', contenu: (x, [k, nom]) => { x.innerHTML = `${drapeau(k, 46)}<span>${nom}</span>` } })
   S.langue = c[0]; const L = LANGUES[S.langue]; son.prepare(['good', 'bad', 'tile', 'zip', 'streak', 'lesson_win', 'hello_renard']); son.joue('hello_renard', { volume: .5 })
-  await D.repond?.('langue', c[1], b, S); await dit(T.LANGUE[S.langue], 'fete')
+  son.prepare(['salut', 'faim', 'bien', 'secret'].map(m => `${S.langue}-${m}-petit`))
+  await D.repond?.('langue', c[1], b, S); setTimeout(() => moi === tour && son.dis(`${S.langue}-salut-petit`, 1.6), 250); await dit(T.LANGUE[S.langue], 'fete')
 
   // 2. Faire connaissance, en français
-  D.question?.('prenom', S); dit(T.PRENOM[0], 'parle', false)
-  await new Promise(ok => {
-    const f = el('form', 'forme'), i = el('input'), v = bouton('btn', "C'est moi"); i.id = 'prenom'; i.placeholder = 'Ton prénom'; i.maxLength = 20; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Ton prénom'); v.type = 'submit'; v.disabled = true
-    i.oninput = () => { v.disabled = !i.value.trim() }; f.onsubmit = e => { e.preventDefault(); if (!i.value.trim() || S.prenom) return; S.prenom = i.value.trim(); b = i; i.blur(); son.joue('tap', { volume: .4 }); ok() }; f.append(i, v); etape(f)
+const ecris = (id, vide, ok) => new Promise(rends => {
+    const f = el('form', 'forme'), i = el('input'), v = bouton('btn', ok); i.id = id; i.placeholder = vide; i.maxLength = 20; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.setAttribute('aria-label', vide); v.type = 'submit'; v.disabled = true
+    i.oninput = () => { v.disabled = !i.value.trim() }; f.onsubmit = e => { e.preventDefault(); const x = i.value.trim().replace(/\s+/g, ' '); if (!x || f.inert) return; f.inert = true; i.blur(); scrollTo(0, 0); son.joue('tap', { volume: .4 }); rends([x, i]) }; f.append(i, v); etape(f)
   })
+  D.question?.('nom', S); dit(T.NOM[0], 'doute', false); [S.nom, b] = await ecris('nom', 'Son nom', 'Je le baptise'); await D.repond?.('nom', S.nom, b, S)
+  setTimeout(() => moi === tour && son.joue('hello_renard', { volume: .6 }), 200); eclat(D.el, 26); await dit(T.NOM[1](S.nom), 'fete')
+  D.question?.('prenom', S); dit(T.PRENOM[0], 'parle', false); [S.prenom, b] = await ecris('prenom', 'Ton prénom', "C'est moi")
   await D.repond?.('prenom', S.prenom, b, S); await dit(T.PRENOM[1](S.prenom), 'fete')
   D.question?.('pourquoi', S); dit(T.POURQUOI.q(S.prenom, S.langue), 'parle', false)
   ;[c, b] = await choisis(T.POURQUOI.choix); S.pourquoi = c[0]; S.pourquoiMot = c[2]; await D.repond?.('pourquoi', c[1], b, S)

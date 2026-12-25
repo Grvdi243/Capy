@@ -1,9 +1,11 @@
-// Ce que dit Filou. Il s'intéresse vraiment : chaque réponse a sa réaction, il rebondit dessus, et il s'en souvient à la fin.
+// Ce que dit l'animal. Il s'intéresse vraiment : chaque réponse a sa réaction, il rebondit dessus, et il s'en souvient à la fin.
 export const DE = { lingala: 'le lingala', espagnol: "l'espagnol", anglais: "l'anglais" }
 export const UN = { lingala: 'lingala', espagnol: 'espagnol', anglais: 'anglais' }
-export const ACCUEIL = "Oh, de la visite ! Moi, c'est Filou. On apprend quelle langue, toi et moi ?"
-export const LANGUE = { lingala: 'Le lingala ! Rien que le nom me fait danser.', espagnol: "L'espagnol ! Je sens qu'on va bien s'entendre.", anglais: "L'anglais ! On va pouvoir papoter partout." }
-export const PRENOM = ["Et toi, comment tu t'appelles ?", p => `${p}… J'aime bien. Je m'en souviendrai.`]
+export const ACCUEIL = 'On apprend quelle langue, toi et moi ?'
+export const REVEIL = ['Chut… il dort.', 'Touche-le tout doucement.', 'Oh… bonjour, toi.', "La première personne qu'il voit, c'est toi."]
+export const LANGUE = { lingala: '« Mbote ! » C’est « bonjour », en lingala. Mon tout premier mot !', espagnol: '« ¡Hola! » C’est « salut », en espagnol. Mon tout premier mot !', anglais: '« Hi! » C’est « salut », en anglais. Mon tout premier mot !' }
+export const NOM = ["Je n'ai pas encore de nom. Tu m'en donnes un ?", n => `${n} ! C'est moi, ça ! Je le garde pour toujours.`]
+export const PRENOM = ["Et toi, c'est quoi ton prénom ?", p => `${p}… J'aime bien. Je m'en souviendrai.`]
 export const POURQUOI = {
   q: (p, l) => `Raconte-moi, ${p}. Pourquoi ${DE[l]} ?`,
   choix: [['famille', 'Pour mes proches', 'proches'], ['voyage', 'Pour voyager', 'voyage'], ['travail', 'Travail ou études', 'travail'], ['plaisir', 'Pour le plaisir', 'plaisir']],
@@ -12,7 +14,7 @@ export const POURQUOI = {
 export const REBOND = {
   famille: ["Oh, c'est beau, ça. Qui veux-tu surprendre en premier ?", [
     ['amour', 'Mon amour', "J'imagine déjà sa tête quand tu lui parleras !", 'pour parler avec ton amour'],
-    ['parents', 'Mes parents', "Ils vont être fiers. Moi, je le suis déjà.", 'pour parler avec tes parents'],
+    ['parents', 'Mes parents', "Ils vont être fiers. Moi, je le suis déjà !", 'pour parler avec tes parents'],
     ['anciens', 'Mes grands-parents', "Ils doivent avoir plein d'histoires à te raconter.", 'pour parler avec tes grands-parents'],
     ['amis', 'Mes amis', "Chut… On ne leur dit rien. Ce sera la surprise.", 'pour surprendre tes amis']]],
   voyage: ["Un voyage ! Tu m'emmènes ? C'est pour quand ?", [
@@ -30,7 +32,7 @@ export const REBOND = {
     ['gens', 'Les gens', "Moi aussi, j'aime les rencontres. Regarde : toi !", 'pour tes futures rencontres']]],
 }
 export const AGE = {
-  q: "Et tu as quel âge ? Moi, trois ans. Pour un renard, c'est sérieux.", pourquoi: 'Ta tranche me suffit. Capy se découvre à partir de 13 ans.',
+  q: "Et tu as quel âge ? Moi, je viens d'arriver.", pourquoi: 'Ta tranche me suffit. Capy se découvre à partir de 13 ans.',
   choix: [['enfant', 'Moins de 13 ans', 'moins de 13 ans'], ['ado', '13 à 17 ans', 'entre 13 et 17 ans'], ['jeune', '18 à 29 ans', 'entre 18 et 29 ans'], ['adulte', '30 à 49 ans', 'entre 30 et 49 ans'], ['grand', '50 ans ou plus', '50 ans ou plus']],
   dit: { ado: "Tu commences tôt. Bien vu !", jeune: 'Le bel âge pour les grandes conversations.', adulte: "Et toujours l'envie d'apprendre. J'adore ça.", grand: "Tu dois en savoir, des choses. Tu me raconteras ?" },
 }

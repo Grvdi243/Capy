@@ -18,9 +18,10 @@ const conversation = {
     const e = el('section', 'scene'), f = el('div', 'film'), b = el('div', 'bulles'); e.append(f, rive(), b); const r = renard(f, 'essai'); b.setAttribute('aria-live', 'polite')
     const pousse = x => { b.append(x); while (b.children.length > 2) b.firstChild.remove() }
     return { el: e, r,
-      async dit(texte, humeur) { const p = el('p', 'bulle', texte); if (b.lastChild?.className === 'bulle') b.lastChild.remove(); pousse(p); surgit(p); r.joue(humeur) },
+      async dit(texte, humeur) { if (e.dataset.test) b.querySelector('.moi')?.remove(); const p = el('p', 'bulle', texte); if (b.lastChild?.className === 'bulle') b.lastChild.remove(); pousse(p); surgit(p); r.joue(humeur) },
       async repond(q, valeur, bouton) { const p = el('p', 'bulle moi', valeur); const avant = bouton.getBoundingClientRect(); pousse(p); await vient(p, avant, 460) },
-      exo(x, i, ok, bouton) { if (ok) r.joue('fete') },
+      debutTest() { e.dataset.test = 1 },
+      exo(x, i, ok) { if (ok) r.joue('fete') },
     }
   },
 }
@@ -30,8 +31,8 @@ const fleur = {
   id: 'fleur', nom: 'La fleur', quoi: 'Chaque réponse ouvre un pétale autour de lui. À la fin, cette fleur, c’est toi.',
   decor() {
     const e = el('section', 'ciel'), tige = el('div', 'corolle'), m = medaillon(); let ouverts = 0
-    const coeur = Array.from({ length: 5 }, (_, i) => `<g transform="rotate(${i * 72})"><path class="vide" d="${petale(56, 46, 27)}"/><path class="plein" data-c="${i}" d="${petale(56, 46, 27)}" fill="#ffcf70"/></g>`).join('')
-    const tour = Array.from({ length: 9 }, (_, i) => `<g transform="rotate(${i * 40 + 20})"><path class="vide" d="${petale(94, 62, 25)}"/><path class="plein" data-t="${i}" d="${petale(94, 62, 25)}" fill="${i % 2 ? '#8ccaf8' : '#f8bda0'}"/></g>`).join('')
+    const coeur = Array.from({ length: 5 }, (_, i) => `<g transform="rotate(${i * 72})"><path class="vide" d="${petale(48, 62, 21)}"/><path class="plein" data-c="${i}" d="${petale(48, 62, 21)}" fill="#ffcf70"/></g>`).join('')
+    const tour = Array.from({ length: 9 }, (_, i) => `<g transform="rotate(${i * 40 + 20})"><path class="vide" d="${petale(92, 66, 21)}"/><path class="plein" data-t="${i}" d="${petale(92, 66, 21)}" fill="${i % 2 ? '#8ccaf8' : '#f8bda0'}"/></g>`).join('')
     tige.innerHTML = `<svg viewBox="-164 -164 328 328" aria-hidden="true"><g class="tour">${tour}</g><g class="coeur">${coeur}</g></svg>`; tige.append(m.e); e.append(tige, rive()); const dis = parole(e)
     // La réponse s'envole, et là où elle arrive le pétale s'ouvre
     async function ouvre(p, bouton) {
@@ -54,13 +55,13 @@ const fleur = {
 const chemin = {
   id: 'chemin', nom: 'Le chemin', quoi: 'Tes réponses tracent la route. Au test, il saute les leçons que tu connais.',
   decor() {
-    const e = el('section', 'route'), pays = el('div', 'pays'), m = medaillon(), haut = el('div', 'dessus'); e.append(pays, haut); const dis = parole(haut)
-    const PAS = 78, AVANT = 5, N = 25 + AVANT, H = N * PAS + 190; let W = 390, ici = 0, L = null, pierres = []
-    const place = i => ({ x: W / 2 + Math.sin(i * .95) * W * .27, y: H - 120 - i * PAS })
-    const vue = (i, ms = 700) => { const h = e.clientHeight, y = Math.max(0, Math.min(H - h, place(i).y - h * .66)); pays.style.transition = doux ? 'none' : `transform ${ms}ms cubic-bezier(.45,.05,.2,1)`; pays.style.transform = `translateY(${-y}px)` }
-    const pose = i => { const p = place(i); return { x: p.x - 36, y: p.y - 74 } }
+    const e = el('section', 'route'), pays = el('div', 'pays'), m = medaillon(), haut = el('div', 'dessus'); e.append(pays, haut, rive()); const dis = parole(haut)
+    const PAS = 78, AVANT = 5, N = 25 + AVANT, H = N * PAS + 260; let W = 390, ici = 0, L = null, pierres = []
+    const place = i => ({ x: W / 2 + Math.sin(i * .95) * W * .27, y: H - 190 - i * PAS })
+    const vue = (i, ms = 700) => { const h = e.clientHeight, y = Math.max(0, Math.min(H - h, place(i).y - h * .7)); pays.style.transition = doux ? 'none' : `transform ${ms}ms cubic-bezier(.45,.05,.2,1)`; pays.style.transform = `translateY(${-y}px)` }
+    const pose = i => { const p = place(i); return { x: p.x - 36, y: p.y - 92 } }
     function dessine() {
-      W = e.clientWidth; pays.style.height = `${H}px`; const pts = Array.from({ length: N }, (_, i) => place(i)); let d = `M${pts[0].x} ${pts[0].y + 130}L${pts[0].x} ${pts[0].y}`
+      W = e.clientWidth; pays.style.height = `${H}px`; const pts = Array.from({ length: N }, (_, i) => place(i)); let d = `M${pts[0].x} ${pts[0].y + 200}L${pts[0].x} ${pts[0].y}`
       for (let i = 1; i < N; i++) { const a = pts[i - 1], b = pts[i], k = (a.y - b.y) / 2; d += `C${a.x} ${a.y - k} ${b.x} ${b.y + k} ${b.x} ${b.y}` }
       const collines = Array.from({ length: 9 }, (_, i) => { const y = H - 70 - i * 280; return `<path d="M0 ${y}C${W * .25} ${y - 60} ${W * .45} ${y - 70} ${W * .62} ${y - 24}S${W * .9} ${y + 20} ${W} ${y - 18}V${H}H0Z" fill="${i % 2 ? '#dcecf6' : '#cbe2f1'}"/>` }).reverse().join('')
       pays.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${collines}<path d="${d}" class="bord"/><path d="${d}" class="sol"/></svg>`
@@ -87,7 +88,7 @@ const escalier = {
   decor() {
     const e = el('section', 'palier'), m = medaillon(), gradins = el('div', 'gradins'); e.append(gradins, m.e); const dis = parole(e); let ici = 0
     for (let i = 1; i <= 5; i++) { const g = el('div'); g.style.setProperty('--n', i); gradins.append(g) }
-    const pose = i => { const E = e.getBoundingClientRect(); if (!i) return { x: 18, y: E.height - 82 }; const g = gradins.children[i - 1].getBoundingClientRect(); return { x: g.left - E.left + g.width / 2 - 34, y: g.top - E.top - 68 } }
+    const pose = i => { const E = e.getBoundingClientRect(); if (!i) return { x: 18, y: E.height - 82 }; const g = gradins.children[i - 1].getBoundingClientRect(); return { x: Math.min(E.width - 76, g.left - E.left + g.width / 2 - 34), y: g.top - E.top - 68 } }
     const va = async i => { i = Math.max(0, Math.min(5, i)); if (i === ici) return; const a = pose(ici), b = pose(i); ici = i; await bondit(m.e, a, b, 560, 46); if (i) gradins.children[i - 1].dataset.vu = 1 }
     const marche = i => [1, 1, 1, 2, 3, 4, 4, 5, 5][i]
     return { el: e, r: m.r, pret() { const p = pose(0); m.e.style.transform = `translate(${p.x}px,${p.y}px)`; const o = new ResizeObserver(() => { const q = pose(ici); m.e.style.transform = `translate(${q.x}px,${q.y}px)` }); o.observe(e) }, async dit(t, h) { dis(t); m.r.joue(h) },
@@ -105,7 +106,7 @@ const LIEU = { famille: 'avec tes proches', voyage: 'en voyage', travail: 'avec 
 const journee = {
   id: 'journee', nom: 'La phrase et la journée', quoi: 'Tu complètes une phrase sur toi. Puis le test est une journée entière, du matin au soir.', liste: 'jour',
   decor() {
-    const e = el('section', 'page'), m = medaillon(), haut = el('div', 'tete'), ph = el('div', 'texte'); haut.append(m.e); e.append(haut, ph); const dis = parole(haut)
+    const e = el('section', 'page'), m = medaillon(), haut = el('div', 'tete'), ph = el('div', 'texte'); haut.append(m.e); e.append(haut, ph, rive()); const dis = parole(haut)
     const TROUS = [["Je m'appelle ", 'prenom'], [" et j'apprends ", 'langue'], [' ', 'suite'], [". J'ai ", 'age'], [', et je connais ', 'niveau'], ['.', null]], trous = {}
     for (const [avant, q] of TROUS) { ph.append(el('span', '', undefined)); ph.lastChild.textContent = avant; if (q) { const t = el('span', 'trou', ''); t.dataset.q = q; trous[q] = t; ph.append(t) } }
     let soleil
