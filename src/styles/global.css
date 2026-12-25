@@ -265,7 +265,7 @@ body::after {
     radial-gradient(ellipse 38% 40% at 50% 80%, #fff 0%, rgba(255,255,255,.85) 40%, rgba(255,255,255,0) 100%),
     radial-gradient(ellipse 36% 30% at 55% 18%, #fff 0%, rgba(255,255,255,.85) 40%, rgba(255,255,255,0) 100%),
     rgba(238, 246, 252, .96);
-  filter: blur(14px);
+  will-change: opacity, transform; /* pas de filter: blur : un flou plein écran qui bouge coûtait des images entières */
 }
 
 button, input { font: inherit; color: inherit; }

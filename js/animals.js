@@ -390,11 +390,15 @@ function construire(container, { marges = null, species = "capybara", look = nul
     }
     montree = true;
     ombres = 0;
-    if (plongee) dive = 1; // DÉMO : la caméra attend tout là-haut que l'ouverture s'efface (plonger)
     renderer.domElement.style.transition = "opacity .3s ease-out";
     renderer.domElement.style.opacity = "1";
+    if (plongee) { // DÉMO : la caméra attend tout là-haut que l'ouverture s'efface (plonger) ; une seule image, puis la scène
+      dive = 1;    // se fige : pendant que le mot fonce, c'est l'ouverture qui a besoin de toutes les images
+      loop(); renderer.setAnimationLoop(null); gele = true;
+    }
     onCamera?.({ type: "prete" });
   }
+  let gele = false;
   // DÉMO (jetable) : la plongée de l'arrivée. dive = 1 : vue du ciel, très haut et loin ; 0 : le cadrage normal.
   const DIVE_S = 1.7, DIVE_ATTENTE = .4, DIVE_ELEV = 1.0, DIVE_LOIN = 3.6, DIVE_LOIN_SALON = 1.9; // DIVE_LOIN : la distance de départ (× la normale)
   let dive = 0, diveFrom = null;
@@ -3290,7 +3294,10 @@ function construire(container, { marges = null, species = "capybara", look = nul
       resize();
     },
     /** DÉMO : l'ouverture s'efface, la caméra plonge du ciel vers le cadrage normal (option plongee). */
-    plonger() { if (dive > 0 && diveFrom === null) diveFrom = clock.getElapsedTime() + DIVE_ATTENTE; },
+    plonger() {
+      if (gele) { gele = false; clock.getDelta(); renderer.setAnimationLoop(loop); }
+      if (dive > 0 && diveFrom === null) diveFrom = clock.getElapsedTime() + DIVE_ATTENTE;
+    },
     // Pause : une seule scène 3D animée à la fois sur téléphone
     setPaused(p) {
       if (p) { bazar?.hide(); arreteFolie(); }
