@@ -30,6 +30,6 @@ for (const [k, choix] of Object.entries(CHOIX)) {
   }) }
   writeFileSync(new URL(`son/${k}.json`, ici), JSON.stringify(sons))
 }
-writeFileSync(new URL('son/bruits.json', ici), JSON.stringify(Object.fromEntries('tap tile bad zip streak lesson_win coins huff fahh laugh_1 laugh_2 laugh_3 laugh_4 hello_chat'.split(' ').map(s => [s, b64(`audio/sfx/${s}.mp3`)]))))
+writeFileSync(new URL('son/bruits.json', ici), JSON.stringify(Object.fromEntries('tap tile bad zip streak lesson_win lesson_fail coins huff fahh laugh_1 laugh_2 laugh_3 laugh_4 hello_chat'.split(' ').map(s => [s, b64(`audio/sfx/${s}.mp3`)]))))
 writeFileSync(new URL('donnees.js', ici), `// Écrit par donnees.mjs : ne pas modifier à la main\nexport const LANGUES = ${JSON.stringify(sortie)}\n`)
 for (const [k, v] of Object.entries(sortie)) console.log(k, v.etapes.map(e => `${e.sorte}: ${e.t} = ${e.tr}${e.autres ? ' / ' + e.autres.map(a => a.tr).join(' / ') : ''}`).join('\n  '))

@@ -165,9 +165,14 @@ async function seance(sorte) {
     if (r.faux === undefined) { await finVoix(); await attends(REPOS + (r.note ? LIRE : 0)) }
     if (!vivant()) return
   }
-  barre.style.transform = 'none'; await montre(); if (!vivant()) return; delete racine.dataset.haut; pose(.27, 520); coeur.joue('saut', 'danse'); son.joue('lesson_win', { volume: .8 }); fx.eclate(L() / 2, H() * .27, { n: 80, couleurs: C, force: 680, g: 160, taille: [9, 20], vie: 2 })
-  const p = el('div', 'fin'), a = el('div', 'actions'); p.append(el('h2', '', `${String(points).replace('.', ',')} sur ${liste.length}`), el('p', '', points === liste.length ? 'Tout juste du premier coup.' : 'Un point du premier coup, un demi pour une petite faute.'))
-  a.append(bouton('Recommencer', 'grand', () => seance(sorte)), bouton('Essayer autre chose', 'lien', choix)); a.lastChild.style.color = 'var(--bleu)'; p.append(a); await montre(p)
+  barre.style.transform = 'none'; await montre(); if (!vivant()) return; delete racine.dataset.haut; pose(.27, 520); coeur.regarde(1)
+  // Il fête ce qui le mérite (Glady, 25/12/2026) : sans faute, il danse ; à partir de 2/3, il est fier ; en dessous il encourage, attentif, jamais triste
+  const total = liste.length, dit3 = String(points).replace('.', ','), humeur = racine.dataset.humeur = points === total ? 'fete' : points >= total * 2 / 3 ? 'fier' : 'encourage'
+  if (humeur === 'encourage') { coeur.joue('ecoute'); son.joue('lesson_fail', { volume: .7 }); son.joue('hello_chat', { volume: .6, delai: 1.1 }) }
+  else { const f = humeur === 'fete'; coeur.joue('saut', f ? 'danse' : 'fier'); son.joue('lesson_win', { volume: .8 }); fx.eclate(L() / 2, H() * .27, { n: f ? 110 : 40, couleurs: C, force: f ? 740 : 520, g: 160, taille: [9, 20], vie: 2 }) }
+  const parole = { fete: 'Sans faute ! Tu m’épates !', fier: 'Bien joué ! Tu les tiens presque toutes.', encourage: points ? `Tu as déjà ${dit3} ${points < 2 ? 'point' : 'points'}. On va chercher le reste ?` : 'C’était dur, hein ? On réécoute ensemble ?' }[humeur]
+  const p = el('div', 'fin'), a = el('div', 'actions'); p.append(el('h2', '', `${dit3} sur ${total}`), el('p', '', humeur === 'fete' ? 'Tout juste du premier coup.' : 'Un point du premier coup, un demi pour une petite faute.'))
+  a.append(bouton(humeur === 'encourage' ? 'On réessaie' : 'Recommencer', 'grand', () => seance(sorte)), bouton('Essayer autre chose', 'lien', choix)); a.lastChild.style.color = 'var(--bleu)'; p.append(a); await montre(el('p', 'bulle', parole), p)
 }
 async function choix() {
   partie++; passages++; stop(); fx.vide(); racine.querySelectorAll('.moqueur,.haha,.flot').forEach(x => x.remove()); delete racine.dataset.haut; racine.dataset.phase = 'choix'; pose(.225, 400); vide(); [0, 1, 2, 3, 6].forEach(colore); coeur.regarde(1); coeur.joue('repos')

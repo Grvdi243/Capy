@@ -32,7 +32,8 @@ chacune en « écran plein » (tout se couvre) ou « écran discret » (la nuit 
    `design/couleurs-fleur/couleurs.js`. `--fleur-flot` n'existe encore dans aucun thème : sans elle, `moteurFleur.ts` prend la couleur de la couronne.
    Décider aussi pour Rose et Corail (bonne réponse jaune et orange clair). Le bouton principal et la barre suivent `--fleur-1`.
    Puis `tests/palette.test.mjs`, et les captures : `fleur_check.py --partie vues --captures <dossier>`.
-2. **Étape 9** : la fin de leçon et « Refaire mes erreurs » dans la fleur (aujourd'hui, l'ancien écran sur papier). Voir « Pièges ».
+2. **Étape 9** (règle de Glady, 25/12/2026 : à la fin, l'animal n'est content que si la note le mérite. Sans faute, il danse ; dès 2/3, il est fier ; **en dessous, il encourage**,
+   attentif, tête penchée, ni triste ni en fête, sans confettis, et propose de réessayer ; modèle dans `design/ecouter-ecrire/ecoute.js`, `humeur`) : la fin de leçon et « Refaire mes erreurs » dans la fleur (aujourd'hui, l'ancien écran sur papier). Voir « Pièges ».
 3. **Étape 10** : finitions, contrôles, `CLAUDE.md` (pas encore à jour : `js/taunt.js` et `Taunt.tsx` supprimés, cartes, règle de la rosace, `js/fleur.js`,
    `Seance.tsx`, options des outils), `FUTUR_FEATURES.md`.
 4. Fusionner `origin/main`, tout recontrôler, puis demander à Glady son accord pour la mise en ligne.
