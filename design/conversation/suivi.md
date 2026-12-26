@@ -1,11 +1,11 @@
 # Suivi : « La conversation », l'inscription par l'animal
 
-Mis à jour le 26/12/2026, en pleine finition : Glady a demandé d'arrêter là et de continuer dans une nouvelle conversation.
+Mis à jour le 26/12/2026. **Tout est codé, relu et contrôlé ; il manque l'avis de Glady sur les effets, puis son accord pour la mise en ligne.**
 **Rien n'est poussé, la migration 054 n'est pas appliquée à la vraie base.**
 
 ## Où travailler
-`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\premiers-pas`, branche `premiers-pas`, réunie avec `origin/main` (1579c03, « L'animal parle » et sa rencontre comprises).
-Le `suivi.md` à la racine est celui d'un autre chantier. **Jamais de `git clean`** : les films et leur test ne sont pas encore dans git.
+`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\premiers-pas`, branche `premiers-pas`, réunie avec `origin/main` (540034b, « L'animal parle » et sa rencontre comprises).
+Le `suivi.md` à la racine est celui d'un autre chantier.
 
 - Conception (validée) : `docs/superpowers/specs/2026-12-26-conversation-design.md`
 - Plan : `docs/superpowers/plans/2026-12-26-conversation.md` ; décisions : `.superpowers/sdd/2026-12-26-conversation/progress.md` (hors git)
@@ -16,16 +16,6 @@ Le `suivi.md` à la racine est celui d'un autre chantier. **Jamais de `git clean
 3. « Refais les effets lorsqu'on répond, il nous répond… en dehors de la conversation tout est fade : les mouvements des textes, les couleurs, les gros encadrés. » Fait, compris comme : l'écran d'inscription, autour des bulles. **Il n'a pas encore vu le résultat**, et son « pousse » date d'avant.
 4. « Arrête-toi et crée un fichier suivi.md. »
 
-## Où en est le plan
-| Tâche | État |
-|---|---|
-| 1 à 4. Règles, serveur, écran jusqu'au compte | faites |
-| 5. Le test, le plan, la reprise | **codée**, contrôles à finir |
-| Les effets (demande 3) | **codés**, regardés image par image au téléphone |
-| Réunion avec la rencontre | **faite** (a7af8f2) |
-| 6. Les films | les dix apparences prêtes, 41 Mo ; test écrit et bon ; **commit à faire** |
-| Relecture de la branche, `CLAUDE.md`, mise en ligne | à faire |
-
 ## Ce qui est nouveau
 - **Le test et le plan** : `src/components/Epreuve.tsx` (une phrase, puis le plan), `hauteur` et `planDe` de `js/niveau.js`. Quitté pendant le test : on reprend au plan.
 - **La leçon de départ** : gardée sur l'appareil (`depart_<userId>`) jusqu'à la réponse du serveur, envoyée avant tout résultat (`envoieDepart` de `js/inscription.js`, `envoieLeDepart` dans `renvoyer` du contexte).
@@ -35,25 +25,20 @@ Le `suivi.md` à la racine est celui d'un autre chantier. **Jamais de `git clean
 - **Notifications** : jamais avant une première leçon essayée (`lecon` de `js/notifs.js`), ni à la suite de la rencontre.
 - **Confidentialité** : ce que deviennent les réponses, et la date du 26/12.
 
-## Contrôles
-**Bons** : `tsc` ; 700 tests sur 700 juste après la réunion (pas rejoués depuis les dernières retouches, hors films et confidentialité) ; parcours entier jusqu'à l'accueil sous Chromium, avec le test (renard en espagnol avant la réunion, caneton en lingala après) ; inscription, test et plan sur les cinq tailles de téléphone, rien ne défile ; inscription couchée (844×390, 667×375).
+## Contrôles (26/12)
+Tous bons : 705 tests, `tsc`, leçons, départ en SQL ; le parcours entier dans les trois langues, jusqu'à la phrase secrète (départ à la leçon 3 et à la 16) ; onze tailles d'écran, le test et le plan compris (le 667×375 corrigé), sous Chromium et Safari ; sombre, Rose, Corail, mouvements réduits, espagnol ; page rechargée partout ; Retour ; moins de 13 ans ; email déjà pris ; les 20 coupures de réseau ; réseau lent ; la rencontre et l'accueil ; l'app construite avec sa protection (films compris) ; la mémoire sous Safari.
 
-**Défaut trouvé, pas corrigé** : téléphone couché en 667×375, l'exercice à étiquettes (« Tu aimes le repas ? ») défile et dépasse en haut et en bas. À resserrer dans `Epreuve.module.css` et `Tiles` pour cet écran.
-
-**Pas encore joués depuis les nouveaux effets et la réunion** :
-- tailles : `suite` en tablettes et ordi (arrêtés en route), `tailles` en tablettes et ordi ;
-- WebKit (aucun passage) ; sombre, Rose, Corail ; mouvements réduits ; espagnol (`es`) ; anglais ;
-- `recharge` (y ajouter : rechargée pendant le test et au plan), `retour`, `jeune`, `connu`, `coupe` (20 cas, à couper en deux avec `--quand avant` et `--quand apres`), `lent` ;
-- la rencontre jusqu'au bout depuis l'inscription (`--entier`, jamais joué ; `--sait 9` pour un départ après la phrase secrète) ;
-- `tools/rencontre_check.py` et `tools/accueil_check.py` après la réunion ; la mémoire sous WebKit (`tools/memoire_check.py`) ;
-- `node tools/sql_depart_test.mjs`, `node tools/check_lessons.mjs`, `npx oxlint src`, `npm run build`, puis `tools/csp_check.py`.
+## Relecture par un regard neuf
+Rien de critique. Corrigés, chacun avec un contrôle qui échouait avant : Retour après le réveil (l'autre animal ne pouvait plus être réveillé), test proposé puis perdu si la page se recharge, réveil bloqué 9 s quand le film n'arrive pas, coupure qui ramenait à la leçon 1 (`leDepart`).
+Laissés pour plus tard :
+- un ancien compte sans animal, réinscrit dans une autre langue : test et plan dans la mauvaise langue (très rare) ;
+- `get_state` qui échoue juste après « C'est parti ! » : chargement jusqu'à la réouverture (défaut ancien, la connexion aussi) ;
+- « Inscription » ne montre rien pendant 1,2 s au plus sur un réseau lent.
 
 ## Ce qui reste, dans l'ordre
-1. Corriger le défaut en 667×375, puis finir les contrôles ci-dessus.
-2. Un seul commit pour les films : `public/film/<look>-{dort,parle,debout}.*`, `design/conversation/film/*.json` et `tests/films.test.mjs` (ce test échoue sans les films : ne pas le committer seul).
-3. `CLAUDE.md` : le parcours (points 1 à 3), la leçon de départ, l'écran `Conversation`, les effets, les notifications après la première leçon, `design/conversation/`.
-4. Relecture de la branche entière par un regard neuf (skill `superpowers:executing-plans`, fin du plan).
-5. Montrer les effets à Glady, puis la mise en ligne : `git fetch`, réunir s'il y a du nouveau, vérifier que 054 est libre, appliquer `supabase/migrations/054_depart.sql`, puis pousser. Ensuite `node tools/securite_check.mjs`.
+1. Glady regarde les effets et essaie sur son iPhone.
+2. Avec son accord : `git fetch`, réunir s'il y a du nouveau, vérifier que 054 est libre, appliquer `supabase/migrations/054_depart.sql`, **puis** pousser. Ensuite `node tools/securite_check.mjs`.
+3. Dans `CLAUDE.md`, « pas encore en ligne » devient « en ligne depuis le … ».
 
 ## Décisions à lui redire à la fin
 - La page du choix attend l'image de l'animal 1,2 s au plus.
@@ -65,7 +50,7 @@ Le `suivi.md` à la racine est celui d'un autre chantier. **Jamais de `git clean
 ```
 APERCU_CACHE=node_modules/.vite-inscription npx vite --port 5352 --strictPort --config tools/vite-apercu.config.mjs
 node tools/faux_supabase.mjs            # la base locale, port 5299
-python tools/inscription_local.py --partie tout|recharge|retour|jeune|connu|coupe|lent|es|tailles|suite|vol|arrivee
+python tools/inscription_local.py --partie tout|recharge|rechargefin|retour|reveilretour|jeune|connu|coupe|lent|es|tailles|suite|vol|arrivee
    [--sait non|0…9] [--entier] [--look cygne] [--langue anglais] [--moteur webkit] [--taille petits|couches|tablettes|ordi|390x664] [--sombre] [--theme rose] [--calme] [--captures <dossier>]
 # suite : le test et le plan à chaque taille ; vol, arrivee : en vidéo (--captures), une réponse, et du plan à chez lui
 # l'essai pour Glady, ordinateur et téléphone au Wi-Fi, partie de test : http://<adresse du PC>:5291/Capy/?inscription

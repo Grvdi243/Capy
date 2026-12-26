@@ -162,7 +162,7 @@ class Parcours:
     def chez_lui(p, plan=True):
         if plan: p.plan()
         if plan or plan is None: p.rencontre()
-        p.g.get_by_text(re.compile("Chapitre 1 · Leçon")).first.wait_for(timeout=60000)
+        p.g.get_by_text(re.compile(r"Chapitre \d · Leçon")).first.wait_for(timeout=60000)
         id = p.s.comptes[p.email][0]
         return sql(f"select p.name, p.learning, t.name as animal, t.look from public.profiles p join public.pets t on t.owner_id = p.user_id where p.user_id = '{id}'")
     def saute(p, etape):
