@@ -40,13 +40,14 @@
   text-align: center; font-family: var(--font-display); font-size: 1.15rem; color: var(--forest-texte);
   padding: 8px 12px; border-radius: var(--radius-s); background: var(--mint);
 }
-/* Longue phrase sur un petit écran (src/lib/ajuste.ts) : étiquettes et lignes un peu plus basses, « Vérifier » reste visible */
-[data-serre] .fill { gap: 10px; }
-[data-serre] .fill .pool { gap: 8px; }
-[data-serre] .fill :is(.trace, .face) { min-height: 42px; padding: 5px 12px; font-size: 1.05rem; }
-[data-serre] .fill .cahier {
+/* Longue phrase sur un petit écran (src/lib/ajuste.ts) : étiquettes et lignes un peu plus basses, « Vérifier » reste visible.
+   Dans une carte : la leçon (.fill) et le petit test de l'inscription (Epreuve.tsx) */
+[data-serre] :is(.fill, .wrap:has(.cahier)) { gap: 10px; }
+[data-serre] :is(.fill, .wrap:has(.cahier)) .pool { gap: 8px; }
+[data-serre] :is(.fill, .wrap:has(.cahier)) :is(.trace, .face) { min-height: 42px; padding: 5px 12px; font-size: 1.05rem; }
+[data-serre] :is(.fill, .wrap:has(.cahier)) .cahier {
   min-height: 48px; gap: 5px; padding-bottom: 5px;
 }
-[data-serre] .fill .cahier[data-long] { min-height: 92px; }
+[data-serre] :is(.fill, .wrap:has(.cahier)) .cahier[data-long] { min-height: 92px; }
 @media (max-height: 720px) { .fill { gap: 9px; } }
 @media (orientation: landscape) and (max-height: 500px) { .fill { gap: 10px; } }

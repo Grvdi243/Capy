@@ -17,6 +17,8 @@
 .choix[data-fini] button[data-faux] { background: var(--tomato-soft); color: var(--tomato-texte); animation: non .36s; }
 .corrige { padding: 12px 16px; border-radius: var(--radius-m); background: var(--fleur-1); color: var(--fleur-encre); font: 800 1.2rem/1.2 var(--font-display); text-align: center; animation: vient .3s var(--ease-out); }
 .sorties { display: flex; justify-content: center; gap: 10px; transition: opacity .2s; }
+.sorties button { white-space: nowrap; }
+:global([data-serre]) .sorties { gap: 4px; } :global([data-serre]) .sorties button { padding-inline: 10px; }
 .sorties[inert] { opacity: .3; }
 .sorties button { min-height: 44px; padding: 6px 14px; border: 0; border-radius: 99px; background: none; color: #fff; font-weight: 700; transition: transform .1s var(--ease-out); }
 .sorties button:active { transform: scale(.96); opacity: .75; }

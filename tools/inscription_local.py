@@ -2,8 +2,8 @@
   1. npx vite --port 5352 --config tools/vite-apercu.config.mjs   (APERCU_CACHE=node_modules/.vite-inscription si un autre serveur tourne)
   2. node tools/faux_supabase.mjs   3. python tools/inscription_local.py --partie … [--moteur webkit] [--taille 390x664] [--sombre] [--calme] [--captures dossier]
 --partie tout (par défaut) : de la connexion à l'accueil, --look et --langue au choix ; --par double pour passer par son double
-         recharge : la page rechargée à chaque question ; retour : la touche Retour, de question en question ; jeune : moins de 13 ans
-         connu : email déjà pris (mauvais mot de passe, puis le bon) ; coupe : le réseau tombe à chacun des temps du compte
+         recharge : la page rechargée à chaque question ; rechargefin : pendant le petit test, puis au plan ; retour : la touche Retour, de question en question ; jeune : moins de 13 ans
+         connu : email déjà pris (mauvais mot de passe, puis le bon) ; coupe : le réseau tombe à chacun des temps du compte (20 cas : les partager avec --quand et --quoi)
          lent : réseau lent, la page du choix ne s'ouvre pas sur un ciel vide ; es : l'interface en espagnol, trois tailles serrées
          tailles : chaque question à chaque taille d'écran, rien ne défile ni ne se cache (--taille petits | couches | tablettes | ordi : une minute chacun, deux à la fois)"""
 import argparse, base64, json, pathlib, re, sys, time, urllib.error, urllib.request, uuid
@@ -12,7 +12,7 @@ import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--partie", default="tout"); ap.add_argument("--look", default="renard-roux"); ap.add_argument("--langue", default="espagnol", choices=["lingala", "espagnol", "anglais"])
-ap.add_argument("--moteur", default="chromium"); ap.add_argument("--taille", default="390x844"); ap.add_argument("--port", default="5352"); ap.add_argument("--captures"); ap.add_argument("--sombre", action="store_true"); ap.add_argument("--calme", action="store_true"); ap.add_argument("--theme"); ap.add_argument("--film", action="store_true"); ap.add_argument("--entier", action="store_true", help="la rencontre jusqu'au bout"); ap.add_argument("--sait", default="2", help="le petit test : non (refusé), ou combien de bonnes réponses"); ap.add_argument("--quand", default="avant,apres")
+ap.add_argument("--moteur", default="chromium"); ap.add_argument("--taille", default="390x844"); ap.add_argument("--port", default="5352"); ap.add_argument("--captures"); ap.add_argument("--sombre", action="store_true"); ap.add_argument("--calme", action="store_true"); ap.add_argument("--theme"); ap.add_argument("--film", action="store_true"); ap.add_argument("--entier", action="store_true", help="la rencontre jusqu'au bout"); ap.add_argument("--sait", default="2", help="le petit test : non (refusé), ou combien de bonnes réponses"); ap.add_argument("--quand", default="avant,apres"); ap.add_argument("--quoi", default="signup,get_state,register,choose_pet,name_pet")
 a = ap.parse_args(); sys.stdout.reconfigure(encoding="utf-8")
 out = pathlib.Path(a.captures) if a.captures else None
 if out: out.mkdir(parents=True, exist_ok=True)
@@ -199,6 +199,21 @@ with sync_playwright() as pw:
         p.question("secret"); p.g.reload(); p.question("secret"); p.secret(); dit(p.chez_lui() == attendu, "le compte est rempli"); p.ferme("recharge")
         # pendant qu'il répond : la réponse est déjà gardée
         p = Parcours(nav, s); p.saute("langue"); p.bouton("Lingala").click(); p.g.wait_for_timeout(700); p.g.reload(); p.question("nom"); dit(True, "rechargée pendant sa réponse : la question d'après"); p.ferme("recharge")
+    if a.partie == "rechargefin":
+        # Quitté pendant le test : on reprend au plan, avec ce que le test savait ; rechargé au plan : le même plan
+        p = Parcours(nav, s); g = p.g; p.saute("secret"); p.secret(); g.get_by_text("Tu me montres ce que tu sais").wait_for(timeout=40000)
+        g.reload(); p.bouton("C'est parti !").wait_for(); dit(True, "rechargée quand il propose le test : le plan"); p.ferme("rechargefin")
+        p = Parcours(nav, s); g = p.g; p.saute("secret"); p.secret(); p.bouton("Je te montre").click(timeout=40000)
+        class Assez(Exception): pass
+        def trois(nom):
+            if nom == "phrase-4": raise Assez
+        try: p.phrases(9, trois)
+        except Assez: pass
+        lit = lambda: g.locator("main [class*=_plan_]").inner_text()
+        g.reload(); p.bouton("C'est parti !").wait_for(); g.wait_for_timeout(1200); vu = lit(); p.photo("plan-repris"); dit(True, "rechargée pendant le test : le plan « " + vu.replace("\n", " / ") + " »")
+        g.reload(); p.bouton("C'est parti !").wait_for(); g.wait_for_timeout(1200); dit(lit() == vu, "rechargée au plan : le même")
+        p.bouton("C'est parti !").click(); dit(p.chez_lui(None) == attendu, "le compte est rempli")
+        dit(sql(f"select depart from public.profiles where user_id = '{s.comptes[p.email][0]}'")[0]["depart"] is not None, "la leçon de départ suit ce que le test savait"); p.ferme("rechargefin")
     if a.partie == "vol":
         # Ce qui se passe quand on répond, image par image
         p = Parcours(nav, s); p.saute("pourquoi"); g = p.g
@@ -225,7 +240,7 @@ with sync_playwright() as pw:
         p = Parcours(nav, s, email=email); p.saute("secret"); p.secret("pasLeBon1"); p.bouton("Me connecter").click(); p.g.get_by_text("Pas encore de compte").wait_for(); dit(p.garde() == {}, "« Me connecter » : ses réponses sont oubliées"); p.ferme("connu")
     if a.partie == "coupe":
         for quand in a.quand.split(","):
-            for quoi in ("signup", "get_state", "register", "choose_pet", "name_pet"):
+            for quoi in a.quoi.split(","):
                 for recharge in (False, True):
                     p = Parcours(nav, s); g = p.g; p.saute("secret")
                     s.coupe = (quoi, quand); p.secret(); g.get_by_text("plus de réseau").wait_for(timeout=40000)
