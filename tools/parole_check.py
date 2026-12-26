@@ -3,6 +3,7 @@
 #     [--ecran se,safari,…] [--moteur webkit] [--texte 130] [--langue lingala] [--animal cygne] [--age 400] [--sombre] [--calme] [--captures <dossier>]
 #   place : chaque phrase de la langue, sens fermé puis ouvert, mesurée à chaque image pendant qu'il vit sa vie.
 #   coupe : il part chasser entre la décision et la bulle ; elle ne doit pas clignoter.
+#   --promeneur : le hasard l'envoie toujours se promener ; ce qu'il a à dire (bonjour, phrase secrète) passe quand même avant.
 #   ouverture, repas, secret, caresse, malade : la vie à la maison, sans rien forcer (une minute chacune, à lancer ensemble sur des ports différents).
 import argparse, json, pathlib, sys, time
 from playwright.sync_api import sync_playwright
@@ -14,7 +15,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--partie", choices=["place", "ouverture", "repas", "secret", "caresse", "malade", "coupe"], default="place"); ap.add_argument("--ecran", default="safari"); ap.add_argument("--texte", default="100")
 ap.add_argument("--moteur", choices=["chromium", "webkit"], default="chromium"); ap.add_argument("--langue", default="espagnol"); ap.add_argument("--animal", default="renard-roux")
 ap.add_argument("--age", type=int, default=0); ap.add_argument("--sombre", action="store_true"); ap.add_argument("--calme", action="store_true"); ap.add_argument("--nuit", action="store_true")
-ap.add_argument("--moments", default="bonjour,faim,ennui,merci,bien,malade,contente,secret"); ap.add_argument("--captures"); ap.add_argument("--port", default="5371")
+ap.add_argument("--moments", default="bonjour,faim,ennui,merci,bien,malade,contente,secret"); ap.add_argument("--promeneur", action="store_true"); ap.add_argument("--captures"); ap.add_argument("--port", default="5371")
 a = ap.parse_args()
 APP = f"http://127.0.0.1:{a.port}"; defauts = []
 
@@ -89,7 +90,9 @@ with sync_playwright() as p:
     def jauge(nom, v): triche("jauge", {"nom": nom, "valeur": v})
     triche("recommencer"); triche("langue", a.langue); triche("animal", a.animal); triche("lecons", {"place": 12, "secret": 6}.get(a.partie, 3)); triche("age", a.age); jauge("ventre", 20 if a.partie in ("ouverture", "repas") else 70); jauge("amour", 80)
     for ecran in a.ecran.split(","):
-        c, pg = ouvre(b, ecran, a, defauts); pg.goto(f"{APP}/Capy/"); attends_pret(pg)
+        c, pg = ouvre(b, ecran, a, defauts)
+        if a.promeneur: pg.add_init_script("Math.random = () => .73")
+        pg.goto(f"{APP}/Capy/"); attends_pret(pg)
         if a.partie == "place":
             for m in a.moments.split(","):
                 fin = time.time() + 14

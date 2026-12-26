@@ -1361,7 +1361,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const eau = walkMap && versBol("boire");
     const kind = walkMap ? chooseAction({ ...mood, sick: sick() }, { water: Boolean(eau), hasToys: toys.length > 0, calm, canRoam: roam, energy, night,
       envies: enviesOk(), prey: Boolean(prey && habitat.userData.proie.la), mine: roam === true && !stranger && Boolean(onStroke),
-      fetchToy: toys.some(o => o.fetch && !o.flying && !o.carried), pep: t < pepUntil }) : "idle";
+      fetchToy: toys.some(o => o.fetch && !o.flying && !o.carried), pep: t < pepUntil, reste }) : "idle";
     if (kind === "drink") return eau;
     if (kind === "roam") return excursion() ?? { kind: "idle", until: t + 2 };
     if (ENVIES.includes(kind)) { // une envie à lui ; pas possible ici (lieu encombré, proie partie) : il se balade
@@ -1519,6 +1519,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     return { x: (x0 + x1) / 2, y, haut: y0, r: (x1 - x0) / 2 };
   }
   // Il s'arrête et nous regarde le temps de sa phrase ; assis, couché ou en train de venir, il continue
+  let reste = false; // il a quelque chose à dire (src/lib/useParole.ts) : il ne part pas, ne s'endort pas avant
   function setParle(on) {
     if (on === parle) return;
     const t = clock.elapsedTime;
@@ -3234,6 +3235,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       return { libre: peutParler(t), vient: act.kind === "walk" && Boolean(act.greet || act.vient), mange: act.kind === "eat" || Boolean(pile), soigne: act.kind === "heal" || Boolean(healDue), touche: t - toucheAt, cri: t - criAt };
     },
     setParle, viens,
+    setReste(on) { reste = on; },
     /** La rencontre : sa pose ("dort", "ecoute", "faim", "couche"), ou null. Il finit ce qu'il fait (manger, une caresse) avant. */
     setRencontre(pose) {
       if (pose === rencontre) return;
@@ -3409,7 +3411,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     ranger() {
       if (!montree || !ready) return false;
       stop();
-      setParle(false);
+      setParle(false); reste = false;
       if (act.kind === "folie") suspens = setTimeout(arreteFolie, SUSPENS); // peut-être seulement un autre cadre
       else arreteFolie();
       if (editing) this.setEditing(false);

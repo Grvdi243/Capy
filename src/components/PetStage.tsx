@@ -24,6 +24,7 @@ export interface PetStageHandle {
   tete: () => ReturnType<Animal['tete']> // sa tête dans le cadre (px), pour sa bulle
   etat: () => ReturnType<Animal['etat']> | null // peut-il parler maintenant ?
   setParle: (on: boolean) => void // il parle : il nous regarde, ses cris et ses bulles d'émotion se taisent
+  setReste: (on: boolean) => void // il a quelque chose à dire : il ne part pas se promener avant
   viens: () => boolean // il vient devant nous
   emeut: (quoi: 'joie' | 'saut' | 'doute') => void
   plonger: () => void // l'arrivée : l'ouverture s'efface, la caméra plonge du ciel (prop plongee)
@@ -136,6 +137,7 @@ export function PetStage({ species, look = null, salon = null, mood, age, ageVu 
     tete: () => animal.current?.tete() ?? null,
     etat: () => animal.current?.etat() ?? null,
     setParle: on => animal.current?.setParle(on),
+    setReste: on => animal.current?.setReste(on),
     viens: () => animal.current?.viens() ?? false,
     emeut: quoi => animal.current?.emeut(quoi),
   }), [])

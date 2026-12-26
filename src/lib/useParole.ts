@@ -8,7 +8,7 @@ import type { Dite } from '../components/Parole'
 import { memoireParole, prepareVoix, retiens, type MemoireParole } from './parole'
 import type { Learning } from './types'
 
-const TIC = 250, RETOUR = 2000, REESSAI = 5000, ANNONCE = 9000 // ms
+const TIC = 250, RETOUR = 2000, REESSAI = 5000, ANNONCE = 9000, RESTE = 60_000 // ms
 let numero = 0
 
 interface Vu {
@@ -46,6 +46,9 @@ export function useParole(stage: RefObject<PetStageHandle | null>, vu: Vu) {
     const tic = () => {
       const m = e.memoire, scene = stage.current, lui = scene?.etat(), t = Date.now(), v = e.vu
       if (!m || !scene || !lui) return
+      const secret = !m.garde.secret && v.passed.has(secretDe(v.langue, v.course as never).id) && (sfxReady() || !sfxEnabled()) // elle ne se dit qu'une fois : autant l'entendre
+      // Son bonjour ou sa phrase secrète passe avant une promenade ou une sieste ; pas plus d'une minute, si quelque chose l'empêche de parler
+      scene.setReste(t - monte < RESTE && (m.seance.bonjour || secret))
       // Ce qu'on fait pour lui : il répondra quand il aura fini
       if (e.suivi) {
         if (lui[e.suivi.quoi]) e.suivi.vu = true
@@ -67,7 +70,6 @@ export function useParole(stage: RefObject<PetStageHandle | null>, vu: Vu) {
         e.attente = null
         if (repond(m.seance, t)) { commence(moment); return }
       }
-      const secret = !m.garde.secret && v.passed.has(secretDe(v.langue, v.course as never).id) && (sfxReady() || !sfxEnabled()) // elle ne se dit qu'une fois : autant l'entendre
       const quoi = prochain(m.seance, { maintenant: t, faim: v.hunger < 35, ennui: v.love < 35, malade: v.sick, secret, rencontre: typeof m.garde.rencontre === 'number' })
       if (!quoi) return
       if (quoi === 'secret' && scene.viens()) { e.va = t; return }
