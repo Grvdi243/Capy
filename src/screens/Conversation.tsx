@@ -87,6 +87,7 @@ export function ConversationScreen() {
   const [souci, setSouci] = useState<'jeune' | 'connu' | 'adresse' | 'faible' | 'coupe' | 'monde' | null>(null)
   const [rang, setRang] = useState<number | null>(null) // la phrase du test ; null : il le propose
   const [ecoute, setEcoute] = useState(false) // il répond : les réponses attendent
+  const [retours, setRetours] = useState(0) // revenu au choix : tout le monde dort de nouveau
   const [part, setPart] = useState(false), voile = useRef<HTMLDivElement>(null) // on va chez lui
   const [occupe, setOccupe] = useState(false) // le compte se crée
   const vit = useRef(true), tour = useRef(0), occupeRef = useRef(false)
@@ -183,6 +184,7 @@ export function ConversationScreen() {
     const etape = avant(ins.etape, Boolean(compte))
     if (!etape) { void finInscription(false); return }
     const x = { ...ins, etape }
+    if (etape === 'choix') setRetours(k => k + 1)
     garde(x, compte); setMots([]); montre(x)
   }
   const retour = avant(ins.etape, Boolean(compte)) !== null || ins.etape === 'choix'
@@ -330,7 +332,7 @@ export function ConversationScreen() {
     <Screen className={s.ecran}>
       {retour && <IconButton label={t.back} className={s.retour} onClick={recule}><ChevronLeft size={24} strokeWidth={2.75} /></IconButton>}
       {!parti ? (
-        <Reveil look={look} reveil={ins.etape === 'reveil'}
+        <Reveil key={retours} look={look} reveil={ins.etape === 'reveil'}
           onChoisi={l => { const x = avance({ look: l }); setIns(x) }}
           onReveille={() => { const x = avance({}); setMots([]); montre(x) }} />
       ) : (

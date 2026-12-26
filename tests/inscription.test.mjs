@@ -1,7 +1,7 @@
 // L'inscription par l'animal : l'ordre des questions, ce que l'appareil garde et combien de temps, ce qui manque au compte.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ETAPES, SUITES, aFaire, apres, avant, cle, creeCompte, ecrit, lis, nouvelle, propre, repond, cleDepart, envoieDepart, essaie } from "../js/inscription.js";
+import { ETAPES, SUITES, aFaire, apres, avant, cle, creeCompte, ecrit, lis, nouvelle, propre, repond, cleDepart, envoieDepart, essaie, leDepart } from "../js/inscription.js";
 
 const T = 1766700000000, H = 3600_000;
 const TOUT = { look: "renard-roux", langue: "espagnol", nom: "Biscuit", prenom: "Camille", pourquoi: "famille", suite: "anciens", age: "jeune", niveau: "mots", email: "camille@exemple.com" };
@@ -79,6 +79,11 @@ test("24 heures sans compte, 7 jours avec ; une horloge reculée ne garde pas to
 test("quittée pendant le test : rendue au plan, avec ce que le test savait déjà", () => {
   const ins = { ...jusqua("test"), test: [{ i: 0, ok: true }, { i: 1, ok: false }] };
   assert.deepEqual(lis(ecrit(ins), T, true), { ...ins, etape: "plan" });
+});
+
+test("quittée avant la première phrase du test : il est proposé de nouveau", () => {
+  const ins = jusqua("test");
+  assert.deepEqual(lis(ecrit(ins), T, true), ins);
 });
 
 test("sans compte, ni test ni plan : une telle inscription n'est pas à cette personne", () => {
@@ -265,4 +270,18 @@ test("la leçon de départ attend sur l'appareil que le serveur l'ait reçue", a
   const c = boite({ [k]: "es-mi-tu" });
   assert.equal(await envoieDepart(c, "abc", () => Promise.reject({ code: "P0001" })), null);
   assert.deepEqual(c.d, {});
+});
+
+test("le départ relu à chaque ouverture ; une coupure rend le dernier connu, pas la leçon 1", async () => {
+  const garde = new Map(), memoire = { getItem: k => garde.get(k) ?? null, setItem: (k, v) => garde.set(k, v), removeItem: k => garde.delete(k) };
+  const pose = async () => {}, coupe = async () => { throw new Error("réseau"); };
+  assert.equal(await leDepart(memoire, "a", pose, coupe), null);
+  assert.equal(await leDepart(memoire, "a", pose, async () => "es-ser"), "es-ser");
+  assert.equal(await leDepart(memoire, "a", pose, coupe), "es-ser");
+  assert.equal(await leDepart(memoire, "b", pose, coupe), null, "un autre compte sur ce téléphone n'hérite de rien");
+  assert.equal(await leDepart(memoire, "a", pose, async () => null), null);
+  assert.equal(await leDepart(memoire, "a", pose, coupe), null, "le serveur a dit non : oublié");
+  garde.set("depart_a", "es-querer");
+  assert.equal(await leDepart(memoire, "a", pose, coupe), "es-querer", "encore à envoyer : c'est elle");
+  assert.equal(await leDepart(memoire, "a", pose, coupe), "es-querer");
 });

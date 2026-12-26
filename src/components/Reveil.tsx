@@ -7,7 +7,7 @@ import { COMPAGNONS, FAMILLES } from '../../js/compagnons.js'
 import { createFx } from '../../js/fx.js'
 import { playSfx, prepareSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
-import { CADRE, PREMIER, film, image, precharge, rends, tete, type Film } from '../lib/films'
+import { CADRE, PREMIER, film, image, imageLa, precharge, rends, tete, type Film } from '../lib/films'
 import { EASE_OUT } from '../lib/mouvement'
 import { fr } from '../lib/typo'
 import type { Animal } from '../lib/types'
@@ -70,7 +70,7 @@ export function Reveil({ look: depart, reveil, onChoisi, onReveille }: Props) {
     void f.charge.then(() => { b.dataset.la = '' })
     return () => { f.arrete(); b.replaceChildren(); delete b.dataset.la; if (acteur.current === f) acteur.current = null }
   }, [pose])
-  useEffect(() => { if (reveil) { void precharge(look, 'parle').catch(() => {}); void prepareSfx(`hello_${animal}`) } }, [reveil, look, animal])
+  useEffect(() => { if (reveil) { void imageLa(look, 'debout'); void precharge(look, 'parle').catch(() => {}); void prepareSfx(`hello_${animal}`) } }, [reveil, look, animal])
 
   // Le rail : le doigt fait glisser, la page se cale toute seule. Taille changée : on reste chez le même
   const rangRef = useRef(rang)
@@ -112,7 +112,12 @@ export function Reveil({ look: depart, reveil, onChoisi, onReveille }: Props) {
     fx.current?.anneau(x, y, '#ffffff', { r0: 10, r1: 110, t: 9, vie: .8 })
     playSfx('huff', { volume: .45, delay: .35 })
     const f = acteur.current
-    if (f) { await Promise.race([f.charge, attends(4000)]); await Promise.race([f.joue('reveil'), attends(5200)]) }
+    if (f) {
+      const la = await Promise.race([f.charge.then(() => true), attends(1500).then(() => false)])
+      if (!vit.current) return
+      if (la) await Promise.race([f.joue('reveil'), attends(5200)])
+      else f.image() // réseau lent : on ne fait pas attendre le doigt
+    }
     if (!vit.current) return
     const la = placeTete()
     setBulle(la); setPhase('parle')

@@ -12,8 +12,8 @@ export const image = (look: string, pose: Sorte | 'debout') => adresse(`${look}-
 
 /** Celui qu'on voit en premier. */
 export const PREMIER = 'renard-roux'
-/** Son image est là (1,2 s au plus) : on n'ouvre pas la page sur un ciel vide. */
-export function imageLa(look: string, pose: Sorte = 'dort') {
+/** Son image est là (1,2 s au plus) : on n'ouvre pas la page sur un ciel vide, il ne se réveille pas dans le vide. */
+export function imageLa(look: string, pose: Sorte | 'debout' = 'dort') {
   const i = new Image()
   i.src = image(look, pose)
   return Promise.race([i.decode().catch(() => {}), new Promise<void>(ok => setTimeout(ok, 1200))])
@@ -65,6 +65,7 @@ export function rends(sauf?: string) {
 export interface Film {
   charge: Promise<boolean>                 // false : pas de film, l'image reste
   joue: (m: Morceau) => Promise<void>      // rend quand le morceau est fini, ou remplacé par un autre
+  image: () => void                        // on n'attend plus son film : l'image, réveillé
   arrete: () => void
 }
 /** Pose un animal dans cette boîte. Il dort ou il attend en boucle, tant qu'on ne lui demande rien. */
@@ -119,13 +120,10 @@ export function film(boite: HTMLElement, look: string, sorte: Sorte): Film {
     suit(); void joue(quoi)
     return true
   }, () => false)
-  return {
-    charge,
-    joue: async m => { await charge; return joue(m) },
-    arrete() {
-      if (!vit) return
-      vit = false; fini()
-      for (const x of v) { x.pause(); x.removeAttribute('src'); x.load() } // Safari le gardait en mémoire
-    },
+  const arrete = () => {
+    if (!vit) return
+    vit = false; fini()
+    for (const x of v) { x.pause(); x.removeAttribute('src'); x.load() } // Safari le gardait en mémoire
   }
+  return { charge, joue: async m => { await charge; return joue(m) }, image() { arrete(); eveille(); boite.dataset.la = '' }, arrete }
 }

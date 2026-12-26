@@ -2,9 +2,9 @@
   1. npx vite --port 5352 --config tools/vite-apercu.config.mjs   (APERCU_CACHE=node_modules/.vite-inscription si un autre serveur tourne)
   2. node tools/faux_supabase.mjs   3. python tools/inscription_local.py --partie … [--moteur webkit] [--taille 390x664] [--sombre] [--calme] [--captures dossier]
 --partie tout (par défaut) : de la connexion à l'accueil, --look et --langue au choix ; --par double pour passer par son double
-         recharge : la page rechargée à chaque question ; rechargefin : pendant le petit test, puis au plan ; retour : la touche Retour, de question en question ; jeune : moins de 13 ans
+         recharge : la page rechargée à chaque question ; rechargefin : pendant le petit test, puis au plan ; retour : la touche Retour, de question en question ; reveilretour : Retour après le réveil ; jeune : moins de 13 ans
          connu : email déjà pris (mauvais mot de passe, puis le bon) ; coupe : le réseau tombe à chacun des temps du compte (20 cas : les partager avec --quand et --quoi)
-         lent : réseau lent, la page du choix ne s'ouvre pas sur un ciel vide ; es : l'interface en espagnol, trois tailles serrées
+         lent : réseau lent, la page du choix ne s'ouvre pas sur un ciel vide, et il se réveille sans son film ; es : l'interface en espagnol, trois tailles serrées
          tailles : chaque question à chaque taille d'écran, rien ne défile ni ne se cache (--taille petits | couches | tablettes | ordi : une minute chacun, deux à la fois)"""
 import argparse, base64, json, pathlib, re, sys, time, urllib.error, urllib.request, uuid
 from playwright.sync_api import sync_playwright
@@ -202,7 +202,7 @@ with sync_playwright() as pw:
     if a.partie == "rechargefin":
         # Quitté pendant le test : on reprend au plan, avec ce que le test savait ; rechargé au plan : le même plan
         p = Parcours(nav, s); g = p.g; p.saute("secret"); p.secret(); g.get_by_text("Tu me montres ce que tu sais").wait_for(timeout=40000)
-        g.reload(); p.bouton("C'est parti !").wait_for(); dit(True, "rechargée quand il propose le test : le plan"); p.ferme("rechargefin")
+        g.reload(); g.get_by_text("Tu me montres ce que tu sais").wait_for(); dit(True, "rechargée quand il propose le test : il le propose encore"); p.ferme("rechargefin")
         p = Parcours(nav, s); g = p.g; p.saute("secret"); p.secret(); p.bouton("Je te montre").click(timeout=40000)
         class Assez(Exception): pass
         def trois(nom):
@@ -221,6 +221,15 @@ with sync_playwright() as pw:
     if a.partie == "arrivee":
         # Du plan à chez lui, en vidéo (--captures) : pas d'éclair de papier entre les deux
         p = Parcours(nav, s); p.saute("secret"); p.secret(); p.plan(); p.g.locator("main [class*=_trois_] button").first.wait_for(timeout=60000); p.g.wait_for_timeout(600); p.ferme("arrivee")
+    if a.partie == "reveilretour":
+        # Réveillé, puis Retour pour en prendre un autre : lui dort encore, et se réveille. Et Retour pendant qu'il ouvre les yeux
+        p = Parcours(nav, s); g = p.g; bulle = g.get_by_text("bonjour, toi"); p.ouvre(); p.choisit(a.look); g.locator("button[aria-label^='Touche-l']").click(); bulle.wait_for(); p.bouton("Faire connaissance").wait_for()
+        p.bouton("Retour").click(); g.get_by_text("Qui vas-tu réveiller").wait_for(); g.wait_for_timeout(700); p.photo("retour-apres-reveil", 0); dit(not bulle.count(), "Retour après le réveil : plus de bulle sur le choix")
+        p.choisit("chat-blanc"); g.wait_for_timeout(700); dit(g.locator("button[aria-label^='Touche-l']").count() == 1, "l'autre dort encore : on peut le réveiller"); p.photo("autre-dort", 0)
+        if g.locator("button[aria-label^='Touche-l']").count(): p.reveille(); p.question("langue"); dit(True, "et il pose ses questions")
+        p.ferme("reveilretour")
+        p = Parcours(nav, s); g = p.g; p.ouvre(); p.choisit(a.look); g.locator("button[aria-label^='Touche-l']").click(); g.wait_for_timeout(900); p.bouton("Retour").click(); g.get_by_text("Qui vas-tu réveiller").wait_for(); g.wait_for_timeout(5500)
+        dit(not g.get_by_text("bonjour, toi").count(), "Retour pendant qu'il ouvre les yeux : rien n'arrive après"); p.ferme("reveilretour")
     if a.partie == "retour":
         p = Parcours(nav, s); p.ouvre(); p.choisit(a.look); p.reveille(); p.jusqua(None, False)
         for q in reversed(p.SUITE): p.bouton("Retour").click(); p.question(q)
@@ -257,6 +266,11 @@ with sync_playwright() as pw:
         g.route(re.compile(r"film/renard-roux-dort\.webp"), tarde); p.ouvre(); g.wait_for_timeout(200)
         dit(g.evaluate("window.__la"), "l'animal est là dès que la page s'ouvre"); p.photo("lent", 0); p.ferme("lent")
         p = Parcours(nav, s); p.g.route(re.compile(r"film/"), lambda r: r.abort()); p.ouvre(); dit(True, f"aucune image : la page s'ouvre quand même"); p.c.close()
+        # Son film n'arrive jamais : on le touche, il se réveille quand même, en image
+        p = Parcours(nav, s); g = p.g; g.route(re.compile(r"film/.*\.mp4"), lambda r: None); p.ouvre(); p.choisit(a.look); g.locator("button[aria-label^='Touche-l']").click(); t = time.time()
+        g.get_by_text("bonjour, toi").wait_for(); t = time.time() - t; dit(t < 3, f"film qui n'arrive pas : il se réveille en {t:.1f} s"); g.wait_for_timeout(900)
+        dit(g.evaluate("[...document.querySelectorAll(\"main [aria-hidden='false'] [class*=film][data-la] > img\")].some(i => /debout/.test(i.currentSrc))"), "et on le voit réveillé"); p.photo("lent-reveille", 0)
+        p.bouton("Faire connaissance").click(); p.question("langue"); dit(True, "la suite marche sans film"); p.ferme("lent, réveil")
     if a.partie == "es":
         p = Parcours(nav, s, "360x640"); g = p.g; p.c.add_init_script("localStorage.setItem('ui_lang', 'es')"); p.question = lambda q: g.wait_for_timeout(700)
         for q in ["choix", "reveil", *p.SUITE, "secret"]:

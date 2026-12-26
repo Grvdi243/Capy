@@ -81,7 +81,7 @@ export const ecrit = ({ v, at, etape, rep, test }) =>
   JSON.stringify({ v, at, etape, rep: Object.fromEntries(Object.keys(REPONSES).filter(k => rep[k] !== undefined).map(k => [k, rep[k]])), test });
 
 /** Ce qui était gardé, ou null : périmé (24 h sans compte, 7 jours avec), abîmé, ou une réponse qui n'existe plus.
- * Quitté pendant le test : le plan, avec ce que le test savait.
+ * Quitté pendant le test : le plan, avec ce que le test savait ; pas une phrase encore : il le propose de nouveau.
  * @param {string | null} texte  @param {number} now  @param {boolean} compte  @returns {Inscription | null} */
 export function lis(texte, now, compte) {
   let ins;
@@ -95,7 +95,7 @@ export function lis(texte, now, compte) {
     const x = ins.rep[k];
     if (x === undefined ? ETAPES.indexOf(ou) < rang : !bonne(x, ins.rep)) return null;
   }
-  return ins.etape === "test" ? { ...ins, etape: "plan" } : ins;
+  return ins.etape === "test" && ins.test.length ? { ...ins, etape: "plan" } : ins;
 }
 
 // ---------- Le compte ----------
@@ -150,5 +150,16 @@ export async function envoieDepart(memoire, compte, pose) {
     return null;
   }
   memoire.removeItem(cleDepart(compte));
+  return lecon;
+}
+/** La leçon où ce compte a commencé, ou null : la première. Le dernier départ connu reste sur l'appareil : une coupure ne
+ * ramène pas à « Saluer ».
+ * @param {Pick<Storage, "getItem" | "setItem" | "removeItem">} memoire  @param {string} compte
+ * @param {(lecon: string) => Promise<unknown>} pose  @param {() => Promise<string | null>} relit  @returns {Promise<string | null>} */
+export async function leDepart(memoire, compte, pose, relit) {
+  const cle = `depart_connu_${compte}`;
+  let lecon = await envoieDepart(memoire, compte, pose);
+  if (!lecon) try { lecon = await relit(); } catch { return memoire.getItem(cle); }
+  try { if (lecon) memoire.setItem(cle, lecon); else memoire.removeItem(cle); } catch { /* stockage plein */ }
   return lecon;
 }
