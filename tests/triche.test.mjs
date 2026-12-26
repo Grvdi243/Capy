@@ -88,3 +88,12 @@ test("l'autre me défie, puis je me retrouve seul", async () => {
   await p.agir("seul"); const seul = await p.rpc("get_state"); assert.equal(seul.partner, null); assert.ok(seul.my_pet);
   await p.agir("recommencer"); assert.ok((await p.rpc("get_state")).partner);
 });
+test("inscription : plus personne, on se crée un compte comme un nouvel arrivant, seul", async () => {
+  await p.agir("recommencer"); assert.equal(await p.agir("inscription"), null); assert.equal(await p.agir("inscription"), null); // relançable
+  assert.equal((await p.rpc("get_state")).me, null);
+  await p.rpc("register", { p_name: "Camille", p_learning: "lingala" });
+  await p.rpc("choose_pet", { p_species: "chat", p_look: "chat-blanc" });
+  const s = await p.rpc("name_pet", { p_name: "Bis" });
+  assert.equal(s.me.name, "Camille"); assert.equal(s.my_pet.name, "Bis"); assert.equal(s.partner, null);
+  assert.equal((await p.agir("recommencer")).langue, "espagnol");
+});

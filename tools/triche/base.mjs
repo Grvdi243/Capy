@@ -61,6 +61,8 @@ export async function creerPartie() {
 
   const actions = {
     recommencer,
+    // Plus personne : la connexion, puis l'inscription, comme un nouvel arrivant (sans partenaire, jusqu'à « Recommencer »)
+    inscription: () => db.exec("delete from auth.users; delete from public.profiles; delete from public.pairs"),
     pieces: n => db.query("update public.profiles set coins = greatest(0, coins + $1::int) where user_id = $2", [n, MOI]),
     // Les n premières leçons de sa langue sont réussies (10, 8, 9 sur 10…), les autres non
     async lecons(n) {
@@ -173,7 +175,9 @@ export async function creerPartie() {
   };
 
   async function etat() {
-    const s = await rpc("get_state"), ids = lecons(s.me.learning), faites = new Set((await rpc("get_progress")).filter(p => p.passed).map(p => p.lesson_id));
+    const s = await rpc("get_state");
+    if (!s.me || !s.my_pet) return null; // l'inscription n'est pas finie
+    const ids = lecons(s.me.learning), faites = new Set((await rpc("get_progress")).filter(p => p.passed).map(p => p.lesson_id));
     return {
       pieces: s.me.coins, langue: s.me.learning, animal: s.my_pet.look, xp: s.my_pet.xp,
       lecons: ids.filter(id => faites.has(id)).length, total: ids.length,

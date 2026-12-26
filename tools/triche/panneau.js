@@ -21,6 +21,7 @@ hote.id = "triche";
 const racine = hote.attachShadow({ mode: "open" });
 racine.innerHTML = `
 <style>
+  :host([hidden]) { display: none; }
   :host { position: fixed; z-index: 2147483000; right: 12px; top: 12px; font: 14px/1.3 var(--font-body, system-ui); color: var(--ink, #17261f); }
   section { width: 272px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; background: var(--card, #fffdf8); border: 2px solid var(--ink, #17261f); border-radius: 14px; box-shadow: 0 6px 20px #0004; overflow: hidden; }
   header { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; background: var(--forest, #17694f); color: var(--on-accent, #fff); font-weight: 700; cursor: move; touch-action: none; user-select: none; }
@@ -51,7 +52,7 @@ racine.innerHTML = `
     <div class="l"><span>Commencer à la leçon</span><div><button data-a="depart" data-n="1">1</button><button data-a="depart" data-n="7">7</button><button data-a="depart" data-n="99">Au plus haut</button></div></div>
     <div class="l"><span>Langue</span><select data-s="langue" aria-label="Langue">${options([["espagnol", "Espagnol"], ["lingala", "Lingala"], ["anglais", "Anglais"]])}</select></div>
     <div class="l"><button data-a="memoire" data-n="3">Mémoire : + 3 jours</button><button data-a="notes">Notes variées</button></div>
-    <div class="l"><button data-a="recommencer">Recommencer la partie de test</button></div>
+    <div class="l"><button data-a="recommencer">Recommencer la partie de test</button><button data-a="inscription">Refaire l'inscription</button></div>
     </div><div data-page="boutique">
     <div class="l"><button id="cadenas">Cadenas ouverts</button></div>
     <div class="l"><button data-a="toutAvoir">Tout avoir</button><button data-a="viderSac">Vider mon sac</button></div>
@@ -91,13 +92,15 @@ async function envoyer(chemin, valeur) {
 const lire = () => envoyer("etat").catch(e => dire(e.message));
 
 // Leçons, langue et animal : l'app ne les relit qu'au démarrage, on la recharge
-const RECHARGER = new Set(["lecons", "depart", "notes", "langue", "animal", "recommencer"]);
+const RECHARGER = new Set(["inscription", "lecons", "depart", "notes", "langue", "animal", "recommencer"]);
 async function agir(nom, valeur) {
   dire(""); hote.setAttribute("aria-busy", "true");
   try {
     await envoyer(`agir/${nom}`, valeur);
-    if (nom === "recommencer") for (const k of Object.keys(localStorage)) if (/^(quiz_|practice_|memoire_|notes_|duel_seen_|folie_|resultats)/.test(k)) localStorage.removeItem(k);
-    if (RECHARGER.has(nom)) location.reload();
+    if (nom === "recommencer" || nom === "inscription") for (const k of Object.keys(localStorage)) if (/^(inscription|quiz_|practice_|memoire_|notes_|duel_seen_|folie_|resultats)/.test(k)) localStorage.removeItem(k);
+    // La fausse connexion est dans supabase.js
+    if (nom === "inscription") localStorage.setItem("triche_deconnecte", "1"); else if (nom === "recommencer") localStorage.removeItem("triche_deconnecte");
+    if (RECHARGER.has(nom)) { const u = new URL(location.href); u.searchParams.delete("inscription"); if (u.href === location.href) location.reload(); else location.replace(u); }
     else document.dispatchEvent(new Event("visibilitychange")); // « retour dans l'app » : elle relit son état
   } catch (e) { dire(e.message); } finally { hote.removeAttribute("aria-busy"); }
 }
@@ -174,3 +177,7 @@ ouvrir(ONGLETS.some(([id]) => id === onglet) ? onglet : "partie");
 reduire(Boolean(localStorage.getItem("triche_reduite")));
 montrer();
 lire();
+
+// Un lien à donner pour essayer l'inscription : …/Capy/?inscription (la fenêtre se cache dans cet onglet)
+if (new URLSearchParams(location.search).has("inscription")) { sessionStorage.setItem("triche_cachee", "1"); agir("inscription"); }
+hote.hidden = Boolean(sessionStorage.getItem("triche_cachee"));
