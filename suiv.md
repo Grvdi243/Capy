@@ -1,6 +1,6 @@
 # Suivi : l'animal parle sa langue, à la maison
 
-Mis à jour le 26/12/2026, pour continuer dans une nouvelle conversation. Glady a demandé l'arrêt au milieu de la tâche 7 (la rencontre).
+Mis à jour le 26/12/2026 (seconde session), pour continuer dans une nouvelle conversation. Glady a demandé l'arrêt pendant les contrôles de la tâche 7 : la rencontre est écrite et branchée, il reste à finir de la contrôler et à la lui montrer.
 
 ## Où travailler
 `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\animal-parle` (attention : `Capy\.worktrees`, pas `Capy.worktrees`), branche `animal-parle`. **Rien n'est poussé, rien n'est en ligne.** `public/models/compagnons` est un lien (`node_modules`, une copie) : jamais de `rm -rf`. Le `suivi.md` à la racine appartient à un autre chantier.
@@ -20,32 +20,31 @@ Mis à jour le 26/12/2026, pour continuer dans une nouvelle conversation. Glady 
 | Tâche du plan | État |
 |---|---|
 | 1 à 6. Règles, voix, scène, bulle, vie à la maison, contrôles | faites, validées (commit `137f52b`) |
-| 7. La rencontre et la phrase secrète du premier jour | **commencée**, voir ci-dessous |
+| 7. La rencontre et la phrase secrète du premier jour | **écrite et branchée** (commit `2f69eb6`), contrôles à finir, **Glady ne l'a pas encore vue** |
 | 8. Mise en ligne | pas commencée |
 
-## Tâche 7 : ce qui est écrit
-648 tests et `tsc` passent. **Rien n'appelle encore la rencontre : l'app se comporte comme avant.** Pas encore vu à l'écran, ni la vie à la maison recontrôlée depuis ces retouches de la bulle.
-- `js/parole.js` (testé) : `etapeApres`, `etapeReprise` (quittée en route), `avecNom` (le nom à la place des points), `SENS_SALUT` (les trois sens du premier mot).
-- `js/animals.js` : `setRencontre("dort" | "ecoute" | "faim" | "couche" | null)`, la pose où il attend (ni promenade, ni envie, ni coup de folie, ni vue qu'on déplace) ; `emeut("joie" | "saut" | "doute")`.
-- `src/components/PetStage.tsx` : prop `rencontre`, commande `emeut`.
-- `src/components/Parole.tsx` : la bulle accepte `tenue` (elle reste), `qui` (un nom qui s'allume sur son petit cri), `champ` (on écrit dedans), `sens` (le montrer maintenant), `onDit` (sa voix a fini).
-- `src/lib/parole.ts` : `memoireConnue()`, `finitRencontre(m)`, `rencontreVecue()`.
+## Tâche 7 : ce qui est fait
+649 tests et `tsc` passent. Une rencontre dure environ une minute.
+- `src/lib/useRencontre.ts` : le déroulé des huit étapes, annulable, l'étape retenue sur l'appareil (`parole_<userId>`, `rencontre`). Retrouvé malade : pas de rencontre, on le soigne.
+- `src/components/Rencontre.tsx` et `.module.css` : `RencontreScene` (dans la scène : ce qui arrête le doigt, le voile à ses couleurs, sa bulle) et `RencontreEcran` (« Passer » et le bas, de hauteur fixe).
+- `Home.tsx` : pendant la rencontre, ni menu, ni jauges, ni leçon, ni fiche, ni farce, ni urgence, ni lettre ; à la fin l'accueil apparaît en fondu, sans fiche du nom ni notifications à la suite.
+- `Choose.tsx` : un nouvel animal n'a plus de champ du nom, l'adoption pose `rencontre: 1` ; un ancien sans nom garde le champ.
+- `js/animals.js` : **la vue est tout près de lui** (`pres`, `distanceIntime`), lui au milieu, puis recule et découvre la maison. Sans cela, le bébé faisait 60 px de large.
+- `Parole.tsx` : `devine` (la toucher la redit sans donner le sens), `fois` (il redit), `sort` (elle s'en va), et la bulle passe au-dessus du clavier. `src/lib/parole.ts` : la mémoire est lue dès l'ouverture de l'app, et oubliée si le compte change.
+- `js/parole.js` (testé) : `SALUT`, `maReponse`. Textes `meet…` dans `i18n.ts`, fr et es.
+- Fenêtre de triche, onglet Moments : « Revivre la rencontre » (`premierJour`, `nommer`, `prenom` dans `base.mjs`).
+- `tools/rencontre_check.py`, et `tools/parole_commun.py`, partagé avec `parole_check.py`.
+
+**Contrôles passés** (`rencontre_check.py`) : parcours entier (renard espagnol, chat lingala) ; avec erreurs (iPhone SE, texte à 130 %) ; quitté et repris à chaque étape (Android) ; « Passer », puis la fiche du nom à l'ouverture suivante ; noms de 20 lettres ; clavier ouvert (simulé, pas un vrai iPhone) ; téléphone couché, étapes 1 à 3 ; ordinateur en mouvements réduits, étapes 1 à 4 ; moteur de Safari, étapes 1-2 et 5-8. Vie à la maison : `ouverture`.
 
 ## Tâche 7 : ce qui reste
-1. **`src/lib/useRencontre.ts`** (à créer) : les huit étapes, l'une après l'autre, annulables ; noter l'étape avec `retiens(m, { rencontre: n })`.
-   - Repas et caresse vrais (`api.eat`, `api.pet`), nom vrai (`api.namePet`). Une erreur de réseau n'arrête rien, elle est dite à la fin.
-   - Mauvaise réponse : il doute ou détourne la tête (`refuse`) et redit ; après deux, la bulle montre le sens.
-   - Réponse à son salut : la voix des leçons, `wordUrl(langue, "Hola")` (les fichiers `wordUrl` existent, pas les `phraseUrl`).
-   - Étape 7 : notre réponse est un bouton déjà rempli, avec la phrase qu'il vient de dire (« Me llamo Glady »).
-2. **`src/components/Rencontre.tsx` et `.module.css`** (à créer) : le bas de l'écran, « Passer » en haut à droite, un calque qui bloque le doigt sur la scène sauf pendant la caresse, un voile aux couleurs de l'animal (`COULEURS`, `Pagne`) jusqu'à ce que la pièce soit prête.
-   - Trois objets, un seul se mange : le dessin de la portion (`FoodIcon`) et deux objets du lieu (`chat-balle-grelot` et `chat-panier-osier` ; `chien-ballon-pagne` et `chien-coussin-pagne` ; `capybara-ballon-pagne` et `capybara-parasol`).
-   - Bas de hauteur fixe, pour que la vue ne bouge pas ; à la scène, donner des marges avec plus de place en haut, pour la bulle. Téléphone couché : garder les deux colonnes de l'accueil.
-3. **`Home.tsx`** : pendant la rencontre, seulement la pièce (ni menu, ni jauges, ni leçon, ni fiche, ni urgence, ni farce) ; `useParole` avec `pret: false`. Après : pas de proposition de notifications (`rencontreVecue()`), pas de fiche du nom s'il en a un. « Passer » : finie, et `sessionStorage.name_later`.
-4. **`Choose.tsx`** : nouvel animal, plus de champ du nom ; l'adoption pose `rencontre: 1`. Un ancien animal sans nom garde le champ.
-5. Textes fr et es (`i18n.ts`) ; fenêtre de triche : « Revivre la rencontre » (`base.mjs` : nom effacé, xp 0, ventre 70 ; `panneau.js` : `parole_<id>` à `{"rencontre":1}`).
-6. **`tools/rencontre_check.py`** : parcours juste, avec erreurs, quitté à chaque étape, passé, mouvement réduit, noms de 20 lettres, clavier ouvert ; Chromium et WebKit. `tools/inscription_local.py` à relancer.
-7. Relancer **toute** la vie à la maison (`parole_check.py`, toutes les parties) : la bulle a changé.
-8. `CLAUDE.md`, puis lien Wi-Fi à Glady. **Arrêt : son avis.** Ensuite tâche 8, avec une relecture de la branche par un regard neuf.
+1. **À éclaircir d'abord : `parole_check.py --partie secret`** a échoué une fois (« rien en 35 s », il marchait), pendant qu'un autre contrôle tournait. Cause inconnue : hasard d'une promenade, ou effet des retouches de la bulle et de la scène. Deux relances ont été coupées avant leur résultat. Le rejouer seul, deux ou trois fois ; s'il échoue encore, comparer avec le commit `b59b4ec`.
+2. Relancer le reste de la vie à la maison : `repas`, `caresse`, `malade`, `coupe`, `place`.
+3. `rencontre_check.py` : Safari étapes 3-4, téléphone couché étapes 5-8 (échec corrigé, pas rejoué), ordinateur étapes 5-8, une fois de nuit (`--nuit`). Regarder les captures du lémur et de l'ordinateur, prises mais pas regardées.
+4. **Le vrai début n'a jamais été vu** : adopter un animal dans la vitrine, voir la fête, le voile à ses couleurs, puis la rencontre. `tools/inscription_local.py` contourne la vitrine (il appelle `choose_pet` lui-même) : le compléter pour adopter à l'écran, puis le lancer.
+5. `accueil_check.py`, `accueil_gestes.py`, `memoire_check.py`, `check_lessons.mjs`, `npm run build` : pas relancés depuis `137f52b`.
+6. `CLAUDE.md` : la rencontre n'y est pas encore (paragraphe « L'animal parle, à la maison », et l'étape « Son animal » du Parcours, qui parle encore du nom donné à la vitrine).
+7. Lien Wi-Fi à Glady. **Arrêt : son avis.** Ensuite tâche 8, avec une relecture de la branche par un regard neuf.
 
 ## Réglé le 26/12
 - Les défauts signalés par `accueil_check.py` et `accueil_gestes.py` : ils ne se reproduisent ni sur `152ac90` ni ici. Cause la plus probable, l'ordinateur chargé par trois contrôles à la fois.
@@ -63,14 +62,16 @@ Mis à jour le 26/12/2026, pour continuer dans une nouvelle conversation. Glady 
 # deux serveurs au plus, chacun son port et son cache ; à relancer après chaque modification du code
 TRICHE_CACHE=node_modules/.vite-parole-5371 npx vite --config design/accueil/essai.config.mjs --port 5371
 python tools/parole_check.py --port 5371 --partie place --ecran safari --langue lingala --animal chat-gris --age 400 --captures <dossier>
+python tools/rencontre_check.py --port 5371 --etapes 1-4 --captures <dossier avec des / et non des \\>   # puis 5-8 sur 5372 ; --parcours erreurs|passe|reprise, --moteur webkit, --clavier
 python tools/parole_check.py --port 5371 --partie ouverture|repas|secret|caresse|malade|coupe
 node tools/gen_paroles.mjs --env ../../.env [--redo "<texte>" --modele esau], puis python tools/paroles.py, puis … --ecoute
 ```
 
 ## Pièges
+- L'ordinateur chargé ralentit tout : la caresse semblait durer 15 s, elle en dure moins de 5 quand il est libre. Rejouer seul avant de croire à un défaut.
 - **Contrôles : couper en parts d'environ une minute, lancées en parallèle, deux navigateurs au plus, un seul WebKit**, sans sauter de contrôle.
 - « il se tait » dans `parole_check` n'est pas un défaut en soi : il dormait, courait, ou la bulle n'avait pas la place. La raison est écrite à côté.
-- Mes serveurs d'essai sont arrêtés : le lien Wi-Fi donné à Glady (port 5371) ne marche plus.
+- Mes serveurs d'essai (5371, 5372) sont arrêtés : aucun lien Wi-Fi ne marche en ce moment. Celui du port 5290 n'est pas à ce chantier : ne pas l'arrêter.
 - Les prises de voix brutes sont dans `design/voix/brut/animal/`, hors git, sur cet ordinateur seulement.
 
 ## Autres chantiers liés

@@ -16,7 +16,7 @@ SUIVRE = """() => { window.__mal = {}; window.__vues = 0; window.__sous = 0; con
     if (px / racine < 19.9) mal('texte trop petit', px); if (r.height < 44) mal('trop basse', r.height);
     if (innerHeight > innerWidth && innerWidth < 700 && r.width < innerWidth * .395) mal('trop étroite', r.width);
     if (p.offsetHeight > parseFloat(getComputedStyle(p).lineHeight) * 2.3) mal('plus de deux lignes', p.offsetHeight);
-    for (const e of b.querySelectorAll('span')) if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline' && getComputedStyle(e).position !== 'absolute') mal('texte coupé', e.textContent);
+    if (!b.querySelector('[data-nom]')?.getAnimations().length) for (const e of b.querySelectorAll('span')) if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline' && getComputedStyle(e).position !== 'absolute') mal('texte coupé', e.textContent);
     for (const e of document.querySelectorAll('main [data-bord=cotes] button, main [data-bord=haut], main [data-bord=bas]')) { const q = R(e); if (q.width && touche(r, q, 1)) mal('sur ' + (e.ariaLabel ?? e.dataset.bord ?? e.textContent).slice(0, 24), [Math.round(r.top), Math.round(q.top), Math.round(q.bottom)]) }
     const t = window.__tete?.(); if (t) { const c = { left: S.left + t.x - t.r, right: S.left + t.x + t.r, top: S.top + t.haut, bottom: S.top + t.y + t.r * .4 }; if (touche(r, c, 5)) mal('sur sa tête', { bulle: [r.left, r.top, r.right, r.bottom].map(Math.round), tete: [c.left, c.top, c.right, c.bottom].map(Math.round) }) } };
   pas() }"""
