@@ -1,6 +1,7 @@
 // Choisir son compagnon : une vitrine. Un animal et son double, vivants (js/vitrine.js), devant un pagne à leurs
 // couleurs. On glisse, on touche une vignette ou les flèches pour passer à un autre animal ; toucher le double, ou
-// sa carte, le fait passer devant. Adopté, il saute de joie et on lui donne son nom au même endroit.
+// sa carte, le fait passer devant. Adopté, il saute de joie ; un nouvel animal, on va le rencontrer chez lui, où il demande son
+// nom lui-même (src/lib/useRencontre.ts) ; un ancien sans nom, on le lui donne au même endroit.
 // ChooseScreen : l'écran de l'app. Un animal d'avant les compagnons passe aussi par ici, une fois : il choisit parmi
 // tous (demande de Glady) ; s'il change de décor, les objets de l'ancien sont remboursés (migration 037). Choose : la vitrine seule (aussi dans design/apercu-choix.html).
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
@@ -12,6 +13,7 @@ import { CATALOG } from '../../js/catalog.js'
 import { playSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
 import { api } from '../lib/supabase'
+import { memoireParole, retiens } from '../lib/parole'
 import { ageOf } from '../lib/game'
 import { Button, Field, Screen, TopBar, cx } from '../components/ui'
 import { Pagne } from '../components/Pagne'
@@ -177,13 +179,16 @@ export function ChooseScreen() {
   const adopt = async (look: string) => {
     try {
       next.current = await (old ? api.chooseLook(look) : api.choosePet(COMPAGNONS[look].species, look))
+      const m = old ? null : await memoireParole()
+      if (m) { retiens(m, { rencontre: 1 }); setRencontre(true) } // un nouvel animal : on le rencontre chez lui, c'est lui qui demande son nom
       return true
     } catch (e) { fail(e); return false }
   }
+  const [rencontre, setRencontre] = useState(false)
   const done = async (name: string | null) => {
     try {
       if (name) next.current = await api.namePet(name)
-      else if (!old?.name) sessionStorage.setItem('name_later', '1') // la fiche du nom ne se rouvre pas aussitôt
+      else if (!rencontre && !old?.name) sessionStorage.setItem('name_later', '1') // la fiche du nom ne se rouvre pas aussitôt
       if (!next.current) return
       const back = old ? (next.current.me?.coins ?? 0) - (state?.me?.coins ?? 0) : 0
       route(next.current)
@@ -191,6 +196,6 @@ export function ChooseScreen() {
     } catch (e) { fail(e) }
   }
   return (
-    <Choose change={Boolean(old)} equipped={equipped} age={old ? ageOf(old) : 0} askName={!old?.name} onAdopt={adopt} onDone={done} />
+    <Choose change={Boolean(old)} equipped={equipped} age={old ? ageOf(old) : 0} askName={!rencontre && !old?.name} onAdopt={adopt} onDone={done} />
   )
 }

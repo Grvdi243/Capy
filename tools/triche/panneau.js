@@ -66,6 +66,8 @@ racine.innerHTML = `
     <div class="l"><span>À lancer</span><div><button data-a="urgence">Urgence</button>${[1, 2, 3].map(n => `<button data-a="farce" data-n="${n}">Farce ${n}</button>`).join("")}<button data-a="lettre">Lettre</button><button data-a="defi">Défi</button><button data-a="seul">Seul</button><button data-a="calme">Tout arrêter</button></div></div>
     <div class="l"><span>Folie</span><div><select id="folie" aria-label="Coup de folie">${options(folies.map(f => [f, NOMS[f] ?? f]))}</select><button id="jouer">Jouer</button></div></div>
     <div class="l"><span>Envie</span><div><select id="envie" aria-label="Envie de l'animal">${options([["hunt", "Chasser"], ["zoom", "Course folle"], ["explore", "Flâner"], ["greet", "Bonjour"], ["offer", "Proposer un jouet"]])}</select><button id="envier">Jouer</button></div></div>
+    <div class="l"><span>Il parle</span><div><select id="parole" aria-label="Ce qu'il dit">${options([["bonjour", "Bonjour"], ["faim", "J'ai faim"], ["ennui", "Viens ici"], ["merci", "Merci"], ["bien", "Je vais bien"], ["malade", "Malade"], ["contente", "Content"], ["secret", "Phrase secrète comprise"]])}</select><button id="parler">Dire</button></div></div>
+    <div class="l"><button id="paroleNeuve">Comme la première fois qu'il parle</button><button id="rencontre">Revivre la rencontre</button></div>
     </div>
     <p role="status"></p>
   </main>
@@ -97,7 +99,7 @@ async function agir(nom, valeur) {
   dire(""); hote.setAttribute("aria-busy", "true");
   try {
     await envoyer(`agir/${nom}`, valeur);
-    if (nom === "recommencer" || nom === "inscription") for (const k of Object.keys(localStorage)) if (/^(inscription|quiz_|practice_|memoire_|notes_|duel_seen_|folie_|resultats)/.test(k)) localStorage.removeItem(k);
+    if (nom === "recommencer" || nom === "inscription") for (const k of Object.keys(localStorage)) if (/^(inscription|quiz_|practice_|memoire_|notes_|duel_seen_|folie_|parole_|depart_|resultats)/.test(k)) localStorage.removeItem(k);
     // La fausse connexion est dans supabase.js
     if (nom === "inscription") localStorage.setItem("triche_deconnecte", "1"); else if (nom === "recommencer") localStorage.removeItem("triche_deconnecte");
     if (RECHARGER.has(nom)) { const u = new URL(location.href); u.searchParams.delete("inscription"); if (u.href === location.href) location.reload(); else location.replace(u); }
@@ -118,15 +120,24 @@ racine.addEventListener("click", ({ target }) => {
   else if (b.id === "cadenas") agir("cadenas", !etat?.cadenas);
   else if (b.id === "jouer") jouer($("#folie").value);
   else if (b.id === "envier") jouer($("#envie").value, 32, "envie");
+  else if (b.id === "parler") jouer($("#parole").value, 32, "parole");
+  else if (b.id === "paroleNeuve") { for (const k of Object.keys(localStorage)) if (k.startsWith("parole_")) localStorage.removeItem(k); location.reload(); }
+  else if (b.id === "rencontre") revivre();
   else if (b.id === "reduire") reduire(!$("#f").classList.contains("reduite"));
 });
 $$("[data-s]").forEach(s => s.addEventListener("change", () => agir(s.dataset.s, s.value)));
 
+// Le premier jour : le nom effacé dans la partie, l'étape 1 sur l'appareil
+async function revivre() {
+  await agir("premierJour");
+  localStorage.setItem("parole_00000001-1111-1111-1111-111111111111", JSON.stringify({ rencontre: 1 })); sessionStorage.removeItem("name_later");
+  location.reload();
+}
 // Il finit d'abord ce qu'il fait : on réessaie pendant 8 s
 let essai;
 function jouer(nom, reste = 32, quoi = "folie") { // quoi : "folie" (js/folies.js) ou "envie" (js/envies.js)
   clearTimeout(essai);
-  if (window.__scene?.[quoi](nom)) return dire("");
+  if (quoi === "parole" ? window.__parole?.(nom) : window.__scene?.[quoi](nom)) return dire("");
   dire(reste ? "Il finit ce qu'il fait…" : quoi === "envie" ? "Impossible maintenant : occupé, triste, malade, pas de proie (la nuit) ou pas de jouet à lancer."
     : "Impossible maintenant : il est occupé, triste, malade ou hors du cadre.");
   if (reste) essai = setTimeout(jouer, 250, nom, reste - 1, quoi);

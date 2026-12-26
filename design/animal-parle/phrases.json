@@ -22,12 +22,29 @@
     "titre": "Être (état, lieu) : estar",
     "url": "audio/espagnol/matilda/pd8387873.mp3"
    },
+   "tonnom": {
+    "t": "¿Cómo te llamas?",
+    "tr": "Comment t'appelles-tu ?",
+    "lecon": 5,
+    "titre": "Poser une question",
+    "url": "audio/espagnol/matilda/pc41d8f40.mp3"
+   },
    "secret": {
     "t": "Te quiero",
     "tr": "Je t'aime",
     "lecon": 6,
     "titre": "Vouloir : quiero + infinitif",
     "url": "audio/espagnol/matilda/pf2dd8e55.mp3"
+   },
+   "quelnom": {
+    "t": "Dame un nombre",
+    "tr": "Donne-moi un nom",
+    "url": "../design/animal-parle/voix/source/espagnol-quelnom.mp3"
+   },
+   "monnom": {
+    "t": "¡Me llamo…!",
+    "tr": "Je m’appelle…",
+    "url": "../design/animal-parle/voix/source/espagnol-monnom.mp3"
    }
   }
  },
@@ -54,12 +71,29 @@
     "titre": "Être : -zala",
     "url": "audio/lingala/abi/p17c628dd.mp3"
    },
+   "tonnom": {
+    "t": "Kombo na yo nani ?",
+    "tr": "Comment tu t'appelles ?",
+    "lecon": 4,
+    "titre": "Poser une question : wapi, nini, nani, boni",
+    "url": "audio/lingala/abi/pe3c453e7.mp3"
+   },
    "secret": {
     "t": "Nalingi yo",
     "tr": "Je t'aime",
     "lecon": 5,
     "titre": "Vouloir : -linga + ko-verbe",
     "url": "audio/lingala/abi/pad61c011.mp3"
+   },
+   "quelnom": {
+    "t": "Pesa ngai kombo",
+    "tr": "Donne-moi un nom",
+    "url": "../design/animal-parle/voix/source/lingala-quelnom.mp3"
+   },
+   "monnom": {
+    "t": "Kombo na ngai… !",
+    "tr": "Je m’appelle…",
+    "url": "../design/animal-parle/voix/source/lingala-monnom.mp3"
    }
   }
  },
@@ -86,12 +120,29 @@
     "titre": "Cuisiner et manger",
     "url": "audio/anglais/abigail/pb63de6d9.mp3"
    },
+   "tonnom": {
+    "t": "What's your name?",
+    "tr": "Comment t'appelles-tu ?",
+    "lecon": 6,
+    "titre": "Poser une question : do, does",
+    "url": "audio/anglais/abigail/pbb8f95b4.mp3"
+   },
    "secret": {
     "t": "I like your smile",
     "tr": "J'aime ton sourire",
     "lecon": 10,
     "titre": "Aimer : I like, I love",
     "url": "audio/anglais/abigail/p2ac5b5c2.mp3"
+   },
+   "quelnom": {
+    "t": "Give me a name",
+    "tr": "Donne-moi un nom",
+    "url": "../design/animal-parle/voix/source/anglais-quelnom.mp3"
+   },
+   "monnom": {
+    "t": "My name is…!",
+    "tr": "Je m’appelle…",
+    "url": "../design/animal-parle/voix/source/anglais-monnom.mp3"
    }
   }
  }

@@ -181,7 +181,7 @@ export const ACTIONS = ["walk", "lie", "sit", "sniff", "look", "play", "idle", "
 // water : il a une gamelle d'eau et peut l'atteindre : il va y boire (drink).
 // pep : on vient de s'occuper de lui, il a de l'entrain : plus de chasse, de course et de jeu.
 export function actionWeights({ hunger, love, sick = false }, { hasToys = true, calm = false, canRoam = false, energy = 0.7, night = false,
-  envies = false, prey = false, mine = false, fetchToy = false, pep = false, water = false } = {}) {
+  envies = false, prey = false, mine = false, fetchToy = false, pep = false, water = false, reste = false } = {}) {
   if (sick) return { walk: 0, lie: 8, sit: 2, sniff: 0, look: 1, play: 0, idle: 2, roam: 0, hunt: 0, zoom: 0, explore: 0, offer: 0, drink: 0 };
   const sad = hunger < 35 || love < 35;
   const happy = hunger > 75 && love > 75;
@@ -201,6 +201,7 @@ export function actionWeights({ hunger, love, sick = false }, { hasToys = true, 
   if (!(mine && fetchToy)) w.offer = 0;
   if (calm) { w.walk = 0; w.play = 0; w.roam = 0; } // mouvements réduits demandés par le système
   if (calm || !envies) w.hunt = w.zoom = w.explore = w.offer = 0;
+  if (reste) w.roam = w.lie = w.play = w.hunt = w.zoom = w.explore = w.offer = w.drink = 0; // il a quelque chose à nous dire : ni parti, ni endormi
   return w;
 }
 

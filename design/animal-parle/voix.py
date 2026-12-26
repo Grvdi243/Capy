@@ -1,12 +1,12 @@
-"""La voix du bébé : les vraies voix des leçons, montées en hauteur sans changer un mot ni la durée. python voix.py → voix/<langue>-<n>-<adulte|petit|mini>.mp3
-petit : +4 demi-tons, mini : +7. Le timbre monte avec la note, comme une plus petite gorge."""
-import json, subprocess, sys
+"""La voix du bébé dans la démo, choisie par Glady le 25/12/2026 : une voix d'enfant par langue, au cran « Plus aiguë ». python voix.py → voix/<langue>-<n>-petit.mp3. Avant : node voix.mjs.
+« moi » : notre réponse au salut, la voix des leçons telle quelle."""
+import json
 from pathlib import Path
-FF = __import__('imageio_ffmpeg').get_ffmpeg_exe(); ICI = Path(__file__).parent; R = ICI.parents[1]; S = ICI / 'voix'; S.mkdir(exist_ok=True)
-P = json.loads((ICI / 'phrases.json').read_text(encoding='utf8'))
-for langue, d in P.items():
-    for n, x in d['dit'].items():
-        for nom, dt, debit in [('adulte', 0, 1), ('petit', 4, .96), ('mini', 7, .93)]:
-            k = 2 ** (dt / 12); f = f'aresample=44100,asetrate={round(44100 * k)},aresample=44100,atempo={debit / k:.4f},highpass=f={round(90 * k)},loudnorm=I=-17:TP=-1.5:LRA=11'
-            subprocess.run([FF, '-y', '-loglevel', 'error', '-i', str(R / 'public' / x['url']), '-af', f, '-ar', '44100', '-ac', '1', '-b:a', '80k', str(S / f'{langue}-{n}-{nom}.mp3')], check=True)
-print(len(list(S.glob('*.mp3'))), 'voix')
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from son_propre import ecris, egal, lis, monte
+CHOIX = {'espagnol': 'teddy', 'lingala': 'leo', 'anglais': 'leo'}; DEMI_TONS = 2
+ICI = Path(__file__).parent; S = ICI / 'voix'; P = json.loads((ICI / 'phrases.json').read_text(encoding='utf8')); n = 0
+for l, d in P.items():
+    for k, x in d['dit'].items(): ecris(egal(monte(lis(ICI / f'voix/essais/{CHOIX[l]}/{l}-{k}.mp3'), DEMI_TONS)), S / f'{l}-{k}-petit.mp3'); n += 1
+    ecris(egal(lis(ICI.parents[1] / 'public' / d['dit']['salut']['url'])), S / f'{l}-salut-moi.mp3'); n += 1
+print(n, 'voix')

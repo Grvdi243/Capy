@@ -21,6 +21,12 @@ export interface PetStageHandle {
   moteur: () => Moteur | null // la scène, pour les lettres en avion (null : pas prête)
   showCure: () => void // l'outil du soin saute sur place, pour se montrer
   cherche: () => void // caméra cachée : l'image s'allume, elle cherche l'animal
+  tete: () => ReturnType<Animal['tete']> // sa tête dans le cadre (px), pour sa bulle
+  etat: () => ReturnType<Animal['etat']> | null // peut-il parler maintenant ?
+  setParle: (on: boolean) => void // il parle : il nous regarde, ses cris et ses bulles d'émotion se taisent
+  setReste: (on: boolean) => void // il a quelque chose à dire : il ne part pas se promener avant
+  viens: () => boolean // il vient devant nous
+  emeut: (quoi: 'joie' | 'saut' | 'doute') => void
   plonger: () => void // l'arrivée : l'ouverture s'efface, la caméra plonge du ciel (prop plongee)
 }
 // La caméra cachée : la scène est prête, l'image va passer à une autre caméra, elle y est
@@ -66,13 +72,14 @@ interface Props {
   cachee?: boolean // vu par la caméra cachée, en haut dans un coin (js/cameras.js)
   onCamera?: (e: CameraEvent) => void
   onVise?: (v: Visee) => void // à chaque image : où il est dans le cadre
+  rencontre?: 'dort' | 'ecoute' | 'faim' | 'couche' | null // le premier jour : il attend dans cette pose (src/lib/useRencontre.ts)
   plongee?: boolean // l'arrivée : la caméra attend tout là-haut, puis plonge quand on appelle plonger()
   className?: string
   children?: ReactNode
   ref?: Ref<PetStageHandle>
 }
 
-export function PetStage({ species, look = null, salon = null, mood, age, ageVu = age, feter = false, onEtape, shiftUp = 0, mien = false, marges = null, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, plongee = false, className, children, ref }: Props) {
+export function PetStage({ species, look = null, salon = null, mood, age, ageVu = age, feter = false, onEtape, shiftUp = 0, mien = false, marges = null, paused, onStroke, toys = NO_TOYS, decor = NO_DECOR, tenue = NU, zoom = 1, roam = false, onAway, mess = null, onMessEnd, stranger = false, memory, urgency = null, onUrgencyDone, illness = null, convalescent = false, onCure, nightAt, folies = null, onFolie, cachee = false, onCamera, onVise, rencontre = null, plongee = false, className, children, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const animal = useRef<Animal | null>(null)
   const strokeRef = useRef(onStroke)
@@ -127,9 +134,16 @@ export function PetStage({ species, look = null, salon = null, mood, age, ageVu 
     showCure: () => animal.current?.showCure(),
     cherche: () => animal.current?.cherche(),
     plonger: () => animal.current?.plonger(),
+    tete: () => animal.current?.tete() ?? null,
+    etat: () => animal.current?.etat() ?? null,
+    setParle: on => animal.current?.setParle(on),
+    setReste: on => animal.current?.setReste(on),
+    viens: () => animal.current?.viens() ?? false,
+    emeut: quoi => animal.current?.emeut(quoi),
   }), [])
 
   useEffect(() => { animal.current?.setSpecies(species, look) }, [species, look])
+  useEffect(() => { animal.current?.setRencontre(rencontre) }, [rencontre])
   useEffect(() => { animal.current?.setSalon(salon) }, [salon])
   useEffect(() => { animal.current?.setMarges(marges) }, [marges])
   const toysKey = toys.join(',')

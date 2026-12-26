@@ -142,10 +142,12 @@ export function createEmotes(scene) {
   scene.add(bubble);
   let shownAt = -10, until = -10, current = null;
   const floaters = []; // petits cœurs qui s'envolent
+  let muet = false;
 
   return {
     // Une émotion dans la bulle pendant `seconds` (remplace la précédente)
     show(kind, seconds = 2, t = performance.now() / 1000) {
+      if (muet) return;
       if (current !== kind) { bubble.material.map = texture(kind, true); bubble.material.needsUpdate = true; current = kind; shownAt = t; }
       until = Math.max(until, t + seconds);
     },
@@ -184,5 +186,7 @@ export function createEmotes(scene) {
     },
     clear() { until = -10; },
     get kind() { return current; },
+    // Il parle : sa vraie bulle prend la place de celle-ci
+    set muet(on) { muet = on; if (on) until = -10; },
   };
 }

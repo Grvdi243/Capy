@@ -5,6 +5,7 @@
 import argparse, pathlib, sys
 from playwright.sync_api import sync_playwright
 import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
+from vue_posee import vue_posee
 
 sys.stdout.reconfigure(encoding="utf-8")
 ECRANS = {"grand": (390, 844), "petit": (375, 667), "couche": (844, 390)}
@@ -53,7 +54,7 @@ with sync_playwright() as p:
         if look != "chat-gris": triche("animal", look)
         for t, v in (("jauge", {"nom": "ventre", "valeur": 60}), ("jauge", {"nom": "amour", "valeur": 60}), *triches): triche(t, v)
         pg.goto(f"{APP}/Capy/"); pg.locator("main [class*=_socle_]").wait_for(timeout=60000)
-        jusqua("window.__scene?.animal()", 60000); pg.wait_for_timeout(3000)
+        jusqua("window.__scene?.animal()", 60000); vue_posee(pg); pg.wait_for_timeout(1200)
     bouton = lambda nom: pg.get_by_role("button", name=nom).first
 
     for g in a.gestes.split(","):

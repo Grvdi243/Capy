@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 const ici = new URL('./', import.meta.url), lis = u => readFileSync(new URL(u, ici)), P = JSON.parse(lis('phrases.json'))
 const sons = {}
-for (const f of readdirSync(new URL('voix/', ici))) sons[f.slice(0, -4)] = lis(`voix/${f}`).toString('base64')
+for (const f of readdirSync(new URL('voix/', ici)).filter(f => f.endsWith('.mp3'))) sons[f.slice(0, -4)] = lis(`voix/${f}`).toString('base64')
 for (const s of 'tap tile zip good bad streak lesson_win hello_renard pet_renard huff eat_fruit pour envelope'.split(' ')) sons[s] = lis(`../../public/audio/sfx/${s}.mp3`).toString('base64')
 const flag = lis('../../src/components/Flag.tsx').toString(), cst = Object.fromEntries([...flag.matchAll(/([A-Z]+) = '(#\w+)'/g)].map(m => [m[1], m[2]]))
 const drapeaux = Object.fromEntries(['lingala', 'espagnol', 'anglais'].map(k => [k, flag.match(new RegExp(`\\n  ${k}: <>([\\s\\S]*?)</>`))[1].replace(/=\{([A-Z]+)\}/g, (_, n) => `="${cst[n]}"`).replace(/strokeWidth/g, 'stroke-width').replace(/strokeLinejoin/g, 'stroke-linejoin').replace(/\s+/g, ' ').trim()]))

@@ -114,6 +114,8 @@ Pas encore relues, aucune réponse : lin-zando, lin-libota, lin-mpo, lin-mikolo.
 - Bien lus après avoir été refaits : soso, lipa, musuni, naye, baye, nalie, lobi. (Glady, 22/12/2026)
 - mbwa, nguba, nzoku, nyoka : bien prononcés par les deux voix. (Glady, 22/12/2026)
 - Voix choisies par Glady le 18/12/2026 : Mbayo et Abi.
+- Voix d'enfant de l'animal (démo « la rencontre », pas les leçons) : Leo, d'après la lecture d'Abi, montée de 2 demi-tons.
+  « Tout est bien prononcé », les phrases sont au journal. (Glady, 26/12/2026)
 - La note du micro (`js/speech.js`) écoute le lingala à l'oreille et reste approximative. Les 2 premières lettres
   d'un mot sont strictes : elles portent la personne (Ozali n'est pas Nazali).
 
@@ -176,3 +178,8 @@ couleurs, bleu, vert et jaune : « je ne sais pas encore », Glady, 25/12/2026, 
 - **25/12/2026** : Glady corrige la voix de Mbayo, dans la conversation, en essayant une démo d'écoute : il dit « ndango »
   au lieu de « tango » (ntango). Voix à refaire ; l'orthographe reste à confirmer.
 - **25/12/2026** : Glady répond, dans la conversation : on écrit « ntango », on lit « tango » ; Mbayo, refait, le dit bien.
+- **26/12/2026** : Glady valide à l'oreille la démo « la rencontre », voix Leo : « Tout est bien dit, tout est bien prononcé,
+  les voix sont belles. » Phrases : Mbote ; Nazali na nzala ; Nazali malamu ; Pesa ngai kombo (donne-moi un nom) ; Kombo na
+  ngai… (je m'appelle…) ; Kombo na yo nani ? ; Nalingi yo ; Mbote, <prénom> ! ; Nazali na nzala, <prénom>… Réponse globale :
+  on lui avait demandé si « Pesa ngai kombo » est naturel, il n'a rien dit de particulier sur cette phrase. Elle est donc
+  acceptée telle quelle, sans règle à en tirer (ni sur « pesa ngai », ni sur « kombo »).

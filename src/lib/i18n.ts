@@ -7,7 +7,7 @@
 import { SOLIDE, SUR } from '../../js/notes.js'
 import { INSCRIPTION } from './i18n-inscription'
 import { COINS_PER_WORD, MESS_HOURS } from './supabase'
-import type { Animal, Species } from './types'
+import type { Animal, Learning, Species } from './types'
 
 export type Lang = 'fr' | 'es'
 
@@ -88,6 +88,7 @@ const fr = {
   belly: 'Ventre', love: 'Amour', health: 'Santé',
   level: (n: number) => `Niveau ${n}`,
   petHint: 'Caresse-le du doigt',
+  speaksNow: (name: string, l: Learning) => `${name} parle ${{ lingala: 'lingala', espagnol: 'espagnol', anglais: 'anglais' }[l]}, maintenant. Touche sa bulle pour le comprendre.`,
   feedTitle: 'Apprendre et gagner',
   lessonOf: (c: number, i: number, n: number) => `Chapitre ${c} · Leçon ${i}\u00a0/\u00a0${n}`,
   upToDate: 'Tu es à jour', upToDateSub: 'Bravo, tout est réussi !',
@@ -315,6 +316,16 @@ const fr = {
   thingOut: 'Sorti', thingWorn: 'Porté', thingAway: 'Rangé', putAwayDone: 'Rangé dans « Mes affaires »',
   salonColors: 'Couleurs du salon',
   rotate: 'Tourner', done: 'Terminé', noDecor: 'Achète de la déco à la boutique pour aménager.',
+  // La rencontre, le premier jour (src/components/Rencontre.tsx)
+  meetSkip: 'Passer', meetSleeps: (f: boolean) => `Chut… ${f ? 'elle' : 'il'} dort.`, meetWake: (f: boolean) => `Touche-${f ? 'la' : 'le'} tout doucement.`, // f : une femelle
+  meetGuess: (f: boolean) => `${f ? 'Elle' : 'Il'} te dit quoi, à ton avis ?`, meetAnswer: 'Réponds-lui.', meetHeard: (f: boolean) => `Quelqu'un ${f ? 'la' : 'le'} comprend enfin !`,
+  meetWants: (f: boolean) => `${f ? 'Elle' : 'Il'} veut quoi ?`, meetLook: (f: boolean) => `Regarde-${f ? 'la' : 'le'} bien.`, meetNotThat: (f: boolean) => `Pas ça… Regarde où ${f ? 'elle' : 'il'} regarde.`, meetFood: 'De quoi manger',
+  meetGotIt: 'Tu as compris sans traduction.', meetMeans: (t: string, tr: string) => `« ${t} » : ${tr[0].toLowerCase()}${tr.slice(1)}.`,
+  meetPet: (f: boolean) => `Caresse-${f ? 'la' : 'le'}.`, meetPetHow: (f: boolean) => `Fais glisser ton doigt sur ${f ? 'elle' : 'lui'}.`,
+  meetAndNow: 'Et là ?', meetTapBubble: 'Si tu ne comprends pas, touche sa bulle.', meetNext: 'Continuer',
+  meetNoName: (f: boolean) => `${f ? 'Elle' : 'Il'} n'a pas encore de nom.`, meetWriteName: (f: boolean) => `${f ? 'Elle' : 'Il'} t'en demande un. Écris-le dans sa bulle.`, meetNameOk: 'Lui donner ce nom',
+  meetYou: 'Et toi ?', meetYourName: (nom: string) => `${nom} aimerait savoir ton prénom.`, meetFriends: 'Vous vous connaissez, maintenant.',
+  meetSecret: 'Celle-là, tu ne la comprends pas encore.', meetSecretWhen: (n: number, f: boolean) => `Après ta leçon ${n}, si. ${f ? 'Elle' : 'Il'} te la redira.`, meetLesson: (n: number) => `Leçon ${n}`,
   // Le nom de l'animal
   nameArrived: (s: Animal) => `${({ chat: 'Ton chat', renard: 'Ton renard', alpaga: 'Ton alpaga', lemur: 'Ton lémur', canard: 'Ton canard' })[s]} est arrivé !`,
   nameAsk: "Comment veux-tu l'appeler ?",
@@ -430,6 +441,7 @@ const es: Texts = {
   belly: 'Barriga', love: 'Amor', health: 'Salud',
   level: n => `Nivel ${n}`,
   petHint: 'Acarícialo con el dedo',
+  speaksNow: (name, l) => `${name} habla ${{ lingala: 'lingala', espagnol: 'español', anglais: 'inglés' }[l]} ahora. Toca su globo para entenderlo.`,
   feedTitle: 'Aprende y gana',
   lessonOf: (c, i, n) => `Capítulo ${c} · Lección ${i}\u00a0/\u00a0${n}`,
   upToDate: 'Estás al día', upToDateSub: '¡Bravo, todo superado!',
@@ -645,6 +657,15 @@ const es: Texts = {
   thingOut: 'Fuera', thingWorn: 'Puesto', thingAway: 'Guardado', putAwayDone: 'Guardado en « Mis cosas »',
   salonColors: 'Colores del salón',
   rotate: 'Girar', done: 'Listo', noDecor: 'Compra decoración en la tienda para decorar.',
+  meetSkip: 'Saltar', meetSleeps: () => 'Shhh… está durmiendo.', meetWake: f => `Tóca${f ? 'la' : 'lo'} con cuidado.`,
+  meetGuess: () => '¿Qué crees que te dice?', meetAnswer: 'Respóndele.', meetHeard: f => `¡Por fin alguien ${f ? 'la' : 'lo'} entiende!`,
+  meetWants: () => '¿Qué quiere?', meetLook: f => `Míra${f ? 'la' : 'lo'} bien.`, meetNotThat: () => 'Eso no… Mira adónde mira.', meetFood: 'Algo de comer',
+  meetGotIt: 'Lo entendiste sin traducción.', meetMeans: (t, tr) => `« ${t} » : ${tr[0].toLowerCase()}${tr.slice(1)}.`,
+  meetPet: f => `Acarícia${f ? 'la' : 'lo'}.`, meetPetHow: f => `Desliza el dedo sobre ${f ? 'ella' : 'él'}.`,
+  meetAndNow: '¿Y ahora?', meetTapBubble: 'Si no entiendes, toca su globo.', meetNext: 'Continuar',
+  meetNoName: () => 'Todavía no tiene nombre.', meetWriteName: () => 'Te pide uno. Escríbelo en su globo.', meetNameOk: 'Darle este nombre',
+  meetYou: '¿Y tú?', meetYourName: nom => `${nom} quiere saber tu nombre.`, meetFriends: 'Ahora ya se conocen.',
+  meetSecret: 'Esa todavía no la entiendes.', meetSecretWhen: n => `Después de tu lección ${n}, sí. Te la repetirá.`, meetLesson: n => `Lección ${n}`,
   nameArrived: s => `¡Llegó ${({ chat: 'tu gato', renard: 'tu zorro', alpaga: 'tu alpaca', lemur: 'tu lémur', canard: 'tu pato' })[s]}!`,
   nameAsk: '¿Cómo lo vas a llamar?',
   nameRename: name => `¿Un nuevo nombre para ${name}?`,

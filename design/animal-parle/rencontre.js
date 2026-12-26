@@ -1,6 +1,6 @@
 // La rencontre : un bébé renard qui ne parle que la langue qu'on apprend. Démo jetable, rien n'est branché sur l'app et rien n'est envoyé.
-// Un fil : il dort, on le réveille, il nous salue, il a faim (on le devine à ce qu'il fait), on le caresse, on le nomme ; il dit une phrase qu'on ne
-// comprend pas encore. Le lendemain, son message arrive sans traduction, et on le comprend.
+// Un fil : il dort, on le réveille, il nous salue, il a faim (on le devine à ce qu'il fait), on le caresse ; il demande un nom, puis le nôtre ; il dit une
+// phrase qu'on ne comprend pas encore. Le lendemain, son message arrive sans traduction, et on le comprend.
 import * as son from './sons.js'
 import { creeFx } from './fx.js'
 import { DRAPEAUX, LANGUES, LOGO, MORCEAUX } from './donnees.js'
@@ -22,8 +22,8 @@ ecran.innerHTML = '<div class="film"><img src="film/rencontre.webp" alt="Un béb
 const $ = s => ecran.querySelector(s), film = $('.film'), bulles = $('.bulles'), dodos = $('.dodos'), fx = creeFx($('.fx'))
 son.paquetSons('son.json')
 const CADRE = .75 // la part cachée en haut quand l'écran est plus court que le film (object-position)
-let partie = 0, langue = 'espagnol', timbre = 'petit', nom = ''
-const L = () => LANGUES[langue], dire = (n, v = 1.6) => { baisse(); return son.dis(`${langue}-${n}-${timbre}`, v) }
+let partie = 0, langue = 'espagnol', nom = '', prenom = ''
+const L = () => LANGUES[langue], dire = (n, v = 1.6) => { baisse(); return son.dis(`${langue}-${n}-petit`, v) }
 
 // Un mouvement, ou un simple fondu si le téléphone le demande
 const anime = (e, pas, o) => e.animate(doux ? [{ opacity: pas[0].opacity ?? 1 }, { opacity: pas.at(-1).opacity ?? 1 }] : pas, { duration: 260, easing: OUT, fill: 'backwards', ...o }).finished.catch(() => {})
@@ -44,7 +44,7 @@ function baisse() { const c = son.contexte(), g = fond?.g?.gain; if (!g) return;
 
 // ---------- Le renard : deux lecteurs du même film. L'un joue, l'autre attend déjà sur le morceau suivant ----------
 const SUITE = { reveil: 'attend', parle: 'attend', doute: 'attend', joie: 'attend', gamelle: 'faim', ditfaim: 'faim', non: 'faim', mange: 'attend', vacalin: 'calin', fincalin: 'attend', danse: 'attend', tendre: 'attend' }
-const TETE = { dort: [.64, .345], attend: [.56, .365], calin: [.53, .345], faim: [.52, .365], tendre: [.49, .34] } // le haut de sa tête, en parts de l'image
+const TETE = { dort: [.64, .345], attend: [.56, .365], calin: [.53, .345], faim: [.52, .365], tendre: [.49, .34], danse: [.56, .34], joie: [.56, .34] } // le haut de sa tête, en parts de l'image
 const renard = (() => {
   const v = [...film.querySelectorAll('video')]; let ici = 0, quoi = 'dort', demande = 0, fini = () => {}
   for (const x of v) x.muted = true
@@ -68,6 +68,7 @@ const renard = (() => {
       const u = await fetch('film/rencontre.mp4').then(r => { if (!r.ok) throw 0; return r.blob() }).then(b => URL.createObjectURL(b)).catch(() => 'film/rencontre.mp4')
       await Promise.all(v.map(x => new Promise(ok => { x.addEventListener('loadeddata', ok, { once: true }); setTimeout(ok, 6000); x.addEventListener('error', () => { x.src = 'film/rencontre.mp4'; x.load() }, { once: true }); x.src = u; x.load() }))); requestAnimationFrame(suit)
     },
+    pause() { demande++; for (const x of v) x.pause() }, // caché derrière un autre écran : il ne tourne pas pour rien
     joue, get quoi() { return quoi },
     reveille() { for (const x of v) if (x.paused) x.play().then(() => { if (x !== v[ici]) x.pause() }, () => {}) }, // l'iPhone n'accepte que dans un toucher
     tete(n = quoi) { const [x, y] = TETE[n] ?? TETE[SUITE[n]] ?? TETE.attend, l = ecran.clientWidth, h = ecran.clientHeight, e = Math.max(l / 1200, h / 2592); return { x: l / 2 + (x - .5) * 1200 * e, y: y * 2592 * e - (2592 * e - h) * CADRE, e: e * 1200, bol: { x: l / 2 + (.27 - .5) * 1200 * e, y: .63 * 2592 * e - (2592 * e - h) * CADRE } } },
@@ -75,23 +76,38 @@ const renard = (() => {
 })()
 
 // ---------- La bulle : on l'entend, on la lit ; un toucher la redit, puis donne le sens ----------
-function place(n) { const t = renard.tete(n); bulles.style.bottom = `${ecran.clientHeight - t.y + 16}px`; bulles.style.translate = `${borne(t.x - ecran.clientWidth / 2, -50, 50)}px 0` }
+// Au-dessus de sa tête, sans jamais sortir de l'écran : la bulle s'arrête au bord, sa pointe continue vers lui
+function place(n) {
+  const t = renard.tete(n), b = bulles.lastElementChild, vers = t.x - ecran.clientWidth / 2, libre = Math.max(0, (bulles.clientWidth - (b?.offsetWidth ?? 0)) / 2), dx = borne(vers, -libre, libre)
+  bulles.style.bottom = `${ecran.clientHeight - t.y + 16}px`; bulles.style.translate = `${dx}px 0`; b?.style.setProperty('--pointe', `${vers - dx}px`)
+}
 async function oteBulle() { await Promise.all([...bulles.children].map(b => anime(b, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.85)' }], { duration: 120, fill: 'forwards' }).then(() => b.remove()))) }
-async function bulle(n, { ou, sens = false, texte } = {}) {
-  await oteBulle(); place(ou)
-  const b = bouton('bulle'), p = el('span', 'phrase'), s = el('span', 'sens'), dedans = el('span', '', L()[n].tr.replace(/ \(.*\)/, '')); s.append(dedans); b.append(p, s)
+// qui : un prénom que la personne a écrit. Aucune voix ne le connaît : il s'allume sur son petit cri. champ : on lui répond en écrivant dans sa bulle
+async function bulle(n, { ou, sens = false, texte, qui = '', champ } = {}) {
+  await oteBulle()
+  const b = champ ? el('div', 'bulle') : bouton('bulle'), p = el(champ ? 'button' : 'span', 'phrase'), s = el('span', 'sens'), dedans = el('span', '', L()[n].tr.replace(/ \(.*\)/, '').replace('…', ` ${qui}`)); s.append(dedans); b.append(p, s)
   p.lang = { lingala: 'ln', espagnol: 'es', anglais: 'en' }[langue]
-  fr(texte ?? L()[n].t).split(' ').forEach((m, i) => { if (i) p.append(' '); p.append(el('span', 'mot', m)) })
+  const [debut, reste = ''] = fr(texte ?? L()[n].t).split('…')
+  debut.trim().split(' ').forEach((m, i) => { if (i) p.append(' '); p.append(el('span', 'mot', m)) })
+  if (qui) { p.append(' '); const m = el('span', 'mot', qui); m.dataset.nom = 1; p.append(m, reste); if (qui.length > 9) p.style.fontSize = '1.7rem' }
   let tour = 0
   b.dis = async () => {
-    const moi = ++tour, l = [...p.querySelectorAll('.mot')]; l.forEach(m => delete m.dataset.dit)
+    const moi = ++tour, l = [...p.querySelectorAll('.mot:not([data-nom])')], q = p.querySelector('[data-nom]'); p.querySelectorAll('.mot').forEach(m => delete m.dataset.dit)
     const d = await dire(n) || 1, poids = l.map(m => m.textContent.length + 1), tout = poids.reduce((a, x) => a + x, 0); let t = 0
-    l.forEach((m, i) => { setTimeout(() => { if (moi === tour) m.dataset.dit = 1 }, t * 1000); t += d * .85 * poids[i] / tout }); await attends(d * 1000)
+    l.forEach((m, i) => { setTimeout(() => { if (moi === tour) m.dataset.dit = 1 }, t * 1000); t += d * .85 * poids[i] / tout }); await attends(d * (q ? 900 : 1000))
+    if (q && moi === tour) { q.dataset.dit = 1; son.joue('hello_renard', { volume: .6 }); anime(q, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.18)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 420 }); await attends(500) }
   }
-  b.montre = () => { s.dataset.ouvert = '' }
-  b.onclick = () => { b.dis(); if (sens) { b.montre(); b.onsens?.() } }
-  b.setAttribute('aria-label', `Réécouter : ${L()[n].t}`); bulles.append(b)
-  anime(b, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: RESSORT }); return b
+  b.montre = () => { s.dataset.ouvert = ''; place(ou) }
+  const redis = () => { b.dis(); if (sens) { b.montre(); b.onsens?.() } }
+  if (champ) {
+    p.type = 'button'; p.onclick = redis
+    const f = el('form', 'champ'), i = el('input'), ok = el('button', 'ok'); i.id = champ.id; i.placeholder = champ.vide; i.setAttribute('aria-label', champ.vide); i.maxLength = 20; i.autocomplete = champ.id === 'prenom' ? 'given-name' : 'off'; i.setAttribute('autocapitalize', 'words'); i.enterKeyHint = 'done'
+    ok.type = 'submit'; ok.disabled = true; ok.setAttribute('aria-label', 'Valider'); ok.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    i.oninput = () => { ok.disabled = !i.value.trim() }
+    f.onsubmit = async e => { e.preventDefault(); const x = i.value.trim().replace(/\s+/g, ' '); if (!x || f.inert) return; f.inert = true; i.blur(); son.joue('tap', { volume: .4 }); await attends(260); scrollTo(0, 0); champ.recu(x) } // le clavier se range d'abord
+    f.append(i, ok); b.append(f)
+  } else { b.onclick = redis; b.setAttribute('aria-label', `Réécouter : ${L()[n].t.replace('…', ` ${qui}`)}`) }
+  bulles.append(b); place(ou); anime(b, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: RESSORT }); return b
 }
 
 // ---------- Le bas de l'écran ----------
@@ -110,7 +126,7 @@ async function envole(source, vers, taille, fin = .3, ms = 560) {
 // ---------- 1. Il dort ----------
 let pret = false
 async function ouverture() {
-  const moi = ++partie; son.taisToi(); ecran.querySelectorAll('.verrou,.fin,.nom,.moi,.vole').forEach(x => x.remove()); bulles.replaceChildren(); nom = ''; bas()
+  const moi = ++partie; son.taisToi(); ecran.querySelectorAll('.verrou,.fin,.nom,.moi,.vole').forEach(x => x.remove()); bulles.replaceChildren(); nom = prenom = ''; bas()
   if (pret) renard.joue('dort', false)
   const T = renard.tete('dort'); dodos.innerHTML = '<span class="dodo">z</span><span class="dodo">z</span><span class="dodo">z</span>'; for (const z of dodos.children) z.style.cssText = `left:${T.x + 34}px;top:${T.y - 24}px`
   const d = dit('Chut… il dort.', undefined, 'h1'), e = bas(d); await charge; if (moi !== partie) return
@@ -128,7 +144,7 @@ async function reveil(x, y) {
   bas(dit('Il parle quelle langue ?', "Choisis celle que tu veux apprendre. Il n'en connaît pas d'autre."), l)
 }
 async function choisit(k, b) {
-  const moi = partie; if (sol.inert) return; sol.inert = true; langue = k; son.prepare(['salut', 'faim', 'bien', 'secret'].map(n => `${k}-${n}-${timbre}`)); son.joue('zip', { volume: .5 })
+  const moi = partie; if (sol.inert) return; sol.inert = true; langue = k; son.prepare(['salut', 'faim', 'bien', 'quelnom', 'monnom', 'tonnom', 'secret'].map(n => `${k}-${n}-petit`)); son.joue('zip', { volume: .5 })
   const T = renard.tete('attend'); [...sol.querySelectorAll('button')].forEach(o => { if (o !== b) anime(o, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }) })
   await envole(b.querySelector('svg'), { x: T.x, y: T.y + 60 }, 46, .4); if (moi !== partie) return
   fx.anneau(T.x, T.y + 60, '#ffffff', { r0: 20, r1: 170, s: 12, vie: .6 }); bas(); await attends(260); if (moi !== partie) return
@@ -147,7 +163,7 @@ function reponds(moi) {
     if (sol.inert) return; sol.inert = true; const a = b.getBoundingClientRect(), e = ecran.getBoundingClientRect(), m = el('div', 'moi', SALUT[langue]); await oteBulle(); bas()
     ecran.append(m); m.style.top = `${.70 * renard.tete().e * 2.16 - (renard.tete().e * 2.16 - ecran.clientHeight) * CADRE}px`
     anime(m, [{ opacity: 1, transform: `translateY(${a.top - e.top - m.offsetTop}px)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.9,.25,1)' })
-    baisse(); await son.dis(`${langue}-salut-adulte`, 1.5); await attends(850); if (moi !== partie) return
+    baisse(); await son.dis(`${langue}-salut-moi`, 1.5); await attends(850); if (moi !== partie) return
     const T = renard.tete(); const f = renard.joue('joie'); son.joue('hello_renard', { volume: .6, delai: .15 }); carillon(5); fx.anneau(T.x, T.y + 60, '#ffcf70', { r0: 40, r1: 260, s: 14, vie: .8 }); fx.eclate(T.x, T.y + 60, { n: 34, couleurs: OR, force: 480, g: 300, taille: [8, 16], vie: 1.5 })
     part(m); bas(dit("Quelqu'un le comprend enfin !")); await f; await attends(500); if (moi === partie) faim(moi)
   })
@@ -190,23 +206,29 @@ function caresse(moi) {
 }
 async function bien(moi) {
   renard.joue('parle'); const u = await bulle('bien', { sens: true }); await u.dis(); await attends(350); if (moi !== partie) return
-  const suite = () => { if (sol.inert) return; sol.inert = true; son.joue('tap', { volume: .4 }); oteBulle(); nomme(moi) }
+  const suite = () => { if (sol.inert) return; sol.inert = true; son.joue('tap', { volume: .4 }); oteBulle(); quelNom(moi) }
   const b = bouton('btn', "J'ai compris", suite); u.onsens = () => { b.textContent = 'Continuer' }
   bas(dit('Et là ?', 'Si tu ne comprends pas, touche sa bulle.'), b)
 }
 
-// ---------- 6. Son nom ----------
-function nomme(moi) {
-  const i = el('input'); i.id = 'nom'; i.placeholder = 'Son nom'; i.maxLength = 20; i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'words'); i.setAttribute('aria-label', 'Son nom'); i.enterKeyHint = 'done'
-  const b = bouton('btn fort', "C'est son nom", async () => {
-    nom = i.value.trim().replace(/\s+/g, ' '); if (!nom || sol.inert) return; sol.inert = true; i.blur(); await attends(250); bas(); scrollTo(0, 0); if (moi !== partie) return
-    const T = renard.tete(), n = el('div', 'nom', nom); ecran.append(n); n.style.top = `${Math.max(24, T.y - 118)}px`; if (nom.length > 9) n.style.fontSize = '2.2rem'
-    anime(n, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: RESSORT })
-    son.joue('lesson_win', { volume: .55 }); son.joue('hello_renard', { volume: .6, delai: .4 }); fx.anneau(T.x, T.y + 60, '#ffcf70', { r0: 40, r1: 300, s: 16, vie: .9 }); fx.eclate(T.x, T.y + 40, { n: 46, couleurs: OR, force: 560, g: 280, taille: [8, 17], vie: 1.8 })
-    await renard.joue('danse'); if (moi !== partie) return; await part(n); secret(moi)
-  }); b.disabled = true
-  i.oninput = () => { b.disabled = !i.value.trim() }; i.onkeydown = e => { if (e.key === 'Enter') b.click() }
-  const carte = el('div', 'carte'); carte.append(dit("Il n'a pas encore de nom.", 'Tu l’appelles comment ?'), i, b); bas(carte).classList.add('haut'); film.style.setProperty('--sombre', 0) // en haut : le clavier ne le cache pas
+// ---------- 6. Son nom, puis le nôtre : c'est lui qui demande ----------
+const fete = (n = 46) => { const T = renard.tete(); fx.anneau(T.x, T.y + 60, '#ffcf70', { r0: 40, r1: 300, s: 16, vie: .9 }); fx.eclate(T.x, T.y + 40, { n, couleurs: OR, force: 560, g: 280, taille: [8, 17], vie: 1.8 }) }
+async function quelNom(moi) {
+  await attends(250); if (moi !== partie) return; bas(); renard.joue('doute')
+  const u = await bulle('quelnom', { sens: true, champ: { id: 'nom', vide: 'Son nom', recu: x => { if (moi === partie) { nom = x; monNom(moi) } } } }); await u.dis(); await attends(300); if (moi !== partie || nom) return
+  bas(dit("Il n'a pas encore de nom.", 'Il t’en demande un. Écris-le dans sa bulle.'))
+}
+async function monNom(moi) {
+  bas(); son.joue('lesson_win', { volume: .5 }); fete(); const f = renard.joue('danse'), u = await bulle('monnom', { qui: nom, ou: 'danse' }); await u.dis(); u.montre(); await f; await attends(500); if (moi === partie) tonNom(moi)
+}
+async function tonNom(moi) {
+  renard.joue('doute')
+  const u = await bulle('tonnom', { sens: true, champ: { id: 'prenom', vide: 'Ton prénom', recu: x => { if (moi === partie) { prenom = x; enchante(moi) } } } }); await u.dis(); await attends(300); if (moi !== partie || prenom) return
+  bas(dit('Et toi ?', `${nom} aimerait savoir ton prénom.`))
+}
+async function enchante(moi) {
+  bas(); fete(30); carillon(5); const f = renard.joue('joie'), u = await bulle('salut', { qui: prenom, ou: 'joie', texte: { lingala: 'Mbote,… !', espagnol: '¡Hola,…!', anglais: 'Hi,…!' }[langue] }); await u.dis(); bas(dit('Vous vous connaissez, maintenant.')); await f; await attends(1300); if (moi !== partie) return
+  oteBulle(); bas(); secret(moi)
 }
 
 // ---------- 7. La phrase qu'on ne comprend pas encore ----------
@@ -220,8 +242,8 @@ async function secret(moi) {
 // ---------- 8. Le lendemain, hors de l'app ----------
 async function demain(moi) {
   const v = el('section', 'verrou'), n = el('div', 'notif'); v.append(el('p', 'quand', 'Le lendemain soir'), el('p', 'heure', '19:42')); ecran.append(v); const F = L().faim
-  await anime(v, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 }); if (moi !== partie) return; bas(); oteBulle(); await attends(700); if (moi !== partie) return
-  n.innerHTML = `<i><svg viewBox="455 441 1141 449" aria-hidden="true"><path fill-rule="evenodd" d="${LOGO}"/></svg></i><b></b><time>maintenant</time><p></p>`; n.querySelector('b').textContent = nom || 'Ton renard'; n.querySelector('p').textContent = `${F.t}…`
+  await anime(v, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 }); if (moi !== partie) return; renard.pause(); bas(); oteBulle(); await attends(700); if (moi !== partie) return
+  n.innerHTML = `<i><svg viewBox="455 441 1141 449" aria-hidden="true"><path fill-rule="evenodd" d="${LOGO}"/></svg></i><b></b><time>maintenant</time><p></p>`; n.querySelector('b').textContent = nom || 'Ton renard'; n.querySelector('p').textContent = `${F.t}, ${prenom}…`
   v.append(n); son.joue('envelope', { volume: .5 }); son.vibre([30, 60, 30]); await anime(n, [{ opacity: 0, transform: 'translateY(-26px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: RESSORT }); await attends(900); if (moi !== partie) return
   const s = el('div', 'suite'), d = dit('Il te dit quoi ?'), c = el('div', 'deux'), juste = { espagnol: 'Il a faim', lingala: 'Il a faim', anglais: 'Il veut manger' }[langue]
   for (const t of ['Il a sommeil', juste]) { const b = bouton('btn', t, async () => {
@@ -231,15 +253,12 @@ async function demain(moi) {
   s.append(d, c); v.append(s); arrive(d); arrive(c, 90)
 }
 
-// ---------- 9. La fin de la démo : ce qu'il a dit, et sa voix à choisir ----------
+// ---------- 9. La fin de la démo : ce qu'il a dit ----------
 function fin(moi) {
-  if (moi !== partie) return; const f = el('section', 'fin'), image = new Image(), l = el('div', 'liste'), haut = el('div'), v = el('div', 'voix'), choix = el('div'), pied = el('div'); pied.style.cssText = 'display:grid;gap:8px'
-  for (const n of ['salut', 'faim', 'bien', 'secret']) { const b = bouton('', undefined, () => dire(n)), x = L()[n]; b.append(el('b', '', n === 'salut' ? SALUT[langue] : x.t), el('small', '', n === 'secret' ? `Tu le sauras à la leçon ${x.lecon}` : x.tr.replace(/ \(.*\)/, ''))); b.insertAdjacentHTML('beforeend', n === 'secret' ? CADENAS : HP); if (n === 'secret') b.dataset.secret = 1; l.append(b) }
-  v.setAttribute('role', 'radiogroup'); v.setAttribute('aria-label', 'Sa voix')
-  for (const [k, t] of [['petit', 'Petite'], ['mini', 'Toute petite'], ['adulte', 'Celle des leçons']]) { const b = bouton('', t, () => { timbre = k; v.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b)); dire('faim') }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === timbre); v.append(b) }
-  haut.append(el('h1', '', `Ce que ${nom || 'ton renard'} t'a dit`)); choix.append(el('h2', '', 'Quelle voix lui va le mieux ?'), v)
-  pied.append(bouton('btn fort', 'Revivre la rencontre', () => { son.joue('tap', { volume: .4 }); ouverture() }), el('p', 'petit', "Démo : rien n'est enregistré. La voix choisie reste pour la prochaine fois."))
-  image.src = 'film/rencontre.webp'; image.alt = ''; f.append(image, haut, l, choix, pied); ecran.append(f); arrive(f).then(() => ecran.querySelector('.verrou')?.remove())
+  if (moi !== partie) return; const f = el('section', 'fin'), image = new Image(), l = el('div', 'liste'), pied = el('div'); pied.style.cssText = 'display:grid;gap:8px'
+  for (const n of ['salut', 'faim', 'bien', 'tonnom', 'secret']) { const b = bouton('', undefined, () => dire(n)), x = L()[n]; b.append(el('b', '', n === 'salut' ? SALUT[langue] : x.t), el('small', '', n === 'secret' ? `Tu le sauras à la leçon ${x.lecon}` : x.tr.replace(/ \(.*\)/, ''))); b.insertAdjacentHTML('beforeend', n === 'secret' ? CADENAS : HP); if (n === 'secret') b.dataset.secret = 1; l.append(b) }
+  pied.append(bouton('btn fort', 'Revivre la rencontre', () => { son.joue('tap', { volume: .4 }); ouverture() }), el('p', 'petit', "Démo : rien n'est enregistré, ni envoyé."))
+  image.src = 'film/rencontre.webp'; image.alt = ''; f.append(image, el('h1', '', `Ce que ${nom} t'a dit`), l, pied); ecran.append(f); arrive(f).then(() => ecran.querySelector('.verrou')?.remove())
 }
 
 // ---------- Le doigt sur la scène ----------
@@ -250,5 +269,5 @@ ecran.addEventListener('pointermove', e => { if (!avant || !caressable) return; 
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { avant = null })
 addEventListener('resize', () => { if (bulles.firstChild) place() })
 document.addEventListener('visibilitychange', () => { const c = son.contexte(); if (document.hidden) { son.taisToi(); c?.suspend() } else c?.resume() })
-window.demo = { renard, LANGUES, etat: () => ({ partie, langue, timbre, nom, quoi: renard.quoi }) }
+window.demo = { renard, LANGUES, etat: () => ({ partie, langue, nom, prenom, quoi: renard.quoi }) }
 const charge = renard.charge().then(() => { pret = true; return renard.joue('dort', false) }); ouverture()

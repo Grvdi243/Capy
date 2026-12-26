@@ -39,6 +39,8 @@ design/premiers-pas/paquet/
 design/connaitre/paquet/
 # Démo de la rencontre (design/animal-parle/paquet.sh)
 design/animal-parle/paquet/
+design/animal-parle/paquet-voix/
+design/animal-parle/voix/essais/
 design/animal-parle/film/*.mkv
 design/animal-parle/film/*.log
 design/animal-parle/film/liste.*

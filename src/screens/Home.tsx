@@ -1,6 +1,7 @@
 // Accueil, « la pièce entière » (choisi par Glady le 24/12/2026, maquette : design/accueil) : la scène de mon animal remplit
 // l'écran, tout est posé dessus. En haut le menu, les pièces et les jauges ; à droite, ce qu'on peut faire (Aménager est
-// dans la boutique) ; en bas la leçon et le carnet. Pas de bulle d'humeur : les jauges la disent. Un seul
+// dans la boutique) ; en bas la leçon et le carnet. Pas de bulle d'humeur : les jauges la disent ; sa bulle n'est là que
+// quand il parle, dans la langue apprise (src/lib/useParole.ts). Un seul
 // bandeau à la fois (js/bandeau.js). L'écran mesure la place qu'il prend et la donne à la scène (js/marges.js).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
@@ -47,18 +48,26 @@ import { SpyActions } from '../components/SpyActions'
 import { NewsSheet, RepairSheet } from '../components/Social'
 import { Avions, EcrireLettre, useCourrier } from '../components/Courrier'
 import { PageHead } from './Games'
-import { COULEURS, lookDe } from '../../js/compagnons.js'
+import { COMPAGNONS, COULEURS, lookDe } from '../../js/compagnons.js'
 import { AMBIANCES_SALON } from '../../js/matieres.js'
 import s from './Home.module.css'
 import { arrivee } from '../lib/arrivee'
+import { Bulle } from '../components/Parole'
+import { useParole } from '../lib/useParole'
+import { useRencontre } from '../lib/useRencontre'
+import { memoireConnue, rencontreVecue } from '../lib/parole'
+import { RencontreEcran, RencontreScene, usePiecePrete } from '../components/Rencontre'
+
+const PLACE_BULLE = 90 // px
+const AUCUNE: never[] = []
 
 // L'animal de l'autre a besoin d'attention : pastille sur la tuile caméra
 const needsCare = (pet: Pet) => statusKey(pet) !== 'ok' && statusKey(pet) !== 'happy'
 
 // Même courbe et mêmes départs décalés que dans la galerie. La pointe de la jauge est mesurée au toucher.
-function tresse(coeurs: HTMLElement, jauge: HTMLElement, x: number, y: number) {
-  const fin = jauge.getBoundingClientRect()
-  const dx = fin.right - x, dy = fin.top + fin.height / 2 - y
+function tresse(coeurs: HTMLElement, jauge: HTMLElement | null, x: number, y: number) {
+  const fin = jauge?.getBoundingClientRect()
+  const dx = fin ? fin.right - x : 30, dy = fin ? fin.top + fin.height / 2 - y : -190 // la rencontre n'a pas de jauges : ils s'envolent
   const largeur = Math.min(1, Math.hypot(dx, dy) / 300)
   const avance = (t: number) => {
     const u = Math.max(0, Math.min(1, t))
@@ -126,7 +135,7 @@ function useMinutesLeft(deadline: string | undefined) {
 
 // La place que l'écran prend sur la scène, remesurée quand un bloc change (bandeau, texte agrandi, écran tourné).
 // Écran couché : la leçon est à côté de la scène, elle ne lui prend rien.
-function useMarges(editing: boolean) {
+function useMarges(editing: boolean, rencontre: boolean) {
   const repere = useRef<HTMLDivElement>(null)
   const [marges, setMarges] = useState<Marges | null>(null)
   useLayoutEffect(() => {
@@ -142,7 +151,7 @@ function useMarges(editing: boolean) {
     for (const n of ['haut', 'bas', 'cotes']) { const e = bloc(n); if (e) tailles.observe(e) }
     mesure()
     return () => tailles.disconnect()
-  }, [editing])
+  }, [editing, rencontre])
   // Les messages passent juste au-dessus de la leçon, là où arrive le bandeau, jamais dessus
   const bas = marges?.bas ?? 0
   useEffect(() => {
@@ -164,7 +173,7 @@ function Bandeau({ dessin, titre, children, action, onAction, busy }: { dessin: 
 }
 
 export function HomeScreen() {
-  const { t, lang, state, route, refresh, fail, view, setView, toast, curing, setCuring, partnerOnline, passed, notes } = useApp()
+  const { t, lang, state, route, refresh, fail, view, setView, toast, toastMsg, curing, setCuring, partnerOnline, passed, faites, notes } = useApp()
   const [, redraw] = useState(0) // maladie de dev : son avancée est hors de React
   const p = withDevIllness(state!.my_pet!)
   const op = state!.partner_pet && withDevIllness(state!.partner_pet)
@@ -177,11 +186,11 @@ export function HomeScreen() {
   const [plongee] = useState(() => arrivee.enCours)
   useEffect(() => { if (plongee) return arrivee.onEntre(() => stage.current?.plonger()) }, [plongee])
   const [entree, setEntree] = useState<'arrivee' | 'pose' | null>(plongee ? 'arrivee' : null)
+  const prete = usePiecePrete(stage, memoireConnue()?.garde.rencontre != null)
   useEffect(() => {
     if (entree !== 'arrivee') return
     return arrivee.onEntre(() => { setTimeout(() => setEntree('pose'), 650); setTimeout(() => setEntree(null), 1400) })
   }, [entree])
-  const pose = entree !== 'arrivee'
   const foods = reserveOf(state!)
   const food = foods.reduce((n, f) => n + f.qty, 0)
   const [picking, setPicking] = useState(false) // la fiche « Que veux-tu donner à… »
@@ -191,7 +200,8 @@ export function HomeScreen() {
   // la prochaine ouverture de l'app) ; le crayon du menu permet de le changer
   const [naming, setNaming] = useState(() => !p.name && !sessionStorage.getItem('name_later'))
   // Notifications pas allumées sur cet appareil : l'animal les propose, une fois les autres fiches fermées
-  const [asking, setAsking] = useState(() => askPush(passed.size > 0 || Object.keys(notes).length > 0)) // pas avant sa première leçon
+  // Pas avant sa première leçon (Glady, 26/12/2026), ni à la suite de la rencontre : à la prochaine ouverture
+  const [asking, setAsking] = useState(() => askPush(passed.size > 0 || Object.keys(notes).length > 0) && !rencontreVecue())
   // Le suivi d'usage : la question vient après une première leçon réussie, seule à cette ouverture de l'accueil
   const accords = useAccords()
   const [calme] = useState(!naming && !asking)
@@ -249,6 +259,29 @@ export function HomeScreen() {
       .finally(() => { resolving.current = false })
   }, [ev, t, petName, toast, route, fail, endDev])
 
+  const learning = state!.me!.learning
+  // Le premier jour, la rencontre : seulement la pièce, lui et nous. À la fin, l'accueil apparaît autour de lui
+  const deroule = useRencontre(stage, {
+    langue: learning, course: COURSES[learning], femelle: COMPAGNONS[lookDe(p.species, p.look)].sexe === 'f', nom: p.name ?? '', prenom: state!.me!.name,
+    ventre: p.hunger, cri: `hello_${animalOf(p)}`, textes: { nom: t.nameLabel, valide: t.meetNameOk, lecon: t.meetLesson }, malade: Boolean(p.illness), sait: id => faites.has(id),
+    pret: prete && !entree, route,
+    fini: erreur => {
+      if (erreur) fail(erreur)
+      setNaming(false); setAsking(false)
+      sessionStorage.setItem('name_later', '1') // sans nom, la fiche s'ouvrira à la prochaine ouverture
+      setEntree('arrivee')
+      requestAnimationFrame(() => requestAnimationFrame(() => { setEntree('pose'); setTimeout(() => setEntree(null), 800) }))
+    },
+  })
+  const rencontre = deroule.etat
+  const pose = entree !== 'arrivee' && !rencontre // les fiches peuvent s'ouvrir
+
+  // Il parle, dans la langue qu'on apprend : jamais par-dessus ce qu'on est en train de faire
+  const { dite, annonce, onMontre, onFin, suis, caresse } = useParole(stage, {
+    langue: learning, course: COURSES[learning], passed: faites, femelle: COMPAGNONS[lookDe(p.species, p.look)].sexe === 'f',
+    hunger: p.hunger, love: p.love, sick: Boolean(p.illness), pret: !rencontre && !entree && view === null, occupe: Boolean(toastMsg),
+  })
+
   // Malade : on le soigne d'un geste (l'outil n'est proposé qu'avec une trousse) ;
   // l'urgence passe avant
   const ill = p.illness ?? null
@@ -279,10 +312,10 @@ export function HomeScreen() {
     }
     setCuring(true)
     api.cure(ill.id)
-      .then(st => { suisGeste('soigner'); route(st); if (st.my_pet) onCured(st.my_pet) })
+      .then(st => { suisGeste('soigner'); suis('soigne'); route(st); if (st.my_pet) onCured(st.my_pet) })
       .catch(fail)
       .finally(() => setCuring(false))
-  }, [ill, p, curing, setCuring, onCured, route, fail])
+  }, [ill, p, curing, setCuring, onCured, route, fail, suis])
 
   // Aménager (ouvert depuis la boutique) : on déplace sa déco ; chaque pose est enregistrée côté serveur (l'autre la voit)
   const editing = view?.kind === 'amenager'
@@ -323,9 +356,9 @@ export function HomeScreen() {
     setPicking(false)
     eating.current = true
     api.eat(id)
-      .then(st => { suisGeste('nourrir'); stage.current?.eat(id); route(st) }, e => { fail(e); refresh() }) // refusé : il vient peut-être de tomber malade
+      .then(st => { suisGeste('nourrir'); suis('mange'); stage.current?.eat(id); route(st) }, e => { fail(e); refresh() }) // refusé : il vient peut-être de tomber malade
       .finally(() => { eating.current = false })
-  }, [route, refresh, fail])
+  }, [route, refresh, fail, suis])
   const onEat = () => {
     if (eating.current) return
     if (sick) { stage.current?.refuse(); toast(t.sickNoFood(petName)); return } // le serveur refuserait
@@ -339,16 +372,19 @@ export function HomeScreen() {
   const [gain, setGain] = useState<{ pet: Pet; attente: number }>()
   const avant = p.love
   const lastPet = useRef(0)
+  const caresseRencontre = deroule.caresse
   const onStroke = useCallback((x: number, y: number) => {
+    caresseRencontre()
     if (Date.now() - lastPet.current < PET_COOLDOWN_MS) return
     lastPet.current = Date.now()
     // Une seule caresse comptée pour les quatre cœurs.
     let fin = 0
-    if (!sick && coeurs.current && amour.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!sick && coeurs.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       fin = performance.now() + CONTACT_MS
       tresse(coeurs.current, amour.current, x, y)
     }
     suisGeste('caresse')
+    caresse()
     api.pet().then(next => {
       const barre = amour.current?.parentElement
       if (fin && barre && next.my_pet && next.my_pet.love > avant && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -360,23 +396,27 @@ export function HomeScreen() {
         setGain({ pet: next.my_pet, attente: delay / 1000 })
       }
       route(next)
-    }, fail)
-  }, [sick, avant, route, fail])
+    }, e => { if (typeof memoireConnue()?.garde.rencontre !== 'number') fail(e) }) // la rencontre ne s'interrompt pas pour une caresse perdue
+  }, [sick, avant, route, fail, caresse, caresseRencontre])
 
   const invited = state!.duel?.status === 'pending' && !state!.duel.challenger ? state!.duel : null
   const farce = Boolean(mess) && !away
-  const bandeau = bandeauDe({ urgence: Boolean(ev), malade: sick && !curing, trousses: kits, farce, defi: Boolean(invited), grandi: etape > 0, triste: p.love < 35 && !sick && !away && !canCall && !stoppedBy })
-  const { repere, marges } = useMarges(editing)
+  const bandeau = bandeauDe({ urgence: Boolean(ev), malade: sick && !curing, trousses: kits, farce, defi: Boolean(invited), grandi: etape > 0, parle: annonce, triste: p.love < 35 && !sick && !away && !canCall && !stoppedBy })
+  const { repere, marges } = useMarges(editing, Boolean(rencontre))
+  // La rencontre : plus de place au-dessus de lui, pour sa bulle
+  const margesScene = rencontre && marges ? { ...marges, haut: marges.haut + PLACE_BULLE } : marges
   const go = (v: View) => { playSfx('tap'); setView(v) }
 
   return (
     <Screen className={cx(s.piece, editing && s.amenage, entree === 'arrivee' && s.arrivee, entree === 'pose' && s.pose)}>
-      <PetStage ref={stage} mien className={s.scene} zoom={1.35} marges={marges} species={p.species} look={p.look} salon={salon} mood={p} age={age} ageVu={ageVu} feter={feter} onEtape={onEtape} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} plongee={plongee} onCamera={plongee ? e => { if (e.type === 'prete') arrivee.prete() } : undefined} urgency={ev?.kind ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={kits > 0 && !curing ? onCure : undefined}>
-        <Avions stage={stage} lettres={courrier.nonLues} de={courrier.de} onTouche={courrier.ouvrir} onPose={courrier.onPose} />
+      <PetStage ref={stage} mien className={s.scene} zoom={1.35} marges={margesScene} species={p.species} look={p.look} salon={salon} mood={p} age={age} ageVu={ageVu} feter={feter} onEtape={onEtape} onStroke={onStroke} toys={myToys(state!)} decor={myDecor(state!)} tenue={myTenue(state!)} mess={rencontre ? null : mess} onMessEnd={onMessEnd} paused={repairing && !ev} roam memory="mine" folies="chez" onAway={setAway} plongee={plongee} onCamera={plongee ? e => { if (e.type === 'prete') arrivee.prete() } : undefined} urgency={rencontre ? null : ev?.kind ?? null} rencontre={rencontre?.pose ?? null} onUrgencyDone={onUrgencyDone} {...illnessView(p)} onCure={kits > 0 && !curing ? onCure : undefined}>
+        <Avions stage={stage} lettres={rencontre ? AUCUNE : courrier.nonLues} de={courrier.de} onTouche={courrier.ouvrir} onPose={courrier.onPose} />
         {etape > 0 && <Eclats force />}
+        {dite && <Bulle key={dite.id} stage={stage} marges={marges} dite={dite} onMontre={onMontre} onFin={onFin} />}
+        <RencontreScene stage={stage} marges={marges} animal={animalOf(p)} prete={prete || plongee} deroule={deroule} />
       </PetStage>
 
-      {editing ? (
+      {rencontre ? <RencontreEcran stage={stage} repere={repere} espece={p.species} mange={eatsAs(p)} deroule={deroule} /> : editing ? (
         <>
           <p ref={repere} className={s.titreAmenage} data-bord="haut">{t.arrangeTitle}</p>
           <div className={s.vide} />
@@ -454,6 +494,7 @@ export function HomeScreen() {
             {bandeau === 'farce' && mess && <Bandeau dessin={<Deguisement />} titre={t.messTitle(petName)} action={t.messStop} onAction={() => setRepairId(mess.id)}>{t.messFrom(partner)}</Bandeau>}
             {bandeau === 'defi' && invited && <Bandeau dessin={<Bombe />} titre={t.gamesInvite(partner)} action={t.see} onAction={() => setView({ kind: 'games' })}>{t.stakeOf(invited.game === 'bomb' ? t.bombTitle : t.duelTitle, invited.stake)}</Bandeau>}
             {bandeau === 'grandi' && <p className={s.hint} role="status">{t.grownUp(petName, etape)}</p>}
+            {bandeau === 'parle' && <p className={s.hint} role="status">{fr(t.speaksNow(petName, learning))}</p>}
             {bandeau === 'caresse' && <p className={s.hint}><Hand size={14} aria-hidden /> {t.petHint}</p>}
             <LessonCard go={go} />
           </div>

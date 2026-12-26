@@ -340,27 +340,29 @@ export function squelette(group, look) {
   }
 
   // ----- Le visage, dans le repère de l'os de la tête : pour y accrocher les signes de maladie (js/illness.js) -----
-  // headBox : la tête ; snout : le bout du museau ; cheek : la joue droite, sur la peau, juste sous l'œil
+  // headBox : la tête, sans les oreilles ; coiffe : avec elles (sa bulle se pose au-dessus) ; snout : le bout du museau ; cheek : la joue droite, sur la peau, juste sous l'œil
   function mesureVisage() {
     group.updateMatrixWorld(true);
-    const tete = new THREE.Box3(), oeil = new THREE.Box3(), points = [], v = new THREE.Vector3();
+    const tete = new THREE.Box3(), coiffe = new THREE.Box3(), oeil = new THREE.Box3(), points = [], v = new THREE.Vector3();
     for (const peau of peaux) {
       const nom = peau.material.name, yeux = /^Yeux/.test(nom);
       if (/Paupiere|Trait/.test(nom) || (assis.length && debout.includes(peau))) continue;
-      const { position: P, skinIndex: I, skinWeight: Q } = peau.geometry.attributes, t = peau.skeleton.bones.indexOf(os.tete);
+      const { position: P, skinIndex: I, skinWeight: Q } = peau.geometry.attributes, t = peau.skeleton.bones.indexOf(os.tete), oreilles = peau.skeleton.bones.flatMap((o, i) => (/^oreille/.test(o.name) ? [i] : []));
       for (let i = 0; i < P.count; i++) {
-        let poids = 0;
-        for (let e = 0; e < 4; e++) if (I.getComponent(i, e) === t) poids += Q.getComponent(i, e);
-        if (!yeux && poids < .6) continue;
+        let poids = 0, dessus = 0;
+        for (let e = 0; e < 4; e++) { const o = I.getComponent(i, e); if (o === t) poids += Q.getComponent(i, e); else if (oreilles.includes(o)) dessus += Q.getComponent(i, e); }
+        if (!yeux && poids + dessus < .6) continue;
         os.tete.worldToLocal(peau.applyBoneTransform(i, v.fromBufferAttribute(P, i)).applyMatrix4(peau.matrixWorld));
-        if (yeux) { if (v.x > 0) oeil.expandByPoint(v); } else { tete.expandByPoint(v); points.push(v.clone()); }
+        if (yeux) { if (v.x > 0) oeil.expandByPoint(v); continue; }
+        coiffe.expandByPoint(v);
+        if (poids >= .6) { tete.expandByPoint(v); points.push(v.clone()); }
       }
     }
     const museau = points.reduce((a, b) => (b.z > a.z ? b : a)).clone(), taille = tete.getSize(new THREE.Vector3());
     const c = oeil.isEmpty() ? museau.clone().setX(taille.x * .25) : oeil.getCenter(new THREE.Vector3());
     const x = c.x * 1.18, y = (oeil.isEmpty() ? c.y : oeil.min.y) - taille.y * .045, pres = .045 * taille.x;
     const joue = points.filter(p => abs(p.x - x) < pres && abs(p.y - y) < pres).reduce((a, b) => (!a || b.z > a.z ? b : a), null);
-    return { headBox: tete, snout: museau, cheek: joue?.clone() ?? new THREE.Vector3(x, y, c.z) };
+    return { headBox: tete, coiffe, snout: museau, cheek: joue?.clone() ?? new THREE.Vector3(x, y, c.z) };
   }
   const visage = cache.visage ??= mesureVisage();
 
@@ -401,7 +403,7 @@ export function squelette(group, look) {
     lift: (_p, roll = 0) => flanc * min(1, abs(sin(roll)) / sin(ROLL)),
     get curled() { return solDe.boule ?? boule; },
     get emprise() { return ampleur; },
-    head: tete, headBox: visage.headBox, snout: visage.snout, cheek: visage.cheek,
+    head: tete, headBox: visage.headBox, coiffe: visage.coiffe, snout: visage.snout, cheek: visage.cheek,
     vetir, grandir,
   };
 }

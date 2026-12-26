@@ -248,7 +248,7 @@ export function ConversationScreen() {
       await api.state() // le réseau répond : l'accueil pourra s'ouvrir
     } catch { if (vit.current) { setOccupe(false); setSouci('coupe'); dis([c.cut, 'doute']) } return }
     if (rangDepart > 1) await gardeDepart(compte!, lecon)
-    await finInscription(true)
+    await finInscription(true, true)
   }
 
   // ---------- Les réponses ----------

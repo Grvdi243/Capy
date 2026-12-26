@@ -1,0 +1,49 @@
+/* Sa bulle, posée sur la scène. Place et taille : Parole.tsx (js/parole.js placeBulle). */
+.bulle {
+  position: absolute; left: 0; top: 0; z-index: 3; box-sizing: border-box; width: max-content; min-height: 52px; padding: 12px 20px 13px;
+  display: grid; justify-items: center; align-content: center; gap: 4px;
+  border: 0; border-radius: 24px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-scene);
+  font-family: var(--font-display); font-weight: 800; line-height: 1.16; text-align: center;
+  opacity: 0; scale: .7; transform-origin: var(--pointe, 50%) 100%; pointer-events: none;
+  transition: opacity .16s ease-out, scale .16s var(--ease-out);
+}
+@media (orientation: portrait) and (max-width: 699px) { .bulle { min-width: 40%; } }
+.bulle[data-la] { opacity: 1; scale: 1; pointer-events: auto; transition: opacity .16s ease-out, scale .38s var(--spring); }
+.bulle[data-la]:active { scale: .97; transition-duration: .1s; }
+/* Sa pointe, vers lui */
+.bulle::after { content: ''; position: absolute; width: 0; height: 0; border: 11px solid transparent; }
+.bulle[data-cote='dessus']::after { left: calc(var(--pointe) - 11px); top: calc(100% - 1px); border-top: 14px solid var(--card); border-bottom: 0; }
+.bulle[data-cote='dessous'] { transform-origin: var(--pointe) 0; }
+.bulle[data-cote='dessous']::after { left: calc(var(--pointe) - 11px); bottom: calc(100% - 1px); border-bottom: 14px solid var(--card); border-top: 0; }
+.bulle[data-cote='gauche'] { transform-origin: 100% var(--pointe); }
+.bulle[data-cote='gauche']::after { top: calc(var(--pointe) - 11px); left: calc(100% - 1px); border-left: 14px solid var(--card); border-right: 0; }
+.bulle[data-cote='droite'] { transform-origin: 0 var(--pointe); }
+.bulle[data-cote='droite']::after { top: calc(var(--pointe) - 11px); right: calc(100% - 1px); border-right: 14px solid var(--card); border-left: 0; }
+
+.phrase { text-wrap: balance; }
+/* Chaque mot s'allume quand il le dit ; avant, il se lit déjà très bien */
+.mot { transition: color .2s ease-out; }
+.mot[data-dit] { color: var(--forest-texte); }
+.sens { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-weight: 700; font-size: 1.12rem; line-height: 1.25; color: var(--ink-soft); text-wrap: balance; }
+.sens svg { flex: none; }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* La rencontre : un nom qu'on a écrit, et le champ où on lui répond */
+.nom { display: inline-block; overflow-wrap: anywhere; }
+.redis { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; }
+.champ { position: relative; width: min(292px, 74vw); margin-top: 7px; font-size: 1rem; }
+.champ input {
+  width: 100%; height: 54px; padding: 0 60px 0 18px; border: 0; border-radius: 17px; background: var(--paper-deep); color: var(--ink);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem;
+}
+.champ input:focus-visible { outline: 3px solid var(--forest-texte); outline-offset: -1px; }
+.champ input::placeholder { color: var(--ink-soft); opacity: 1; }
+.champ button {
+  position: absolute; right: 5px; top: 5px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 13px;
+  background: var(--forest); color: var(--on-accent); transition: transform .1s var(--ease-out), opacity .2s;
+}
+.champ button:active:not(:disabled) { transform: scale(.93); }
+.champ button:disabled { opacity: .35; }
+.avecChamp[data-la]:active { scale: 1; }
+
+@media (prefers-reduced-motion: reduce) { .bulle, .bulle[data-la], .bulle[data-la]:active { scale: 1; transition: opacity .2s; } }

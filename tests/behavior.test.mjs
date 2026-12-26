@@ -301,6 +301,14 @@ test("envies : l'entrain donne plus de chasse, de course et de jeu", () => {
   for (const k of ["hunt", "zoom", "play"]) assert.ok(Math.abs(b[k] - a[k] * 1.6) < 1e-9, k);
   assert.equal(b.explore, a.explore);
 });
+test("il a quelque chose à dire : il reste près de nous, éveillé, sans se figer", () => {
+  for (const mood of [joyeux, { hunger: 20, love: 80 }, { hunger: 60, love: 60 }]) {
+    const w = actionWeights(mood, { ...tout, canRoam: true, water: true, reste: true });
+    for (const k of ["roam", "lie", "play", "hunt", "zoom", "explore", "offer", "drink"]) assert.equal(w[k], 0, k);
+    assert.ok(w.walk > 0 && w.sit > 0 && w.look > 0);
+  }
+  assert.ok(actionWeights({ hunger: 60, love: 60, sick: true }, { reste: true }).lie > 0); // malade, il garde le lit
+});
 test("envies : la course coûte cher, elle va vite", () => {
   assert.equal(energyRate("zoom"), -0.03);
   assert.equal(energyRate("hunt"), -0.009);

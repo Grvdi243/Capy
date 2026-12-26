@@ -302,6 +302,13 @@ function construire(container, { marges = null, species = "capybara", look = nul
   let loadId = 0, toyLoadId = 0, decorLoadId = 0;
 
   const voix = () => animalDe({ species: shownSpecies, look });
+  // Il parle (setParle, src/components/Parole.tsx) : une seule voix, une seule bulle. Ses cris et ses bulles d'émotion se taisent
+  let parle = false, criAt = -Infinity, toucheAt = -Infinity;
+  const crie = (id, o) => { if (parle) return; if (playSfx(id, o)) criAt = clock.elapsedTime; };
+  // La rencontre du premier jour (src/lib/useRencontre.ts) : il attend, dans cette pose, ce qu'on va faire. Rien ne le distrait :
+  // ni promenade, ni envie, ni coup de folie, ni la vue qu'on déplace
+  let rencontre = null; // "dort", "ecoute", "faim" (il regarde par terre, puis nous), "couche" ; null : sa vie normale
+  const poseDe = t => ({ kind: rencontre === "dort" || rencontre === "couche" ? "lie" : "attention", sleep: rencontre === "dort", cherche: rencontre === "faim", start: t, until: Infinity, emoted: true, pose: true });
   let demande = null;
   async function setSpecies(name, wanted = look) {
     const sp = TOYS[name] ? name : "capybara";
@@ -361,7 +368,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
     syncCushion();
     shadow.position.set(0, floorY + 0.02, PET_Z);
     buildMap();
-    act = { kind: "idle", until: clock.getElapsedTime() + 1.5 };
+    act = rencontre ? poseDe(clock.getElapsedTime()) : { kind: "idle", until: clock.getElapsedTime() + 1.5 };
+    if (rencontre === "dort") lying = sleeping = 1; // endormi avant qu'on arrive
     saved = false;
     await Promise.all([placeToys(), placeDecor()]);
     // Tout est chargé (jouets et déco compris) : il reprend ce qu'il faisait dans le cadre précédent
@@ -1021,7 +1029,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   function goShelter(t) {
     if (!shelter || saved) return;
     emotes.show("bang", 1, t);
-    playSfx(`hello_${voix()}`);
+    crie(`hello_${voix()}`);
     if (calm) { pet.position.x = shelter.spot.x; pet.position.z = shelter.spot.z; arriveShelter(t); return; }
     act = { kind: "walk", to: shelter.spot, then: null, hurry: true, shelter: true, urgent: true, emoted: true };
   }
@@ -1047,7 +1055,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     o.x = perch.spot.x; o.z = perch.spot.z;
     act = { kind: "drop", urgent: true, start: t, until: t + 30, from: pet.position.clone(), emoted: true };
     emotes.show("bang", 0.8, t);
-    playSfx("hello_chat");
+    crie("hello_chat");
   }
   // Guêpes : la dernière est partie, il est soulagé
   function waspsGone(t) {
@@ -1057,7 +1065,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     act = { kind: "attention", urgent: true, until: t + 2.5, emoted: true };
     bounceStart = t;
     emotes.show("heart", 1.6, t);
-    playSfx(`hello_${voix()}`);
+    crie(`hello_${voix()}`);
     urgency?.onDone?.();
   }
   function landOnCushion(t) {
@@ -1096,7 +1104,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   // du retour : il continue
   function moan(t, next, { emote = 1.6, volume = 0.6, delay = 0, every = 0 } = {}) {
     emotes.show("sick", emote, t + delay);
-    playSfx(`whimper_${voix()}`, { volume, delay, every });
+    crie(`whimper_${voix()}`, { volume, delay, every });
     if (act.kind !== "leap" && !act.trip && !settled()) act = { start: t, emoted: true, ...next };
   }
   function attachLook() {
@@ -1331,6 +1339,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   // Activité suivante, tirée selon l'humeur, son énergie et l'heure (la nuit, il dort beaucoup)
   function nextAction(t) {
     if (urgency) return urgentAct(t);
+    if (rencontre) return poseDe(t);
     if (mess || ending) return { kind: "idle", until: t + 2 };
     // Dans l'aperçu interactif, laisser le compagnon et la balle à portée du geste.
     if (roam === "manual") return { kind: "idle", until: t + 4, start: t, glance: Math.random() < .5 };
@@ -1352,7 +1361,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const eau = walkMap && versBol("boire");
     const kind = walkMap ? chooseAction({ ...mood, sick: sick() }, { water: Boolean(eau), hasToys: toys.length > 0, calm, canRoam: roam, energy, night,
       envies: enviesOk(), prey: Boolean(prey && habitat.userData.proie.la), mine: roam === true && !stranger && Boolean(onStroke),
-      fetchToy: toys.some(o => o.fetch && !o.flying && !o.carried), pep: t < pepUntil }) : "idle";
+      fetchToy: toys.some(o => o.fetch && !o.flying && !o.carried), pep: t < pepUntil, reste }) : "idle";
     if (kind === "drink") return eau;
     if (kind === "roam") return excursion() ?? { kind: "idle", until: t + 2 };
     if (ENVIES.includes(kind)) { // une envie à lui ; pas possible ici (lieu encombré, proie partie) : il se balade
@@ -1482,13 +1491,59 @@ function construire(container, { marges = null, species = "capybara", look = nul
     if (!deja) {
       emotes.show("bang", 1.3, t);
       moodEmoteAt = t + 9;
-      if (!stranger) playSfx(`hello_${voix()}`, { every: 6, volume: 0.55 });
+      if (!stranger) crie(`hello_${voix()}`, { every: 6, volume: 0.55 });
     }
+    return true;
+  }
+
+  // ---------- La parole : ce que src/components/Parole.tsx demande à chaque image ----------
+  // De quoi parler calmement : pas en pleine course, en plein jeu, endormi, dans les airs ou loin de nous
+  const POSE = ["idle", "look", "sit", "sniff", "attention", "walk", "lie", "eat", "drink", "moan"];
+  const peutParler = t => montree && ready && Boolean(rig) && !editing && !urgency && !mess && !ending && !away && !act.trip && !act.zoom && !healDue && !pousse && !held &&
+    !(guet && t <= guet.fin) && POSE.includes(act.kind) && !(act.kind === "walk" && (act.then || act.bed)) && !(act.kind === "lie" && (act.sleep || sleeping > .4)) && !(cure?.drag);
+  const pointTete = new THREE.Vector3();
+  /** Sa tête dans le cadre, en pixels : son milieu, son sommet (haut), sa demi-largeur (r). */
+  function teteVue() {
+    if (!rig || !montree) return null;
+    const { min, max } = rig.headBox, { max: { y: sommet } } = rig.coiffe ?? rig.headBox; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    rig.head.updateWorldMatrix(true, false);
+    for (let i = 0; i < 8; i++) {
+      rig.head.localToWorld(pointTete.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z)).project(camera);
+      if (pointTete.z > 1) return null; // derrière nous
+      const x = (pointTete.x + 1) / 2 * el.clientWidth, y = (1 - pointTete.y) / 2 * el.clientHeight;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    const y = (y0 + y1) / 2;
+    pointTete.set((min.x + max.x) / 2, sommet, (min.z + max.z) / 2); // le bout des oreilles
+    y0 = Math.min(y0, (1 - rig.head.localToWorld(pointTete).project(camera).y) / 2 * el.clientHeight);
+    return { x: (x0 + x1) / 2, y, haut: y0, r: (x1 - x0) / 2 };
+  }
+  // Il s'arrête et nous regarde le temps de sa phrase ; assis, couché ou en train de venir, il continue
+  let reste = false; // il a quelque chose à dire (src/lib/useParole.ts) : il ne part pas, ne s'endort pas avant
+  function setParle(on) {
+    if (on === parle) return;
+    const t = clock.elapsedTime;
+    parle = on;
+    emotes.muet = on;
+    if (rencontre) return; // il a déjà sa pose
+    if (on) {
+      if (["idle", "look", "sniff"].includes(act.kind) || (act.kind === "walk" && !act.next && !act.bowl && !inside)) act = { kind: "attention", start: t, until: t + 30, emoted: true, parole: true };
+      else if (["sit", "lie", "attention"].includes(act.kind)) act.until = Math.max(act.until, t + 7);
+    } else if (act.parole) act.until = Math.min(act.until, t + 1.2);
+  }
+  // Il vient devant nous pour le dire (la phrase secrète). false : il le dira de là où il est
+  function viens() {
+    const t = clock.elapsedTime;
+    if (!pet || !walkMap || calm || !peutParler(t) || inside || act.kind === "eat" || act.kind === "drink" || sick()) return false;
+    const to = giveSpot();
+    if (Math.hypot(to.x - pet.position.x, to.z - pet.position.z) < 0.3) return false;
+    act = { kind: "walk", to, then: null, emoted: true, vient: true, next: { kind: "attention", emoted: true, duree: 8 } };
     return true;
   }
 
   // Une activité est finie : la suite
   function afterActivity(t) {
+    if (rencontre) return poseDe(t);
     if (act.after === "snub") { // il a regardé le jouet voler… et n'ira pas le chercher
       emotes.show("huff", 1.5, t);
       playSfx("huff");
@@ -1617,7 +1672,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       startStroke(t, e);
       bounceStart = t;
       emotes.show("heart", 1.2, t);
-      playSfx(`hello_${voix()}`);
+      crie(`hello_${voix()}`);
     }
   }
 
@@ -1664,7 +1719,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
         el.setPointerCapture?.(e.pointerId);
         return;
       }
-      if (hitsPet(e)) { emotes.show("bang", 1, t); playSfx("hello_chat", { every: 1.5 }); return; } // trop haut pour le caresser
+      if (hitsPet(e)) { emotes.show("bang", 1, t); crie("hello_chat", { every: 1.5 }); return; } // trop haut pour le caresser
       startPan(e);
       return;
     }
@@ -1684,7 +1739,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const lance = (act.zoom || act.kind === "hunt") && nearPet(e, 90);
     if (!lance && !hitsPet(e)) { startPan(e); return; } // à côté de lui : on se déplace dans la pièce
     if (away) { comeBack(t, true); return; }
-    playSfx(sick() ? `whimper_${voix()}` : `hello_${voix()}`, { every: 3 });
+    toucheAt = t;
+    crie(sick() ? `whimper_${voix()}` : `hello_${voix()}`, { every: 3 });
     startStroke(t, e);
     bounceStart = t;
   });
@@ -1717,7 +1773,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   }
   // Rien d'autre en cours : ni soin, ni urgence, ni farce, ni repas, ni geste de notre part. Son humeur ne compte pas :
   // affamé ou triste, les invités viennent quand même ; endormi, il est réveillé pour l'occasion (reveille)
-  const tranquille = t => montree && ready && Boolean(rig) && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !pile &&
+  const tranquille = t => montree && ready && Boolean(rig) && !parle && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !pile &&
     !act.trip && !act.stranger && !act.then && !act.bowl && !act.zoom && !act.greet && !(act.kind === "walk" && (act.bed || act.next)) &&
     t > pettingUntil + 3 && t > trustUntil && !fingers.size && t - lastPanAt > PAN_RETURN && enVue() &&
     !toys.some(o => o.flying || o.carried);
@@ -1781,11 +1837,11 @@ function construire(container, { marges = null, species = "capybara", look = nul
     if (travelled > 70 && hitsPet(e)) {
       travelled = 0;
       if (sick()) { // malade : pas de ronronnement ni de cœurs, un petit gémissement (la caresse compte quand même)
-        playSfx(`whimper_${voix()}`, { every: 2.2, volume: 0.7 });
+        crie(`whimper_${voix()}`, { every: 2.2, volume: 0.7 });
         emotes.show("sick", 1.6, t);
       } else {
         if (!stranger && !calm && emotes.kind === "heart") emotes.clear() // le cœur de l'accueil prend le relais
-        playSfx(`pet_${voix()}`, { every: 2.2 });
+        crie(`pet_${voix()}`, { every: 2.2 });
       }
       if (!stranger) pepUntil = t + PEP_SECONDS; // on s'occupe de lui : il a de l'entrain
       onStroke?.(e.clientX, e.clientY); // rien côté serveur pour l'animal de l'autre
@@ -1987,7 +2043,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   let pinchFrom = 0, pinchK = 1, panHome = false, lastPanAt = -Infinity;
   const fingerGap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   function startPan(e) {
-    if (!canExplore() || fingers.size >= 2) return false;
+    if (rencontre || !canExplore() || fingers.size >= 2) return false;
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     el.setPointerCapture?.(e.pointerId);
     panHome = false;
@@ -2171,6 +2227,12 @@ function construire(container, { marges = null, species = "capybara", look = nul
 
   // ---------- Animation ----------
   let shownGrowth = growth, drift = 0;
+  let pres = 0; // la rencontre : 1, la vue est tout près de lui
+  // Aussi grand que l'écran le permet, en gardant la place de sa bulle (comprise dans les marges de l'accueil)
+  const distanceIntime = () => {
+    const w = container.clientWidth, h = container.clientHeight, { haut, bas } = margesDe(camera);
+    return tall * shownGrowth * h / (2 * Math.tan(FOV * Math.PI / 360) * Math.max(60, Math.min(.46 * (h - haut - bas), .36 * w)));
+  };
   // Les ombres : à chaque image sur deux quand ça bouge, sinon dix fois par seconde (il respire, la queue bat)
   let ombres = 0;
   const vu = new THREE.Vector3();
@@ -2216,7 +2278,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       else { act = urgentAct(t); stroking = false; }
     }
     // Un nouvel objet dans sa pièce : dès qu'il ne fait rien d'important, il va le voir
-    if (decouverte && pet && ready && !pending && !greeting && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !inside && !pile &&
+    if (decouverte && !parle && !rencontre && pet && ready && !pending && !greeting && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !inside && !pile &&
         (["idle", "look", "sit", "sniff", "explore"].includes(act.kind) || (act.kind === "walk" && act.route !== undefined && !act.trip && !act.zoom))) act = nextAction(t);
     // Un Bazar interrompt les activités spontanées, jamais les soins ou les jeux.
     if ((mess || ending) && ready && !urgency && !editing && !held && !stroking) {
@@ -2263,11 +2325,11 @@ function construire(container, { marges = null, species = "capybara", look = nul
       }
     }
     if (greeting && montree) {
-      if (!hungryOnReturn && (enviesOk() || (greeting === "walk" && !urgency && !mess && !ending && !sick() && !stroking && !held && !inside && !away && !pile))) act = greet(greeting, t);
+      if (!rencontre && !hungryOnReturn && (enviesOk() || (greeting === "walk" && !urgency && !mess && !ending && !sick() && !stroking && !held && !inside && !away && !pile))) act = greet(greeting, t);
       greeting = null;
     }
-    if (folies && montree && !aVenir && t > prevoirA && dansCombien(folies) < 25) { if (prevoirA) prevois(t); else prevoirA = t + 2.5; } // la pièce d'abord
-    if (folies && cEstLHeure(folies) && pet) {
+    if (folies && !rencontre && montree && !aVenir && t > prevoirA && dansCombien(folies) < 25) { if (prevoirA) prevois(t); else prevoirA = t + 2.5; } // la pièce d'abord
+    if (folies && !rencontre && cEstLHeure(folies) && pet) {
       if (!libreDeRire(t)) reveille(t);
       else if (cachees?.auCoin) faceJusqua = t + 1.5; // mis en scène de face : on change d'abord de caméra
       else lanceFolie(t);
@@ -2304,20 +2366,21 @@ function construire(container, { marges = null, species = "capybara", look = nul
             : { kind: "snub", stranger: true, start: t, until: t + 2.5, emoted: true };
         }
       }
-      if (act.until !== undefined && t > act.until) {
+      if (act.until !== undefined && t > act.until && !(parle && ["sit", "lie", "attention"].includes(act.kind))) { // il finit d'abord sa phrase
         const serve = act.serve;
         // Réveillé dans son panier : il en sort par l'avant avant de faire autre chose
         if (act.kind === "eat") { // repas fini : la portion a disparu, il est content
           removePile();
           emotes.show("heart", 1.4, t);
-          playSfx(`hello_${voix()}`);
+          crie(`hello_${voix()}`);
           bounceStart = t;
           moodEmoteAt = t + 6;
           soif = Math.random() < 0.7;
           act = { kind: "idle", until: t + 1.5 };
         } else {
           if (act.kind === "playdead") { bounceStart = t; emotes.show("bang", 0.9, t); }
-          if (serve) serveMeal(t); else act = afterActivity(t);
+          if (serve) serveMeal(t);
+          else act = parle ? { kind: "attention", start: t, until: t + 30, emoted: true, parole: true } : afterActivity(t); // en pleine phrase : il reste avec nous
         }
       }
       // Il part de son panier ou de son arbre : d'un bond ; de sa maison : par la porte
@@ -2331,7 +2394,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
         else if (act.kind === "attention" && act.greet === "walk") emotes.show(mood.hunger < 35 ? "hungry" : "sad", 2.2, t); // ce qui ne va pas
         else if (act.kind === "attention" && act.greet) { // bonjour ! un petit saut, sa voix
           emotes.show("heart", 1.6, t);
-          playSfx(`hello_${voix()}`, { every: 3 });
+          crie(`hello_${voix()}`, { every: 3 });
           bounceStart = t;
         }
         else if (act.kind === "attention") emotes.show(ill ? "sick" : "heart", 1.6, t);
@@ -2492,7 +2555,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
           } else {
             act = { kind: "attention", until: t + 2.5, emoted: true };
             emotes.show("heart", 1.6, t);
-            playSfx(`hello_${voix()}`);
+            crie(`hello_${voix()}`);
             bounceStart = t + 0.1;
           }
         }
@@ -2566,6 +2629,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       } else if (act.kind === "lie") {
         lieTarget = 1;
         if (act.sleep) sleepTarget = 1;
+        if (act.pose) want = camHeading() + (act.sleep ? .7 : .3);
         if (act.bed) inside = act.bed;
         if (act.bed && isHouse(act.bed)) { // il se retourne devant la porte, puis recule dedans en rampant
           // (se retourner à l'intérieur lui faisait traverser les murs)
@@ -2627,7 +2691,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
         gait += dt * 5;
         lift = perch.y + Math.sin(t * 2.3) * 0.03;
         if (!emotes.kind && t > urgentEmoteAt) { emotes.show(Math.random() < 0.5 ? "bang" : "sad", 1.6, t); urgentEmoteAt = t + 3 + Math.random() * 2; }
-        if (!stranger) playSfx(`hello_${voix()}`, { every: 7, volume: 0.6 });
+        if (!stranger) crie(`hello_${voix()}`, { every: 7, volume: 0.6 });
       } else if (act.kind === "swat") { // il se retourne vers une guêpe, tête levée, et claque des mâchoires
         want = act.to;
         pitch = -0.35 + Math.abs(Math.sin((t - act.start) * 14)) * 0.2;
@@ -2662,6 +2726,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       } else if (act.kind === "attention") {
         want = act.face ? headingTo(pet.position.x, pet.position.z, act.face.x, act.face.z) : camHeading();
         if (cuddled) lieTarget = 1;
+        if (act.cherche) pitch = .62 * Math.min(1, Math.max(0, 1.6 * Math.sin((t - act.start) * 1.15 + .4))); // il cherche par terre, puis nous regarde
       } else if (act.kind === "dodge") {  // bond de côté, sans nous quitter des yeux
         const k = Math.min(1, (t - act.start) / 0.45), e = 1 - (1 - k) * (1 - k);
         pet.position.x = lerp(act.from.x, act.to.x, e);
@@ -2901,12 +2966,13 @@ function construire(container, { marges = null, species = "capybara", look = nul
       const chase = act.kind === "fetch" && act.phase === "chase" && act.toy.obj.position;
       const strolling = away || act.trip;
       const distant = strolling || act.kind === "fetch" || Boolean(act.zoom);
-      const goal = rain ? (x + shelter.x) / 2
+      const goal = rencontre ? x // tout près : lui, au milieu
+        : rain ? (x + shelter.x) / 2
         : chase ? (x + chase.x) / 2
         : cling ? (perch.x + cushion.obj.position.x) * .3
         : act.kind === "folie" ? act.vue ??= followX // la caméra ne le suit pas : on voit qu'il recule, ou qu'il n'est plus là
         : strolling ? x - clamp(x, -2.3, 2.3) : x - clamp(.3*x, -1, 1);
-      const depth = rain ? (z+shelter.z)/2 : cling ? -1 : z - clamp(z, distant ? -8 : -1.8, .9);
+      const depth = rencontre ? z : rain ? (z+shelter.z)/2 : cling ? -1 : z - clamp(z, distant ? -8 : -1.8, .9);
       const width = rain || chase ? Math.abs(x-goal) + 1.45 : 0;
       const dist = width / (camera.aspect * Math.tan(FOV*Math.PI/360));
       const near = chase ? Math.max(z, chase.z) - depth : Math.abs(z-depth);
@@ -2948,7 +3014,13 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const distanceToPet = lerp(lerp(camDist + extraDist, closeUp, focus) + 1.8*liftView, chaseDist, chaseView);
     // En portrait la caméra recule jusque sous la charpente du salon.
     // Garder son objectif sous les poutres pendant les poursuites.
-    const distanceToRoom = lerp(distanceToPet * rideau.k, fullDist, editK) * pan.k;
+    let distanceToRoom = lerp(distanceToPet * rideau.k, fullDist, editK) * pan.k;
+    // La rencontre : tout près de lui, un peu plus à sa hauteur ; à la fin, la vue recule et découvre la pièce
+    pres = calm || !montree ? Number(Boolean(rencontre)) : lerp(pres, rencontre ? 1 : 0, Math.min(1, dt * 1.7));
+    if (pres > .001) {
+      distanceToRoom *= Math.pow(clamp(distanceIntime() / distanceToRoom, .3, 1), pres);
+      elevation *= lerp(1, .8, pres);
+    }
     target.y += rideau.y * (1 - editK);
     if (shownSpecies === "chat" && chaseView > .001 && editK < .01) {
       elevation = Math.min(elevation, Math.asin(Math.min(1, 8.25/distanceToRoom)));
@@ -3020,7 +3092,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   }
   function restore(m) {
     pending = null;
-    if (!pet || m.species !== shownSpecies) return;
+    if (rencontre || !pet || m.species !== shownSpecies) return;
     const t = clock.getElapsedTime();
     const gap = performance.now() / 1000 - m.savedAt;
     const fresh = gap < MEMORY_FRESH;
@@ -3155,6 +3227,31 @@ function construire(container, { marges = null, species = "capybara", look = nul
       applyMess();
     },
     setSpecies,
+    /** Pour sa bulle (js/parole.js placeBulle) : sa tête dans le cadre, en pixels ; null : pas prête. */
+    tete: teteVue,
+    /** Peut-il parler maintenant ? vient : il marche vers nous ; touche, cri : secondes depuis qu'on l'a touché, depuis son dernier cri. */
+    etat() {
+      const t = clock.elapsedTime;
+      return { libre: peutParler(t), vient: act.kind === "walk" && Boolean(act.greet || act.vient), mange: act.kind === "eat" || Boolean(pile), soigne: act.kind === "heal" || Boolean(healDue), touche: t - toucheAt, cri: t - criAt };
+    },
+    setParle, viens,
+    setReste(on) { reste = on; },
+    /** La rencontre : sa pose ("dort", "ecoute", "faim", "couche"), ou null. Il finit ce qu'il fait (manger, une caresse) avant. */
+    setRencontre(pose) {
+      if (pose === rencontre) return;
+      rencontre = pose;
+      const t = clock.getElapsedTime();
+      if (pose === "couche") stroking = false; // assez caressé, même si le doigt est encore là
+      if (act.pose || (pose && !["eat", "heal"].includes(act.kind) && !stroking)) act = pose ? poseDe(t) : { kind: "idle", until: t + 2 };
+      if (pose === "dort" && !montree) lying = sleeping = 1;
+    },
+    /** Une émotion d'un instant : "joie" (il s'ébroue et saute), "saut", ou "doute" (il penche la tête). */
+    emeut(quoi) {
+      const t = clock.getElapsedTime();
+      if (quoi === "joie" && !calm) { act = { kind: "heal", start: t, until: t + 2.8, emoted: true }; emotes.clear(); playSfx("shake"); }
+      else if (quoi === "doute") emotes.show("question", 1.6, t);
+      else { bounceStart = t; emotes.show("heart", 1.4, t); }
+    },
     /**
      * Urgence en cours : null, ou "rain" (averse : pluie, il frissonne ; toucher le palmier l'abrite,
      * puis onDone()). Rien ne change si c'est la même ; quand elle se termine, la pluie s'arrête en fondu.
@@ -3314,6 +3411,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
     ranger() {
       if (!montree || !ready) return false;
       stop();
+      setParle(false); reste = false;
       if (act.kind === "folie") suspens = setTimeout(arreteFolie, SUSPENS); // peut-être seulement un autre cadre
       else arreteFolie();
       if (editing) this.setEditing(false);

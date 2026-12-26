@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Capy : trois voix d'enfant</title>
+<meta name="claude:search" content="Page d'écoute pour choisir la voix du bébé renard de Capy, une application pour apprendre les langues. Trois voix d'enfant à comparer en espagnol, en lingala et en anglais : on touche une voix, le renard dit six phrases dans sa bulle, au naturel ou un peu plus aigu. Aussi appelée comparaison de voix ou casting.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Gabarito; src: url(gabarito.woff2) format('woff2'); font-weight: 800; }
+@font-face { font-family: 'Reddit Sans'; src: url(reddit-sans.woff2) format('woff2'); font-weight: 200 900; }
+:root { color-scheme: light; --ink: #1a2c44; --soft: #52617a; --forest: #244c78; --mint: #dfe8f4; --brique: #a74c32; --sun: #f6c1a8; --out: cubic-bezier(.2, .8, .2, 1); }
+* { box-sizing: border-box; min-width: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100dvh; background: #f7f6f3; color: var(--ink); font: 600 16px/1.35 'Reddit Sans', -apple-system, 'Segoe UI', sans-serif; }
+main { max-width: 460px; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
+.scene { position: relative; flex: 1 1 260px; min-height: 236px; background: #86a54a url(renard.jpg) 50% 38% / cover; border-radius: 0 0 28px 28px; }
+.bulle { position: absolute; left: 50%; top: 18px; translate: -50% 0; width: max-content; max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 20px; background: #fff; box-shadow: 0 3px 14px #1c2a2247; text-align: center; }
+.bulle b { display: block; font: 800 24px/1.15 Gabarito, 'Trebuchet MS', sans-serif; color: var(--forest); }
+.bulle span { font-size: 15px; color: var(--brique); }
+.bas { padding: 12px 16px 16px; display: grid; gap: 10px; }
+.langues { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: var(--mint); }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; transition: scale .16s var(--out); }
+button:active { scale: .97; }
+button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.langues button { min-height: 44px; padding: 0 4px; font-size: 15px; border-radius: 12px; background: none; color: var(--forest); font-weight: 700; }
+.langues [aria-pressed=true] { background: #fff; box-shadow: 0 1px 6px #1c2a2226; }
+.voix { display: grid; gap: 8px; }
+.voix button { position: relative; overflow: hidden; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; width: 100%; padding: 8px 14px; border-radius: 18px; background: #fff; box-shadow: 0 2px 10px #1c2a221f; text-align: left; }
+.voix i { width: 44px; height: 44px; border-radius: 50%; background: var(--forest); display: grid; place-items: center; }
+.voix svg { width: 20px; fill: #fff; pointer-events: none; }
+.voix .stop, .voix [aria-pressed=true] .play { display: none; }
+.voix [aria-pressed=true] .stop { display: block; }
+.voix strong { display: block; font: 800 19px/1.15 Gabarito, 'Trebuchet MS', sans-serif; color: var(--forest); }
+.voix small { font-size: 14px; color: var(--soft); }
+.voix u { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--brique); transform: scaleX(0); transform-origin: 0 50%; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+</style></head>
+<body><main>
+<div class="scene" role="img" aria-label="Le bébé renard, dans sa prairie"><p class="bulle" aria-live="polite"><b>Quelle voix me va ?</b><span>Touche une voix pour l'écouter.</span></p></div>
+<div class="bas"><div class="langues" id="langues" role="group" aria-label="Langue"></div><div class="langues" id="tons" role="group" aria-label="Hauteur de la voix"></div><div class="voix" role="group" aria-label="Voix"></div></div>
+</main>
+<script src="dits.js"></script>
+<script>{
+const $ = s => document.querySelector(s), son = new Audio(), LANGUES = { espagnol: 'Espagnol', lingala: 'Lingala', anglais: 'Anglais' }
+const VOIX = [['leo', 'Leo', "Plein d'énergie"], ['teddy', 'Teddy', 'Joueur, comme dans un dessin animé'], ['mishi', 'Mishi', 'Doux et curieux']]
+const TONS = { t0: 'Naturelle', t1: 'Un peu aiguë', t2: 'Plus aiguë' }
+let langue = 'espagnol', ton = 't1', voix = '', tour = 0
+for (const [q, o] of [['#langues', LANGUES], ['#tons', TONS]]) $(q).innerHTML = Object.entries(o).map(([k, n]) => `<button id="${k}">${n}</button>`).join('')
+$('.voix').innerHTML = VOIX.map(([k, n, d]) => `<button id="${k}"><i><svg class="play" viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z"/></svg><svg class="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></i><span><strong>${n}</strong><small>${d}</small></span><u></u></button>`).join('')
+const montre = () => { for (const b of document.querySelectorAll('button')) b.setAttribute('aria-pressed', [langue, ton, voix].includes(b.id)) }
+const dis = (a, b) => { const [x, y] = $('.bulle').children; if (x.textContent !== a) { x.textContent = a; y.textContent = b } }
+const arrete = () => { tour++; son.pause(); for (const u of document.querySelectorAll('u')) u.style.transform = ''; voix = ''; montre() }
+const suis = moi => { if (moi !== tour) return; const d = DITS[`${voix}-${langue}-${ton[1]}`].filter(x => x[0] <= son.currentTime + .05).pop(); if (d) dis(d[1], d[2]); $(`#${voix} u`).style.transform = `scaleX(${son.currentTime / (son.duration || 99)})`; requestAnimationFrame(() => suis(moi)) }
+const joue = v => { arrete(); voix = v; montre(); const moi = tour; son.src = `${v}-${langue}-${ton[1]}.mp3`; son.play().then(() => suis(moi), () => { if (moi === tour) { arrete(); dis('Oups', 'Le son ne part pas. Touche encore une fois.') } }) }
+son.onended = arrete
+for (const q of ['#langues', '#tons']) $(q).onclick = e => { const b = e.target.closest('button'); if (!b || b.id === langue || b.id === ton) return; q === '#tons' ? ton = b.id : langue = b.id; voix ? joue(voix) : montre() }
+$('.voix').onclick = e => { const b = e.target.closest('button'); if (b) b.id === voix ? arrete() : joue(b.id) }
+montre()
+}</script></body></html>

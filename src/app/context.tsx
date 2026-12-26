@@ -26,6 +26,7 @@ import { envoi, leconFaite, noteJour, noteLecon, oublieQui, type Resultat } from
 import { nouvelle } from '../../js/inscription.js'
 import { PREMIER, imageLa } from '../lib/films'
 import { envoieLeDepart, monDepart, oublie as oublieInscription, reprend, type Inscription } from '../lib/inscription'
+import { rencontreApresInscription } from '../lib/parole'
 import { directionOf, precedente } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'conversation' | 'profile' | 'choose' | 'home'
@@ -87,7 +88,7 @@ export interface AppValue {
   endRecovery: () => Promise<void> // nouveau mot de passe enregistré : on entre dans l'app
   inscription: { ins: Inscription; compte: string | null } | null // en cours : l'écran « conversation », avant tous les autres
   inscris: () => void // l'ouvrir, depuis la connexion
-  finInscription: (entre: boolean) => Promise<void> // entre : dans l'app ; sinon, retour à la connexion
+  finInscription: (entre: boolean, neuf?: boolean) => Promise<void> // entre : dans l'app ; sinon, retour à la connexion ; neuf : ce compte vient d'être créé
   toast: (msg: string) => void
   toastMsg: string | null
   curing: boolean // un soin est en cours d'envoi : pas d'autre geste, même si on change de cadre
@@ -391,7 +392,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await imageLa(ins.rep.look ?? PREMIER, ['choix', 'reveil'].includes(ins.etape) ? 'dort' : 'parle')
     setNavDir(1); setInscription({ ins, compte: null })
   }, [])
-  const finInscription = useCallback(async (entre: boolean) => {
+  const finInscription = useCallback(async (entre: boolean, neuf = false) => {
+    if (neuf) await rencontreApresInscription()
     oublieInscription(await sessionUserId().catch(() => null))
     if (entre) await afterLogin() // l'écran d'après est prêt : il prend la suite sans passer par la connexion
     else setNavDir(-1)
