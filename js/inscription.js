@@ -102,3 +102,32 @@ export function aFaire({ me, my_pet }) {
   if (!my_pet) return "choose_pet";
   return my_pet.name ? null : "name_pet";
 }
+
+const FINS = { email_address_invalid: "adresse", validation_failed: "adresse", weak_password: "faible" };
+/** Crée le compte, ou finit de le remplir. Se rejoue sans risque après une coupure, à n'importe quel moment.
+ * fin : ok (le compte est rempli), deja (son ancien compte, complet : il rentre chez lui), connu (email pris, autre mot de
+ * passe), adresse ou faible (refusés par le serveur), mail (adresse à confirmer). Tout autre échec est relancé : on réessaie.
+ * @param {Reponses} rep  @param {string} motDePasse  vide si on est déjà connecté
+ * @param {any} client  session, inscrit, connecte, range, etat, register, choose_pet, name_pet (src/lib/inscription.ts) */
+export async function creeCompte(rep, motDePasse, client) {
+  let id = await client.session();
+  if (!id) {
+    try { id = await client.inscrit(rep.email, motDePasse); } catch (e) {
+      if (FINS[e?.code]) return { fin: FINS[e.code] };
+      if (e?.code !== "user_already_exists" && e?.code !== "email_exists") throw e;
+      // Déjà pris : la même personne, ou la réponse d'un premier essai perdue en route
+      try { id = await client.connecte(rep.email, motDePasse); } catch (e2) {
+        if (e2?.code === "invalid_credentials") return { fin: "connu" };
+        throw e2;
+      }
+    }
+    if (!id) return { fin: "mail" };
+  }
+  client.range(id); // tout de suite : une page rechargée ici reprend au bon temps
+  let etat = await client.etat();
+  const lesSiens = etat.my_pet?.look === rep.look && etat.my_pet?.name === rep.nom && etat.me?.name === rep.prenom;
+  if (!aFaire(etat) && !lesSiens) return { fin: "deja" };
+  for (let quoi; (quoi = aFaire(etat)); )
+    etat = await (quoi === "register" ? client.register(rep.prenom, rep.langue) : quoi === "choose_pet" ? client.choose_pet(rep.look) : client.name_pet(rep.nom));
+  return { fin: "ok", etat };
+}

@@ -13,6 +13,7 @@ import { imagePrete } from './components/Welcome'
 import { AuthScreen } from './screens/Auth'
 import { InviteScreen, ProfileScreen } from './screens/Setup'
 import { ChooseScreen } from './screens/Choose'
+import { ConversationScreen } from './screens/Conversation'
 import { HomeScreen, SpyScreen } from './screens/Home'
 import { GamesScreen } from './screens/Games'
 import { SavoirScreen } from './screens/Savoir'
@@ -57,6 +58,7 @@ function Screens() {
         )}
         {screen === 'auth' && <AuthScreen key="auth" deja={!entered} />}
         {screen === 'reset' && <AuthScreen key="reset" recovery deja={!entered} />}
+        {entered && screen === 'conversation' && <ConversationScreen key="conversation" />}
         {entered && screen === 'profile' && <ProfileScreen key="profile" />}
         {entered && screen === 'choose' && <ChooseScreen key="choose" />}
         {home && (!view || view.kind === 'amenager') && <HomeScreen key="home" />}

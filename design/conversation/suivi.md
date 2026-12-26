@@ -1,63 +1,69 @@
 # Suivi : « La conversation », l'inscription par l'animal
 
-Mis à jour le 26/12/2026, à l'arrêt demandé par Glady. **Rien n'est en ligne, rien n'est poussé, aucune migration n'est appliquée à la vraie base.**
-Branche `premiers-pas`, copie de travail `.worktrees/premiers-pas`. Réunie avec `origin/main` le 26/12/2026 (059a49f) : à refaire juste avant une mise en ligne.
+Mis à jour le 26/12/2026, à l'arrêt demandé par Glady, au milieu de la tâche 4. **Rien n'est en ligne, rien n'est poussé, aucune migration n'est appliquée à la vraie base.**
+Branche `premiers-pas`, copie de travail `.worktrees/premiers-pas`. Réunie avec `origin/main` (059a49f) : à refaire juste avant une mise en ligne.
 
-**Pour reprendre** : lire ce fichier, puis le plan, et continuer à la **tâche 3**.
+**Pour reprendre** : lire ce fichier, puis le plan, et continuer à « Ce qui reste de la tâche 4 ».
 - Conception, validée par Glady (« go ») : `docs/superpowers/specs/2026-12-26-conversation-design.md`
-- Plan, six tâches : `docs/superpowers/plans/2026-12-26-conversation.md` (skill `superpowers:executing-plans`, sans sous-agent par tâche)
-- Maquette à suivre au pixel, validée (« Tout est bon pour moi ») : https://claude.ai/artifact/KFU867zso1xYHKCMzckXUo, source dans ce dossier
+- Plan, six tâches : `docs/superpowers/plans/2026-12-26-conversation.md` (skill `superpowers:executing-plans`, sans sous-agent par tâche ; journal des décisions dans `.superpowers/sdd/2026-12-26-conversation/progress.md`, hors git)
+- Maquette à suivre, validée (« Tout est bon pour moi ») : https://claude.ai/artifact/KFU867zso1xYHKCMzckXUo, source dans ce dossier
 
 ## Décidé par Glady
 1. On choisit son animal **d'abord** ; c'est lui qui dort, se réveille, reçoit son nom, pose les questions, puis demande l'email (« je ne voudrais pas t'oublier ») et le mot de passe.
 2. Français pendant l'inscription, seulement la langue apprise une fois à la maison.
 3. Les réponses adaptent Capy ; il les voit seulement pour ceux qui ont accepté le suivi (seconde sortie).
 4. 13 ans au moins.
-5. **Les deux versions de chaque animal** (femelle et mâle). Je le lui conseillais, il a répondu « go » sans le préciser : lui redire en une ligne au premier essai.
+5. **Les deux versions de chaque animal** (femelle et mâle). Je le lui conseillais, il a répondu « go » sans le préciser : le lui redire en une ligne au premier essai.
 6. Il reste toujours au moins 10 leçons à faire après le départ.
-
-## Deux sorties
-1. **La conversation**, jusqu'à l'accueil d'aujourd'hui : c'est le plan en cours. Elle n'attend aucun autre chantier.
-2. **La maison** : la visite, réunie avec la rencontre de « L'animal parle » (branche `animal-parle`, pas encore codée), et les réponses que Glady peut voir. Pas de plan écrit. Avant, s'accorder avec ce chantier sur la marque « déjà réveillé, déjà nommé » : son réveil et ses deux questions de nom sauteraient.
 
 ## Où en est le plan
 | Tâche | État |
 |---|---|
-| 1. Le test et la leçon de départ (règle, serveur) | **faite**, testée |
-| 2. La leçon de départ dans l'app | **faite**, testée, vue à l'écran sous Chromium |
-| 3. La règle de l'inscription (`js/inscription.js`) | à faire, rien d'écrit |
-| 4. L'écran, du choix au compte | à faire, puis **premier essai de Glady** |
+| 1. Le test et la leçon de départ (règle, serveur) | **faite** |
+| 2. La leçon de départ dans l'app | **faite** |
+| 3. La règle de l'inscription (`js/inscription.js`) | **faite** (0b55e47) |
+| 4. L'écran, du choix au compte | **codée, contrôles pas finis** ; ensuite, **premier essai de Glady** |
 | 5. Le test, le plan, la reprise | à faire |
-| 6. Les films des dix apparences | à faire, puis **second essai de Glady** |
+| 6. Les films des dix apparences | commencée : 7 sur 10 tournés ; ensuite, **second essai de Glady** |
 
-**Ce qui existe**
-- `js/niveau.js` (`suivant`, `commence`, `departMax`, `echelle`, `leconPour`), `connues` dans `js/course.js` ; tests `tests/niveau.test.mjs`.
-- `supabase/migrations/054_depart.sql` (`profiles.depart`, `pose_depart`, `mon_depart`), recopiée dans `schema.sql` ; test `tools/sql_depart_test.mjs`. Vérifier que le numéro 054 est toujours libre.
-- Dans l'app, `useApp().faites` = réussies + déjà connues (leçon en cours, « à jour », carnet, duels, farces) ; `passed` garde son sens (révisions, boutique, pièces). `api.poseDepart` existe, personne ne l'appelle encore.
-- Une leçon déjà connue s'ouvre au carnet, « Faire cette leçon » : c'est le chemin de « Refaire la leçon » (`review: true, reviewOf`), plus simple que ce que prévoyait la conception.
-- Fenêtre de triche : « Commencer à la leçon 1 / 7 / Au plus haut ». Contrôle : `python tools/depart_check.py --port 5297 --captures <dossier>`.
-- Au dernier contrôle : 647 tests réussis, types bons, 0 défaut à l'écran. Pas joué sous WebKit, ni en sombre.
+## Ce qui existe (tâches 3 et 4)
+- `js/inscription.js` (pur, `tests/inscription.test.mjs`) : l'ordre, Retour, ce que l'appareil garde (24 h sans compte, 7 jours avec), `creeCompte(rep, motDePasse, client)` rejouable après toute coupure. Sa réponse `fin` : `ok`, `deja` (ancien compte complet), `connu` (email pris), `adresse`, `faible`, `mail`.
+- `src/lib/inscription.ts` (l'appareil et Supabase), `src/lib/films.ts` (les films, hors de React), `src/lib/i18n-inscription.ts` (tous les textes, français et espagnol, accordés lui / elle).
+- `src/components/Reveil.tsx` (le choix, le double, le réveil), `src/screens/Conversation.tsx` (les questions, le compte), `Conversation.module.css`.
+- `context.tsx` : écran `conversation`, avant tous les autres tant que `inscription` est posée ; `inscris()` l'ouvre, `finInscription(entre)` la ferme. `Auth.tsx` ne garde que la connexion et le mot de passe oublié.
+- La première bulle dans la langue apprise a sa voix : `public/audio/inscription/` (voix de la maquette ; à remplacer par Teddy et Leo quand « L'animal parle » les aura).
+- Pour l'instant, une fois le compte créé, on arrive directement à l'accueil, leçon 1 : le test et le plan sont la tâche 5.
 
-## À savoir avant la tâche 3 et la tâche 4 (vérifié dans le code)
-- **Le serveur écrase sans prévenir** : `register` remplace le prénom et la langue, `name_pet` renomme l'animal ; seul `choose_pet` refuse. Toujours relire `get_state` et ne remplir que le vide.
-- `signUp` n'est pas rejouable : si l'email existe, essayer `signIn` avec le mot de passe tapé. Ça marche : continuer. Sinon : « On se connaît déjà ».
-- `route` (`context.tsx`) efface `pending_profile` avant la réponse du serveur : à remplacer.
-- `loggedIn` ne change que par `afterLogin` : ne l'appeler qu'à la fin du parcours. Après un rechargement, `screenOf` enverrait vers `profile`, `choose` ou `home` : il faut l'écran `conversation`, prioritaire tant que la marque du compte existe.
-- Clés de l'appareil : `inscription`, puis `inscription_<userId>` ; les ajouter à `js/oubli.js`. Jamais le mot de passe.
-- Les modèles 3D ne sont donnés qu'une fois connecté : avant, seulement des films.
-- La phrase de la maquette « Choisie pour toi, juste après » devient « un peu plus loin ».
+**Vérifié** : types bons, 672 tests réussis. Sous Chromium, dans la vraie app sur la base locale : le parcours jusqu'à l'accueil (renard vanille) ; réseau coupé avant et après chacun des cinq temps, avec « Réessayer » et page rechargée (20 cas) ; email déjà pris ; ancien compte jamais modifié ; Retour ; moins de 13 ans.
+
+## Ce qui reste de la tâche 4
+1. **Contrôles coupés en route, donc sans résultat** : `--partie recharge` et `--partie tailles`.
+2. **À regarder** : au choix, le chat blanc et l'image du « double » n'étaient pas encore affichés (ciel bleu vide) sur une capture. Sans doute le serveur, ralenti par le tournage des films : à revoir films finis. Si ça revient, ne montrer la page qu'une fois l'image chargée.
+3. Le bouton « Son double » (en haut à droite) vient d'être refait pour ne plus cacher l'animal : jamais vu avec son image.
+4. Pas encore joué : WebKit, sombre, thèmes Rose et Corail, mouvements réduits, les trois langues, `--partie tout` en entier (corrigé depuis, il attendait un texte qui n'existe pas à l'accueil).
+5. Textes devenus inutiles dans `i18n.ts` : `capyName`, `capyLearn`, `capyAccount`, `step`… Vérifier puis retirer. `tools/connexion_check.py` parle encore de l'ancienne inscription.
+6. `npx oxlint src`, `node tools/check_lessons.mjs`, `npm run build`, commit, puis **le lien local à Glady**.
+
+## À savoir pour la tâche 5
+- Après `fin: 'ok'`, `cree` (`Conversation.tsx`) appelle `finInscription(true)` : c'est là que le test et le plan s'insèrent. Prendre la langue dans `etat.me.learning`, pas dans les réponses (un ancien compte sans animal garde la sienne).
+- `lis` rend déjà au plan une inscription quittée pendant le test. Page rechargée avec un compte : l'écran relance `cree('')`, à ne faire qu'à l'étape `secret`.
+- `echelle`, `suivant`, `commence`, `leconPour` : `js/niveau.js`. `api.poseDepart` existe, personne ne l'appelle encore.
+- « Choisie pour toi, juste après » devient « un peu plus loin ».
 
 ## Les films (tâche 6)
-- La maquette n'a que cinq mâles : chat gris, renard roux, alpaga noir, lémur roux, caneton. Restent les cinq femelles.
-- Serveur : `npx vite --port 5351 --config tools/vite-apercu.config.mjs`, puis `python film.py essai|rencontre <look>` : environ 1 min 20 et 4 à 7 min. **Deux à la fois au plus.** L'app n'a besoin que de `dort`, `reveil`, `attend`, `joie` : `film.py` est à adapter, ce sera bien plus court.
-- `python serre.py <look>-<film>` allège sans différence visible (caneton : 5,2 → 1,7 Mo). But : 5 Mo par apparence.
-- Regarder de près : le lémur avait un bras dans sa gamelle et des paupières mouchetées (`EX, EZ, EQ, TRISTE` dans `film-rencontre.html`).
-- Les `.mp4` sont hors git ; ne mettre dans `public/film/` que les versions définitives, en une seule fois.
+- Serveur : `npx vite --port 5351 --config tools/vite-apercu.config.mjs`, puis `python film.py dort <look>` et `python film.py parle <look>` : 1 à 2 min chacun, un à la fois. Sans les maisons au loin, exprès (on les découvre chez lui).
+- **Tournés** : chat-blanc, chat-gris, renard-vanille, renard-roux, alpaga-beige, lemur-cendre, cygne. **Restent** : alpaga-noir, lemur-roux, caneton.
+- `python range.py` les copie dans `public/film/`, tire l'image « debout » et écrit la place de la tête dans `films.ts`. Films refaits : changer `V` dans `films.ts`.
+- But : 5 Mo par apparence. **Trop lourds** : lemur-cendre (6,8 Mo), alpaga-beige (5,1 Mo) : `python serre.py <look>-<film>`, puis `range.py`.
+- À regarder de près : les paupières (renard vanille, lémur), rien qui traverse.
+- **`public/film/<look>-*` et `film/*-{dort,parle}.*` ne sont pas dans git, exprès** : un seul commit, avec les vingt films définitifs. Ne pas nettoyer cette copie de travail (`git clean`) : ils seraient à retourner.
 
 ## Pour travailler ici
-- App de test : `TRICHE_CACHE=node_modules/.vite-triche-pp npx vite --config tools/triche/vite.config.mjs --port 5297 --strictPort`. Le 5188 est à Glady. **Dans cette copie, le serveur ne voit pas les modifications : le relancer après chacune.**
-- La maquette : `bash paquet.sh`, puis `python controle.py <dossier> <look> chromium|webkit 390x664 Espagnol juste|fautes|debut|calme` (l'inscription) ou `maison|fort` (la maison).
-- L'ordinateur a peu de mémoire libre (1 à 4 Go) : deux navigateurs à la fois au plus. Commandes d'environ une minute.
+- **L'inscription dans la vraie app, sans la base en ligne** : `APERCU_CACHE=node_modules/.vite-inscription npx vite --port 5352 --config tools/vite-apercu.config.mjs`, `node tools/faux_supabase.mjs`, puis `python tools/inscription_local.py --partie tout|recharge|retour|jeune|connu|coupe|tailles [--moteur webkit] [--look …] [--langue …] [--taille 360x640,844x390] [--sombre] [--calme] [--captures <dossier>]`. Deux en même temps au plus. Un fichier ajouté dans `public/` : relancer le serveur.
+- App de test : `TRICHE_CACHE=node_modules/.vite-triche-pp npx vite --config tools/triche/vite.config.mjs --port 5297 --strictPort`. Le 5188 est à Glady. Dans cette copie, ce serveur ne voit pas les modifications : le relancer après chacune.
+- L'ordinateur a peu de mémoire libre (1 à 4 Go). Commandes d'environ une minute. Tous les serveurs de cette session sont arrêtés.
 - Tout outil qui ouvre l'app : `import silence`. Tout mouvement : `cinetic:cinetic-studio` d'abord.
-- Avant de livrer : `npx tsc -b`, `npx oxlint src`, `npm test`, `node tools/check_lessons.mjs`, `npm run build`.
-- **Mise en ligne, avec le oui explicite de Glady** : migration 054, puis l'app. Mettre alors `CLAUDE.md` à jour (parcours, leçon de départ, écran `Conversation`).
+- **Mise en ligne, avec le oui explicite de Glady** : vérifier que le numéro 054 est toujours libre, migration 054, puis l'app. Mettre alors `CLAUDE.md` à jour (parcours, leçon de départ, écran `Conversation`).
+
+## Ensuite, la seconde sortie
+La maison : la visite, réunie avec la rencontre de « L'animal parle » (branche `animal-parle`), et les réponses que Glady peut voir. Pas de plan écrit. Avant, s'accorder avec ce chantier sur la marque « déjà réveillé, déjà nommé ».

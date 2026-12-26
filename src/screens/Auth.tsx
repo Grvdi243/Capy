@@ -1,18 +1,18 @@
-// Connexion / inscription. Le renard joue dans sa prairie (un film) et pose les questions dans sa bulle :
-// connexion = email + mot de passe ; inscription = prénom → langue → email + mot de passe.
+// Connexion et mot de passe oublié. Le renard joue dans sa prairie (un film) et parle dans sa bulle.
+// L'inscription est à part : on choisit son animal, et c'est lui qui pose les questions (Conversation.tsx).
 import { useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { EASE_OUT } from '../lib/mouvement'
 import { ChevronLeft } from 'lucide-react'
 import { useApp, useAction } from '../app/context'
-import { sendPasswordReset, signIn, signUp, updatePassword } from '../lib/supabase'
+import { sendPasswordReset, signIn, updatePassword } from '../lib/supabase'
 import type { Learning } from '../lib/types'
 import { useRetour } from '../lib/retour'
 import { ECRAN } from '../../js/retour.js'
+import { playSfx } from '../../js/sfx.js'
 import { Brand, Button, Field, LangSwitch, Screen, cx } from '../components/ui'
 import { Welcome } from '../components/Welcome'
 import { Salut } from '../components/Salut'
-import { PrivacyLink } from '../components/Privacy'
 import { Flag } from '../components/Flag'
 import s from './screens.module.css'
 import h from './Home.module.css'
@@ -40,12 +40,11 @@ function LearningButtons({ value, onChange }: { value: Learning | null; onChange
   )
 }
 
-type Step = 'login' | 'name' | 'learn' | 'account' | 'forgot' | 'reset'
-const SIGNUP: Step[] = ['name', 'learn', 'account']
+type Step = 'login' | 'forgot' | 'reset'
 // Hauteur du panneau du bas à chaque étape (champs 57, bouton 56, ligne retour 44, écarts 10), jamais plus petite que
 // son contenu : Safari ne l'agrandit pas, le champ du haut passerait sous la vague (tools/connexion_check.py).
 // L'image prend le reste et grandit en douceur quand il y a moins à remplir
-const PANEL_H: Record<Step, number> = { login: 284, name: 180, learn: 120, account: 280, forgot: 180, reset: 126 }
+const PANEL_H: Record<Step, number> = { login: 284, forgot: 180, reset: 126 }
 
 // Les étapes glissent : vers la gauche quand on avance, vers la droite quand on revient
 const slide = {
@@ -57,38 +56,27 @@ const slide = {
 // deja : monté sous l'ouverture, déjà en place (le mot vient se poser sur son logo : Splash.tsx)
 // recovery : arrivé par le lien « mot de passe oublié » (session de récupération ouverte)
 export function AuthScreen({ recovery = false, deja }: { recovery?: boolean; deja?: boolean }) {
-  const { t, toast, afterLogin, endRecovery } = useApp()
+  const { t, toast, afterLogin, endRecovery, inscris } = useApp()
   const { busy, run } = useAction()
   const [step, setStep] = useState<Step>(recovery ? 'reset' : 'login')
   const [dir, setDir] = useState(1)
-  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [learning, setLearning] = useState<Learning | null>(null)
 
   const film = useRef<HTMLVideoElement>(null)
 
   const go = (next: Step, d = 1) => { setDir(d); setStep(next) }
-  const back = () => go(step === 'name' || step === 'forgot' ? 'login' : SIGNUP[SIGNUP.indexOf(step) - 1], -1)
-  useRetour(step !== 'login' && step !== 'reset', back, ECRAN)
+  const back = () => go('login', -1)
+  useRetour(step === 'forgot', back, ECRAN)
 
   const bubble = {
     login: t.capyHello,
-    name: t.capyName,
-    learn: t.capyLearn(name.trim()),
-    account: t.capyAccount,
     forgot: t.capyForgot,
     reset: t.capyReset,
   }[step]
 
-  const pick = (l: Learning) => {
-    setLearning(l)
-    window.setTimeout(() => go('account'), 250) // le temps de voir la coche
-  }
-
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (step === 'name') { if (name.trim()) go('learn'); return }
     run(async () => {
       if (step === 'forgot') {
         // L'email n'a pas pu partir (serveur d'envoi de Supabase) : un message clair plutôt que l'erreur brute
@@ -103,19 +91,11 @@ export function AuthScreen({ recovery = false, deja }: { recovery?: boolean; dej
         await endRecovery()
         return
       }
-      if (step === 'account') {
-        if (!learning) { go('learn', -1); return }
-        localStorage.setItem('pending_profile', JSON.stringify({ name: name.trim(), learning }))
-        const hasSession = await signUp(email.trim(), password)
-        if (!hasSession) { go('login', -1); toast(t.checkMail); return }
-      } else {
-        await signIn(email.trim(), password)
-      }
+      await signIn(email.trim(), password)
+      localStorage.removeItem('inscription') // il a déjà un compte : ce qu'on avait commencé à répondre ici n'est pas pour lui
       await afterLogin()
     })
   }
-
-  const signupIndex = SIGNUP.indexOf(step)
 
   return (
     <Screen className={s.auth} deja={deja}>
@@ -155,7 +135,7 @@ export function AuthScreen({ recovery = false, deja }: { recovery?: boolean; dej
                 <Field label={t.email} hideLabel placeholder={t.email} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" required />
                 <Field label={t.passwordShort} hideLabel placeholder={t.passwordShort} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" minLength={6} required />
                 <Button type="submit" loading={busy}>{t.login}</Button>
-                <button type="button" className={s.authSwitch} onClick={() => go('name')}>
+                <button type="button" className={s.authSwitch} onClick={() => { playSfx('tap'); inscris() }}>
                   {t.newHere} <strong>{t.signupLink}</strong>
                 </button>
                 <button type="button" className={cx(s.authSwitch, s.authForgot)} onClick={() => go('forgot')}>{t.forgotLink}</button>
@@ -179,39 +159,6 @@ export function AuthScreen({ recovery = false, deja }: { recovery?: boolean; dej
                 <Field label={t.newPassword} hideLabel placeholder={t.newPassword} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={8} autoFocus required />
                 <Button type="submit" loading={busy}>{t.savePassword}</Button>
               </>
-            )}
-
-            {step === 'name' && (
-              <>
-                <Field label={t.name} hideLabel placeholder={t.namePlaceholder} value={name} onChange={e => setName(e.target.value)} maxLength={20} autoComplete="given-name" autoFocus required />
-                <Button type="submit" disabled={!name.trim()}>{t.next}</Button>
-              </>
-            )}
-
-            {step === 'learn' && (
-              <div role="radiogroup" aria-label={t.learnQ}>
-                <LearningButtons value={learning} onChange={pick} />
-              </div>
-            )}
-
-            {step === 'account' && (
-              <>
-                <Field label={t.email} hideLabel placeholder={t.email} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoFocus required />
-                <Field label={t.password} hideLabel placeholder={t.password} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
-                <Button type="submit" loading={busy}>{t.letsGo}</Button>
-                <p className={s.authPrivacy}>{t.privacySignup} <PrivacyLink /></p>
-              </>
-            )}
-
-            {signupIndex >= 0 && (
-              <div className={s.authNav}>
-                <button type="button" className={s.authBack} onClick={back}>
-                  <ChevronLeft size={20} strokeWidth={2.75} aria-hidden /> {t.back}
-                </button>
-                <span className={s.authDots} role="img" aria-label={t.step(signupIndex + 1, SIGNUP.length)}>
-                  {SIGNUP.map((st, i) => <span key={st} data-on={i <= signupIndex || undefined} />)}
-                </span>
-              </div>
             )}
           </motion.form>
         </AnimatePresence>

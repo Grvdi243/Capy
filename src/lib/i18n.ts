@@ -5,12 +5,14 @@
 //  Les icônes sont dans l'interface (SVG) : pas d'emoji-icône dans les libellés.
 // ============================================================
 import { SOLIDE, SUR } from '../../js/notes.js'
+import { INSCRIPTION } from './i18n-inscription'
 import { COINS_PER_WORD, MESS_HOURS } from './supabase'
 import type { Animal, Species } from './types'
 
 export type Lang = 'fr' | 'es'
 
 const fr = {
+  conv: INSCRIPTION.fr, // l'inscription par l'animal
   signup: 'Créer mon compte', login: 'Se connecter', haveAccount: "J'ai déjà un compte", noAccount: 'Créer un compte',
   name: 'Ton prénom', email: 'Email', password: 'Mot de passe (8 caractères min.)',
   learnQ: 'Tu veux apprendre…', lingala: 'Le lingala', espagnol: "L'espagnol", anglais: "L'anglais",
@@ -358,6 +360,7 @@ const fr = {
 export type Texts = typeof fr
 
 const es: Texts = {
+  conv: INSCRIPTION.es,
   signup: 'Crear mi cuenta', login: 'Entrar', haveAccount: 'Ya tengo cuenta', noAccount: 'Crear una cuenta',
   name: 'Tu nombre', email: 'Email', password: 'Contraseña (mín. 8 caracteres)',
   learnQ: 'Quieres aprender…', lingala: 'Lingala', espagnol: 'Español', anglais: 'Inglés',

@@ -23,9 +23,11 @@ import { setOccupe } from '../lib/version'
 import { envoieArrets, noterVue } from '../lib/carnet'
 import { fermeUsage, ouvreUsage, suisEcran } from '../lib/usage'
 import { envoi, leconFaite, noteJour, noteLecon, oublieQui, type Resultat } from '../lib/resultats'
+import { nouvelle } from '../../js/inscription.js'
+import { oublie as oublieInscription, reprend, type Inscription } from '../lib/inscription'
 import { directionOf, precedente } from '../../js/nav.js'
 
-export type ScreenName = 'loading' | 'auth' | 'reset' | 'profile' | 'choose' | 'home'
+export type ScreenName = 'loading' | 'auth' | 'reset' | 'conversation' | 'profile' | 'choose' | 'home'
 export type ShopTab = ShopItem['kind']
 // from : la page d'où l'on vient (rien : l'accueil) ; Retour, la croix et « Terminer » y ramènent (js/nav.js, useProvenance)
 /** La fleur d'une séance finie ; places : pour chaque erreur à refaire, ses parts (js/fleur.js placesDe). */
@@ -82,6 +84,9 @@ export interface AppValue {
   afterLogin: () => Promise<void>
   logout: () => Promise<void>
   endRecovery: () => Promise<void> // nouveau mot de passe enregistré : on entre dans l'app
+  inscription: { ins: Inscription; compte: string | null } | null // en cours : l'écran « conversation », avant tous les autres
+  inscris: () => void // l'ouvrir, depuis la connexion
+  finInscription: (entre: boolean) => Promise<void> // entre : dans l'app ; sinon, retour à la connexion
   toast: (msg: string) => void
   toastMsg: string | null
   curing: boolean // un soin est en cours d'envoi : pas d'autre geste, même si on change de cadre
@@ -122,6 +127,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
   // Arrivé par le lien « mot de passe oublié » : choisir un nouveau mot de passe avant tout
   const [recovering, setRecovering] = useState(RECOVERY_LINK || Boolean(RESET_TOKEN))
+  // L'inscription par l'animal : gardée sur l'appareil, elle reprend toute seule (src/lib/inscription.ts). Connecté ou non,
+  // elle passe avant tout le reste : son compte n'est peut-être pas encore rempli
+  const [inscription, setInscription] = useState<AppValue['inscription']>(null)
   const [view, setViewState] = useState<View | null>(null)
   const [navDir, setNavDir] = useState<1 | -1>(1)
   const [lang, setLangState] = useState<Lang>(initialLang)
@@ -238,11 +246,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const route = useCallback(function routeTo(s: GameState) {
     if (s.duel && !s.duel.received_at) s.duel.received_at = Date.now() // pour corriger server_now plus tard
     if (!s.me) {
-      // Compte créé mais profil pas encore enregistré
+      // Compte créé avant la conversation, profil pas encore enregistré : effacé seulement une fois la réponse là
       const pending = JSON.parse(localStorage.getItem('pending_profile') || 'null')
       if (pending) {
-        localStorage.removeItem('pending_profile')
-        api.register(pending.name, pending.learning).then(routeTo, fail)
+        api.register(pending.name, pending.learning).then(r => { localStorage.removeItem('pending_profile'); routeTo(r) }, fail)
         return
       }
     }
@@ -267,7 +274,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [fail, setLang, setView, toast])
 
-  useEffect(() => { setOccupe(view !== null) }, [view]) // mise à jour de l'app : seulement depuis l'accueil
+  useEffect(() => { setOccupe(view !== null || inscription !== null) }, [view, inscription]) // mise à jour de l'app : seulement depuis l'accueil
 
   const lastRefresh = useRef(0)
   const refresh = useCallback(async () => {
@@ -377,6 +384,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => { if (!loggedInRef.current) { setState(null); setPassed(new Set()); setDepart(null) } }, 800)
   }, [setView])
 
+  const inscris = useCallback(() => { setNavDir(1); setInscription({ ins: reprend(null) ?? nouvelle(Date.now()), compte: null }) }, [])
+  const finInscription = useCallback(async (entre: boolean) => {
+    oublieInscription(await sessionUserId().catch(() => null))
+    if (entre) await afterLogin() // l'écran d'après est prêt : il prend la suite sans passer par la connexion
+    else setNavDir(-1)
+    setInscription(null)
+  }, [afterLogin])
+
   const logout = useCallback(async () => {
     try { await signOut() } finally { endSession() }
   }, [endSession])
@@ -392,7 +407,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer)
       if (stopped) return
       hasSession().then(
-        ok => { if (!stopped) { stopped = true; if (ok) afterLogin(); else setLoggedIn(false) } },
+        async ok => {
+          if (stopped) return
+          stopped = true
+          const compte = ok ? await sessionUserId().catch(() => null) : null
+          const ins = RECOVERY_LINK || RESET_TOKEN ? null : reprend(compte) // on répondait à ses questions : on continue
+          if (ins) setInscription({ ins, compte })
+          if (!ok) setLoggedIn(false)
+          else if (!ins) void afterLogin()
+        },
         () => { if (!stopped) { timer = window.setTimeout(attempt, wait); wait = Math.min(wait * 2, 15_000) } },
       )
     }
@@ -414,7 +437,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (state && !state.partner_pet && needsPartner) setView(null)
   }, [state, needsPartner, setView])
 
-  const screen: ScreenName = recovering && loggedIn ? 'reset' : loggedIn === null ? 'loading' : screenOf(state, loggedIn)
+  const screen: ScreenName = recovering && loggedIn ? 'reset' : inscription ? 'conversation' : loggedIn === null ? 'loading' : screenOf(state, loggedIn)
   const ecran = view ? (view.kind === 'duel' ? `duel:${view.duel.game ?? 'tug'}` : view.kind) : screen
   const suivi = view?.kind === 'quiz' && view.review ? 'review' : view?.kind === 'duel' ? 'duel' : ecran
   useEffect(() => { suisEcran(suivi) }, [suivi]) // où passe leur temps, si on a dit oui
@@ -468,9 +491,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, navDir, lang, t, setLang, compte: owner, passed, faites, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery,
+    state, screen, view, setView, navDir, lang, t, setLang, compte: owner, passed, faites, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery, inscription, inscris, finInscription,
     toast, toastMsg, curing, setCuring, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, navDir, lang, t, setLang, owner, passed, faites, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery,
+  }), [state, screen, view, setView, navDir, lang, t, setLang, owner, passed, faites, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery, inscription, inscris, finInscription,
     toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
