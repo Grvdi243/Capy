@@ -91,5 +91,5 @@ export function retiens(m: MemoireParole, quoi: Partial<Garde>) {
 // L'iPhone garde l'app des heures en arrière-plan : au retour, c'est une nouvelle ouverture
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { cachee = Date.now(); tais() }
-  else if (memoire && cachee && nouvelleOuverture(cachee, Date.now())) memoire.seance = ouvre(memoire.garde, Date.now())
+  else if (memoire && cachee && nouvelleOuverture(cachee, Date.now())) { memoire.seance = ouvre(memoire.garde, Date.now()); vecue = false }
 })

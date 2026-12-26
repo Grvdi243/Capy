@@ -395,7 +395,7 @@ export function HomeScreen() {
         setGain({ pet: next.my_pet, attente: delay / 1000 })
       }
       route(next)
-    }, fail)
+    }, e => { if (typeof memoireConnue()?.garde.rencontre !== 'number') fail(e) }) // la rencontre ne s'interrompt pas pour une caresse perdue
   }, [sick, avant, route, fail, caresse, caresseRencontre])
 
   const invited = state!.duel?.status === 'pending' && !state!.duel.challenger ? state!.duel : null

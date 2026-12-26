@@ -1,6 +1,7 @@
 # La rencontre du premier jour, dans la vraie app (partie de test) : jouée du début à la fin, sa bulle mesurée à chaque image.
 #   npx vite --config design/accueil/essai.config.mjs --port 5371, puis : python tools/rencontre_check.py --port 5371 --parcours juste|erreurs|passe|reprise
 #     [--etapes 1-4 (la moitié du parcours, pour en lancer deux ensemble)] [--clavier] [--ecran se,safari,…] [--moteur webkit] [--langue lingala] [--animal cygne] [--nom "vingt lettres"] [--texte 130] [--sombre] [--calme] [--captures <dossier>]
+#   --reseau muet : name_pet ne répond jamais (--etapes 6-8) ; coupe : les caresses ne partent pas (--etapes 4-5)
 #   reprise : quittée à chaque étape, elle reprend là. Une minute environ par parcours : en lancer deux ensemble, chacun son port (sa partie).
 import argparse, json, pathlib, re, sys, time
 from playwright.sync_api import sync_playwright
@@ -11,7 +12,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 ap = argparse.ArgumentParser()
 ap.add_argument("--parcours", choices=["juste", "erreurs", "passe", "reprise"], default="juste"); ap.add_argument("--etapes", default="1-8"); ap.add_argument("--ecran", default="safari"); ap.add_argument("--texte", default="100")
 ap.add_argument("--moteur", choices=["chromium", "webkit"], default="chromium"); ap.add_argument("--langue", default="espagnol"); ap.add_argument("--animal", default="renard-roux"); ap.add_argument("--nom", default="Biscuit"); ap.add_argument("--prenom", default="Testeur")
-ap.add_argument("--sombre", action="store_true"); ap.add_argument("--calme", action="store_true"); ap.add_argument("--nuit", action="store_true"); ap.add_argument("--clavier", action="store_true"); ap.add_argument("--captures"); ap.add_argument("--port", default="5371")
+ap.add_argument("--sombre", action="store_true"); ap.add_argument("--calme", action="store_true"); ap.add_argument("--nuit", action="store_true"); ap.add_argument("--clavier", action="store_true"); ap.add_argument("--reseau", choices=["muet", "coupe"]); ap.add_argument("--captures"); ap.add_argument("--port", default="5371")
 a = ap.parse_args(); APP = f"http://127.0.0.1:{a.port}"; defauts = []; T0 = time.time()
 CLE = "parole_00000001-1111-1111-1111-111111111111"
 SENS = {"espagnol": "Salut", "lingala": "Bonjour", "anglais": "Salut"}[a.langue]; SALUT = {"espagnol": "¡Hola!", "lingala": "Mbote !", "anglais": "Hi!"}[a.langue]
@@ -63,6 +64,7 @@ def caresse(pg):
         t = pg.evaluate("(() => { const t = window.__tete(), S = document.querySelector('main [data-mien]').getBoundingClientRect(); return { x: S.left + t.x, y: S.top + t.y } })()"); pg.mouse.move(t["x"], t["y"]); pg.mouse.down()
         for i in range(16): pg.mouse.move(t["x"] + (16 if i % 2 else -16), t["y"] + 10, steps=2); pg.wait_for_timeout(45)
         photo(pg, f"{pg.ecran}-4-coeurs"); pg.mouse.up()
+    if a.reseau == "coupe" and pg.locator("[class*=_toast_]").count(): defauts.append("4 : des erreurs s'affichent pendant la rencontre")
     print(f"          caressé en {25 - fin + time.time():.1f} s")
 def bien(pg):
     la(pg, "text=Et là ?", "5-bien"); touche_bulle(pg); pg.wait_for_timeout(500); photo(pg, f"{pg.ecran}-5-sens")
@@ -102,7 +104,10 @@ with sync_playwright() as p:
         for ecran in a.ecran.split(","):
             triche("recommencer"); triche("langue", a.langue); triche("animal", a.animal); triche("lecons", 0); triche("premierJour")
             if a.prenom != "Testeur": triche("prenom", a.prenom)
-            c, pg = ouvre(b, ecran, a, defauts); pg.ecran = ecran; W, H = ECRANS[ecran][:2]
+            c, pg = ouvre(b, ecran, a, defauts); pg.ecran = ecran
+            if a.reseau == "muet": pg.route("**/rpc/name_pet", lambda route: None)
+            if a.reseau == "coupe": pg.route("**/rpc/pet", lambda route: route.abort())
+            W, H = ECRANS[ecran][:2]
             prepare = lambda n: pg.add_init_script(f"if (!sessionStorage.__r{n}) {{ sessionStorage.__r{n} = 1; sessionStorage.removeItem('name_later'); localStorage['{CLE}'] = JSON.stringify({{ rencontre: {n} }}) }}")
             if a.parcours == "reprise":
                 x, y = map(int, a.etapes.split("-"))
@@ -119,7 +124,7 @@ with sync_playwright() as p:
                     pg.add_init_script("sessionStorage.removeItem('name_later')"); pg.reload(); pg.locator("[role=dialog]").wait_for(timeout=30000); print("  rouverte : la fiche de son nom")
                 else:
                     for f in ETAPES[x - 1:y]: f(pg)
-                    if y == 8 and maison(pg, True)["hunger"] < 90 and x < 4: defauts.append("le repas n'est pas parti")
+                    if y == 8 and maison(pg, a.reseau != "muet")["hunger"] < 90 and x < 4: defauts.append("le repas n'est pas parti")
                 r = pg.evaluate("({ mal: window.__mal ?? {}, vues: window.__vues ?? 0 })")
                 for k, v in r["mal"].items(): defauts.append(f"{ecran} : {k} ({v['n']} images sur {r['vues']}) {json.dumps({k: v.get(k) for k in ('v', 'dit', 'cote', 'act')}, ensure_ascii=False)[:300]}")
                 print(f"{ecran} : {r['vues']} images de bulle mesurées, {time.time() - T0:.0f} s")

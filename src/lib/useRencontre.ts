@@ -41,6 +41,7 @@ interface Vu {
 }
 interface Etat { etape: number; pose: Pose; dite: Dite | null; sens: boolean; fois: number; sort: boolean; bas: Bas | null }
 const POSE: Record<number, Pose> = { 1: 'dort', 3: 'faim', 5: 'couche', 8: 'couche' }
+const NOM_MAX = 4000 // ms : un réseau qui ne répond pas ne retient pas la fin
 const CARESSES = 8, ERREURS = 2 // de quoi le caresser un vrai moment ; après deux erreurs, le sens se montre
 let numero = 0
 
@@ -227,8 +228,8 @@ export function useRencontre(stage: RefObject<PetStageHandle | null>, vu: Vu) {
         change({ pose: POSE[etape] ?? 'ecoute' })
         await ETAPES[etape]()
       }
-      // Le nom n'est pas parti : un dernier essai, puis on le dit
-      if (!nomEnvoye) { erreur = null; await tant(envoie(api.namePet(nom)).then(() => {}, () => {})) }
+      // Le nom n'est pas parti : un dernier essai, puis on le dit. Pas de réponse : l'accueil s'ouvre, et la fiche du nom le redemandera
+      if (!nomEnvoye) { erreur = null; await Promise.race([tant(envoie(api.namePet(nom)).then(() => {}, () => {})), attends(NOM_MAX)]) }
       termine(erreur)
     }
     const termine = (e: unknown) => {

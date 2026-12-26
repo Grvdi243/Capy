@@ -1,9 +1,9 @@
 # Suivi : l'animal parle sa langue, à la maison
 
-Mis à jour le 26/12/2026 (troisième session). La rencontre est écrite, contrôlée et prête : **on attend l'avis de Glady** (lien donné en fin de session). Ensuite, tâche 8.
+Mis à jour le 26/12/2026 (troisième session). Tout est **en ligne depuis le 26/12/2026** (« pousse » de Glady). Reste son avis sur un vrai iPhone.
 
 ## Où travailler
-`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\animal-parle` (attention : `Capy\.worktrees`, pas `Capy.worktrees`), branche `animal-parle`. **Rien n'est poussé, rien n'est en ligne.** `public/models/compagnons` est un lien (`node_modules`, une copie) : jamais de `rm -rf`. Le `suivi.md` à la racine appartient à un autre chantier.
+`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\animal-parle` (attention : `Capy\.worktrees`, pas `Capy.worktrees`), branche `animal-parle`. Poussée sur `main` le 26/12/2026. `public/models/compagnons` est un lien (`node_modules`, une copie) : jamais de `rm -rf`. Le `suivi.md` à la racine appartient à un autre chantier.
 
 - Conception : `docs/superpowers/specs/2026-12-26-animal-parle-maison-design.md` (partie 1 : la rencontre)
 - Plan : `docs/superpowers/plans/2026-12-26-animal-parle-maison.md` (cases pas cochées ; l'avancement est ici)
@@ -20,8 +20,8 @@ Mis à jour le 26/12/2026 (troisième session). La rencontre est écrite, contr�
 | Tâche du plan | État |
 |---|---|
 | 1 à 6. Règles, voix, scène, bulle, vie à la maison, contrôles | faites, validées (commit `137f52b`) |
-| 7. La rencontre et la phrase secrète du premier jour | faite, tous les contrôles passés, **avis de Glady attendu** |
-| 8. Mise en ligne | pas commencée |
+| 7. La rencontre et la phrase secrète du premier jour | faite, tous les contrôles passés |
+| 8. Mise en ligne | faite le 26/12/2026 |
 
 ## Tâche 7 : ce qui est fait
 649 tests et `tsc` passent. Une rencontre dure environ une minute.
@@ -38,8 +38,10 @@ Mis à jour le 26/12/2026 (troisième session). La rencontre est écrite, contr�
 **Contrôles passés** (`rencontre_check.py`) : parcours entier (renard espagnol, chat lingala) ; avec erreurs (iPhone SE, texte à 130 %) ; quitté et repris à chaque étape (Android) ; « Passer », puis la fiche du nom à l'ouverture suivante ; noms de 20 lettres ; clavier ouvert (simulé, pas un vrai iPhone) ; téléphone couché, étapes 1 à 3 ; ordinateur en mouvements réduits, étapes 1 à 4 ; moteur de Safari, étapes 1-2 et 5-8. Vie à la maison : `ouverture`.
 
 ## Ce qui reste
-1. L'avis de Glady sur la rencontre : `npx vite --config design/accueil/essai.config.mjs --port 5371`, fenêtre de triche, onglet Moments, « Revivre la rencontre ».
-2. Tâche 8, la mise en ligne : relecture de la branche entière par un regard neuf, comparaison avec `origin/main`, puis pousser **seulement sur un oui explicite**. Aucune migration.
+1. L'avis de Glady sur son iPhone. Pour revoir la rencontre : `npx vite --config design/accueil/essai.config.mjs --port 5371`, fenêtre de triche, onglet Moments, « Revivre la rencontre ».
+2. L'inscription (branche `premiers-pas`, autre session) : l'animal y est déjà réveillé et nommé. Elle part de l'étape 2 (`retiens(m, { rencontre: 2 })`, une fois connecté, avant `route`) ; 6 et 7 se sautent d'elles-mêmes, il a un nom.
+
+Relecture par un regard neuf : trois petits défauts corrigés (fin qui attendait un réseau muet, erreurs affichées pendant la caresse sans réseau, notifications jamais proposées tant que l'app vit ; `rencontre_check.py --reseau muet|coupe`). Laissé, jamais vu : un bonjour qui n'aurait aucune place à l'écran est retenté sans fin.
 
 Pas vérifié : un vrai iPhone (clavier, son au premier toucher).
 
