@@ -2,23 +2,28 @@
 // et c'est lui qui pose les questions, puis demande l'email et le mot de passe pour ne pas nous oublier.
 // La règle (ordre, reprise, ce que l'appareil garde, compte créé sans risque) : js/inscription.js. Les textes : i18n-inscription.ts.
 // Conception : docs/superpowers/specs/2026-12-26-conversation-design.md ; maquette : design/conversation/.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ChevronLeft } from 'lucide-react'
-import { AGES, LANGUES, NIVEAUX, SUITES, apres, avant, propre, repond } from '../../js/inscription.js'
+import { BriefcaseBusiness, CalendarDays, ChevronLeft, Clapperboard, Coffee, CookingPot, GraduationCap, House, MessageCircle, MessagesSquare, Moon, Music, PartyPopper, Plane, Smile, Sprout, Users, type LucideIcon } from 'lucide-react'
+import { AGES, LANGUES, NIVEAUX, SUITES, apres, avant, essaie, propre, repond } from '../../js/inscription.js'
+import { echelle, hauteur, planDe, suivant } from '../../js/niveau.js'
+import { COURSES } from '../../js/lessons.js'
 import { COMPAGNONS } from '../../js/compagnons.js'
 import { createFx } from '../../js/fx.js'
 import { ECRAN } from '../../js/retour.js'
 import { playSfx } from '../../js/sfx.js'
-import { debloqueVoix, playSequence, stopVoice } from '../../js/voice.js'
+import { debloqueVoix, playSequence, stopVoice, voiceEnd } from '../../js/voice.js'
 import { useApp } from '../app/context'
 import { film, rends, type Film, type Morceau } from '../lib/films'
-import { creeCompte, garde, oublie, type Inscription, type Reponses } from '../lib/inscription'
+import { creeCompte, garde, gardeDepart, oublie, type Inscription, type Reponses } from '../lib/inscription'
+import { pieceArrivee, prechauffer } from '../lib/modeles'
 import { EASE_OUT } from '../lib/mouvement'
 import { useRetour } from '../lib/retour'
-import { fr } from '../lib/typo'
+import { api } from '../lib/supabase'
 import type { Animal, Learning } from '../lib/types'
+import { Epreuve, Plan, type Exercice } from '../components/Epreuve'
 import { Flag } from '../components/Flag'
+import { Mots } from '../components/Mots'
 import { vibre } from '../components/moteurFleur'
 import { PrivacyLink } from '../components/Privacy'
 import { Reveil, estFemelle, petales } from '../components/Reveil'
@@ -28,21 +33,41 @@ import s from './Conversation.module.css'
 const attends = (ms: number) => new Promise<void>(ok => setTimeout(ok, ms))
 type Dit = [texte: string, humeur: Morceau]
 
-// Une bulle ; la mienne part de ce que je viens de toucher (de) et rejoint la conversation
-function Bulle({ texte, de, ref }: { texte: string; de?: DOMRect; ref?: Ref<HTMLDivElement> }) {
+// Ce que je viens de toucher : ma bulle en part, avec sa place et ses couleurs. C'est le même objet, qu'on suit des yeux
+interface Depart { boite: DOMRect; fond: string; encre: string }
+const depuis = (e: HTMLElement): Depart => { const c = getComputedStyle(e); return { boite: e.getBoundingClientRect(), fond: c.backgroundColor, encre: c.color } }
+const VOL = 520, POSEE = 330 // ms : le vol de ma réponse ; elle touche sa place
+const vol = (k: number) => 1 + 2.1 * (k - 1) ** 3 + 1.1 * (k - 1) ** 2 // part vite, dépasse d'un rien, revient
+
+// Ses dessins : une réponse se reconnaît avant d'être lue
+const DESSINS: Record<string, LucideIcon> = {
+  famille: Users, voyage: Plane, travail: BriefcaseBusiness, plaisir: Smile,
+  amour: Smile, parents: Users, anciens: House, amis: PartyPopper, bientot: Plane, annee: CalendarDays, jour: Moon,
+  collegues: Coffee, examen: GraduationCap, emploi: BriefcaseBusiness, musique: Music, cuisine: CookingPot, films: Clapperboard, gens: MessagesSquare,
+  debut: Sprout, mots: MessageCircle, debrouille: MessagesSquare,
+}
+const TEINTES = [1, 3, 4, 6, 5] // les couleurs de la fleur (--fleur-*)
+
+// Une bulle ; sans texte : il va parler. La mienne part de ce que je viens de toucher et rejoint la conversation
+function Bulle({ texte, de, accents, ref }: { texte: string; de?: Depart; accents: (string | undefined)[]; ref?: Ref<HTMLDivElement> }) {
   const calme = useReducedMotion()
   const p = useRef<HTMLParagraphElement>(null)
   useLayoutEffect(() => {
     if (!de || calme) return
-    const b = p.current!.getBoundingClientRect()
-    const x = de.left + de.width / 2 - b.left - b.width / 2, y = de.top + de.height / 2 - b.top - b.height / 2
-    p.current!.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3, .9, .25, 1)' })
+    const { boite } = de, b = p.current!.getBoundingClientRect()
+    const x = boite.left + boite.width / 2 - b.left - b.width / 2, y = boite.top + boite.height / 2 - b.top - b.height / 2, t = Math.min(1.35, boite.height / b.height)
+    p.current!.animate(Array.from({ length: 27 }, (_, i) => {
+      const k = i / 26, a = vol(k), choc = k > .62 ? Math.sin((k - .62) / .38 * Math.PI) * .07 : 0
+      return { transform: `translate(${x * (1 - a) + Math.sin(Math.PI * Math.min(1, a)) * 26}px, ${y * (1 - a)}px) scale(${t + (1 - t) * a + choc}, ${t + (1 - t) * a - choc})` }
+    }), { duration: VOL, easing: 'linear' })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- à son arrivée seulement
   return (
-    <motion.div ref={ref} layout={calme ? false : 'position'} className={de ? s.moi : undefined}
-      initial={de ? { opacity: calme ? 0 : 1 } : { opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: .1 } }}
-      transition={{ type: 'spring', stiffness: 380, damping: 22, layout: { duration: .3, ease: EASE_OUT } }} style={{ transformOrigin: '18px 100%' }}>
-      <p ref={p} className={s.bulle}>{fr(texte)}</p>
+    <motion.div ref={ref} layout={calme ? false : 'position'} className={de ? s.moi : undefined} aria-hidden={!texte || undefined}
+      initial={de ? { opacity: calme ? 0 : 1 } : { opacity: 0, scale: .55, y: calme ? 0 : 14 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: .1 } }}
+      transition={{ type: 'spring', stiffness: 420, damping: 19, layout: { duration: .3, ease: EASE_OUT } }} style={{ transformOrigin: '18px 100%' }}>
+      <p ref={p} className={s.bulle} style={de && { '--bulle': de.fond, color: de.encre } as CSSProperties}>
+        {texte ? de ? texte : <Mots accents={accents}>{texte}</Mots> : <span className={s.pense}><i /><i /><i /></span>}
+      </p>
     </motion.div>
   )
 }
@@ -53,16 +78,20 @@ export function ConversationScreen() {
   const [ins, setIns] = useState<Inscription>(() => inscription!.ins)
   const [compte, setCompte] = useState<string | null>(() => inscription!.compte)
   const rep = ins.rep, look = rep.look, femelle = look ? estFemelle(look) : false
+  const langue = rep.langue as Learning, leconsDuTest = useMemo(() => (langue ? echelle(COURSES[langue], langue) as Exercice[] : []), [langue])
+  const plan = (x: Inscription) => planDe(COURSES[x.rep.langue as Learning], x.rep.langue, x.rep.pourquoi, x.test)
   const animal = (look ? COMPAGNONS[look].famille : 'renard') as Animal
   // Ce qui passe devant la question : trop jeune, email déjà pris, réseau coupé…
   const [souci, setSouci] = useState<'jeune' | 'connu' | 'adresse' | 'faible' | 'coupe' | 'monde' | null>(null)
+  const [rang, setRang] = useState<number | null>(null) // la phrase du test ; null : il le propose
   const [ecoute, setEcoute] = useState(false) // il répond : les réponses attendent
   const [occupe, setOccupe] = useState(false) // le compte se crée
   const vit = useRef(true), tour = useRef(0), occupeRef = useRef(false)
   useEffect(() => { vit.current = true; return () => { vit.current = false; tour.current++; stopVoice() } }, [])
 
   // ---------- Ce qu'il dit ----------
-  const question = useCallback(({ etape, rep }: Inscription): Dit => {
+  const question = useCallback((x: Inscription): Dit => {
+    const { etape, rep } = x
     const l = rep.langue as Learning
     switch (etape) {
       case 'nom': return [c.nomQ, 'doute']
@@ -73,22 +102,26 @@ export function ConversationScreen() {
       case 'niveau': return [c.niveauQ(l), 'parle']
       case 'email': return [c.emailQ(rep.prenom!), 'doute']
       case 'secret': return [c.secretQ, 'parle']
+      case 'test': return [c.testQ, 'parle']
+      case 'plan': return [c.planQ(rep.prenom!, plan(x).rang, estFemelle(rep.look!)), 'fete']
       default: return [c.langueQ, 'parle']
     }
   }, [c])
-  type Mot = { id: number; texte: string; de?: DOMRect }
+  type Mot = { id: number; texte: string; de?: Depart }
   const n = useRef(0)
-  const [mots, setMots] = useState<Mot[]>(() => [{ id: 0, texte: compte ? c.resume(rep.prenom!) : question(ins)[0] }])
+  const [mots, setMots] = useState<Mot[]>(() => [{ id: 0, texte: compte && ins.etape === 'secret' ? c.resume(rep.prenom!) : question(ins)[0] }])
   const scene = useRef<HTMLDivElement>(null), acteur = useRef<Film | null>(null), fx = useRef<ReturnType<typeof createFx> | null>(null)
   // Deux bulles au plus : ma réponse et ce qu'il en dit ; sa phrase d'avant laisse la place
   const dis = useCallback(([texte, humeur]: Dit) => {
     setMots(m => [...(m.at(-1)?.de ? m : m.slice(0, -1)), { id: ++n.current, texte }].slice(-2))
     void acteur.current?.joue(humeur)
   }, [])
-  // Le temps de lire ; un toucher passe à la suite
-  const lit = (texte: string) => Promise.race([attends(750 + texte.length * 34), new Promise<void>(ok => {
+  const pense = () => setMots(m => [...m, { id: ++n.current, texte: '' }].slice(-2)) // trois points : il va répondre
+  // Un toucher passe à la suite
+  const pause = (ms: number) => Promise.race([attends(ms), new Promise<void>(ok => {
     setTimeout(() => window.addEventListener('pointerdown', () => ok(), { once: true }), 350)
   })])
+  const lit = (texte: string) => pause(850 + texte.length * 36)
 
   const parti = look && !['choix', 'reveil'].includes(ins.etape)
   useEffect(() => {
@@ -104,13 +137,34 @@ export function ConversationScreen() {
   // ---------- Avancer, reculer ----------
   // La réponse est gardée tout de suite ; l'écran, lui, attend qu'il ait fini de réagir
   const avance = (plus: Reponses) => { const x = repond(ins, plus, Date.now()); garde(x, compte); return x }
-  const montre = (x: Inscription) => { setIns(x); setSouci(null); setEcoute(false); if (!['choix', 'reveil'].includes(x.etape)) dis(question(x)) }
-  const reponds = async (plus: Reponses, valeur: string, de: DOMRect, reaction?: Dit, bruit?: () => void) => {
+  const montre = (x: Inscription) => {
+    setIns(x); setSouci(null); setEcoute(false)
+    if (!['choix', 'reveil'].includes(x.etape)) dis(question(x))
+    if (x.etape === 'plan') { playSfx('lesson_win', { volume: .6 }); eclats() }
+  }
+  // Ma réponse s'envole : sa couleur se répand derrière elle, puis elle se pose
+  const envole = (valeur: string, de: Depart) => {
+    onde.current?.(de)
+    playSfx('zip', { volume: .35 })
+    setMots(m => [...m, { id: ++n.current, texte: valeur, de }].slice(-2))
+    setTimeout(() => {
+      const b = scene.current?.parentElement?.querySelector(`.${s.moi}:last-of-type p`)?.getBoundingClientRect()
+      if (!b || !vit.current) return
+      const x = b.left + b.width / 2, y = b.top + b.height / 2
+      fx.current?.anneau(x, y, de.fond, { r0: 20, r1: b.width * .75, t: 9, vie: .5 })
+      fx.current?.burst(x, y, { n: 14, forme: 'petale', couleurs: [de.fond, ...petales()], v: [120, 300], poids: 380, t: [4, 8], vie: [.5, .9] })
+    }, POSEE)
+  }
+  const onde = useRef<((de: Depart) => void) | null>(null)
+  const reponds = async (plus: Reponses, valeur: string, de: Depart, reaction?: Dit, bruit?: () => void) => {
     if (ecoute) return
     const moi = ++tour.current, suivante = avance(plus)
     vibre(12); setSouci(null); setEcoute(true)
-    setMots(m => [...m, { id: ++n.current, texte: valeur, de }].slice(-2))
-    await attends(calme ? 120 : 460)
+    envole(valeur, de)
+    await attends(calme ? 60 : POSEE)
+    if (moi !== tour.current) return
+    pense()
+    await attends(calme ? 120 : 430)
     if (moi !== tour.current) return
     if (reaction) {
       dis(reaction); bruit?.()
@@ -132,24 +186,28 @@ export function ConversationScreen() {
   useRetour(retour, recule, ECRAN)
 
   // ---------- Le compte ----------
-  const cree = useCallback(async (motDePasse: string, de?: DOMRect) => {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- envole et montre ne lisent que des références
+  const cree = useCallback(async (motDePasse: string, de?: Depart) => {
     if (occupeRef.current) return
     occupeRef.current = true; setOccupe(true); setSouci(null)
     const fini = () => { occupeRef.current = false; if (vit.current) setOccupe(false) }
+    let sien = compte
     try {
-      const { fin } = await creeCompte(rep, motDePasse, id => { oublie(null); garde(ins, id); if (vit.current) setCompte(id) })
+      const { fin } = await creeCompte(rep, motDePasse, id => { sien = id; oublie(null); garde(ins, id); if (vit.current) setCompte(id) })
       if (!vit.current) return
       if (fin === 'deja') { await finInscription(true); return }
       if (fin === 'mail') { toast(t.checkMail); await finInscription(false); return }
       if (fin === 'connu') { fini(); setSouci('connu'); dis([c.known, 'fete']); return }
       if (fin === 'faible') { fini(); setSouci('faible'); dis([c.weak, 'doute']); return }
       if (fin === 'adresse') { const x = { ...ins, etape: 'email' }; fini(); garde(x, null); setIns(x); setSouci('adresse'); dis([c.badEmail, 'doute']); return }
-      if (de) setMots(m => [...m, { id: ++n.current, texte: '••••••••', de }].slice(-2))
+      const suite = repond(ins, {}, Date.now())
+      garde(suite, sien) // le compte est rempli : rechargée ici, la page reprend après
+      if (de) { envole('••••••••', de); await attends(calme ? 0 : POSEE + 330) }
       playSfx('streak', { volume: .5 })
-      await attends(calme || !de ? 0 : 460)
       dis([c.secretR, 'doute'])
       await lit(c.secretR)
-      await finInscription(true)
+      fini()
+      if (vit.current) montre(suite)
     } catch (e) {
       console.warn(e)
       fini()
@@ -157,15 +215,46 @@ export function ConversationScreen() {
       const monde = (e as { status?: number })?.status === 429
       setSouci(monde ? 'monde' : 'coupe'); dis([monde ? c.busy : c.cut, 'doute'])
     }
-  }, [ins, rep, c, t, calme, dis, finInscription, toast])
+  }, [ins, rep, c, t, calme, dis, finInscription, toast, compte])
   // Page rechargée alors que le compte existe déjà : on finit tout seul, sans redemander le mot de passe
   const repris = useRef(false)
-  useEffect(() => { if (compte && !repris.current && inscription?.compte) { repris.current = true; void cree('') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (compte && ins.etape === 'secret' && !repris.current && inscription?.compte) { repris.current = true; void cree('') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------- Le petit test, puis le plan ----------
+  // Le compte existe : sa vraie maison se télécharge pendant ce temps
+  const apresLeCompte = Boolean(compte) && ['test', 'plan'].includes(ins.etape)
+  useEffect(() => { if (apresLeCompte && look) prechauffer(COMPAGNONS[look].species, look) }, [apresLeCompte, look])
+  const auPlan = (x: Inscription) => { tour.current++; stopVoice(); const y = repond(x, {}, Date.now()); garde(y, compte); setRang(null); setMots([]); montre(y) }
+  const phrase = (x: Inscription) => {
+    const i = suivant(x.test, hauteur(rep.niveau!, leconsDuTest.length), leconsDuTest.length)
+    if (i === null) { auPlan(x); return }
+    setRang(i); setEcoute(false); setMots([]); dis([c.consigne[leconsDuTest[i].sorte], 'parle'])
+  }
+  const note = async (ok: boolean, ou: HTMLElement | null) => {
+    const moi = ++tour.current, x = essaie(ins, rang!, ok, Date.now()), k = x.test.filter(r => r.ok === ok).length - 1
+    garde(x, compte); setIns(x); setEcoute(true); vibre(ok ? 14 : 8)
+    playSfx(ok ? 'good' : 'bad', { volume: ok ? .4 : .28 })
+    if (ok && ou) { const b = ou.getBoundingClientRect(); fx.current?.burst(b.left + b.width / 2, b.top + b.height / 2, { n: 22, forme: 'petale', couleurs: petales(), v: [140, 380], poids: 420, t: [5, 10], vie: [.6, 1] }) }
+    const mots = ok ? c.juste(femelle) : c.rate
+    dis([mots[k % mots.length], ok ? 'parle' : 'doute'])
+    await pause(ok ? 1200 : 2200) // raté : le temps de lire la bonne réponse
+    await voiceEnd()
+    if (moi === tour.current) phrase(x)
+  }
+  const pars = async (lecon: string, rangDepart: number) => {
+    setOccupe(true); setSouci(null)
+    try {
+      await Promise.race([pieceArrivee(), attends(8000)])
+      await api.state() // le réseau répond : l'accueil pourra s'ouvrir
+    } catch { if (vit.current) { setOccupe(false); setSouci('coupe'); dis([c.cut, 'doute']) } return }
+    if (rangDepart > 1) await gardeDepart(compte!, lecon)
+    await finInscription(true)
+  }
 
   // ---------- Les réponses ----------
   const eclats = () => { const b = scene.current?.getBoundingClientRect(); if (b) fx.current?.burst(b.left + b.width / 2, b.top + b.height * .6, { n: 26, forme: 'petale', couleurs: petales(), v: [100, 360], poids: 260, t: [6, 12], vie: [.7, 1.1] }) }
   const coucou = () => playSfx(`hello_${animal}`, { volume: .6 })
-  const choix = (cles: readonly string[], nom: (k: string) => ReactNode, prend: (k: string, de: DOMRect) => void, actuel?: string, classe?: string) => (
+  const choix = (cles: readonly string[], nom: (k: string) => ReactNode, prend: (k: string, de: Depart) => void, actuel?: string, classe?: string) => (
     <Reponses key={ins.etape} cles={cles} nom={nom} prend={prend} actuel={actuel} classe={classe} fige={ecoute} />
   )
   const panneau = () => {
@@ -204,6 +293,21 @@ export function ConversationScreen() {
           <p className={s.petit}>{t.privacySignup} <PrivacyLink className={s.lien} /></p>
         </Forme>
       )
+      case 'test': return rang === null ? (
+        <>
+          <Button onClick={() => { playSfx('tap'); debloqueVoix(); phrase(ins) }}>{c.testOui}</Button>
+          <Button variant="secondary" onClick={() => { playSfx('tap'); auPlan(ins) }}>{c.testNon}</Button>
+        </>
+      ) : <Epreuve x={leconsDuTest[rang]} langue={langue} arret={ins.test.length > 0} onRepond={(ok, ou) => void note(ok, ou)} onArrete={() => auPlan(ins)} />
+      case 'plan': {
+        const { rang: r, lecon, plusLoin } = plan(ins)
+        return (
+          <>
+            <Plan langue={langue} pour={c.suite[rep.pourquoi!][rep.suite!][2]} rang={r} titre={lecon.title} plusLoin={plusLoin?.title} />
+            <Button loading={occupe} onClick={() => { playSfx('tap'); void pars(lecon.id, r) }}>{souci === 'coupe' ? c.again : c.planOk}</Button>
+          </>
+        )
+      }
       default: return compte ? (occupe ? <Button loading>{c.again}</Button> : <Button onClick={() => { void cree('') }}>{c.again}</Button>) : (
         <Forme key="secret" fige={false} occupe={occupe} ok={souci === 'coupe' || souci === 'monde' ? c.again : c.secretOk} envoie={(v, de) => { void cree(v, de) }}>
           {/* Le gestionnaire de mots de passe du téléphone range le mot de passe avec cette adresse */}
@@ -228,21 +332,30 @@ export function ConversationScreen() {
             <span className={s.rive} aria-hidden />
             <div className={s.bulles} aria-live="polite">
               <AnimatePresence mode="popLayout" initial={false}>
-                {mots.map(m => <Bulle key={m.id} texte={m.texte} de={m.de} />)}
+                {mots.map(m => <Bulle key={m.id} texte={m.texte} de={m.de} accents={[rep.nom, rep.prenom]} />)}
               </AnimatePresence>
             </div>
           </motion.section>
-          <Panneau cle={`${ins.etape}-${souci === 'jeune' || souci === 'connu' ? souci : ''}`}>{panneau()}</Panneau>
+          <Panneau onde={onde} cle={`${ins.etape}-${rang ?? ''}-${souci === 'jeune' || souci === 'connu' ? souci : ''}`}>{panneau()}</Panneau>
         </>
       )}
     </Screen>
   )
 }
 
-// Le papier du bas : sa hauteur suit ce qu'il contient, en douceur
-function Panneau({ cle, children }: { cle: string; children: ReactNode }) {
+// Le bas : sa hauteur suit ce qu'il contient, en douceur. onde : la couleur de la réponse s'y répand depuis le doigt
+function Panneau({ cle, onde, children }: { cle: string; onde: { current: ((de: Depart) => void) | null }; children: ReactNode }) {
   const calme = useReducedMotion()
-  const boite = useRef<HTMLElement>(null)
+  const boite = useRef<HTMLElement>(null), rond = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    onde.current = ({ boite: d, fond }) => {
+      const b = boite.current!.getBoundingClientRect(), r = rond.current!, t = 2 * Math.hypot(b.width, b.height)
+      if (calme) return
+      Object.assign(r.style, { left: `${d.left + d.width / 2 - b.left - t / 2}px`, top: `${d.top + d.height / 2 - b.top - t / 2}px`, width: `${t}px`, height: `${t}px`, background: fond })
+      r.animate([{ transform: 'scale(.08)', opacity: .55 }, { opacity: .3, offset: .45 }, { transform: 'scale(1)', opacity: 0 }], { duration: 720, easing: 'cubic-bezier(.2, .7, .3, 1)' })
+    }
+    return () => { onde.current = null }
+  }, [onde, calme])
   const etape = useCallback((e: HTMLDivElement | null) => {
     if (!e) return
     const mesure = () => { if (boite.current && e.isConnected) boite.current.style.height = `${e.offsetHeight}px` }
@@ -254,6 +367,7 @@ function Panneau({ cle, children }: { cle: string; children: ReactNode }) {
   }, [])
   return (
     <section ref={boite} className={s.panneau}>
+      <span className={s.fond} aria-hidden><span ref={rond} className={s.onde} /></span>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div key={cle} ref={etape} className={s.etape} tabIndex={-1}
           initial={{ opacity: 0, y: calme ? 0 : 18 }} animate={{ opacity: 1, y: 0, transition: { duration: .3, ease: EASE_OUT, delay: .07 } }} exit={{ opacity: 0, y: calme ? 0 : 8, transition: { duration: .12 } }}>
@@ -264,29 +378,29 @@ function Panneau({ cle, children }: { cle: string; children: ReactNode }) {
   )
 }
 
-function Reponses({ cles, nom, prend, actuel, classe, fige }: { cles: readonly string[]; nom: (k: string) => ReactNode; prend: (k: string, de: DOMRect) => void; actuel?: string; classe?: string; fige: boolean }) {
+function Reponses({ cles, nom, prend, actuel, classe, fige }: { cles: readonly string[]; nom: (k: string) => ReactNode; prend: (k: string, de: Depart) => void; actuel?: string; classe?: string; fige: boolean }) {
   const [pris, setPris] = useState<string | null>(null)
   return (
     <div className={cx(s.reponses, classe)} data-n={cles.length} inert={fige}>
-      {cles.map(k => (
-        <button key={k} type="button" aria-pressed={actuel === k} data-pris={(fige && pris === k) || undefined}
-          onClick={(e: MouseEvent<HTMLButtonElement>) => { playSfx('tap'); setPris(k); prend(k, e.currentTarget.getBoundingClientRect()) }}>
-          {nom(k)}
+      {cles.map((k, i) => { const Dessin = DESSINS[k]; return (
+        <button key={k} type="button" style={{ '--teinte': `var(--fleur-${TEINTES[i % 5]})`, '--i': i } as CSSProperties} aria-pressed={actuel === k} data-pris={(fige && pris === k) || undefined}
+          onClick={(e: MouseEvent<HTMLButtonElement>) => { playSfx('tap'); setPris(k); prend(k, depuis(e.currentTarget)) }}>
+          {Dessin && <span className={s.dessin}><Dessin size={22} strokeWidth={2.4} aria-hidden /></span>}{nom(k)}
         </button>
-      ))}
+      ) })}
     </div>
   )
 }
 
 // Un champ et son bouton. Au doigt, le clavier ne s'ouvre pas tout seul : il cacherait la question
-function Forme({ children, ok, fige, occupe, envoie }: { children: ReactNode; ok: string; fige: boolean; occupe?: boolean; envoie: (valeur: string, de: DOMRect) => void }) {
+function Forme({ children, ok, fige, occupe, envoie }: { children: ReactNode; ok: string; fige: boolean; occupe?: boolean; envoie: (valeur: string, de: Depart) => void }) {
   const forme = useRef<HTMLFormElement>(null)
   const champ = () => forme.current!.querySelector<HTMLInputElement>('input:not([readonly])')!
   useEffect(() => { if (matchMedia('(pointer: fine)').matches) champ().focus({ preventScroll: true }) }, [])
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (fige || occupe) return
-    const i = champ(), de = i.getBoundingClientRect()
+    const i = champ(), de = depuis(i)
     i.blur() // le clavier se range : on voit sa réaction
     envoie(i.value, de)
   }
@@ -297,7 +411,7 @@ function Forme({ children, ok, fige, occupe, envoie }: { children: ReactNode; ok
     </form>
   )
 }
-function Nom({ vide, ok, depart = '', auto = 'off', fige, prend }: { vide: string; ok: string; depart?: string; auto?: string; fige: boolean; prend: (x: string, de: DOMRect) => void }) {
+function Nom({ vide, ok, depart = '', auto = 'off', fige, prend }: { vide: string; ok: string; depart?: string; auto?: string; fige: boolean; prend: (x: string, de: Depart) => void }) {
   const [x, setX] = useState(depart)
   const net = propre(x)
   return (

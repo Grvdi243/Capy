@@ -67,6 +67,10 @@ export function repond(ins, plus, now) {
   return { ...ins, at: now, etape: etape ?? ins.etape, rep };
 }
 
+/** Une phrase du petit test (i : son rang dans l'échelle de js/niveau.js). Quitté ici, rien n'est perdu.
+ * @param {Inscription} ins  @param {number} i  @param {boolean} ok  @param {number} now  @returns {Inscription} */
+export const essaie = (ins, i, ok, now) => ({ ...ins, at: now, test: [...ins.test, { i, ok }] });
+
 // ---------- Sur l'appareil ----------
 const HEURE = 3600_000;
 /** Avant le compte, une seule clé ; ensuite, une par compte : un autre compte sur ce téléphone n'hérite de rien. */
@@ -130,4 +134,21 @@ export async function creeCompte(rep, motDePasse, client) {
   for (let quoi; (quoi = aFaire(etat)); )
     etat = await (quoi === "register" ? client.register(rep.prenom, rep.langue) : quoi === "choose_pet" ? client.choose_pet(rep.look) : client.name_pet(rep.nom));
   return { fin: "ok", etat };
+}
+
+// ---------- La leçon de départ ----------
+/** Gardée sur l'appareil jusqu'à ce que le serveur l'ait reçue (migration 054). */
+export const cleDepart = compte => `depart_${compte}`;
+/** L'envoie si elle attend encore ; rend celle à suivre, ou null : rien à envoyer, ou refusée (une leçon est déjà réussie).
+ * @param {Pick<Storage, "getItem" | "removeItem">} memoire  @param {string} compte  @param {(lecon: string) => Promise<unknown>} pose */
+export async function envoieDepart(memoire, compte, pose) {
+  const lecon = memoire.getItem(cleDepart(compte));
+  if (!lecon) return null;
+  try { await pose(lecon); } catch (e) {
+    if (/** @type {any} */ (e)?.code !== "P0001") return lecon; // coupure : on réessaiera, et on commence déjà là
+    memoire.removeItem(cleDepart(compte));
+    return null;
+  }
+  memoire.removeItem(cleDepart(compte));
+  return lecon;
 }

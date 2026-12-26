@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { proposeNotifs, REPOSE } from "../js/notifs.js";
 
 const T = 1_800_000_000_000;
-const p = o => proposeNotifs({ possible: true, permission: "default", choix: null, plusTard: 0, maintenant: T, ...o });
+const p = o => proposeNotifs({ possible: true, permission: "default", choix: null, plusTard: 0, lecon: true, maintenant: T, ...o });
 
 test("app réinstallée ou nouvel appareil : rien de choisi, on propose", () => {
   assert.equal(p({}), true);
@@ -27,4 +27,9 @@ test("« Plus tard » : on attend trois jours, horloge reculée comprise", () =>
   assert.equal(p({ plusTard: T - REPOSE + 1 }), false);
   assert.equal(p({ plusTard: T - REPOSE }), true);
   assert.equal(p({ plusTard: T + REPOSE }), true);
+});
+
+test("jamais avant sa première leçon", () => {
+  assert.equal(p({ lecon: false }), false);
+  assert.equal(p({ lecon: false, permission: "granted" }), false);
 });

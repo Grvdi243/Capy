@@ -164,7 +164,7 @@ function Bandeau({ dessin, titre, children, action, onAction, busy }: { dessin: 
 }
 
 export function HomeScreen() {
-  const { t, lang, state, route, refresh, fail, view, setView, toast, curing, setCuring, partnerOnline, passed } = useApp()
+  const { t, lang, state, route, refresh, fail, view, setView, toast, curing, setCuring, partnerOnline, passed, notes } = useApp()
   const [, redraw] = useState(0) // maladie de dev : son avancée est hors de React
   const p = withDevIllness(state!.my_pet!)
   const op = state!.partner_pet && withDevIllness(state!.partner_pet)
@@ -191,7 +191,7 @@ export function HomeScreen() {
   // la prochaine ouverture de l'app) ; le crayon du menu permet de le changer
   const [naming, setNaming] = useState(() => !p.name && !sessionStorage.getItem('name_later'))
   // Notifications pas allumées sur cet appareil : l'animal les propose, une fois les autres fiches fermées
-  const [asking, setAsking] = useState(askPush)
+  const [asking, setAsking] = useState(() => askPush(passed.size > 0 || Object.keys(notes).length > 0)) // pas avant sa première leçon
   // Le suivi d'usage : la question vient après une première leçon réussie, seule à cette ouverture de l'accueil
   const accords = useAccords()
   const [calme] = useState(!naming && !asking)

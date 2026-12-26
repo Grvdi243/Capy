@@ -25,7 +25,7 @@ import { fermeUsage, ouvreUsage, suisEcran } from '../lib/usage'
 import { envoi, leconFaite, noteJour, noteLecon, oublieQui, type Resultat } from '../lib/resultats'
 import { nouvelle } from '../../js/inscription.js'
 import { PREMIER, imageLa } from '../lib/films'
-import { oublie as oublieInscription, reprend, type Inscription } from '../lib/inscription'
+import { envoieLeDepart, monDepart, oublie as oublieInscription, reprend, type Inscription } from '../lib/inscription'
 import { directionOf, precedente } from '../../js/nav.js'
 
 export type ScreenName = 'loading' | 'auth' | 'reset' | 'conversation' | 'profile' | 'choose' | 'home'
@@ -290,7 +290,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadProgress = useCallback(async () => {
     try {
       // Le départ en même temps : sinon la carte montrerait la leçon 1 un instant. Pas encore dans la base : la leçon 1
-      const [liste, id] = await Promise.all([api.progress(), api.monDepart().catch(() => null)])
+      const [liste, id] = await Promise.all([api.progress(), monDepart().catch(() => null)])
       setDepart(id); setProgress(liste)
     } catch (e) { fail(e) }
   }, [setProgress, fail])
@@ -303,6 +303,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const renvoyer = useCallback(async () => {
     surFin(null, { hors: false })
     try {
+      await envoieLeDepart()
       await envoi.envoyer({
         progres: (r, liste) => { noteLecon(r); setProgress(liste as LessonProgress[]); surFin(r.id, { settled: true }) },
         paye: (r, s: GameState) => {

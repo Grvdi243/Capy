@@ -21,7 +21,8 @@ export const pushEnabled = () =>
   pushSupported() && localStorage.getItem(KEY) === '1' && Notification.permission === 'granted'
 
 // L'accueil les propose-t-il ? (fiche NotifySheet)
-export const askPush = () => proposeNotifs({
+export const askPush = (lecon: boolean) => proposeNotifs({
+  lecon,
   possible: pushSupported() && !needsInstall(),
   permission: 'Notification' in window ? Notification.permission : 'denied',
   choix: localStorage.getItem(KEY),

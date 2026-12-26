@@ -1,7 +1,7 @@
 // Où commencer : le test de l'inscription et la leçon de départ (js/niveau.js). node --test tests/niveau.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { commence, departMax, echelle, leconPour, RAISONS, suivant } from "../js/niveau.js";
+import { commence, departMax, echelle, hauteur, leconPour, planDe, RAISONS, suivant } from "../js/niveau.js";
 import { connues, currentLesson, isCorrectTiles, isUpToDate, normalize, visibleLessons } from "../js/course.js";
 import { COURSES } from "../js/lessons.js";
 
@@ -67,4 +67,17 @@ test("les leçons d'avant le départ sont connues, pas réussies", () => {
 test("sans départ, ou un départ que l'app ne connaît plus : rien ne change", () => {
   const course = COURSES.anglais, passed = new Set(["en-x"]);
   for (const d of [null, undefined, "", "en-disparue"]) assert.deepEqual([...connues(course, passed, d)], ["en-x"]);
+});
+
+test("où commence le test : au début, plus haut pour qui se débrouille", () => {
+  assert.equal(hauteur("mots", 9), 0); assert.equal(hauteur("debrouille", 9), 3); assert.equal(hauteur("debrouille", 2), 1);
+});
+for (const k of LANGUES) test(`${k} : le plan dit la leçon de départ, et une leçon plus loin`, () => {
+  const course = COURSES[k], v = visibleLessons(course), e = echelle(course, k), tout = e.map((_, i) => ({ i, ok: true }));
+  const zero = planDe(course, k, "famille", []);
+  assert.equal(zero.rang, 1); assert.equal(zero.lecon, v[0]);
+  const haut = planDe(course, k, "famille", tout);
+  assert.equal(haut.lecon, v[haut.rang - 1]); assert.ok(haut.rang > 5 && haut.rang <= departMax(v.length));
+  for (const p of [zero, haut]) if (p.plusLoin) assert.ok(v.indexOf(p.plusLoin) >= p.rang);
+  assert.equal(currentLesson(course, connues(course, new Set(), haut.lecon.id)), haut.lecon);
 });

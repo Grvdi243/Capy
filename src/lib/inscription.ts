@@ -1,5 +1,5 @@
 // L'inscription en cours, sur cet appareil, et la création du compte (règles : js/inscription.js, testées).
-import { aFaire, cle, creeCompte as cree, ecrit, lis } from '../../js/inscription.js'
+import { aFaire, cle, cleDepart, creeCompte as cree, ecrit, envoieDepart, lis } from '../../js/inscription.js'
 import { COMPAGNONS } from '../../js/compagnons.js'
 import { api, sessionUserId, signIn, signUp } from './supabase'
 import type { GameState } from './types'
@@ -19,6 +19,18 @@ export function reprend(compte: string | null): Inscription | null {
 }
 export const garde = (ins: Inscription, compte: string | null) => { try { localStorage.setItem(cle(compte), ecrit(ins)) } catch { /* stockage plein : elle continue, sans reprise */ } }
 export const oublie = (compte: string | null) => { localStorage.removeItem(cle(null)); if (compte) localStorage.removeItem(cle(compte)) }
+
+/** La leçon où commencer, gardée ici jusqu'à ce que le serveur l'ait reçue. */
+export async function gardeDepart(compte: string, lecon: string) {
+  try { localStorage.setItem(cleDepart(compte), lecon) } catch { await api.poseDepart(lecon).catch(() => {}) } // stockage plein
+}
+/** Celle de ce compte : envoyée si elle attendait encore, sinon relue. */
+export async function monDepart() {
+  const u = await sessionUserId()
+  return (u && await envoieDepart(localStorage, u, api.poseDepart)) || api.monDepart()
+}
+/** Encore à envoyer ? Avant tout résultat : une leçon réussie la ferait refuser. */
+export async function envoieLeDepart() { const u = await sessionUserId(); if (u) await envoieDepart(localStorage, u, api.poseDepart) }
 
 /** Crée ou finit le compte (rejouable) ; range : appelé dès qu'on connaît son identifiant. */
 export async function creeCompte(rep: Reponses, motDePasse: string, range: (id: string) => void): Promise<{ fin: Fin; etat?: GameState }> {

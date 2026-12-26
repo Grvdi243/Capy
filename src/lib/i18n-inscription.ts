@@ -88,6 +88,15 @@ const fr = {
   weak: 'Ce secret est trop facile à deviner. Trouves-en un autre ?',
   cut: "Oups, je n'ai plus de réseau. On réessaie ?", busy: 'Beaucoup de monde en ce moment. On réessaie dans une minute ?', again: 'Réessayer',
   resume: (p: string) => `Te revoilà, ${p} ! Je finis de préparer ta place.`,
+  // Le petit test, sans note, puis le plan
+  testQ: "Tu me montres ce que tu sais ? Quelques phrases, sans note. Tu t'arrêtes quand tu veux.", testOui: 'Je te montre', testNon: 'Non, on part du début',
+  consigne: { c: 'Et ça, tu comprends ?', d: 'Comment tu dirais ça ?', b: "Remets les mots dans l'ordre." } as Record<string, string>,
+  testPasse: 'Je ne sais pas', testArret: "On s'arrête là",
+  juste: (f: boolean): string[] => ['Oui !', 'Exactement.', 'Tu caches bien ton jeu !', 'Encore juste. Je note, je note.', "Dis donc, tu m'épates.", 'Impeccable.', `Je suis ${f ? 'impressionnée' : 'impressionné'}.`, 'Oui, encore !', 'Magnifique.'],
+  rate: ["Pas grave, je te l'apprendrai.", 'Celle-là, on la verra ensemble.', "C'est noté : on la travaillera.", "Merci, ça m'aide à te connaître."],
+  planQ: (p: string, n: number, f: boolean): string => (n > 5 ? `${p}, tu m'as ${f ? 'épatée' : 'épaté'} ! Je sais exactement par où commencer.` : `Merci, ${p}. Maintenant, je te connais un peu mieux.`),
+  souvenir: (l: Learning, pour: string) => `Tu apprends ${({ lingala: 'le lingala', espagnol: "l'espagnol", anglais: "l'anglais" })[l]} ${pour}.`,
+  planIci: (n: number) => `On commence ici : leçon ${n}`, planLoin: 'Choisie pour toi, un peu plus loin', planAvant: "Les leçons d'avant restent ouvertes, si tu veux les voir.", planOk: "C'est parti !",
 }
 
 const es: typeof fr = {
@@ -168,5 +177,13 @@ const es: typeof fr = {
   weak: 'Ese secreto es muy fácil de adivinar. ¿Buscas otro?',
   cut: 'Ups, me quedé sin conexión. ¿Probamos otra vez?', busy: 'Hay mucha gente ahora. ¿Probamos en un minuto?', again: 'Reintentar',
   resume: p => `¡Aquí estás de nuevo, ${p}! Termino de preparar tu lugar.`,
+  testQ: '¿Me muestras lo que sabes? Unas frases, sin nota. Paras cuando quieras.', testOui: 'Te muestro', testNon: 'No, desde el principio',
+  consigne: { c: '¿Y esto, lo entiendes?', d: '¿Cómo dirías esto?', b: 'Pon las palabras en orden.' },
+  testPasse: 'No lo sé', testArret: 'Paramos aquí',
+  juste: f => ['¡Sí!', 'Exacto.', '¡Qué calladito lo tenías!', 'Otra vez bien. Tomo nota.', 'Vaya, me sorprendes.', 'Impecable.', `Estoy ${f ? 'impresionada' : 'impresionado'}.`, '¡Sí, otra vez!', 'Magnífico.'],
+  rate: ['No pasa nada, te la enseñaré.', 'Esa la veremos juntos.', 'Anotado: la trabajaremos.', 'Gracias, así te conozco mejor.'],
+  planQ: (p, n, f) => (n > 5 ? `¡${p}, me dejaste ${f ? 'asombrada' : 'asombrado'}! Ya sé por dónde empezar.` : `Gracias, ${p}. Ahora te conozco un poco mejor.`),
+  souvenir: (l, pour) => `Aprendes ${({ lingala: 'lingala', espagnol: 'español', anglais: 'inglés' })[l]} ${pour}.`,
+  planIci: n => `Empezamos aquí: lección ${n}`, planLoin: 'Elegida para ti, un poco más adelante', planAvant: 'Las lecciones anteriores siguen abiertas, si quieres verlas.', planOk: '¡Vamos!',
 }
 export const INSCRIPTION = { fr, es }

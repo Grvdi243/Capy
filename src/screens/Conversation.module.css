@@ -1,5 +1,10 @@
 /* L'inscription par l'animal (Conversation.tsx, Reveil.tsx), d'après la maquette design/conversation/ */
-main.ecran { position: relative; max-width: none; padding: 0; gap: 0; isolation: isolate; background: var(--paper); }
+/* Le bas porte les couleurs de la leçon dans la fleur (--fleur-*) : le bleu, l'or des boutons, une couleur par réponse */
+main.ecran {
+  position: relative; max-width: none; padding: 0; gap: 0; isolation: isolate; background: var(--fleur-fond);
+  --bouton: var(--fleur-1); --sur-bouton: var(--fleur-encre); --juste: var(--fleur-1); --sur-juste: var(--fleur-encre);
+  --eteint: 1; --voile: #ffffff2b; --sur-voile: #ffffffb3; /* éteint : un voile clair, l'or mêlé au bleu virait au kaki */
+}
 .retour { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); left: max(12px, env(safe-area-inset-left)); --shadow: var(--shadow-scene); }
 
 /* ---------- Le choix et le réveil : l'image remplit l'écran, le panneau est posé dessus ---------- */
@@ -43,13 +48,13 @@ main.ecran { position: relative; max-width: none; padding: 0; gap: 0; isolation:
 }
 .bas {
   position: relative; flex: none; padding: 16px 18px calc(env(safe-area-inset-bottom) + 14px);
-  background: var(--paper); border-radius: 26px 26px 0 0; box-shadow: var(--shadow-lg); transition: opacity .16s;
+  background: var(--fleur-fond); border-radius: 26px 26px 0 0; box-shadow: var(--shadow-lg); transition: opacity .16s;
 }
 .bas[data-vide] { opacity: 0; }
 .dedans { display: grid; gap: 8px; }
-.ecran h1 { font-size: 1.45rem; line-height: 1.15; color: var(--forest-texte); text-wrap: balance; }
-.aide { color: var(--ink-soft); font-weight: 700; line-height: 1.35; }
-.petit { color: var(--ink-soft); font-size: .92rem; text-align: center; text-wrap: balance; }
+.ecran h1 { font-size: 1.45rem; line-height: 1.15; color: #fff; text-wrap: balance; }
+.aide { color: #ffffffe0; font-weight: 700; line-height: 1.35; }
+.petit { color: #ffffffe0; font-size: .92rem; text-align: center; text-wrap: balance; }
 .titre { display: flex; align-items: center; gap: 8px; }
 .titre h1 { flex: 1; }
 .titre button:disabled { opacity: .35; }
@@ -59,7 +64,7 @@ main.ecran { position: relative; max-width: none; padding: 0; gap: 0; isolation:
   border: 3px solid transparent; border-radius: 50%; background: var(--mint); opacity: .72;
   transition: transform .16s var(--ease-out), opacity .16s, border-color .16s;
 }
-.visages button[aria-checked='true'] { border-color: var(--forest-texte); opacity: 1; transform: scale(1.06); }
+.visages button[aria-checked='true'] { border-color: var(--fleur-1); opacity: 1; transform: scale(1.06); }
 .visages button:active { transform: scale(.95); }
 .visages img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
@@ -67,9 +72,9 @@ main.ecran { position: relative; max-width: none; padding: 0; gap: 0; isolation:
 .scene { position: relative; flex: 1 1 0; min-height: 190px; overflow: hidden; background: var(--sky-top); isolation: isolate; }
 .rive { position: absolute; z-index: 1; left: 0; right: 0; bottom: -1px; height: 44px; pointer-events: none; }
 .rive::before, .rive::after {
-  content: ''; position: absolute; inset: 0; background: var(--paper); mask: url('../styles/rive.svg') center / 100% 100% no-repeat;
+  content: ''; position: absolute; inset: 0; background: var(--fleur-fond); mask: url('../styles/rive.svg') center / 100% 100% no-repeat;
 }
-.rive::before { background: var(--card); opacity: .6; transform: translateY(-9px); }
+.rive::before { background: var(--fleur-3); opacity: .75; transform: translateY(-9px); }
 @media (prefers-reduced-motion: no-preference) { .rive::before { animation: ecume 5s ease-in-out infinite alternate; } }
 @keyframes ecume { from { transform: translateY(-5px); } to { transform: translateY(-13px); } }
 .bulles {
@@ -77,30 +82,47 @@ main.ecran { position: relative; max-width: none; padding: 0; gap: 0; isolation:
   display: grid; gap: 12px; justify-items: start; pointer-events: none;
 }
 .bulle {
-  position: relative; max-width: 92%; padding: 10px 15px; border-radius: 18px 18px 18px 6px; background: var(--card);
+  position: relative; max-width: 92%; padding: 10px 15px; border-radius: 18px 18px 18px 6px; background: var(--bulle, var(--card));
   box-shadow: var(--shadow-scene); font: 800 1.14rem/1.25 var(--font-display); text-wrap: pretty; transform-origin: 18px 100%;
 }
 .bulle::after { content: ''; position: absolute; left: 18px; bottom: -10px; border: solid transparent; border-width: 10px 10px 0 0; border-top-color: var(--card); }
 .moi { justify-self: end; }
-.moi .bulle { max-width: 100%; padding: 9px 16px; background: var(--forest); color: var(--on-accent); border-radius: 18px 18px 6px 18px; overflow-wrap: anywhere; }
-.moi .bulle::after { left: auto; right: 18px; border-width: 10px 0 0 10px; border-top-color: var(--forest); }
+.moi .bulle { max-width: 100%; padding: 9px 16px; border-radius: 18px 18px 6px 18px; overflow-wrap: anywhere; transform-origin: 50% 50%; }
+.moi .bulle::after { left: auto; right: 18px; border-width: 10px 0 0 10px; border-top-color: var(--bulle); }
+/* Il va répondre : trois points qui sautillent */
+.pense { display: flex; gap: 6px; padding: 7px 2px; }
+.pense i { width: 9px; height: 9px; border-radius: 50%; background: var(--contrast-texte); animation: pense .62s ease-in-out infinite; }
+.pense i:nth-child(2) { animation-delay: .11s; } .pense i:nth-child(3) { animation-delay: .22s; }
+@keyframes pense { 40% { transform: translateY(-7px); } 0%, 80%, 100% { transform: none; } }
 
 .panneau { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; justify-content: flex-end; transition: height .34s var(--ease-out); }
-.etape { width: 100%; max-width: 560px; margin-inline: auto; padding: 6px 18px calc(env(safe-area-inset-bottom) + 16px); display: grid; gap: 10px; outline: none; }
+/* La couleur de la réponse touchée se répand dans le bleu */
+.fond { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.onde { position: absolute; border-radius: 50%; opacity: 0; }
+.etape { position: relative; width: 100%; max-width: 560px; margin-inline: auto; padding: 6px 18px calc(env(safe-area-inset-bottom) + 16px); display: grid; gap: 10px; outline: none; }
 .reponses { display: grid; gap: 9px; }
 .reponses[data-n='4'], .reponses[data-n='5'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .reponses[data-n='5'] button:last-child { grid-column: 1 / -1; }
 .reponses button {
-  min-height: 56px; padding: 9px 12px; border: 0; border-radius: var(--radius-m); background: var(--card); color: var(--ink);
-  box-shadow: var(--shadow); font-size: 1.05rem; font-weight: 800; line-height: 1.2;
-  transition: transform .1s var(--ease-out), background-color .2s, color .2s;
+  min-height: 60px; padding: 9px 12px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 18px;
+  background: var(--teinte); color: var(--fleur-encre); box-shadow: var(--shadow-lg); font-size: 1.08rem; font-weight: 800; line-height: 1.16; text-wrap: balance;
+  animation: arrive .46s var(--ease-out) calc(.06s + var(--i) * 55ms) backwards;
+  transition: transform .12s var(--ease-out), background-color .12s, color .12s, box-shadow .12s;
 }
-.reponses button:active { transform: scale(.97); }
-.reponses button[aria-pressed='true'] { background: var(--mint); }
-.reponses button[data-pris] { background: var(--forest); color: var(--on-accent); }
+@keyframes arrive { from { opacity: 0; transform: translateY(30px) scale(.9); } }
+.reponses button:active { transform: scale(.95); }
+.reponses[data-n='4'] button { justify-content: flex-start; text-align: left; }
+.dessin { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #ffffff8c; }
+/* La réponse déjà donnée, quand on revient */
+.reponses button[aria-pressed='true'] { box-shadow: 0 0 0 3px #fff, var(--shadow-lg); }
+/* Touchée, elle est partie : il reste sa place ; les autres s'effacent, l'une après l'autre */
+.reponses[inert] button { background: #ffffff1a; color: #ffffff8c; box-shadow: none; transform: scale(.965); transition-duration: .22s; transition-delay: calc(var(--i) * 26ms); }
+.reponses[inert] button[data-pris] { transform: none; transition: none; background: transparent; color: transparent; box-shadow: inset 0 0 0 2px #ffffff4d; }
+.reponses[inert] .dessin { background: #ffffff1a; } .reponses[inert] img, .reponses[inert] svg { opacity: .6; }
+.reponses button[data-pris] > * { opacity: 0; }
 .langues { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .langues button { display: grid; justify-items: center; gap: 7px; padding: 14px 2px 12px; }
-.lien { color: var(--forest-texte); font: inherit; font-weight: 800; border: 0; background: none; position: relative; }
+.lien { color: #fff; font: inherit; font-weight: 800; border: 0; background: none; position: relative; }
 .lien::after { content: ''; position: absolute; inset: -12px -10px; }
 .lien:active { opacity: .7; }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -109,7 +131,7 @@ main.ecran { position: relative; max-width: none; padding: 0; gap: 0; isolation:
 @media (max-height: 700px) {
   .visages button { width: min(100%, 54px); }
   .bas { padding-top: 13px; } .dedans { gap: 6px; }
-  .reponses button { min-height: 50px; }
+  .reponses button { min-height: 52px; font-size: 1.02rem; } .dessin { width: 32px; height: 32px; }
   .bulle { font-size: 1.06rem; padding: 9px 14px; }
 }
 .ecran[data-serre] .etape { gap: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 10px); }
@@ -146,5 +168,6 @@ main.ecran { position: relative; max-width: none; padding: 0; gap: 0; isolation:
 }
 /* App installée sur iPhone : le voile du haut prend la couleur du ciel (voir Welcome.module.css) */
 @media (display-mode: standalone), (display-mode: fullscreen) {
-  :global(html):has(.scene, .maisons) { background: linear-gradient(var(--paper), var(--paper)) var(--sky-top); }
+  :global(html):has(.scene, .maisons) { background: linear-gradient(var(--fleur-fond), var(--fleur-fond)) var(--sky-top); }
 }
+@media (prefers-reduced-motion: reduce) { .reponses button, .pense i { animation: none; } .reponses[inert] button { transform: none; } }

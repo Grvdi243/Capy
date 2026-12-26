@@ -1,0 +1,4 @@
+.mot { display: inline-block; animation: mot .36s var(--spring) var(--d) backwards; }
+.fort { color: var(--contrast-texte); }
+@keyframes mot { from { opacity: 0; transform: translateY(.6em) scale(.82); } }
+@media (prefers-reduced-motion: reduce) { .mot { animation: none; } }

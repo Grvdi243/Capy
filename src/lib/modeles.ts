@@ -49,14 +49,15 @@ async function menage() {
 // Préparer l'animal et sa pièce avant que l'accueil en ait besoin. Le dernier vu est retenu : à l'ouverture suivante,
 // tout se télécharge pendant que le logo s'écrit, sans attendre la réponse du serveur.
 const DERNIER = 'dernier_animal'
-let chaud = ''
+let chaud = '', enRoute: Promise<unknown> = Promise.resolve()
+/** Tenue quand ce que prechauffer a demandé est arrivé (ou a échoué). */
+export const pieceArrivee = () => enRoute
 export function prechauffer(species: string, look: string) {
   const cle = `${species}:${look}`
   if (chaud === cle) return
   chaud = cle
   try { localStorage.setItem(DERNIER, cle) } catch { /* navigation privée */ }
-  void precharger(species, look || null)
-  void preparerMatieres(species)
+  enRoute = Promise.allSettled([precharger(species, look || null), preparerMatieres(species)])
 }
 function prechaufferDernier() {
   const [species, look = ''] = (localStorage.getItem(DERNIER) ?? '').split(':')

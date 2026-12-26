@@ -67,3 +67,16 @@ export function leconPour(course, learning, raison, depart) {
   const v = visibleLessons(course);
   return THEMES[learning][raison]?.find(id => v.findIndex(l => l.id === id) + 1 > depart) ?? null;
 }
+
+/** La première phrase du test : qui se débrouille commence plus haut.
+ * @param {string} niveau  @param {number} n */
+export const hauteur = (niveau, n) => (niveau === "debrouille" ? Math.min(3, Math.max(0, n - 1)) : 0);
+
+/** Ce que dit le plan : le rang et la leçon de départ, et la leçon choisie pour cette raison, plus loin (ou null).
+ * @param {{ i: number, ok: boolean }[]} rep
+ * @returns {{ rang: number, lecon: { id: string, title: string }, plusLoin: { id: string, title: string } | null }} */
+export function planDe(course, learning, raison, rep) {
+  const v = visibleLessons(course), lecons = echelle(course, learning).map(x => x.lecon), vus = rep.filter(r => r.i < lecons.length);
+  const rang = commence(vus, lecons, v.length), id = leconPour(course, learning, raison, rang);
+  return { rang, lecon: v[rang - 1], plusLoin: v.find(l => l.id === id) ?? null };
+}

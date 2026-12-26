@@ -1,7 +1,7 @@
 // L'inscription par l'animal : l'ordre des questions, ce que l'appareil garde et combien de temps, ce qui manque au compte.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ETAPES, SUITES, aFaire, apres, avant, cle, creeCompte, ecrit, lis, nouvelle, propre, repond } from "../js/inscription.js";
+import { ETAPES, SUITES, aFaire, apres, avant, cle, creeCompte, ecrit, lis, nouvelle, propre, repond, cleDepart, envoieDepart, essaie } from "../js/inscription.js";
 
 const T = 1766700000000, H = 3600_000;
 const TOUT = { look: "renard-roux", langue: "espagnol", nom: "Biscuit", prenom: "Camille", pourquoi: "famille", suite: "anciens", age: "jeune", niveau: "mots", email: "camille@exemple.com" };
@@ -236,4 +236,33 @@ test("chaque réponse a son texte et sa réaction, en français et en espagnol",
     for (const n of NIVEAUX) assert.ok(t.niveauR(n, true));
     assert.doesNotMatch(JSON.stringify(t), /cliqu|\p{Extended_Pictographic}/iu);
   }
+});
+
+// ---------- Le test, le plan, la leçon de départ ----------
+test("le test : chaque réponse est gardée aussitôt, sans toucher à ce qui précède", () => {
+  const ins = jusqua("test"), un = essaie(ins, 0, true, T + 1), deux = essaie(un, 1, false, T + 2);
+  assert.deepEqual(ins.test, []);
+  assert.deepEqual(deux.test, [{ i: 0, ok: true }, { i: 1, ok: false }]);
+  assert.equal(deux.etape, "test");
+  assert.equal(repond(deux, {}, T + 3).etape, "plan");
+  assert.deepEqual(repond(deux, {}, T + 3).test, deux.test);
+});
+
+function boite(d = {}) { return { d, getItem: k => d[k] ?? null, removeItem: k => { delete d[k]; } }; }
+test("la leçon de départ attend sur l'appareil que le serveur l'ait reçue", async () => {
+  const k = cleDepart("abc"), envoyes = [];
+  assert.match(k, /abc/); // elle s'efface avec le compte (js/oubli.js)
+  const b = boite({ [k]: "es-mi-tu" });
+  // réseau coupé, ou base pas à jour : gardée, et elle sert déjà
+  for (const e of [new TypeError("Failed to fetch"), { code: "" }, { code: "PGRST202" }]) {
+    assert.equal(await envoieDepart(b, "abc", () => Promise.reject(e)), "es-mi-tu");
+    assert.equal(b.d[k], "es-mi-tu");
+  }
+  assert.equal(await envoieDepart(b, "abc", async id => { envoyes.push(id); }), "es-mi-tu");
+  assert.deepEqual([envoyes, b.d], [["es-mi-tu"], {}]);
+  assert.equal(await envoieDepart(b, "abc", () => assert.fail("rien à envoyer")), null);
+  // refusée par la règle (une leçon est déjà réussie) : oubliée, le serveur a raison
+  const c = boite({ [k]: "es-mi-tu" });
+  assert.equal(await envoieDepart(c, "abc", () => Promise.reject({ code: "P0001" })), null);
+  assert.deepEqual(c.d, {});
 });
