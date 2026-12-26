@@ -3,7 +3,7 @@
 //  partagée avec d'autres apps, un autre compte a pu jouer ici, et le thème ou le volume sont à l'appareil.
 //  Une nouvelle clé qui parle de la personne : son identifiant dans le nom, ou une ligne ici. Testé par tests/compte.test.mjs.
 // ============================================================
-const PERSO = /^(pending_profile|age_vu|dernier_animal|lettres_posees|lettre_brouillon|name_later|notify|notify_later|speech_ok|speech_off_until|ecoute_off_until|spy_look|carnet|carnet_arrets|resultats_paye)$|^(quiz|practice|duel_seen|folie)_/;
+const PERSO = /^(pending_profile|inscription|age_vu|dernier_animal|lettres_posees|lettre_brouillon|name_later|notify|notify_later|speech_ok|speech_off_until|ecoute_off_until|spy_look|carnet|carnet_arrets|resultats_paye)$|^(quiz|practice|duel_seen|folie)_/;
 
 /**
  * @param {Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">} memoire

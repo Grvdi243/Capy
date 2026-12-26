@@ -68,8 +68,8 @@
 - `aFaire(state, rep): 'register' | 'choose_pet' | 'name_pet' | null` : seulement ce qui est vide.
 - Clés : `inscription` (avant le compte), `inscription_<userId>` (après).
 
-- [ ] Tests d'abord : l'ordre complet ; « pas un mot » saute `test` ; moins de 13 ans ne va nulle part et `rep` est vidé ; `avant` ; les trois durées ; jamais de clé `secret` ou `motdepasse` dans le texte gardé ; `aFaire` sur les quatre états, et null sur un compte plein.
-- [ ] Échec vu, écriture, réussite. `js/oubli.js` efface les deux clés (test). Commit.
+- [x] Tests d'abord : l'ordre complet ; « pas un mot » saute `test` ; moins de 13 ans ne va nulle part et `rep` est vidé ; `avant` ; les trois durées ; jamais de clé `secret` ou `motdepasse` dans le texte gardé ; `aFaire` sur les quatre états, et null sur un compte plein.
+- [x] Échec vu, écriture, réussite. `js/oubli.js` efface les deux clés (test). Commit.
 
 ### Task 4 : l'écran, du choix au compte
 **Files:** Create `src/screens/Conversation.tsx`, `Conversation.module.css`, `src/lib/films.ts`, `src/lib/inscription.ts`. Modify `src/App.tsx`, `src/app/context.tsx`, `src/screens/Auth.tsx` (retirer `name`, `learn`, `account`), `src/lib/i18n.ts`, `public/film/`.

@@ -118,8 +118,8 @@ test("l'appareil oublie ce compte, et rien d'autre : ni ses réglages, ni un aut
   const { oublie } = await import("../js/oubli.js");
   const perso = ["pending_profile", "age_vu", "dernier_animal", "lettres_posees", "lettre_brouillon", "name_later", "notify", "notify_later", "speech_ok", "speech_off_until",
     "spy_look", "carnet", "carnet_arrets", "resultats_paye", "quiz_espagnol_lesson", "practice_lingala", "duel_seen_123", "folie_chez",
-    `memoire_${A}_espagnol`, `memoire_file_${A}_espagnol`, `notes_${A}`, `lecon_du_jour_${A}`];
-  const reste = ["theme", "ui_lang", "music", "music_volume", "sfx", "sfx_volume", "voice_muted", "finesse_petit", "installee", `memoire_file_${B}_lingala`, `notes_${B}`, "d-rouille-notes"];
+    `memoire_${A}_espagnol`, `memoire_file_${A}_espagnol`, `notes_${A}`, `lecon_du_jour_${A}`, "inscription", `inscription_${A}`];
+  const reste = ["theme", "ui_lang", "music", "music_volume", "sfx", "sfx_volume", "voice_muted", "finesse_petit", "installee", `memoire_file_${B}_lingala`, `notes_${B}`, `inscription_${B}`, "d-rouille-notes"];
   const m = new Map([...perso, ...reste].map(k => [k, "x"]));
   m.set("resultats", JSON.stringify([{ id: "1", user: A }, { id: "2", user: B }]));
   const memoire = { get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) };
