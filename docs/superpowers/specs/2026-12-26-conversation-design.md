@@ -1,6 +1,6 @@
 # « La conversation » : l'inscription par l'animal
 
-26/12/2026. Maquette validée par Glady le même jour (« Tout est bon pour moi ») : https://claude.ai/artifact/KFU867zso1xYHKCMzckXUo, source `design/conversation/`. **Cette conception attend son accord.** Relue par un avocat du diable le même jour et corrigée d'après lui. Rien n'est dans l'app.
+26/12/2026. Maquette validée par Glady le même jour (« Tout est bon pour moi ») : https://claude.ai/artifact/KFU867zso1xYHKCMzckXUo, source `design/conversation/`. **Conception validée par Glady le 26/12/2026 (« go »).** Relue par un avocat du diable le même jour et corrigée d'après lui. Rien n'est dans l'app.
 
 ## Pourquoi
 Aujourd'hui on donne son prénom, sa langue et son email avant d'avoir vu son animal, et tout le monde commence à la leçon 1. Glady veut que la personne s'attache d'abord, se sente écoutée, et que Capy parte de ce qu'elle sait.
@@ -90,7 +90,7 @@ Dès la première sortie, la pièce 3D se télécharge pendant le test et le pla
 ## 6. Les films
 - Deux par apparence : il dort et se réveille ; il pose ses questions. La maison n'en a plus besoin.
 - **5 Mo au plus par apparence**, à vérifier : aujourd'hui le film des questions du lémur en fait déjà 5,7 à lui seul. `serre.py` a ramené celui du caneton de 5,2 à 1,7 Mo sans différence visible.
-- **Les dix apparences** (femelle et mâle), comme aujourd'hui : on touche « son double » pour échanger, et les textes s'accordent (« C'est elle »). La maquette n'en montre que cinq. **À confirmer par Glady.**
+- **Les dix apparences** (femelle et mâle), comme aujourd'hui : on touche « son double » pour échanger, et les textes s'accordent (« C'est elle »). Validé par Glady le 26/12/2026 ; la maquette n'en montre que cinq.
 - On ne télécharge que l'animal qu'on regarde ; les autres sont des images.
 - Publiés avec l'app (`public/film/`) : environ 50 Mo de plus. Le dépôt garde chaque version pour toujours : n'y mettre que les films définitifs.
 - Film absent, économie d'énergie, mouvements réduits : l'image fixe, et tout le parcours marche.

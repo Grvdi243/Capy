@@ -29,7 +29,7 @@ Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/conversation/`. 
 
 ## Reste à faire
 1. ~~Avis de Glady~~ : validée.
-2. Conception écrite : `docs/superpowers/specs/2026-12-26-conversation-design.md` ; **à faire valider par Glady**, puis plan, puis code.
+2. Conception écrite : `docs/superpowers/specs/2026-12-26-conversation-design.md`, **validée le 26/12/2026** (les deux versions de chaque animal) ; puis plan, puis code.
 
 **Republier après un changement** : `bash paquet.sh`, puis `publish_files` sur la même page, avec les seuls fichiers changés.
 
