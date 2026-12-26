@@ -68,7 +68,7 @@ node tools/gen_paroles.mjs --env ../../.env [--redo "<texte>" --modele esau], pu
 ```
 
 ## Pièges
-- **Contrôles : couper en parts d'environ une minute, lancées en parallèle, deux navigateurs au plus, un seul WebKit** (demande de Glady : des commandes plus rapides, sans rien sauter).
+- **Contrôles : couper en parts d'environ une minute, lancées en parallèle, deux navigateurs au plus, un seul WebKit**, sans sauter de contrôle.
 - « il se tait » dans `parole_check` n'est pas un défaut en soi : il dormait, courait, ou la bulle n'avait pas la place. La raison est écrite à côté.
 - Mes serveurs d'essai sont arrêtés : le lien Wi-Fi donné à Glady (port 5371) ne marche plus.
 - Les prises de voix brutes sont dans `design/voix/brut/animal/`, hors git, sur cet ordinateur seulement.
