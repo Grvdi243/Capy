@@ -24,7 +24,7 @@ const REGLAGES = {
   chat:   { assis: .5, pli: 1.35, tete: .8, dort: [.42, -.45], queue: [-1.0, .75], oreille: .3 },
   renard: { assis: .36, pli: 1.3, replie: .12, pain: .3, tete: .7, dort: [.2, -.4], queue: [-.45, .55], oreille: .3 },
   alpaga: { assis: .3, pli: 1.2, pain: .5, tete: .7, dort: [.32, -.4], queue: [0, .2], oreille: .4, reflet: .55 },
-  lemur:  { assis: .5, pli: 1.3, tete: .75, dort: [.4, -.4], queue: [-.7, .6], oreille: .25, triste: .24 },
+  lemur:  { assis: .5, pli: 1.3, tete: .75, dort: [.4, -.4], queue: [-.7, .6], oreille: .25, triste: .24, choc: .2 },
   canard: { tete: .8, dort: [.3, -.75], queue: [0, 0] },
 };
 
@@ -374,7 +374,7 @@ export function squelette(group, look) {
     joie += (content - joie) * min(1, 7 * dt);
     triste += (peine - triste) * min(1, 3 * dt);
     choc += (surpris - choc) * min(1, 16 * dt);
-    for (const o of globes) o.morphTargetInfluences[0] = choc;
+    for (const o of globes) o.morphTargetInfluences[0] = choc * (R.choc ?? 1); // le lémur : ses yeux remplissent déjà l'orbite, le blanc coulait sur la joue
     retard += (tail - retard) * min(1, 9 * dt);
     if (t > clin + .2) clin = t + (Math.random() < .2 ? .12 : 2 + 3.5 * Math.random());
     if (t > tic + .5) { tic = t + 2 + 5 * Math.random(); coteTic = Math.random() < .5 ? 0 : 1; }

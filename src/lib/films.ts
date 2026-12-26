@@ -26,7 +26,7 @@ const MORCEAUX: Record<Sorte, Partial<Record<Morceau, [number, number]>>> = {
 }
 /** Une image du film de nuit : 1200 × 2592. Le haut de sa tête une fois réveillé (part de la largeur, de la hauteur), pour y poser sa bulle. */
 export const CADRE = { l: 1200, h: 2592 }
-const TETE: Record<string, [number, number]> = { 'alpaga-beige': [0.51, 0.36], 'chat-blanc': [0.524, 0.37], 'chat-gris': [0.556, 0.381], 'cygne': [0.522, 0.455], 'lemur-cendre': [0.509, 0.353], 'renard-roux': [0.577, 0.378], 'renard-vanille': [0.577, 0.378] }
+const TETE: Record<string, [number, number]> = { 'alpaga-beige': [0.51, 0.36], 'alpaga-noir': [0.51, 0.355], 'caneton': [0.51, 0.361], 'chat-blanc': [0.524, 0.37], 'chat-gris': [0.556, 0.381], 'cygne': [0.522, 0.455], 'lemur-cendre': [0.509, 0.353], 'lemur-roux': [0.51, 0.355], 'renard-roux': [0.577, 0.378], 'renard-vanille': [0.577, 0.378] }
 export const tete = (look: string) => TETE[look] ?? [.55, .365]
 
 // ---------- Les fichiers : en mémoire pour sauter d'un morceau à l'autre sans attendre, un seul animal à la fois ----------
