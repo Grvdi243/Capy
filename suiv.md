@@ -1,9 +1,9 @@
 # Suivi : l'animal parle sa langue, à la maison
 
-Mis à jour le 26/12/2026, pour continuer dans une nouvelle conversation. Glady a demandé l'arrêt en pleine tâche 6.
+Mis à jour le 26/12/2026, pour continuer dans une nouvelle conversation. Les contrôles de la tâche 6 sont finis : **on attend l'essai de Glady**.
 
 ## Où travailler
-`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\animal-parle` (attention : `Capy\.worktrees`, pas `Capy.worktrees`), branche `animal-parle`. **Rien n'est poussé, rien n'est en ligne.** `node_modules` et `public/models/compagnons` sont des liens : jamais de `rm -rf`. Le `suivi.md` à la racine appartient à un autre chantier.
+`C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\animal-parle` (attention : `Capy\.worktrees`, pas `Capy.worktrees`), branche `animal-parle`. **Rien n'est poussé, rien n'est en ligne.** `public/models/compagnons` est un lien (`node_modules`, une copie) : jamais de `rm -rf`. Le `suivi.md` à la racine appartient à un autre chantier.
 
 - Conception : `docs/superpowers/specs/2026-12-26-animal-parle-maison-design.md`
 - Plan, huit tâches : `docs/superpowers/plans/2026-12-26-animal-parle-maison.md` (cases pas cochées ; l'avancement est ici)
@@ -21,8 +21,8 @@ Mis à jour le 26/12/2026, pour continuer dans une nouvelle conversation. Glady 
 | 2. Voix | faites ; **22 nouvelles phrases que Glady n'a pas encore écoutées** |
 | 3. Scène et son | faite |
 | 4. Bulle à l'accueil | faite |
-| 5. Vie à la maison | faite, sauf `CLAUDE.md` |
-| 6. Contrôles, puis essai de Glady | **en cours**, voir plus bas |
+| 5. Vie à la maison | faite, `CLAUDE.md` compris |
+| 6. Contrôles, puis essai de Glady | contrôles finis ; **essai de Glady attendu** |
 | 7. Rencontre et phrase secrète du premier jour | pas commencée |
 | 8. Mise en ligne | pas commencée |
 
@@ -31,21 +31,16 @@ Page d'écoute privée des 22 phrases : https://claude.ai/artifact/FpYwWhQ3ipspL
 ## Ce qui est vérifié
 - **Vie à la maison, sans rien forcer** (iPhone Safari 390 × 664, Chromium) : bonjour avant tout toucher ; le premier toucher le fait entendre ; annonce « Mango parle espagnol, maintenant » ; silence après le bonjour et menu ouvert ; faim ; « Gracias » après le repas ; pas de second bonjour ; phrase secrète avec son sens, une seule fois ; longue caresse ; malade qu'on touche.
 - **Place de la bulle**, mesurée à chaque image, aucun défaut : iPhone SE (normal et texte 130 %), Safari (normal et 130 %), 430 × 932, Android 360 × 640, téléphone couché, tablette, ordinateur en sombre ; trois langues, trois lieux, bébé et adulte. Pas toutes les combinaisons.
-- 644 tests, `tsc`, `check_lessons` et la construction passaient au commit `9b50c53`. **Pas relancés** depuis la dernière retouche de `js/animals.js` (il finit sa phrase avant de s'endormir), vérifiée seulement à l'écran sur tablette.
+- 645 tests, `tsc`, `oxlint` (26 avertissements, comme avant), `check_lessons`, construction, `memoire_check` (+403 Mo, limite 500), onze gestes d'`accueil_gestes`, WebKit, 393 × 852, mouvement réduit, nuit : tout passe le 26/12.
 
-## Pas résolu : à faire en premier
-Deux outils de l'accueil signalent des défauts. **La cause n'est pas connue** : peut-être ma modification, peut-être l'ordinateur chargé (trois contrôles à la fois), peut-être déjà là avant. Je ne les ai pas comparés à la version d'avant.
-1. `accueil_check.py --ecran safari --situations normal,farce,urgence` : « normal » passe ; « farce » et « urgence » ont tous les boutons « recouverts ». Dans le premier essai (attente raccourcie à 1,2 s), « normal » avait le même défaut : l'écran d'ouverture était peut-être encore là.
-2. `accueil_gestes.py` (écran « petit ») : « soin » finit sans guérison ; « rideau » : le coussin ne se touche pas, l'urgence n'est pas réglée. Averse et guêpes passent ; la suite n'a pas été vue (arrêt).
-
-Pour trancher : lancer ces deux outils **seuls**, ici puis sur `152ac90` (avant le code). Si c'est nouveau, regarder d'abord ce que j'ai changé dans `src/screens/Home.tsx` (`onCure`, `give`, `onStroke`) et `js/animals.js` (`setParle`, `crie`, `tranquille`, la condition `act.until`).
+## Réglé le 26/12 (reprise)
+- **Les deux outils de l'accueil** : aucun défaut, ni sur `152ac90` ni ici, soin et rideau répétés quatre fois. C'était l'ordinateur chargé par trois contrôles à la fois. Deux à la fois au plus.
+- **Bulle qui clignotait une image** : il partait chasser entre la décision et la bulle. Il s'arrête maintenant dès la décision, et reste jusqu'à la fin de sa phrase (`--partie coupe`).
+- **Sens qui disparaissait avant d'être lu** (iPhone SE, texte à 130 %, animal adulte) : la bulle passe sous sa tête en dernier recours.
 
 ## La suite
-1. Régler le point ci-dessus.
-2. Finir la tâche 6 : `parole_check.py` sous WebKit (un seul à la fois), `memoire_check.py`, 393 × 852, mouvement réduit (`--calme`), nuit ; relancer tests, `oxlint`, construction.
-3. `CLAUDE.md` : la parole (fichiers, règles, outils), l'exception à « pas de message d'humeur sur l'accueil », et `son_propre.py` déplacé dans `tools/`.
-4. Donner à Glady la page d'écoute et le lien Wi-Fi pour l'essayer sur son iPhone. **Attendre son avis.**
-5. Tâche 7, second essai de Glady, puis tâche 8. Pousser : seulement sur un oui explicite.
+1. Donner à Glady la page d'écoute et le lien Wi-Fi pour l'essayer sur son iPhone. **Attendre son avis.**
+2. Tâche 7, second essai de Glady, puis tâche 8. Pousser : seulement sur un oui explicite.
 
 ## Comment c'est fait
 - `js/parole.js` (pur) : phrases, moments, délais, `secretDe`, `lisGarde`, `placeBulle`, `gene`. Une phrase nouvelle vient d'une leçon relue, sinon elle va dans `NEUVES`, avec l'accord de Glady.

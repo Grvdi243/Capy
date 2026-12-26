@@ -2,6 +2,7 @@
 #   npx vite --config design/accueil/essai.config.mjs --port 5371, puis : python tools/parole_check.py --port 5371 --partie place|vie
 #     [--ecran se,safari,…] [--moteur webkit] [--texte 130] [--langue lingala] [--animal cygne] [--age 400] [--sombre] [--calme] [--captures <dossier>]
 #   place : chaque phrase de la langue, sens fermé puis ouvert, mesurée à chaque image pendant qu'il vit sa vie.
+#   coupe : il part chasser entre la décision et la bulle ; elle ne doit pas clignoter.
 #   ouverture, repas, secret, caresse, malade : la vie à la maison, sans rien forcer (une minute chacune, à lancer ensemble sur des ports différents).
 import argparse, json, pathlib, re, sys, time
 from playwright.sync_api import sync_playwright
@@ -13,7 +14,7 @@ ECRANS = {  # largeur, hauteur, encoche, barre du bas
     "couche": (844, 390, 0, 21), "tablette": (768, 1024, 24, 20), "ordi": (1366, 768, 0, 0),
 }
 ap = argparse.ArgumentParser()
-ap.add_argument("--partie", choices=["place", "ouverture", "repas", "secret", "caresse", "malade"], default="place"); ap.add_argument("--ecran", default="safari"); ap.add_argument("--texte", default="100")
+ap.add_argument("--partie", choices=["place", "ouverture", "repas", "secret", "caresse", "malade", "coupe"], default="place"); ap.add_argument("--ecran", default="safari"); ap.add_argument("--texte", default="100")
 ap.add_argument("--moteur", choices=["chromium", "webkit"], default="chromium"); ap.add_argument("--langue", default="espagnol"); ap.add_argument("--animal", default="renard-roux")
 ap.add_argument("--age", type=int, default=0); ap.add_argument("--sombre", action="store_true"); ap.add_argument("--calme", action="store_true"); ap.add_argument("--nuit", action="store_true")
 ap.add_argument("--moments", default="bonjour,faim,ennui,merci,bien,malade,contente,secret"); ap.add_argument("--captures"); ap.add_argument("--port", default="5371")
@@ -23,7 +24,7 @@ APP = f"http://127.0.0.1:{a.port}"; defauts = []
 # Suit la bulle à chaque image : tout ce qui ne va pas, une fois chacun
 SUIVRE = """() => { window.__mal = {}; window.__vues = 0; window.__sous = 0; const R = e => e.getBoundingClientRect(), touche = (a, b, m = 0) => a.left < b.right - m && b.left < a.right - m && a.top < b.bottom - m && b.top < a.bottom - m;
   // Elle glisse vers sa place : un chevauchement de moins de 0,3 s ne compte pas
-  const depuis = {}; let ici = new Set(); const mal = (k, v, tout = false) => { ici.add(k); depuis[k] ??= performance.now(); if (!tout && performance.now() - depuis[k] < 300) return; const o = window.__mal[k] ??= { n: 0, v }; o.n++ };
+  const depuis = {}; let ici = new Set(); const mal = (k, v, tout = false) => { ici.add(k); depuis[k] ??= performance.now(); if (!tout && performance.now() - depuis[k] < 300) return; const b = document.querySelector('.parole'), o = window.__mal[k] ??= { n: 0, v, dit: b?.textContent, cote: b?.dataset.cote, act: window.__scene?.voir().act }; o.n++ };
   const pas = () => { requestAnimationFrame(pas); for (const k in depuis) if (!ici.has(k)) delete depuis[k]; ici = new Set(); const b = document.querySelector('.parole[data-la]'); if (!b || b.getAnimations().some(x => x.transitionProperty === 'scale' || x.transitionProperty === 'opacity')) return;
     window.__vues++; const r = R(b), p = b.querySelector('[data-phrase]'), px = parseFloat(getComputedStyle(p).fontSize), racine = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16, S = R(b.offsetParent);
     window.__px = px / racine;
@@ -102,7 +103,17 @@ def malade(pg, ecran):
         t = pg.evaluate("window.__tete()"); pg.mouse.click(t["x"], t["y"] + t["r"] * .4); pg.wait_for_timeout(700)
         if pg.evaluate(BULLE): break
     dit(pg, ["Estoy un poco enfermo"], 5, "malade, on le touche")
-VIE = {"ouverture": ouverture, "repas": repas, "secret": secret, "caresse": caresse, "malade": malade}
+def coupe(pg, ecran):
+    dit(pg, None, 15, "bonjour"); fini(pg)
+    for envie in ("hunt", "explore", "hunt"):
+        r = pg.evaluate("""async nom => { const fin = performance.now() + 12000; let parti = false, vues = 0;
+          while (performance.now() < fin) { if (!document.querySelector('.parole') && window.__parole('faim')) { parti = window.__scene.envie(nom); break } await new Promise(r => setTimeout(r, 30)) }
+          for (const t = performance.now(); performance.now() < t + 1500; await new Promise(requestAnimationFrame)) if (document.querySelector('.parole[data-la]')) vues++;
+          return { parti, vues } }""", envie)
+        print(f"  {envie} :", "pas possible maintenant" if not r["parti"] else f"{r['vues']} image(s) de bulle")
+        if r["parti"] and r["vues"]: defauts.append(f"{envie} : la bulle clignote ({r['vues']} images)")
+        pg.wait_for_timeout(3500)
+VIE = {"coupe": coupe, "ouverture": ouverture, "repas": repas, "secret": secret, "caresse": caresse, "malade": malade}
 
 with sync_playwright() as p:
     b = p.webkit.launch() if a.moteur == "webkit" else p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
@@ -127,7 +138,7 @@ with sync_playwright() as p:
                 pg.wait_for_function("!document.querySelector('.parole')", timeout=15000)
         else: VIE[a.partie](pg, ecran)
         r = pg.evaluate("({ mal: window.__mal, vues: window.__vues })")
-        for k, v in r["mal"].items(): defauts.append(f"{ecran} : {k} ({v['n']} images sur {r['vues']}) {json.dumps(v['v'], ensure_ascii=False)[:160]}")
+        for k, v in r["mal"].items(): defauts.append(f"{ecran} : {k} ({v['n']} images sur {r['vues']}) {json.dumps({k: v.get(k) for k in ('v', 'dit', 'cote', 'act')}, ensure_ascii=False)[:260]}")
         print(f"{ecran} : {r['vues']} images mesurées"); c.close()
     b.close()
 for d in defauts: print("DEFAUT", d)

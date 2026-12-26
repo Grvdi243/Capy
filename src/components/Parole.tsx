@@ -36,7 +36,7 @@ export function Bulle({ stage, marges, dite, onMontre, onFin }: { stage: RefObje
   useEffect(() => {
     const b = boite.current!, cadre = b.offsetParent as HTMLElement, scene = stage.current!
     const mots = [...b.querySelectorAll<HTMLElement>('[data-mot]')], calme = matchMedia('(prefers-reduced-motion: reduce)').matches
-    let raf = 0, avant = performance.now(), la: { x: number; y: number } | null = null, sansPlace = avant, partie = false, boutons: { x: number; y: number; l: number; h: number }[] = [], image = 0
+    let raf = 0, avant = performance.now(), la: { x: number; y: number } | null = null, sansPlace = avant, partie = false, boutons: { x: number; y: number; l: number; h: number }[] = [], image = 0, sous = false
     let minuteries: number[] = [], fin = 0, attendSon = false, forme = ''
     const plusTard = (ms: number, f: () => void) => { minuteries.push(window.setTimeout(f, ms)) }
 
@@ -47,12 +47,12 @@ export function Bulle({ stage, marges, dite, onMontre, onFin }: { stage: RefObje
     }
     const place = () => {
       const tete = scene.tete(), m = margesRef.current
-      return tete && placeBulle({ l: cadre.clientWidth, h: cadre.clientHeight, haut: m?.haut ?? 62, bas: m?.bas ?? 58, boutons, tete, bulle: { l: b.offsetWidth, h: b.offsetHeight } })
+      return tete && placeBulle({ l: cadre.clientWidth, h: cadre.clientHeight, haut: m?.haut ?? 62, bas: m?.bas ?? 58, boutons, tete, bulle: { l: b.offsetWidth, h: b.offsetHeight }, sous })
     }
-    // La plus grande taille qui tient, sur deux lignes au plus
+    // La plus grande taille qui tient, sur deux lignes au plus ; aucune au-dessus ni à côté de sa tête : dessous
     const taille = () => {
       const max = Math.min(460, cadre.clientWidth), p = b.querySelector<HTMLElement>('[data-phrase]')!
-      for (const t of TAILLES) for (const large of LARGEURS) {
+      for (sous of [false, true]) for (const t of TAILLES) for (const large of LARGEURS) {
         b.style.fontSize = `${t}rem`; b.style.maxWidth = `${Math.round(max * large)}px`
         if (p.offsetHeight > parseFloat(getComputedStyle(p).lineHeight) * 2.2 || p.scrollWidth > p.clientWidth + 1) continue
         const ou = place()
@@ -66,7 +66,7 @@ export function Bulle({ stage, marges, dite, onMontre, onFin }: { stage: RefObje
       la = la ? { x: la.x + (ou.x - la.x) * k, y: la.y + (ou.y - la.y) * k } : { x: ou.x, y: ou.y }
       b.style.translate = `${la.x.toFixed(1)}px ${la.y.toFixed(1)}px`
       b.dataset.cote = ou.cote
-      b.style.setProperty('--pointe', `${(ou.pointe + (ou.cote === 'dessus' ? ou.x - la.x : ou.y - la.y)).toFixed(1)}px`)
+      b.style.setProperty('--pointe', `${(ou.pointe + (ou.cote.startsWith('dess') ? ou.x - la.x : ou.y - la.y)).toFixed(1)}px`)
     }
 
     // ---------- La voix, et les mots qui s'allument ----------
@@ -109,8 +109,9 @@ export function Bulle({ stage, marges, dite, onMontre, onFin }: { stage: RefObje
       if (image++ % 6 === 0) mesureBoutons()
       const voulue = `${b.textContent}|${cadre.clientWidth}x${cadre.clientHeight}|${margesRef.current?.haut}/${margesRef.current?.bas}`
       let ou = null
-      if (!la || forme !== voulue) { ou = taille(); if (ou) forme = voulue } else ou = place()
+      if (!la || forme !== voulue) { ou = taille(); if (ou) forme = voulue } else ou = place() ?? taille()
       if (!la) { // pas encore montrée : il se tait plutôt qu'une bulle coupée
+        if (!scene.etat()?.libre) { quitte('occupé'); return } // reparti entre-temps : pas de bulle qui clignote
         if (!ou) { if (n - sansPlace > CHERCHE) quitte('pas de place'); return }
         pose(ou, dt); b.dataset.la = ''; sansPlace = n
         suite.current.onMontre()

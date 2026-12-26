@@ -2263,7 +2263,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       else { act = urgentAct(t); stroking = false; }
     }
     // Un nouvel objet dans sa pièce : dès qu'il ne fait rien d'important, il va le voir
-    if (decouverte && pet && ready && !pending && !greeting && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !inside && !pile &&
+    if (decouverte && !parle && pet && ready && !pending && !greeting && !urgency && !mess && !ending && !sick() && !healDue && !editing && !held && !stroking && !away && !inside && !pile &&
         (["idle", "look", "sit", "sniff", "explore"].includes(act.kind) || (act.kind === "walk" && act.route !== undefined && !act.trip && !act.zoom))) act = nextAction(t);
     // Un Bazar interrompt les activités spontanées, jamais les soins ou les jeux.
     if ((mess || ending) && ready && !urgency && !editing && !held && !stroking) {
@@ -2364,7 +2364,8 @@ function construire(container, { marges = null, species = "capybara", look = nul
           act = { kind: "idle", until: t + 1.5 };
         } else {
           if (act.kind === "playdead") { bounceStart = t; emotes.show("bang", 0.9, t); }
-          if (serve) serveMeal(t); else act = afterActivity(t);
+          if (serve) serveMeal(t);
+          else act = parle ? { kind: "attention", start: t, until: t + 30, emoted: true, parole: true } : afterActivity(t); // en pleine phrase : il reste avec nous
         }
       }
       // Il part de son panier ou de son arbre : d'un bond ; de sa maison : par la porte

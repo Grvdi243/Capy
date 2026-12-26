@@ -97,12 +97,22 @@ test("aucune place, ou il est sorti du cadre : il se tait", () => {
   assert.equal(placeBulle({ ...ecran, bulle: { l: 330, h: 70 }, tete: { x: 195, y: 180, haut: 140, r: 40 } }), null);
   assert.equal(placeBulle({ ...ecran, tete: { x: -30, y: 330, haut: 290, r: 40 } }), null);
 });
+test("en dernier recours, sous sa tête : iPhone SE, texte à 130 %, grand cygne, le sens ouvert", () => {
+  const cas = { l: 375, h: 667, haut: 133, bas: 230, boutons: [{ x: 288, y: 220, l: 77, h: 70 }], tete: { x: 199, y: 255, haut: 219, r: 53 }, bulle: { l: 240, h: 100 } };
+  assert.equal(placeBulle(cas), null);
+  const p = placeBulle({ ...cas, sous: true });
+  assert.equal(p.cote, "dessous");
+  assert.ok(p.y >= 255 + 53 && p.y + 100 <= 667 - 230);
+  assert.ok(!croise({ ...p, ...cas.bulle }, cas.boutons[0]));
+  assert.ok(Math.abs(p.x + p.pointe - 199) < 60);
+  assert.equal(placeBulle({ ...cas, sous: true, bas: 300 }), null, "pas la place non plus : il se tait");
+});
 test("où qu'il soit : entière, jamais sur sa tête ni sur un bouton", () => {
   let vues = 0;
-  for (const [l, h, haut, bas] of [[375, 667, 128, 190], [390, 664, 130, 200], [430, 932, 170, 210], [360, 640, 126, 190], [540, 390, 90, 16], [900, 768, 120, 16]])
+  for (const sous of [false, true]) for (const [l, h, haut, bas] of [[375, 667, 128, 190], [390, 664, 130, 200], [430, 932, 170, 210], [360, 640, 126, 190], [540, 390, 90, 16], [900, 768, 120, 16]])
     for (const bulle of [{ l: 160, h: 64 }, { l: 300, h: 64 }, { l: 330, h: 120 }]) for (let x = 0; x <= l; x += 30) for (let y = 60; y <= h; y += 24) {
       const boutons = [{ x: l - 90, y: h - bas - 180, l: 74, h: 80 }, { x: l - 90, y: h - bas - 90, l: 74, h: 80 }], tete = { x, y, haut: y - 36, r: 38 };
-      const p = placeBulle({ l, h, haut, bas, boutons, tete, bulle });
+      const p = placeBulle({ l, h, haut, bas, boutons, tete, bulle, sous });
       if (!p) continue;
       vues++;
       const b = { ...p, ...bulle }, ou = JSON.stringify({ l, h, tete, p, bulle });

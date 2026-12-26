@@ -125,22 +125,23 @@ export const gene = (ou, { boutons, tete, bulle }) => croise({ ...ou, ...bulle }
 /**
  * Tout en pixels, dans le cadre de la scène. haut, bas : ce que l'écran couvre ; tete : son milieu, son sommet (haut), sa demi-largeur.
  * @param {{ l: number, h: number, haut: number, bas: number, boutons: { x: number, y: number, l: number, h: number }[],
- *   tete: { x: number, y: number, haut: number, r: number }, bulle: { l: number, h: number } }} o
- * @returns {{ x: number, y: number, cote: "dessus" | "gauche" | "droite", pointe: number } | null}  pointe : où elle part, le long du bord ; null : pas de place
+ *   tete: { x: number, y: number, haut: number, r: number }, bulle: { l: number, h: number }, sous?: boolean }} o  sous : le dernier recours, sous sa tête (sur son ventre)
+ * @returns {{ x: number, y: number, cote: "dessus" | "dessous" | "gauche" | "droite", pointe: number } | null}  pointe : où elle part, le long du bord ; null : pas de place
  */
-export function placeBulle({ l, h, haut, bas, boutons, tete, bulle }) {
+export function placeBulle({ l, h, haut, bas, boutons, tete, bulle, sous = false }) {
   if (tete.x < 0 || tete.x > l || tete.y < haut || tete.haut > h - bas) return null; // hors de vue
   const y0 = haut + 4, y1 = h - bas - 4 - bulle.h, x0 = BORD, x1 = l - BORD - bulle.l;
   if (y1 < y0 || x1 < x0) return null;
   const crane = craneDe(tete);
   const va = p => !croise({ ...p, ...bulle }, crane) && !boutons.some(b => croise({ ...p, ...bulle }, b, 6));
-  const y = Math.min(tete.haut - ECART - bulle.h, y1);
-  if (y >= y0) { // au milieu de sa tête si possible ; un bouton gêne : décalée juste assez, la pointe reste sur lui
+  const y = sous ? crane.y + crane.h + ECART : Math.min(tete.haut - ECART - bulle.h, y1);
+  if (y >= y0 && y <= y1) { // au milieu de sa tête si possible ; un bouton gêne : décalée juste assez, la pointe reste sur lui
     const places = [tete.x - bulle.l / 2, ...boutons.flatMap(b => [b.x - 7 - bulle.l, b.x + b.l + 7])].map(x => clamp(x, x0, x1))
       .sort((a, b) => Math.abs(a + bulle.l / 2 - tete.x) - Math.abs(b + bulle.l / 2 - tete.x));
     const x = places.find(x => tete.x >= x - 6 && tete.x <= x + bulle.l + 6 && va({ x, y }));
-    if (x !== undefined) return { x, y, cote: "dessus", pointe: clamp(tete.x - x, COIN, bulle.l - COIN) };
+    if (x !== undefined) return { x, y, cote: sous ? "dessous" : "dessus", pointe: clamp(tete.x - x, COIN, bulle.l - COIN) };
   }
+  if (sous) return null;
   const aDroite = boutons.filter(b => b.x + b.l / 2 > l / 2).length * 2 >= boutons.length;
   for (const cote of aDroite ? ["gauche", "droite"] : ["droite", "gauche"]) {
     const x = cote === "gauche" ? tete.x - tete.r - ECART - bulle.l : tete.x + tete.r + ECART;

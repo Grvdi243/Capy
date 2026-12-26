@@ -13,6 +13,8 @@
 /* Sa pointe, vers lui */
 .bulle::after { content: ''; position: absolute; width: 0; height: 0; border: 11px solid transparent; }
 .bulle[data-cote='dessus']::after { left: calc(var(--pointe) - 11px); top: calc(100% - 1px); border-top: 14px solid var(--card); border-bottom: 0; }
+.bulle[data-cote='dessous'] { transform-origin: var(--pointe) 0; }
+.bulle[data-cote='dessous']::after { left: calc(var(--pointe) - 11px); bottom: calc(100% - 1px); border-bottom: 14px solid var(--card); border-top: 0; }
 .bulle[data-cote='gauche'] { transform-origin: 100% var(--pointe); }
 .bulle[data-cote='gauche']::after { top: calc(var(--pointe) - 11px); left: calc(100% - 1px); border-left: 14px solid var(--card); border-right: 0; }
 .bulle[data-cote='droite'] { transform-origin: 0 var(--pointe); }

@@ -101,7 +101,7 @@ Puis le menu, les jauges et la leçon apparaissent en fondu : on est chez lui.
 Règle : **la bulle est toujours entière, lisible, et ne cache ni sa tête ni un bouton.**
 - Elle vit entre les jauges et sa tête, sa pointe vers lui, et le suit doucement quand il bouge.
 - Largeur : 86 % de l'écran au plus, 460 px au plus ; au téléphone tenu droit, 40 % au moins. Texte : 28 px, 22 px si la phrase est longue, jamais moins de 20. Deux lignes au plus.
-- Pas assez de place au-dessus de lui : elle passe à côté, du côté opposé aux boutons. Toujours pas : il se tait, plutôt qu'une bulle coupée. Pendant la rencontre il ne peut pas se taire : la vue lui réserve sa place d'avance.
+- Pas assez de place au-dessus de lui : elle passe à côté, du côté opposé aux boutons, puis elle rapetisse, puis elle passe **sous sa tête** (ajouté le 26/12 : iPhone SE en grand texte, le sens disparaissait avant d'être lu). Toujours pas : il se tait, plutôt qu'une bulle coupée. Pendant la rencontre il ne peut pas se taire : la vue lui réserve sa place d'avance.
 - Téléphone couché et ordinateur : la bulle reste dans la partie de la scène, jamais sur la leçon.
 - Rencontre : la phrase en français et les choix tiennent en bas, sous son museau, sans défiler. Clavier ouvert : le champ est dans la bulle, en haut, au-dessus du clavier.
 - Le calcul est une fonction pure (`placeBulle`), testée avec la phrase la plus longue de chaque langue.

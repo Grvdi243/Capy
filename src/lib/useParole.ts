@@ -39,6 +39,7 @@ export function useParole(stage: RefObject<PetStageHandle | null>, vu: Vu) {
     const commence = (moment: string) => {
       const { langue, femelle, course } = e.vu
       const phrase = phraseDe(langue, moment, { femelle, heure: new Date().getHours() })
+      stage.current?.setParle(true) // tout de suite : le temps que sa bulle arrive, il serait reparti chasser
       const sens = moment === 'secret' ? secretDe(langue, course as never).sens : undefined
       setDite({ id: ++numero, moment, langue, t: phrase.t, tr: sens ?? phrase.tr, url: paroleUrl(langue, phrase.t), ouvert: Boolean(sens) })
     }
