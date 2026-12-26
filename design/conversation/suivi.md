@@ -1,6 +1,6 @@
 # Suivi : « La conversation », avec l'animal qu'on choisit
 
-Mis à jour le 26/12/2026. **La maquette est prête : page privée https://claude.ai/artifact/KFU867zso1xYHKCMzckXUo (slug `93c99f91-af87-4d7f-b917-0f98b6f1a58c`). L'avis de Glady est attendu. Rien n'est dans l'app, rien n'est poussé.**
+Mis à jour le 26/12/2026. **La maquette est prête : page privée https://claude.ai/artifact/KFU867zso1xYHKCMzckXUo (slug `93c99f91-af87-4d7f-b917-0f98b6f1a58c`). Validée par Glady le 26/12/2026 (« Tout est bon pour moi »), âge minimum de 13 ans compris. Rien n'est dans l'app, rien n'est poussé.**
 Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/conversation/`. Les cinq maquettes d'avant restent intactes dans `../connaitre/` (leur suivi : `../connaitre/suivi.md` ; page privée https://claude.ai/artifact/WYW1g3TRKRVFyLHZVheZt7).
 
 **Pour reprendre** : lire ce fichier, puis continuer à « Reste à faire ».
@@ -28,8 +28,8 @@ Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/conversation/`. 
 - **Contrôles** (`controle.py`, deux moitiés à lancer ensemble, environ une minute chacune) : les cinq, inscription et maison, sous Chromium ; sous le moteur de Safari, l'inscription de l'alpaga et les maisons du chat et du caneton. Trois langues, avec fautes, sans faute, débutant, mouvements réduits, phrase déjà connue ; 390 × 664, 390 × 844 et 375 × 667. Jamais essayé sur un vrai iPhone.
 
 ## Reste à faire
-1. **Avoir l'avis de Glady** sur la page privée.
-2. Après son accord seulement : conception écrite (relue par l'agent `devils-advocate`), plan, puis code.
+1. ~~Avis de Glady~~ : validée.
+2. Conception écrite : `docs/superpowers/specs/2026-12-26-conversation-design.md` ; **à faire valider par Glady**, puis plan, puis code.
 
 **Republier après un changement** : `bash paquet.sh`, puis `publish_files` sur la même page, avec les seuls fichiers changés.
 
@@ -37,7 +37,7 @@ Branche `premiers-pas`, dossier `.worktrees/premiers-pas/design/conversation/`. 
 - Aujourd'hui : prénom, langue, compte (`Auth.tsx`), puis choix de l'animal (`Choose.tsx`), et tout le monde commence à la leçon 1. Seuls les nouveaux inscrits verront le nouveau déroulé.
 - Les modèles 3D ne sont donnés qu'une fois connecté : avant le compte, il faut des films. Avec les deux versions de chaque animal, il en faudra dix séries ; chacun ne télécharge que la sienne.
 - **Leçon de départ** : les leçons d'avant restent ouvertes mais **ne comptent pas comme réussies** (`_lessons_passed` ouvre les jouets, `currentLesson` choisit la leçon à faire). À étudier : il faudra sans doute une migration.
-- Âge minimum : 13 ans, comme le dit déjà `confidentialite.html`. Proposé à Glady, pas encore confirmé (`WAY_TO_STORE.md`).
+- Âge minimum : 13 ans, comme le dit déjà `confidentialite.html`. Confirmé par Glady le 26/12/2026.
 - La branche est en retard sur `origin/main` (14 commits le 25/12/2026) : fusionner avant de coder.
 - La session « Suivi.md du worktree animal-parle » garde `design/animal-parle/` (seconde version, commit 3b9f737 : l'animal demande lui-même son nom, dans la langue apprise). Elle ne touche pas à cette branche.
 - « Choisie pour toi, juste après » : la leçon choisie selon la raison peut être loin (leçon 25 quand on commence à la 7). La conception doit dire si elle vient vraiment juste après, sinon changer la phrase.
