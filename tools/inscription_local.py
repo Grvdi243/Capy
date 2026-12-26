@@ -150,12 +150,12 @@ class Parcours:
         if not tout: p.bouton("Passer").click(); return
         suite = p.bouton("Continuer"); trois.filter(has_text=re.compile("^(Salut|Bonjour)$")).click(); g.locator("main [class*=_reponse_]").first.click(timeout=20000)
         g.locator("main [class*=_repas_]").click(timeout=40000); g.get_by_text("Caresse-l").wait_for(timeout=40000); g.wait_for_timeout(1200)
-        w, h = g.viewport_size["width"], g.viewport_size["height"]
-        for _ in range(6):
-            if not g.get_by_text("Caresse-l").count(): break
-            g.mouse.move(w / 2 - 40, h * .42); g.mouse.down()
-            for i in range(40): g.mouse.move(w / 2 - 40 + (i % 10) * 9, h * (.42 + .02 * (i % 4))); g.wait_for_timeout(35)
-            g.mouse.up(); g.wait_for_timeout(500)
+        fin = time.time() + 25
+        while time.time() < fin and g.get_by_text("Caresse-l").count():  # sur sa tête, où qu'elle soit
+            x, y = g.evaluate("(() => { const t = window.__tete(), S = document.querySelector('main [data-mien]').getBoundingClientRect(); return [S.left + t.x, S.top + t.y] })()"); g.mouse.move(x, y); g.mouse.down()
+            for i in range(16): g.mouse.move(x + (16 if i % 2 else -16), y + 10, steps=2); g.wait_for_timeout(45)
+            g.mouse.up()
+        dit(not g.get_by_text("Caresse-l").count(), "caressé"); p.photo("caresse", 0)
         suite.click(timeout=40000); dit(not g.locator("main input").count(), "il ne redemande pas son nom")
         g.wait_for_timeout(3500); suite.wait_for(timeout=40000); p.photo("secret", 700); bas = g.locator("main [data-bord=bas]").inner_text(); print("      la phrase secrète :", bas.replace("\n", " / ")); suite.click()
         return bas
