@@ -243,7 +243,7 @@ export function useRencontre(stage: RefObject<PetStageHandle | null>, vu: Vu) {
   }, [la, stage])
 
   return {
-    etat,
+    etat, femelle: vu.femelle, // on parle d'elle, ou de lui
     passer: useCallback(() => passer.current(), []),
     geste: useCallback((v = '') => geste.current(v), []),
     caresse: useCallback(() => { caresses.current++ }, []),

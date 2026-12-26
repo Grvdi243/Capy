@@ -27,14 +27,14 @@ const OBJETS: Record<Species, [string, string]> = {
 /** Posé dans la scène (PetStage) : ses couleurs jusqu'à ce que la pièce soit prête, puis sa bulle. */
 export function RencontreScene({ stage, marges, animal, prete, deroule }: { stage: RefObject<PetStageHandle | null>; marges: Marges | null; animal: Animal; prete: boolean; deroule: Deroule }) {
   const { t } = useApp()
-  const { etat, geste, onDit } = deroule
+  const { etat, geste, onDit, femelle } = deroule
   const v = COULEURS[animal], quoi = etat?.bas?.quoi
   // N'importe où : le réveiller, ou passer à la suite quand il n'y a rien d'autre à faire
   const partout = (etat?.bas?.quoi === 'dort' && etat.bas.pret) || quoi === 'bien' || quoi === 'secret'
   return (
     <>
       {etat && quoi !== 'caresse' && (partout
-        ? <button type="button" className={cx(s.garde)} aria-label={quoi === 'dort' ? t.meetWake : t.meetNext} onClick={() => geste()} />
+        ? <button type="button" className={cx(s.garde)} aria-label={quoi === 'dort' ? t.meetWake(femelle) : t.meetNext} onClick={() => geste()} />
         : <div className={cx(s.garde)} />)}
       <AnimatePresence>
         {etat && !prete && (
@@ -51,7 +51,7 @@ export function RencontreScene({ stage, marges, animal, prete, deroule }: { stag
 /** Posé sur l'écran : « Passer » en haut, et le bas. repere : l'écran mesure la place que ça prend (js/marges.js). */
 export function RencontreEcran({ stage, repere, espece, mange, deroule }: { stage: RefObject<PetStageHandle | null>; repere: Ref<HTMLDivElement>; espece: Species; mange: Species; deroule: Deroule }) {
   const { t } = useApp()
-  const { etat, passer, geste } = deroule
+  const { etat, passer, geste, femelle } = deroule
   const bas = etat?.bas ?? null
   return (
     <>
@@ -61,7 +61,7 @@ export function RencontreEcran({ stage, repere, espece, mange, deroule }: { stag
       <div className={s.vide} />
       <div className={s.bas} data-bord="bas" data-plein={bas ? '' : undefined} aria-live="polite">
         <AnimatePresence initial={false}>
-          {bas && <Panneau key={bas.quoi === 'moi' ? 'reponds' : bas.quoi}><Contenu bas={bas} espece={espece} mange={mange} stage={stage} geste={geste} /></Panneau>}
+          {bas && <Panneau key={bas.quoi === 'moi' ? 'reponds' : bas.quoi}><Contenu f={femelle} bas={bas} espece={espece} mange={mange} stage={stage} geste={geste} /></Panneau>}
         </AnimatePresence>
       </div>
     </>
@@ -81,14 +81,14 @@ function Dire({ titre, children }: { titre: string; children?: ReactNode }) {
   return <div className={s.dire}><h2>{fr(titre)}</h2>{children && <p>{children}</p>}</div>
 }
 
-function Contenu({ bas, espece, mange, stage, geste }: { bas: Bas; espece: Species; mange: Species; stage: RefObject<PetStageHandle | null>; geste: (v?: string) => void }) {
+function Contenu({ f, bas, espece, mange, stage, geste }: { f: boolean; bas: Bas; espece: Species; mange: Species; stage: RefObject<PetStageHandle | null>; geste: (v?: string) => void }) {
   const { t } = useApp()
   const suite = <button type="button" className={s.btn} onClick={() => { playSfx('tap'); geste() }}>{t.meetNext}</button>
   switch (bas.quoi) {
-    case 'dort': return <Dire titre={t.meetSleeps}><span className={s.ensuite} data-la={bas.pret || undefined}>{t.meetWake}</span></Dire>
+    case 'dort': return <Dire titre={t.meetSleeps(f)}><span className={s.ensuite} data-la={bas.pret || undefined}>{t.meetWake(f)}</span></Dire>
     case 'devine': return (
       <>
-        <Dire titre={t.meetGuess} />
+        <Dire titre={t.meetGuess(f)} />
         <div className={s.trois}>
           {bas.choix.map(c => {
             const juste = c === bas.juste
@@ -98,14 +98,14 @@ function Contenu({ bas, espece, mange, stage, geste }: { bas: Bas; espece: Speci
       </>
     )
     case 'reponds': case 'moi': return <Reponse bas={bas} geste={geste} />
-    case 'objets': return <Objets rates={bas.rates} espece={espece} mange={mange} stage={stage} geste={geste} />
+    case 'objets': return <Objets f={f} rates={bas.rates} espece={espece} mange={mange} stage={stage} geste={geste} />
     case 'compris': return <Dire titre={t.meetGotIt}>{fr(t.meetMeans(bas.phrase, bas.sens))}</Dire>
-    case 'caresse': return <><Hand className={s.main} size={54} strokeWidth={2} aria-hidden /><Dire titre={t.meetPet}>{t.meetPetHow}</Dire></>
+    case 'caresse': return <><Hand className={s.main} size={54} strokeWidth={2} aria-hidden /><Dire titre={t.meetPet(f)}>{t.meetPetHow(f)}</Dire></>
     case 'bien': return <><Dire titre={t.meetAndNow}>{t.meetTapBubble}</Dire>{suite}</>
-    case 'nom': return <Dire titre={t.meetNoName}>{t.meetWriteName}</Dire>
-    case 'enfin': return <Dire titre={t.meetHeard} />
+    case 'nom': return <Dire titre={t.meetNoName(f)}>{t.meetWriteName(f)}</Dire>
+    case 'enfin': return <Dire titre={t.meetHeard(f)} />
     case 'connus': return <Dire titre={t.meetFriends} />
-    case 'secret': return <><Dire titre={t.meetSecret}>{t.meetSecretWhen(bas.lecon)}</Dire>{suite}</>
+    case 'secret': return <><Dire titre={t.meetSecret}>{t.meetSecretWhen(bas.lecon, f)}</Dire>{suite}</>
   }
 }
 
@@ -123,7 +123,7 @@ function Reponse({ bas, geste }: { bas: Extract<Bas, { quoi: 'reponds' | 'moi' }
   )
 }
 
-function Objets({ rates, espece, mange, stage, geste }: { rates: string[]; espece: Species; mange: Species; stage: RefObject<PetStageHandle | null>; geste: (v?: string) => void }) {
+function Objets({ f, rates, espece, mange, stage, geste }: { f: boolean; rates: string[]; espece: Species; mange: Species; stage: RefObject<PetStageHandle | null>; geste: (v?: string) => void }) {
   const { t, lang } = useApp()
   const calme = useReducedMotion()
   const [parti, setParti] = useState(false)
@@ -146,7 +146,7 @@ function Objets({ rates, espece, mange, stage, geste }: { rates: string[]; espec
   }
   return (
     <>
-      <Dire titre={t.meetWants}>{rates.length ? t.meetNotThat : t.meetLook}</Dire>
+      <Dire titre={t.meetWants(f)}>{(rates.length ? t.meetNotThat : t.meetLook)(f)}</Dire>
       <div className={cx(s.trois, s.objets)} data-parti={parti || undefined}>
         {[un, 'repas', deux].map(id => (id === 'repas'
           ? <button key={id} type="button" className={s.repas} aria-label={t.meetFood} onClick={e => donne(e.currentTarget)}><FoodIcon eats={mange} /></button>

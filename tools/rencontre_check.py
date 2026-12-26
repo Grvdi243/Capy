@@ -2,7 +2,7 @@
 #   npx vite --config design/accueil/essai.config.mjs --port 5371, puis : python tools/rencontre_check.py --port 5371 --parcours juste|erreurs|passe|reprise
 #     [--etapes 1-4 (la moitié du parcours, pour en lancer deux ensemble)] [--clavier] [--ecran se,safari,…] [--moteur webkit] [--langue lingala] [--animal cygne] [--nom "vingt lettres"] [--texte 130] [--sombre] [--calme] [--captures <dossier>]
 #   reprise : quittée à chaque étape, elle reprend là. Une minute environ par parcours : en lancer deux ensemble, chacun son port (sa partie).
-import argparse, json, pathlib, sys, time
+import argparse, json, pathlib, re, sys, time
 from playwright.sync_api import sync_playwright
 import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 from parole_commun import BULLE, ECRANS, SUIVRE, ouvre
@@ -16,6 +16,7 @@ a = ap.parse_args(); APP = f"http://127.0.0.1:{a.port}"; defauts = []; T0 = time
 CLE = "parole_00000001-1111-1111-1111-111111111111"
 SENS = {"espagnol": "Salut", "lingala": "Bonjour", "anglais": "Salut"}[a.langue]; SALUT = {"espagnol": "¡Hola!", "lingala": "Mbote !", "anglais": "Hi!"}[a.langue]
 MOI = {"espagnol": "Me llamo ", "lingala": "Kombo na ngai ", "anglais": "My name is "}[a.langue] + a.prenom; LECON = {"espagnol": 6, "lingala": 5, "anglais": 10}[a.langue]
+ELLE = a.animal in ("chat-blanc", "renard-vanille", "alpaga-beige", "lemur-cendre", "cygne"); LE = "la" if ELLE else "le" # une femelle : on parle d'elle
 # Le bas : entier à l'écran, jamais sur sa tête, rien de coupé, de quoi toucher
 BAS = """() => { const R = e => e.getBoundingClientRect(), b = document.querySelector('main [data-bord=bas]'), mal = []; if (!b) return mal; const S = R(document.querySelector('main [data-mien]')), t = window.__tete?.();
   for (const e of b.querySelectorAll('h2, p, button')) { const r = R(e); if (!r.width || getComputedStyle(e).opacity === '0') continue; const nom = (e.ariaLabel ?? e.textContent).slice(0, 30);
@@ -30,7 +31,8 @@ def la(pg, choix, quoi, s=20):
     try: pg.locator(choix).first.wait_for(state="visible", timeout=s * 1000)
     except Exception:
         defauts.append(f"{quoi} : rien en {s} s ({pg.evaluate('JSON.stringify({ etat: window.__scene?.voir(), garde: localStorage[' + json.dumps(CLE) + '], ecran: document.querySelector(`main`)?.innerText.slice(0, 200) })')})"); photo(pg, "echec"); raise SystemExit
-    pg.wait_for_timeout(520)
+    pg.wait_for_timeout(520); texte = pg.locator("main [data-bord=bas]").inner_text()
+    if re.search(r"\b(il|lui)\b|\w-le (tout|bien)" if ELLE else r"\belle\b|\w-la\b", texte, re.I): defauts.append(f"{quoi} : il ou elle ? ({texte})")
     defauts.extend(f"{quoi} : {m}" for m in pg.evaluate(BAS)); photo(pg, f"{pg.ecran}-{quoi}"); print(f"  {time.time() - T0:5.1f} s  {quoi:14} bulle : {pg.evaluate(BULLE)}")
 def touche_bulle(pg): r = pg.locator(".parole").bounding_box(); pg.mouse.click(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2) # elle bouge avec lui : par sa place
 bouton = lambda pg, nom: pg.get_by_role("button", name=nom, exact=True)
@@ -56,8 +58,8 @@ def faim(pg):
         for x in (0, 2): pg.locator("[class*=_objets_] button").nth(x).click(); pg.wait_for_timeout(900); photo(pg, f"{pg.ecran}-3-erreur{x}")
     bouton(pg, "De quoi manger").click(); pg.wait_for_timeout(260); photo(pg, f"{pg.ecran}-3-vol"); la(pg, "text=Tu as compris sans traduction.", "3-compris")
 def caresse(pg):
-    la(pg, "text=Caresse-le.", "4-caresse"); fin = time.time() + 25
-    while time.time() < fin and pg.get_by_text("Caresse-le.").count():
+    la(pg, f"text=Caresse-{LE}.", "4-caresse"); fin = time.time() + 25
+    while time.time() < fin and pg.get_by_text(f"Caresse-{LE}.").count():
         t = pg.evaluate("(() => { const t = window.__tete(), S = document.querySelector('main [data-mien]').getBoundingClientRect(); return { x: S.left + t.x, y: S.top + t.y } })()"); pg.mouse.move(t["x"], t["y"]); pg.mouse.down()
         for i in range(16): pg.mouse.move(t["x"] + (16 if i % 2 else -16), t["y"] + 10, steps=2); pg.wait_for_timeout(45)
         photo(pg, f"{pg.ecran}-4-coeurs"); pg.mouse.up()
