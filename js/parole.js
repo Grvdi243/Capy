@@ -115,6 +115,26 @@ export function lisGarde(texte) {
   };
 }
 
+// ---------- La rencontre, le premier jour (src/lib/useRencontre.ts) ----------
+// 1 il dort ; 2 il nous salue ; 3 il a faim ; 4 on le caresse ; 5 il est content ; 6 il demande un nom ; 7 le dit, et demande
+// le nôtre ; 8 sa phrase secrète. nom : celui qu'il a déjà (choisi à l'inscription) : il ne le redemande pas.
+export const etapeApres = (etape, { nom = "" } = {}) => (etape >= 8 ? "finie" : etape === 5 && nom ? 8 : etape + 1);
+/** Quittée en route : où elle reprend, ou null (finie, ou un compte d'avant). */
+export function etapeReprise(garde, { nom = "" } = {}) {
+  if (typeof garde !== "number") return null;
+  if (garde === 6 && nom) return 7; // le nom est parti juste avant que l'app se ferme
+  return garde === 7 && !nom ? 6 : garde;
+}
+/** Un nom écrit par la personne, à la place des points : aucune voix ne le connaît, il s'allume sur son petit cri. */
+export function avecNom(texte, nom) {
+  const [avant, apres] = texte.split("…");
+  return apres === undefined ? { avant: `${texte},`, nom, apres: "" } : { avant, nom, apres };
+}
+/** « Il te dit quoi ? » : trois sens, le bon jamais à la même place d'une langue à l'autre. */
+export const SENS_SALUT = {
+  espagnol: ["J'ai froid", DIT.espagnol.salut.tr, "Au revoir"], lingala: [DIT.lingala.salut.tr, "J'ai froid", "Au revoir"], anglais: ["Au revoir", "J'ai froid", DIT.anglais.salut.tr],
+};
+
 // ---------- Où : la bulle, toujours entière, jamais sur sa tête ni sur un bouton ----------
 const BORD = 10, ECART = 14, COIN = 24; // marge autour ; de la bulle à sa tête (la pointe) ; la pointe, loin des coins arrondis
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);

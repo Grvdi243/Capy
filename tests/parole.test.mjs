@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { COURSES } from "../js/lessons.js";
-import { aDit, DIT, lisGarde, NEUVES, nouvelleOuverture, ouvre, paroleUrl, phraseDe, placeBulle, prochain, repond, secretDe, textesDits } from "../js/parole.js";
+import { aDit, DIT, etapeApres, etapeReprise, avecNom, lisGarde, NEUVES, nouvelleOuverture, ouvre, paroleUrl, phraseDe, placeBulle, prochain, repond, secretDe, textesDits } from "../js/parole.js";
 
 const H = 3600_000, S = 1000, T0 = 1_766_700_000_000;
 const net = s => s.replace(/ \(.*\)/, "").toLowerCase();
@@ -96,6 +96,24 @@ test("pas la place au-dessus : à côté, loin des boutons", () => {
 test("aucune place, ou il est sorti du cadre : il se tait", () => {
   assert.equal(placeBulle({ ...ecran, bulle: { l: 330, h: 70 }, tete: { x: 195, y: 180, haut: 140, r: 40 } }), null);
   assert.equal(placeBulle({ ...ecran, tete: { x: -30, y: 330, haut: 290, r: 40 } }), null);
+});
+test("la rencontre : huit étapes ; il ne redemande pas un nom qu'il connaît", () => {
+  const suite = nom => { const l = [1]; while (typeof l.at(-1) === "number") l.push(etapeApres(l.at(-1), { nom })); return l; };
+  assert.deepEqual(suite(""), [1, 2, 3, 4, 5, 6, 7, 8, "finie"]);
+  assert.deepEqual(suite("Biscuit"), [1, 2, 3, 4, 5, 8, "finie"]);
+});
+test("la rencontre quittée en route reprend où elle en était", () => {
+  assert.equal(etapeReprise(4, { nom: "" }), 4);
+  assert.equal(etapeReprise(6, { nom: "" }), 6);
+  assert.equal(etapeReprise(6, { nom: "Biscuit" }), 7, "le nom est parti, l'étape n'a pas eu le temps d'être notée");
+  assert.equal(etapeReprise(7, { nom: "" }), 6, "le nom ne s'est pas enregistré : il le redemande");
+  assert.equal(etapeReprise("finie", { nom: "" }), null);
+  assert.equal(etapeReprise(null, { nom: "" }), null, "un compte d'avant n'a pas de rencontre");
+});
+test("un nom dans sa phrase, à la place des points", () => {
+  assert.deepEqual(avecNom("¡Me llamo…!", "Biscuit"), { avant: "¡Me llamo", nom: "Biscuit", apres: "!" });
+  assert.deepEqual(avecNom("Kombo na ngai… !", "Lélo"), { avant: "Kombo na ngai", nom: "Lélo", apres: " !" });
+  assert.deepEqual(avecNom("Hola", "Ana"), { avant: "Hola,", nom: "Ana", apres: "" });
 });
 test("en dernier recours, sous sa tête : iPhone SE, texte à 130 %, grand cygne, le sens ouvert", () => {
   const cas = { l: 375, h: 667, haut: 133, bas: 230, boutons: [{ x: 288, y: 220, l: 77, h: 70 }], tete: { x: 199, y: 255, haut: 219, r: 53 }, bulle: { l: 240, h: 100 } };

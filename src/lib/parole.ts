@@ -72,6 +72,17 @@ export async function memoireParole(): Promise<MemoireParole | null> {
   if (memoire?.user !== user) { const garde = lit(user); memoire = { user, garde, seance: ouvre(garde, Date.now()) } }
   return memoire
 }
+/** Déjà lue : sans attendre. null : pas encore, ou pas connecté. */
+export const memoireConnue = () => memoire
+let vecue = false
+/** La rencontre vient de finir, à cette ouverture : rien d'autre ne se propose à la suite. */
+export const rencontreVecue = () => vecue
+export function finitRencontre(m: MemoireParole) {
+  vecue = true
+  const t = Date.now()
+  Object.assign(m.seance, { bonjour: false, depuis: t, besoin: true }) // il a assez parlé pour aujourd'hui
+  retiens(m, { rencontre: 'finie', bonjour: t, annonce: true })
+}
 export function retiens(m: MemoireParole, quoi: Partial<Garde>) {
   Object.assign(m.garde, quoi)
   try { localStorage.setItem(cle(m.user), JSON.stringify(m.garde)) } catch { /* stockage refusé : jusqu'à la fermeture de l'app */ }
