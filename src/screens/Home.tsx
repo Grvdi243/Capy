@@ -485,16 +485,16 @@ const UrgenceDessin = ({ kind }: { kind: EventKind }) => (kind === 'curtain'
 // En bas : la leçon, seule grande surface de couleur, puis le carnet. Réussie aujourd'hui, elle se calme : la journée a
 // une fin, et la suite reste possible.
 function LessonCard({ go }: { go: (v: View) => void }) {
-  const { t, state, passed, notes, memory, reviewedToday, lessonToday } = useApp()
+  const { t, state, passed, faites, notes, memory, reviewedToday, lessonToday } = useApp()
   const me = state!.me!
   // Les leçons : uniquement la langue qu'on apprend
   const course = COURSES[me.learning]
-  const lesson = currentLesson(course, passed)
+  const lesson = currentLesson(course, faites)
   const vis = visibleLessons(course)
-  const upToDate = isUpToDate(course, passed) // tout réussi : la carte lance la révision du jour, ou ouvre le carnet si elle est faite
+  const upToDate = isUpToDate(course, faites) // tout réussi : la carte lance la révision du jour, ou ouvre le carnet si elle est faite
   const place = lesson ? lessonPlace(course, lesson) : null
   const known = vis.filter((l: { id: string }) => passed.has(l.id))
-  const canReview = known.length > 0 || Object.keys(notes).length > 0 // le carnet : au moins une leçon essayée
+  const canReview = faites.size > 0 || Object.keys(notes).length > 0 // le carnet : au moins une leçon essayée, ou déjà connue
   const due = reviewedToday() ? 0 : aRevoir(me.learning, known, memory) // phrases à revoir ; révision du jour faite : plus de pastille
   const daily = upToDate && due > 0
   // Quittée en cours, la leçon (ou la révision du jour) reprend d'un toucher, sans repasser par l'explication

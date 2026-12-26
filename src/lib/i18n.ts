@@ -135,7 +135,7 @@ const fr = {
   toWork: { comprendre: 'à comprendre', retrouver: 'à retrouver', construire: 'à construire', transformer: 'à transformer', phrase: 'à revoir' },
   review: 'Réviser', chosenForYou: (n: number) => (n > 1 ? `${n} phrases choisies pour toi` : 'Une phrase choisie pour toi'), toReview: (n: number) => `${n} à revoir`, fading: 'à rafraîchir',
   // Le chemin des leçons (Chemin.tsx)
-  begin: 'Commencer', newLesson: 'Nouvelle', whereIAm: 'Où j’en suis', fragileN: (n: number) => (n > 1 ? `${n} fragiles` : '1 fragile'), opensAfter: (nom: string) => `S’ouvre après « ${nom} »`, willSay: 'Tu sauras dire', lessonsDone: (n: number, total: number) => `${n} sur ${total}`,
+  begin: 'Commencer', newLesson: 'Nouvelle', knownLesson: 'Déjà connue', knownChapter: 'Déjà connu', doLesson: 'Faire cette leçon', whereIAm: 'Où j’en suis', fragileN: (n: number) => (n > 1 ? `${n} fragiles` : '1 fragile'), opensAfter: (nom: string) => `S’ouvre après « ${nom} »`, willSay: 'Tu sauras dire', lessonsDone: (n: number, total: number) => `${n} sur ${total}`,
   allFresh: 'Rien d’urgent aujourd’hui', reviewLesson: 'Refaire la leçon',
   doneToday: 'C’est fait pour aujourd’hui', reviewAgain: 'Réviser encore',
   stateNames: { todo: 'à revoir', fragile: 'fragile', solid: 'solide' }, chapterName: (n: number) => ['Les bases', 'Tous les jours'][n - 1] ?? `Chapitre ${n}`, grammarLabel: 'Grammaire',
@@ -477,7 +477,7 @@ const es: Texts = {
   flawless: 'Sin errores', redoToTop: 'Rehaz la lección para llegar a 15.',
   toWork: { comprendre: 'por entender', retrouver: 'por recordar', construire: 'por construir', transformer: 'por transformar', phrase: 'por repasar' },
   review: 'Repasar', chosenForYou: n => (n > 1 ? `${n} frases elegidas para ti` : 'Una frase elegida para ti'), toReview: n => `${n} por repasar`, fading: 'por refrescar',
-  begin: 'Empezar', newLesson: 'Nueva', whereIAm: 'Dónde estoy', fragileN: n => (n > 1 ? `${n} frágiles` : '1 frágil'), opensAfter: nom => `Se abre después de «${nom}»`, willSay: 'Sabrás decir', lessonsDone: (n, total) => `${n} de ${total}`,
+  begin: 'Empezar', newLesson: 'Nueva', knownLesson: 'Ya la conoces', knownChapter: 'Ya lo conoces', doLesson: 'Hacer esta lección', whereIAm: 'Dónde estoy', fragileN: n => (n > 1 ? `${n} frágiles` : '1 frágil'), opensAfter: nom => `Se abre después de «${nom}»`, willSay: 'Sabrás decir', lessonsDone: (n, total) => `${n} de ${total}`,
   allFresh: 'Nada urgente hoy', reviewLesson: 'Rehacer la lección',
   doneToday: 'Hecho por hoy', reviewAgain: 'Repasar otra vez',
   stateNames: { todo: 'por repasar', fragile: 'frágil', solid: 'sólida' }, chapterName: n => ['Lo básico', 'El día a día'][n - 1] ?? `Capítulo ${n}`, grammarLabel: 'Gramática',

@@ -36,11 +36,12 @@ function Cadenas() {
   )
 }
 
-export function Chemin({ cle, etapes, courant, notes, reprise, moi, depart, onPlace, onLecon }: {
+export function Chemin({ cle, etapes, courant, notes, connues, reprise, moi, depart, onPlace, onLecon }: {
   cle: string | null // où l'appareil garde ce qu'on a vu
   etapes: Etape[]
   courant: number // le rang de la leçon en cours (tout réussi : la dernière)
   notes: Notes // la note du moment de chaque leçon essayée
+  connues: Set<string> // d'avant la leçon où l'inscription nous a fait commencer, jamais faites
   reprise?: string // la leçon en cours, quittée en route : « question 6 sur 15 »
   moi: Bete | null
   depart: PlaceCarnet
@@ -201,15 +202,16 @@ export function Chemin({ cle, etapes, courant, notes, reprise, moi, depart, onPl
       <div className={s.liste} ref={liste}>
         <div className={s.contenu} ref={contenu}>
           {chapitres.map(({ c, rangs }, j) => {
-            const clos = ferme(c, rangs), afaire = aTravailler(rangs.map(i => vue.n[etapes[i].id])), faites = rangs.filter(i => i < courant || notes[etapes[i].id] >= 12).length
-            const dit = clos ? t.opensAfter(t.chapterName(chapitres[j - 1].c)) : afaire && (afaire.sorte === 'todo' ? t.toReview(afaire.n) : t.fragileN(afaire.n))
+            const clos = ferme(c, rangs), afaire = aTravailler(rangs.map(i => vue.n[etapes[i].id])), faites = rangs.filter(i => (i < courant && !connues.has(etapes[i].id)) || notes[etapes[i].id] >= 12).length
+            const connu = rangs.every(i => connues.has(etapes[i].id)) // tout le chapitre : son titre le dit, pas chaque ligne
+            const dit = clos ? t.opensAfter(t.chapterName(chapitres[j - 1].c)) : afaire && (afaire.sorte === 'todo' ? t.toReview(afaire.n) : t.fragileN(afaire.n)) || (connu && t.knownChapter)
             return (
               <section key={c} className={cx(s.chapitre, clos && s.verrou, vue.libere === c && s.libere)}>
                 <svg className={s.trace} aria-hidden><path className={s.points} /><path className={s.fait} /><path className={s.fait} pathLength={1} /></svg>
                 <h2>
                   <button className={s.titre} aria-expanded={c === vue.ouvert} onClick={() => bascule(c)}>
                     <span className={s.no}><i>{c}</i><Cadenas /></span>
-                    <span className={s.nom}>{t.chapterName(c)}{dit && <small className={clos ? undefined : s[afaire!.sorte]}>{fr(dit)}</small>}</span>
+                    <span className={s.nom}>{t.chapterName(c)}{dit && <small className={clos || !afaire ? undefined : s[afaire.sorte]}>{fr(dit)}</small>}</span>
                     {!clos && <b>{faites}{'\u00a0/\u00a0'}{rangs.length}</b>}<ChevronDown size={22} strokeWidth={2.75} aria-hidden />
                   </button>
                 </h2>
@@ -218,10 +220,10 @@ export function Chemin({ cle, etapes, courant, notes, reprise, moi, depart, onPl
                   const { id, title } = etapes[i], n = vue.n[id], etat = n === undefined ? null : etatDe(n) as Etat, ici = i === vue.courant
                   return (
                     <button key={id} className={cx(etat ? s.ligne : s.nouvelle, ici && s.ici)} aria-current={ici ? 'step' : undefined}
-                      aria-label={`${title}. ${etat ? t.lessonLevel(t.stateNames[etat], n, SUR) : ici ? reprise ?? t.begin : t.newLesson}`} onClick={() => { playSfx('tap'); onLecon(i) }}>
+                      aria-label={`${title}. ${etat ? t.lessonLevel(t.stateNames[etat], n, SUR) : ici ? reprise ?? t.begin : connues.has(id) ? t.knownLesson : t.newLesson}`} onClick={() => { playSfx('tap'); onLecon(i) }}>
                       <span className={s.medaillon}><MiniFleur note={n} ici={ici} {...vue.effets[id]} /></span>
                       <span className={s.texte} style={{ left: NOMS_A }}>{fr(title)}
-                        {etat && etat !== 'solid' ? <small className={s[etat]}>{t.stateNames[etat]}</small> : ici && !etat && <small>{reprise ?? t.begin}</small>}</span>
+                        {etat && etat !== 'solid' ? <small className={s[etat]}>{t.stateNames[etat]}</small> : !etat && (ici || (connues.has(id) && !connu)) && <small>{ici ? reprise ?? t.begin : t.knownLesson}</small>}</span>
                     </button>
                   )
                 })}

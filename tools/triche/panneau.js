@@ -48,6 +48,7 @@ racine.innerHTML = `
     <div class="l"><span>Heure</span><div>${[["auto", "Auto"], ["jour", "Jour"], ["nuit", "Nuit"]].map(([h, n]) => `<button data-heure="${h}">${n}</button>`).join("")}</div></div>
     <div class="l"><span>Pièces <b data-v="pieces"></b></span><div><button data-a="pieces" data-n="100">+100</button><button data-a="pieces" data-n="1000">+1000</button><button data-a="pieces" data-n="-1000000">Zéro</button></div></div>
     <div class="l"><span>Leçons <b data-v="lecons"></b></span><div><button data-lecon="-1" aria-label="Une leçon de moins">−1</button><button data-lecon="1" aria-label="Une leçon de plus">+1</button><button data-lecon="tout">Toutes</button><button data-lecon="rien">Aucune</button></div></div>
+    <div class="l"><span>Commencer à la leçon</span><div><button data-a="depart" data-n="1">1</button><button data-a="depart" data-n="7">7</button><button data-a="depart" data-n="99">Au plus haut</button></div></div>
     <div class="l"><span>Langue</span><select data-s="langue" aria-label="Langue">${options([["espagnol", "Espagnol"], ["lingala", "Lingala"], ["anglais", "Anglais"]])}</select></div>
     <div class="l"><button data-a="memoire" data-n="3">Mémoire : + 3 jours</button><button data-a="notes">Notes variées</button></div>
     <div class="l"><button data-a="recommencer">Recommencer la partie de test</button></div>
@@ -90,7 +91,7 @@ async function envoyer(chemin, valeur) {
 const lire = () => envoyer("etat").catch(e => dire(e.message));
 
 // Leçons, langue et animal : l'app ne les relit qu'au démarrage, on la recharge
-const RECHARGER = new Set(["lecons", "notes", "langue", "animal", "recommencer"]);
+const RECHARGER = new Set(["lecons", "depart", "notes", "langue", "animal", "recommencer"]);
 async function agir(nom, valeur) {
   dire(""); hote.setAttribute("aria-busy", "true");
   try {

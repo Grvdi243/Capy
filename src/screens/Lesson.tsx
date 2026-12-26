@@ -42,10 +42,10 @@ import { SPEECH_COURSES } from '../../js/speech.js'
 import s from './Lesson.module.css'
 
 function useLesson() {
-  const { state, passed } = useApp()
+  const { state, faites } = useApp()
   const learning = state!.me!.learning
   const course = COURSES[learning]
-  const lesson = currentLesson(course, passed)
+  const lesson = currentLesson(course, faites)
   return { learning, course, lesson, place: lesson ? lessonPlace(course, lesson) : null }
 }
 
@@ -573,7 +573,7 @@ function Correction({ miss, learning, spoken, dite, onNext }: { miss: Miss; lear
 // ce que dit l'animal, la dernière fois et aujourd'hui, ce qu'on sait dire, ce qu'on a gagné, la suite.
 // Erreurs refaites : la fleur, la note et la fête sont celles de la leçon ; good et total restent ceux des erreurs, pour les pièces.
 export function EndScreen({ good, total, lessonId, review = false, coins, speech, settled: answered = false, hors = false, erreurs = [], notee, refait = false, fleur, avant, avance, recu, paie = 1 }: { good: number; total: number; lessonId: string; review?: boolean; coins?: number; speech?: number; settled?: boolean; hors?: boolean; erreurs?: object[]; notee?: string; refait?: boolean; fleur: FleurFinie; avant?: number; avance?: string; recu?: number; paie?: number }) {
-  const { t, passed, notes, setView, renvoyer, payes } = useApp()
+  const { t, passed, faites, notes, setView, renvoyer, payes } = useApp()
   const { from, retour } = useProvenance()
   const { learning, course } = useLesson()
   const moteur = useFleur()
@@ -605,7 +605,7 @@ export function EndScreen({ good, total, lessonId, review = false, coins, speech
   useEffect(() => {
     if (gagne && !fete) playSfx('coins', { delay: .5 })
   }, [gagne, fete])
-  const next = isUpToDate(course, passed) ? null : currentLesson(course, passed) // tout réussi : pas de « Prochaine »
+  const next = isUpToDate(course, faites) ? null : currentLesson(course, faites) // tout réussi : pas de « Prochaine »
   // La suite, une fois le verdict connu : leçon suivante, ou réessayer ; et nourrir son animal s'il a un creux
   const niveau = notee ? notes[notee] : undefined
   const suite = settled && (!review || (refait && notee)) // une révision s'arrête là ; ses erreurs refaites, la leçon continue

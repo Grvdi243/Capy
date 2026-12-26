@@ -172,7 +172,7 @@ function useRematch(duel: Duel, game: DuelGame) {
 
 // ---------------- La Bombe : la vraie partie (l'écran est dans Bomb.tsx) ----------------
 export function BombScreen({ duel }: { duel: Duel }) {
-  const { t, lang, state, passed, setView, refresh, notify, onDuelPoint, leaveDuel } = useApp()
+  const { t, lang, state, faites, setView, refresh, notify, onDuelPoint, leaveDuel } = useApp()
   const st = state!, { over, rematch } = useRematch(duel, 'bomb')
   const link = useMemo<BombLink>(() => ({
     answer: (turn, ok) => api.bombAnswer(duel.id, turn, ok),
@@ -185,7 +185,7 @@ export function BombScreen({ duel }: { duel: Duel }) {
 
   return (
     <BombGame
-      duel={duel} link={link} course={COURSES[st.me!.learning]} passed={passed}
+      duel={duel} link={link} course={COURSES[st.me!.learning]} passed={faites}
       me={player(st.me!.name, st.my_pet!, myTenue(st))} them={player(st.partner!.name, st.partner_pet!, partnerTenue(st))}
       giftOf={d => giftText(d, t, lang, st.my_pet?.species, st.partner_pet?.species, st.partner?.name ?? '')}
       onEnd={() => { leaveDuel(duel.id); over() }} onBack={back} onRematch={rematch}
@@ -195,7 +195,7 @@ export function BombScreen({ duel }: { duel: Duel }) {
 
 // ---------------- Le tir à la corde : la vraie partie (l'écran est dans Rope.tsx) ----------------
 export function DuelScreen({ duel }: { duel: Duel }) {
-  const { t, lang, state, passed, setView, refresh, fail, notify, onDuelPoint, leaveDuel } = useApp()
+  const { t, lang, state, faites, setView, refresh, fail, notify, onDuelPoint, leaveDuel } = useApp()
   const st = state!, { over, rematch } = useRematch(duel, 'tug')
   const link = useMemo<RopeLink>(() => ({
     point: async () => (await api.duelPoint(duel.id)) as unknown as Duel,
@@ -206,7 +206,7 @@ export function DuelScreen({ duel }: { duel: Duel }) {
   const back = () => { setView({ kind: 'games' }); refresh() }
   return (
     <RopeGame
-      duel={duel} link={link} course={COURSES[st.me!.learning]} passed={passed}
+      duel={duel} link={link} course={COURSES[st.me!.learning]} passed={faites}
       me={player(st.me!.name, st.my_pet!, myTenue(st))} them={player(st.partner!.name, st.partner_pet!, partnerTenue(st))}
       giftOf={d => giftText(d, t, lang, st.my_pet?.species, st.partner_pet?.species, st.partner?.name ?? '')}
       onOver={() => leaveDuel(duel.id)} // ne jamais y revenir, même depuis un état pas encore rafraîchi

@@ -26,6 +26,13 @@ test("leçons : n réussies, bornées, dans la langue choisie", async () => {
   assert.equal((await p.agir("lecons", 1)).lecons, 1);
   await p.agir("langue", "espagnol"); await p.agir("lecons", 0);
 });
+test("départ : commencer plus loin ne réussit rien, borné au plus haut", async () => {
+  await p.agir("lecons", 4);
+  assert.equal((await p.agir("depart", 7)).lecons, 0);
+  assert.equal(await p.rpc("mon_depart"), "es-tengo");
+  await p.agir("depart", 99); assert.equal(await p.rpc("mon_depart"), "es-precios");
+  await p.agir("lecons", 0); assert.equal(await p.rpc("mon_depart"), null);
+});
 test("cadenas : on achète sans leçon, puis ils se referment", async () => {
   await p.agir("pieces", 1000);
   await assert.rejects(p.rpc("buy_item", { p_item: cher.id }), /débloqué/);

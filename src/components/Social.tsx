@@ -36,11 +36,11 @@ export function RepairSheet({ mess, onClose, onStopped }: { mess: Social['mess']
 interface Entry { item: TileItem; items: TileItem[] }
 
 function RepairBody({ mess, onClose, onStopped }: { mess: NonNullable<Social['mess']>; onClose: () => void; onStopped: (how: How) => void }) {
-  const { t, state, passed, route, notify } = useApp()
+  const { t, state, faites, route, notify } = useApp()
   const { busy, run } = useAction()
   const st = state!
   const learning = st.me!.learning
-  const deck = useMemo(() => createDeck(duelPool(COURSES[learning], passed)), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const deck = useMemo(() => createDeck(duelPool(COURSES[learning], faites)), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [entry, setEntry] = useState<{ n: number; e: Entry; words: string[] } | null>(null)
   const [good, setGood] = useState(0)
   const [locked, setLocked] = useState(false)

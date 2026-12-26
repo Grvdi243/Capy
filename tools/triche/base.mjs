@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { COMPAGNONS } from "../../js/compagnons.js";
 import { canTile, visibleLessons } from "../../js/course.js";
+import { departMax } from "../../js/niveau.js";
 import { COURSES } from "../../js/lessons.js";
 import { exoDe } from "../../js/notes.js";
 import { DAY, notesOf } from "../../js/memoire.js";
@@ -65,8 +66,15 @@ export async function creerPartie() {
     async lecons(n) {
       const ids = lecons((await moi()).learning);
       await db.query("delete from public.lesson_progress where user_id = $1", [MOI]);
+      await db.query("update public.profiles set depart = null where user_id = $1", [MOI]);
       await db.query(`insert into public.lesson_progress (user_id, lesson_id, best, passed_at)
         select $1, id, (array[10, 8, 9])[1 + (rang - 1) % 3], now() from unnest($2::text[]) with ordinality as x(id, rang)`, [MOI, ids.slice(0, Math.max(0, n))]);
+    },
+    // Comme si le test de l'inscription avait fait commencer à la leçon n (99 : le plus haut) ; rien n'est encore réussi
+    async depart(n) {
+      const ids = lecons((await moi()).learning);
+      await actions.lecons(0);
+      await db.query("update public.profiles set depart = $2 where user_id = $1", [MOI, ids[Math.max(1, Math.min(departMax(ids.length), n)) - 1]]);
     },
     // Un carnet varié : sans faute, solide, fragile, à revoir, avec leurs erreurs ; la leçon en cours est à 10/15
     async notes() {

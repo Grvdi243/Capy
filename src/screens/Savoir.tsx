@@ -64,13 +64,14 @@ export function SavoirScreen({ lesson: id, ...place }: { lesson?: string } & Pla
 
 // Un seul bouton, puis le chemin des leçons : faites, en cours, à venir (demande de Glady, 25/12/2026)
 function Carnet({ learning, known, ...depart }: { learning: keyof typeof COURSES; known: Lecon[] } & PlaceCarnet) {
-  const { t, state, compte, passed, notes, memory, reviewedToday, setView } = useApp()
+  const { t, state, compte, passed, faites, notes, memory, reviewedToday, setView } = useApp()
   const course = COURSES[learning], reussies = known.filter(l => passed.has(l.id))
   // Refait seulement quand ses réponses changent, pas à chaque rendu
   const { mix, niveaux } = useMemo(() => bilan(learning, known, passed, notes, memory), [learning, passed, notes, memory]) // eslint-disable-line react-hooks/exhaustive-deps
   const etapes = useMemo(() => (visibleLessons(course) as Lecon[]).map(l => ({ ...l, chapitre: chapterOf(l) as number })), [course])
   const du = useMemo(() => Object.fromEntries(Object.entries(niveaux).map(([id, v]) => [id, v.n])), [niveaux])
-  const courant = etapes.findIndex(l => l.id === currentLesson(course, passed)?.id)
+  const courant = etapes.findIndex(l => l.id === currentLesson(course, faites)?.id)
+  const connues = useMemo(() => new Set([...faites].filter(id => !passed.has(id) && !notes[id])), [faites, passed, notes]) // d'avant la leçon de départ, jamais faites
   const place = useRef<PlaceCarnet>(depart)
   const garde = useCallback((p: PlaceCarnet) => { place.current = { ...place.current, ...p } }, [])
   const ici = (): View => ({ kind: 'savoir', ...place.current }) // au retour, tout est au même endroit
@@ -99,13 +100,16 @@ function Carnet({ learning, known, ...depart }: { learning: keyof typeof COURSES
         </Button>
       )}
       <Chemin cle={compte ? `chemin_vu_${compte}_${learning}` : null} etapes={etapes} courant={courant} notes={du} reprise={quittee ? t.questionAt(quittee.n, quittee.total) : undefined}
-        moi={bete(state!.my_pet, myTenue(state!))} depart={depart} onPlace={garde} onLecon={ouvre} />
+        moi={bete(state!.my_pet, myTenue(state!))} connues={connues} depart={depart} onPlace={garde} onLecon={ouvre} />
       <Sheet open={avenir !== null} onClose={() => setAvenir(null)} label={apres.title}>
         <div className={s.avenir}>
-          <header><span><MiniFleur /></span><div><h2>{fr(apres.title)}</h2><p>{t.newLesson}</p></div></header>
+          <header><span><MiniFleur /></span><div><h2>{fr(apres.title)}</h2><p>{connues.has(apres.id) ? t.knownLesson : t.newLesson}</p></div></header>
           <h3>{t.willSay}</h3>
           <ul>{(showcase(apres) as TileItem[]).map(it => <LignePhrase key={it.t} learning={learning} item={it} />)}</ul>
-          <p>{montree > 0 && fr(t.opensAfter(etapes[montree - 1].title))}</p>
+          {connues.has(apres.id)
+            // Comme « Refaire la leçon » : la leçon entière, notée ; 12 sur 15 la réussit pour de bon
+            ? <Button onClick={() => { setAvenir(null); setView({ kind: 'quiz', review: true, reviewOf: apres.id, from: ici() }) }}>{t.doLesson}</Button>
+            : <p>{montree > 0 && fr(t.opensAfter(etapes[montree - 1].title))}</p>}
         </div>
       </Sheet>
     </Screen>
@@ -126,10 +130,11 @@ type Onglet = 'phrases' | 'grammar' | 'context'
 // Une leçon relue : trois onglets sur une même page de cahier, pour ne pas avoir à descendre (demande de Glady, 24/12/2026).
 // On rouvre toujours sur les phrases.
 function LeconDuCarnet({ learning, lesson }: { learning: keyof typeof COURSES; lesson: Lecon }) {
-  const { t, passed, notes, memory, setView } = useApp()
+  const { t, faites, notes, memory, setView } = useApp()
   const course = COURSES[learning], note = notes[lesson.id]
   const { from } = useProvenance(), page: View = { kind: 'savoir', lesson: lesson.id, from }
-  const reussie = passed.has(lesson.id), [reprise] = useState(() => enCours(learning, reussie ? `review:${lesson.id}` : lesson.id))
+  const reussie = faites.has(lesson.id), // ou déjà connue à l'inscription : elle se refait de la même façon
+     [reprise] = useState(() => enCours(learning, reussie ? `review:${lesson.id}` : lesson.id))
   // Pas encore réussie : l'explication d'abord, sauf si on l'avait quittée en cours (comme la carte de l'accueil)
   const refaire = () => setView(reussie ? { kind: 'quiz', review: true, reviewOf: lesson.id, from: page } : { kind: reprise ? 'quiz' : 'lesson', from: page })
   const scene = sceneOf(lesson) as SceneData | null

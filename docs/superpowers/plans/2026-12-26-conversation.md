@@ -39,24 +39,24 @@
 - `echelle(course, learning): Exercice[]`, `lecon` = rang visible (1…) ; `leconPour(course, learning, raison, depart): string | null` (id de la leçon choisie, après le départ).
 - SQL : `profiles.depart text` ; `pose_depart(p_lesson text) returns text` ; `mon_depart() returns text`.
 
-- [ ] Tests d'abord : `connues` (départ null, inconnu, au milieu ; une leçon réussie après le départ y est) ; `currentLesson(course, connues(…))` = la leçon de départ ; `isUpToDate` vrai quand tout ce qui suit est réussi ; `departMax(25) === 16`, `departMax(20) === 11`, `departMax(5) === 1` ; `commence` jamais au-dessus ; chaque phrase d'`echelle` existe dans une leçon relue, rangs croissants, bon choix présent une fois, pour les trois langues ; `suivant` : les 7 cas de `design/connaitre/niveau.test.mjs`.
-- [ ] Les voir échouer : `node --test tests/niveau.test.mjs tests/course.test.mjs`.
-- [ ] Écrire les fonctions ; les voir passer.
-- [ ] SQL : `pose_depart` exige un profil (verrou `for update`), un id `^[a-z]{2,3}-[a-z0-9-]{1,40}$`, et refuse si une ligne de `lesson_progress` a `passed_at` ; droits `authenticated` seulement. Recopier dans `schema.sql`.
-- [ ] Test PGlite : pose, relit, remplace, refusé après une leçon réussie, refusé sans profil, id illisible refusé, un compte ne lit pas l'autre.
-- [ ] Commit.
+- [x] Tests d'abord : `connues` (départ null, inconnu, au milieu ; une leçon réussie après le départ y est) ; `currentLesson(course, connues(…))` = la leçon de départ ; `isUpToDate` vrai quand tout ce qui suit est réussi ; `departMax(25) === 16`, `departMax(20) === 11`, `departMax(5) === 1` ; `commence` jamais au-dessus ; chaque phrase d'`echelle` existe dans une leçon relue, rangs croissants, bon choix présent une fois, pour les trois langues ; `suivant` : les 7 cas de `design/connaitre/niveau.test.mjs`.
+- [x] Les voir échouer : `node --test tests/niveau.test.mjs tests/course.test.mjs`.
+- [x] Écrire les fonctions ; les voir passer.
+- [x] SQL : `pose_depart` exige un profil (verrou `for update`), un id `^[a-z]{2,3}-[a-z0-9-]{1,40}$`, et refuse si une ligne de `lesson_progress` a `passed_at` ; droits `authenticated` seulement. Recopier dans `schema.sql`.
+- [x] Test PGlite : pose, relit, remplace, refusé après une leçon réussie, refusé sans profil, id illisible refusé, un compte ne lit pas l'autre.
+- [x] Commit.
 
 ### Task 2 : la leçon de départ dans l'app
 **Files:** Modify `src/lib/supabase.ts` (`monDepart`, `poseDepart`), `src/app/context.tsx` (`depart`, `faites: Set<string>`), `src/screens/Home.tsx`, `src/screens/Lesson.tsx`, `src/screens/Savoir.tsx`, `src/components/Chemin.tsx`, appels de `createDeck` et de La Bombe, `src/lib/i18n.ts`, `tools/triche/*`, `tests/triche.test.mjs`.
 
 **Interfaces — Consumes:** `connues`. **Produces:** `useApp().faites` (réussies + déjà connues) ; `passed` ne change pas de sens.
 
-- [ ] `loadProgress` lit `Promise.all([api.progress(), api.monDepart().catch(() => null)])` ; `faites` calculé dans le contexte.
-- [ ] `faites` remplace `passed` pour : la leçon en cours et « à jour » (accueil, leçon, fin), `courant` du carnet, les phrases des duels. Tout le reste garde `passed`.
-- [ ] Carnet : une leçon connue ouvre sa fiche avec « Tu la connais déjà » et le bouton « Faire cette leçon » → `{ kind: 'quiz', review: true, reviewOf: id }` (le chemin existant de « Refaire la leçon » : une note de 12 la réussit). Le chemin la marque ; le compte du chapitre ne la compte pas.
-- [ ] Triche : action `depart` (leçon 1, milieu, au plus haut) ; test.
-- [ ] Contrôle à l'écran, fenêtre de triche, départ au plus haut : accueil, carnet, faire une leçon connue, réviser, boutique. Captures regardées.
-- [ ] `npx tsc -b`, `npx oxlint src`, `npm test`. Commit.
+- [x] `loadProgress` lit `Promise.all([api.progress(), api.monDepart().catch(() => null)])` ; `faites` calculé dans le contexte.
+- [x] `faites` remplace `passed` pour : la leçon en cours et « à jour » (accueil, leçon, fin), `courant` du carnet, les phrases des duels. Tout le reste garde `passed`.
+- [x] Carnet : une leçon connue ouvre sa fiche avec « Tu la connais déjà » et le bouton « Faire cette leçon » → `{ kind: 'quiz', review: true, reviewOf: id }` (le chemin existant de « Refaire la leçon » : une note de 12 la réussit). Le chemin la marque ; le compte du chapitre ne la compte pas.
+- [x] Triche : action `depart` (leçon 1, milieu, au plus haut) ; test.
+- [x] Contrôle à l'écran, fenêtre de triche, départ au plus haut : accueil, carnet, faire une leçon connue, réviser, boutique. Captures regardées.
+- [x] `npx tsc -b`, `npx oxlint src`, `npm test`. Commit.
 
 ### Task 3 : la règle de l'inscription
 **Files:** Create `js/inscription.js`, `tests/inscription.test.mjs`. Modify `js/oubli.js`, `tests/compte.test.mjs`.

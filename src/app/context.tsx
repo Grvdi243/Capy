@@ -11,7 +11,7 @@ import type { Duel, GameState, LessonProgress, Memory, MemoryNote, Notes, ShopIt
 import { envoieNotes, gardeNotes, lisNotes, recoisNotes, reprendNotes } from '../lib/notes'
 import { loadMemory, noteReview as markReview, queueNotes, reviewedToday as reviewed, syncMemory as syncPhrases } from '../lib/memoire'
 import { COURSES } from '../../js/lessons.js'
-import { visibleLessons } from '../../js/course.js'
+import { connues, visibleLessons } from '../../js/course.js'
 import { apresReponse, apresSeance, nettoie, passentLaBarre } from '../../js/notes.js'
 import { giftText } from '../lib/game'
 import { playSfx } from '../../js/sfx.js'
@@ -63,6 +63,7 @@ export interface AppValue {
   setLang: (l: Lang) => void
   compte: string | null // l'identifiant du compte connecté : ce que l'appareil garde pour lui seul
   passed: Set<string>
+  faites: Set<string> // celles qui sont derrière nous : réussies, ou déjà connues à l'inscription (js/course.js connues)
   setProgress: (list: LessonProgress[]) => void
   memory: Memory // la mémoire des phrases de la langue apprise (js/memoire.js)
   noteMemory: (notes: MemoryNote[]) => void
@@ -125,6 +126,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [navDir, setNavDir] = useState<1 | -1>(1)
   const [lang, setLangState] = useState<Lang>(initialLang)
   const [passed, setPassed] = useState<Set<string>>(new Set())
+  const [depart, setDepart] = useState<string | null>(null)
   const [curing, setCuring] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [partnerOnline, setPartnerOnline] = useState(false)
@@ -174,6 +176,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // La mémoire des phrases : celle de l'appareil dès qu'on sait le compte et la langue apprise, puis ce qu'on
   // note ou synchronise. Déconnecté : vide
   const learning = state?.me?.learning
+  const faites = useMemo<Set<string>>(() => (learning ? connues(COURSES[learning], passed, depart) : passed), [learning, passed, depart])
   const [userId, setUserId] = useState<string | null>(null)
   useEffect(() => onUser(setUserId), [])
   const owner = loggedIn ? userId : null
@@ -277,7 +280,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [route, fail])
 
   const loadProgress = useCallback(async () => {
-    try { setProgress(await api.progress()) } catch (e) { fail(e) }
+    try {
+      // Le départ en même temps : sinon la carte montrerait la leçon 1 un instant. Pas encore dans la base : la leçon 1
+      const [liste, id] = await Promise.all([api.progress(), api.monDepart().catch(() => null)])
+      setDepart(id); setProgress(liste)
+    } catch (e) { fail(e) }
   }, [setProgress, fail])
 
   // Résultats des séances (js/resultats.js) : l'écran de fin se complète à mesure que le serveur répond
@@ -367,7 +374,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setView(null)
     setNavDir(-1)
     setLoggedIn(false)
-    window.setTimeout(() => { if (!loggedInRef.current) { setState(null); setPassed(new Set()) } }, 800)
+    window.setTimeout(() => { if (!loggedInRef.current) { setState(null); setPassed(new Set()); setDepart(null) } }, 800)
   }, [setView])
 
   const logout = useCallback(async () => {
@@ -461,9 +468,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [hasMe])
 
   const value = useMemo<AppValue>(() => ({
-    state, screen, view, setView, navDir, lang, t, setLang, compte: owner, passed, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery,
+    state, screen, view, setView, navDir, lang, t, setLang, compte: owner, passed, faites, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, setCuring, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel,
-  }), [state, screen, view, setView, navDir, lang, t, setLang, owner, passed, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery,
+  }), [state, screen, view, setView, navDir, lang, t, setLang, owner, passed, faites, setProgress, memory, noteMemory, syncMemory, notes, noteSeance, noteReponse, noteReview, reviewedToday, lessonToday, route, finir, renvoyer, payes, refresh, afterLogin, logout, endRecovery,
     toast, toastMsg, curing, fail, partnerOnline, partnerBomb, notify, onDuelPoint, leaveDuel])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

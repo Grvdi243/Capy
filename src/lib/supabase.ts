@@ -155,6 +155,8 @@ export const api = {
   placeItem: (item: string, x: number, z: number, rot: number) => rpc('place_item', { p_item: item, p_x: x, p_z: z, p_rot: rot }),
   setSalon: (salon: string) => rpc('set_salon', { p_salon: salon }),
   progress: () => rpc<LessonProgress[]>('get_progress'),
+  monDepart: () => rpc<string | null>('mon_depart'), // la leçon où l'inscription nous a fait commencer (054)
+  poseDepart: (lesson: string) => rpc<string>('pose_depart', { p_lesson: lesson }),
   completeLesson: (lesson: string, good: number, total: number) =>
     rpc<LessonProgress[]>('complete_lesson', { p_lesson: lesson, p_good: good, p_total: total }),
   noteLessons: (notes: object[]) => rpc<LessonProgress[]>('note_lessons', { p_notes: notes }), // le niveau des leçons (046)
