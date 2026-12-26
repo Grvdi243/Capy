@@ -9,8 +9,9 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from formes_blender import faces, finish, marguerite, mesh, palette, verts
+from formes_blender import faces, finish, grains, marguerite, mesh, palette, verts
 from sols_blender import pelouse
+from voisins_blender import degage
 
 
 # x = droite, d = distance vers le fond (z négatif dans Three), h = hauteur.
@@ -210,8 +211,10 @@ def meadow():
         x,d = -22+i*2.02, rng.uniform(15.7,20.5)
         if abs(x)<3.15:
             continue
-        tree(rng,x,d,rng.uniform(1,2.35),small=True)
-        roots.append((x,d,.87))
+        taille = rng.uniform(1,2.35)
+        sauf_maisons(lambda: tree(rng,x,d,taille,small=True),x,d,.5)
+        if not degage(x,d,.5):
+            roots.append((x,d,.87))
     for j in range(41):
         x,d = rng.uniform(-14,14), rng.uniform(9.4,16)
         if abs(x-trail(d)) < 1:
@@ -232,7 +235,7 @@ def meadow():
         if j%3==0:
             s = size*.28
             mound(x,d,h+size*.74,s,s,s,"ffb43d",rng.choice(["fffac8","ffc28e","fffefd"]),4)
-    copse(rng)
+    copse(rng,True)
     undergrowth()
 
 
@@ -284,18 +287,30 @@ def tree(rng,x,d,size,small=False):
                   (x+lean,-d,h+size*.52))
 
 
+def sauf_maisons(plante, x, d, marge=0):
+    """Plante, puis retire si une maison est là (tools/voisins_blender.py) : les tirages au sort suivants ne changent pas."""
+    avant = len(verts), len(faces)
+    plante()
+    if degage(x,d,marge):
+        for i in range(avant[0], len(verts)):
+            foliage_uv.pop(i,None); foliage_normal.pop(i,None)
+        del verts[avant[0]:], palette[avant[0]:], grains[avant[0]:], faces[avant[1]:]
+
+
 def tuft(x,d,h,s):
     for i in range(-1,2):
         mesh([(x-.039,-d,h),(x+.042,-d,h),(x+s*i*.66,-d-.03,h+s*(1-.31*abs(i)))],
              [(0,1,2)], "c7d957" if i else "9fb843")
 
 
-def copse(rng):
+def copse(rng, hameau=False):
     for i in range(47):
         x = i*.95-22
         d = rng.uniform(21,24)
         w = rng.uniform(.58,1.15)
         h = .46+.37*sin(x*.66)+.22*cos(x*.3)+rng.uniform(-.21,.2)
+        if hameau and degage(x,d,.2):
+            continue
         spray(x,d,-.21,3.7*w,1.3+h,.29*sin(i),w,i%2,"96c8c0")
 
 
@@ -376,7 +391,9 @@ def lagoon():
         palm(x+inward*r*.45,d,.38,r*.65,.6*inward)
         palm(x-inward*r*.19,d-.12,.51,r*.82,-.37*inward)
     for x in (-7.7,-8.7,3.2,5.6,9.2,-12,14):
-        palm(x,20.2,.23,rng.uniform(1,2.15),rng.uniform(-.75,.75))
+        taille, penche = rng.uniform(1,2.15), rng.uniform(-.75,.75)
+        if not degage(x,20.2,.5,True):   # jamais à travers une cabane
+            palm(x,20.2,.23,taille,penche)
 
 
 def build():

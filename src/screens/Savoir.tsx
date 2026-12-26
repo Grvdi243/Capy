@@ -1,11 +1,11 @@
 // Le carnet : tout ce qu'on sait déjà, leçon par leçon, à relire, réécouter et réviser (vue « savoir » :
 // « carnet » désigne déjà le carnet de bord, src/lib/carnet.ts). Une leçon touchée s'ouvre sur sa propre page.
-import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowRight, ChevronDown, Lightbulb, RotateCcw, Shuffle } from 'lucide-react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { ArrowRight, Lightbulb, RotateCcw, Shuffle } from 'lucide-react'
 import { motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { useApp, useProvenance, type View } from '../app/context'
 import { COURSES } from '../../js/lessons.js'
-import { breakdownItem, chapterOf, runPlace, sceneOf, visibleLessons } from '../../js/course.js'
+import { breakdownItem, chapterOf, currentLesson, runPlace, showcase, sceneOf, visibleLessons } from '../../js/course.js'
 import { etatDe, etatPhrase, exercicesDe, SUR } from '../../js/notes.js'
 import { erosion, seance } from '../../js/coach.js'
 import { playSfx } from '../../js/sfx.js'
@@ -20,12 +20,15 @@ import { Button, cx, Screen } from '../components/ui'
 import { Carte, ETAPE } from '../components/Carte'
 import { LignePhrase, Pastille, type Etat } from '../components/LignePhrase'
 import { Scene, type SceneData } from '../components/Scene'
+import { Chemin, type PlaceCarnet } from '../components/Chemin'
+import { MiniFleur } from '../components/MiniFleur'
+import { Sheet } from '../components/Sheet'
+import { bete, myTenue } from '../lib/game'
 import { PageHead } from './Games'
 import { MotAMot } from './Lesson'
 import s from './Savoir.module.css'
 
 type Lecon = { id: string; title: string; explain: string; breakdown: [string, string][]; items: TileItem[] }
-const ETATS: Etat[] = ['solid', 'fragile', 'todo']
 type Famille = 'comprendre' | 'retrouver' | 'construire' | 'transformer'
 // Sa note du moment : le temps en efface un peu quand on ne revoit plus ses phrases (js/coach.js erosion)
 const duMoment = (l: Lecon, note: Note, learning: string, memory: Memory) => erosion(note, l, learning, memory, Date.now()) as { n: number; perdu: number }
@@ -51,8 +54,7 @@ const enCours = (learning: keyof typeof COURSES, id: string) => {
   return run && runPlace(run)
 }
 
-interface Place { chapitre?: number | null; top?: number } // ce qui était ouvert en quittant le carnet (la vue `savoir`)
-export function SavoirScreen({ lesson: id, ...place }: { lesson?: string } & Place) {
+export function SavoirScreen({ lesson: id, ...place }: { lesson?: string } & PlaceCarnet) {
   const { state, notes } = useApp()
   const learning = state!.me!.learning
   const known = (visibleLessons(COURSES[learning]) as Lecon[]).filter(l => notes[l.id]) // toutes celles qu'on a essayées, ratées comprises
@@ -60,36 +62,35 @@ export function SavoirScreen({ lesson: id, ...place }: { lesson?: string } & Pla
   return lesson ? <LeconDuCarnet key={lesson.id} learning={learning} lesson={lesson} /> : <Carnet learning={learning} known={known} {...place} />
 }
 
-// Un seul bouton, puis les chapitres à dérouler (demande de Glady, 24/12/2026 : avec 10 chapitres, une liste est sans fin)
-function Carnet({ learning, known, chapitre, top = 0 }: { learning: keyof typeof COURSES; known: Lecon[] } & Place) {
-  const { t, passed, notes, memory, reviewedToday, setView } = useApp()
-  const reussies = known.filter(l => passed.has(l.id))
+// Un seul bouton, puis le chemin des leçons : faites, en cours, à venir (demande de Glady, 25/12/2026)
+function Carnet({ learning, known, ...depart }: { learning: keyof typeof COURSES; known: Lecon[] } & PlaceCarnet) {
+  const { t, state, compte, passed, notes, memory, reviewedToday, setView } = useApp()
+  const course = COURSES[learning], reussies = known.filter(l => passed.has(l.id))
   // Refait seulement quand ses réponses changent, pas à chaque rendu
   const { mix, niveaux } = useMemo(() => bilan(learning, known, passed, notes, memory), [learning, passed, notes, memory]) // eslint-disable-line react-hooks/exhaustive-deps
-  const chapitres = [...new Set(known.map(chapterOf))].sort((a, b) => a - b)
-  const [ouvert, setOuvert] = useState<number | null>(() => (chapitre !== undefined ? chapitre : chapitres.length === 1 ? chapitres[0] : null))
-  const liste = useRef<HTMLDivElement>(null), id = useId(), calme = useReducedMotion()
-  useLayoutEffect(() => { if (liste.current) liste.current.scrollTop = top }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const ici = (): View => ({ kind: 'savoir', chapitre: ouvert, top: liste.current?.scrollTop ?? 0 }) // au retour, tout est au même endroit
-
-  // Un seul chapitre ouvert. Déroulé, il se cale en haut s'il dépasse (celui d'avant, en se refermant, l'a fait remonter)
-  const bascule = (c: number, chapitre: HTMLElement) => {
-    playSfx('tap')
-    setOuvert(c === ouvert ? null : c)
-    if (c !== ouvert) setTimeout(() => {
-      const el = liste.current
-      if (!el) return
-      const ici = chapitre.getBoundingClientRect(), cadre = el.getBoundingClientRect()
-      if (ici.top < cadre.top || ici.bottom > cadre.bottom) el.scrollBy({ top: ici.top - cadre.top - 4, behavior: calme ? 'auto' : 'smooth' })
-    }, calme ? 0 : 240)
-  }
+  const etapes = useMemo(() => (visibleLessons(course) as Lecon[]).map(l => ({ ...l, chapitre: chapterOf(l) as number })), [course])
+  const du = useMemo(() => Object.fromEntries(Object.entries(niveaux).map(([id, v]) => [id, v.n])), [niveaux])
+  const courant = etapes.findIndex(l => l.id === currentLesson(course, passed)?.id)
+  const place = useRef<PlaceCarnet>(depart)
+  const garde = useCallback((p: PlaceCarnet) => { place.current = { ...place.current, ...p } }, [])
+  const ici = (): View => ({ kind: 'savoir', ...place.current }) // au retour, tout est au même endroit
 
   const fait = reviewedToday(), due = aRevoir(learning, reussies, memory), urgent = !fait && (due > 0 || Boolean(mix?.travail))
   const [reprise] = useState(() => enCours(learning, 'review'))
+  const [quittee] = useState(() => (passed.has(etapes[courant]?.id) ? null : enCours(learning, etapes[courant]?.id))) // la leçon en cours, quittée en route
   const phrases = mix ? mix.travail + mix.oublier + mix.facile : due
+  const [avenir, setAvenir] = useState<number | null>(null) // la leçon pas encore ouverte dont on regarde les phrases
+  const [montree, setMontree] = useState(0) // gardée pendant que la fiche redescend
+  const ouvre = (i: number) => {
+    const { id } = etapes[i]
+    if (notes[id]) setView({ kind: 'savoir', lesson: id, from: ici() })
+    else if (i === courant) setView({ kind: quittee ? 'quiz' : 'lesson', from: ici() })
+    else { setMontree(i); setAvenir(i) }
+  }
+  const apres = etapes[montree]
   return (
     <Screen palmes="bas" className={s.carnet}>
-      <PageHead title={t.notebook} />
+      <PageHead title={t.notebook}><span className={s.compte}>{fr(t.lessonsDone(reussies.length, etapes.length))}</span></PageHead>
       {/* Fait, ou rien d'urgent : le même bouton, plus discret */}
       {reussies.length > 0 && (
         <Button variant={urgent || reprise ? 'primary' : 'secondary'} className={s.revoir} onClick={() => setView({ kind: 'quiz', review: true, from: ici() })}>
@@ -97,37 +98,16 @@ function Carnet({ learning, known, chapitre, top = 0 }: { learning: keyof typeof
           <ArrowRight size={24} strokeWidth={2.75} aria-hidden />
         </Button>
       )}
-      {/* Ce que veulent dire les points : sans cette ligne, on ne peut pas le deviner (Glady, 24/12/2026) */}
-      <p className={cx(s.legende, s.cle)}>{ETATS.map(e => <span key={e}><Pastille etat={e} /> {t.stateNames[e]}</span>)}</p>
-      {/* Seule la liste défile */}
-      <div className={s.liste} ref={liste}>
-        {chapitres.map(c => {
-          const lecons = known.filter(l => chapterOf(l) === c), etat = etatDe(Math.min(...lecons.map(l => niveaux[l.id].n))) as Etat // sa leçon la plus faible
-          return (
-            <section key={c} className={s.chapitre}>
-              <h2>
-                <button className={s.titre} aria-expanded={c === ouvert} aria-controls={`${id}-${c}`} onClick={e => bascule(c, e.currentTarget.closest('section')!)}>
-                  <span className={s.no}>{c}</span><span className={s.nom}>{t.chapterName(c)}</span>
-                  <Pastille etat={etat} nom={t.stateNames[etat]} /><ChevronDown size={22} strokeWidth={2.75} aria-hidden />
-                </button>
-              </h2>
-              <div id={`${id}-${c}`} className={cx(s.pli, c === ouvert && s.deplie)}>
-                <div>
-                  {lecons.map(l => {
-                    const { n } = niveaux[l.id], etatL = etatDe(n) as Etat
-                    return (
-                      <button key={l.id} className={s.ligne} aria-label={`${l.title}. ${t.lessonLevel(t.stateNames[etatL], n, SUR)}`}
-                        onClick={() => { playSfx('tap'); setView({ kind: 'savoir', lesson: l.id, from: ici() }) }}>
-                        <span className={s.lecture}>{fr(l.title)}</span><Pastille etat={etatL} /><b>{n}</b>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            </section>
-          )
-        })}
-      </div>
+      <Chemin cle={compte ? `chemin_vu_${compte}_${learning}` : null} etapes={etapes} courant={courant} notes={du} reprise={quittee ? t.questionAt(quittee.n, quittee.total) : undefined}
+        moi={bete(state!.my_pet, myTenue(state!))} depart={depart} onPlace={garde} onLecon={ouvre} />
+      <Sheet open={avenir !== null} onClose={() => setAvenir(null)} label={apres.title}>
+        <div className={s.avenir}>
+          <header><span><MiniFleur /></span><div><h2>{fr(apres.title)}</h2><p>{t.newLesson}</p></div></header>
+          <h3>{t.willSay}</h3>
+          <ul>{(showcase(apres) as TileItem[]).map(it => <LignePhrase key={it.t} learning={learning} item={it} />)}</ul>
+          <p>{montree > 0 && fr(t.opensAfter(etapes[montree - 1].title))}</p>
+        </div>
+      </Sheet>
     </Screen>
   )
 }

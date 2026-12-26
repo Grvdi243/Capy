@@ -91,8 +91,8 @@ export const sceneFor = (course, id) => sceneOf(visibleLessons(course).find(l =>
 // construire, traduire, écrire, grammaire, parler, construire : 8 notés. Jamais deux fois de suite la même sorte, écrire jamais à côté
 // de construire ni de retrouver ; on ne pratique que ce qu'on a découvert ; la phrase la moins pratiquée d'abord, jamais la même que
 // l'exercice d'avant s'il y a le choix. Une phrase qui ne convient pas à une sorte : une autre phrase, sinon une sorte de secours
-// (SECOURS) qui ne répète pas une voisine. Leçon déjà réussie (« Refaire la leçon ») : les mêmes 15 notés, sans « Nouveau », ni scène,
-// ni pause. Les erreurs reviennent à la fin de leur moitié (advance) ; la note ne compte que le premier essai.
+// (SECOURS) qui ne répète pas une voisine. « Refaire la leçon » : exactement la même leçon (demande de
+// Glady, 25/12/2026). Une révision : la même forme, sans cartes « Nouveau » (buildReview). Les erreurs reviennent à la fin de leur moitié (advance) ; la note ne compte que le premier essai.
 export const GRADED = 15;        // exercices notés par leçon
 export const REVIEW_COUNT = 0;   // plus de phrases d'anciennes leçons dans une leçon : la révision s'en charge
 export const PAIRS_MAX = 5;
@@ -235,69 +235,87 @@ const MOITIES = [
 const SECOURS = { ecouter: ["sens", "dire"], completer: ["dire", "sens"], ecrire: ["construire", "dire", "sens"], traduire: ["sens", "dire"],
   grammaire: ["dire", "sens"], paires: ["sens", "dire"], construire: ["dire", "sens"], dire: ["sens"], sens: ["dire"] };
 const QUEUE = ["sens", "dire", "traduire", "grammaire"]; // tout au bout : de quoi toujours finir
+// Les places qui demandent une phrase précise, dans l'ordre du déroulé (une révision choisit la sienne d'avance)
+const AVEC_PHRASE = new Set(["ecouter", "completer", "ecrire", "construire", "dire", "traduire", "sens"]);
+const PLACES = MOITIES.flatMap(m => [...m.debut, ...m.suite]).filter(x => AVEC_PHRASE.has(x));
+const peutSorte = (sorte, it, lessonItems) => sorte === "ecouter" ? peutEcouter(it) : sorte === "completer" ? peutCompleter(it, lessonItems) : sorte === "ecrire" ? peutEcrire(it)
+  : sorte === "construire" ? canTile(it) : sorte === "traduire" ? canTileTr(it) : true;
 const GENE = (a, b) => a === b || (a === "ecrire" && (b === "construire" || b === "dire")) || (b === "ecrire" && (a === "construire" || a === "dire"));
 const compatible = (s, prev, next) => !GENE(s, prev) && !GENE(s, next);
 
-export function buildSession(course, lesson, passed, rnd = Math.random) {
-  const review = passed.has(lesson.id); // déjà réussie : ni « Nouveau », ni scène, ni pause
-  const pool = sessionPool(course, lesson, passed);
-  const items = lesson.items;
-  const seen = new Map(items.map(it => [it, 0]));
+// Le déroulé commun à une leçon et à une révision (demande de Glady, 25/12/2026 : « la même chose que tout le monde »).
+//   paquets : les phrases de chaque moitié, en deux temps ; siens(it) : les phrases de sa leçon ; pool : les leurres ;
+//   nouveau : une carte « Nouveau » avant de pratiquer ; scene : l'id de la leçon dont on montre le dialogue ;
+//   prevues : la phrase choisie d'avance pour une place (rang parmi PLACES) ; aPaires : des phrases en plus, pour associer.
+function compose({ paquets, siens, pool, drills = [], nouveau = false, scene = null, prevues = [], aPaires = [] }, rnd) {
+  const seen = new Map(paquets.flat(2).map(it => [it, 0]));
   const steps = [], connues = [], faits = new Set(); // faits : les exercices déjà posés (sorte et phrase)
-  let prev = null, dernier = new Set();
-  const marque = chosen => { for (const it of chosen) seen.set(it, seen.get(it) + 1); };
-  const peut = (sorte, it) => sorte === "ecouter" ? peutEcouter(it) : sorte === "completer" ? peutCompleter(it, items) : sorte === "ecrire" ? peutEcrire(it)
-    : sorte === "construire" ? canTile(it) : sorte === "traduire" ? canTileTr(it) : true;
+  let prev = null, dernier = new Set(), place = 0, reserve = [...aPaires];
+  const marque = chosen => { for (const it of chosen) if (seen.has(it)) seen.set(it, seen.get(it) + 1); };
+  marque(prevues.filter(Boolean)); // elles ont déjà leur exercice : une place libre prend une autre phrase
+  const fabrique = (sorte, it) => {
+    const step = peutSorte(sorte, it, siens(it)) ? exerciseOf(sorte, { items: [it], lessonItems: siens(it) }, pool, rnd) : null;
+    if (step) { faits.add(`${sorte} ${it.t}`); dernier = new Set([it]); }
+    return step;
+  };
   // Un exercice de cette sorte sur une phrase découverte, ou null
   const tente = sorte => {
-    if (sorte === "paires") { const p = pairsOf(shuffle(connues, rnd).sort((a, b) => seen.get(a) - seen.get(b)), rnd); if (p) marque(p.items); return p; }
-    if (sorte === "grammaire") { const d = shuffle(lesson.drills || [], rnd)[0]; return d ? drillOf(d, rnd) : null; }
-    const peuvent = connues.filter(it => peut(sorte, it)), autres = peuvent.filter(it => !dernier.has(it));
+    if (sorte === "paires") {
+      const p = pairsOf([...reserve, ...shuffle(connues, rnd).sort((a, b) => seen.get(a) - seen.get(b))], rnd);
+      if (p) { marque(p.items); reserve = reserve.filter(it => !p.items.includes(it)); }
+      return p;
+    }
+    if (sorte === "grammaire") return drills.length ? drillOf(drills[0], rnd) : null;
+    const peuvent = connues.filter(it => peutSorte(sorte, it, siens(it))), autres = peuvent.filter(it => !dernier.has(it));
     const cands = autres.length ? autres : peuvent;
     // La moins pratiquée d'abord ; jamais deux fois le même exercice sur la même phrase tant qu'une autre convient
     const deja = it => faits.has(`${sorte} ${it.t}`);
     const it = shuffle(cands, rnd).sort((a, b) => deja(a) - deja(b) || seen.get(a) - seen.get(b))[0];
-    if (!it) return null;
-    const step = sorte === "ecouter" ? ecouteOf(it, pool, rnd) : sorte === "completer" ? trouOf(it, items, rnd) : sorte === "ecrire" ? dicteeOf(it)
-      : sorte === "construire" ? tilesTarget(it, items, rnd) : sorte === "traduire" ? tilesNative(it, items, rnd) : qcmOf(it, pool, sorte === "dire", rnd);
-    if (!step) return null;
-    marque([it]); faits.add(`${sorte} ${it.t}`); dernier = new Set([it]);
-    return step;
+    const step = it && fabrique(sorte, it);
+    if (step) marque([it]);
+    return step ?? null;
   };
   const pose = sortes => sortes.forEach((sorte, i) => {
     const next = sortes[i + 1] ?? null;
     if (sorte === "parler") { const it = sayItemOf(connues, rnd); if (it) { steps.push({ kind: "say", item: it }); prev = "parler"; } return; }
+    const choisie = AVEC_PHRASE.has(sorte) ? prevues[place++] : null;
+    let step = choisie && compatible(sorte, prev, null) ? fabrique(sorte, choisie) : null;
     const essais = [sorte, ...SECOURS[sorte], ...QUEUE].filter((x, k, l) => l.indexOf(x) === k);
-    let step = null;
-    for (const s of essais) if (compatible(s, prev, next) && (step = tente(s))) break;
-    for (const s of essais) if (!step && (step = tente(s))) break; // dernier recours : tant pis pour la voisine
+    for (const s of essais) if (!step && compatible(s, prev, next)) step = tente(s);
+    for (const s of essais) if (!step) step = tente(s); // dernier recours : tant pis pour la voisine
     if (!step) return;
     steps.push(step); prev = sorteDe(step);
   });
-  const decouvre = pack => { for (const it of pack) { if (!review) steps.push({ kind: "new", item: it }); connues.push(it); } };
-  // Les phrases : la première moitié (3 au moins, pour qu'une petite leçon puisse alterner), puis le reste
-  const half = Math.min(items.length, Math.max(3, Math.ceil(items.length / 2)));
-  [items.slice(0, half), items.slice(half)].forEach((phrases, m) => {
-    const coupe = m === 0 ? Math.min(3, phrases.length) : Math.ceil(phrases.length / 2);
-    decouvre(phrases.slice(0, coupe)); pose(MOITIES[m].debut);
-    decouvre(phrases.slice(coupe));
-    if (m === 1 && !review && sceneOf(lesson)) steps.push({ kind: "scene", lesson: lesson.id }); // toutes présentées : quand on les emploie
-    pose(MOITIES[m].suite);
-    if (m === 0 && !review) steps.push({ kind: "pause" });
+  const decouvre = pack => { for (const it of pack) { if (nouveau) steps.push({ kind: "new", item: it }); connues.push(it); } };
+  MOITIES.forEach(({ debut, suite }, m) => {
+    decouvre(paquets[m][0]); pose(debut);
+    decouvre(paquets[m][1]);
+    if (m === 1 && scene) steps.push({ kind: "scene", lesson: scene }); // toutes présentées : quand on les emploie
+    pose(suite);
+    if (m === 0) steps.push({ kind: "pause" });
   });
   return steps.map((s, id) => ({ ...s, id }));
 }
 
+// Une leçon : la même pour tout le monde, première fois ou « Refaire la leçon »
+export function buildSession(course, lesson, passed, rnd = Math.random) {
+  const items = lesson.items;
+  // Les phrases : la première moitié (3 au moins, pour qu'une petite leçon puisse alterner), puis le reste
+  const half = Math.min(items.length, Math.max(3, Math.ceil(items.length / 2))), debut = items.slice(0, half), fin = items.slice(half);
+  const coupe = Math.min(3, debut.length), milieu = Math.ceil(fin.length / 2);
+  return compose({ paquets: [[debut.slice(0, coupe), debut.slice(coupe)], [fin.slice(0, milieu), fin.slice(milieu)]], siens: () => items, pool: sessionPool(course, lesson, passed),
+    drills: shuffle(lesson.drills || [], rnd), nouveau: true, scene: sceneOf(lesson) ? lesson.id : null }, rnd);
+}
+
 // ---------- Révision mélangée : toutes les leçons réussies à la fois ----------
-// Pour varier quand on a déjà vu les phrases de la leçon en cours : une phrase = un seul exercice,
-// prises dans TOUTES les leçons réussies, les plus « urgentes » d'abord. lens = { urgency(item),
-// level(item) } : ce que la mémoire des phrases sait d'elles (reviewLens de js/memoire.js).
+// La même forme qu'une leçon (compose) : 7 exercices, la pause, 8 exercices, les mêmes sortes mêlées ; sans cartes « Nouveau » : on
+// chercherait à retrouver une phrase qu'on vient de lire. Une phrase = un seul exercice, prise dans TOUTES les leçons réussies, les plus
+// « urgentes » d'abord. lens = { urgency(item), level(item) } : ce que la mémoire des phrases sait d'elles (reviewLens de js/memoire.js).
 export const REVIEW_PHRASES = 13;
-// À partir de BUILD_LEVEL, on construit la phrase au lieu de la reconnaître (REVIEW_BUILDS au plus).
-// En dessous, il reste REVIEW_TILES phrases à étiquettes : une révision fait toujours produire.
+// À partir de BUILD_LEVEL, une phrase demande à être construite ou écrite ; en dessous, la reconnaître suffit.
 const BUILD_LEVEL = 2;
-const REVIEW_BUILDS = 5;
-const REVIEW_TILES = 2;
+// Ce qu'une sorte demande : une phrase ratée en construisant n'est pas rattrapée par un exercice plus facile (js/notes.js)
+export const FORCE = { phrase: 1, sens: 1, traduire: 1, ecouter: 1, dire: 2, completer: 2, construire: 3, ecrire: 3 };
 
 export const reviewLessons = (course, passed) => visibleLessons(course).filter(l => passed.has(l.id));
 export const reviewPool = (course, passed) => reviewLessons(course, passed).flatMap(l => l.items);
@@ -313,36 +331,31 @@ function mostUrgent(pool, n, lens, rnd) {
     .slice(0, n);
 }
 
-// `now` : la lentille porte déjà l'heure ; gardé dans la signature pour les appelants
+// Une révision des phrases choisies (les plus importantes d'abord) : chacune reçoit la place qui lui va le mieux.
+// veut(it) = { sorte?, force } : l'exercice à refaire tel quel, sinon la force qu'il lui faut (FORCE). Une place
+// qu'aucune ne peut prendre (trop de mots seuls à construire) va à une autre phrase réussie ; celles restées sans place vont dans les paires.
+export function composeRevision(course, passed, { choisies, veut, lens, drills }, rnd = Math.random) {
+  if (!choisies.length) return [];
+  const lessons = reviewLessons(course, passed), pool = lessons.flatMap(l => l.items);
+  const leconDe = new Map(lessons.flatMap(l => l.items.map(it => [it, l.items]))), siens = it => leconDe.get(it);
+  const phrases = choisies.slice(0, PLACES.length), prevues = PLACES.map(() => null), prises = new Set();
+  const prix = (sorte, it) => { const v = veut(it), d = FORCE[sorte] - v.force; return v.sorte === sorte ? 0 : d >= 0 ? 1 + d : 2 - 2 * d; };
+  const offres = phrases.flatMap((it, rang) => PLACES.map((sorte, i) => ({ it, rang, i, sorte }))).filter(o => peutSorte(o.sorte, o.it, siens(o.it)))
+    .map(o => ({ ...o, prix: prix(o.sorte, o.it) })).sort((a, b) => a.prix - b.prix || a.rang - b.rang || a.i - b.i);
+  for (const o of offres) if (!prevues[o.i] && !prises.has(o.it)) { prevues[o.i] = o.it; prises.add(o.it); }
+  const deja = new Set(choisies.map(it => it.t)), reste = mostUrgent(pool.filter(it => !deja.has(it.t)), pool.length, lens, rnd);
+  PLACES.forEach((sorte, i) => { const it = prevues[i] ? null : reste.find(x => !prises.has(x) && peutSorte(sorte, x, siens(x))); if (it) { prevues[i] = it; prises.add(it); } });
+  // Associer fait seulement reconnaître : pas les phrases à construire qui sont à revoir, sauf s'il ne reste qu'elles
+  const aConstruire = it => (lens.level(it) >= BUILD_LEVEL ? 1 : 0), libres = l => l.filter(it => !prises.has(it));
+  return compose({ paquets: [[[...prises], []], [[], []]], siens, pool, drills, prevues,
+    aPaires: [...libres(choisies), ...libres(reste).sort((a, b) => aConstruire(a) - aConstruire(b))] }, rnd);
+}
+
+// Sans rien savoir de la personne : les phrases les plus urgentes. `now` : la lentille porte déjà l'heure ; gardé pour les appelants
 export function buildReview(course, passed, lens, now = Date.now(), rnd = Math.random) {
-  const lessons = reviewLessons(course, passed);
-  const pool = lessons.flatMap(l => l.items);
-  const lessonOf = new Map(lessons.flatMap(l => l.items.map(it => [it, l])));
-  const chosen = mostUrgent(pool, REVIEW_PHRASES, lens, rnd);
-  const take = (pred, n) => {
-    const out = [];
-    for (let i = 0; i < chosen.length && out.length < n; i++) if (pred(chosen[i])) out.push(...chosen.splice(i--, 1));
-    return out;
-  };
-  const known = it => lens.level(it) >= BUILD_LEVEL;
-  const toTile = take(it => known(it) && canTile(it), REVIEW_BUILDS);
-  toTile.push(...take(canTile, Math.max(0, REVIEW_TILES - toTile.length)));
-  const toSay = take(it => known(it) && !canTile(it), REVIEW_BUILDS - toTile.length);
-  const build = [ // du plus facile au plus dur
-    ...toSay.map(it => qcmOf(it, pool, true, rnd)),
-    ...toTile.map(it => tilesTarget(it, lessonOf.get(it).items, rnd)),
-  ];
-  const native = take(canTileTr, 2).map(it => tilesNative(it, lessonOf.get(it).items, rnd));
-  const pairs = chosen.length >= 6 ? pairsOf(take(() => true, 4), rnd) : null;
-  const half = Math.ceil(chosen.length / 2);
-  const recognize = chosen.slice(0, half).map((it, i) => (i % 2 && peutEcouter(it) ? ecouteOf(it, pool, rnd) : qcmOf(it, pool, false, rnd))); // lire, écouter, lire…
-  const howSay = chosen.slice(half).map(it => qcmOf(it, pool, true, rnd));
-  const drills = shuffle(lessons.flatMap(l => l.drills || []), rnd).slice(0, 1).map(d => drillOf(d, rnd));
-  const steps = [...recognize, ...howSay, ...(pairs ? [pairs] : []), ...native, ...drills, ...build];
-  // Une carte « À toi de dire » pour commencer, sur une des phrases de la révision
-  const say = sayItemOf(steps.flatMap(stepItems), rnd);
-  if (say) steps.unshift({ kind: "say", item: say });
-  return steps.map((s, id) => ({ ...s, id }));
+  const choisies = mostUrgent(reviewPool(course, passed), REVIEW_PHRASES, lens, rnd);
+  const drills = shuffle(reviewLessons(course, passed).flatMap(l => l.drills || []), rnd);
+  return composeRevision(course, passed, { choisies, veut: it => ({ force: lens.level(it) >= BUILD_LEVEL ? 3 : 1 }), lens, drills }, rnd);
 }
 
 // Les phrases d'un exercice (pour la mémoire des phrases) ; une transformation n'en a pas
@@ -427,8 +440,9 @@ export function errorSteps(run, pool, rnd = Math.random) {
 
 export const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString(); // jour de l'appareil
 const RUN_DAYS = 7;
-// Un déroulé gardé sert-il encore ? Une révision : le jour même seulement, le lendemain d'autres phrases sont à revoir
-export const runFresh = (id, at, now) => (id.startsWith("review") ? sameDay(at, now) : now - at <= RUN_DAYS * 864e5);
+// Un déroulé gardé sert-il encore ? Une révision mélangée : le jour même seulement, le lendemain d'autres phrases sont à revoir ; une leçon,
+// nouvelle ou refaite (« review:<leçon> ») : 7 jours
+export const runFresh = (id, at, now) => (id === "review" ? sameDay(at, now) : now - at <= RUN_DAYS * 864e5);
 
 // Un déroulé enregistré (JSON) ne sert que si toutes ses phrases et transformations existent
 // encore dans les leçons visibles (le contenu a pu changer entre-temps) et s'il n'est pas fini.

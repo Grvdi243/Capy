@@ -124,7 +124,7 @@ export function LessonScreen({ depart }: { depart?: Repere }) {
   return depart ? <div ref={fond} className={s.ouverture}>{page}</div> : page
 }
 
-// ---------------- Quiz : une leçon en deux moitiés, une pause au milieu (js/course.js buildSession) ----------------
+// ---------------- Quiz : deux moitiés, une pause au milieu, pour une leçon nouvelle ou refaite et pour une révision (js/course.js compose) ----------------
 // Tous les exercices mêlés : lire, écouter, compléter, écrire, associer, construire, traduire, transformer, parler. Deux essais par
 // exercice (choix : le mauvais reste rouge ; étiquettes et dictée : les mots restent, à corriger), puis la
 // correction expliquée (explainMiss) ; raté deux fois, l'exercice revient une fois à la fin de sa moitié.
@@ -164,7 +164,7 @@ export function QuizScreen({ review = false, reviewOf, erreurs, notee, origine, 
   const { from, retour } = useProvenance()
   const { learning, course, lesson: enCours } = useLesson()
   const fleur = useFleur()
-  // « Refaire la leçon » : celle-là, avec ses quinze exercices ; sinon la leçon en cours
+  // « Refaire la leçon » : celle-là, la même que pour un nouveau compte ; sinon la leçon en cours
   const lesson = (reviewOf && visibleLessons(course).find((l: { id: string }) => l.id === reviewOf)) || enCours
   const pool = useMemo(() => (review && !erreurs && !reviewOf ? reviewPool(course, passed) : lesson ? sessionPool(course, lesson, passed) : []), []) // eslint-disable-line react-hooks/exhaustive-deps
   const lexique = useMemo(() => lexiqueDe((visibleLessons(course) as { items: TileItem[] }[]).flatMap(l => l.items.map(i => i.t))) as Set<string>, [course]) // tous les mots appris : une lettre de travers qui en fait un autre mot est une erreur

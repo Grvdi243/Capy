@@ -36,12 +36,8 @@ export function limites(nom, aspect, large = 0) {
   const vers = nom === "gauche" ? 1 : -1, a = vers * rad(4), b = vers * (rad(90) - demi);
   return { lacet: [Math.min(a, b), Math.max(a, b)], site: [rad(-68), rad(-12)] };
 }
-/** Dehors, le terrain s'arrête sur les côtés : plus elle regarde de côté, moins elle lève les yeux. */
-export function plusHaut(lieu, lacet, aspect, large = 0) {
-  if (lieu === "chat") return rad(-12);
-  const k = borne((Math.abs(lacet) + demiLargeur(aspect, large) - rad(62)) / rad(16), 0, 1);
-  return rad(-12) + (rad(-25 - ouverture(aspect, large) / 2) - rad(-12)) * k * k * (3 - 2 * k);
-}
+/** Jusqu'où elle lève les yeux. Le paysage se referme aussi sur les côtés (collines et maisons, js/voisins.js) : partout pareil. */
+export const plusHaut = () => rad(-12);
 
 /** Les angles pour regarder un point depuis une place. */
 export function vers(de, p) {
@@ -78,7 +74,7 @@ export function creerCameras({ lieu, calm = false, prevenir = () => {} }) {
     prochaine = n; noirA = t + NOIR;
     prevenir({ type: "coupe", nom: n });
   }
-  const dansLimites = a => { const l = limites(nom, aspect, large), lacet = borne(a.lacet, ...l.lacet); return { lacet, site: borne(a.site, l.site[0], plusHaut(lieu, lacet, aspect, large)) }; };
+  const dansLimites = a => { const l = limites(nom, aspect, large), lacet = borne(a.lacet, ...l.lacet); return { lacet, site: borne(a.site, l.site[0], plusHaut()) }; };
   // La meilleure caméra pour le voir : la préférée du lieu, l'autre coin, puis la face
   function meilleure(voit) {
     const a = PREFERE[lieu], b = a === "droite" ? "gauche" : "droite", va = voit(a), vb = voit(b);

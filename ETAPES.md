@@ -10,7 +10,7 @@ Aucun exercice noté ne se fait aujourd'hui à l'oreille ni au clavier.
 - [x] Entendre une phrase sans la voir, et trouver son sens
 - [x] Compléter le mot qui manque
 - [x] Écrire ce qu'on entend, sans être puni pour un accent oublié
-- [x] La leçon en deux moitiés, avec une pause au milieu
+- [x] La leçon en deux moitiés, avec une pause au milieu (en ligne depuis le 25/12/2026)
 - [ ] Ton essai sur iPhone (surtout le clavier), puis la mise en ligne
 
 Ça marche dans les trois langues, avec les voix qu'on a déjà.
