@@ -208,7 +208,7 @@ export function ConversationScreen() {
         <Forme key="secret" fige={false} occupe={occupe} ok={souci === 'coupe' || souci === 'monde' ? c.again : c.secretOk} envoie={(v, de) => { void cree(v, de) }}>
           {/* Le gestionnaire de mots de passe du téléphone range le mot de passe avec cette adresse */}
           <input className={s.cache} type="email" name="username" autoComplete="username" value={rep.email} readOnly tabIndex={-1} aria-hidden />
-          <Field label={c.secretPh} hideLabel placeholder={c.secretPh} name="motdepasse" type="password" autoComplete="new-password" minLength={8} required />
+          <Field label={c.secretNom} hideLabel placeholder={c.secretPh} name="motdepasse" type="password" autoComplete="new-password" minLength={8} required />
         </Forme>
       )
     }

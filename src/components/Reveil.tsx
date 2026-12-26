@@ -7,7 +7,7 @@ import { COMPAGNONS, FAMILLES } from '../../js/compagnons.js'
 import { createFx } from '../../js/fx.js'
 import { playSfx, prepareSfx } from '../../js/sfx.js'
 import { useApp } from '../app/context'
-import { CADRE, film, image, precharge, rends, tete, type Film } from '../lib/films'
+import { CADRE, PREMIER, film, image, precharge, rends, tete, type Film } from '../lib/films'
 import { EASE_OUT } from '../lib/mouvement'
 import { fr } from '../lib/typo'
 import type { Animal } from '../lib/types'
@@ -34,7 +34,7 @@ interface Props {
 export function Reveil({ look: depart, reveil, onChoisi, onReveille }: Props) {
   const { t, lang } = useApp(), c = t.conv
   const calme = useReducedMotion()
-  const [rang, setRang] = useState(() => Math.max(0, ANIMAUX.indexOf((depart ? COMPAGNONS[depart].famille : 'renard') as Animal)))
+  const [rang, setRang] = useState(() => Math.max(0, ANIMAUX.indexOf(COMPAGNONS[depart ?? PREMIER].famille as Animal)))
   const [versions, setVersions] = useState<Record<string, number>>(() => ({
     chat: 0, renard: 1, alpaga: 0, lemur: 0, canard: 1, ...(depart && { [COMPAGNONS[depart].famille]: estFemelle(depart) ? 0 : 1 }),
   }))

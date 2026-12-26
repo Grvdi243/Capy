@@ -1,11 +1,13 @@
 # Contrôle de la page de connexion sous WebKit, le moteur de Safari (Chrome cache certains défauts) :
 # à chaque étape et chaque taille, rien ne passe sous la vague, rien ne dépasse, rien ne défile.
-#   python tools/connexion_check.py [dossier des captures]   (npm run dev lancé ; python -m playwright install webkit)
+#   python tools/connexion_check.py [dossier des captures] [port]   (npm run dev lancé ; python -m playwright install webkit)
+# L'inscription a son propre contrôle : tools/inscription_local.py
 import sys
 from playwright.sync_api import sync_playwright
 import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 out = sys.argv[1] if len(sys.argv) > 1 else None
+port = sys.argv[2] if len(sys.argv) > 2 else "5173"
 SIZES = [(402, 874), (390, 664), (375, 667), (320, 664), (768, 1024), (844, 390), (1366, 768)]
 MESURE = """() => {
   const r = q => document.querySelector(q).getBoundingClientRect(), m = document.querySelector('main')
@@ -18,7 +20,7 @@ bad = 0
 with sync_playwright() as p:
     b = p.webkit.launch()
     page = b.new_page(viewport={"width": 402, "height": 874}, locale="fr-FR")
-    page.goto("http://127.0.0.1:5173/Capy/", wait_until="commit")
+    page.goto(f"http://localhost:{port}/Capy/", wait_until="commit")
     page.locator("input[type=email]").wait_for(timeout=45000)
 
     def check(step):
@@ -36,8 +38,5 @@ with sync_playwright() as p:
     check("connexion")
     page.get_by_text("Mot de passe oublié").click(); page.wait_for_timeout(700); check("oubli")
     page.get_by_text("Retour").click(); page.wait_for_timeout(700)
-    page.get_by_text("Inscription").click(); page.wait_for_timeout(700); check("prenom")
-    page.locator("input").fill("Test"); page.locator("button[type=submit]").click(); page.wait_for_timeout(700); check("langue")
-    page.get_by_role("radio").first.click(); page.wait_for_timeout(1000); check("compte")
     b.close()
 sys.exit(f"{bad} défaut(s)" if bad else 0)

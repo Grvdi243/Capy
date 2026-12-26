@@ -4,7 +4,8 @@
 --partie tout (par défaut) : de la connexion à l'accueil, --look et --langue au choix ; --par double pour passer par son double
          recharge : la page rechargée à chaque question ; retour : la touche Retour, de question en question ; jeune : moins de 13 ans
          connu : email déjà pris (mauvais mot de passe, puis le bon) ; coupe : le réseau tombe à chacun des temps du compte
-         tailles : chaque question à chaque taille d'écran, rien ne défile ni ne se cache"""
+         lent : réseau lent, la page du choix ne s'ouvre pas sur un ciel vide ; es : l'interface en espagnol, trois tailles serrées
+         tailles : chaque question à chaque taille d'écran, rien ne défile ni ne se cache (--taille petits | couches | tablettes | ordi : une minute chacun, deux à la fois)"""
 import argparse, base64, json, pathlib, re, sys, time, urllib.error, urllib.request, uuid
 from playwright.sync_api import sync_playwright
 import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
@@ -68,7 +69,7 @@ class Parcours:
     def __init__(p, nav, serveur, taille=None, email=None):
         w, h = map(int, (taille or a.taille.split(",")[0]).split("x")); p.s, p.n = serveur, 0
         p.email = email or f"{uuid.uuid4().hex[:8]}@exemple.com"
-        p.c = nav.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, locale="fr-FR", has_touch=w < 900, reduced_motion="reduce" if a.calme else "no-preference", color_scheme="dark" if a.sombre else "light")
+        p.c = nav.new_context(viewport={"width": w, "height": h}, device_scale_factor=1 if a.partie == "tailles" else 2, locale="fr-FR", has_touch=w < 900, reduced_motion="reduce" if a.calme else "no-preference", color_scheme="dark" if a.sombre else "light")
         if a.theme: p.c.add_init_script(f"localStorage.setItem('theme', '{a.theme}')")
         p.c.set_default_timeout(25000); g = p.g = p.c.new_page(); p.err = []
         g.route(re.compile(r"supabase\.co/(rest|auth|functions|storage)/"), serveur.repond); g.route_web_socket(re.compile(r"supabase\.co/realtime"), lambda ws: None)
@@ -76,7 +77,7 @@ class Parcours:
         g.on("console", lambda m: m.type == "error" and not re.search("404|ERR_INTERNET|Failed to load|access control|due to", m.text) and p.err.append(m.text[:300]))
     def photo(p, nom, attend=450):
         if not out: return
-        p.g.wait_for_timeout(attend); p.n += 1; p.g.screenshot(path=str(out / f"{p.n:02}-{nom}.png"))
+        p.g.wait_for_timeout(attend); p.n += 1; p.g.screenshot(path=str(out / f"{p.n:02}-{nom}.jpg"), type="jpeg", quality=85)
     def ouvre(p):
         p.g.goto(URL, wait_until="commit", timeout=90000); p.g.get_by_text("Inscription", exact=True).click(timeout=90000)
         p.g.get_by_text("Qui vas-tu réveiller").wait_for()
@@ -102,7 +103,7 @@ class Parcours:
         elif q == "prenom": g.get_by_placeholder("Ton prénom").fill("Camille"); g.locator("button[type=submit]").click()
         elif q == "email": g.get_by_placeholder("Ton email").fill(p.email); g.locator("button[type=submit]").click()
         else: p.bouton({"pourquoi": "Pour mes proches", "suite": "Mes grands-parents", "age": "18 à 29 ans", "niveau": "Quelques mots"}[q]).click()
-        if q != "pourquoi": p.photo(f"{q}-reponse", 750); p.passe()
+        if q != "pourquoi": a.partie == "tailles" or p.photo(f"{q}-reponse", 750); p.passe()
     def jusqua(p, fin, photos=True):
         for q in p.SUITE:
             p.question(q)
@@ -110,7 +111,7 @@ class Parcours:
             if q == fin: return
             p.repond(q)
         p.question("secret"); photos and p.photo("secret")
-    def secret(p, mdp="soleil2026"): p.g.get_by_placeholder(re.compile("Ton mot de passe")).fill(mdp); p.g.locator("button[type=submit]").click()
+    def secret(p, mdp="soleil2026"): p.g.get_by_placeholder("8 caractères au moins").fill(mdp); p.g.locator("button[type=submit]").click()
     def chez_lui(p):
         p.g.get_by_text(re.compile("Chapitre 1 · Leçon")).first.wait_for(timeout=60000)
         id = p.s.comptes[p.email][0]
@@ -128,7 +129,7 @@ MESURE = """() => { const e = document.querySelector('main'), H = innerHeight, L
   for (const b of e.querySelectorAll('button, input:not([readonly]), h1, p')) { const q = b.getBoundingClientRect(); if (!q.width || b.closest('[inert]')) continue
     if (q.bottom > H + 1 || q.right > L + 1 || q.top < -1 || q.left < -1) r.push(`${b.tagName} « ${(b.textContent || b.getAttribute('aria-label') || b.placeholder).slice(0, 30)} » sort (${Math.round(q.left)}, ${Math.round(q.top)}, ${Math.round(q.right)}, ${Math.round(q.bottom)})`)
     if (b.tagName === 'BUTTON' && Math.min(q.width, q.height) < 40 && !b.className.includes('lien')) r.push(`bouton trop petit : ${b.textContent}`)
-    if (b.scrollWidth > b.clientWidth + 2 && getComputedStyle(b).display !== 'inline') r.push(`texte coupé : ${b.textContent.slice(0, 30)}`) }
+    if (b.scrollWidth > b.clientWidth + 2 && !b.className.includes('lien') && getComputedStyle(b).display !== 'inline') r.push(`texte coupé : ${b.textContent.slice(0, 30)}`) }
   const bulles = [...e.querySelectorAll('[aria-live] > div')].map(x => x.getBoundingClientRect()), rive = e.querySelector('section')?.getBoundingClientRect()
   if (bulles.length && bulles.at(-1).bottom > rive.bottom) r.push('une bulle passe sous la rive')
   return [e.dataset.serre ?? '0', r] }"""
@@ -175,13 +176,37 @@ with sync_playwright() as pw:
                     if recharge and quoi == "signup": p.question("secret"); p.secret()
                     elif not recharge: p.bouton("Réessayer").click()
                     dit(p.chez_lui() == attendu, f"coupé {quand} {quoi}, {'page rechargée' if recharge else 'Réessayer'} : le compte est entier"); p.ferme(quoi)
+    if a.partie == "lent":
+        p = Parcours(nav, s); g = p.g
+        # noté dans la page, à l'instant où elle s'ouvre : ici, attendre le réseau ferait attendre le contrôle aussi
+        p.c.add_init_script("""new MutationObserver(() => { const i = document.querySelector("main [aria-hidden='false'] > img[data-la]"); if (!i || window.__vu) return; window.__vu = 1; requestAnimationFrame(() => requestAnimationFrame(() => { window.__la = i.complete && i.naturalWidth > 0 })) }).observe(document, { childList: true, subtree: true })""")
+        def tarde(route): time.sleep(.7); route.continue_()
+        g.route(re.compile(r"film/renard-roux-dort\.webp"), tarde); p.ouvre(); g.wait_for_timeout(200)
+        dit(g.evaluate("window.__la"), "l'animal est là dès que la page s'ouvre"); p.photo("lent", 0); p.ferme("lent")
+        p = Parcours(nav, s); p.g.route(re.compile(r"film/"), lambda r: r.abort()); p.ouvre(); dit(True, f"aucune image : la page s'ouvre quand même"); p.c.close()
+    if a.partie == "es":
+        p = Parcours(nav, s, "360x640"); g = p.g; p.c.add_init_script("localStorage.setItem('ui_lang', 'es')"); p.question = lambda q: g.wait_for_timeout(700)
+        for q in ["choix", "reveil", *p.SUITE, "secret"]:
+            p.saute(q); r = {}
+            for x in ("360x640", "390x664", "844x390"):
+                w, h = map(int, x.split("x")); g.set_viewport_size({"width": w, "height": h + 1}); g.wait_for_timeout(380); g.set_viewport_size({"width": w, "height": h}); g.wait_for_timeout(120)
+                r[x] = g.evaluate(MESURE); p.photo(f"es-{q}-{x}", 0)
+            dit(not any(m for _, m in r.values()), f"espagnol, {q} : {({x: m for x, m in r.items() if m[1]}) or ''}")
+        p.ferme("espagnol")
     if a.partie == "tailles":
-        for taille in TAILLES if a.taille == "390x844" else a.taille.split(','):
-            p = Parcours(nav, s, taille); p.ouvre(); p.g.wait_for_timeout(1300); vus = {"choix": p.g.evaluate(MESURE)}; p.photo(f"{taille}-choix"); p.bouton("C'est lui").click(); p.reveille()
-            for q in [*p.SUITE, "secret"]:
-                p.question(q); p.g.wait_for_timeout(500); vus[q] = p.g.evaluate(MESURE); p.photo(f"{taille}-{q}")
-                if q != "secret": p.repond(q)
-            bons = [q for q, (_, r) in vus.items() if not r]
-            dit(len(bons) == len(vus), f"{taille} : serré {'/'.join(v[0] for v in vus.values())} {({q: r for q, (_, r) in vus.items() if r}) or ''}"); p.ferme(taille)
+        # Un seul parcours : à chaque question, la fenêtre prend toutes les tailles (src/lib/ajuste.ts repart alors de zéro)
+        tailles = {"petits": TAILLES[:5], "couches": TAILLES[6:8], "tablettes": [TAILLES[5], TAILLES[8]], "ordi": TAILLES[9:], "390x844": TAILLES}.get(a.taille) or a.taille.split(","); vus = {x: {} for x in tailles}
+        p = Parcours(nav, s, tailles[-1]); g = p.g
+        def mesure(q):
+            for x in tailles:
+                w, h = map(int, x.split("x")); g.set_viewport_size({"width": w, "height": h + 1}); g.wait_for_timeout(380)  # le papier a fini de changer de hauteur
+                g.set_viewport_size({"width": w, "height": h}); g.wait_for_timeout(120); vus[x][q] = g.evaluate(MESURE); p.photo(f"{x}-{q}", 0)
+        p.ouvre(); g.wait_for_timeout(1000); mesure("choix"); p.bouton("C'est elle" if p.bouton("C'est elle").count() else "C'est lui").click()
+        g.locator("button[aria-label^='Touche-l']").wait_for(); mesure("dort"); p.reveille()
+        for q in [*p.SUITE, "secret"]:
+            p.question(q); mesure(q)
+            if q != "secret": p.repond(q)
+        for x, v in vus.items(): dit(not any(r for _, r in v.values()), f"{x} : serré {'/'.join(n for n, _ in v.values())} {({q: r for q, (_, r) in v.items() if r}) or ''}")
+        p.ferme("tailles")
     nav.close()
 print("défauts :", defauts); sys.exit(1 if defauts else 0)

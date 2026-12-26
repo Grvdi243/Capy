@@ -81,7 +81,7 @@ const fr = {
   // Le compte : il ne veut pas nous oublier
   emailQ: (p: string) => `Je ne voudrais pas t'oublier, ${p}. Je t'écris où ?`, emailPh: 'Ton email', emailOk: 'Écris-moi là',
   emailR: "C'est noté. Comme ça, je te retrouverai toujours.",
-  secretQ: "Il nous faut un mot de passe. Un secret, rien qu'à nous deux.", secretPh: 'Ton mot de passe (8 caractères min.)', secretOk: "C'est notre secret",
+  secretQ: "Il nous faut un mot de passe. Un secret, rien qu'à nous deux.", secretNom: 'Ton mot de passe', secretPh: '8 caractères au moins', secretOk: "C'est notre secret",
   secretR: "Chut… Je n'ai même pas regardé.",
   known: 'On se connaît déjà, je crois ! Cette adresse a un compte.', knownLogin: 'Me connecter', knownOther: 'Une autre adresse',
   badEmail: "Hmm, cette adresse n'a pas l'air de marcher. Tu vérifies ?",
@@ -161,7 +161,7 @@ const es: typeof fr = {
   niveauR: n => ({ debut: '¡Genial! Empezamos de cero, juntos. No te suelto.', mots: 'Algunas palabras ya son una puerta abierta.', debrouille: '¿Ah, sí? Ahora tengo curiosidad.' } as Record<string, string>)[n],
   emailQ: p => `No quisiera olvidarte, ${p}. ¿Dónde te escribo?`, emailPh: 'Tu email', emailOk: 'Escríbeme ahí',
   emailR: 'Anotado. Así siempre te encontraré.',
-  secretQ: 'Necesitamos una contraseña. Un secreto, solo de los dos.', secretPh: 'Tu contraseña (8 caracteres mín.)', secretOk: 'Es nuestro secreto',
+  secretQ: 'Necesitamos una contraseña. Un secreto, solo de los dos.', secretNom: 'Tu contraseña', secretPh: '8 caracteres como mínimo', secretOk: 'Es nuestro secreto',
   secretR: 'Shh… Ni siquiera miré.',
   known: '¡Creo que ya nos conocemos! Esta dirección tiene una cuenta.', knownLogin: 'Entrar', knownOther: 'Otra dirección',
   badEmail: 'Mmm, esta dirección no parece funcionar. ¿La revisas?',

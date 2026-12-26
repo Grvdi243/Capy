@@ -24,6 +24,7 @@ import { envoieArrets, noterVue } from '../lib/carnet'
 import { fermeUsage, ouvreUsage, suisEcran } from '../lib/usage'
 import { envoi, leconFaite, noteJour, noteLecon, oublieQui, type Resultat } from '../lib/resultats'
 import { nouvelle } from '../../js/inscription.js'
+import { PREMIER, imageLa } from '../lib/films'
 import { oublie as oublieInscription, reprend, type Inscription } from '../lib/inscription'
 import { directionOf, precedente } from '../../js/nav.js'
 
@@ -384,7 +385,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => { if (!loggedInRef.current) { setState(null); setPassed(new Set()); setDepart(null) } }, 800)
   }, [setView])
 
-  const inscris = useCallback(() => { setNavDir(1); setInscription({ ins: reprend(null) ?? nouvelle(Date.now()), compte: null }) }, [])
+  const inscris = useCallback(async () => {
+    const ins = reprend(null) ?? nouvelle(Date.now())
+    await imageLa(ins.rep.look ?? PREMIER, ['choix', 'reveil'].includes(ins.etape) ? 'dort' : 'parle')
+    setNavDir(1); setInscription({ ins, compte: null })
+  }, [])
   const finInscription = useCallback(async (entre: boolean) => {
     oublieInscription(await sessionUserId().catch(() => null))
     if (entre) await afterLogin() // l'écran d'après est prêt : il prend la suite sans passer par la connexion

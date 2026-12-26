@@ -10,6 +10,15 @@ const adresse = (nom: string, ext: 'mp4' | 'webp') => `${import.meta.env.BASE_UR
 /** L'image d'un animal : dort (chez lui, endormi), debout (au même endroit, réveillé), parle (devant nous). */
 export const image = (look: string, pose: Sorte | 'debout') => adresse(`${look}-${pose}`, 'webp')
 
+/** Celui qu'on voit en premier. */
+export const PREMIER = 'renard-roux'
+/** Son image est là (1,2 s au plus) : on n'ouvre pas la page sur un ciel vide. */
+export function imageLa(look: string, pose: Sorte = 'dort') {
+  const i = new Image()
+  i.src = image(look, pose)
+  return Promise.race([i.decode().catch(() => {}), new Promise<void>(ok => setTimeout(ok, 1200))])
+}
+
 // Où commence et finit chaque morceau (s) : ce qu'écrit film.py
 const MORCEAUX: Record<Sorte, Partial<Record<Morceau, [number, number]>>> = {
   dort: { dort: [0, 4], reveil: [4, 8.6], attend: [8.6, 12.2667], joie: [12.2667, 15.3667] },
