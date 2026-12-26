@@ -8,7 +8,7 @@ import { BriefcaseBusiness, CalendarDays, ChevronLeft, Clapperboard, Coffee, Coo
 import { AGES, LANGUES, NIVEAUX, SUITES, apres, avant, essaie, propre, repond } from '../../js/inscription.js'
 import { echelle, hauteur, planDe, suivant } from '../../js/niveau.js'
 import { COURSES } from '../../js/lessons.js'
-import { COMPAGNONS } from '../../js/compagnons.js'
+import { COMPAGNONS, COULEURS } from '../../js/compagnons.js'
 import { createFx } from '../../js/fx.js'
 import { ECRAN } from '../../js/retour.js'
 import { playSfx } from '../../js/sfx.js'
@@ -25,6 +25,7 @@ import { Epreuve, Plan, type Exercice } from '../components/Epreuve'
 import { Flag } from '../components/Flag'
 import { Mots } from '../components/Mots'
 import { vibre } from '../components/moteurFleur'
+import { Pagne } from '../components/Pagne'
 import { PrivacyLink } from '../components/Privacy'
 import { Reveil, estFemelle, petales } from '../components/Reveil'
 import { Button, Field, IconButton, Screen, cx } from '../components/ui'
@@ -37,7 +38,7 @@ type Dit = [texte: string, humeur: Morceau]
 interface Depart { boite: DOMRect; fond: string; encre: string }
 const depuis = (e: HTMLElement): Depart => { const c = getComputedStyle(e); return { boite: e.getBoundingClientRect(), fond: c.backgroundColor, encre: c.color } }
 const VOL = 520, POSEE = 330 // ms : le vol de ma réponse ; elle touche sa place
-const vol = (k: number) => 1 + 2.1 * (k - 1) ** 3 + 1.1 * (k - 1) ** 2 // part vite, dépasse d'un rien, revient
+const vol = (k: number) => 1 - (1 - k) ** 3 // part vite ; ne dépasse pas : elle se pose tout en haut de l'écran
 
 // Ses dessins : une réponse se reconnaît avant d'être lue
 const DESSINS: Record<string, LucideIcon> = {
@@ -56,10 +57,11 @@ function Bulle({ texte, de, accents, ref }: { texte: string; de?: Depart; accent
     if (!de || calme) return
     const { boite } = de, b = p.current!.getBoundingClientRect()
     const x = boite.left + boite.width / 2 - b.left - b.width / 2, y = boite.top + boite.height / 2 - b.top - b.height / 2, t = Math.min(1.35, boite.height / b.height)
-    p.current!.animate(Array.from({ length: 27 }, (_, i) => {
-      const k = i / 26, a = vol(k), choc = k > .62 ? Math.sin((k - .62) / .38 * Math.PI) * .07 : 0
-      return { transform: `translate(${x * (1 - a) + Math.sin(Math.PI * Math.min(1, a)) * 26}px, ${y * (1 - a)}px) scale(${t + (1 - t) * a + choc}, ${t + (1 - t) * a - choc})` }
+    const a = p.current!.animate(Array.from({ length: 27 }, (_, i) => {
+      const k = i / 26, v = vol(k), choc = k > .62 ? Math.sin((k - .62) / .38 * Math.PI) * .07 : 0
+      return { transform: `translate(${x * (1 - v) - Math.sin(Math.PI * Math.min(1, v)) * 22}px, ${y * (1 - v)}px) scale(${t + (1 - t) * v + choc}, ${t + (1 - t) * v - choc})` }
     }), { duration: VOL, easing: 'linear' })
+    return () => a.cancel()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- à son arrivée seulement
   return (
     <motion.div ref={ref} layout={calme ? false : 'position'} className={de ? s.moi : undefined} aria-hidden={!texte || undefined}
@@ -85,6 +87,7 @@ export function ConversationScreen() {
   const [souci, setSouci] = useState<'jeune' | 'connu' | 'adresse' | 'faible' | 'coupe' | 'monde' | null>(null)
   const [rang, setRang] = useState<number | null>(null) // la phrase du test ; null : il le propose
   const [ecoute, setEcoute] = useState(false) // il répond : les réponses attendent
+  const [part, setPart] = useState(false), voile = useRef<HTMLDivElement>(null) // on va chez lui
   const [occupe, setOccupe] = useState(false) // le compte se crée
   const vit = useRef(true), tour = useRef(0), occupeRef = useRef(false)
   useEffect(() => { vit.current = true; return () => { vit.current = false; tour.current++; stopVoice() } }, [])
@@ -146,9 +149,9 @@ export function ConversationScreen() {
   const envole = (valeur: string, de: Depart) => {
     onde.current?.(de)
     playSfx('zip', { volume: .35 })
-    setMots(m => [...m, { id: ++n.current, texte: valeur, de }].slice(-2))
+    setMots([{ id: ++n.current, texte: valeur, de }]) // sa question laisse la place : elle se pose tout de suite là où elle restera
     setTimeout(() => {
-      const b = scene.current?.parentElement?.querySelector(`.${s.moi}:last-of-type p`)?.getBoundingClientRect()
+      const b = scene.current?.parentElement?.querySelector(`.${s.moi}`)?.getBoundingClientRect()
       if (!b || !vit.current) return
       const x = b.left + b.width / 2, y = b.top + b.height / 2
       fx.current?.anneau(x, y, de.fond, { r0: 20, r1: b.width * .75, t: 9, vie: .5 })
@@ -248,6 +251,11 @@ export function ConversationScreen() {
       await api.state() // le réseau répond : l'accueil pourra s'ouvrir
     } catch { if (vit.current) { setOccupe(false); setSouci('coupe'); dis([c.cut, 'doute']) } return }
     if (rangDepart > 1) await gardeDepart(compte!, lecon)
+    // Sa rosace se lève ; la rencontre reprend la même (src/components/Rencontre.tsx) : pas d'éclair de papier entre les deux
+    setPart(true)
+    await attends(calme ? 160 : 420)
+    const reste = voile.current?.cloneNode(true) as HTMLElement | undefined
+    if (reste) { reste.style.zIndex = '-1'; document.body.append(reste); setTimeout(() => reste.remove(), 6000) }
     await finInscription(true, true)
   }
 
@@ -338,6 +346,11 @@ export function ConversationScreen() {
           </motion.section>
           <Panneau onde={onde} cle={`${ins.etape}-${rang ?? ''}-${souci === 'jeune' || souci === 'connu' ? souci : ''}`}>{panneau()}</Panneau>
         </>
+      )}
+      {part && (
+        <motion.div ref={voile} className={s.voile} style={{ background: COULEURS[animal].fond }} initial={{ clipPath: calme ? 'circle(150% at 50% 100%)' : 'circle(0% at 50% 100%)', opacity: calme ? 0 : 1 }} animate={{ clipPath: 'circle(150% at 50% 100%)', opacity: 1 }} transition={{ duration: calme ? .15 : .42, ease: [.5, 0, .2, 1] }}>
+          <Pagne clair={COULEURS[animal].clair} sombre={COULEURS[animal].sombre} />
+        </motion.div>
       )}
     </Screen>
   )

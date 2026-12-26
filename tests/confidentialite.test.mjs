@@ -15,6 +15,10 @@ test("elle dit qui, quoi, où, combien de temps, et comment partir", () => {
   assert.doesNotMatch(texte, /\bjeux?\b/i, "Capy est une application, pas un jeu (demande de Glady, 25/12/2026)");
 });
 
+test("elle dit ce que deviennent les réponses de l'inscription", () => {
+  assert.match(texte, /tranche d'âge et ton niveau restent sur ton appareil/); assert.match(texte, /la leçon où tu commences est gardée/);
+});
+
 test("rien à compléter, aucun script dans la page elle-même", () => {
   assert.doesNotMatch(texte, /TODO|XXX|\[[^\]]*\]|à compléter/i);
   assert.doesNotMatch(page, /<script(?![^>]*\bsrc=)/);

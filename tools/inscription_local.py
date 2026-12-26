@@ -12,7 +12,7 @@ import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--partie", default="tout"); ap.add_argument("--look", default="renard-roux"); ap.add_argument("--langue", default="espagnol", choices=["lingala", "espagnol", "anglais"])
-ap.add_argument("--moteur", default="chromium"); ap.add_argument("--taille", default="390x844"); ap.add_argument("--port", default="5352"); ap.add_argument("--captures"); ap.add_argument("--sombre", action="store_true"); ap.add_argument("--calme", action="store_true"); ap.add_argument("--theme"); ap.add_argument("--sait", default="2", help="le petit test : non (refusé), ou combien de bonnes réponses"); ap.add_argument("--quand", default="avant,apres")
+ap.add_argument("--moteur", default="chromium"); ap.add_argument("--taille", default="390x844"); ap.add_argument("--port", default="5352"); ap.add_argument("--captures"); ap.add_argument("--sombre", action="store_true"); ap.add_argument("--calme", action="store_true"); ap.add_argument("--theme"); ap.add_argument("--film", action="store_true"); ap.add_argument("--entier", action="store_true", help="la rencontre jusqu'au bout"); ap.add_argument("--sait", default="2", help="le petit test : non (refusé), ou combien de bonnes réponses"); ap.add_argument("--quand", default="avant,apres")
 a = ap.parse_args(); sys.stdout.reconfigure(encoding="utf-8")
 out = pathlib.Path(a.captures) if a.captures else None
 if out: out.mkdir(parents=True, exist_ok=True)
@@ -69,7 +69,7 @@ class Parcours:
     def __init__(p, nav, serveur, taille=None, email=None):
         w, h = map(int, (taille or a.taille.split(",")[0]).split("x")); p.s, p.n = serveur, 0
         p.email = email or f"{uuid.uuid4().hex[:8]}@exemple.com"
-        p.c = nav.new_context(viewport={"width": w, "height": h}, device_scale_factor=1 if a.partie == "tailles" else 2, locale="fr-FR", has_touch=w < 900, reduced_motion="reduce" if a.calme else "no-preference", color_scheme="dark" if a.sombre else "light")
+        p.c = nav.new_context(viewport={"width": w, "height": h}, device_scale_factor=1 if a.partie in ("tailles", "suite") else 2, locale="fr-FR", has_touch=w < 900, reduced_motion="reduce" if a.calme else "no-preference", color_scheme="dark" if a.sombre else "light", **({"record_video_dir": str(out), "record_video_size": {"width": w, "height": h}} if a.partie in ("vol", "arrivee") else {}))
         if a.theme: p.c.add_init_script(f"localStorage.setItem('theme', '{a.theme}')")
         p.c.set_default_timeout(25000); g = p.g = p.c.new_page(); p.err = []
         g.route(re.compile(r"supabase\.co/(rest|auth|functions|storage)/"), serveur.repond); g.route_web_socket(re.compile(r"supabase\.co/realtime"), lambda ws: None)
@@ -78,6 +78,11 @@ class Parcours:
     def photo(p, nom, attend=450):
         if not out: return
         p.g.wait_for_timeout(attend); p.n += 1; p.g.screenshot(path=str(out / f"{p.n:02}-{nom}.jpg"), type="jpeg", quality=85)
+    def film(p, nom, secondes):
+        "Une photo tous les 90 ms environ"
+        if not out: return
+        t = time.time(); d = out / nom; d.mkdir(exist_ok=True)
+        while time.time() - t < secondes: p.g.screenshot(path=str(d / f"{(time.time() - t) * 1000:06.0f}.jpg"), type="jpeg", quality=70)
     def ouvre(p):
         p.g.goto(URL, wait_until="commit", timeout=90000); p.g.get_by_text("Inscription", exact=True).click(timeout=90000)
         p.g.get_by_text("Qui vas-tu réveiller").wait_for()
@@ -119,13 +124,13 @@ class Parcours:
         else: p.bouton("Je te montre").click(); p.phrases(niveau)
         p.bouton("C'est parti !").wait_for(timeout=30000); p.photo("plan", 1500)
         if part: p.bouton("C'est parti !").click()
-    def phrases(p, juste):
+    def phrases(p, juste, mesure=None):
         "juste : combien de phrases réussies ; ensuite, des erreurs jusqu'à ce que le test s'arrête"
         g = p.g; vues = 0
         while True:
             g.wait_for_function("() => document.querySelector('main [class*=exercice] [class*=choix]:not([data-fini]), main [class*=exercice] [data-ligne]') && !document.querySelector('main [class*=sorties][inert]') || [...document.querySelectorAll('button')].some(b => b.textContent === \"C'est parti !\")", timeout=40000)
             if p.bouton("C'est parti !").count(): return vues
-            g.wait_for_timeout(700); vues += 1; p.photo(f"phrase-{vues}", 0)
+            g.wait_for_timeout(700); vues += 1; p.photo(f"phrase-{vues}", 0); mesure and mesure(f"phrase-{vues}")
             etat = g.evaluate("""async juste => { const [{ COURSES }, { echelle }] = await Promise.all([import('/Capy/js/lessons.js'), import('/Capy/js/niveau.js')])
               const boite = document.querySelector('main [class*=exercice]'), l = Object.values(JSON.parse(Object.entries(localStorage).find(([k]) => k.startsWith('inscription_'))[1]))[3].langue
               const p = boite.querySelector('p').textContent.replace(/[«»]/g, '').replace(/\u00a0/g, ' ').trim(), x = echelle(COURSES[l], l).find(x => (x.sorte === 'c' ? x.item.t : x.item.tr).replace(/\u00a0/g, ' ').trim() === p)
@@ -138,8 +143,25 @@ class Parcours:
                 for m in etat["mots"]: g.locator("main [class*=pool] button").filter(has_text=re.compile(rf"^\W*{re.escape(m)}\W*$", re.I)).first.click(); g.wait_for_timeout(120)
                 p.bouton("Vérifier").click()
             p.photo(f"phrase-{vues}-apres", 500)
+    def rencontre(p, tout=False):
+        "Il est déjà réveillé et nommé : il nous salue dans la langue apprise. tout : jusqu'à sa phrase secrète ; sinon « Passer »"
+        g = p.g; trois = g.locator("main [class*=_trois_] button"); trois.first.wait_for(timeout=60000); p.photo("rencontre", 900)
+        dit(not g.get_by_text("Touche-l").count(), "il ne dort plus : déjà réveillé à l'inscription")
+        if not tout: p.bouton("Passer").click(); return
+        suite = p.bouton("Continuer"); trois.filter(has_text=re.compile("^(Salut|Bonjour)$")).click(); g.locator("main [class*=_reponse_]").first.click(timeout=20000)
+        g.locator("main [class*=_repas_]").click(timeout=40000); g.get_by_text("Caresse-l").wait_for(timeout=40000); g.wait_for_timeout(1200)
+        w, h = g.viewport_size["width"], g.viewport_size["height"]
+        for _ in range(6):
+            if not g.get_by_text("Caresse-l").count(): break
+            g.mouse.move(w / 2 - 40, h * .42); g.mouse.down()
+            for i in range(40): g.mouse.move(w / 2 - 40 + (i % 10) * 9, h * (.42 + .02 * (i % 4))); g.wait_for_timeout(35)
+            g.mouse.up(); g.wait_for_timeout(500)
+        suite.click(timeout=40000); dit(not g.locator("main input").count(), "il ne redemande pas son nom")
+        g.wait_for_timeout(3500); suite.wait_for(timeout=40000); p.photo("secret", 700); bas = g.locator("main [data-bord=bas]").inner_text(); print("      la phrase secrète :", bas.replace("\n", " / ")); suite.click()
+        return bas
     def chez_lui(p, plan=True):
         if plan: p.plan()
+        if plan or plan is None: p.rencontre()
         p.g.get_by_text(re.compile("Chapitre 1 · Leçon")).first.wait_for(timeout=60000)
         id = p.s.comptes[p.email][0]
         return sql(f"select p.name, p.learning, t.name as animal, t.look from public.profiles p join public.pets t on t.owner_id = p.user_id where p.user_id = '{id}'")
@@ -166,7 +188,8 @@ with sync_playwright() as pw:
     nav = getattr(pw, a.moteur).launch(**({"channel": "chromium", "args": ["--use-gl=angle"]} if a.moteur == "chromium" else {})); s = Serveur()
     attendu = [{"name": "Camille", "learning": a.langue, "animal": "Bis cuit", "look": a.look}]
     if a.partie == "tout":
-        p = Parcours(nav, s); p.ouvre(); p.choisit(a.look); p.reveille(); p.jusqua(None); p.secret(); p.photo("secret-reponse", 1100); p.plan(a.sait if a.sait == "non" else int(a.sait)); r = p.chez_lui(False)
+        p = Parcours(nav, s); p.ouvre(); p.choisit(a.look); p.reveille(); p.jusqua(None); p.secret(); p.photo("secret-reponse", 1100); p.plan(a.sait if a.sait == "non" else int(a.sait)); p.film("arrivee", 9) if a.film else None; bas = p.rencontre(a.entier); r = p.chez_lui(False)
+        if bas: dit(("Après ta leçon" in bas) == (a.sait in ("non", "0", "1", "2")), "la phrase secrète suit la leçon de départ")
         depart = sql(f"select depart from public.profiles where user_id = '{s.comptes[p.email][0]}'")[0]["depart"]; dit((depart is None) == (a.sait in ("non", "0")), f"la leçon de départ : {depart}")
         dit(r == attendu, f"le compte : {r}"); dit(p.garde() == {}, "l'appareil a tout oublié"); dit("soleil2026" not in p.g.evaluate("JSON.stringify(localStorage)"), "mot de passe gardé nulle part")
         p.photo("accueil", 5000); dit(not p.g.locator("video").count(), "les films sont rendus"); p.ferme("tout")
@@ -176,6 +199,13 @@ with sync_playwright() as pw:
         p.question("secret"); p.g.reload(); p.question("secret"); p.secret(); dit(p.chez_lui() == attendu, "le compte est rempli"); p.ferme("recharge")
         # pendant qu'il répond : la réponse est déjà gardée
         p = Parcours(nav, s); p.saute("langue"); p.bouton("Lingala").click(); p.g.wait_for_timeout(700); p.g.reload(); p.question("nom"); dit(True, "rechargée pendant sa réponse : la question d'après"); p.ferme("recharge")
+    if a.partie == "vol":
+        # Ce qui se passe quand on répond, image par image
+        p = Parcours(nav, s); p.saute("pourquoi"); g = p.g
+        p.bouton("Pour voyager").click(); g.wait_for_timeout(2600); p.ferme("vol")
+    if a.partie == "arrivee":
+        # Du plan à chez lui, en vidéo (--captures) : pas d'éclair de papier entre les deux
+        p = Parcours(nav, s); p.saute("secret"); p.secret(); p.plan(); p.g.locator("main [class*=_trois_] button").first.wait_for(timeout=60000); p.g.wait_for_timeout(600); p.ferme("arrivee")
     if a.partie == "retour":
         p = Parcours(nav, s); p.ouvre(); p.choisit(a.look); p.reveille(); p.jusqua(None, False)
         for q in reversed(p.SUITE): p.bouton("Retour").click(); p.question(q)
@@ -190,7 +220,7 @@ with sync_playwright() as pw:
         email = "deja@exemple.com"; id = s.compte(email, "ancien2026")
         for fn, d in [("register", {"p_name": "Ana", "p_learning": "lingala"}), ("choose_pet", {"p_species": "chat", "p_look": "chat-gris"}), ("name_pet", {"p_name": "Momo"})]: appelle("/rpc/" + fn, json.dumps(d).encode(), id)
         p = Parcours(nav, s, email=email); p.saute("secret"); p.secret("pasLeBon1"); p.g.get_by_text("On se connaît déjà").wait_for(); p.photo("connu")
-        p.bouton("Une autre adresse").click(); p.question("email"); p.repond("email"); p.question("secret"); p.secret("ancien2026"); r = p.chez_lui(False)
+        p.bouton("Une autre adresse").click(); p.question("email"); p.repond("email"); p.question("secret"); p.secret("ancien2026"); r = p.chez_lui(False); dit(not p.bouton("Passer").count(), "un ancien compte : pas de rencontre")
         dit(r == [{"name": "Ana", "learning": "lingala", "animal": "Momo", "look": "chat-gris"}], f"son ancien compte n'a pas bougé : {r}"); p.ferme("connu")
         p = Parcours(nav, s, email=email); p.saute("secret"); p.secret("pasLeBon1"); p.bouton("Me connecter").click(); p.g.get_by_text("Pas encore de compte").wait_for(); dit(p.garde() == {}, "« Me connecter » : ses réponses sont oubliées"); p.ferme("connu")
     if a.partie == "coupe":
@@ -221,7 +251,7 @@ with sync_playwright() as pw:
                 r[x] = g.evaluate(MESURE); p.photo(f"es-{q}-{x}", 0)
             dit(not any(m for _, m in r.values()), f"espagnol, {q} : {({x: m for x, m in r.items() if m[1]}) or ''}")
         p.ferme("espagnol")
-    if a.partie == "tailles":
+    if a.partie in ("tailles", "suite"):
         # Un seul parcours : à chaque question, la fenêtre prend toutes les tailles (src/lib/ajuste.ts repart alors de zéro)
         tailles = {"petits": TAILLES[:5], "couches": TAILLES[6:8], "tablettes": [TAILLES[5], TAILLES[8]], "ordi": TAILLES[9:], "390x844": TAILLES}.get(a.taille) or a.taille.split(","); vus = {x: {} for x in tailles}
         p = Parcours(nav, s, tailles[-1]); g = p.g
@@ -229,6 +259,11 @@ with sync_playwright() as pw:
             for x in tailles:
                 w, h = map(int, x.split("x")); g.set_viewport_size({"width": w, "height": h + 1}); g.wait_for_timeout(380)  # le papier a fini de changer de hauteur
                 g.set_viewport_size({"width": w, "height": h}); g.wait_for_timeout(120); vus[x][q] = g.evaluate(MESURE); p.photo(f"{x}-{q}", 0)
+        if a.partie == "suite":  # après le mot de passe : le petit test, chaque phrase, le plan
+            p.saute("secret"); p.secret(); g.get_by_text("Tu me montres ce que tu sais").wait_for(timeout=40000); g.wait_for_timeout(900); mesure("test")
+            p.bouton("Je te montre").click(); p.phrases(9, mesure); g.wait_for_timeout(1500); mesure("plan")
+            for x, v in vus.items(): dit(not any(r for _, r in v.values()), f"{x} : serré {'/'.join(n for n, _ in v.values())} {({q: r for q, (_, r) in v.items() if r}) or ''}")
+            p.ferme("suite"); nav.close(); print("défauts :", defauts); sys.exit(1 if defauts else 0)
         p.ouvre(); g.wait_for_timeout(1000); mesure("choix"); p.bouton("C'est elle" if p.bouton("C'est elle").count() else "C'est lui").click()
         g.locator("button[aria-label^='Touche-l']").wait_for(); mesure("dort"); p.reveille()
         for q in [*p.SUITE, "secret"]:
