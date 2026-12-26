@@ -3,7 +3,7 @@
 import { duckMusic } from '../../js/music.js'
 import { sfxEnabled, sfxOutput, sfxReady } from '../../js/sfx.js'
 import { lisGarde, nouvelleOuverture, ouvre } from '../../js/parole.js'
-import { sessionUserId } from './supabase'
+import { onUser, sessionUserId } from './supabase'
 
 // ---------- Le son : la sortie des bruitages (leur réglage et leur volume dans le menu), la musique baisse ----------
 const octets = new Map<string, Promise<ArrayBuffer>>(), pretes = new Map<string, AudioBuffer>()
@@ -62,7 +62,7 @@ export const sonAttendu = () => sfxEnabled() && !sfxReady()
 // ---------- Ce que l'appareil retient, et l'ouverture en cours ----------
 type Garde = ReturnType<typeof lisGarde>
 export interface MemoireParole { user: string; garde: Garde; seance: ReturnType<typeof ouvre> }
-let memoire: MemoireParole | null = null, cachee = 0
+let memoire: MemoireParole | null = null, cachee = 0, vecue = false
 const cle = (user: string) => `parole_${user}`
 const lit = (user: string) => { try { return lisGarde(localStorage.getItem(cle(user))) } catch { return lisGarde(null) } }
 
@@ -72,9 +72,10 @@ export async function memoireParole(): Promise<MemoireParole | null> {
   if (memoire?.user !== user) { const garde = lit(user); memoire = { user, garde, seance: ouvre(garde, Date.now()) } }
   return memoire
 }
+// Lue dès l'ouverture de l'app, avant que l'accueil se monte ; un autre compte : la sienne
+onUser(id => { if (memoire && memoire.user !== id) { memoire = null; vecue = false } if (id) setTimeout(() => { void memoireParole() }) })
 /** Déjà lue : sans attendre. null : pas encore, ou pas connecté. */
 export const memoireConnue = () => memoire
-let vecue = false
 /** La rencontre vient de finir, à cette ouverture : rien d'autre ne se propose à la suite. */
 export const rencontreVecue = () => vecue
 export function finitRencontre(m: MemoireParole) {

@@ -2226,6 +2226,12 @@ function construire(container, { marges = null, species = "capybara", look = nul
 
   // ---------- Animation ----------
   let shownGrowth = growth, drift = 0;
+  let pres = 0; // la rencontre : 1, la vue est tout près de lui
+  // Aussi grand que l'écran le permet, en gardant la place de sa bulle (comprise dans les marges de l'accueil)
+  const distanceIntime = () => {
+    const w = container.clientWidth, h = container.clientHeight, { haut, bas } = margesDe(camera);
+    return tall * shownGrowth * h / (2 * Math.tan(FOV * Math.PI / 360) * Math.max(60, Math.min(.46 * (h - haut - bas), .36 * w)));
+  };
   // Les ombres : à chaque image sur deux quand ça bouge, sinon dix fois par seconde (il respire, la queue bat)
   let ombres = 0;
   const vu = new THREE.Vector3();
@@ -2959,12 +2965,13 @@ function construire(container, { marges = null, species = "capybara", look = nul
       const chase = act.kind === "fetch" && act.phase === "chase" && act.toy.obj.position;
       const strolling = away || act.trip;
       const distant = strolling || act.kind === "fetch" || Boolean(act.zoom);
-      const goal = rain ? (x + shelter.x) / 2
+      const goal = rencontre ? x // tout près : lui, au milieu
+        : rain ? (x + shelter.x) / 2
         : chase ? (x + chase.x) / 2
         : cling ? (perch.x + cushion.obj.position.x) * .3
         : act.kind === "folie" ? act.vue ??= followX // la caméra ne le suit pas : on voit qu'il recule, ou qu'il n'est plus là
         : strolling ? x - clamp(x, -2.3, 2.3) : x - clamp(.3*x, -1, 1);
-      const depth = rain ? (z+shelter.z)/2 : cling ? -1 : z - clamp(z, distant ? -8 : -1.8, .9);
+      const depth = rencontre ? z : rain ? (z+shelter.z)/2 : cling ? -1 : z - clamp(z, distant ? -8 : -1.8, .9);
       const width = rain || chase ? Math.abs(x-goal) + 1.45 : 0;
       const dist = width / (camera.aspect * Math.tan(FOV*Math.PI/360));
       const near = chase ? Math.max(z, chase.z) - depth : Math.abs(z-depth);
@@ -3006,7 +3013,13 @@ function construire(container, { marges = null, species = "capybara", look = nul
     const distanceToPet = lerp(lerp(camDist + extraDist, closeUp, focus) + 1.8*liftView, chaseDist, chaseView);
     // En portrait la caméra recule jusque sous la charpente du salon.
     // Garder son objectif sous les poutres pendant les poursuites.
-    const distanceToRoom = lerp(distanceToPet * rideau.k, fullDist, editK) * pan.k;
+    let distanceToRoom = lerp(distanceToPet * rideau.k, fullDist, editK) * pan.k;
+    // La rencontre : tout près de lui, un peu plus à sa hauteur ; à la fin, la vue recule et découvre la pièce
+    pres = calm || !montree ? Number(Boolean(rencontre)) : lerp(pres, rencontre ? 1 : 0, Math.min(1, dt * 1.7));
+    if (pres > .001) {
+      distanceToRoom *= Math.pow(clamp(distanceIntime() / distanceToRoom, .3, 1), pres);
+      elevation *= lerp(1, .8, pres);
+    }
     target.y += rideau.y * (1 - editK);
     if (shownSpecies === "chat" && chaseView > .001 && editK < .01) {
       elevation = Math.min(elevation, Math.asin(Math.min(1, 8.25/distanceToRoom)));
@@ -3226,6 +3239,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
       if (pose === rencontre) return;
       rencontre = pose;
       const t = clock.getElapsedTime();
+      if (pose === "couche") stroking = false; // assez caressé, même si le doigt est encore là
       if (act.pose || (pose && !["eat", "heal"].includes(act.kind) && !stroking)) act = pose ? poseDe(t) : { kind: "idle", until: t + 2 };
       if (pose === "dort" && !montree) lying = sleeping = 1;
     },

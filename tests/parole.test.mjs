@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { COURSES } from "../js/lessons.js";
-import { aDit, DIT, etapeApres, etapeReprise, avecNom, lisGarde, NEUVES, nouvelleOuverture, ouvre, paroleUrl, phraseDe, placeBulle, prochain, repond, secretDe, textesDits } from "../js/parole.js";
+import { aDit, DIT, etapeApres, etapeReprise, avecNom, lisGarde, maReponse, NEUVES, SALUT, nouvelleOuverture, ouvre, paroleUrl, phraseDe, placeBulle, prochain, repond, secretDe, textesDits } from "../js/parole.js";
 
 const H = 3600_000, S = 1000, T0 = 1_766_700_000_000;
 const net = s => s.replace(/ \(.*\)/, "").toLowerCase();
@@ -114,6 +114,16 @@ test("un nom dans sa phrase, à la place des points", () => {
   assert.deepEqual(avecNom("¡Me llamo…!", "Biscuit"), { avant: "¡Me llamo", nom: "Biscuit", apres: "!" });
   assert.deepEqual(avecNom("Kombo na ngai… !", "Lélo"), { avant: "Kombo na ngai", nom: "Lélo", apres: " !" });
   assert.deepEqual(avecNom("Hola", "Ana"), { avant: "Hola,", nom: "Ana", apres: "" });
+});
+test("la rencontre : ce qu'on lui répond, et son bonjour avec notre prénom", () => {
+  assert.deepEqual(["espagnol", "lingala", "anglais"].map(l => maReponse(l, "Glady")), ["Me llamo Glady", "Kombo na ngai Glady", "My name is Glady"]);
+  for (const langue of Object.keys(DIT)) {
+    const { seul, avec } = SALUT[langue], { avant, nom, apres } = avecNom(avec, "Ana");
+    assert.equal(seul.replace(/[¡! ]/g, ""), DIT[langue].salut.t, "la voix dit bien ce mot");
+    assert.equal(avant.replace(/[¡,]/g, ""), DIT[langue].salut.t);
+    assert.equal(nom, "Ana");
+    assert.match(apres, /!$/);
+  }
 });
 test("en dernier recours, sous sa tête : iPhone SE, texte à 130 %, grand cygne, le sens ouvert", () => {
   const cas = { l: 375, h: 667, haut: 133, bas: 230, boutons: [{ x: 288, y: 220, l: 77, h: 70 }], tete: { x: 199, y: 255, haut: 219, r: 53 }, bulle: { l: 240, h: 100 } };

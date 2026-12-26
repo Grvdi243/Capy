@@ -107,6 +107,10 @@ export async function creerPartie() {
     age: xp => db.query("update public.pets set xp = $1, xp_avant = null where owner_id in ($2, $3)", [xp, MOI, AMI]),
     // Un animal d'avant la croissance (celui des vrais comptes) : il garde sa taille et est fêté une fois
     avant: xp => db.query("update public.pets set xp = $1, xp_avant = $1 where owner_id in ($2, $3)", [xp, MOI, AMI]),
+    // Le premier jour : un bébé sans nom, qui a faim (la fenêtre remet l'étape 1 sur l'appareil)
+    premierJour: () => db.query("update public.pets set name = null, xp = 0, xp_avant = null, hunger = 70, hunger_at = now(), love = 70, love_at = now() where owner_id = $1", [MOI]),
+    nommer: nom => rpc("name_pet", { p_name: nom }),
+    prenom: nom => db.query("update public.profiles set name = $1 where user_id = $2", [nom, MOI]),
     session: () => db.query("update public.pets set xp = xp + 10 where owner_id in ($1, $2)", [MOI, AMI]),
     fievre: () => force(async tx => {
       await tx.query("insert into public.pet_illnesses (owner_id, kind, cause) values ($1, 'fever', 'neglect') on conflict do nothing", [MOI]);

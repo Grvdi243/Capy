@@ -130,6 +130,10 @@ export function avecNom(texte, nom) {
   const [avant, apres] = texte.split("…");
   return apres === undefined ? { avant: `${texte},`, nom, apres: "" } : { avant, nom, apres };
 }
+/** Son premier mot tel qu'on le lit, seul puis avec notre prénom ; sa voix dit DIT[langue].salut */
+export const SALUT = { espagnol: { seul: "¡Hola!", avec: "¡Hola,…!" }, lingala: { seul: "Mbote !", avec: "Mbote,… !" }, anglais: { seul: "Hi!", avec: "Hi,…!" } };
+/** Notre réponse quand il demande notre nom : la phrase qu'il vient de dire, avec le nôtre. */
+export const maReponse = (langue, prenom) => `${DIT[langue].monnom.t.split("…")[0].replace("¡", "")} ${prenom}`;
 /** « Il te dit quoi ? » : trois sens, le bon jamais à la même place d'une langue à l'autre. */
 export const SENS_SALUT = {
   espagnol: ["J'ai froid", DIT.espagnol.salut.tr, "Au revoir"], lingala: [DIT.lingala.salut.tr, "J'ai froid", "Au revoir"], anglais: ["Au revoir", "J'ai froid", DIT.anglais.salut.tr],

@@ -1,0 +1,77 @@
+/* La rencontre du premier jour, posée sur l'accueil (démo validée : design/animal-parle/rencontre.css) */
+
+/* ---------- Dans la scène ---------- */
+/* Le doigt n'atteint pas l'animal, sauf quand on le caresse */
+.garde.garde { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; pointer-events: auto; }
+.garde.garde:focus-visible { outline: 3px solid var(--sun); outline-offset: -6px; }
+.voile.voile { position: absolute; inset: 0; z-index: 2; overflow: hidden; background: var(--fond); }
+
+/* ---------- En haut ---------- */
+.haut { display: flex; justify-content: flex-end; }
+.passer {
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-scene);
+  font-weight: 800; font-size: 1rem; transition: transform .1s var(--ease-out);
+}
+.passer:active { transform: scale(.97); }
+.vide { flex: 1; min-height: 0; }
+
+/* ---------- En bas : sous le pouce, sur un voile foncé qui part de sous l'animal ---------- */
+.bas { position: relative; height: 14rem; }
+.bas::before {
+  content: ''; position: absolute; z-index: -1; inset: -2rem -40px -60px; background: linear-gradient(#1a243000, #1a2430a3 42%, #1a2430c4);
+  opacity: 0; transition: opacity .4s ease-out; pointer-events: none;
+}
+.bas[data-plein]::before { opacity: 1; }
+.panneau { position: absolute; inset: auto 0 0; display: grid; gap: 14px; }
+.dire { color: #fff; text-align: center; text-wrap: balance; text-shadow: 0 1px 8px #1a243099; transition: opacity .15s; }
+.dire h2 { font-family: var(--font-display); font-weight: 800; font-size: 1.72rem; line-height: 1.12; text-wrap: balance; }
+.dire p { margin-top: 5px; font-size: 1.08rem; font-weight: 700; line-height: 1.32; }
+[data-passe] { opacity: 0 !important; }
+.ensuite { opacity: 0; transition: opacity .5s ease-out; }
+.ensuite[data-la] { opacity: 1; }
+
+.btn {
+  display: grid; place-items: center; width: 100%; min-height: 58px; padding: 10px 20px; border: 0; border-radius: 20px;
+  background: var(--card); color: var(--forest-texte); box-shadow: var(--shadow-scene); font-weight: 800; font-size: 1.15rem; transition: scale .1s var(--ease-out);
+}
+.btn:active:not(:disabled) { scale: .97; }
+.reponse { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.12; overflow-wrap: anywhere; }
+/* Dit : c'est notre bulle, à droite, à nos couleurs */
+.moi { justify-self: end; width: auto; max-width: 88%; background: var(--forest); color: var(--on-accent); transition: background-color .25s, color .25s; }
+
+.trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.trois button {
+  display: grid; place-items: center; min-height: 66px; padding: 10px 6px; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-scene);
+  font-weight: 800; font-size: 1.05rem; line-height: 1.15; transition: scale .1s var(--ease-out), opacity .2s, background-color .2s;
+}
+.trois button:active:not(:disabled) { scale: .95; }
+.trois button:disabled { opacity: .45; }
+.trois button[data-juste] { background: var(--forest); color: var(--on-accent); }
+.objets { width: 100%; max-width: 380px; margin-inline: auto; }
+.objets button { padding: 7px; background: #fff; }
+.objets :is(img, svg) { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 14px; }
+.objets .repas svg { padding: 7%; overflow: visible; }
+.objets[data-parti] button:not(.repas) { opacity: 0; }
+.objets[data-parti] .repas { position: relative; z-index: 1; background: none; box-shadow: none; }
+
+.main { justify-self: center; color: #fff; fill: #ffffff40; filter: drop-shadow(0 2px 6px #1a243080); animation: caresse 1.3s ease-in-out infinite alternate; }
+@keyframes caresse { from { transform: translateX(-40px) rotate(-9deg); } to { transform: translateX(40px) rotate(9deg); } }
+
+@media (max-height: 720px) {
+  .bas { height: 12.4rem; }
+  .panneau { gap: 10px; }
+  .dire h2 { font-size: 1.45rem; }
+  .dire p { margin-top: 3px; font-size: 1.02rem; }
+  .btn { min-height: 52px; }
+  .objets { max-width: 300px; }
+  .main { width: 44px; height: 44px; }
+}
+/* Écran couché : la pièce à gauche, ce qu'on fait à côté, sur le papier */
+@media (orientation: landscape) and (min-width: 640px) {
+  main > .bas.bas.bas { grid-column: 2; grid-row: 2 / -1; align-self: center; } /* devant la règle générale de Home.module.css */
+  .bas::before { display: none; }
+  .dire { color: var(--ink); text-shadow: none; }
+  .main { color: var(--forest-texte); }
+  .objets button { box-shadow: var(--shadow); }
+}
+@media (prefers-reduced-motion: reduce) { .main { animation: none; } }

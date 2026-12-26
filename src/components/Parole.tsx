@@ -23,6 +23,7 @@ export interface Dite {
   cadenas?: string // pas encore comprise : ce qui s'affiche à la place du sens
   // La rencontre (src/lib/useRencontre.ts)
   tenue?: boolean // elle reste jusqu'à la suivante ; sans place, tout en haut, plutôt que de se taire
+  devine?: boolean // on est en train de le deviner : un toucher la redit, sans donner le sens
   qui?: { nom: string; cri: string } // un nom écrit par la personne : il s'allume sur son petit cri
   champ?: { id: string; vide: string; valide: string; recu: (texte: string) => void } // on lui répond dans sa bulle
 }
@@ -31,14 +32,14 @@ const TAILLES = [1.75, 1.5, 1.375, 1.25], LARGEURS = [.86, .62, .46] // rem ; pa
 const RESTE = 3000, RELUE = 4000, PERDU = 400, CHERCHE = 1200 // ms : après sa voix ; après un toucher ; sans place ; pour en trouver une
 
 const RIEN = () => {}
-/** sens : le montrer maintenant. onDit : sa voix a fini. */
-export function Bulle({ stage, marges, dite, sens: montre = false, onMontre = RIEN, onDit = RIEN, onFin = RIEN }: { stage: RefObject<PetStageHandle | null>; marges: Marges | null; dite: Dite; sens?: boolean; onMontre?: () => void; onDit?: () => void; onFin?: () => void }) {
+/** sens : le montrer maintenant. fois : un de plus, il redit. sort : elle s'en va. onDit : sa voix a fini. */
+export function Bulle({ stage, marges, dite, sens: montre = false, fois: relance = 0, sort = false, onMontre = RIEN, onDit = RIEN, onFin = RIEN }: { stage: RefObject<PetStageHandle | null>; marges: Marges | null; dite: Dite; sens?: boolean; fois?: number; sort?: boolean; onMontre?: () => void; onDit?: () => void; onFin?: () => void }) {
   const boite = useRef<HTMLButtonElement & HTMLDivElement>(null)
   const [touchee, setOuvert] = useState(Boolean(dite.ouvert))
-  const ouvert = touchee || montre
+  const ouvert = (touchee && !dite.devine) || montre
   const margesRef = useRef(marges)
   const suite = useRef({ onMontre, onDit, onFin })
-  const touche = useRef<() => void>(() => {})
+  const touche = useRef<() => void>(() => {}), redit = useRef<() => void>(() => {})
   useEffect(() => { margesRef.current = marges; suite.current = { onMontre, onDit, onFin } })
 
   useEffect(() => {
@@ -53,9 +54,11 @@ export function Bulle({ stage, marges, dite, sens: montre = false, onMontre = RI
       const c = cadre.getBoundingClientRect()
       boutons = [...document.querySelectorAll('main [data-bord=cotes] button')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => ({ x: r.left - c.left, y: r.top - c.top, l: r.width, h: r.height }))
     }
+    // Le clavier ouvert couvre le bas : elle passe au-dessus de lui, champ compris
+    const clavier = () => { const v = window.visualViewport; return v ? Math.max(0, cadre.getBoundingClientRect().bottom - v.offsetTop - v.height) : 0 }
     const place = () => {
       const tete = scene.tete(), m = margesRef.current
-      return tete && placeBulle({ l: cadre.clientWidth, h: cadre.clientHeight, haut: m?.haut ?? 62, bas: m?.bas ?? 58, boutons, tete, bulle: { l: b.offsetWidth, h: b.offsetHeight }, sous })
+      return tete && placeBulle({ l: cadre.clientWidth, h: cadre.clientHeight, haut: m?.haut ?? 62, bas: Math.max(m?.bas ?? 58, dite.champ ? clavier() : 0), boutons, tete, bulle: { l: b.offsetWidth, h: b.offsetHeight }, sous })
     }
     // La plus grande taille qui tient, sur deux lignes au plus ; aucune au-dessus ni à côté de sa tête : dessous
     const taille = () => {
@@ -105,12 +108,13 @@ export function Bulle({ stage, marges, dite, sens: montre = false, onMontre = RI
         if (!nom) { suite.current.onDit(); return }
         nom.dataset.dit = ''
         if (dite.qui) playSfx(dite.qui.cri, { volume: .7 })
-        if (!calme) nom.animate({ scale: ['1', '1.18', '1'] }, { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' })
+        if (!calme) nom.animate({ scale: ['1', '1.1', '1'] }, { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' })
         plusTard(500, () => suite.current.onDit())
       })
       if (!dite.tenue) fin = window.setTimeout(quitte, duree * 1000 + reste + (d === null ? 1000 : 0), 'dit')
     }
     touche.current = () => { if (!partie) { setOuvert(true); void parle(RELUE) } }
+    redit.current = () => { if (!partie && la) void parle(RESTE) }
     // iPhone : aucun son avant le premier toucher ; n'importe où, il fait entendre ce qu'il est en train de dire
     const premier = async () => {
       if (!attendSon || partie || b.dataset.la === undefined) return
@@ -147,6 +151,8 @@ export function Bulle({ stage, marges, dite, sens: montre = false, onMontre = RI
       tais(); scene.setParle(false)
     }
   }, [stage, dite])
+  useEffect(() => { if (relance) redit.current() }, [relance])
+  useEffect(() => { if (sort) { tais(); delete boite.current?.dataset.la } }, [sort])
 
   const sens = dite.cadenas ?? dite.tr
   const { avant, nom, apres } = dite.qui ? avecNom(dite.t, dite.qui.nom) : { avant: dite.t, nom: '', apres: '' }
@@ -154,10 +160,10 @@ export function Bulle({ stage, marges, dite, sens: montre = false, onMontre = RI
     <>
       <span data-phrase className={s.phrase} lang={CODE[dite.langue]}>
         {fr(avant).split(' ').flatMap((m, i) => [i ? ' ' : '', <span key={i} data-mot className={s.mot}>{m}</span>])}
-        {nom && <>{' '}<span data-mot data-nom className={cx(s.mot, s.nom)}>{nom}</span>{fr(apres)}</>}
+        {nom && <>{' '}<span data-mot data-nom className={cx(s.mot, s.nom)}>{nom}{fr(apres)}</span></>}
       </span>
       {ouvert ? <span className={s.sens} lang="fr">{dite.cadenas && <Lock size={18} strokeWidth={2.75} aria-hidden />}{fr(sens)}</span>
-        : <span className={s.cache} lang="fr">{sens}</span>}
+        : !dite.devine && <span className={s.cache} lang="fr">{sens}</span>}
     </>
   )
   // On écrit dedans : un formulaire ne tient pas dans un bouton
