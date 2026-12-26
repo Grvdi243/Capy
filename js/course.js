@@ -27,6 +27,14 @@ export function currentLesson(course, passed) {
   return v.find(l => !passed.has(l.id)) || v[v.length - 1] || null;
 }
 
+/** Les leçons derrière nous : réussies, ou d'avant la leçon où l'inscription nous a fait commencer (`depart`, un id).
+ * « Connues » ne veut pas dire réussies : ni jouet, ni pièces, ni phrases à réviser tant qu'on ne les a pas faites.
+ * @param {Set<string>} passed  @param {string | null | undefined} depart  @returns {Set<string>} */
+export function connues(course, passed, depart) {
+  const v = visibleLessons(course), i = v.findIndex(l => l.id === depart);
+  return new Set([...v.slice(0, Math.max(0, i)).map(l => l.id), ...passed]);
+}
+
 // Toutes les leçons visibles sont réussies : rien de nouveau à apprendre pour l'instant (accueil : « Tu es à jour »)
 export function isUpToDate(course, passed) {
   const v = visibleLessons(course);
