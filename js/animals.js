@@ -1499,7 +1499,7 @@ function construire(container, { marges = null, species = "capybara", look = nul
   // ---------- La parole : ce que src/components/Parole.tsx demande à chaque image ----------
   // De quoi parler calmement : pas en pleine course, en plein jeu, endormi, dans les airs ou loin de nous
   const POSE = ["idle", "look", "sit", "sniff", "attention", "walk", "lie", "eat", "drink", "moan"];
-  const peutParler = t => montree && ready && Boolean(rig) && !editing && !urgency && !mess && !ending && !away && !act.trip && !act.zoom && !healDue && !pousse && !held &&
+  const peutParler = t => montree && ready && Boolean(rig) && !editing && !urgency && !mess && !ending && !away && !act.trip && !act.zoom && !healDue && !(pousse && !sick()) && !held && // malade, grandir attend le soin : il parle en attendant
     !(guet && t <= guet.fin) && POSE.includes(act.kind) && !(act.kind === "walk" && (act.then || act.bed)) && !(act.kind === "lie" && (act.sleep || sleeping > .4)) && !(cure?.drag);
   const pointTete = new THREE.Vector3();
   /** Sa tête dans le cadre, en pixels : son milieu, son sommet (haut), sa demi-largeur (r). */

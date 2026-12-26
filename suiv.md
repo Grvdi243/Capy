@@ -41,7 +41,7 @@ Mis à jour le 26/12/2026 (troisième session). Tout est **en ligne depuis le 26
 1. L'avis de Glady sur son iPhone. Pour revoir la rencontre : `npx vite --config design/accueil/essai.config.mjs --port 5371`, fenêtre de triche, onglet Moments, « Revivre la rencontre ».
 2. L'inscription (branche `premiers-pas`, autre session) : l'animal y est déjà réveillé et nommé. Elle part de l'étape 2 (`retiens(m, { rencontre: 2 })`, une fois connecté, avant `route`) ; 6 et 7 se sautent d'elles-mêmes, il a un nom.
 
-Relecture par un regard neuf : trois petits défauts corrigés (fin qui attendait un réseau muet, erreurs affichées pendant la caresse sans réseau, notifications jamais proposées tant que l'app vit ; `rencontre_check.py --reseau muet|coupe`). Laissé, jamais vu : un bonjour qui n'aurait aucune place à l'écran est retenté sans fin.
+Relecture par un regard neuf : trois petits défauts corrigés (fin qui attendait un réseau muet, erreurs affichées pendant la caresse sans réseau, notifications jamais proposées tant que l'app vit ; `rencontre_check.py --reseau muet|coupe`). Trouvé en vérifiant en ligne : malade, avec sa fête de croissance en attente, il restait muet (`parole_check.py --partie fete`). Laissé, jamais vu : un bonjour qui n'aurait aucune place à l'écran est retenté sans fin.
 
 Pas vérifié : un vrai iPhone (clavier, son au premier toucher).
 

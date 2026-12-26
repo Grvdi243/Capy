@@ -4,7 +4,7 @@
 #   place : chaque phrase de la langue, sens fermé puis ouvert, mesurée à chaque image pendant qu'il vit sa vie.
 #   coupe : il part chasser entre la décision et la bulle ; elle ne doit pas clignoter.
 #   --promeneur : le hasard l'envoie toujours se promener ; ce qu'il a à dire (bonjour, phrase secrète) passe quand même avant.
-#   ouverture, repas, secret, caresse, malade : la vie à la maison, sans rien forcer (une minute chacune, à lancer ensemble sur des ports différents).
+#   ouverture, repas, secret, caresse, malade, fete (malade, et sa fête de croissance attend) : la vie à la maison, sans rien forcer (une minute chacune, à lancer ensemble sur des ports différents).
 import argparse, json, pathlib, sys, time
 from playwright.sync_api import sync_playwright
 import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
@@ -12,7 +12,7 @@ from parole_commun import BULLE, ECRANS, SUIVRE, ouvre
 
 sys.stdout.reconfigure(encoding="utf-8")
 ap = argparse.ArgumentParser()
-ap.add_argument("--partie", choices=["place", "ouverture", "repas", "secret", "caresse", "malade", "coupe"], default="place"); ap.add_argument("--ecran", default="safari"); ap.add_argument("--texte", default="100")
+ap.add_argument("--partie", choices=["place", "ouverture", "repas", "secret", "caresse", "malade", "fete", "coupe"], default="place"); ap.add_argument("--ecran", default="safari"); ap.add_argument("--texte", default="100")
 ap.add_argument("--moteur", choices=["chromium", "webkit"], default="chromium"); ap.add_argument("--langue", default="espagnol"); ap.add_argument("--animal", default="renard-roux")
 ap.add_argument("--age", type=int, default=0); ap.add_argument("--sombre", action="store_true"); ap.add_argument("--calme", action="store_true"); ap.add_argument("--nuit", action="store_true")
 ap.add_argument("--moments", default="bonjour,faim,ennui,merci,bien,malade,contente,secret"); ap.add_argument("--promeneur", action="store_true"); ap.add_argument("--captures"); ap.add_argument("--port", default="5371")
@@ -70,6 +70,12 @@ def malade(pg, ecran):
         t = pg.evaluate("window.__tete()"); pg.mouse.click(t["x"], t["y"] + t["r"] * .4); pg.wait_for_timeout(700)
         if pg.evaluate(BULLE): break
     dit(pg, ["Estoy un poco enfermo"], 5, "malade, on le touche")
+def fete(pg, ecran): # retrouvé malade, sa fête de croissance l'attend : il parle quand même
+    dit(pg, ["Buenas tardes"], 15, "bonjour, malade"); fini(pg)
+    for _ in range(4):
+        t = pg.evaluate("window.__tete()"); pg.mouse.click(t["x"], t["y"] + t["r"] * .4); pg.wait_for_timeout(700)
+        if pg.evaluate(BULLE): break
+    dit(pg, ["Estoy un poco enfermo"], 5, "malade, on le touche")
 def coupe(pg, ecran):
     dit(pg, None, 15, "bonjour"); fini(pg)
     for envie in ("hunt", "explore", "hunt"):
@@ -80,7 +86,7 @@ def coupe(pg, ecran):
         print(f"  {envie} :", "pas possible maintenant" if not r["parti"] else f"{r['vues']} image(s) de bulle")
         if r["parti"] and r["vues"]: defauts.append(f"{envie} : la bulle clignote ({r['vues']} images)")
         pg.wait_for_timeout(3500)
-VIE = {"coupe": coupe, "ouverture": ouverture, "repas": repas, "secret": secret, "caresse": caresse, "malade": malade}
+VIE = {"coupe": coupe, "ouverture": ouverture, "repas": repas, "secret": secret, "caresse": caresse, "malade": malade, "fete": fete}
 
 with sync_playwright() as p:
     b = p.webkit.launch() if a.moteur == "webkit" else p.chromium.launch(channel="chromium", args=["--use-gl=angle", "--enable-unsafe-swiftshader"])
@@ -92,6 +98,7 @@ with sync_playwright() as p:
     for ecran in a.ecran.split(","):
         c, pg = ouvre(b, ecran, a, defauts)
         if a.promeneur: pg.add_init_script("Math.random = () => .73")
+        if a.partie == "fete": triche("age", 100); triche("fievre"); pg.add_init_script(f"localStorage.age_vu ??= '{a.animal}:0'")
         pg.goto(f"{APP}/Capy/"); attends_pret(pg)
         if a.partie == "place":
             for m in a.moments.split(","):
