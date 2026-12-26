@@ -6,6 +6,7 @@
 import argparse, pathlib, re, sys
 from playwright.sync_api import sync_playwright
 import silence  # noqa: F401 (jamais de bruit pendant un contrôle)
+from vue_posee import vue_posee
 
 sys.stdout.reconfigure(encoding="utf-8")
 ECRANS = {  # largeur, hauteur, encoche, barre du bas
@@ -72,7 +73,7 @@ with sync_playwright() as p:
         if s == "fait": pg.goto(f"{APP}/Capy/")
         pg.locator("main [class*=_socle_]").wait_for(timeout=60000)
         if s == "defi": triche("defi"); pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-        pg.wait_for_function("document.querySelector('canvas') && window.__scene?.animal()", timeout=60000); pg.wait_for_timeout(a.attente)
+        pg.wait_for_function("document.querySelector('canvas') && window.__scene?.animal()", timeout=60000); vue_posee(pg); pg.wait_for_timeout(a.attente // 2)
         f = pg.get_by_role("dialog")
         if f.count(): print("      fiche ouverte :", f.first.inner_text()[:60].replace("\n", " ")); pg.keyboard.press("Escape"); pg.wait_for_timeout(500)
         m = pg.evaluate(MESURE); defauts += bool(m["mal"])

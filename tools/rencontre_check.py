@@ -32,7 +32,7 @@ def la(pg, choix, quoi, s=20):
     except Exception:
         defauts.append(f"{quoi} : rien en {s} s ({pg.evaluate('JSON.stringify({ etat: window.__scene?.voir(), garde: localStorage[' + json.dumps(CLE) + '], ecran: document.querySelector(`main`)?.innerText.slice(0, 200) })')})"); photo(pg, "echec"); raise SystemExit
     pg.wait_for_timeout(520); texte = pg.locator("main [data-bord=bas]").inner_text()
-    if re.search(r"\b(il|lui)\b|\w-le (tout|bien)" if ELLE else r"\belle\b|\w-la\b", texte, re.I): defauts.append(f"{quoi} : il ou elle ? ({texte})")
+    if re.search(r"\bil\b|sur lui|\w-le (tout|bien)" if ELLE else r"\belle\b|\w-la\b", texte, re.I): defauts.append(f"{quoi} : il ou elle ? ({texte})")
     defauts.extend(f"{quoi} : {m}" for m in pg.evaluate(BAS)); photo(pg, f"{pg.ecran}-{quoi}"); print(f"  {time.time() - T0:5.1f} s  {quoi:14} bulle : {pg.evaluate(BULLE)}")
 def touche_bulle(pg): r = pg.locator(".parole").bounding_box(); pg.mouse.click(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2) # elle bouge avec lui : par sa place
 bouton = lambda pg, nom: pg.get_by_role("button", name=nom, exact=True)

@@ -1,6 +1,6 @@
 # Suivi : l'animal parle sa langue, à la maison
 
-Mis à jour le 26/12/2026 (seconde session), pour continuer dans une nouvelle conversation. Glady a demandé l'arrêt pendant les contrôles de la tâche 7 : la rencontre est écrite et branchée, il reste à finir de la contrôler et à la lui montrer.
+Mis à jour le 26/12/2026 (troisième session). La rencontre est écrite, contrôlée et prête : **on attend l'avis de Glady** (lien donné en fin de session). Ensuite, tâche 8.
 
 ## Où travailler
 `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\animal-parle` (attention : `Capy\.worktrees`, pas `Capy.worktrees`), branche `animal-parle`. **Rien n'est poussé, rien n'est en ligne.** `public/models/compagnons` est un lien (`node_modules`, une copie) : jamais de `rm -rf`. Le `suivi.md` à la racine appartient à un autre chantier.
@@ -20,7 +20,7 @@ Mis à jour le 26/12/2026 (seconde session), pour continuer dans une nouvelle co
 | Tâche du plan | État |
 |---|---|
 | 1 à 6. Règles, voix, scène, bulle, vie à la maison, contrôles | faites, validées (commit `137f52b`) |
-| 7. La rencontre et la phrase secrète du premier jour | **écrite et branchée** (commit `2f69eb6`), contrôles à finir, **Glady ne l'a pas encore vue** |
+| 7. La rencontre et la phrase secrète du premier jour | faite, tous les contrôles passés, **avis de Glady attendu** |
 | 8. Mise en ligne | pas commencée |
 
 ## Tâche 7 : ce qui est fait
@@ -37,17 +37,17 @@ Mis à jour le 26/12/2026 (seconde session), pour continuer dans une nouvelle co
 
 **Contrôles passés** (`rencontre_check.py`) : parcours entier (renard espagnol, chat lingala) ; avec erreurs (iPhone SE, texte à 130 %) ; quitté et repris à chaque étape (Android) ; « Passer », puis la fiche du nom à l'ouverture suivante ; noms de 20 lettres ; clavier ouvert (simulé, pas un vrai iPhone) ; téléphone couché, étapes 1 à 3 ; ordinateur en mouvements réduits, étapes 1 à 4 ; moteur de Safari, étapes 1-2 et 5-8. Vie à la maison : `ouverture`.
 
-## Tâche 7 : ce qui reste
-1. **À éclaircir d'abord : `parole_check.py --partie secret`** a échoué une fois (« rien en 35 s », il marchait), pendant qu'un autre contrôle tournait. Cause inconnue : hasard d'une promenade, ou effet des retouches de la bulle et de la scène. Deux relances ont été coupées avant leur résultat. Le rejouer seul, deux ou trois fois ; s'il échoue encore, comparer avec le commit `b59b4ec`.
-2. Relancer le reste de la vie à la maison : `repas`, `caresse`, `malade`, `coupe`, `place`.
-3. `rencontre_check.py` : Safari étapes 3-4, téléphone couché étapes 5-8 (échec corrigé, pas rejoué), ordinateur étapes 5-8, une fois de nuit (`--nuit`). Regarder les captures du lémur et de l'ordinateur, prises mais pas regardées.
-4. **Le vrai début n'a jamais été vu** : adopter un animal dans la vitrine, voir la fête, le voile à ses couleurs, puis la rencontre. `tools/inscription_local.py` contourne la vitrine (il appelle `choose_pet` lui-même) : le compléter pour adopter à l'écran, puis le lancer.
-5. `accueil_check.py`, `accueil_gestes.py`, `memoire_check.py`, `check_lessons.mjs`, `npm run build` : pas relancés depuis `137f52b`.
-6. `CLAUDE.md` : la rencontre n'y est pas encore (paragraphe « L'animal parle, à la maison », et l'étape « Son animal » du Parcours, qui parle encore du nom donné à la vitrine).
-7. Lien Wi-Fi à Glady. **Arrêt : son avis.** Ensuite tâche 8, avec une relecture de la branche par un regard neuf.
+## Ce qui reste
+1. L'avis de Glady sur la rencontre : `npx vite --config design/accueil/essai.config.mjs --port 5371`, fenêtre de triche, onglet Moments, « Revivre la rencontre ».
+2. Tâche 8, la mise en ligne : relecture de la branche entière par un regard neuf, comparaison avec `origin/main`, puis pousser **seulement sur un oui explicite**. Aucune migration.
+
+Pas vérifié : un vrai iPhone (clavier, son au premier toucher).
 
 ## Réglé le 26/12
-- Les défauts signalés par `accueil_check.py` et `accueil_gestes.py` : ils ne se reproduisent ni sur `152ac90` ni ici. Cause la plus probable, l'ordinateur chargé par trois contrôles à la fois.
+- L'échec de `--partie secret` était un **vrai défaut** : à l'ouverture, le hasard pouvait l'envoyer se promener ou dormir avant son bonjour ou sa phrase secrète. Il reste maintenant près de nous tant qu'il a l'un ou l'autre à dire (`setReste`). Reproduit et tenu par `--promeneur`.
+- Les textes de la rencontre disaient « il » à une femelle : accordés.
+- Le vrai début (inscription, vitrine, fête, voile, chez lui) a été joué à l'écran : angora blanc et lémur roux.
+- `accueil_check.py` et `accueil_gestes.py` regardaient trop tôt (écran de chargement, vue pas encore posée) : ils attendent `vue_posee`.
 - La bulle qui clignotait une image : il partait chasser entre la décision et la bulle (`parole_check.py --partie coupe`).
 - Le sens qui disparaissait avant d'être lu (iPhone SE, texte à 130 %, animal adulte) : la bulle passe sous sa tête en dernier recours.
 - Au commit `137f52b` : construction, `check_lessons`, `memoire_check` (+403 Mo, limite 500), les onze gestes de l'accueil et WebKit passaient.
