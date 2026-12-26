@@ -148,7 +148,7 @@ class Parcours:
         g = p.g; trois = g.locator("main [class*=_trois_] button"); trois.first.wait_for(timeout=60000); p.photo("rencontre", 900)
         dit(not g.get_by_text("Touche-l").count(), "il ne dort plus : déjà réveillé à l'inscription")
         if not tout: p.bouton("Passer").click(); return
-        suite = p.bouton("Continuer"); trois.filter(has_text=re.compile("^(Salut|Bonjour)$")).click(); g.locator("main [class*=_reponse_]").first.click(timeout=20000)
+        suite = p.bouton("Continuer").last; trois.filter(has_text=re.compile("^(Salut|Bonjour)$")).click(); g.locator("main [class*=_reponse_]").first.click(timeout=20000)
         g.locator("main [class*=_repas_]").click(timeout=40000); g.get_by_text("Caresse-l").wait_for(timeout=40000); g.wait_for_timeout(1200)
         fin = time.time() + 25
         while time.time() < fin and g.get_by_text("Caresse-l").count():  # sur sa tête, où qu'elle soit
@@ -157,7 +157,7 @@ class Parcours:
             g.mouse.up()
         dit(not g.get_by_text("Caresse-l").count(), "caressé"); p.photo("caresse", 0)
         suite.click(timeout=40000); dit(not g.locator("main input").count(), "il ne redemande pas son nom")
-        g.wait_for_timeout(3500); suite.wait_for(timeout=40000); p.photo("secret", 700); bas = g.locator("main [data-bord=bas]").inner_text(); print("      la phrase secrète :", bas.replace("\n", " / ")); suite.click()
+        g.get_by_text("Vous vous connaissez, maintenant").first.wait_for(timeout=40000); g.get_by_text("Vous vous connaissez, maintenant").first.wait_for(state="hidden", timeout=40000); suite.wait_for(timeout=40000); p.photo("secret", 700); bas = g.locator("main [data-bord=bas]").inner_text(); print("      la phrase secrète :", bas.replace("\n", " / ")); suite.click()
         return bas
     def chez_lui(p, plan=True):
         if plan: p.plan()
