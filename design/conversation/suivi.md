@@ -1,7 +1,6 @@
 # Suivi : « La conversation », l'inscription par l'animal
 
-Mis à jour le 26/12/2026. **Tout est codé, relu et contrôlé ; il manque l'avis de Glady sur les effets, puis son accord pour la mise en ligne.**
-**Rien n'est poussé, la migration 054 n'est pas appliquée à la vraie base.**
+Mis à jour le 26/12/2026. **En ligne depuis le 26/12/2026**, avec l'accord de Glady (« quand tu jugeras le travail bon tu pourras pousser »). Migration 054 appliquée juste avant ; une vraie inscription essayée sur la vraie base, compte supprimé ensuite.
 
 ## Où travailler
 `C:\Users\Grvdi\Documents\Projets_Perso\Capy\.worktrees\premiers-pas`, branche `premiers-pas`, réunie avec `origin/main` (540034b, « L'animal parle » et sa rencontre comprises).
@@ -35,10 +34,9 @@ Laissés pour plus tard :
 - `get_state` qui échoue juste après « C'est parti ! » : chargement jusqu'à la réouverture (défaut ancien, la connexion aussi) ;
 - « Inscription » ne montre rien pendant 1,2 s au plus sur un réseau lent.
 
-## Ce qui reste, dans l'ordre
-1. Glady regarde les effets et essaie sur son iPhone.
-2. Avec son accord : `git fetch`, réunir s'il y a du nouveau, vérifier que 054 est libre, appliquer `supabase/migrations/054_depart.sql`, **puis** pousser. Ensuite `node tools/securite_check.mjs`.
-3. Dans `CLAUDE.md`, « pas encore en ligne » devient « en ligne depuis le … ».
+## Ce qui reste
+1. L'avis de Glady sur les effets et l'essai sur son iPhone.
+2. La seconde sortie (plus bas).
 
 ## Décisions à lui redire à la fin
 - La page du choix attend l'image de l'animal 1,2 s au plus.

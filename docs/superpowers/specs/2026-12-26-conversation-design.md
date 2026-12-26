@@ -1,6 +1,6 @@
 # « La conversation » : l'inscription par l'animal
 
-26/12/2026. Maquette validée par Glady le même jour (« Tout est bon pour moi ») : https://claude.ai/artifact/KFU867zso1xYHKCMzckXUo, source `design/conversation/`. **Conception validée par Glady le 26/12/2026 (« go »).** Relue par un avocat du diable le même jour et corrigée d'après lui. Rien n'est dans l'app.
+26/12/2026. Maquette validée par Glady le même jour (« Tout est bon pour moi ») : https://claude.ai/artifact/KFU867zso1xYHKCMzckXUo, source `design/conversation/`. **Conception validée par Glady le 26/12/2026 (« go »).** Relue par un avocat du diable le même jour et corrigée d'après lui. **Première sortie en ligne depuis le 26/12/2026** ; suivi : `design/conversation/suivi.md`.
 
 ## Pourquoi
 Aujourd'hui on donne son prénom, sa langue et son email avant d'avoir vu son animal, et tout le monde commence à la leçon 1. Glady veut que la personne s'attache d'abord, se sente écoutée, et que Capy parte de ce qu'elle sait.
